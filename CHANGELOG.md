@@ -2185,3 +2185,38 @@ One entry per change: what changed, why, and how it was checked.
   the one refusal by its code alone. A table-only test checks each family's shares sum to 1
   with no engine. Four mutants each failed a test: a wrong child share, a wrong widow share, the
   wrong era named, and the wrong refusal code. 18 tests pass. ruff and mypy clean.
+
+### Refuse a marriage inside one line, and widen the property tests
+
+- What: `add_marriage` now refuses, with the new entry code `married_in_line`, when one person
+  is the other's ancestor or descendant within 30 generations (`cypher/guard_add_marriage.cypher`).
+  `add_child` refuses the same when the new link would put the child or their descendants in
+  one line with a person the parent or one of the parent's ancestors is married to (a new
+  column in `cypher/guard_add_child.cypher`). Cousins aren't in one line, so a cousin marriage
+  is still entered and settles. `docs/refusals.json` gains the row: "This would marry a person
+  to their own ancestor or descendant." / "Check the marriage and the parent links in the
+  record." Item 8: the property tests now generate family trees 4 generations deep with up to
+  20 children, a long line of 1 to 31 generations (30 must inherit, 31 must be refused as
+  `descent_too_deep`, both pinned as explicit examples), a "settle never raises" property over
+  messy families (every era from 1850 to 2021, death date ranges, unknown or overlapping
+  survival, a second spouse, links the engine refuses), and a stateful machine that enters facts
+  one call at a time and settles at any point, checking after every step that the decedent's
+  shares sum to exactly 1, each in (0, 1], and that every refused call leaves the whole graph as
+  it was. `tests/conftest.py` adds a `ci` Hypothesis profile (derandomize, no example database),
+  loaded when `CI` is set, so CI runs the same examples every time.
+- Why: "settle never raises" found a wrong answer on its first run: a person entered as the
+  decedent's child and as their spouse was listed twice, 1/2 as spouse and 1/2 as child, in a
+  1970 death (53-2-1 does the same). The sum was 1, so no other check caught it. The orchestrator
+  approved entry guards scoped to the direct line, with cousin marriages kept legal.
+- Checked: `tests/test_married_in_line.py` ran red on all four in-line cases (child then
+  marriage, marriage then child, a grandchild in either order, a link entered above the married
+  pair) and green on a first-cousin marriage that settles 1/2 to the spouse and 1/2 to their
+  child, and on in-law marriages. Every refusal leaves the graph unchanged. The existing
+  cousin-marriage test (a child who inherits through three paths) still passes. Four mutants on
+  the guards (one direction only, a zero-length line not counted on either side, a one-way
+  marriage match) each failed a test. Both guards walk CHILD_OF with the 30-generation bound
+  the descent-bound test allows, and that test now lists the new file. With in-line
+  marriages turned off, 400 messy families
+  found nothing else. The property tests pass with and without `CI=true`. The engine digest
+  changed, so results, exports and vectors were regenerated: all equal HEAD apart from the
+  digest, and the store kept its content. Logged in docs/CHANGES-AFTER-SEAL.md.

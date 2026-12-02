@@ -483,6 +483,11 @@ class Graph:
             raise Refused("child_born_before_parent", f"{child!r} is born before {parent!r}")
         if guard["already_linked"]:
             raise Refused("already_linked", f"{child!r} is already a child of {parent!r}")
+        if guard["married_in_line"]:
+            raise Refused(
+                "married_in_line",
+                f"linking {child!r} to {parent!r} would put a married couple in one line",
+            )
         self.query(query("add_child"), child=child, parent=parent)
 
     def add_marriage(self, a: str, b: str) -> None:
@@ -492,6 +497,8 @@ class Graph:
         found = self.query(query("count_people"), ids=[a, b])
         if found[0]["n"] != 2:
             raise Refused("unknown_person", f"{a!r} or {b!r} has not been entered")
+        if self.query(query("guard_add_marriage"), a=a, b=b)[0]["married_in_line"]:
+            raise Refused("married_in_line", f"{a!r} and {b!r} are in one line of descent")
         self.query(query("add_marriage"), a=a, b=b)
 
     def add_simultaneous_death(self, a: str, b: str) -> None:

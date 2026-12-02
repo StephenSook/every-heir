@@ -146,6 +146,14 @@
       "fix": "An edit replays every worked-out death."
     },
     {
+      "code": "married_in_line",
+      "when": [
+        "entry"
+      ],
+      "reason": "This would marry a person to their own ancestor or descendant.",
+      "fix": "Check the marriage and the parent links in the record."
+    },
+    {
       "code": "no_death_date",
       "when": [
         "settle"
