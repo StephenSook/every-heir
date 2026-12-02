@@ -81,6 +81,13 @@ the engine did not make next, or leaves one unasked. 55 edits, 18 committed, 13 
 that commits and settles again), plus `deaths_ordered` on 324 date pairs and Python's `repr` of
 the ids the engine quotes.
 
+It also records 26 `add_holding` calls, as a person entering their own family makes them: 9
+accepted, 9 `bad_value`, 3 `tract_over_one`, 3 `unknown_person`, 1 `duplicate_holding` and 1
+`facts_frozen`. The core's `checkHolding` decides them in the engine's order: the fraction, then a
+denominator past the store's 64-bit integer (`bad_value`), then `count_people` for the holder
+(`unknown_person`), then `tract_holders`. Each read runs only once the checks before it pass, so
+a denominator past 64 bits is refused before any read.
+
     uv run python ios/EveryHeirCore/Tests/Vectors/make_edit_vectors.py \
         ios/EveryHeirCore/Tests/Vectors/edit-vectors.json --check
 
@@ -259,6 +266,41 @@ second and third, `FamilySessionTests` checks the same edits below the screen: t
 commits, the shares still sum to exactly 1, and Undo restores the owners; the break edit is
 refused as `birth_unclear`, as the Python engine refuses it, and the store is unchanged.
 
+## Start your own family
+
+**Start your own family** on Land opens the web's own-family form on the phone: the same
+sections, fields, choices and words, in the same order, in one scrolling form. Its top line is
+"Your facts stay on this phone unless you print, save or share the worksheet." Nothing is entered
+until **Work out shares**. Then the app checks the form as the web does, with the web's words,
+copies the shipped `rules-only.rl` (checked against `data/MANIFEST.sha256`), enters the calls in
+the form's order (the first holder, their holding, each heir, each marriage, each child link),
+settles the first holder's death and reads the owners. A refusal shows the stop card under
+"Shares stopped" and the family shown stays. On success the entered family is shown, the engine
+cell reads `RULES VERIFIED ON THIS PHONE`, edits are off, and the worksheet words each child link
+under every share it passes through. **Back to court family** checks the shipped store again.
+One field differs from the web: the phone's evidence date is typed, so the phone also refuses a
+date not written as YYYY-MM-DD, where the web's date input only takes a date.
+
+The widow's election question shows only when the web would show it: a rule era that needs the
+election spans the death, a wife survives the first holder, and a child line survives. The app
+reads those eras with the shared `cypher/election_eras.cypher`, from the shipped rules-only store
+opened read-only, when the form opens. **Work out shares** stays off until the eras are read, as
+on the web. A test compares the eras read with the rules-only store's export
+(`data/export/rules-only.json`, its Rule nodes with `requires_election`), and a test enters a
+first holder who died in 1950, a widow and a child: Unknown is refused as `election_unknown`, a
+child's part gives each 1/2, and dower gives the child 1/1, as the Python engine gives them for the
+same family. A planted control (no eras read) fails both.
+
+`vectors/from-empty.json` replays the engine's own entry calls on a copy of the rules-only store
+on both phones: 16 steps, with three refused (`bad_value` for a denominator past 64 bits,
+`unknown_person` for a holding by a person not entered, and `married_in_line`), each leaving every
+node and relationship as it was. The tests read `num` and `den` as text, since one denominator is
+past what a 64-bit integer holds, and check it is read exactly. A planted control that parses the
+denominator as a number fails.
+
+The App Store build 6 has the court family, edits, refusals, the worksheet and About. "Start your
+own family" is in the source and the Android APK, not in the App Store build.
+
 ## The local gate
 
 `ios/scripts/ci-local-ios.sh` runs every iPhone check and then the repo's CI steps, each bare,
@@ -276,7 +318,7 @@ Simulator run.
   runs both controls.
 - Then: the core's tests, the three vector `--check` runs, the App Store text check and its
   controls (`ios/app-store/check_listing.py`), `build-ios.sh test` (the app's unit tests and the
-  four UI tests), ruff, mypy, pytest, the Relate version check, the AI-trailer check, the
+  UI tests), ruff, mypy, pytest, the Relate version check, the AI-trailer check, the
   research leak guard and gitleaks over the whole history.
 
 The submit gate NG2, item by item, with the Ad Hoc install for a real iPhone and the screenshot
