@@ -5,7 +5,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "aafbda6f22d3b3e78e064a476199ba9dcbc02a996688752cd661ca5b1aae5415",
+  "engine_sha256": "00f694d135be853afc046f1b32b606bf02372e07c645f6380ac91fefc32a8832",
   "steps": [
     {
       "call": "add_person",
@@ -46,6 +46,20 @@
       },
       "expect": {
         "refused": "bad_value",
+        "unchanged": true
+      }
+    },
+    {
+      "call": "add_holding",
+      "args": {
+        "person": "nobody",
+        "tract": "far",
+        "tract_name": "the far field",
+        "num": 1,
+        "den": 2
+      },
+      "expect": {
+        "refused": "unknown_person",
         "unchanged": true
       }
     },

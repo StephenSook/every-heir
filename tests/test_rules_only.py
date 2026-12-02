@@ -124,6 +124,7 @@ def test_the_vector_is_labelled_and_role_named() -> None:
     refused = [s for s in doc["steps"] if "refused" in s["expect"]]
     assert [s["expect"]["refused"] for s in refused] == [
         "bad_value",
+        "unknown_person",
         "married_in_line",
     ]
     assert all(s["expect"]["unchanged"] for s in refused)

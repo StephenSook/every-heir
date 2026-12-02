@@ -550,6 +550,17 @@ def test_a_holding_relate_cannot_hold_is_refused_and_leaves_the_graph(num: int, 
     g.add_holding("x", "home", "home place", largest, largest)
 
 
+def test_a_holding_for_a_person_never_entered_is_refused_and_leaves_the_graph() -> None:
+    """add_holding.cypher MERGEs the tract, then its MATCH on the person finds nobody: the store
+    gained a tract with no holder and the call returned as if it had worked."""
+    g = family(spouse=False, children=1)
+    before = stored(g)
+    with pytest.raises(Refused) as caught:
+        g.add_holding("nobody", "far", "the far field", 1, 2)
+    assert caught.value.code == "unknown_person"
+    assert stored(g) == before
+
+
 SAME_DAY_1975 = (date(1975, 3, 1), date(1975, 3, 1))
 
 

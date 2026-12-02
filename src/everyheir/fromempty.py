@@ -62,6 +62,17 @@ STEPS: list[dict[str, Any]] = [
             "den": 2**63,
         },
     },
+    # Refused: a holder who was never entered. The graph gains no tract.
+    {
+        "call": "add_holding",
+        "args": {
+            "person": "nobody",
+            "tract": "far",
+            "tract_name": "the far field",
+            "num": 1,
+            "den": 2,
+        },
+    },
     {"call": "add_person", "args": {"id": "s", "name": "spouse", "alive_on": ALIVE, "sex": "F"}},
     {"call": "add_marriage", "args": {"a": "x", "b": "s"}},
     {"call": "add_person", "args": {"id": "c1", "name": "child 1", "alive_on": ALIVE}},

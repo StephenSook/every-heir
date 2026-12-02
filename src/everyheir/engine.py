@@ -547,6 +547,8 @@ class Graph:
             raise Refused(
                 "bad_value", f"{num}/{den} has a part past {INT64_MAX}, the most Relate can hold"
             )
+        if self.query(query("count_people"), ids=[person])[0]["n"] != 1:
+            raise Refused("unknown_person", f"{person!r} has not been entered")
         rows = self.query(query("tract_holders"), tract=tract)
         if any(r["person"] == person for r in rows):
             raise Refused("duplicate_holding", f"{person!r} already holds {tract!r}; enter it once")

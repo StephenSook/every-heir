@@ -2763,3 +2763,19 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: three engine tests ran red first with OverflowError. The model-test tool's five
   out-of-range cases still refuse with `bad_value`. Two mutants each failed a test. Every
   regenerated file differs only in the engine digest.
+
+### Refuse a holding for a person never entered, as unknown_person
+
+- What: `Graph.add_holding` checks the holder with `cypher/count_people.cypher` and refuses a
+  person who was never entered as `unknown_person`, with the graph unchanged. The from-empty
+  vector gains the refused step, so the page and both phones replay it, and
+  `docs/family-format.md` lists the code for `add_holding`. The engine digest changes again:
+  court-check results, exports, the manifest and the random vectors are regenerated with only
+  the digest different, and CHANGES-AFTER-SEAL has the row.
+- Why: the mobile builder found `add_holding` for an unknown holder was accepted.
+  `add_holding.cypher` created the tract, its match on the person found nobody, and the store
+  kept a tract with no holder while the call returned as if it worked. The web refuses it as
+  `unknown_person`.
+- Checked: one engine test ran red first (no refusal, and the graph gained the tract). A mutant
+  that skips the check failed it. The vector test needs `bad_value`, `unknown_person` and
+  `married_in_line`, each with the graph unchanged.
