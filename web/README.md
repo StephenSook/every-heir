@@ -46,6 +46,23 @@ The form, shares, and worksheet stay in this tab until you print or save the wor
 
 Workbox 7.4.1 brings in the deprecated build-time dependency `glob` 11.1.0. The lockfile keeps the warning and omits its upstream contact address to pass the repo's leak guard.
 
+## Capture the protected site
+
+Run from the repo root with the Vercel CLI signed in and Playwright browsers installed.
+
+```sh
+capture=$(mktemp -d)
+node web/scripts/stills.mjs --origin https://every-heir.vercel.app/ --out "$capture/stills"
+python3 -I web/scripts/snapshot_surfaces.py --origin https://every-heir.vercel.app/ --out "$capture/surfaces"
+```
+
+The stills script saves 28 PNGs per browser. The snapshot checks that the served
+HTML and build receipt agree on the commit, and saves the README from that
+commit. At submission, pass both `--devpost-json` and `--video-json`.
+The Devpost file includes `text`, `answers`, `tagline`, `tags`, and
+`gallery` entries with `url` and `caption` in display order. The video
+file includes `id` and integer `duration_seconds`.
+
 ## Web claims
 
 <!-- WEB-CLAIMS:START -->
