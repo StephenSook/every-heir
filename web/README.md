@@ -25,9 +25,11 @@ checks the production build on a plain Python server at the root and under
 
 The preview and Vercel use the response policy from `vercel.json`. On a plain
 static host, the HTML meta policy protects the page. The engine worker needs
-the response header for the same protection. The offline check covers the
-current page, fonts, and Relate startup. The edit tests check that a typed
-family stays in the tab's memory and editing sends no requests.
+the response header for the same protection. After an offline reload the
+checks open Land, Path, Edit, Check, Worksheet, and Judge, with local fonts.
+In each browser the privacy check plants a control in browser storage, then
+checks that entering, refusing, navigating, and printing a private family
+sends no requests and leaves no new browser storage.
 
 The browser checks edit guards and replays the previously settled deaths in a
 separate Relate graph. It keeps its current graph until the edit succeeds.

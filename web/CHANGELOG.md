@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- Item 19b checks the offline routes and edit from each browser and both static hosts. The private-family check prints and visits the routes while recording requests and storage. A route re-read fixes a stale screen when moving from a private worksheet to the public court check.
 - Item 19a gates the built app at 300,000 bytes without WASM and reports the engine's raw and gzip sizes. The guard rejects an oversized fixture and a missing engine. A cold Playwright context times navigation through visible verification in all three browsers.
 - Items 16 and 18 replace the native build plugin with WASM replay from the MANIFEST-pinned rules export. The enabled import guard checks the Vite config and plugins. The worker checks every from-empty vector step, including the refused marriage, and the worksheet names the export behind its hash.
 - Item 18 keeps the rules-only seed out of family listings and regenerates the web export types from the engine schema. The build receipt test checks all nine family exports and confirms that the seed is absent from the output family directory.
