@@ -89,15 +89,23 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _limits(listed: cases.CaseList) -> list[str]:
+def limits(listed: cases.CaseList, runs: int, label: str) -> list[str]:
+    """The honest limits printed with every result (plan 6.3)."""
     targets = sum(len(c.targets) for c in listed.held_out)
+    unverified = [f for f, r in listed.left_out if r.startswith("era not verified")]
+    no_figure = [f for f, r in listed.left_out if r == cases.NO_FIGURE]
     return [
-        f"{targets} held-out targets in {len(listed.held_out)} families, so each run moves a"
-        " count by whole targets: the runs show spread, not a rate.",
-        "Truth is the engine's replay of the same recorded facts, which matched the court"
-        " where the facts decide. Where they don't, the right answer is a refusal.",
-        "One pinned model, one effort setting and one prompt per arm. Another model or prompt"
-        " can score differently.",
+        f"One model ({runner.MODEL}), one run date ({label}), {runs} runs per case and arm.",
+        "Arm B adds a tool loop as well as the graph, so the gap between the arms is not the"
+        " graph alone.",
+        f"The cases are few ({targets} held-out targets in {len(listed.held_out)} families), so"
+        " these are counts, never a significance claim.",
+        "Where the recorded facts decide a figure, the right answer is the court's figure. Where"
+        " they don't, it's a refusal with an accepted reason.",
+        "The case list is every encoded held-out family in a verified era, whatever the court"
+        " check said about it.",
+        f"Left out because an era is not verified: {len(unverified)} ({', '.join(unverified)}).",
+        f"Left out with no court figure to score: {len(no_figure)} ({', '.join(no_figure)}).",
         "Reed v. Norman was used while the engine was built, so it is a separate development"
         " block and is never added to the held-out counts.",
     ]
@@ -173,12 +181,14 @@ def main(argv: Sequence[str] | None, root: Path = REPO_ROOT) -> int:
         for arm, found in again[block].items():
             for row, text in zip(found["per_run"], found["headline"], strict=True):
                 print(f"  {block} arm {arm} run {row['run']}: {text}")
+                if row["by_court_check"]:
+                    print("\n".join(f"      {line}" for line in records.table_lines(row)))
     for family, reason in listed.left_out:
         print(f"  not run: {family} ({reason})")
     for family, arm, n in batch.not_made:
         print(f"  not made (the next call could pass --max-usd): {family} arm {arm} run {n}")
     print("Limits:")
-    print("\n".join(f"  - {line}" for line in _limits(listed)))
+    print("\n".join(f"  - {line}" for line in limits(listed, args.runs, args.label)))
     return 0
 
 

@@ -48,6 +48,9 @@ class Target:
     truth_share: Fraction | None
     # When truth_share is None: the refusal codes a right answer may give.
     accepted_codes: tuple[str, ...]
+    # The court check's result for this figure (matched, mismatched or refused), for the
+    # table only. It never filters the list. None outside the held-out set.
+    court_check: str | None = None
 
 
 @dataclass(frozen=True)
@@ -123,7 +126,14 @@ def select(root: Path = REPO_ROOT, book: RuleBook | None = None) -> Selection:
     return Selection(tuple(held_out), development, tuple(left_out))
 
 
-def _target(raw: dict[str, Any], n: int, figure: Any, truth: Fraction | None, codes: Any) -> Target:
+def _target(
+    raw: dict[str, Any],
+    n: int,
+    figure: Any,
+    truth: Fraction | None,
+    codes: Any,
+    court_check: str | None = None,
+) -> Target:
     tract_name = next(h["tract_name"] for h in raw["holdings"] if h["tract"] == figure.tract)
     return Target(
         id=f"{raw['id']}:{n}",
@@ -137,6 +147,7 @@ def _target(raw: dict[str, Any], n: int, figure: Any, truth: Fraction | None, co
         court=figure.share,
         truth_share=truth,
         accepted_codes=tuple(codes),
+        court_check=court_check,
     )
 
 
@@ -160,7 +171,8 @@ def case_list(root: Path = REPO_ROOT, book: RuleBook | None = None) -> CaseList:
             )
             refused = check.verdict == "refused"
             truth = None if refused else figure.share
-            targets.append(_target(raw, n, figure, truth, check.codes if refused else ()))
+            codes = check.codes if refused else ()
+            targets.append(_target(raw, n, figure, truth, codes, check.verdict))
         held_out.append(Case(family_id, raw["title"], "held-out", tuple(targets)))
     development = []
     for family_id in chosen.development:
@@ -187,6 +199,7 @@ def target_json(target: Target) -> dict[str, Any]:
         "figure_kind": target.figure_kind,
         "label": target.label,
         "court": _fraction(target.court),
+        "court_check": target.court_check,
         "truth": (
             {"share": _fraction(target.truth_share)}
             if target.truth_share is not None

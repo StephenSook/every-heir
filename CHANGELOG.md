@@ -1946,3 +1946,24 @@ One entry per change: what changed, why, and how it was checked.
   scan, `.env` over the shell, smoke into eval/records, no PREREG check, overwriting a label)
   each failed a test. Full suite 499 passed. ruff, ruff format, mypy clean. gitleaks clean on
   the staged change.
+
+### Model test: the court check's three groups printed apart, and the plan's limits
+
+- What: each held-out target now carries the court check's result for its figure (matched,
+  mismatched or refused) in `Target.court_check` and in `eval/scoring.json`. It is for the table
+  only and never filters the list. Each run's summary row gains `by_court_check`, and the command
+  prints the three groups apart, then the total ("court check matched: 3 of 3 right", "court
+  check mismatched: none", ...). The printed limits now follow plan 6.3: one model, one run date
+  and R runs; Arm B adds a tool loop as well as the graph; the cases are few, so counts and never
+  a significance claim; the right answer where the facts decide and where they don't; the list is
+  every held-out family in a verified era whatever the court check said; how many were left out
+  for an unverified era and with no court figure, by name; Reed apart.
+- Why: plan 6.3's Cases row says the table prints the three groups apart, then the total, and its
+  limits row lists what must print with the result. Today no held-out figure is mismatched, so
+  that group prints "none" rather than vanishing.
+- Checked: three new tests ran red, then green: the groups are 3 matched and 4 refused, refused
+  exactly where the truth is "cannot determine", none on Reed, and the same in scoring.json; a
+  fake right run prints 3 of 3, none, 4 of 4, 7 of 7, and a fake empty run prints 0 of 4 refused;
+  every limit line the plan names is in the printed text. Mutants that counted every answer as
+  right in a group, or labelled every figure matched, each failed a test. Full suite 502 passed.
+  ruff, ruff format, mypy clean.

@@ -921,3 +921,52 @@ def test_the_key_never_lands_in_a_written_record(
     dirty.write_text('{"x": "a placeholder-key-value b"}')
     assert command._leak_problem([clean]) is None
     assert "API key" in str(command._leak_problem([clean, dirty]))
+
+
+def test_targets_carry_the_court_checks_group_without_being_filtered_by_it() -> None:
+    listed = cases.case_list(REPO_ROOT)
+    groups = [t.court_check for c in listed.held_out for t in c.targets]
+    assert sorted(str(g) for g in groups) == ["matched"] * 3 + ["refused"] * 4
+    assert all(
+        (t.court_check == "refused") == (t.truth_share is None)
+        for c in listed.held_out
+        for t in c.targets
+    )
+    assert all(t.court_check is None for c in listed.development for t in c.targets)
+    doc = cases.scoring_document(REPO_ROOT)
+    assert [t["court_check"] for c in doc["held_out"] for t in c["targets"]] == groups
+
+
+def test_the_table_prints_the_court_check_groups_apart() -> None:
+    listed = cases.case_list(REPO_ROOT)
+    batch = fake_batch([*listed.held_out, *listed.development])
+    arm = records.recompute([records.run_json(r) for r in batch.runs], listed)["held_out"]["A"]
+    assert arm["per_run"][0]["by_court_check"] == {
+        "matched": {"targets": 3, "right": 3},
+        "mismatched": {"targets": 0, "right": 0},
+        "refused": {"targets": 4, "right": 4},
+    }
+    assert arm["per_run"][1]["by_court_check"]["refused"] == {"targets": 4, "right": 0}
+    lines = records.table_lines(arm["per_run"][0])
+    assert lines == [
+        "court check matched: 3 of 3 right",
+        "court check mismatched: none",
+        "court check refused: 4 of 4 right",
+        "total: 7 of 7 right",
+    ]
+
+
+def test_the_printed_limits_are_the_plans() -> None:
+    listed = cases.case_list(REPO_ROOT)
+    text = " ".join(command.limits(listed, runs=5, label="2026-12-06"))
+    for part in (
+        "One model (claude-opus-5-5), one run date (2026-12-06), 5 runs per case and arm.",
+        "Arm B adds a tool loop as well as the graph",
+        "7 held-out targets in 5 families",
+        "never a significance claim",
+        "whatever the court check said about it",
+        "Left out because an era is not verified: 1 (gigger-v-white).",
+        "Left out with no court figure to score: 2 (brittain-bros-v-davis, hughes-v-heard).",
+        "Reed v. Norman",
+    ):
+        assert part in text, part

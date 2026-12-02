@@ -27,6 +27,7 @@ PROMPTS = "eval/prompts"
 PREREG = "eval/PREREG.md"
 RECORDS = "eval/records"
 WATCHED = (PROMPTS, SCORING, PREREG)
+GROUPS = ("matched", "mismatched", "refused")
 
 
 def prompt_text(case: Case, arm: str, book: RuleBook) -> str:
@@ -131,8 +132,10 @@ def _block(runs: list[dict[str, Any]], found: tuple[Case, ...]) -> dict[str, Any
     for arm in sorted({r["arm"] for r in mine}):
         rows = [r for r in mine if r["arm"] == arm]
         per_run, right = [], Counter[str]()
+        grouped = any(t.court_check for t in targets.values())
         for number in sorted({r["run"] for r in rows}):
             scored: list[scoring.Scored] = []
+            groups = {g: {"targets": 0, "right": 0} for g in GROUPS} if grouped else {}
             errors = []
             for r in (r for r in rows if r["run"] == number):
                 if r["status"] != "scored":
@@ -146,7 +149,14 @@ def _block(runs: list[dict[str, Any]], found: tuple[Case, ...]) -> dict[str, Any
                     )
                     scored.append(result)
                     right[result.target] += result.right
-            per_run.append({"run": number, **asdict(scoring.count(scored)), "infra_errors": errors})
+                    group = targets[answer["target"]].court_check
+                    if group:
+                        groups[group]["targets"] += 1
+                        groups[group]["right"] += result.right
+            counts = asdict(scoring.count(scored))
+            per_run.append(
+                {"run": number, **counts, "by_court_check": groups, "infra_errors": errors}
+            )
         seconds = [r["seconds"] for r in rows if r["status"] == "scored"]
         block[arm] = {
             "per_run": per_run,
@@ -165,6 +175,20 @@ def _block(runs: list[dict[str, Any]], found: tuple[Case, ...]) -> dict[str, Any
             },
         }
     return block
+
+
+def table_lines(row: dict[str, Any]) -> list[str]:
+    """One run's right answers by the court check's result, the three groups apart, then the
+    total."""
+    groups = row["by_court_check"]
+    lines = [
+        f"court check {g}: {v['right']} of {v['targets']} right" if v["targets"] else
+        f"court check {g}: none"
+        for g, v in groups.items()
+    ]  # fmt: skip
+    right = sum(v["right"] for v in groups.values())
+    total = sum(v["targets"] for v in groups.values())
+    return [*lines, f"total: {right} of {total} right"]
 
 
 def _headline(row: dict[str, Any]) -> str:
