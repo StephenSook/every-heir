@@ -247,9 +247,13 @@ Simulator run.
   fail if they walked fewer files than a floor. `guards.py control <guard>` plants a hit under
   each root, checks that the guard fails and names it, and deletes the planted file; the gate
   runs both controls.
-- Then: the core's tests, the three vector `--check` runs, `build-ios.sh test` (the app's unit
-  tests and the four UI tests), ruff, mypy, pytest, the Relate version check, the AI-trailer
-  check, the research leak guard and gitleaks over the whole history.
+- Then: the core's tests, the three vector `--check` runs, the App Store text check and its
+  controls (`ios/app-store/check_listing.py`), `build-ios.sh test` (the app's unit tests and the
+  four UI tests), ruff, mypy, pytest, the Relate version check, the AI-trailer check, the
+  research leak guard and gitleaks over the whole history.
+
+The submit gate NG2, item by item, with the Ad Hoc install for a real iPhone and the screenshot
+capture, is in `docs/mobile-test.md`.
 
     ios/scripts/ci-local-ios.sh
 
