@@ -1249,3 +1249,13 @@ One entry per change: what changed, why, and how it was checked.
   - Jones v. Alexander, 163 Ga. App. 278 (1982)
   - Payton v. Johnson, 228 Ga. 810 (1972)
   - Roach v. Roach, 285 Ga. 389 (2009)
+
+### The held-out family digests and the sealed answers hash
+
+- What: two files, copied byte for byte from the sealing agent.
+  - families/held-out-families.sha256: one "<sha256>  <file name>" line per held-out family.
+  - families/held-out-answers.sha256: the hash of held-out-answers.json, which stays absent.
+- Why: `check-opinions --seal` refuses unless both are committed and every held-out family
+  file matches its listed digest. The answers file can only be revealed against this hash.
+- Checked: both files equal the sealing agent's files (cmp). The digest list equals the list
+  in the sealing agent's message. The answers hash is bf201ce37e99, unchanged.
