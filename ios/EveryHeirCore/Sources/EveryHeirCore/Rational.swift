@@ -106,6 +106,17 @@ public struct Rational: Hashable, Comparable, Sendable, CustomStringConvertible 
     }
 
     public var description: String { "\(num)/\(den)" }
+
+    /// The numerator in decimal, as the engine writes it (`str(numerator)`), so callers outside
+    /// the core never handle a BigInt.
+    public var numText: String { num.description }
+    /// The denominator in decimal, as the engine writes it.
+    public var denText: String { den.description }
+
+    /// Python's `str(wire_int(text))`: the wire integer written back in decimal.
+    public static func wireText(_ text: String) throws(Failure) -> String {
+        try wireInteger(text).description
+    }
 }
 
 extension Sequence where Element == Rational {

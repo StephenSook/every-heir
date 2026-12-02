@@ -207,7 +207,7 @@ final class CoreVectorTests: XCTestCase {
 
     private func share(_ planned: PlannedShare) -> ShareRow {
         ShareRow(
-            heir: planned.heir, num: String(planned.share.num), den: String(planned.share.den),
+            heir: planned.heir, num: planned.share.numText, den: planned.share.denText,
             quote: planned.quote)
     }
 
@@ -391,6 +391,32 @@ final class CoreVectorTests: XCTestCase {
                 }
             }
         }
+    }
+
+    /// The sum check reads its digit strings as the engine's wire_int does, then asks for
+    /// exactly (1, 1): every wire case the engine parsed is 1 only where the engine read 1.
+    func testTheSumCheckIsExactlyOneOverOne() throws {
+        let cases = try vectors().rationals.wireInt
+        var parsed = 0
+        for c in cases {
+            guard let value = c.value else {
+                XCTAssertThrowsError(try Settle.sumIsOne(num: c.text, den: "1"), c.text)
+                continue
+            }
+            parsed += 1
+            XCTAssertEqual(try Settle.sumIsOne(num: c.text, den: "1"), value == "1", c.text)
+            XCTAssertEqual(try Settle.sumIsOne(num: "1", den: c.text), value == "1", c.text)
+        }
+        XCTAssertGreaterThan(parsed, 0)
+        for c in cases {
+            if let value = c.value {
+                XCTAssertEqual(try Rational.wireText(c.text), value, c.text)
+            } else {
+                XCTAssertThrowsError(try Rational.wireText(c.text), c.text)
+            }
+        }
+        XCTAssertFalse(try Settle.sumIsOne(num: "2", den: "2"))
+        XCTAssertTrue(try Settle.sumIsOne(num: "1", den: "1"))
     }
 
     func testAZeroDenominatorIsRefusedNotACrash() {

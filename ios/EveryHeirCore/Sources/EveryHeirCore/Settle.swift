@@ -372,6 +372,20 @@ public enum Settle {
         Reason(outOfRange, "a share in \(name)'s estate is too small to write exactly in 64-bit integers")
     }
 
+    /// The engine's check on the `sum_shares` row: both digit strings, parsed as `wire_int`
+    /// parses them, must be exactly 1. An unreduced total such as 2/2 is not 1 here either.
+    public static func sumIsOne(num: String, den: String) throws(Rational.Failure) -> Bool {
+        let n = try Rational.wireInteger(num)
+        let d = try Rational.wireInteger(den)
+        return n == 1 && d == 1
+    }
+
+    /// The court check's and the export's outcome for a death after a refused one: it is not
+    /// settled at all (`court_check.replay`).
+    public static func earlierDeathRefused(_ blocked: String) -> Reason {
+        Reason("earlier_death_refused", "not replayed: the death of \(blocked) was refused first")
+    }
+
     public static func notOne(_ name: String) -> Reason {
         Reason("shares_do_not_sum", "the shares for \(name)'s death do not add up to exactly 1")
     }
