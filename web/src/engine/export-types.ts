@@ -35,7 +35,7 @@ export type FamilyExport = {
   note: string;
   family_id: Id;
   title: string;
-  set: "development" | "held-out";
+  set: "development" | "held-out" | "test-vector";
   mode: "release";
   relate_version: "1.5.0";
   rules_sha256: Sha256;

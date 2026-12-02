@@ -70,7 +70,7 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     }
     current?.close();
     current = next;
-    return { kind: 'replayed', deaths: family.deaths.map(({ person, settled, codes }) => ({ person, settled, codes })) };
+    return { kind: 'replayed', deaths: next.deaths };
   }
   if (!current) throw new Error('Replay a family before reading its holdings.');
   const before = performance.now();

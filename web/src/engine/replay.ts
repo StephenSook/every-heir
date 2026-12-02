@@ -8,6 +8,11 @@ import type { Holding } from './verify';
 type Param = string | boolean | null | bigint | Param[] | { [name: string]: Param };
 type Death = FamilyExport['deaths'][number];
 
+type StoreLink =
+  | { type: 'SETTLED_UNDER'; start: string; end: string }
+  | { type: 'PASSED_TO'; start: string; end: string; props: { num: bigint; den: bigint; quote: string } }
+  | { type: 'HELD' | 'CHILD_OF' | 'MARRIED' | 'DIED_WITH' | 'QUOTES'; start: string; end: string };
+
 // Relate's wire accepts decimal JSON integer tokens. Keep them out of Number on the write path too.
 function bind(value: Param): string {
   if (typeof value === 'bigint') return value.toString();
@@ -44,8 +49,35 @@ function writeDeath(db: RelateDb, death: Death) {
   if (chain.over) throw new ReplayRefusal(death.person, ['chain_too_deep']);
 }
 
+function reportedDeaths(links: StoreLink[], recorded: Death[]): Death[] {
+  const rules = new Map<string, string>();
+  const shares = new Map<string, Death['shares']>();
+  for (const link of links) {
+    if (link.type === 'SETTLED_UNDER') rules.set(link.start, link.end);
+    if (link.type === 'PASSED_TO') {
+      const { num, den, quote } = link.props;
+      const list = shares.get(link.start) ?? [];
+      list.push({ heir: link.end, num: String(num), den: String(den), quote_id: quote });
+      shares.set(link.start, list);
+    }
+  }
+  return recorded.map((death) => {
+    const era = rules.get(death.person) ?? null;
+    const written = shares.get(death.person) ?? [];
+    // Cypher returns relationships in storage order. Keep the export's share order on the wire.
+    const order = new Map(death.shares.map(({ heir }, index) => [heir, index]));
+    written.sort((a, b) => (order.get(a.heir) ?? Infinity) - (order.get(b.heir) ?? Infinity));
+    return {
+      person: death.person, settled: era !== null, era, shares: written,
+      // These are recorded evidence and refusal reasons supplied by the release engine.
+      person_checked: death.person_checked, codes: death.codes,
+    };
+  });
+}
+
 export class Replay {
   private db: RelateDb;
+  readonly deaths: Death[];
 
   constructor(readonly family: FamilyExport, mustSettle: ReadonlySet<string> = new Set()) {
     const db = new RelateDb();
@@ -92,6 +124,7 @@ export class Replay {
       for (const person of mustSettle) {
         if (!settled.has(person)) throw new ReplayRefusal(person, ['no_death_date']);
       }
+      this.deaths = reportedDeaths(query<StoreLink>(db, 'store_relationships'), family.deaths);
     } catch (error) {
       if (!isWasmTrap(error)) db.free();
       throw error;

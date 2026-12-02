@@ -113,7 +113,7 @@ test('every_family_replays_in_this_browser', async ({ page }, testInfo) => {
     const family = parseExport(readFileSync(new URL(name, directory), 'utf8'));
     expect(actual[index], name).toEqual({
       name,
-      deaths: family.deaths.map(({ person, settled, codes }) => ({ person, settled, codes })),
+      deaths: family.deaths,
       snapshots: Object.keys(family.expected).map((asof) => [asof, expectedHoldings(family, asof)]),
     });
   }

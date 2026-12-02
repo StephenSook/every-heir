@@ -1,3 +1,4 @@
+import type { FamilyExport } from './export-types';
 import type { Holding } from './verify';
 
 export type WorkerRequest =
@@ -9,7 +10,7 @@ export type WorkerRequest =
 export type WorkerResponse =
   | { kind: 'ready'; version: string; initMs: number }
   | { kind: 'loaded'; familyId: string }
-  | { kind: 'replayed'; deaths: { person: string; settled: boolean; codes: string[] }[] }
+  | { kind: 'replayed'; deaths: FamilyExport['deaths'] }
   | { kind: 'holdings'; asof: string; rows: Holding[]; unclear: string[]; queryMs: number }
   | {
       kind: 'refused';
