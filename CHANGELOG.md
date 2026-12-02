@@ -352,3 +352,15 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: `git grep verify-quotes` finds no other mention. As a positive control, changing
   "one-fifth" to "one-fourth" in the committed 1933 extract makes the new test fail. Full
   local gate exit 0.
+
+### Six more Georgia opinions for the development families
+
+- What: the Caselaw Access Project JSON for Jones v. Federal Land Bank of Columbia (1939),
+  Holland v. Atkinson & Peteet (1900), Mattison v. Barbano (1982), Young v. Bozeman (1972),
+  Gibson v. Gibson (1935) and Barnes v. Mance (1980). Each was downloaded from
+  static.case.law by `scripts/fetch_sources.py`, passed the casebody content check, and has
+  its SHA-256 in the manifest.
+- Why: these are the development-set cases, seen before the rules froze. Each family file
+  must quote its own opinion.
+- Checked: the fetch exited 0 and every source in the manifest reported `ok`. Full local gate
+  exit 0.

@@ -1,0 +1,63 @@
+{
+  "id": 405608,
+  "name": "Georgia Railroad and Banking Company v. Sawyer",
+  "name_abbreviation": "Georgia Railroad & Banking Co. v. Sawyer",
+  "decision_date": "1900-11-29",
+  "docket_number": "",
+  "first_page": "346",
+  "last_page": "346",
+  "citations": [
+    {
+      "type": "official",
+      "cite": "112 Ga. 346"
+    }
+  ],
+  "court": {
+    "name_abbreviation": "Ga.",
+    "id": 8796,
+    "name": "Supreme Court of Georgia"
+  },
+  "jurisdiction": {
+    "id": 3,
+    "name_long": "Georgia",
+    "name": "Ga."
+  },
+  "cites_to": [],
+  "analysis": {
+    "cardinality": 84,
+    "char_count": 698,
+    "ocr_confidence": 0.471,
+    "sha256": "49ffc6c2454f59e18952823520242ae4fc8897b70c1166c0bb49d15c8fb25f1e",
+    "simhash": "1:b5212d1923cd0248",
+    "word_count": 111
+  },
+  "last_updated": "2023-07-14T17:12:28.715778+00:00",
+  "provenance": {
+    "date_added": "2019-08-29",
+    "source": "Harvard",
+    "batch": "2018"
+  },
+  "casebody": {
+    "judges": [
+      "All the Justices concurring."
+    ],
+    "parties": [
+      "Georgia Railroad and Banking Company v. Sawyer."
+    ],
+    "opinions": [
+      {
+        "text": "Cobb, J.\nThe evidence in the present case demanded a finding that the husband of the plaintiff, by the exercise of ordinary care, could have avoided the consequences of tlie defendant\u2019s negligence; and therefore a recovery in her favor on account of his homicide was contrary to the evidence, and a refusal to grant a new trial on this ground was error.-\nJudgment reversed.\nAll the Justices concurring.",
+        "type": "majority",
+        "author": "Cobb, J."
+      }
+    ],
+    "attorneys": [
+      "Joseph B. & Bryan Cumming and Foster & Butler, for plaintiff in error. Q. L. Williford and George & George, contra."
+    ],
+    "corrections": "",
+    "head_matter": "Georgia Railroad and Banking Company v. Sawyer.\nArgued November 8,\nDecided November 29, 1900.\nAction for damages. Before Judge Evans. Morgan superior-court. September term, 1899.\nJoseph B. & Bryan Cumming and Foster & Butler, for plaintiff in error. Q. L. Williford and George & George, contra."
+  },
+  "file_name": "0346-01",
+  "first_page_order": 378,
+  "last_page_order": 378
+}

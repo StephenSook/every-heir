@@ -232,6 +232,84 @@
       "span": "opinion",
       "sha256": "0b2d3616dacc011e5c344d8e5793b8107a62544f3ef2e68d6313552493d38059",
       "bytes": 18905
+    },
+    {
+      "id": "cap-ga-189-419",
+      "title": "Jones v. Federal Land Bank of Columbia, 189 Ga. 419 (1939), Caselaw Access Project bulk JSON",
+      "url": "https://static.case.law/ga/189/cases/0419-01.json",
+      "license": "CC0-1.0 (Caselaw Access Project bulk data, case.law terms)",
+      "kind": "court-opinion",
+      "content_check": "json-casebody",
+      "store": "whole",
+      "path": "sources/cap/ga-189-419-jones-v-federal-land-bank.json",
+      "span": "opinion",
+      "sha256": "bd266254936043082b1832cd9fd49781c0139b6d2e6db19d78c256ef25af1757",
+      "bytes": 48124
+    },
+    {
+      "id": "cap-ga-112-346",
+      "title": "Holland v. Atkinson & Peteet, 112 Ga. 346 (1900), Caselaw Access Project bulk JSON",
+      "url": "https://static.case.law/ga/112/cases/0346-01.json",
+      "license": "CC0-1.0 (Caselaw Access Project bulk data, case.law terms)",
+      "kind": "court-opinion",
+      "content_check": "json-casebody",
+      "store": "whole",
+      "path": "sources/cap/ga-112-346-holland-v-atkinson.json",
+      "span": "opinion",
+      "sha256": "af07f2f6556907507fb32d1baed58a168442920c786cacd4d857d9538be58aba",
+      "bytes": 2194
+    },
+    {
+      "id": "cap-ga-249-271",
+      "title": "Mattison v. Barbano, 249 Ga. 271 (1982), Caselaw Access Project bulk JSON",
+      "url": "https://static.case.law/ga/249/cases/0271-01.json",
+      "license": "CC0-1.0 (Caselaw Access Project bulk data, case.law terms)",
+      "kind": "court-opinion",
+      "content_check": "json-casebody",
+      "store": "whole",
+      "path": "sources/cap/ga-249-271-mattison-v-barbano.json",
+      "span": "opinion",
+      "sha256": "ef060488d38dc3f70eae183dd6a421c3946af471eb7d77201e6f312a2d9a072e",
+      "bytes": 8561
+    },
+    {
+      "id": "cap-ga-229-195",
+      "title": "Young v. Bozeman, 229 Ga. 195 (1972), Caselaw Access Project bulk JSON",
+      "url": "https://static.case.law/ga/229/cases/0195-01.json",
+      "license": "CC0-1.0 (Caselaw Access Project bulk data, case.law terms)",
+      "kind": "court-opinion",
+      "content_check": "json-casebody",
+      "store": "whole",
+      "path": "sources/cap/ga-229-195-young-v-bozeman.json",
+      "span": "opinion",
+      "sha256": "0ba375fbd7dd03e8ec2476e9a687f213d52c11b0b6b3142aa7f5d5fbeeb47e0b",
+      "bytes": 26520
+    },
+    {
+      "id": "cap-ga-180-457",
+      "title": "Gibson v. Gibson, 180 Ga. 457 (1935), Caselaw Access Project bulk JSON",
+      "url": "https://static.case.law/ga/180/cases/0457-01.json",
+      "license": "CC0-1.0 (Caselaw Access Project bulk data, case.law terms)",
+      "kind": "court-opinion",
+      "content_check": "json-casebody",
+      "store": "whole",
+      "path": "sources/cap/ga-180-457-gibson-v-gibson.json",
+      "span": "opinion",
+      "sha256": "d1e5701b6bdee8e7642ff9c60f14aad700333d16672aa9ba1fd62f6149122878",
+      "bytes": 14460
+    },
+    {
+      "id": "cap-ga-246-314",
+      "title": "Barnes v. Mance, 246 Ga. 314 (1980), Caselaw Access Project bulk JSON",
+      "url": "https://static.case.law/ga/246/cases/0314-01.json",
+      "license": "CC0-1.0 (Caselaw Access Project bulk data, case.law terms)",
+      "kind": "court-opinion",
+      "content_check": "json-casebody",
+      "store": "whole",
+      "path": "sources/cap/ga-246-314-barnes-v-mance.json",
+      "span": "opinion",
+      "sha256": "1aa7414c0949df8c29754cf6eec3477e0af34eb7e5f1a7f767522dae0d5c0d02",
+      "bytes": 7068
     }
   ]
 }

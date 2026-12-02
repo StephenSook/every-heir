@@ -1,0 +1,177 @@
+{
+  "id": 1179392,
+  "name": "BARNES et al. v. MANCE",
+  "name_abbreviation": "Barnes v. Mance",
+  "decision_date": "1980-09-09",
+  "docket_number": "36455",
+  "first_page": "314",
+  "last_page": "315",
+  "citations": [
+    {
+      "type": "official",
+      "cite": "246 Ga. 314"
+    }
+  ],
+  "court": {
+    "name_abbreviation": "Ga.",
+    "id": 8796,
+    "name": "Supreme Court of Georgia"
+  },
+  "jurisdiction": {
+    "id": 3,
+    "name_long": "Georgia",
+    "name": "Ga."
+  },
+  "cites_to": [
+    {
+      "cite": "5 Ga. 341",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        585245
+      ],
+      "year": 1848,
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/5/0341-01"
+      ]
+    },
+    {
+      "cite": "115 SE 126",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.",
+      "year": 1922,
+      "opinion_index": 0
+    },
+    {
+      "cite": "154 Ga. 454",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        100127
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/154/0454-01"
+      ]
+    },
+    {
+      "cite": "150 SE 912",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.",
+      "year": 1929,
+      "opinion_index": 0
+    },
+    {
+      "cite": "169 Ga. 543",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        144775
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/169/0543-01"
+      ]
+    },
+    {
+      "cite": "144 SE2d 332",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.2d",
+      "year": 1965,
+      "opinion_index": 0
+    },
+    {
+      "cite": "221 Ga. 273",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        1099412
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/221/0273-01"
+      ]
+    },
+    {
+      "cite": "44 SE 320",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.",
+      "year": 1903,
+      "opinion_index": 0
+    },
+    {
+      "cite": "117 Ga. 599",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        606858
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/117/0599-01"
+      ]
+    },
+    {
+      "cite": "172 SE2d 617",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.2d",
+      "year": 1970,
+      "opinion_index": 0
+    },
+    {
+      "cite": "226 Ga. 15",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        1115462
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/226/0015-01"
+      ]
+    }
+  ],
+  "analysis": {
+    "cardinality": 285,
+    "char_count": 3250,
+    "ocr_confidence": 0.853,
+    "pagerank": {
+      "raw": 9.141210829279633e-08,
+      "percentile": 0.5076900236268601
+    },
+    "sha256": "26f3389051aaa13512ae883ce8ec76be49f9ffcade68bb5baa85047511c268c7",
+    "simhash": "1:8fb6d48745e452b6",
+    "word_count": 564
+  },
+  "last_updated": "2024-02-27T23:24:07.865682+00:00",
+  "provenance": {
+    "date_added": "2019-08-29",
+    "source": "Harvard",
+    "batch": "2018"
+  },
+  "casebody": {
+    "judges": [
+      "All the Justices concur."
+    ],
+    "parties": [
+      "BARNES et al. v. MANCE."
+    ],
+    "opinions": [
+      {
+        "text": "Undercofler, Chief Justice.\nWiley L. Manee expressly created by deed a joint survivorship in 144 acres of land in himself and his son, Gerald, on August 28,1972. Manee died intestate in 1977. Gerald and his two sisters, Patricia Barnes and Peggy Sue McGhee, the only heirs at law, executed under a No Administration Necessary, an \u201cAgreement Settling Claims of Heirs to Estate of Wiley L. Manee\u201d and divided the estate\u2019s personal property among them. In this suit, the two sisters claim a one-third interest each in the real property conveyed to Gerald in the 1972 deed under an implied trust theory. Gerald relies on language in the agreement settling their father\u2019s estate, conveying to him certain personalty \u201cand the balance of any and all property of whatever character or description, real, personal or otherwise not hereinabove set out.\u201d (Emphasis supplied.) The petition, prepared by Gerald as administrator, did not list any real estate as part of the estate of Wiley L. Manee. The trial court granted summary judgment to Gerald on his sisters\u2019 claim for one-third shares in the property. They appeal. We reverse.\nAlthough a joint tenancy with right of survivorship was abolished by statute, Code Ann. \u00a7 85-1002 (former); Ga. L. 1828, Cobb 545 and Acts 1853-4, p. 70, the Georgia courts continued to recognize such joint estates where expressly created. Taylor v. C. & S. Bank, 226 Ga. 15 (172 SE2d 617) (1970); Equitable Loan & Security Co. v. Waring, 117 Ga. 599 (44 SE 320) (1903); 1 Redfearn, Wills, Ga., \u00a7 170 (4th ed.). The 1972 deed here, entitled \u201cWarranty Deed with right of survivorship,\u201d clearly, expressly created such an estate in Manee and his son, Gerald. That being so, the land became Gerald\u2019s at Mance\u2019s death, was not part of Mance\u2019s estate, and was not affected by the agreement executed by the three heirs at law. Wilson v. Brown, 221 Ga. 273 (144 SE2d 332)(1965); Todd v. Williford, 169 Ga. 543 (150 SE 912) (1929). Pindar, Ga. Real Est. Law \u00a7 19-13, p. 629, nn. 2 & 9.\nArgued July 9, 1980\nDecided September 9, 1980.\nFred T. Hanzelik, for appellants.\nG. M. Adcock, for appellee.\nThe trial court erred in granting summary judgment to Gerald since issues of fact remain as to their claim that Gerald holds the real estate under an implied or constructive trust. Code Ann. \u00a7 108-106 (2); Jenkins v. Lane, 154 Ga. 454 (115 SE 126) (1922); Miller v. Cotton, 5 Ga. 341 (1848); 2 Corbin on Contracts, \u00a7 401.\nJudgment reversed.\nAll the Justices concur.\n\u2018One of the sisters had lived on the land since before' the 1972 deed.\nIn 1976, the General Assembly superseded former Code Ann. \u00a7 85-1002 with a new law, which, inter alia, recognizes this fact.\nThere is thus no merit in the sisters\u2019 contention that a tenancy in common was established. A joint survivorship may be created by deed to oneself and another. Pindar, Ga. Real Est. Law \u00a7 19-13, n. 2. See also Ga. L. 1976, p. 1388; Code Ann. \u00a7 85-1002: \u201cDeeds and other instruments of title, including any in which one person conveys to himself and one or more other persons, any in which two or more persons convey to themselves, or to themselves and another or others... may create a j oint \u25a0 interest with survivorship in two or more persons. .",
+        "type": "majority",
+        "author": "Undercofler, Chief Justice."
+      }
+    ],
+    "attorneys": [
+      "Fred T. Hanzelik, for appellants.",
+      "G. M. Adcock, for appellee."
+    ],
+    "corrections": "",
+    "head_matter": "36455.\nBARNES et al. v. MANCE."
+  },
+  "file_name": "0314-01",
+  "first_page_order": 344,
+  "last_page_order": 345
+}
