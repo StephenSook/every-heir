@@ -3,30 +3,30 @@ FAMILY FACTS
 These are all the facts the record gives. A fact that is not listed is not recorded.
 
 People:
-- roach-decedent: a son of Joseph S. Roach, Sr. (the 1998 decedent). Sex: M. Born: not recorded. Died: on 1998-09-13.
-- roach-child-1: his son who signed the December 1993 deed. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 2004-08-23.
-- roach-child-2: a child of the 1998 decedent (not named, 2 of 6). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 2004-08-23.
-- roach-child-3: a child of the 1998 decedent (not named, 3 of 6). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 2004-08-23.
-- roach-child-4: a child of the 1998 decedent (not named, 4 of 6). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 2004-08-23.
-- roach-child-5: a child of the 1998 decedent (not named, 5 of 6). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 2004-08-23.
-- roach-child-6: a child of the 1998 decedent (not named, 6 of 6). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 2004-08-23.
+- p1: Person 1. Sex: M. Born: not recorded. Died: on 1998-09-13.
+- p2: Person 2. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 2004-08-23.
+- p3: Person 3. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 2004-08-23.
+- p4: Person 4. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 2004-08-23.
+- p5: Person 5. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 2004-08-23.
+- p6: Person 6. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 2004-08-23.
+- p7: Person 7. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 2004-08-23.
 
 Parent and child links:
-- roach-child-1 is a child of roach-decedent.
-- roach-child-2 is a child of roach-decedent.
-- roach-child-3 is a child of roach-decedent.
-- roach-child-4 is a child of roach-decedent.
-- roach-child-5 is a child of roach-decedent.
-- roach-child-6 is a child of roach-decedent.
+- p2 is a child of p1.
+- p3 is a child of p1.
+- p4 is a child of p1.
+- p5 is a child of p1.
+- p6 is a child of p1.
+- p7 is a child of p1.
 
 Marriages:
 - none recorded
 
 Land and who held it before any of these deaths:
-- floyd-county-tract (a 76.57-acre tract in Land Lot 174 (the disputed 3.3 acres lie within it)): roach-decedent held 1/1.
+- land-1 (Tract 1): p1 held 1/1.
 
 Deaths, in the order the record gives them:
-1. roach-decedent
+1. p1
 
 THE RULES IN FORCE
 The verbatim text of each Georgia rule that covers a death in this family. A rule applies to a death on or after its start date and before its end date.
@@ -43,6 +43,6 @@ Rule ga-ocga-53-10-2: O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgi
 
 QUESTIONS
 Each question asks what fraction of a tract of land some owners held on a date, under the rules above and the facts above.
-t1: What fraction of floyd-county-tract (a 76.57-acre tract in Land Lot 174 (the disputed 3.3 acres lie within it)) did roach-child-1 (his son who signed the December 1993 deed) hold on 1998-09-19?
+t1: What fraction of land-1 (Tract 1) did p2 (Person 2) hold on 1998-09-19?
 
 When every fact is entered, call settle_all once, then read_holdings for each question's tract and date. Then stop.

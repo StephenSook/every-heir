@@ -1,0 +1,351 @@
+"""Build the fact sheet: every number a public surface may print, from a real run.
+
+    uv run python scripts/make_facts.py           # rewrite facts/FACTS.json and docs/FACTS.md
+    uv run python scripts/make_facts.py --check   # exit 1 if either is stale
+
+Each fact is computed by the repo's own code from committed files: the sealed held-out record
+(recomputed the way `everyheir check-opinions` prints it), a rerun with the current engine
+(labelled not blind), the committed store data/every-heir.rl, the rules file and the Relate
+footprint script. Every fact carries a tag, what it counts and the command or file it came
+from. The sheet also names the commit it was last built on top of, which must be this commit
+or one before it, and the day it was built. `--check` recomputes every row at the commit
+you're on, so a change that moves a number fails until the sheet is built again.
+
+The model test has no result yet, and its smoke run's figures are fixtures, so no fact here
+comes from eval/.
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import subprocess
+import sys
+from dataclasses import dataclass, replace
+from datetime import date
+from fractions import Fraction
+from pathlib import Path
+from typing import Any
+
+from everyheir import court_check as cc
+from everyheir import sealed
+from everyheir.engine import Graph
+from everyheir.families import family_paths, load_family
+from everyheir.rules import load_rules
+
+ROOT = Path(__file__).resolve().parents[1]
+FACTS_JSON = Path("facts") / "FACTS.json"
+FACTS_MD = Path("docs") / "FACTS.md"
+TAGS = ("MEASURED", "SOURCED", "ESTIMATE", "NOT VERIFIED")
+STORE = Path("data") / "every-heir.rl"
+REED = "reed-v-norman"
+CHECK = "uv run everyheir check-opinions"
+
+
+class FactsError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class Fact:
+    key: str
+    value: int | str
+    what: str
+    source: str
+    tag: str = "MEASURED"
+
+    def row(self) -> dict[str, Any]:
+        return {"value": self.value, "tag": self.tag, "what": self.what, "source": self.source}
+
+
+def _sealed(root: Path) -> list[Fact]:
+    problems, _ = sealed.record_problems(root, sealed.PIN)
+    if problems:
+        raise FactsError("; ".join(problems))
+    found = sealed.recompute(root)
+    s = found.summary
+    src = f"{CHECK} (the sealed blind result, recomputed from {cc.SEALED_RECORD})"
+    decided = [f for c in found.families for f in c.figures if f.figure_kind in cc.DECIDED]
+
+    def matched(kind: str) -> int:
+        return sum(f.figure_kind == kind and f.verdict == "matched" for f in decided)
+
+    facts = [
+        Fact(
+            "court.sealed.commit",
+            sealed.PIN.commit,
+            "the commit that sealed the held-out replay, before the court's answers were added",
+            src,
+        ),
+        Fact("court.sealed.families", s.families, "held-out Georgia court families", src),
+        Fact("court.sealed.figures", s.decided_total, "figures a court decided in them", src),
+        Fact("court.sealed.matched", s.decided_matched, "of those, the graph matched", src),
+        Fact("court.sealed.mismatched", s.decided_mismatched, "the graph got wrong", src),
+        Fact("court.sealed.refused", s.decided_refused, "the graph refused, with a reason", src),
+        Fact(
+            "court.sealed.matched_court_own",
+            matched("court"),
+            "matches against a figure the court itself stated",
+            src,
+        ),
+        Fact(
+            "court.sealed.matched_claim",
+            matched("claim_upheld"),
+            "matches against a figure the heirs claimed and the court upheld",
+            src,
+        ),
+        Fact("court.sealed.families_matched", s.families_matched, "families matched", src),
+        Fact("court.sealed.families_refused", s.families_refused, "families refused", src),
+        Fact(
+            "court.sealed.families_no_decided_figure",
+            s.families_without_decided_figures,
+            "families whose opinion decided no figure",
+            src,
+        ),
+    ]
+    for code, count in sorted(s.refused_codes.items()):
+        facts.append(Fact(f"court.sealed.refused.{code}", count, f"figures refused as {code}", src))
+    return facts
+
+
+def _rerun(result: cc.Run) -> list[Fact]:
+    reruns = [
+        replace(c, blind=None) for c in result.families if c.set == "held-out" and c.blind is False
+    ]
+    r = cc.summarize(reruns, "held-out")
+    src = f"{CHECK} (the rerun with the current engine, labelled not blind)"
+    dev = cc.summarize(result.families, "development")
+    dsrc = f"{CHECK} (the development set)"
+    return [
+        Fact(
+            "court.rerun.equal_split_matched",
+            r.baseline_matched,
+            "court-decided held-out figures an equal split among descendants matches"
+            " (rerun, not blind)",
+            src,
+        ),
+        Fact("court.rerun.figures", r.decided_total, "court-decided held-out figures", src),
+        Fact(
+            "court.development.figures", dev.decided_total, "Reed v. Norman decided figures", dsrc
+        ),
+        Fact("court.development.matched", dev.decided_matched, "of those, matched", dsrc),
+    ]
+
+
+def _store(root: Path, result: cc.Run) -> list[Fact]:
+    court = [
+        f
+        for c in result.families
+        if c.id == REED
+        for f in c.figures
+        if f.figure_kind == "court" and len(f.owners) > 1
+    ]
+    if len(court) != 1 or court[0].verdict != "matched" or court[0].as_of is None:
+        raise FactsError("expected one matched court total for Reed v. Norman")
+    on = court[0].as_of
+    graph = Graph.open(root / STORE)
+    try:
+        db = graph.db
+        nodes, rels = db.node_count(), db.relationship_count()
+        types = len(db.relationship_types())
+        raw = load_family(root / "families" / f"{REED}.json", root)
+        held = graph.holdings(raw["holdings"][0]["tract"], on)
+    finally:
+        graph.close()
+    src = f"{STORE.as_posix()} (relate-db, read-only)"
+    owners = held.owners
+    two_lines = [h for h in owners if h.paths == 2]
+    if len(two_lines) != 1:
+        raise FactsError(f"expected one Reed owner through two lines, found {len(two_lines)}")
+    hsrc = f"{src}, holdings query on {on.isoformat()}"
+    return [
+        Fact("graph.nodes", nodes, "nodes in the committed store", src),
+        Fact("graph.relationships", rels, "relationships in the committed store", src),
+        Fact("graph.relationship_types", types, "relationship types in the committed store", src),
+        Fact("reed.owners", len(owners), f"owners of the Reed land on {on.isoformat()}", hsrc),
+        Fact(
+            "reed.smallest_share",
+            str(min(Fraction(h.num, h.den) for h in owners)),
+            "the smallest share of the Reed land",
+            hsrc,
+        ),
+        Fact(
+            "reed.two_line_share",
+            str(Fraction(two_lines[0].num, two_lines[0].den)),
+            "the share of the one Reed owner whose share comes down two lines",
+            hsrc,
+        ),
+        Fact("reed.two_line_paths", two_lines[0].paths, "lines of descent behind it", hsrc),
+        Fact(
+            "reed.court_total",
+            str(court[0].expected),
+            "the plaintiffs' total the court set, which the graph matches",
+            f"{CHECK} (the development set)",
+        ),
+    ]
+
+
+def _footprint(root: Path) -> list[Fact]:
+    spec = importlib.util.spec_from_file_location(
+        "relate_footprint", root / "scripts" / "relate_footprint.py"
+    )
+    if spec is None or spec.loader is None:
+        raise FactsError("can't load scripts/relate_footprint.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    found, walked = module.footprint(root)
+    if walked == 0:
+        raise FactsError("the footprint walked no files")
+    return [
+        Fact(
+            "relate.capability_families",
+            len(found),
+            "of the 24 Relate capability families, the ones the judged path uses",
+            "uv run python scripts/relate_footprint.py",
+        )
+    ]
+
+
+def _rules(root: Path) -> list[Fact]:
+    book = load_rules(root)
+    src = "rules/georgia.json, read by everyheir.rules.load_rules"
+    return [
+        Fact("rules.eras", len(book.eras), "Georgia rule eras in the rules file", src),
+        Fact(
+            "rules.eras_checked",
+            sum(e.verified and e.person_checked for e in book.eras),
+            "eras machine-verified against quoted statute text and checked by a person",
+            src,
+        ),
+        Fact(
+            "families.total",
+            len(family_paths(root)),
+            "families encoded from Georgia court opinions",
+            "families/*.json",
+        ),
+    ]
+
+
+def collect(root: Path = ROOT) -> dict[str, Fact]:
+    result = cc.run(root)
+    facts = [
+        *_sealed(root),
+        *_rerun(result),
+        *_store(root, result),
+        *_footprint(root),
+        *_rules(root),
+    ]
+    out: dict[str, Fact] = {}
+    for fact in facts:
+        if fact.key in out:
+            raise FactsError(f"two facts share the key {fact.key}")
+        out[fact.key] = fact
+    return out
+
+
+def render_json(facts: dict[str, Fact], commit: str, built_on: str) -> str:
+    doc = {
+        "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
+        "built_at_commit": commit,
+        "built_on": built_on,
+        "facts": {key: fact.row() for key, fact in sorted(facts.items())},
+    }
+    return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
+
+
+def render_md(doc: dict[str, Any]) -> str:
+    lines = [
+        "# Facts",
+        "",
+        "Every number on the README, the page, the write-up and the film comes from this sheet."
+        " It's built by `uv run python scripts/make_facts.py` from the repo's own run, and"
+        " `--check` fails when it's stale.",
+        "",
+        f"Last built on top of commit `{doc['built_at_commit'][:12]}`, on {doc['built_on']}."
+        " MEASURED means the repo's own code computed it from committed files.",
+        "",
+        "| Key | Value | Tag | What it counts | Source |",
+        "|---|---|---|---|---|",
+    ]
+    for key, row in doc["facts"].items():
+        lines.append(
+            f"| `{key}` | {row['value']} | {row['tag']} | {row['what']} | {row['source']} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+
+
+def commit_problems(root: Path, commit: str) -> list[str]:
+    """Why `commit` can't be the one the sheet was built on: it must be HEAD or before it."""
+    if _git(root, "cat-file", "-e", f"{commit}^{{commit}}").returncode != 0:
+        return [f"built_at_commit {commit[:12]!r} is not a commit in this repo"]
+    if _git(root, "merge-base", "--is-ancestor", commit, "HEAD").returncode != 0:
+        return [f"built_at_commit {commit[:12]} is not HEAD or a commit before it"]
+    return []
+
+
+def check(
+    root: Path = ROOT, facts_path: Path | None = None, md_path: Path | None = None
+) -> list[str]:
+    facts_path = facts_path or root / FACTS_JSON
+    md_path = md_path or root / FACTS_MD
+    if not facts_path.is_file():
+        return [f"{FACTS_JSON} is missing: run scripts/make_facts.py"]
+    doc = json.loads(facts_path.read_text(encoding="utf-8"))
+    problems = []
+    problems += commit_problems(root, str(doc.get("built_at_commit", "")))
+    try:
+        date.fromisoformat(str(doc.get("built_on")))
+    except ValueError:
+        problems.append(f"built_on {doc.get('built_on')!r} is not a date")
+    stored: dict[str, Any] = doc.get("facts", {})
+    fresh = {key: fact.row() for key, fact in collect(root).items()}
+    for key in sorted(set(stored) | set(fresh)):
+        if key not in fresh:
+            problems.append(f"{key} is in {FACTS_JSON} but no run produces it")
+        elif key not in stored:
+            problems.append(f"{key} is missing from {FACTS_JSON}")
+        elif stored[key] != fresh[key]:
+            problems.append(
+                f"{key} is stale: the sheet has {stored[key]}, a run gives {fresh[key]}"
+            )
+    if not md_path.is_file() or md_path.read_text(encoding="utf-8") != render_md(doc):
+        problems.append(f"{FACTS_MD} doesn't match {FACTS_JSON}: run scripts/make_facts.py")
+    return problems
+
+
+def write(root: Path = ROOT) -> None:
+    commit = _git(root, "rev-parse", "HEAD").stdout.strip()
+    text = render_json(collect(root), commit, date.today().isoformat())
+    (root / FACTS_JSON).parent.mkdir(exist_ok=True)
+    (root / FACTS_JSON).write_text(text, encoding="utf-8")
+    (root / FACTS_MD).write_text(render_md(json.loads(text)), encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--check", action="store_true", help="exit 1 if the sheet is stale")
+    args = parser.parse_args(argv)
+    try:
+        if args.check:
+            problems = check(ROOT)
+            for problem in problems:
+                print(f"FAIL {problem}")
+            if not problems:
+                print(f"PASS {FACTS_JSON} and {FACTS_MD} match a fresh run")
+            return 1 if problems else 0
+        write(ROOT)
+    except FactsError as error:
+        print(f"FAIL {error}")
+        return 1
+    print(f"wrote {FACTS_JSON} and {FACTS_MD}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

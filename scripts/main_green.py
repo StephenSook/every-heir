@@ -190,6 +190,15 @@ def verdict(
     return problems
 
 
+RUN_URL = re.compile(r"/actions/runs/(\d+)(?:/|$)")
+
+
+def run_ids(check_runs: list[dict[str, Any]]) -> list[int]:
+    """The Actions run each check-run names in its details_url, once each, in order."""
+    found = [RUN_URL.search(c.get("details_url") or "") for c in check_runs]
+    return sorted({int(m.group(1)) for m in found if m})
+
+
 def gh_json(path: str) -> Any:
     out = subprocess.run(["gh", "api", path], check=True, capture_output=True, text=True)
     return json.loads(out.stdout)
@@ -208,6 +217,12 @@ def main() -> int:
     required = [w for w in found if w.on_push]
     checks = gh_json(f"repos/{REPO}/commits/{sha}/check-runs?per_page=100")["check_runs"]
     wf_runs = gh_json(f"repos/{REPO}/actions/runs?head_sha={sha}&per_page=100")["workflow_runs"]
+    # That list can lag minutes behind a finished run. The check-runs name their runs, so each
+    # one the list hasn't caught up with is fetched by id.
+    listed = {r["id"] for r in wf_runs}
+    wf_runs += [
+        gh_json(f"repos/{REPO}/actions/runs/{i}") for i in run_ids(checks) if i not in listed
+    ]
     run_jobs = {
         r["id"]: gh_json(f"repos/{REPO}/actions/runs/{r['id']}/jobs?per_page=100")["jobs"]
         for r in wf_runs

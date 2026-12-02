@@ -3,34 +3,34 @@ FAMILY FACTS
 These are all the facts the record gives. A fact that is not listed is not recorded.
 
 People:
-- mollie-nunnally: Mollie Nunnally. Sex: F. Born: not recorded. Died: between 1924-01-01 and 1924-12-31.
-- nunnally-daughter: a daughter of Mollie Nunnally (the wife who died in 1950). Sex: F. Born: not recorded. Died: between 1950-01-01 and 1950-12-31.
-- nunnally-daughter-husband: the husband of that daughter (grantor to B. M. Jones). Sex: M. Born: not recorded. Died: not recorded. Recorded alive on 1952-02-18.
-- nunnally-child-2: another child of Mollie Nunnally (not named). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
-- nunnally-child-3: another child of Mollie Nunnally (not named). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
-- dillard-child-appellee: a daughter of the 1950 decedent (the appellee). Sex: F. Born: not recorded. Died: not recorded. Recorded alive on 1976-12-17.
-- dillard-child-2: a child of the 1950 decedent (not named, 2 of 4). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
-- dillard-child-3: a child of the 1950 decedent (not named, 3 of 4). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
-- dillard-child-4: a child of the 1950 decedent (not named, 4 of 4). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
+- p1: Person 1. Sex: F. Born: not recorded. Died: between 1924-01-01 and 1924-12-31.
+- p2: Person 2. Sex: F. Born: not recorded. Died: between 1950-01-01 and 1950-12-31.
+- p3: Person 3. Sex: M. Born: not recorded. Died: not recorded. Recorded alive on 1952-02-18.
+- p4: Person 4. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
+- p5: Person 5. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
+- p6: Person 6. Sex: F. Born: not recorded. Died: not recorded. Recorded alive on 1976-12-17.
+- p7: Person 7. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
+- p8: Person 8. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
+- p9: Person 9. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
 
 Parent and child links:
-- nunnally-daughter is a child of mollie-nunnally.
-- nunnally-child-2 is a child of mollie-nunnally.
-- nunnally-child-3 is a child of mollie-nunnally.
-- dillard-child-appellee is a child of nunnally-daughter.
-- dillard-child-2 is a child of nunnally-daughter.
-- dillard-child-3 is a child of nunnally-daughter.
-- dillard-child-4 is a child of nunnally-daughter.
+- p2 is a child of p1.
+- p4 is a child of p1.
+- p5 is a child of p1.
+- p6 is a child of p2.
+- p7 is a child of p2.
+- p8 is a child of p2.
+- p9 is a child of p2.
 
 Marriages:
-- nunnally-daughter and nunnally-daughter-husband were married.
+- p2 and p3 were married.
 
 Land and who held it before any of these deaths:
-- polk-county-land (certain property located in Polk County, Georgia): mollie-nunnally held 1/1.
+- land-1 (Tract 1): p1 held 1/1.
 
 Deaths, in the order the record gives them:
-1. mollie-nunnally
-2. nunnally-daughter
+1. p1
+2. p2
 
 THE RULES IN FORCE
 The verbatim text of each Georgia rule that covers a death in this family. A rule applies to a death on or after its start date and before its end date.
@@ -47,7 +47,7 @@ Rule ga-1863-widow-elects: Code of 1863 through the Code of 1933: the widow elec
 
 QUESTIONS
 Each question asks what fraction of a tract of land some owners held on a date, under the rules above and the facts above.
-t1: What fraction of polk-county-land (certain property located in Polk County, Georgia) did nunnally-daughter (a daughter of Mollie Nunnally (the wife who died in 1950)) hold on 1949-12-31?
-t2: What fraction of polk-county-land (certain property located in Polk County, Georgia) did nunnally-daughter-husband (the husband of that daughter (grantor to B. M. Jones)) hold on 1952-02-18?
+t1: What fraction of land-1 (Tract 1) did p2 (Person 2) hold on 1949-12-31?
+t2: What fraction of land-1 (Tract 1) did p3 (Person 3) hold on 1952-02-18?
 
 When every fact is entered, call settle_all once, then read_holdings for each question's tract and date. Then stop.

@@ -154,3 +154,28 @@ def test_the_primitives_table_names_exactly_the_claims() -> None:
     named = [lit for row in rows for lit in re.findall(r"`([^`]+)`", row.split(" | ", 1)[0])]
     assert len(rows) >= 10
     assert named == claims
+
+
+PITCH = (
+    "Families who inherited land with no will add each relative and watch the land split: who"
+    " owns a piece today, how small each piece is, and whose signature it needs."
+)
+
+
+def test_the_pitch_opens_the_readme_and_each_part_is_on_the_page() -> None:
+    """Each promise in the first sentence points at the page code that keeps it."""
+    first = text().split("\n\n", 2)[1]
+    assert " ".join(first.split()).startswith(PITCH)
+    ui = REPO_ROOT / "web" / "src" / "ui"
+    land = (ui / "Land.tsx").read_text(encoding="utf-8")
+    # add each relative: the edit sheet's first tab and the own-family form both add people
+    assert "'Add a person'" in (ui / "EditSheet.tsx").read_text(encoding="utf-8")
+    assert "call: 'add_person'" in (ui / "OwnFamilyForm.tsx").read_text(encoding="utf-8")
+    # watch the land split, who owns a piece and how small: the land bar sizes each owner's
+    # piece by its share, and the date slider moves it through the deaths
+    assert "<LandBar rows={snapshot.rows}" in land and "<DateSlider" in land
+    assert "layoutLandBar(ordered, width)" in (ui / "LandBar.tsx").read_text(encoding="utf-8")
+    # whose signature it needs: the signature list, opened from the land bar
+    signatures = (ui / "SignatureList.tsx").read_text(encoding="utf-8")
+    assert "export function SignatureList" in signatures and ">Whose signature<" in signatures
+    assert "signatures={<SignatureList snapshot={snapshot} people={people} />}" in land

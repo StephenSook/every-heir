@@ -21,6 +21,29 @@ from everyheir.engine import ELECTIONS, Graph, Refused, ShareRangeError
 from everyheir.families import Expected, date_range
 from everyheir.rules import RuleBook
 
+# What each tool's call is about, so a refused call fixed with other arguments still counts as
+# corrected: the person, the link, the marriage, the decedent, the holding, the settling, or
+# the reading.
+ENTITY: dict[str, tuple[str, ...]] = {
+    "add_person": ("id",),
+    "add_child_link": ("child", "parent"),
+    "add_marriage": ("a", "b"),
+    "record_election": ("decedent",),
+    "set_first_owner": ("person", "tract"),
+    "settle_all": (),
+    "read_holdings": ("tract", "as_of"),
+}
+
+
+def entity_key(name: str, arguments: Any) -> str:
+    """One call's tool and entity. A marriage is the same whichever spouse comes first."""
+    fields = ENTITY.get(name)
+    if fields is None or not isinstance(arguments, dict):
+        return json.dumps([name, arguments], sort_keys=True, default=str)
+    values = [str(arguments.get(f)) for f in fields]
+    return json.dumps([name, sorted(values) if name == "add_marriage" else values])
+
+
 # Codes the tools give that the engine does not, with a reason and a fix each.
 TOOL_CODES: dict[str, tuple[str, str]] = {
     "unknown_tool": ("There is no tool by that name.", "Use one of the tools listed."),
@@ -60,7 +83,7 @@ TOOLS: list[dict[str, Any]] = [
             {
                 "id": TEXT,
                 "name": TEXT,
-                "sex": {"type": ["string", "null"], "enum": ["F", "M", None]},
+                "sex": {"anyOf": [{"type": "string", "enum": ["F", "M"]}, {"type": "null"}]},
                 "born_from": DATE_OR_NULL,
                 "born_to": DATE_OR_NULL,
                 "died_from": DATE_OR_NULL,
@@ -187,7 +210,7 @@ class Session:
 
     def call(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         """Run one tool call and return its JSON reply."""
-        key = json.dumps([name, arguments], sort_keys=True)
+        key = entity_key(name, arguments)
         handler = getattr(self, f"_{name}", None) if name in {t["name"] for t in TOOLS} else None
         try:
             if handler is None:
@@ -335,6 +358,12 @@ class Session:
         }
         return {p: found.get(p, (date.min, date.min)) for p in self.raw["deaths"]} | found
 
+    def differences(self, registered: dict[str, Any]) -> list[str]:
+        """How the facts entered differ from the registered facts, as the engine reads them:
+        people with their dates, sex and elections, links, marriages, opening holdings and
+        the order of deaths. Names don't count. Empty means every fact went in as recorded."""
+        return fact_differences(self.raw, registered)
+
     def answer(self, target: Any) -> tuple[Fraction | None, tuple[str, ...]]:
         """The graph's answer to one target, by the court check's own rule (_share_on): the
         owners' total share, or the codes that stop it. (None, ()) if nothing was settled."""
@@ -344,3 +373,68 @@ class Session:
             target.tract, target.as_of, target.owners, None, None, target.figure_kind, ""
         )
         return cc._share_on(self.graph, self.outcomes, self._died(), figure)
+
+
+def _person_facts(person: dict[str, Any]) -> tuple[Any, ...]:
+    return (
+        person.get("sex"),
+        date_range(person.get("born")),
+        date_range(person.get("died")),
+        person.get("alive_on"),
+        person.get("spouse_election"),
+    )
+
+
+PERSON_FIELDS = ("sex", "born", "died", "alive_on", "spouse_election")
+
+
+def _counted(items: list[Any]) -> list[Any]:
+    return sorted(items, key=repr)
+
+
+def fact_differences(entered: dict[str, Any], registered: dict[str, Any]) -> list[str]:
+    """Every way the entered facts differ from the registered ones (see Session.differences)."""
+    found: list[str] = []
+    mine = [p["id"] for p in entered["people"]]
+    theirs = {p["id"]: p for p in registered["people"]}
+    missing = [p for p in theirs if p not in mine]
+    invented = sorted({p for p in mine if p not in theirs})
+    if missing:
+        found.append(f"people missing: {', '.join(missing)}")
+    if invented:
+        found.append(f"people not in the facts: {', '.join(invented)}")
+    for person in entered["people"]:
+        given = theirs.get(person["id"])
+        if given is None:
+            continue
+        wrong = [
+            name
+            for name, a, b in zip(
+                PERSON_FIELDS, _person_facts(person), _person_facts(given), strict=True
+            )
+            if a != b
+        ]
+        if wrong:
+            found.append(f"{person['id']}: {', '.join(wrong)} not as recorded")
+
+    def links(raw: dict[str, Any]) -> list[Any]:
+        return _counted([(c["child"], c["parent"]) for c in raw["children"]])
+
+    def marriages(raw: dict[str, Any]) -> list[Any]:
+        return _counted([tuple(sorted((m["a"], m["b"]))) for m in raw["marriages"]])
+
+    def holdings(raw: dict[str, Any]) -> list[Any]:
+        return _counted([(h["person"], h["tract"], Fraction(*h["share"])) for h in raw["holdings"]])
+
+    if links(entered) != links(registered):
+        found.append("child links differ from the facts")
+    if marriages(entered) != marriages(registered):
+        found.append("marriages differ from the facts")
+    if holdings(entered) != holdings(registered):
+        found.append("opening holdings differ from the facts")
+    if list(entered["deaths"]) != list(registered["deaths"]):
+        found.append(
+            f"deaths differ from the facts: entered {entered['deaths']},"
+            f" the facts give {registered['deaths']}"
+        )
+    return found
