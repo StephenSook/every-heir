@@ -57,11 +57,17 @@ internal data class FamilySnapshot(
     val recordDate: CivilDate? get() = people.mapNotNull { it.aliveOn }.maxOrNull()
 }
 
+internal interface FamilySession : AutoCloseable {
+    fun open(): FamilySnapshot
+    fun addChild(name: String, parent: String, bornYear: String, aliveOn: String): FamilyStore.Attempt
+    fun undo(): FamilySnapshot
+}
+
 /** Owns the reference and working copy for one app session. Only its worker calls it. */
 internal class FamilyStore(
     private val assets: AssetManager,
     private val cache: File,
-) : AutoCloseable {
+) : FamilySession {
     private val runner = StoreRunner(assets)
     private val queries = StoreQueries(assets)
     private val catalog by lazy { RefusalCopy.load(assets) }
@@ -81,9 +87,9 @@ internal class FamilyStore(
         val working: File get() = directory.resolve("working.rl")
     }
 
-    fun open(): FamilySnapshot = rebuild(emptyList()).also { opened = it }.snapshot
+    override fun open(): FamilySnapshot = rebuild(emptyList()).also { opened = it }.snapshot
 
-    fun addChild(name: String, parent: String, bornYear: String, aliveOn: String): Attempt {
+    override fun addChild(name: String, parent: String, bornYear: String, aliveOn: String): Attempt {
         val trimmedName = name.trim()
         if (trimmedName.isEmpty()) return refuse(Reason("bad_value", "the new relative needs a name or a role"))
         val birth = bornYear.trim().takeIf { it.isNotEmpty() }?.let { year ->
@@ -101,7 +107,7 @@ internal class FamilyStore(
         ))
     }
 
-    fun undo(): FamilySnapshot {
+    override fun undo(): FamilySnapshot {
         check(edits.isNotEmpty())
         val next = rebuild(edits.dropLast(1), requireVerified = true)
         close()

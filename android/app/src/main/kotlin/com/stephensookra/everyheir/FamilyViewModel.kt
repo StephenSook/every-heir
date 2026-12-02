@@ -8,16 +8,27 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import com.stephensookra.everyheir.engine.FamilySession
 import com.stephensookra.everyheir.engine.FamilySnapshot
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.Holding
+import com.stephensookra.everyheir.engine.Land
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-internal class FamilyViewModel(app: Application) : AndroidViewModel(app) {
-    private val store = FamilyStore(app.assets, app.cacheDir)
-    private val worker = Executors.newSingleThreadExecutor()
+internal data class OpenWorksheet(val snapshot: FamilySnapshot, val land: Land, val made: String, val text: String)
+
+internal class FamilyViewModel(
+    app: Application,
+    private val store: FamilySession,
+    private val worker: ExecutorService,
+) : AndroidViewModel(app) {
+    constructor(app: Application) : this(app, FamilyStore(app.assets, app.cacheDir), Executors.newSingleThreadExecutor())
+
     private val main = Handler(Looper.getMainLooper())
     private var cleared = false
+    private var editGeneration = 0L
+    private var worksheetPending by mutableStateOf(false)
 
     var snapshot by mutableStateOf<FamilySnapshot?>(null)
         private set
@@ -31,9 +42,16 @@ internal class FamilyViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var failure by mutableStateOf<String?>(null)
         private set
+    var worksheet by mutableStateOf<OpenWorksheet?>(null)
+        private set
+    var worksheetError by mutableStateOf(false)
+        private set
 
     val verified: Boolean get() = snapshot?.let { it.verificationFailure == null } == true && failure == null
     val canEdit: Boolean get() = verified && !busy && snapshot?.days?.isNotEmpty() == true
+    val canOpenWorksheet: Boolean
+        get() = !busy && !worksheetPending && failure == null &&
+            snapshot?.days?.getOrNull(selected)?.let { it.readFailure == null } == true
 
     init {
         run(store::open, ::show)
@@ -68,6 +86,28 @@ internal class FamilyViewModel(app: Application) : AndroidViewModel(app) {
         if (canEdit && snapshot?.canUndo == true) run(store::undo, ::show)
     }
 
+    fun requestWorksheet() {
+        if (!canOpenWorksheet) return
+        val current = snapshot ?: return
+        val dayIndex = selected
+        val land = current.days.getOrNull(dayIndex) ?: return
+        val started = editGeneration
+        worksheetPending = true
+        worksheetError = false
+        onWorker({
+            val made = worksheetDate()
+            OpenWorksheet(current, land, made, worksheetText(current, land, made))
+        }) { result ->
+            worksheetPending = false
+            if (busy || editGeneration != started || selected != dayIndex) return@onWorker
+            result.fold({ worksheet = it }, onFailure = { worksheetError = true })
+        }
+    }
+
+    fun closeWorksheet() {
+        worksheet = null
+    }
+
     private fun show(next: FamilySnapshot) {
         snapshot = next
         selected = next.days.lastIndex.coerceAtLeast(0)
@@ -77,18 +117,29 @@ internal class FamilyViewModel(app: Application) : AndroidViewModel(app) {
     private fun <T> run(work: () -> T, accept: (T) -> Unit) {
         if (busy || failure != null) return
         busy = true
+        // Even a refused edit invalidates any worksheet requested before it started.
+        editGeneration++
+        worksheet = null
+        worksheetError = false
+        onWorker(work) { result ->
+            result.fold(accept, onFailure = {
+                // The store can have committed before readback failed. Drop the previous view.
+                snapshot = null
+                clearReport()
+                failure = it.toString()
+            })
+            busy = false
+        }
+    }
+
+    private fun <T> onWorker(work: () -> T, complete: (Result<T>) -> Unit) {
         worker.execute {
             val result = try {
                 Result.success(work())
             } catch (error: Exception) {
                 Result.failure(error)
             }
-            main.post {
-                if (!cleared) {
-                    result.fold(accept, onFailure = { failure = it.toString() })
-                    busy = false
-                }
-            }
+            main.post { if (!cleared) complete(result) }
         }
     }
 

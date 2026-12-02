@@ -169,7 +169,7 @@ class FamilyScreensTest {
 
     @Test
     fun worksheetShowsReadingTextCitationAndVerbatim() {
-        click("open-worksheet")
+        openWorksheet()
         assertQuoteOn("sheet-owner-jc-reed")
         capture("worksheet-quotes")
     }
@@ -221,7 +221,7 @@ class FamilyScreensTest {
 
     @Test
     fun worksheetHoldsTheLegalLineAndEveryHoldingsPath() {
-        click("open-worksheet")
+        openWorksheet()
         waitForTag("legal-line")
         tag("legal-line").assertTextEquals("A worksheet to bring to a lawyer. Not legal advice.")
         tag("store-hash").assertExists()
@@ -289,8 +289,13 @@ class FamilyScreensTest {
         click("add-relative")
         assertTargets("close-sheet", "preset-child", "field-name", "picker-parent", "field-born", "field-alive", "add-button")
         click("close-sheet")
-        click("open-worksheet")
+        openWorksheet()
         assertTargets("share-pdf", "print-pdf")
+    }
+
+    private fun openWorksheet() {
+        click("open-worksheet")
+        waitForTag("share-pdf")
     }
 
     private fun assertTargets(vararg tags: String) {

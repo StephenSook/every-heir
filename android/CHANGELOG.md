@@ -22,6 +22,12 @@
 - Match iOS `76ea3c4` on Worksheet and Share paths. The same scan text still opens from the disclosure.
 - Check the label and the scan text against the court export on API 36.
 
+### Keep worksheets on one version of the family
+
+- Match iOS `183ad8f` by blocking Worksheet during edits and Undo and discarding an
+  earlier request when an edit starts. Drop the old snapshot if committed shares cannot be read.
+- Check the button, stale completion, and failed readback in controlled API 36 tests.
+
 ### Match the iOS N5 phone screens
 
 - Land shows the selected death, exact shares, and the working copy's verification status.

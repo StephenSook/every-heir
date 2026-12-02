@@ -67,25 +67,25 @@ internal const val nothingMissing = "None under the facts entered here."
 internal fun EveryHeir(model: FamilyViewModel) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var about by rememberSaveable { mutableStateOf(false) }
-    var reading by rememberSaveable { mutableStateOf(false) }
     var pathOwner by rememberSaveable { mutableStateOf<String?>(null) }
     val snapshot = model.snapshot
     val land = snapshot?.days?.getOrNull(model.selected)
     val holding = land?.holdings?.firstOrNull { it.owner.id == pathOwner }
-    BackHandler(reading || holding != null) {
-        reading = false
+    val worksheet = model.worksheet
+    BackHandler(worksheet != null || holding != null) {
+        model.closeWorksheet()
         pathOwner = null
     }
     Column(Modifier.fillMaxSize().background(Palette.paper).safeDrawingPadding()) {
-        if (reading && snapshot != null && land != null) {
-            WorksheetScreen(snapshot, land) { reading = false }
+        if (worksheet != null) {
+            WorksheetScreen(worksheet, model::closeWorksheet)
         } else if (holding != null) {
             SharePathsScreen(holding) { pathOwner = null }
         } else {
             LandScreen(snapshot, land, model, {
                 model.clearReport()
                 adding = true
-            }, { reading = true }, { about = true }, { pathOwner = it })
+            }, { about = true }, { pathOwner = it })
         }
     }
     if (adding && snapshot != null) AddRelativeSheet(snapshot, model) { adding = false }
@@ -94,7 +94,7 @@ internal fun EveryHeir(model: FamilyViewModel) {
 
 @Composable
 private fun LandScreen(
-    snapshot: FamilySnapshot?, land: Land?, model: FamilyViewModel, family: () -> Unit, worksheet: () -> Unit,
+    snapshot: FamilySnapshot?, land: Land?, model: FamilyViewModel, family: () -> Unit,
     about: () -> Unit, sharePaths: (String) -> Unit,
 ) {
     Column {
@@ -114,7 +114,7 @@ private fun LandScreen(
                 }
             }
             when {
-                model.failure != null -> Text("The store did not open: ${model.failure}", color = Palette.stop)
+                model.failure != null -> Text("The store could not be read: ${model.failure}", color = Palette.stop)
                 snapshot?.verificationFailure != null -> Column(
                     Modifier.testTag("did-not-verify"), verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
@@ -141,9 +141,13 @@ private fun LandScreen(
                 LimitLine()
             }
         }
+        if (model.worksheetError) {
+            Text("The worksheet could not be made.", Modifier.padding(horizontal = 16.dp), color = Palette.stop)
+        }
         BottomActions {
             Action("Add a relative", family, Modifier.weight(1f).testTag("add-relative"), Palette.ink, model.canEdit)
-            Action("Worksheet", worksheet, Modifier.weight(1f).testTag("open-worksheet"), Palette.slate, land != null)
+            Action("Worksheet", model::requestWorksheet, Modifier.weight(1f).testTag("open-worksheet"),
+                Palette.slate, model.canOpenWorksheet)
         }
     }
 }
@@ -192,7 +196,7 @@ private fun AboutSheet(close: () -> Unit) {
 @Composable
 private fun EngineCell(snapshot: FamilySnapshot?, failure: String?) {
     val line = when {
-        failure != null -> "RELATE / THE STORE DID NOT OPEN"
+        failure != null -> "RELATE / THE STORE COULD NOT BE READ"
         snapshot == null -> "RELATE / CHECKING THIS COPY"
         snapshot.verificationFailure != null -> "RELATE ${snapshot.version} / THIS COPY DID NOT VERIFY"
         else -> "RELATE ${snapshot.version} / VERIFIED ON THIS PHONE"
@@ -448,46 +452,38 @@ private fun StopCard(stop: FamilyStore.Stop, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun WorksheetScreen(snapshot: FamilySnapshot, land: Land, back: () -> Unit) {
+private fun WorksheetScreen(worksheet: OpenWorksheet, back: () -> Unit) {
     val context = LocalContext.current
-    val made = rememberSaveable { worksheetDate() }
+    val (snapshot, land, made, text) = worksheet
     var exportError by rememberSaveable { mutableStateOf(false) }
-    val pdf = remember(context, snapshot, land, made) { WorksheetPdf(context, worksheetText(snapshot, land, made)) }
+    val pdf = remember(context, worksheet) { WorksheetPdf(context, text) }
     Column {
         DocumentHeader("Worksheet", back)
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            val failure = land.readFailure
-            if (failure != null) {
-                Text("The worksheet could not be made: " + when (failure) {
-                    is OwnerReadFailure.OutOfRange -> failure.stop.detail
-                    is OwnerReadFailure.Other -> failure.error.toString()
-                }, color = Palette.stop)
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Title(snapshot.tract, 24)
-                    Text("As of ${land.day}")
-                }
-                MicroLabel("Owners")
-                for (holding in land.holdings) HoldingPaths(holding, "sheet-owner-${holding.owner.id}")
-                MicroLabel("Facts still missing")
-                for (line in land.missing.ifEmpty { listOf(nothingMissing) }) Text(line)
-                LimitLine()
-                Column(Modifier.testTag("store-hash"), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Label("Made $made on Relate ${snapshot.version}")
-                    Label("Store SHA-256 ${snapshot.storeHash}")
-                }
-                Text(legalFooter, Modifier.testTag("legal-line"), fontWeight = FontWeight.Bold)
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Title(snapshot.tract, 24)
+                Text("As of ${land.day}")
             }
+            MicroLabel("Owners")
+            for (holding in land.holdings) HoldingPaths(holding, "sheet-owner-${holding.owner.id}")
+            MicroLabel("Facts still missing")
+            for (line in land.missing.ifEmpty { listOf(nothingMissing) }) Text(line)
+            LimitLine()
+            Column(Modifier.testTag("store-hash"), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Label("Made $made on Relate ${snapshot.version}")
+                Label("Store SHA-256 ${snapshot.storeHash}")
+            }
+            Text(legalFooter, Modifier.testTag("legal-line"), fontWeight = FontWeight.Bold)
         }
         if (exportError) Text("The worksheet could not be made.", Modifier.padding(horizontal = 16.dp), color = Palette.stop)
         BottomActions {
             Action("Share", { exportError = !shareWorksheet(context, pdf) },
-                Modifier.weight(1f).testTag("share-pdf"), Palette.ink, land.readFailure == null)
+                Modifier.weight(1f).testTag("share-pdf"), Palette.ink)
             Action("Print", { exportError = !printWorksheet(context, pdf) },
-                Modifier.weight(1f).testTag("print-pdf"), Palette.slate, land.readFailure == null)
+                Modifier.weight(1f).testTag("print-pdf"), Palette.slate)
         }
     }
 }
