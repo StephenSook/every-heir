@@ -313,4 +313,20 @@ final class EditVectorTests: XCTestCase {
             XCTAssertEqual(Edit.repr(text), c["repr"]?.string, "repr of \(text.debugDescription)")
         }
     }
+
+    /// add_holding writes the numerator and denominator as given, not reduced, as 64-bit
+    /// integers. A part that is not a decimal integer or does not fit has no parts.
+    func testHoldingPartsAreTheStoresIntegers() {
+        func parts(_ num: String, _ den: String) -> [Int64]? {
+            Edit.holdingParts(Edit.Holding(person: "p", tract: "t", tractName: "t", num: num, den: den))
+                .map { [$0.num, $0.den] }
+        }
+        XCTAssertEqual(parts("1", "1"), [1, 1])
+        XCTAssertEqual(parts("2", "4"), [2, 4])
+        XCTAssertEqual(parts("9223372036854775807", "9223372036854775807"), [Int64.max, Int64.max])
+        XCTAssertNil(parts("1", "9223372036854775808"))
+        XCTAssertNil(parts("9223372036854775808", "9223372036854775808"))
+        XCTAssertNil(parts("1.5", "2"))
+        XCTAssertNil(parts("1", ""))
+    }
 }

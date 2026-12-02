@@ -341,6 +341,16 @@ public enum Edit {
         return nil
     }
 
+    /// The holding's numerator and denominator as `add_holding` writes them: as given, not
+    /// reduced, as the store's 64-bit integers. Nil when a part is not a decimal integer or does
+    /// not fit 64 bits.
+    public static func holdingParts(_ h: Holding) -> (num: Int64, den: Int64)? {
+        guard let num = try? Rational.wireInteger(h.num), let den = try? Rational.wireInteger(h.den),
+            let n = Int64(exactly: num), let d = Int64(exactly: den)
+        else { return nil }
+        return (n, d)
+    }
+
     /// The engine refuses a change kind it does not know.
     public static func unknownKind(_ kind: String) -> Reason {
         Reason("bad_value", "unknown change kind \(repr(kind))")
