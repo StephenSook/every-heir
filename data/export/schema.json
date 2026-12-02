@@ -22,7 +22,7 @@
     "note": { "type": "string" },
     "family_id": { "$ref": "#/$defs/id" },
     "title": { "type": "string" },
-    "set": { "enum": ["development", "held-out"] },
+    "set": { "enum": ["development", "held-out", "test-vector"] },
     "mode": { "const": "release" },
     "relate_version": { "const": "1.5.0" },
     "rules_sha256": { "$ref": "#/$defs/sha256" },

@@ -1463,3 +1463,33 @@ One entry per change: what changed, why, and how it was checked.
   the page and the phones test against one format.
 - Checked: no change in output. `build_store.py` rewrote all nine exports byte for byte the
   same and kept the store. The export tests pass. Engine digest unchanged.
+
+### Seeded test vectors in the export format (E8, part 3)
+
+- What: src/everyheir/vectors.py, vectors/random.json (500 vectors, seed 20261204),
+  tests/test_vectors.py, "test-vector" added to the schema's `set` values, the manifest's
+  schema line, and a README paragraph.
+  - Each vector is a made-up family named by role: one tract held whole by one person, a
+    spouse in about two of three, up to five children (most also the spouse's), and
+    grandchildren.
+  - Death dates come from the rule book's own era spans, weighted to the person-checked eras.
+    Some heirs die later, so a vector can replay several deaths. A few dates are year ranges
+    overlapping a death.
+  - The expected values are export.document's output in release mode, the same code that
+    writes data/export.
+  - `python -m everyheir.vectors --check` compares without writing.
+- Why: E8 and plan 9.3. The page's worker and both phones replay these and must agree with
+  the Python engine, on far more shapes than the nine court families. The file name keeps the
+  existing vectors/ folder (vectors/edits.json was there first).
+- Checked: tests written first (they failed: no module).
+  - The same seed gives the same bytes, and another seed other bytes. The committed file
+    equals a fresh build.
+  - Every vector matches the export schema and is labelled test data with role names only.
+  - Every settled death's shares and every as-of date's owners add up to 1.
+  - Coverage: 518 settled deaths across all three checked eras (261, 152, 105), 307 vectors
+    with owners, 142 replaying two or more deaths, and ten refusal codes, including
+    survivorship_unclear 45, election_unknown 44 and earlier_death_refused 172.
+  - Planted errors failed the tests and `--check`: a real-looking name, a changed held share,
+    and a changed expected share. The file was restored byte for byte.
+  - `build_store.py` kept the store; only the manifest's schema line changed.
+  - Engine digest unchanged.
