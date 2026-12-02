@@ -130,6 +130,7 @@ struct BlockButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: Space.target)
             .background(fill.opacity(configuration.isPressed ? 0.8 : 1))
             .contentShape(Rectangle())
+            .modifier(DimmedWhenDisabled())
     }
 }
 
@@ -144,5 +145,15 @@ struct EdgeButtonStyle: ButtonStyle {
             .background(configuration.isPressed ? Palette.soft : Palette.paper)
             .overlay(Rectangle().stroke(Palette.rule, lineWidth: 1))
             .contentShape(Rectangle())
+            .modifier(DimmedWhenDisabled())
+    }
+}
+
+/// A button that cannot be pressed looks it: a button style cannot read the environment itself.
+private struct DimmedWhenDisabled: ViewModifier {
+    @Environment(\.isEnabled) private var enabled
+
+    func body(content: Content) -> some View {
+        content.opacity(enabled ? 1 : 0.4)
     }
 }
