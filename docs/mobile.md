@@ -24,6 +24,12 @@ the same refusal codes and sentences. Shares are exact fractions. A share that d
 bits is refused with `share_arithmetic_out_of_range`, never a crash. Numerators and denominators
 read from the store are parsed exactly as the engine's `wire_int` parses them.
 
+A settled death also carries the engine's assumption sentences, in the engine's order. Since
+engine `a63ae0a6` they include one for each child link a share passes through ("J. C. Reed is
+treated as a birth child able to inherit from J. J. Reed: not adopted out, ..."), each link once.
+The core vectors compare every sentence word for word. The app screens do not show them. The web
+page shows them only for a family a person enters, not for the court family.
+
 The descendant reads follow 30 `CHILD_OF` steps (`Settle.descentBound`). The caller runs
 `descent_over_bound` when `Settle.era` asks for it, after the date and already-settled checks
 and before the era, and a death with anyone 31 steps down is refused as `descent_too_deep`.
@@ -344,6 +350,11 @@ The real-phone record (N9 and NG4) is in `docs/mobile-test.md`.
 | 1.0 | 4 | 2026-12-02 (altool success; engine `9aa92aa` with `married_in_line`, the worksheet guard, the About sheet, "Text as scanned"; `check-ipa.sh` and `scan-binary.sh` pass, `cypher/` 39 files, executable UUID `4FB34C78` in the archive, App Store and Ad Hoc IPAs; Ad Hoc installed on the test iPhone 17 Pro, read back as 1.0 (4)) | `processingState` VALID | `ios/scripts/asc_status.py <key id> wait 4` |
 | 1.0 | 5 | 2026-12-02 (altool success after `upload-ios.sh` matched the archive's UUID; the refresh-failure fix and worksheet PDFs cleared at launch; `check-ipa.sh` and `scan-binary.sh` pass, executable UUID `ED2E0EDB` in the archive, App Store and Ad Hoc IPAs; Ad Hoc installed on the test iPhone 17 Pro, read back as 1.0 (5)) | `processingState` VALID | `ios/scripts/asc_status.py <key id> wait 5` |
 | 1.0 | 6 | 2026-12-02 (the round 3 fixes and the engine at `7b49e1c`; `upload-ios.sh` matched the archive's UUID and passed `check-ipa.sh` on the file it sent; `scan-binary.sh` passes, executable UUID `EEA533AA` in the archive, App Store and Ad Hoc IPAs; Ad Hoc installed on the test iPhone 17 Pro, read back as 1.0 (6)) | `processingState` VALID | `ios/scripts/asc_status.py <key id> wait 6` |
+
+Build 6, the one in App Review, is lane/mobile `85fd9cc` with the engine at `7b49e1c`: the last
+commit on that line before the archive was created (2026-12-02 08:52:40 EST. The next,
+`bafa4b4`, is from 08:54:36.). Nothing after it is in an uploaded build, including the merge of
+main with engine `a63ae0a6` and its child-link sentences.
 
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
 Uploading delivers a build for processing only: these scripts submit nothing for review and
