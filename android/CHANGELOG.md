@@ -17,6 +17,11 @@
   the worksheet legal line, and the privacy policy.
 - Check the exact words, link destination, dismiss action, and 48 dp About button on API 36.
 
+### Label the quote disclosure Text as scanned
+
+- Match iOS `76ea3c4` on Worksheet and Share paths. The same scan text still opens from the disclosure.
+- Check the label and the scan text against the court export on API 36.
+
 ### Match the iOS N5 phone screens
 
 - Land shows the selected death, exact shares, and the working copy's verification status.

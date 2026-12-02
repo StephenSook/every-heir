@@ -201,7 +201,7 @@ class FamilyScreensTest {
         ui.onAllNodes(inside and citation, useUnmergedTree = true).onFirst().assertExists()
         ui.onAllNodesWithText(url, substring = true, useUnmergedTree = true).assertCountEquals(0)
         ui.onAllNodesWithText(verbatim, substring = true, useUnmergedTree = true).assertCountEquals(0)
-        val button = ui.onAllNodes(inside and hasText("Verbatim") and hasClickAction()).onFirst()
+        val button = ui.onAllNodes(inside and hasText("Text as scanned") and hasClickAction()).onFirst()
         reveal(button).performClick()
         ui.waitUntil(timeoutMillis = 5_000) { ui.onNodeWithText("Close").isDisplayed() }
         ui.onNodeWithText(verbatim, useUnmergedTree = true).assertIsDisplayed()

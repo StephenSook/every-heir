@@ -554,7 +554,7 @@ private fun QuoteExcerpt(quote: StatuteQuote) {
                 }
             }
             Text(citation, Modifier.weight(1f), color = Palette.green, style = mono)
-            TextButton(onClick = { showVerbatim = true }) { Text("Verbatim") }
+            TextButton(onClick = { showVerbatim = true }) { Text("Text as scanned") }
         }
     }
     if (showVerbatim) {
