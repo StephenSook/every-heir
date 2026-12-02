@@ -104,3 +104,27 @@ test('every_step_shows_a_statute_line', async ({ page }, testInfo) => {
     await expect(panel).toHaveCount(0);
   }
 });
+
+test('holdings_query_uses_the_bundled_source_and_actual_parameters', async ({ page }, testInfo) => {
+  const expected = readFileSync(new URL('../../../cypher/holdings.cypher', import.meta.url), 'utf8');
+  const owner = 'jc-reed';
+  const tract = holdings.find((row) => row.owner === owner)!.tract;
+  for (const date of ['1919-12-31', asof]) {
+    await page.goto(`./#/owner/${owner}?asof=${date}`);
+    await expectReady(page);
+    await expect(page.locator(`[data-holdings-asof="${date}"]`)).toBeAttached();
+    const panel = page.locator('[data-share-path]');
+    const trigger = panel.getByText('How the graph worked this out', { exact: true });
+    const source = panel.locator('[data-holdings-query]');
+    await expect(trigger).toBeVisible();
+    await expect(source).toHaveCount(1);
+    await expect(source).toBeHidden();
+    await trigger.click();
+    await expect(source).toBeVisible();
+    expect(await source.textContent()).toBe(expected);
+    const params = await panel.locator('[data-holdings-params]').textContent();
+    expect(JSON.parse(params!)).toEqual({ tract, as_of: date });
+    await expect(panel.getByText(`Owner in the result: ${owner}`, { exact: true })).toBeVisible();
+  }
+  await expectAccessible(page, testInfo);
+});

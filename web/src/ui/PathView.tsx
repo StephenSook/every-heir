@@ -1,4 +1,7 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
+import holdingsCypher from '../../../cypher/holdings.cypher?raw';
+import type { FamilyExport } from '../engine/export-types';
+import { holdingsParameters } from '../engine/holdings-parameters';
 import type { HoldingPaths } from '../engine/paths';
 import type { Share } from '../engine/rational';
 import type { Holding } from '../engine/verify';
@@ -8,8 +11,10 @@ function fraction({ num, den }: Share) {
   return `${num}/${den}`;
 }
 
-export function PathView({ owner, names, rows, paths, close }: {
+export function PathView({ owner, asof, tracts, names, rows, paths, close }: {
   owner: string;
+  asof: string;
+  tracts: FamilyExport['facts']['tracts'];
   names: ReadonlyMap<string, string>;
   rows: Holding[];
   paths: HoldingPaths[];
@@ -67,5 +72,13 @@ export function PathView({ owner, names, rows, paths, close }: {
         {lines.length > 1 && <p class="path-sum" data-path-sum>{lines.map(({ product }) => fraction(product)).join(' + ')} = {total}</p>}
       </div>;
     })}
+    <details class="record-disclosure path-query" key={asof}>
+      <summary>How the graph worked this out</summary>
+      <p>Owner in the result: {owner}</p>
+      {tracts.map(({ id }) => <pre class="exact-output" key={id}><code data-holdings-params>
+        {JSON.stringify(holdingsParameters(id, asof), null, 2)}
+      </code></pre>)}
+      <pre class="exact-output"><code data-holdings-query>{holdingsCypher}</code></pre>
+    </details>
   </dialog>;
 }

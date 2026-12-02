@@ -278,7 +278,8 @@ export function Land({ family, initial, send, onRead, onError }: {
       signatures={<SignatureList snapshot={snapshot} people={people} />}
       family={<FamilyCards facts={facts} asof={snapshot.asof} rows={snapshot.rows} newHeir={comparison?.newHeir}
         selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} choose={selectOwner} />}
-      path={selected && <PathView key={selected} owner={selected} names={names} rows={snapshot.rows}
+      path={selected && <PathView key={selected} owner={selected} asof={snapshot.asof} tracts={facts.tracts}
+        names={names} rows={snapshot.rows}
         paths={snapshot.paths} close={closePath} />}>
       <DateSlider ticks={ticks} asof={snapshot.asof} choose={(year) => { void choose(year); }} />
     </LandBar>

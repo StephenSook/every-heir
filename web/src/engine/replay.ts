@@ -3,6 +3,7 @@ import { isWasmTrap } from '@relate/relate-wasm/trap.js';
 import type { FamilyExport } from './export-types';
 import { applyChange, type EditChange } from './edit-facts';
 import { query, ReplayRefusal, type Death } from './graph';
+import { holdingsParameters } from './holdings-parameters';
 import { pathReader, type HoldingPaths, type StoreLink, type StoreNode } from './paths';
 import { parseShare } from './rational';
 import { editRuleParameters, ruleParameters } from './rule-book';
@@ -147,7 +148,7 @@ export class Replay {
     const rows: Holding[] = [];
     const unclear = new Set<string>();
     for (const { id: tract } of tracts) {
-      const params = { tract, as_of: asof };
+      const params = holdingsParameters(tract, asof);
       const owners = query<Omit<Holding, 'tract' | 'num' | 'den'> & { num: string; den: string }>(this.db, 'holdings', params);
       rows.push(...owners.map(({ owner, died_unsettled, paths, num, den }) => ({
         tract, owner, died_unsettled, paths, ...parseShare({ num, den }),
