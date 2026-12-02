@@ -1546,3 +1546,24 @@ One entry per change: what changed, why, and how it was checked.
     still makes a folder store.
   - No result changed: only the 11 engine_sha256 lines in results/ and data/export/ and the
     vectors' digests differ. The store was kept. 420 tests pass.
+
+### A log of every engine change after the seal, held by a test
+
+- What: docs/CHANGES-AFTER-SEAL.md names the seal commit (2da54fc), the sealed engine
+  (552ba1d7...589962) and rules, and says later commits don't re-run the sealed test as blind:
+  any later run is labelled "rerun, not blind".
+  - It has one row per post-seal engine commit: the commit, the digest it leaves, what
+    changed, and whether it can change a result. Rows today: 3921da0 and 074f217, both no.
+  - tests/test_changes_after_seal.py reads `git log 2da54fc..HEAD` over the engine files and
+    cypher/. It fails when any such commit has no row, or when the last row's digest is not
+    the current engine's. The doc must also name the sealed digest, which equals the one in
+    results/held-out-sealed.json and in that file at the seal commit.
+  - Only the newest row may say "this commit", and only when HEAD is that engine change, so
+    an engine change can carry its own row and the next commit fills in its SHA.
+- Why: the orchestrator asked for the post-seal changes to be recorded so the sealed result
+  and later reruns can't be confused. A test keeps the log from going stale.
+- Checked: tests written first (they failed: no doc).
+  - Planted cases in the test (a missing row, a stale digest, a stray "this commit") are each
+    named.
+  - Dropping the 074f217 row from the real doc failed the test; restored.
+  - CI checks out full history (fetch-depth: 0), so the git log works there.
