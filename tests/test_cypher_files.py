@@ -16,7 +16,7 @@ from everyheir.rules import REPO_ROOT
 SRC = REPO_ROOT / "src" / "everyheir"
 FILES = {p.stem for p in (REPO_ROOT / "cypher").glob("*.cypher")}
 # Reads that clients run and the engine does not; each is tested against the engine's own read.
-CLIENT_READS = {"engine_version", "survivorship_rule"}
+CLIENT_READS = {"engine_version", "family", "survivorship_rule"}
 
 
 def called_names() -> set[str]:

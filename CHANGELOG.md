@@ -1125,3 +1125,25 @@ One entry per change: what changed, why, and how it was checked.
   with the bound set to 0.01 seconds fails it. The README's path claim matches the comments in
   descendants.cypher ("One row per path") and holdings.cypher ("add up the paths"). Full local
   gate exit 0.
+
+### One shared read of a family's people and links (contract R2)
+
+- What: cypher/family.cypher returns one row with four lists, each in a fixed order:
+  - people by id, each with id, name, sex, born_from, born_to, died_from, died_to, alive_on
+    and spouse_election;
+  - child links by parent, then child;
+  - marriages by first person, then second;
+  - simultaneous deaths by first person, then second.
+
+  It takes no parameters. It is the read every client shows for the parent picker and the
+  worksheet. build_graph can now write a family to a store on disk (`path=`).
+  test_cypher_files.py lists family as a client read.
+- Why: the orchestrator's R2: one source of truth for the people and links a page or phone
+  lists.
+- Checked: tests written first (they failed: no file, no path option).
+  - Reed's read equals its family file: 11 people with every date as the loader parses it,
+    every child link and marriage, and no simultaneous pairs.
+  - A simultaneous pair appears as written.
+  - A Reed store on disk reads the same through the relate CLI.
+
+  Results regenerated. Full local gate exit 0.

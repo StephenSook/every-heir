@@ -466,9 +466,12 @@ def family_paths(root: Path = REPO_ROOT) -> list[Path]:
     return sorted(p for p in (root / "families").glob("*.json") if p.name != ANSWERS_FILENAME)
 
 
-def build_graph(raw: dict[str, Any], book: RuleBook, development: bool = False) -> Graph:
-    """Enter a checked family into a new in-memory Relate graph. Nothing is settled yet."""
-    graph = Graph.new(book=book, development=development)
+def build_graph(
+    raw: dict[str, Any], book: RuleBook, development: bool = False, path: Path | None = None
+) -> Graph:
+    """Enter a checked family into a new Relate graph, in memory or at `path`. Nothing is
+    settled yet."""
+    graph = Graph.new(book=book, path=path, development=development)
     for person in raw["people"]:
         graph.add_person(
             person["id"],
