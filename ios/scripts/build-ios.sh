@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# One command: generate the Xcode project from ios/project.yml and build the app
+# for this lane's simulator. Output goes to ios/build/ (ignored by git).
+#
+#   ios/scripts/build-ios.sh          build
+#   ios/scripts/build-ios.sh test     build and run the unit tests
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ios_dir="$(cd "$here/.." && pwd)"
+action="${1:-build}"
+
+xcodegen generate --quiet --spec "$ios_dir/project.yml" --project "$ios_dir"
+udid="$(bash "$here/sim.sh")"
+
+args=(
+  -project "$ios_dir/EveryHeir.xcodeproj"
+  -scheme EveryHeir
+  -destination "platform=iOS Simulator,id=$udid"
+  -derivedDataPath "$ios_dir/build/DerivedData"
+  -clonedSourcePackagesDirPath "$ios_dir/build/SourcePackages"
+)
+case "$action" in
+  build) xcodebuild "${args[@]}" build ;;
+  test) xcodebuild "${args[@]}" -collect-test-diagnostics never test ;;
+  *) echo "build-ios: unknown action $action (build or test)" >&2; exit 2 ;;
+esac

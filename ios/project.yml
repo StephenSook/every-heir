@@ -1,0 +1,70 @@
+# XcodeGen spec for the iPhone app. The .xcodeproj is generated from this file
+# (ios/scripts/build-ios.sh runs `xcodegen generate`) and is not committed.
+name: EveryHeir
+options:
+  bundleIdPrefix: com.stephensookra
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+settings:
+  base:
+    DEVELOPMENT_TEAM: Y8XVCMLQCZ
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  # The official Relate Swift package, resolved by URL at the exact release.
+  Relate:
+    url: https://github.com/relatedb/relate
+    exactVersion: 1.5.0
+targets:
+  EveryHeir:
+    type: application
+    platform: iOS
+    sources:
+      - path: EveryHeir
+      # The engine's shared statements, copied into the app byte for byte as
+      # the folder cypher/. The app runs no Cypher that is not in this folder.
+      - path: ../cypher
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: Relate
+        product: Relate
+    info:
+      path: EveryHeir/Info.plist
+      properties:
+        CFBundleDisplayName: Every Heir
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.stephensookra.everyheir
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+  EveryHeirTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [EveryHeirTests]
+    dependencies:
+      - target: EveryHeir
+      - package: Relate
+        product: Relate
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.stephensookra.everyheir.tests
+        CODE_SIGN_STYLE: Automatic
+schemes:
+  EveryHeir:
+    build:
+      targets:
+        EveryHeir: all
+        EveryHeirTests: [test]
+    test:
+      targets: [EveryHeirTests]
