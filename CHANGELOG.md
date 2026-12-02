@@ -255,3 +255,22 @@ One entry per change: what changed, why, and how it was checked.
   whole tract, Reed's figures add up (singles to 1, plaintiffs to the court's 3/8), and the
   format page names every key and value the loader accepts. A planted wrong quote and a planted
   real name were each refused before the tests were written. Full local gate exit 0.
+
+### Statute text for the pre-1998 eras, from the scanned Codes and session laws
+
+- What: six new sources in `sources/manifest.json`, each downloaded from its origin by
+  `scripts/fetch_sources.py`. Internet Archive scan text of the Code of 1863 (printed 1861,
+  § 2452 rules 2, 3 and 4), the Revised Code of 1868 (its editor's note dating the 1863 Code,
+  marked `annotation`), and the Code of 1933 (§ 113-903 rules 1, 3 and 4). Digital Library of
+  Georgia text of Ga. L. 1968 Act No. 1048 (the widow takes a child's part with no election)
+  and Ga. L. 1969 Act No. 139 (dower abolished). Seymour v. Presley (1977) from the Caselaw
+  Access Project. The fetcher can now cut a plain-text extract between two markers that must
+  each occur exactly once, dropping scan "Page 1094" lines. Each source lists its page images
+  for the person check.
+- Why: the 1863 to 1997 rule eras need the statute's own words, from a file whose bytes can be
+  checked again against the origin.
+- Checked: the downloads' SHA-256s (bf046a6d..., ff392cee..., ceab5a77...) equal those of the
+  legal lane's separate copies, so two fetches agree. Each extract was read: every one holds
+  only statute text except the 1868 note, which is marked as annotation. 3 new tests (markers
+  in order and exactly once, page lines dropped only when asked); 123 passed; full local gate
+  exit 0.

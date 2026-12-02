@@ -59,6 +59,179 @@
       "sha256": "bd77f1f1c9580b58a5d0816f7ca18d739ca5adbd687f8453dc3e79910e35b8c6",
       "bytes": 18302,
       "span": "opinion"
+    },
+    {
+      "id": "ia-code-1861",
+      "title": "The Code of the State of Georgia (Clark, Cobb, Irwin), printed 1861, in force January 1, 1863; Internet Archive scan text layer",
+      "url": "https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt",
+      "page_images": [
+        "https://archive.org/details/codeofstateofgeo1860clar/page/n496",
+        "https://archive.org/details/codeofstateofgeo1860clar/page/n497"
+      ],
+      "license": "Public domain: Georgia Code text (government edicts); scan text layer from the Internet Archive",
+      "kind": "statute",
+      "content_check": "text-contains",
+      "must_contain": "§  2452.  The  following  rules  shall  determine",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/ia/code-1861/2452-2.txt",
+          "span": "statute",
+          "cite": "Code of 1863 § 2452(2)",
+          "from_text": "2.  If  the  intestate  dies  without  children,  or  the  descendants  of",
+          "to_text": "3.  If  there  are  children,  or  those  representing  deceased  chil-",
+          "sha256": "c2e401e8e5f8862bd16e7630523c359ff36b61e7db8e20d8f08674bfa5528708"
+        },
+        {
+          "path": "sources/ia/code-1861/2452-3.txt",
+          "span": "statute",
+          "cite": "Code of 1863 § 2452(3)",
+          "from_text": "3.  If  there  are  children,  or  those  representing  deceased  chil-",
+          "to_text": "4.  Children  stand  in  the  first  degree  from  the  intestate,  and  in-",
+          "sha256": "457e473d5cca48d7ff42101019b08a966db597bd0016cbef9385a929b99f8c84"
+        },
+        {
+          "path": "sources/ia/code-1861/2452-4.txt",
+          "span": "statute",
+          "cite": "Code of 1863 § 2452(4)",
+          "from_text": "4.  Children  stand  in  the  first  degree  from  the  intestate,  and  in-",
+          "to_text": "5.  Brothers  and  sisters  of  the  intestate  stand  in  the  second  de-",
+          "sha256": "8be9d249ad233c26ed14413c0e7c3a91eed72dee584432f93eb91867b6f2787c"
+        }
+      ],
+      "sha256": "bf046a6d71179565593e30e50bfcfd9d35b86e6d102eb1aa9fc538ef232f4e32",
+      "bytes": 3278764
+    },
+    {
+      "id": "ia-code-1867",
+      "title": "The Code of the State of Georgia, revised by David Irwin (printed 1867); Internet Archive scan text layer",
+      "url": "https://archive.org/download/codeofstateofgeo00clar/codeofstateofgeo00clar_djvu.txt",
+      "page_images": [
+        "https://archive.org/details/codeofstateofgeo00clar"
+      ],
+      "license": "Public domain: Georgia Code text (government edicts); scan text layer from the Internet Archive",
+      "kind": "statute",
+      "content_check": "text-contains",
+      "must_contain": "went  into  operation",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/ia/code-1867/history-note.txt",
+          "span": "annotation",
+          "cite": "Revised Code of 1868, the editor's note on the history of the Code",
+          "from_text": "it  is  deemed  proper  to  state  that  the  Code  of",
+          "to_text": "On  the  7th  day  of  ^November,  1865",
+          "sha256": "0538b2fe75a3bf9b0480b73573cb71c3074b62aab30ac24e58aa81ee1cb239a2"
+        }
+      ],
+      "sha256": "ff392ceea1427d9c31790a115c36b68aca69518594e25d911711480907555944",
+      "bytes": 3494534
+    },
+    {
+      "id": "ia-code-1933",
+      "title": "The Code of Georgia of 1933; Internet Archive scan text layer",
+      "url": "https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt",
+      "page_images": [
+        "https://archive.org/details/codeofgeorgiaof100prep/page/n2756"
+      ],
+      "license": "Public domain: Georgia Code text (government edicts); scan text layer from the Internet Archive",
+      "kind": "statute",
+      "content_check": "text-contains",
+      "must_contain": "3.  If,  upon  death  of  the  husband,  there  are  children",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/ia/code-1933/113-903-1.txt",
+          "span": "statute",
+          "cite": "Code of 1933 § 113-903(1)",
+          "from_text": "1.  Upon  the  death  of  the  husband  without  lineal",
+          "to_text": "Cross-references. — Permanent  alimony",
+          "sha256": "fb9938054d76e9fd6d984d342d86f24d271d78e72f1fa2144629109d66952811"
+        },
+        {
+          "path": "sources/ia/code-1933/113-903-3.txt",
+          "span": "statute",
+          "cite": "Code of 1933 § 113-903(3)",
+          "from_text": "3.  If,  upon  death  of  the  husband,  there  are  children",
+          "to_text": "(Act  1845,  Cobb,  297.)",
+          "sha256": "d321a2f5ebb4b7c9c8718a1d02f1d774ca984b9ec31496f2eec06448ed161d0e"
+        },
+        {
+          "path": "sources/ia/code-1933/113-903-4.txt",
+          "span": "statute",
+          "cite": "Code of 1933 § 113-903(4)",
+          "from_text": "4.  Children  shall  stand  in  the.  first  degree",
+          "to_text": "Cross-references. — Advancements,  see  §  113-1013",
+          "sha256": "2045a925ae944b2d810bffa3b6e2b1e51965d8421316da4df7195d00a688e3f3"
+        }
+      ],
+      "sha256": "ceab5a7713c00e98c39c6cb53f802ded79959d5490ddd31f61c8291ea33d5d97",
+      "bytes": 12756914
+    },
+    {
+      "id": "dlg-ga-laws-1968",
+      "title": "Georgia Laws 1968 (session laws), Digital Library of Georgia text layer",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text",
+      "page_images": [
+        "https://dlg.usg.edu/record/dlg_zlgl_294876715"
+      ],
+      "license": "Georgia Laws (government edicts); text layer from the Digital Library of Georgia",
+      "kind": "session-law",
+      "content_check": "text-contains",
+      "must_contain": "No. 1048  (House Bill No. 1132)",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/dlg/ga-laws-1968/act-1048.txt",
+          "span": "statute",
+          "cite": "Ga. L. 1968, p. 1093 (Act No. 1048)",
+          "from_text": "No. 1048  (House Bill No. 1132).",
+          "to_text": "PIKE COUNTY SUPERIOR COURTTERMS.",
+          "drop_lines_matching": "Page \\d+",
+          "sha256": "4b570a2371d4dd707e841c269efc1b819859ed91f440bd4d5ddb0d110c807f1b"
+        }
+      ],
+      "sha256": "d9c3063d6c163352a955800fac3aafbd3785d7a3448298982087c87bc608eebd",
+      "bytes": 3781223
+    },
+    {
+      "id": "dlg-ga-laws-1969",
+      "title": "Georgia Laws 1969 (session laws), Digital Library of Georgia text layer",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text",
+      "page_images": [
+        "https://dlg.usg.edu/record/dlg_zlgl_303814975"
+      ],
+      "license": "Georgia Laws (government edicts); text layer from the Digital Library of Georgia",
+      "kind": "session-law",
+      "content_check": "text-contains",
+      "must_contain": "No. 139  (House Bill No. 303)",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/dlg/ga-laws-1969/act-139.txt",
+          "span": "statute",
+          "cite": "Ga. L. 1969, p. 123 (Act No. 139)",
+          "from_text": "No. 139  (House Bill No. 303).",
+          "to_text": "SUPPLEMENTARY APPROPRIATIONS ACT AMENDED.",
+          "drop_lines_matching": "Page \\d+",
+          "sha256": "3a665d307c6d663d8daf5b9319a5f61e143c2fb392ed36b3a00e9dc934809610"
+        }
+      ],
+      "sha256": "1e7d6ebc863727e41dc2eab4678869d02c5e95b01aa3fe36108b0c733f9c75a9",
+      "bytes": 2394634
+    },
+    {
+      "id": "cap-ga-239-572",
+      "title": "Seymour v. Presley, 239 Ga. 572 (1977), Caselaw Access Project bulk JSON",
+      "url": "https://static.case.law/ga/239/cases/0572-01.json",
+      "license": "CC0-1.0 (Caselaw Access Project bulk data, case.law terms)",
+      "kind": "court-opinion",
+      "content_check": "json-casebody",
+      "store": "whole",
+      "path": "sources/cap/ga-239-572-seymour-v-presley.json",
+      "span": "opinion",
+      "sha256": "0b2d3616dacc011e5c344d8e5793b8107a62544f3ef2e68d6313552493d38059",
+      "bytes": 18905
     }
   ]
 }

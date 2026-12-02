@@ -36,7 +36,7 @@ PACE_SECONDS = 6
 
 def fetch(url: str) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=60) as response:
+    with urllib.request.urlopen(request, timeout=300) as response:
         body: bytes = response.read()
     return body
 
@@ -77,12 +77,33 @@ def slice_by_ids(document: str, start_id: str, end_id: str, after_heading: bool 
     return document[start:end]
 
 
+def slice_by_text(document: str, spec: dict[str, Any]) -> str:
+    """Plain text from the start marker (kept) up to the end marker (left out).
+
+    Both markers must occur exactly once. Lines that match `drop_lines_matching` (a scan's
+    "Page 1094" lines) are removed, then whitespace is collapsed the way the quote check does.
+    """
+    start = unique_index(document, spec["from_text"], "start marker")
+    end = unique_index(document, spec["to_text"], "end marker")
+    if end <= start:
+        raise ValueError(f"end marker {spec['to_text']!r} comes before the start marker")
+    fragment = document[start:end]
+    pattern = spec.get("drop_lines_matching")
+    if pattern:
+        line = re.compile(pattern)
+        fragment = "\n".join(x for x in fragment.splitlines() if not line.fullmatch(x.strip()))
+    return re.sub(r"\s+", " ", fragment).strip() + "\n"
+
+
 def extract_text(document: str, spec: dict[str, Any]) -> str:
     """The text of one committed extract, as described by its manifest entry."""
-    fragment = slice_by_ids(
-        document, spec["from_id"], spec["to_id"], bool(spec.get("after_heading", False))
-    )
-    text = html_to_text(fragment)
+    if "from_text" in spec:
+        text = slice_by_text(document, spec)
+    else:
+        fragment = slice_by_ids(
+            document, spec["from_id"], spec["to_id"], bool(spec.get("after_heading", False))
+        )
+        text = html_to_text(fragment)
     marker = spec.get("cut_before")
     if marker:
         text = text[: unique_index(text, marker, "cut marker")].rstrip() + "\n"
@@ -91,7 +112,7 @@ def extract_text(document: str, spec: dict[str, Any]) -> str:
 
 def check_kind(source: dict[str, Any], body: bytes) -> None:
     kind = source["content_check"]
-    if kind == "html-contains":
+    if kind in ("html-contains", "text-contains"):
         text = body.decode("utf-8")
         if source["must_contain"] not in text:
             raise ValueError(f"{source['id']}: expected text not in download ({len(body)} bytes)")
