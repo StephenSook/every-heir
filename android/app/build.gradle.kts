@@ -1,3 +1,7 @@
+import java.security.MessageDigest
+import javax.inject.Inject
+import org.gradle.process.ExecOperations
+
 plugins {
     id("com.android.application")
 }
@@ -68,6 +72,87 @@ val bundleCypher = tasks.register<CopyIntoAssets>("bundleCypher") {
     folder.set("cypher")
 }
 
+val bundleStore = tasks.register<CopyIntoAssets>("bundleStore") {
+    files.from(rootDir.resolve("../data/every-heir.rl"), rootDir.resolve("../data/MANIFEST.sha256"))
+    folder.set("data")
+}
+
+val bundleRefusals = tasks.register<CopyIntoAssets>("bundleRefusals") {
+    files.from(rootDir.resolve("../docs/refusals.json"))
+    folder.set("docs")
+}
+
+val parityExports = tasks.register<CopyIntoAssets>("stageParityExports") {
+    files.from(fileTree(rootDir.resolve("../data/export")) { include("*.json"); exclude("schema.json") })
+    folder.set("export")
+}
+
+val parityVectors = tasks.register<CopyIntoAssets>("stageParityVectors") {
+    files.from(
+        rootDir.resolve("../vectors/random.json"),
+        rootDir.resolve("../vectors/edits.json"),
+        rootDir.resolve("../ios/EveryHeirCore/Tests/Vectors/edit-vectors.json"),
+    )
+    folder.set("vectors")
+}
+
+// The recorded edit file has reads and expectations, but no starting facts for six families.
+// Ask the same generator for those facts. The expected outcomes still come from the checked-in vectors.
+abstract class StageEditFacts : DefaultTask() {
+    @get:Inject
+    abstract val exec: ExecOperations
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val script: RegularFileProperty
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val generators: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun stage() {
+        val input = script.get().asFile
+        exec.exec {
+            workingDir(input.parentFile.parentFile.parentFile)
+            commandLine("uv", "run", "--frozen", "python", "-I", input.path, outputDir.get().asFile.path)
+        }
+    }
+}
+
+val editFacts = tasks.register<StageEditFacts>("stageEditFacts") {
+    script.set(rootDir.resolve("scripts/stage-edit-facts.py"))
+    generators.from(fileTree(rootDir.resolve("../ios/EveryHeirCore/Tests/Vectors")) {
+        include("make_core_vectors.py", "make_edit_vectors.py")
+    })
+}
+
+abstract class DigestAssets : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val statements: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun digest() {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val lines = statements.files.sortedBy { it.name }.map { file ->
+            val hash = digest.digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+            "$hash  ${file.name}"
+        }
+        outputDir.get().asFile.apply { mkdirs() }.resolve("cypher.sha256").writeText(lines.joinToString("\n"))
+    }
+}
+
+val cypherDigests = tasks.register<DigestAssets>("stageCypherDigests") {
+    statements.from(fileTree(repoCypher) { include("*.cypher") })
+}
+
 // The N1 contract spike's input, for the instrumented tests only: a store the Python engine
 // wrote and settled, with the figures it read back, from the folder -PeveryheirFixtureDir names.
 // Without it the spike tests fail; they do not skip.
@@ -81,12 +166,23 @@ val spikeFixtures = tasks.register<CopyIntoAssets>("stageSpikeFixtures") {
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(bundleCypher, CopyIntoAssets::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(bundleStore, CopyIntoAssets::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(bundleRefusals, CopyIntoAssets::outputDir)
         variant.androidTest?.sources?.assets
             ?.addGeneratedSourceDirectory(spikeFixtures, CopyIntoAssets::outputDir)
+        variant.androidTest?.sources?.assets
+            ?.addGeneratedSourceDirectory(parityExports, CopyIntoAssets::outputDir)
+        variant.androidTest?.sources?.assets
+            ?.addGeneratedSourceDirectory(parityVectors, CopyIntoAssets::outputDir)
+        variant.androidTest?.sources?.assets
+            ?.addGeneratedSourceDirectory(editFacts, StageEditFacts::outputDir)
+        variant.androidTest?.sources?.assets
+            ?.addGeneratedSourceDirectory(cypherDigests, DigestAssets::outputDir)
     }
 }
 
 dependencies {
+    implementation(project(":core"))
     implementation("ai.relatedb:relate-android:$relateLockVersion")
 
     androidTestImplementation("androidx.test:runner:1.7.0")
