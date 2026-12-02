@@ -144,6 +144,26 @@ Count the deaths:
 
     python3 -I -c 'import json; v=json.load(open("vectors/random.json"))["vectors"]; d=[x for f in v for x in f["deaths"]]; print(len(v), len(d), sum(x["settled"] for x in d), len({c for x in d for c in x["codes"]}))'
 
+## Editing on the phone
+
+`StoreEdit` (`ios/EveryHeir/Engine/StoreEdit.swift`) runs one change the way `Graph.edit`
+does, in one write transaction: read `deaths`, run `clear_derived`, apply the change (its guard
+reads, then its write), read `deaths` again, and settle again, in that order, every death that
+was settled before. The core's `Edit` makes every decision. The edit commits only if the change
+passes its guard and each of those deaths still settles; otherwise the transaction is rolled
+back whole. A second person with an id already entered is refused as `duplicate_person` when
+the store's uniqueness constraint refuses the write.
+
+`EditParityTests` runs every edit in `vectors/edits.json` (7 families, 10 edits: 6 committed,
+4 refused) on a working copy of the shipped store, as `tests/test_edits.py` runs them on the
+engine: it enters the family, settles its deaths, then applies each edit. For a committed edit
+it compares each replayed death's shares and the unsettled deaths; for a refused one, the codes
+and the death named, and it checks that the store's facts, its settled deaths and each death's
+share total read exactly as before. The shipped store also holds the court family, whose two
+settled deaths replay inside every edit: their shares are compared with its export. It also
+runs the engine test's unknown change kind (`bad_value`, nothing changed). A control: when a
+refused edit is allowed to commit, the unchanged-store check fails on all four refused edits.
+
 ## The local gate
 
 `ios/scripts/ci-local-ios.sh` runs every iPhone check and then the repo's CI steps, each bare,
