@@ -2530,3 +2530,21 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: run with the key injected in the one command, never echoed or written. All 6 runs
   were scored with no infrastructure errors, in 81 s for $0.26. The command's own leak scan of
   both files passed, and `research_leak_guard` passes over the tree.
+
+### Pre-register the model test
+
+- What: `eval/PREREG.md` is committed before any keyed call on a held-out case. It states the
+  question, both arms, the 7 held-out targets and Reed's separate development block, the model
+  and settings, what's counted, the ceilings, the smoke run's measured figures, the pilot
+  (Thu Dec 3, `--runs 1 --max-usd 10`) and the full run (Fri Dec 4, `--runs 5 --max-usd 40`),
+  concurrency 1, and the SHA-256 of every registered file. `records.prereg_hash_rows` writes
+  that table: `eval/scoring.json`, `eval/config.json` and every file under `eval/prompts`.
+- Why: the plan registers the test before any result exists. The ceilings were checked
+  against the smoke run, and they won't change: 40 tool turns against its 4, 15 minutes
+  against its slowest 28 s, $1.50 a run against its costliest $0.073. The caps are about 15
+  times the pilot's estimate ($0.64) and 12 times the full run's ($3.20).
+- Checked: two tests ran red first. One requires the PREREG's table to equal one row per
+  registered file with its hash now, so a registered file can't change without failing CI.
+  The other reads the smoke's batch time, spend, slowest run, costliest run and tool turns from
+  its committed record and finds each in the PREREG. Changing one hash, the batch time or the
+  costliest figure in the file each failed a test. No em dashes, en dashes or semicolons.

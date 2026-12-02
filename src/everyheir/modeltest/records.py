@@ -275,6 +275,13 @@ def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def prereg_hash_rows(root: Path) -> list[str]:
+    """The hash table eval/PREREG.md pins: eval/scoring.json, eval/config.json, then every file
+    under eval/prompts, one Markdown row each with its SHA-256."""
+    names = [SCORING, CONFIG, *(f"{PROMPTS}/{path.name}" for path in _on_disk(root))]
+    return [f"| {name} | {sha256_file(root / name)} |" for name in names]
+
+
 def summary(runs: list[runner.Run], listed: CaseList, batch: runner.Batch) -> dict[str, Any]:
     return {
         "model": runner.MODEL,

@@ -1137,3 +1137,40 @@ def test_the_table_prints_each_targets_keyless_rows_and_runs_right() -> None:
     bell = next(x for x in lines if x.startswith("bell-v-carter:1 "))
     assert "graph refused (survivorship_unclear)" in bell
     assert len(lines) == 7
+
+
+def test_the_prereg_pins_every_registered_file_by_hash() -> None:
+    """One row per registered file, each the file's SHA-256 now, so a registered file can't
+    change without failing this test."""
+    rows = records.prereg_hash_rows(REPO_ROOT)
+    names = [row.split(" | ")[0].removeprefix("| ") for row in rows]
+    assert names == [
+        "eval/scoring.json",
+        "eval/config.json",
+        *sorted(f"{records.PROMPTS}/{p.name}" for p in (REPO_ROOT / records.PROMPTS).iterdir()),
+    ]
+    for name, row in zip(names, rows, strict=True):
+        assert row == f"| {name} | {records.sha256_file(REPO_ROOT / name)} |"
+    prereg = (REPO_ROOT / records.PREREG).read_text(encoding="utf-8")
+    table = [line for line in prereg.splitlines() if line.startswith("| eval/")]
+    assert table == rows
+
+
+def test_the_prereg_states_the_smoke_runs_measured_figures() -> None:
+    """The ceilings rest on the smoke run, so its figures are read from its committed record."""
+    folder = REPO_ROOT / "eval" / "smoke" / "2026-12-02"
+    runs = json.loads((folder / "runs.json").read_text(encoding="utf-8"))
+    doc = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+    assert all(r["status"] == "scored" for r in runs) and len(runs) == 6
+    prereg = " ".join((REPO_ROOT / records.PREREG).read_text(encoding="utf-8").split())
+    slowest = max(r["seconds"] for r in runs)
+    costliest = max(r["usd"] for r in runs)
+    turns = max(r["tool_turns"] for r in runs)
+    for figure in (
+        f"{round(doc['batch_seconds'])} s",
+        f"${doc['spent_usd']:.2f}",
+        f"slowest run took {round(slowest)} s",
+        f"costliest cost ${costliest:.3f}",
+        f"{turns} tool turns",
+    ):
+        assert figure in prereg, figure
