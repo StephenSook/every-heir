@@ -22,17 +22,22 @@ does, so a person still reads each sentence against its evidence (docs/mobile-te
 The checks also hold Apple's limits (name and subtitle 30, promotional text 170, description
 4000, keywords 100, review notes 4000), keep out dashes, curly quotes, semicolons and the AI-tone
 words, and allow "legal advice" only as "Not legal advice" or "not legal advice". There must be
-at least MIN_SHOTS different screenshot files, none listed twice, each a whole PNG (every chunk's
-CRC, non-interlaced image data inflating to exactly 1320 x 2868 rows of 8-bit RGB, each row's
-filter type 0 to 4, no alpha, and an IEND). With --final, the support and privacy URLs must be
-https URLs with a lowercase host, a page path, no spaces and no user info (which is never
-printed). The About sheet's code, comments aside, must declare the same privacy URL and link only
-it. --write writes nothing while any problem stands. It exits 1 on any problem.
+at least MIN_SHOTS screenshots, no two the same file (by resolved path) or the same image (by
+bytes), each a whole PNG (every chunk's CRC, compression and filter method 0, non-interlaced
+image data inflating to exactly 1320 x 2868 rows of 8-bit RGB, each row's filter type 0 to 4,
+no alpha, and an IEND). A support or privacy URL that is set must be an https URL with a
+lowercase DNS host (labels of 1 to 63 characters, a letters-only last label, so no IP address),
+a page path, no spaces and no "@"; a URL with an "@" is never printed. --final also requires
+both. The About sheet's code, with its comments taken out, must declare privacyPolicy once as
+the listing's privacy URL, hold one Link, to it, and build or open no other URL. At least
+MIN_SENTENCES sentences must be read. --write writes nothing while any problem stands. It exits
+1 on any problem.
 """
 
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import plistlib
 import re
@@ -60,6 +65,7 @@ KEYWORDS_LIMIT = 100
 REVIEW_LIMIT = 4000
 SHOT_SIZE = (1320, 2868)
 MIN_SHOTS = 3
+MIN_SENTENCES = 20
 BANNED_CHARS = {
     chr(0x2014): "em dash",
     chr(0x2013): "en dash",
@@ -180,7 +186,11 @@ def png_shape(path: Path) -> tuple[int, int, int, int]:
         at += 12 + length
     if not chunks or chunks[0] != b"IHDR" or chunks[-1] != b"IEND":
         raise ValueError("IHDR is not first or IEND is not last")
-    width, height, depth, color, _, _, interlace = struct.unpack(">IIBBBBB", data[16:29])
+    width, height, depth, color, method, filtering, interlace = struct.unpack(
+        ">IIBBBBB", data[16:29]
+    )
+    if method or filtering:
+        raise ValueError(f"compression method {method} or filter method {filtering} is not 0")
     bytes_per_pixel = {2: 3, 6: 4}.get(color, 0)
     if depth != 8 or not bytes_per_pixel:
         return width, height, depth, color
@@ -201,7 +211,9 @@ def png_shape(path: Path) -> tuple[int, int, int, int]:
     return width, height, depth, color
 
 
-HOST = re.compile(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+")
+LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+# One or more labels, then a letters-only last label: a DNS name, never an IP address.
+HOST = re.compile(rf"(?:{LABEL}\.)+[a-z]{{2,63}}")
 
 
 def url_problem(key: str, value: object) -> str | None:
@@ -215,7 +227,7 @@ def url_problem(key: str, value: object) -> str | None:
     parts = urlsplit(text)
     if any(ch.isspace() for ch in text) or parts.scheme != "https":
         return f"{key} is not an https URL without spaces: {text!r}"
-    if not HOST.fullmatch(parts.netloc):
+    if len(parts.netloc) > 253 or not HOST.fullmatch(parts.netloc):
         return f"{key} has no plain host name: {text!r}"
     if parts.path.strip("/") == "":
         return f"{key} has no page path: {text!r}"
@@ -267,10 +279,14 @@ def problems(listing: Listing, root: Path = REPO, final: bool = False) -> Proble
         found += tone(where, text)
 
     files = [s["file"] for s in listing["screenshots"]]
-    if len(set(files)) != len(files):
+    places = {(root / f).resolve() for f in files}
+    images = {hashlib.sha256(p.read_bytes()).hexdigest() for p in places if p.is_file()}
+    if len(places) != len(files):
         found.append("a screenshot file is listed more than once")
-    if len(set(files)) < MIN_SHOTS:
-        found.append(f"{len(set(files))} different screenshots listed, fewer than {MIN_SHOTS}")
+    if len(images) != len([p for p in places if p.is_file()]):
+        found.append("two screenshots are the same image")
+    if len(images) < MIN_SHOTS:
+        found.append(f"{len(images)} different screenshot images, fewer than {MIN_SHOTS}")
     for shot in listing["screenshots"]:
         path = root / shot["file"]
         if not path.is_file():
@@ -286,10 +302,10 @@ def problems(listing: Listing, root: Path = REPO, final: bool = False) -> Proble
                 f"{shot['file']}: {width}x{height}, depth {depth}, color type {color}"
                 ", not 1320x2868 8-bit RGB"
             )
-    if final:
-        for key in ("support_url", "privacy_policy_url"):
-            if (why := url_problem(key, listing.get(key))) is not None:
-                found.append(why)
+    for key in ("support_url", "privacy_policy_url"):
+        value = listing.get(key)
+        if (final or value is not None) and (why := url_problem(key, value)) is not None:
+            found.append(why)
     privacy = listing.get("privacy_policy_url")
     if privacy and (why := about_problem(root / ABOUT_SHEET, privacy)) is not None:
         found.append(why)
@@ -297,19 +313,36 @@ def problems(listing: Listing, root: Path = REPO, final: bool = False) -> Proble
 
 
 def about_problem(about: Path, privacy: str) -> str | None:
-    """The About sheet's code, with // comments taken out, must declare privacyPolicy as this URL
-    and use it in the "Privacy policy" link, and link nowhere else."""
+    """The About sheet's code, with its comments taken out, must declare privacyPolicy once as
+    this URL, hold one Link, to it, and build or open no other URL. No message prints a URL."""
     if not about.is_file():
         return f"no {ABOUT_SHEET}"
-    # A comment is a whole line starting with //, or " // " after code; "https://" is neither.
-    code = re.sub(r"(?m)^\s*//.*$|\s//\s.*$", "", about.read_text(encoding="utf-8"))
-    declared = re.findall(r'static let privacyPolicy = URL\(string: "([^"]*)"\)!', code)
-    links = re.findall(r"Link\(([^)]*)\)", code)
+    code = re.sub(r"/\*.*?\*/", "", about.read_text(encoding="utf-8"), flags=re.DOTALL)
+    # A line comment is a whole line starting with //, or " // " after code; "https://" is
+    # neither.
+    code = re.sub(r"(?m)^\s*//.*$|\s//\s.*$", "", code)
+    # The code with every string emptied, so a word inside a string is not counted as code.
+    bare = re.sub(r'"(?:[^"\\\n]|\\.)*"', '""', code)
+    declared = re.findall(
+        r'static\s+let\s+privacyPolicy\s*=\s*URL\s*\(\s*string:\s*"([^"]*)"\s*\)\s*!', code
+    )
     if declared != [privacy]:
-        return f"{ABOUT_SHEET} declares privacyPolicy as {declared}, not [{privacy!r}]"
-    if links != ['"Privacy policy", destination: Self.privacyPolicy']:
-        return f"{ABOUT_SHEET} links {links}, not only the privacy policy"
+        return f"{ABOUT_SHEET} does not declare privacyPolicy once as the listing's privacy URL"
+    link = r'\bLink\s*\(\s*"Privacy policy"\s*,\s*destination:\s*Self\.privacyPolicy\s*\)'
+    if len(re.findall(link, code)) != 1 or len(re.findall(r"\bLink\b", bare)) != 1:
+        return f"{ABOUT_SHEET} does not hold one Link, to the privacy policy"
+    if len(re.findall(r"\bURL\s*\(", bare)) != 1 or re.search(r"\bopenURL\b|\.open\s*\(", bare):
+        return f"{ABOUT_SHEET} builds or opens a URL other than privacyPolicy"
     return None
+
+
+def gate(listing: Listing, root: Path = REPO, final: bool = False) -> Problems:
+    """Every problem, the sentence count included, before anything is written."""
+    found = problems(listing, root, final)
+    counted = len(sentences(listing))
+    if counted < MIN_SENTENCES:
+        found.append(f"only {counted} sentences read, fewer than {MIN_SENTENCES}")
+    return found
 
 
 def write_copies(wanted: dict[Path, str], found: Problems) -> bool:
@@ -382,10 +415,10 @@ def controls(listing: Listing) -> int:
             struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
         )
 
-    def png(path: Path, width: int, height: int, color: int) -> None:
-        """A whole, valid PNG of that size: blank rows of 8-bit RGB (2) or RGBA (6)."""
+    def png(path: Path, width: int, height: int, color: int, shade: int = 0) -> None:
+        """A whole, valid PNG of that size: rows of one shade, 8-bit RGB (2) or RGBA (6)."""
         path.parent.mkdir(parents=True, exist_ok=True)
-        row = b"\x00" + bytes(width * {2: 3, 6: 4}[color])
+        row = b"\x00" + bytes([shade]) * (width * {2: 3, 6: 4}[color])
         path.write_bytes(
             b"\x89PNG\r\n\x1a\n"
             + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, color, 0, 0, 0))
@@ -400,6 +433,16 @@ def controls(listing: Listing) -> int:
 
     def set_subtitle(x: Listing, text: str) -> None:
         x["subtitle"]["text"] = text
+
+    def respell_first_shot(x: Listing) -> None:
+        first = x["screenshots"][0]
+        folder, _, name = first["file"].rpartition("/")
+        spellings = [
+            first["file"],
+            f"{folder}/./{name}",
+            f"{folder}/../{folder.rsplit('/', 1)[-1]}/{name}",
+        ]
+        x.update(screenshots=[dict(first, file=f) for f in spellings])
 
     def first_evidence(x: Listing) -> Item:
         item: Item = x["description"][0][0]["evidence"][0]
@@ -453,6 +496,7 @@ def controls(listing: Listing) -> int:
             edit(lambda x: x.update(screenshots=[x["screenshots"][0]] * 3)),
             REPO,
         ),
+        ("one screenshot under three spellings", edit(respell_first_shot), REPO),
     ]
     missed = 0
     with tempfile.TemporaryDirectory() as tmp:
@@ -476,8 +520,8 @@ def controls(listing: Listing) -> int:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes((REPO / kept).read_bytes())
         shots = [root / s["file"] for s in listing["screenshots"]]
-        for shot in shots:
-            png(shot, *SHOT_SIZE, 2)
+        for shade, shot in enumerate(shots):
+            png(shot, *SHOT_SIZE, 2, shade)
         if problems(listing, root, final=False):
             print("control setup: the clean copy already has problems", file=sys.stderr)
             return len(plants) + 3
@@ -511,7 +555,17 @@ def controls(listing: Listing) -> int:
         shots[0].write_bytes(whole)
         shots[1].unlink()
         missed += report("a missing screenshot", problems(listing, root))
-        png(shots[1], *SHOT_SIZE, 2)
+        png(shots[1], *SHOT_SIZE, 2, 1)
+        shots[1].write_bytes(whole)
+        missed += report("the same image under two names", problems(listing, root))
+        png(shots[1], *SHOT_SIZE, 2, 1)
+        for at, label in ((26, "compression"), (27, "filter")):
+            header_plant = bytearray(whole)
+            header_plant[at] = 1
+            header_plant[29:33] = struct.pack(">I", zlib.crc32(bytes(header_plant[12:29])))
+            shots[0].write_bytes(bytes(header_plant))
+            missed += report(f"a screenshot with {label} method 1", problems(listing, root))
+        shots[0].write_bytes(whole)
         planted_manifest = root / PRIVACY_MANIFEST
         clean_manifest = planted_manifest.read_bytes()
         info = plistlib.loads(clean_manifest)
@@ -526,6 +580,8 @@ def controls(listing: Listing) -> int:
             ("a URL with no page path", {"support_url": "https://every-heir-privacy.vercel.app/"}),
             ("a space in the host", {"support_url": "https://every-heir priv.vercel.app/support"}),
             ("a trailing space", {"support_url": "https://every-heir-privacy.vercel.app/support "}),
+            ("a loopback address", {"support_url": "https://127.0.0.1/support"}),
+            ("a 64-character label", {"support_url": f"https://{'a' * 64}.example.com/support"}),
         ]
         for label, urls in url_plants:
 
@@ -536,17 +592,23 @@ def controls(listing: Listing) -> int:
             caught = [p for p in problems(planted, root, final=True) if "url" in p]
             missed += report(label, caught)
         secret = "s3cr3t-7f3a"
-        for label, url in (
-            ("a URL with a password, not printed", f"https://me:{secret}@example.com/s"),
-            ("a password with a slash, not printed", f"https://me:{secret}/x@example.com/s"),
-        ):
+        for key in ("support_url", "privacy_policy_url"):
+            for label, url in (
+                ("a password", f"https://me:{secret}@example.com/s"),
+                ("a password with a slash", f"https://me:{secret}/x@example.com/s"),
+            ):
+                for final in (True, False):
 
-            def set_support(x: Listing, u: str = url) -> None:
-                x.update(support_url=u)
+                    def set_key(x: Listing, k: str = key, u: str = url) -> None:
+                        x[k] = u
 
-            caught = [p for p in problems(edit(set_support), root, final=True) if "url" in p]
-            leaked = any(secret in p for p in caught)
-            missed += report(label, [] if leaked else caught)
+                    found = gate(edit(set_key), root, final=final)
+                    caught = [p for p in found if key in p]
+                    leaked = any(secret in p for p in found)
+                    mode = "--final" if final else "--write"
+                    missed += report(
+                        f"{key} with {label}, {mode}, not printed", [] if leaked else caught
+                    )
 
         about = root / ABOUT_SHEET
         clean_about = about.read_text(encoding="utf-8")
@@ -571,6 +633,21 @@ def controls(listing: Listing) -> int:
                 ),
             ),
             (
+                "an About Link spelled with a space to another page, the real one in /* */",
+                clean_about.replace(
+                    live,
+                    'Link ("Privacy policy", destination: URL(string: "https://x.example/p")!)'
+                    f" /* {live} */",
+                ),
+            ),
+            (
+                "an About sheet that builds another URL",
+                clean_about.replace(
+                    url_line,
+                    f'{url_line}\n    static let other = URL(string: "https://x.example/p")!',
+                ),
+            ),
+            (
                 "an About URL in a comment only",
                 clean_about.replace(
                     url_line,
@@ -584,6 +661,15 @@ def controls(listing: Listing) -> int:
                 label, [p for p in problems(linked, root) if "About" in p or "AboutSheet" in p]
             )
         about.write_text(clean_about, encoding="utf-8")
+
+        few = edit(lambda x: x.update(review_notes=[], description=x["description"][:1]))
+        if len(sentences(few)) >= MIN_SENTENCES:
+            print("control setup: the trimmed listing still has enough sentences", file=sys.stderr)
+            return missed + 1
+        missed += report(
+            "fewer sentences than the floor",
+            [p for p in gate(few, root) if "sentences read" in p],
+        )
 
         target = root / "copy.md"
         wrote = write_copies({target: "text"}, ["a planted problem"])
@@ -604,7 +690,7 @@ def main(argv: list[str]) -> int:
         missed = controls(listing)
         print(f"{missed} control(s) missed" if missed else "every control failed as planted")
         return 1 if missed else 0
-    found = problems(listing, final=mode == "--final")
+    found = gate(listing, final=mode == "--final")
     wanted = copies(listing)
     if mode == "--write":
         if write_copies(wanted, found):
@@ -616,13 +702,9 @@ def main(argv: list[str]) -> int:
         for path, text in wanted.items():
             if not path.is_file() or path.read_text(encoding="utf-8") != text:
                 found.append(f"{path.relative_to(REPO)} is not current: run --write")
-    counted = len(sentences(listing))
     for problem in found:
         print(f"FAIL {problem}")
-    if counted < 20:
-        print(f"FAIL only {counted} sentences read")
-        return 1
-    print(f"{counted} sentences, each with its evidence; {len(found)} problem(s)")
+    print(f"{len(sentences(listing))} sentences, each with its evidence; {len(found)} problem(s)")
     return 1 if found else 0
 
 
