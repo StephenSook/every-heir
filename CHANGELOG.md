@@ -463,3 +463,19 @@ One entry per change: what changed, why, and how it was checked.
   add up to 1, so the estate was written.
 - Checked: a test written first failed: the release path settled the 4/3 and -1/3 split. It now
   refuses by name and the tract stays with the decedent. Full local gate exit 0.
+
+### A person check is bound to the era's rule values, not only its quotes
+
+- What: each person check now records `rule_sha256`, from `rule_digest`: a SHA-256 over every
+  era field except prose (title, note, to_reason, start_note) and the checks themselves, plus
+  the pinned digest of each quoted source file. A check without it, or whose digest no longer
+  matches, does not count. `scripts/record_person_check.py` writes it. The two existing checks on
+  `ga-ocga-53-2-1` carry the digest of the era as it stood when they were recorded in 6108259.
+  The era and its source digests are byte-identical between that commit and this one. The rules
+  are re-frozen with that reason.
+- Why: Codex review item 1. The check bound only the quote text, so a spouse floor of 4/3 under
+  the same quotes stayed person-checked and the release path used it.
+- Checked: three tests written first and failing: a floor of 4/3 still person-checked, a
+  re-pinned source file still person-checked, and a check with no rule digest (unknown argument).
+  They pass now, and the machine check still passes in the first two, which is the point.
+  The recorder run on a scratch copy wrote the same digest. Full local gate exit 0.

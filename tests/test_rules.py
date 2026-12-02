@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import shutil
 from datetime import date
@@ -276,3 +277,56 @@ def test_every_era_that_quotes_a_source_verifies_against_the_committed_files() -
     for era in load_rules().eras:
         if era.quotes:
             assert era.verified, (era.id, era.problems)
+
+
+def rules_root(tmp_path: Path, edit: Any) -> Path:
+    """A copy of the repo's rules and sources with one era edited in georgia.json."""
+    for folder in ("rules", "sources"):
+        shutil.copytree(REPO_ROOT / folder, tmp_path / folder)
+    path = tmp_path / "rules" / "georgia.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    edit(next(e for e in data["eras"] if e["id"] == "ga-ocga-53-2-1"))
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return tmp_path
+
+
+def test_a_person_check_lapses_when_a_rule_value_changes_under_the_same_quotes(
+    tmp_path: Path,
+) -> None:
+    """A floor of 4/3 keeps every quote and every evidence phrase intact, so the machine check
+    still passes. The person check must not: it was given for the era as it then stood."""
+
+    def edit(era: dict[str, Any]) -> None:
+        era["spouse"]["floor"] = [4, 3]
+
+    era = load_rules(rules_root(tmp_path, edit)).era("ga-ocga-53-2-1")
+    assert era.verified, era.problems
+    assert not era.person_checked
+    assert any("rule values changed" in p for p in era.person_problems)
+
+
+def test_a_person_check_lapses_when_a_quoted_source_file_changes(tmp_path: Path) -> None:
+    """The quote text can survive an edit to the file it comes from. The check is bound to the
+    file's digest too, so a re-pinned source needs a fresh check."""
+    root = rules_root(tmp_path, lambda era: None)
+    extract = root / "sources" / "ocga" / "r85" / "53-2-1.txt"
+    extract.write_text(extract.read_text(encoding="utf-8") + " extra words\n", encoding="utf-8")
+    manifest = root / "sources" / "manifest.json"
+    text = manifest.read_text(encoding="utf-8")
+    old = manifest_files(REPO_ROOT)["sources/ocga/r85/53-2-1.txt"].sha256
+    new = hashlib.sha256(extract.read_bytes()).hexdigest()
+    assert text.count(old) == 1
+    manifest.write_text(text.replace(old, new), encoding="utf-8")
+    era = load_rules(root).era("ga-ocga-53-2-1")
+    assert era.verified, era.problems
+    assert not era.person_checked
+    assert any("rule values changed" in p for p in era.person_problems)
+
+
+def test_a_check_without_a_rule_digest_does_not_count() -> None:
+    raw = current_era_raw()
+    for check in raw["person_checks"]:
+        check.pop("rule_sha256", None)
+    checked, problems = check_people(raw, REPO_ROOT)
+    assert not checked
+    assert any("rule_sha256" in p for p in problems)

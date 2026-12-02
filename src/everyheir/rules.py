@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from everyheir.quotes import check_quote, manifest_files, normalise
+from everyheir.quotes import SourceFile, check_quote, manifest_files, normalise
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RULE_SOURCE_KINDS = frozenset({"statute", "session-law"})
@@ -185,7 +185,33 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
     return (not problems, problems)
 
 
-PERSON_CHECK_FIELDS = ("checked_by", "checked_at", "method", "quotes", "quotes_sha256")
+PERSON_CHECK_FIELDS = (
+    "checked_by",
+    "checked_at",
+    "method",
+    "quotes",
+    "quotes_sha256",
+    "rule_sha256",
+)
+# Era fields a person check is NOT bound to: prose, and the checks themselves. Every other
+# field is bound, so a field added later is bound until someone decides otherwise.
+UNBOUND_ERA_FIELDS = frozenset({"title", "note", "to_reason", "start_note", "person_checks"})
+
+
+def rule_digest(raw: dict[str, Any], files: dict[str, SourceFile]) -> str:
+    """SHA-256 of the era as the engine runs it: every bound field (dates, spouse rule,
+    descendants rule, evidence, quotes) and the pinned digest of each quoted source file.
+
+    A person check records this digest, so changing a rule value under unchanged quotes (a
+    spouse floor of 4/3, say) or re-pinning a quoted file takes the era off the release path.
+    """
+    body = {k: v for k, v in raw.items() if k not in UNBOUND_ERA_FIELDS}
+    body["quotes"] = [
+        {**q, "file_sha256": files[q["file"]].sha256 if q["file"] in files else None}
+        for q in raw.get("quotes") or []
+    ]
+    data = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(data.encode("utf-8")).hexdigest()
 
 
 def quotes_digest(quotes: list[dict[str, Any]], ids: list[str]) -> str:
@@ -201,16 +227,18 @@ def quotes_digest(quotes: list[dict[str, Any]], ids: list[str]) -> str:
     return digest.hexdigest()
 
 
-def check_people(raw: dict[str, Any]) -> tuple[bool, list[str]]:
-    """Has a person checked every quote of this era, against the text it carries now?
+def check_people(raw: dict[str, Any], root: Path = REPO_ROOT) -> tuple[bool, list[str]]:
+    """Has a person checked every quote of this era, against the era it carries now?
 
-    A check names who, when, how, in whose words, which quotes, and the digest of those quotes
-    at the time. A check whose digest no longer matches does not count, so editing a quote
-    after it was checked takes the era off the release path until it is checked again.
+    A check names who, when, how, in whose words, which quotes, the digest of those quotes, and
+    the digest of the whole executable era (rule_digest) at the time. A check whose digests no
+    longer match does not count, so editing a quote or a rule value after it was checked takes
+    the era off the release path until it is checked again.
     """
     quotes: list[dict[str, Any]] = raw.get("quotes") or []
     if not quotes:
         return False, ["no quotes to check"]
+    current_rule = rule_digest(raw, manifest_files(root))
     known = {q["id"] for q in quotes}
     problems: list[str] = []
     covered: set[str] = set()
@@ -229,6 +257,11 @@ def check_people(raw: dict[str, Any]) -> tuple[bool, list[str]]:
         if quotes_digest(quotes, check["quotes"]) != check["quotes_sha256"]:
             problems.append(f"person check by {who}: the quotes changed since it was recorded")
             continue
+        if check["rule_sha256"] != current_rule:
+            problems.append(
+                f"person check by {who}: the era's rule values changed since it was recorded"
+            )
+            continue
         covered.update(check["quotes"])
     uncovered = sorted(known - covered)
     if uncovered:
@@ -238,7 +271,7 @@ def check_people(raw: dict[str, Any]) -> tuple[bool, list[str]]:
 
 def _era_from_raw(raw: dict[str, Any], root: Path) -> RuleEra:
     verified, problems = verify_era(raw, root)
-    person_checked, person_problems = check_people(raw)
+    person_checked, person_problems = check_people(raw, root)
     files = manifest_files(root)
     spouse_raw = raw.get("spouse")
     spouse = None

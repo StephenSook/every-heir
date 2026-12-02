@@ -383,7 +383,8 @@
             "after-born-children",
             "effective-date"
           ],
-          "quotes_sha256": "68e2b3efacc87ad15845ea469b9ede9c8a1cbc278b6f8ee74f3ed99ca409a50f"
+          "quotes_sha256": "68e2b3efacc87ad15845ea469b9ede9c8a1cbc278b6f8ee74f3ed99ca409a50f",
+          "rule_sha256": "9faabadcda2312b86bcd37fb620c6097e6459f2596cc3fa5081af1c0a1aef1ba"
         },
         {
           "checked_by": "Stephen Sookra",
@@ -396,7 +397,8 @@
             "children-first-degree",
             "after-born-children"
           ],
-          "quotes_sha256": "9b37fa87581e15533a06f54f4028e46a8d3f6ab77356cd5eca1f547affe42e04"
+          "quotes_sha256": "9b37fa87581e15533a06f54f4028e46a8d3f6ab77356cd5eca1f547affe42e04",
+          "rule_sha256": "9faabadcda2312b86bcd37fb620c6097e6459f2596cc3fa5081af1c0a1aef1ba"
         }
       ]
     }

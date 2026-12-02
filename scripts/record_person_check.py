@@ -1,4 +1,5 @@
-"""Record that a person checked some of a rule era's quotes, bound to the quotes' current text.
+"""Record that a person checked some of a rule era's quotes, bound to the quotes' current text
+and to the era's executable values (rule_digest), so a later edit to either voids the check.
 
 The words field holds the checker's own words, verbatim. A delegated check also holds, verbatim,
 the words of the person who delegated it. Nothing here is inferred.
@@ -18,9 +19,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from everyheir.rules import quotes_digest
+from everyheir.quotes import manifest_files
+from everyheir.rules import quotes_digest, rule_digest
 
-RULES = Path(__file__).resolve().parents[1] / "rules" / "georgia.json"
+ROOT = Path(__file__).resolve().parents[1]
+RULES = ROOT / "rules" / "georgia.json"
 
 
 def main() -> int:
@@ -51,6 +54,7 @@ def main() -> int:
             "method": args.method,
             "quotes": ids,
             "quotes_sha256": quotes_digest(era["quotes"], ids),
+            "rule_sha256": rule_digest(era, manifest_files(ROOT)),
         }
     )
     era.setdefault("person_checks", []).append(check)
