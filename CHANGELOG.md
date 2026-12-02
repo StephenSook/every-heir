@@ -2069,3 +2069,23 @@ One entry per change: what changed, why, and how it was checked.
   command test sees the lines in its output. Mutants that showed the equal split as the graph,
   or miscounted the runs, each failed a test. Full suite 536 passed. ruff, ruff format, mypy
   clean.
+
+### main_green.py reads e2e.yml beside ci.yml
+
+- What: `scripts/main_green.py` now reads each workflow in `.github/workflows/` it knows
+  (`ci.yml`, and `e2e.yml` once it's committed): its top-level name, its job names and whether
+  its `on:` includes push, in block or inline form. Every workflow that runs on push is required:
+  a push run on the branch for the SHA, every job a success, and its own check-run floor. A
+  workflow that doesn't run on push (e2e.yml while the repo is private runs on
+  workflow_dispatch and labelled PRs) is printed as a NOTE to check its jobs on that SHA by name,
+  and isn't counted. The header line names the files the floor came from.
+- Why: plan 10.3 says the public gate must certify `e2e` and `judge-path` from `e2e.yml`, with a
+  floor of the jobs the push run defines. Reading the `on:` block means the floor rises on its
+  own when e2e.yml starts running on push after the flip.
+- Checked: new tests ran red, then green: name, jobs and push read from block and inline forms,
+  a commented-out `# push:` not counted; E2E joining the verdict and floor, a missing E2E push
+  run and a failed judge-path job both caught; a workflow not run on push noted, not required;
+  e2e.yml read beside ci.yml when present and other files ignored. Mutants that required every
+  workflow, treated every workflow as run on push, or ignored a committed e2e.yml each failed a
+  test. Run live on 67c6eb4 it gives the same GREEN as before. Full suite 541 passed. ruff, mypy
+  clean.
