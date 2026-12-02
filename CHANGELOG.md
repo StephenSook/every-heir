@@ -639,3 +639,23 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: the version check passes locally for package and CLI, and exits 1 when the CLI path
   does not exist. Full local gate exit 0. The CI step is checked by the first CI run on this
   commit.
+
+### Every date parameter goes through date(), so a string date cannot answer wrong
+
+- What: every shared Cypher file reads its date parameters (`as_of`, `died_from`, `died_to`,
+  `born_from`, `born_to`, `alive_on`, `start`, `end_before`) through `date()`, in the reads
+  (holdings, holdings_unclear) and the writes (add_person, load_rule). New
+  tests/test_wire_parity.py runs the same JSON parameters through Python, the CLI's `--param`
+  and MCP `read_cypher` (`relate serve --mcp stdio`) and requires identical rows. A guard sorts
+  every parameter in cypher/ into dates or not, so a new parameter fails until placed, and
+  fails if a date parameter appears outside `date()` in code.
+- Why: deep-dive P0 1. The CLI and MCP carry a date as a JSON string. A string compared with a
+  stored date matches nothing, so holdings returned the original holder as sole owner with no
+  error, and add_person stored the string. An unparseable date gave the same silent answer.
+- Checked: tests written first. 9 surface cases failed (two holdings dates and one
+  holdings_unclear date, each through Python with strings, the CLI and MCP), the CLI write
+  stored `STRING NOT NULL`, and the guard listed every bare use. The 3 controls with Python
+  dates passed before and after. The unparseable-date test was written after the change, so I
+  put the old holdings.cypher back, watched it return the decedent as sole owner for "the
+  spring of 2012", and restored the new file. Reed still matches 9 of 9. Full local gate exit
+  0. The WASM leg is for the page lane.
