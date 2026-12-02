@@ -106,9 +106,26 @@ final class CoreVectorTests: XCTestCase {
         let quote: String
     }
 
+    struct LinkRow: Decodable, Equatable {
+        let child: String
+        let parent: String
+    }
+
+    /// A settled share with its line of child links, from the decedent down: Python's walk up
+    /// the descendants' parents, which the generator checked against the engine's own link
+    /// sentences before writing it.
+    struct SettledShare: Decodable {
+        let heir: String
+        let num: String
+        let den: String
+        let quote: String
+        let line: [LinkRow]
+        var row: ShareRow { ShareRow(heir: heir, num: num, den: den, quote: quote) }
+    }
+
     struct SettledRow: Decodable {
         let eraId: String
-        let shares: [ShareRow]
+        let shares: [SettledShare]
         let assumptions: [String]
         let personChecked: Bool
     }
@@ -252,7 +269,7 @@ final class CoreVectorTests: XCTestCase {
                 XCTAssertTrue(s.share.fitsInt64, "\(label): a planned share must fit 64 bits")
             }
             if let settled = c.settled {
-                XCTAssertEqual(plan.shares.map(share), settled.shares, "\(label): settled shares")
+                XCTAssertEqual(plan.shares.map(share), settled.shares.map(\.row), "\(label): settled shares")
                 XCTAssertEqual(plan.eraID, settled.eraId, label)
                 XCTAssertEqual(plan.assumptions, settled.assumptions, "\(label): assumptions")
                 XCTAssertEqual(plan.personChecked, settled.personChecked, label)
@@ -303,11 +320,12 @@ final class CoreVectorTests: XCTestCase {
     }
 
     /// The sentences the worksheet shows beside each share of a family a person entered (the
-    /// web's childLineAssumptions): for every settled death, the links on every share's line,
-    /// each once, give the engine's own child-link assumptions, word for word. Two people can
-    /// share a name, so the links are compared by id and the sentences as a list.
+    /// web's childLineAssumptions): each share's line is Python's line for that heir, link for
+    /// link, and the links on every share's line, each once, give the engine's own child-link
+    /// assumptions, word for word. Two people can share a name, so the links are compared by id.
     func testTheChildLineSentencesAreTheEngines() throws {
         var withLinks = 0
+        var deep = 0
         for family in try vectors().deaths {
             for c in family.deaths {
                 guard let settled = c.settled, let kin = c.descendants else { continue }
@@ -316,11 +334,15 @@ final class CoreVectorTests: XCTestCase {
                 names[c.decedent] = c.context.name
                 var line: [Settle.ChildLink] = []
                 for s in settled.shares {
-                    let path = Settle.childLinks(from: c.decedent, to: s.heir, links: links)
+                    let label = "\(family.family)/\(c.decedent)/\(s.heir)"
+                    let python = s.line.map { Settle.ChildLink(child: $0.child, parent: $0.parent) }
+                    XCTAssertEqual(Settle.childLinks(from: c.decedent, to: s.heir, links: links), python, label)
                     XCTAssertEqual(
                         Settle.childLine(from: c.decedent, to: s.heir, links: links, names: names),
-                        path.map { Settle.linkAssumption(child: names[$0.child]!, parent: names[$0.parent]!) })
-                    for link in path where !line.contains(link) { line.append(link) }
+                        python.map { Settle.linkAssumption(child: names[$0.child]!, parent: names[$0.parent]!) },
+                        label)
+                    for link in python where !line.contains(link) { line.append(link) }
+                    if python.count >= 2 { deep += 1 }
                 }
                 let lines = line.map { Settle.linkAssumption(child: names[$0.child]!, parent: names[$0.parent]!) }
                 let engine = settled.assumptions.filter { $0.contains(" is treated as a birth child able to inherit from ") }
@@ -329,6 +351,7 @@ final class CoreVectorTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(withLinks, 5, "few settled deaths pass through a child link")
+        XCTAssertGreaterThan(deep, 100, "few shares pass through two links or more")
     }
 
     /// One line, written out: a grandchild's share passes through two links, top first.

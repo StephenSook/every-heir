@@ -8,6 +8,10 @@ settlement with its assumptions, or its reasons). The rational cases come from P
 fractions.Fraction and the engine's wire_int, the arithmetic and parsing the engine uses.
 
 Nothing here computes an expected value by hand: every expected field is the engine's output.
+One field is written out per share from it: each share's line of child links, from the
+decedent down, walked the way the engine walks it. The engine keeps only those links' sentences,
+so the generator refuses to write unless the lines, joined in share order, give exactly the
+engine's sentences.
 The families other than the committed court family are small test families with role names.
 
 Run from the repo root:
@@ -31,7 +35,7 @@ from typing import Any
 
 from everyheir.court_check import engine_sha256
 from everyheir.cypher import query
-from everyheir.engine import INT64_MAX, Graph, Refusal, Settlement, wire_int
+from everyheir.engine import INT64_MAX, Graph, Refusal, Settlement, link_assumption, wire_int
 from everyheir.families import build_graph, family_paths, load_family
 from everyheir.rules import RuleBook, RuleEra, SurvivorshipRule, load_rules
 
@@ -161,6 +165,49 @@ def one(capture: dict[str, Any], name: str) -> dict[str, Any] | None:
     return calls[0] if calls else None
 
 
+LINK_WORDS = " is treated as a birth child able to inherit from "
+
+
+def share_line(x: str, heir: str, descendants: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """The child links one share passes through, from the decedent down: the heir's parent, that
+    parent's parent, and on up to the decedent, as the engine walks the descendants' parents."""
+    parent_of = {r["id"]: r["parent"] for r in descendants}
+    up: list[dict[str, str]] = []
+    at = heir
+    while at in parent_of and at != x:
+        if len(up) > len(parent_of):
+            raise RuntimeError(f"{heir}'s line in {x}'s estate does not reach the decedent")
+        up.append({"child": at, "parent": parent_of[at] or x})
+        at = up[-1]["parent"]
+    return up[::-1]
+
+
+def checked_lines(
+    x: str,
+    ctx: dict[str, Any],
+    result: Settlement,
+    spouses: list[dict[str, Any]],
+    descendants: list[dict[str, Any]],
+) -> list[list[dict[str, str]]]:
+    """Each share's line, checked against the engine: the links met walking each share up, in
+    share order and each once, must word exactly the engine's own link sentences."""
+    lines = [share_line(x, s.heir, descendants) for s in result.shares]
+    names = {r["id"]: r["name"] for r in [*spouses, *descendants]}
+    met: list[tuple[str, str]] = []
+    for line in lines:
+        for link in reversed(line):
+            pair = (link["child"], link["parent"])
+            if pair not in met:
+                met.append(pair)
+    said = [link_assumption(names[c], names.get(p, ctx["name"])) for c, p in met]
+    engine = [a for a in result.assumptions if LINK_WORDS in a]
+    if said != engine:
+        raise RuntimeError(
+            f"the share lines in {x}'s estate do not give the engine's link sentences"
+        )
+    return lines
+
+
 def settle_case(graph: Recording, x: str) -> dict[str, Any]:
     graph.capture = {}
     result = graph.settle(x)
@@ -194,11 +241,24 @@ def settle_case(graph: Recording, x: str) -> dict[str, Any]:
         ],
     }
     if isinstance(result, Settlement):
+        lines = checked_lines(
+            x,
+            ctx,
+            result,
+            [] if spouses is None else spouses["rows"],
+            [] if descendants is None else descendants["rows"],
+        )
         case["settled"] = {
             "era_id": result.era_id,
             "shares": [
-                {"heir": s.heir, "num": str(s.num), "den": str(s.den), "quote": s.quote_id}
-                for s in result.shares
+                {
+                    "heir": s.heir,
+                    "num": str(s.num),
+                    "den": str(s.den),
+                    "quote": s.quote_id,
+                    "line": line,
+                }
+                for s, line in zip(result.shares, lines, strict=True)
             ],
             "assumptions": list(result.assumptions),
             "person_checked": result.person_checked,
