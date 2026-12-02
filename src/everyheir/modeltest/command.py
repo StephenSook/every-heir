@@ -113,14 +113,6 @@ def limits(listed: cases.CaseList, runs: int, label: str) -> list[str]:
     ]
 
 
-def _leak_problem(paths: list[Path]) -> str | None:
-    key = os.environ.get("ANTHROPIC_API_KEY", "")
-    for path in paths:
-        if key and key in path.read_text(encoding="utf-8"):
-            return f"{path} holds the API key: delete it, do not commit it"
-    return None
-
-
 def main(argv: Sequence[str] | None, root: Path = REPO_ROOT) -> int:
     args = _parser().parse_args(argv)
     book = load_rules()
@@ -173,9 +165,9 @@ def main(argv: Sequence[str] | None, root: Path = REPO_ROOT) -> int:
         client.retryable,
         args.concurrency,
     )
-    out = records.write(root, args.label, batch, listed, (commit, hashes))
-    leak = _leak_problem([out / "runs.json", out / "summary.json"])
-    if leak:
+    try:
+        out = records.write(root, args.label, batch, listed, (commit, hashes))
+    except records.Leaked as leak:
         print(leak)
         return 1
     again = records.recompute([records.run_json(r) for r in batch.runs], listed)
@@ -214,19 +206,19 @@ def _smoke(
         found, 1, book, client.make_client(), args.max_usd, client.retryable, args.concurrency
     )
     took = time.monotonic() - started
-    out.mkdir(parents=True)
     commit, hashes = registered
     runs = [records.run_json(r) | {"registered_commit": commit} for r in batch.runs]
-    (out / "runs.json").write_text(records._pretty(runs), encoding="utf-8")
     doc = {
         "label": smoke.LABEL,
         "batch_seconds": round(took, 3),
         "spent_usd": batch.spent,
         "registered": {"commit": commit, "hashes": hashes},
     }
-    (out / "summary.json").write_text(records._pretty(doc), encoding="utf-8")
-    leak = _leak_problem([out / "runs.json", out / "summary.json"])
-    if leak:
+    try:
+        records.save(
+            out, {"runs.json": records._pretty(runs), "summary.json": records._pretty(doc)}
+        )
+    except records.Leaked as leak:
         print(leak)
         return 1
     print(f"{out.relative_to(root)} ({smoke.LABEL}): batch time {took:.0f} s, ${batch.spent:.2f}")

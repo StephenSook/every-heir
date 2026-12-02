@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import random
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -137,13 +139,26 @@ def request(case: Case, arm: str, book: RuleBook, model: str = MODEL) -> dict[st
     return body
 
 
+# The shape of an Anthropic key, so one never reaches a record even when it isn't ours.
+KEY_SHAPE = re.compile(r"sk-ant-[A-Za-z0-9_-]{8,}")
+
+
+def redact(text: str) -> str:
+    """The text with the API key in the environment, and anything shaped like a key, removed."""
+    key = os.environ.get("ANTHROPIC_API_KEY") or ""
+    if key:
+        text = text.replace(key, "[redacted]")
+    return KEY_SHAPE.sub("[redacted]", text)
+
+
 def describe(error: Exception) -> str:
     """An error's class and, for a reply from the API, its status and the API's own message,
-    cut to 300 characters. A bare class name can't say why every call was refused."""
+    redacted and cut to 300 characters. A bare class name can't say why every call was
+    refused."""
     text = type(error).__name__
     status = getattr(error, "status_code", None)
     if isinstance(status, int):
-        text += f" {status}: {str(getattr(error, 'message', '') or '')[:300]}"
+        text += f" {status}: {redact(str(getattr(error, 'message', '') or ''))[:300]}"
     return text
 
 

@@ -2664,3 +2664,22 @@ One entry per change: what changed, why, and how it was checked.
   the 905 s reply and the context-window stop. A property test shows the bound covers the
   worst case of every real request. Eleven mutants each failed a test, after one survivor led to
   the property test.
+
+### Pin the API origin and the key's source, redact errors, and scan records before writing
+
+- What: `client.make_client` passes the key from ANTHROPIC_API_KEY and the origin
+  `https://api.anthropic.com` to the SDK, checks the client's origin, turns the SDK's tracing
+  spans off, and refuses to start when ANTHROPIC_CUSTOM_HEADERS holds headers (`.env.example`
+  lists it, empty). `runner.redact` removes
+  the key in the environment, and anything shaped like an Anthropic key, from every API error a
+  run records. `records.save` scans each record for both before it writes anything, so a hit
+  leaves no file on disk. The full run and the smoke both write through it.
+- Why: Codex review finding 6. With ANTHROPIC_BASE_URL set, the SDK sent the key to that host. A
+  401 that echoed the key put it into the run's error, and the leak scan ran after both files
+  were already written.
+- Checked: five tests ran red first. Through the real SDK and a mock transport, the request went
+  to `test.invalid` before the fix and to `api.anthropic.com` after it. The echoed key and a
+  key-shaped string are gone from the error, and a planted key in a full or smoke record leaves
+  no folder. Seven of eight mutants failed a test. The survivor passes the key as None, which
+  SDK 2.14.0 reads from the same variable first, so it is equivalent today and the explicit
+  pass guards an SDK upgrade.

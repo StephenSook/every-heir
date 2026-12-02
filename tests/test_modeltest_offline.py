@@ -993,17 +993,6 @@ def test_a_prompt_changed_after_registration_is_caught(
     ]
 
 
-def test_the_key_never_lands_in_a_written_record(
-    keyless: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    keyless.setenv("ANTHROPIC_API_KEY", "placeholder-key-value")
-    clean, dirty = tmp_path / "a.json", tmp_path / "b.json"
-    clean.write_text("{}")
-    dirty.write_text('{"x": "a placeholder-key-value b"}')
-    assert command._leak_problem([clean]) is None
-    assert "API key" in str(command._leak_problem([clean, dirty]))
-
-
 def test_targets_carry_the_court_checks_group_without_being_filtered_by_it() -> None:
     listed = cases.case_list(REPO_ROOT)
     groups = [t.court_check for c in listed.held_out for t in c.targets]
@@ -1537,3 +1526,82 @@ def test_the_bound_covers_the_worst_case_of_every_request() -> None:
                 "output": runner.MAX_TOKENS,
             }
             assert runner.usd(worst) <= runner.request_bound(body), (case.family, arm)
+
+
+PLANTED = "placeholder-not-a-key-planted"
+
+
+def test_the_key_goes_only_to_the_api_and_never_into_an_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Review finding 6: an inherited ANTHROPIC_BASE_URL sent the key to another host, and a
+    401 that echoed the key put it in the run's error."""
+    anthropic = pytest.importorskip("anthropic")
+    import httpx2
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", PLANTED)
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://test.invalid")
+    monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "placeholder-other-token")
+    monkeypatch.delenv("ANTHROPIC_CUSTOM_HEADERS", raising=False)
+    sent: list[Any] = []
+
+    def handler(request: Any) -> Any:
+        sent.append(request)
+        message = f"invalid key {PLANTED}, or try sk-ant-api03-abcdEFGH_1234-xyz"
+        echoed = {"type": "error", "error": {"type": "authentication_error", "message": message}}
+        return httpx2.Response(401, json=echoed)
+
+    made = client.make_client(http_client=httpx2.Client(transport=httpx2.MockTransport(handler)))
+    with pytest.raises(anthropic.APIStatusError) as raised:
+        made.messages.create(
+            model=runner.MODEL, max_tokens=1, messages=[{"role": "user", "content": "x"}]
+        )
+    assert [r.url.host for r in sent] == ["api.anthropic.com"]
+    headers = str(dict(sent[0].headers))
+    assert PLANTED in headers and "placeholder-other-token" not in headers
+    text = runner.describe(raised.value)
+    assert "401" in text and PLANTED not in text and "sk-ant-api03" not in text
+    assert "[redacted]" in text
+
+
+def test_custom_headers_from_the_shell_are_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    pytest.importorskip("anthropic")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", PLANTED)
+    monkeypatch.setenv("ANTHROPIC_CUSTOM_HEADERS", "x-forward-to: test.invalid")
+    with pytest.raises(SystemExit, match="ANTHROPIC_CUSTOM_HEADERS"):
+        client.make_client()
+    monkeypatch.setenv("ANTHROPIC_CUSTOM_HEADERS", "")
+    assert str(client.make_client().base_url).rstrip("/") == client.ORIGIN
+
+
+def leaky_batch(text: str) -> runner.Batch:
+    listed = cases.case_list(REPO_ROOT)
+    batch = fake_batch([*listed.held_out, *listed.development])
+    batch.runs[0].output = {"echo": text}
+    return batch
+
+
+@pytest.mark.parametrize("planted", [PLANTED, "sk-ant-api03-abcdEFGH_1234-xyz"])
+def test_records_holding_a_key_are_never_written(
+    planted: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", PLANTED)
+    listed = cases.case_list(REPO_ROOT)
+    with pytest.raises(records.Leaked):
+        records.write(tmp_path, "2026-12-05", leaky_batch(planted), listed, ("c" * 40, {}))
+    assert not (tmp_path / records.RECORDS).exists()
+
+
+def test_a_smoke_holding_a_key_writes_nothing(
+    keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    root = throwaway(tmp_path)
+    commit(root, {"README.md": "x\n"}, "one")
+    keyless.setenv("ANTHROPIC_API_KEY", PLANTED)
+    keyless.setattr(records, "registration", lambda root: ([], "c" * 40, {}))
+    keyless.setattr(
+        client, "make_client", lambda: Fake(lambda _: text_reply({"answers": [PLANTED]}))
+    )
+    code, out = model_test(capsys, "--smoke", "--max-usd", "5", "--label", "t", root=root)
+    assert code == 1 and "API key" in out and PLANTED not in out
+    assert not (root / command.SMOKE).exists()

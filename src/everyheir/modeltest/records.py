@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import statistics
 import subprocess
@@ -228,6 +229,22 @@ def registered_record_problems(
     return found
 
 
+class Leaked(Exception):
+    """A record about to be written holds an API key."""
+
+
+def save(out: Path, texts: dict[str, str]) -> None:
+    """Write each file into out, after scanning every one of them for the API key in the
+    environment and for anything shaped like a key. A hit writes nothing."""
+    key = os.environ.get("ANTHROPIC_API_KEY") or ""
+    for name, text in texts.items():
+        if (key and key in text) or runner.KEY_SHAPE.search(text):
+            raise Leaked(f"{name} would hold an API key: nothing was written")
+    out.mkdir(parents=True, exist_ok=True)
+    for name, text in texts.items():
+        (out / name).write_text(text, encoding="utf-8")
+
+
 def run_json(record: runner.Run) -> dict[str, Any]:
     found = asdict(record)
     found["usd"] = round(found["usd"], 6)
@@ -386,7 +403,6 @@ def write(
     registered: tuple[str, dict[str, str]],
 ) -> Path:
     out = root / RECORDS / label
-    out.mkdir(parents=True, exist_ok=True)
     commit, hashes = registered
     runs = [run_json(r) | {"registered_commit": commit} for r in batch.runs]
     doc = summary(batch.runs, listed, batch)
@@ -396,8 +412,7 @@ def write(
         doc["scoring_sha256"] = sha256_file(scoring_file)
     if (root / CONFIG).is_file():
         doc["config_sha256"] = sha256_file(root / CONFIG)
-    (out / "runs.json").write_text(_pretty(runs), encoding="utf-8")
-    (out / "summary.json").write_text(_pretty(doc), encoding="utf-8")
+    save(out, {"runs.json": _pretty(runs), "summary.json": _pretty(doc)})
     return out
 
 
