@@ -72,6 +72,7 @@ def test_no_cypher_file_walks_child_of_without_the_bound() -> None:
         "baseline_descendants.cypher",
         "descendants.cypher",
         "guard_add_child.cypher",
+        "guard_add_marriage.cypher",
         "descent_over_bound.cypher",
     }
     for name, q in quantified:

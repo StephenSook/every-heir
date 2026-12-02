@@ -1997,3 +1997,226 @@ One entry per change: what changed, why, and how it was checked.
   after the first record fails the order check in a throwaway repo. Mutants that dropped the
   config from the watched files, or never compared it, each failed a test. Full suite 506 passed.
   ruff, ruff format, mypy clean.
+
+### Every quote carries a cite and a reading text, in the store and the export
+
+- What: each quote now has two more fields, made in one place. `cite` is the label
+  `rules/georgia.json` already gives the quote, such as "Code of 1863 § 2452(4)" or "O.C.G.A.
+  53-2-1(c)(3)". Clients use it as the link text, with the quote's URL as the link target. The
+  rules file isn't edited, so its hash and the person checks stand. `reading_text` is the
+  verbatim text with each scan line-break hyphen joined by one documented rule in `quotes.py`:
+  a letter, a hyphen, one space, then a lowercase letter, so "chil- dren" reads "children".
+  Nothing else changes, case included ("Her dower" stays). Each Quote node in the store holds
+  both, and each family export gains a `quotes` list: every quote a settled share cites, once,
+  by era and quote id, with cite, text, reading text and URL, read back from the store.
+  `data/export/schema.json` describes it. The ontology adds both to Quote as must-exist
+  strings, so a new graph now creates 100 constraints, not 96. The exports, the store, the manifest, the court-check
+  results (engine digest only) and the test vectors are regenerated.
+- Why: the web, mobile and MCP clients each show a share's statute line and source. A cite for
+  link text and a readable text belong in the data, worked out once, not three times on three
+  clients. Asked for by the orchestrator for the client lanes.
+- Checked: `tests/test_quote_reading.py` ran red (22), then green. It pins the rule on joined and
+  unjoined cases, lists all 12 joins the rule makes across the 26 committed quotes (every one a
+  scan break: "chil- dren", "in- herit", "ad- vancements", "representa- tives", "pos- session",
+  "advance- ments", "de- ceased"), checks every quote's cite against the rules file, shows the
+  quote checker is only ever called with verbatim text and refuses the reading text as a
+  positive control, reads both fields back from a fresh store, and checks each export lists every
+  cited quote once. Comparing every regenerated file with the last commit, with only the engine
+  digest and the new `quotes` list set aside, every one is the same. A row is added to
+  `docs/CHANGES-AFTER-SEAL.md`.
+
+### check-opinions lists each refusal code once, with its count
+
+- What: a refused death's line now names each code once, in the order first seen, with a count
+  when it repeats: "mary-a-carter  refused: survivorship_unclear x5" instead of the code five
+  times. A mix stays readable: "refused: spouse_not_covered, election_unknown".
+- Why: the engine gives one refusal per heir it can't place, so a big family printed the same
+  code five times on one line. The count says the same thing in a line a person can read.
+- Checked: new tests ran red, then green: four code lists, including a mixed one with counts in
+  first-seen order, and Bell's real line from a run. The README pastes only the summary lines,
+  which don't change, and its equality test stays green. Full suite 533 passed. ruff, mypy clean.
+
+### The build backend is pinned to hatchling 1.33.0
+
+- What: `pyproject.toml`'s `[build-system]` now requires `hatchling==1.33.0` instead of
+  `hatchling>=1.25`. 1.33.0 is the version uv built the installed package with (the wheel's
+  `Generator` line). `tests/test_build_pin.py` checks the requirement is one exact version and
+  that it equals the version that built the installed package.
+- Why: `uv.lock` and `requirements.txt` pin every runtime wheel with its hash, but the build
+  backend was a floor, so a clone a year from now could build with a hatchling nobody has run.
+  The judge script's pip fallback (`pip install --no-deps -e .`) builds in isolation and now
+  fetches the same pinned version.
+- Checked: the test ran red against the old floor, then green with the pin. Pinning 1.32.0
+  instead failed it. `uv lock --check` reports nothing to change, so `uv.lock` and
+  `requirements.txt` are unchanged.
+
+### Model test: one line per target, with the keyless rows beside the arms
+
+- What: each target now carries today's release court check's equal-split share and the graph's
+  answer (a share, or its refusal codes), and `eval/scoring.json` records both. Under the per-run
+  headlines, the command and `--check` print one line per target: the court's figure, the equal
+  split and the graph, which need no key, then each arm as "right in r of R runs". For example
+  "frady-v-irvin:1 (the court's own figure): court 1/6; equal split ...; graph 1/6; arm A right
+  in 4 of 5 runs; arm B right in 5 of 5 runs".
+- Why: the orchestrator asked for the court's figure, the equal-split baseline and the graph
+  from our own encoding to print every time beside arms A and B, so a reader sees where each arm
+  sits against the engine and against the naive split, and for plan 6.3's "r of R runs" per
+  target.
+- Checked: two tests ran red, then green. Every target's court, equal split, graph and codes
+  equal the committed `results/check-opinions-release.json`, used as an independent source. A
+  fake two-run batch prints seven held-out lines, Frady's with court 1/6, graph 1/6 and "arm A
+  right in 1 of 2 runs", and Bell's with "graph refused (survivorship_unclear)". The full-run
+  command test sees the lines in its output. Mutants that showed the equal split as the graph,
+  or miscounted the runs, each failed a test. Full suite 536 passed. ruff, ruff format, mypy
+  clean.
+
+### main_green.py reads e2e.yml beside ci.yml
+
+- What: `scripts/main_green.py` now reads each workflow in `.github/workflows/` it knows
+  (`ci.yml`, and `e2e.yml` once it's committed): its top-level name, its job names and whether
+  its `on:` includes push, in block or inline form. Every workflow that runs on push is required:
+  a push run on the branch for the SHA, every job a success, and its own check-run floor. A
+  workflow that doesn't run on push (e2e.yml while the repo is private runs on
+  workflow_dispatch and labelled PRs) is printed as a NOTE to check its jobs on that SHA by name,
+  and isn't counted. The header line names the files the floor came from.
+- Why: plan 10.3 says the public gate must certify `e2e` and `judge-path` from `e2e.yml`, with a
+  floor of the jobs the push run defines. Reading the `on:` block means the floor rises on its
+  own when e2e.yml starts running on push after the flip.
+- Checked: new tests ran red, then green: name, jobs and push read from block and inline forms,
+  a commented-out `# push:` not counted; E2E joining the verdict and floor, a missing E2E push
+  run and a failed judge-path job both caught; a workflow not run on push noted, not required;
+  e2e.yml read beside ci.yml when present and other files ignored. Mutants that required every
+  workflow, treated every workflow as run on push, or ignored a committed e2e.yml each failed a
+  test. Run live on 67c6eb4 it gives the same GREEN as before. Full suite 541 passed. ruff, mypy
+  clean.
+
+### The store check compares constraints and the ontology, and the store is rebuilt with 100
+
+- What: `scripts/build_store.py --check` (through `store.problems`) now also compares the
+  committed store's constraints, name and definition, and its in-band ontology
+  (`db.ontology.get()`) with a fresh rebuild from `ontology/every-heir.yaml`. Either
+  difference marks the store stale, so a plain build rewrites it. The two reads live in
+  `cypher/store_constraints.cypher` and `cypher/store_ontology.cypher`. `data/every-heir.rl`
+  is rebuilt and `data/MANIFEST.sha256` re-pins it. The store now reports 100 constraints,
+  where the one from 7aad540 reported 96.
+- Why: 7aad540 added Quote's `cite` and `reading_text` to the ontology after the store had
+  been rebuilt for that change. The store's data had both fields, so the old check, which only
+  compared nodes, relationships and owners, called it current and the build kept it, with the
+  old ontology inside. The orchestrator measured the same gap independently.
+- Checked: a new test builds the store under the ontology minus those two fields, confirms
+  its nodes and relationships equal the committed store's and it holds four constraints
+  fewer, and requires the check to name the constraint and ontology differences and the
+  build to rewrite it. It ran red before the change. Mutants that skipped either comparison
+  each failed it. The test of the store's constraint count now reads the count from a fresh
+  graph instead of a literal 96. `--check` passes on the rebuilt store. The engine digest
+  changed (the new Cypher files), so the results, exports and vectors were regenerated and
+  compared with HEAD: all twelve JSON files are the same apart from the digest. Logged in
+  docs/CHANGES-AFTER-SEAL.md. Full suite, ruff and mypy clean.
+
+### The 1982 era's refusal names the wording that hasn't been read
+
+- What: a death from November 1982 to 1997 is still refused as `unverified_era`, and the reason
+  now reads "rule era ga-1982-unread is not verified: the 1982 O.C.G.A. wording of
+  53-4-2(1)-(2) has not been read", where it used to say "no quote from a primary source". The
+  text is set in `rules.py` (`UNREAD`, keyed by era id), not in `rules/georgia.json`, so the
+  frozen rules file, its hash and its person checks don't change. Any other era with no quotes
+  keeps the old problem.
+- Why: the orchestrator's 1982 bridge check found the 1933 Code can't be carried into the 1982
+  O.C.G.A., because O.C.G.A. 1-1-2 keeps an exception open, so the refusal should name the gap
+  rather than read like a missing citation.
+- Checked: two tests ran red, then green: the era's problem is exactly that sentence while
+  `ga-before-1863` keeps "no quote from a primary source" as a positive control, and
+  `holdings --family gigger-v-white --asof 1989-06-30` prints it in both modes. A mutant that
+  gave every quote-less era the 1982 sentence failed the control. The engine digest changed
+  (rules.py is part of it), so the results, exports, store and vectors were regenerated on top
+  of bf7b05d and compared with HEAD: all twelve JSON files are the same apart from the digest.
+  The store was rewritten because its Rule node for the era carries the new problem, and it
+  still reports the ontology's constraints. Logged in docs/CHANGES-AFTER-SEAL.md.
+
+### A CI test that every usable rule node carries its quote, URL, SHA-256 and person check
+
+- What: `tests/test_rule_nodes.py` reads every rule node a share can be settled under (a
+  verified Rule with no gap reason, or a verified SurvivorshipRule) and requires at least one
+  quote, an https URL and a SHA-256 on every quote that equals the hash of the committed copy
+  it names, and a person check on the node. It runs on a fresh graph and on the committed
+  store, and both must list the same nodes. Gap and unverified eras settle nothing, so they're
+  left out by name: ga-1968-gap, ga-1982-unread and ga-before-1863.
+- Why: item 5(f) from the orchestrator. The parts existed one era at a time in
+  `test_rules.py`, and the ontology makes `url` and `sha256` must-exist, but nothing checked
+  every usable node in the graph the clients open, or that each hash matches its file.
+- Checked: four nodes pass today (ga-1863-widow-elects, ga-1969-widow-takes, ga-ocga-53-2-1,
+  ga-ocga-53-10-2) with 24 quotes, all hashing to their files. Eight planted gaps (no quote,
+  no or unset person check, empty or http URL, no hash, a wrong hash, a missing file) each
+  give exactly one problem naming the node, and a graph built from a book with the 1969
+  era's person check taken away fails by name. A mutant that skipped the person check failed
+  three tests. ruff and mypy clean.
+
+### unverified_era's screen words cover an era whose wording hasn't been read
+
+- What: the `unverified_era` row in `docs/refusals.json` now reads "This rule isn't verified
+  yet. Its quotes don't check against their source, or its statute wording hasn't been read."
+  The fix line is unchanged. Arm A's model-test prompts list the refusal codes with these
+  words, so the six `eval/prompts/*.A.txt` files were rewritten from the code too.
+- Why: the old words ("This rule's quotes do not check against their source.") were wrong for
+  ga-1982-unread, which has no quotes at all. The orchestrator gave the new wording.
+- Checked: the wording test pins the new reason and fix, and ran red first. The only changed
+  line in `docs/refusals.json` and in each prompt is that reason. `refusals.py` isn't part of
+  the engine digest, so no result, export or vector changed. No model-test record exists yet
+  and `eval/PREREG.md` isn't committed, so the prompts can still change. Full suite, ruff and
+  mypy clean.
+
+### A golden table of eight families worked by hand from the statute text
+
+- What: `tests/golden/families.json`, labelled "test fixtures, not evidence", holds eight small
+  families with role names only. Five fall under O.C.G.A. 53-2-1 (a death in 2005): a spouse
+  and two children (1/3 each), a spouse and four children (the spouse's one-third floor, 1/6 to
+  each child), a spouse alone (1), a deceased child's two children taking that child's half
+  (1/4 each), and a spouse, a child and a deceased child's three children (1/3, 1/3, 1/9 each).
+  Three fall under Code of 1933 § 113-903(3) as enacted in 1968 (a death in 1975): a widow
+  and three children (1/4 each), a widow and seven children (1/5, then 4/35 to each child), and
+  a widow and five children, where the text gives 1/6 or 1/5 depending on whether the wife
+  counts as a share, so the engine must refuse with `shares_count_unsettled`. Each family
+  names its era, the quote ids its working rests on, and the working in words.
+  `tests/test_golden.py` runs each one through the engine.
+- Why: item 5(e) from the orchestrator: a fixed table a reader can check by hand against the
+  quoted lines, apart from the engine's own unit tests.
+- Checked: every family's quotes are rule quotes of its own era, which is verified and
+  person-checked. The engine gives exactly the worked shares under exactly the named era, and
+  the one refusal by its code alone. A table-only test checks each family's shares sum to 1
+  with no engine. Four mutants each failed a test: a wrong child share, a wrong widow share, the
+  wrong era named, and the wrong refusal code. 18 tests pass. ruff and mypy clean.
+
+### Refuse a marriage inside one line, and widen the property tests
+
+- What: `add_marriage` now refuses, with the new entry code `married_in_line`, when one person
+  is the other's ancestor or descendant within 30 generations (`cypher/guard_add_marriage.cypher`).
+  `add_child` refuses the same when the new link would put the child or their descendants in
+  one line with a person the parent or one of the parent's ancestors is married to (a new
+  column in `cypher/guard_add_child.cypher`). Cousins aren't in one line, so a cousin marriage
+  is still entered and settles. `docs/refusals.json` gains the row: "This would marry a person
+  to their own ancestor or descendant." / "Check the marriage and the parent links in the
+  record." Item 8: the property tests now generate family trees 4 generations deep with up to
+  20 children, a long line of 1 to 31 generations (30 must inherit, 31 must be refused as
+  `descent_too_deep`, both pinned as explicit examples), a "settle never raises" property over
+  messy families (every era from 1850 to 2021, death date ranges, unknown or overlapping
+  survival, a second spouse, links the engine refuses), and a stateful machine that enters facts
+  one call at a time and settles at any point, checking after every step that the decedent's
+  shares sum to exactly 1, each in (0, 1], and that every refused call leaves the whole graph as
+  it was. `tests/conftest.py` adds a `ci` Hypothesis profile (derandomize, no example database),
+  loaded when `CI` is set, so CI runs the same examples every time.
+- Why: "settle never raises" found a wrong answer on its first run: a person entered as the
+  decedent's child and as their spouse was listed twice, 1/2 as spouse and 1/2 as child, in a
+  1970 death (53-2-1 does the same). The sum was 1, so no other check caught it. The orchestrator
+  approved entry guards scoped to the direct line, with cousin marriages kept legal.
+- Checked: `tests/test_married_in_line.py` ran red on all four in-line cases (child then
+  marriage, marriage then child, a grandchild in either order, a link entered above the married
+  pair) and green on a first-cousin marriage that settles 1/2 to the spouse and 1/2 to their
+  child, and on in-law marriages. Every refusal leaves the graph unchanged. The existing
+  cousin-marriage test (a child who inherits through three paths) still passes. Four mutants on
+  the guards (one direction only, a zero-length line not counted on either side, a one-way
+  marriage match) each failed a test. Both guards walk CHILD_OF with the 30-generation bound
+  the descent-bound test allows, and that test now lists the new file. With in-line
+  marriages turned off, 400 messy families
+  found nothing else. The property tests pass with and without `CI=true`. The engine digest
+  changed, so results, exports and vectors were regenerated: all equal HEAD apart from the
+  digest, and the store kept its content. Logged in docs/CHANGES-AFTER-SEAL.md.

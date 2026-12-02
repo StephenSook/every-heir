@@ -6,7 +6,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "566c6ec0d50f92251960fbf942e7b375bb1ec8819afa24122f7425df8d56b09a",
+  "engine_sha256": "7458752c6071589cbbac63d3840ed2cb15bfb9bc0bc85c1c09892e1cc35dfbb2",
   "facts": {
     "people": [
       {
@@ -175,6 +175,16 @@
           "quote_id": "children-first-degree"
         }
       ]
+    }
+  ],
+  "quotes": [
+    {
+      "era": "ga-ocga-53-2-1",
+      "id": "children-first-degree",
+      "cite": "O.C.G.A. 53-2-1(c)(3)",
+      "text": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;",
+      "reading_text": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
     }
   ],
   "expected": {

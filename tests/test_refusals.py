@@ -115,6 +115,11 @@ SET_WORDING = {
     "survivorship_unclear": (None, ALIVE_FIX),
     "no_living_descendants": (None, ALIVE_FIX),
     "bad_value": (None, "Check this entry's format."),
+    "unverified_era": (
+        "This rule isn't verified yet. Its quotes don't check against their source, or its"
+        " statute wording hasn't been read.",
+        "Nothing you can add changes this. The rule has to check first.",
+    ),
     "already_settled": (
         "This death's shares are already worked out.",
         "To change a fact, make it as an edit; every worked-out death is then replayed.",

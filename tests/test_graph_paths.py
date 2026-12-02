@@ -36,13 +36,13 @@ def read_back(path: Path) -> list[str]:
 def test_a_new_rl_path_makes_one_file_with_the_ontology_in_band(tmp_path: Path) -> None:
     target = tmp_path / "deep" / "family.rl"
     graph = Graph.new(path=target)
-    assert graph.applied is not None and graph.applied["constraintsCreated"] == 96
+    assert graph.applied is not None and graph.applied["constraintsCreated"] == 100
     graph.add_person("p", "someone", alive_on=None)
     graph.flush()
     graph.close()
     assert target.is_file()
     assert sorted(p.name for p in target.parent.iterdir()) == ["family.rl"]
-    assert read_back(target) == ["96", "[{'id': 'p'}]"]
+    assert read_back(target) == ["100", "[{'id': 'p'}]"]
 
 
 def test_an_existing_store_of_either_kind_is_refused_by_name(tmp_path: Path) -> None:
@@ -67,4 +67,4 @@ def test_a_folder_path_still_makes_a_folder_store(tmp_path: Path) -> None:
     graph.flush()
     graph.close()
     assert (tmp_path / "store" / "manifest.json").is_file()
-    assert read_back(tmp_path / "store") == ["96", "[{'id': 'p'}]"]
+    assert read_back(tmp_path / "store") == ["100", "[{'id': 'p'}]"]

@@ -6,7 +6,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "566c6ec0d50f92251960fbf942e7b375bb1ec8819afa24122f7425df8d56b09a",
+  "engine_sha256": "7458752c6071589cbbac63d3840ed2cb15bfb9bc0bc85c1c09892e1cc35dfbb2",
   "facts": {
     "people": [
       {
@@ -119,6 +119,24 @@
           "quote_id": "children-first-degree"
         }
       ]
+    }
+  ],
+  "quotes": [
+    {
+      "era": "ga-1969-widow-takes",
+      "id": "children-first-degree",
+      "cite": "Code of 1933 § 113-903(4)",
+      "text": "Children shall stand in the. first degree from the intestate and in- herit equally all property of every description, accounting for advance- ments as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their de- ceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita.",
+      "reading_text": "Children shall stand in the. first degree from the intestate and inherit equally all property of every description, accounting for advancements as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their deceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita.",
+      "url": "https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt"
+    },
+    {
+      "era": "ga-1969-widow-takes",
+      "id": "spouse-and-descendants",
+      "cite": "Code of 1933 § 113-903(3), as enacted by Ga. L. 1968, p. 1093",
+      "text": "(3) If, upon the death of the husband, there are children, or representatives of deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. No election by the wife shall be necessary to entitle her to such portion of the husband's estate, but she shall be entitled thereto as a matter of law, unless she shall, within twelve months from the death of the husband, notify the administrator that she elects to take her dower, or, if there be no administrator, file such notice in the office of the ordinary of the county. If such notice is given, the wife shall have no interest in the realty beyond her dower rights, but such election shall not affect her rights under this section with respect to the personal property of the decedent.",
+      "reading_text": "(3) If, upon the death of the husband, there are children, or representatives of deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. No election by the wife shall be necessary to entitle her to such portion of the husband's estate, but she shall be entitled thereto as a matter of law, unless she shall, within twelve months from the death of the husband, notify the administrator that she elects to take her dower, or, if there be no administrator, file such notice in the office of the ordinary of the county. If such notice is given, the wife shall have no interest in the realty beyond her dower rights, but such election shall not affect her rights under this section with respect to the personal property of the decedent.",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text"
     }
   ],
   "expected": {

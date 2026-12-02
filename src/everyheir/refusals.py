@@ -174,8 +174,13 @@ WORDING: dict[str, tuple[str, str]] = {
         "A link names someone who has not been entered.",
         "Add the person first.",
     ),
+    "married_in_line": (
+        "This would marry a person to their own ancestor or descendant.",
+        "Check the marriage and the parent links in the record.",
+    ),
     "unverified_era": (
-        "This rule's quotes do not check against their source.",
+        "This rule isn't verified yet. Its quotes don't check against their source, or its"
+        " statute wording hasn't been read.",
         NO_FAMILY_FIX + " The rule has to check first.",
     ),
     "unverified_survivorship_rule": (

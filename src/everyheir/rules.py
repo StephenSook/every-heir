@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from everyheir.quotes import SourceFile, check_quote, manifest_files, normalise
+from everyheir.quotes import SourceFile, check_quote, manifest_files, normalise, reading_text
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RULE_SOURCE_KINDS = frozenset({"statute", "session-law"})
@@ -20,6 +20,11 @@ SPOUSE_APPLIES_TO = frozenset({"either", "widow"})
 # courts applied ("court"). Only the last two may rest on a date quote from a note or opinion.
 START_BASES = frozenset({"statute", "coverage", "court"})
 QUOTE_USES = frozenset({"rule", "date"})
+# An era whose statute text has not been read names that text in place of "no quote". Set here,
+# not in rules/georgia.json, so the frozen rules file and its person checks stay as they are.
+UNREAD = {
+    "ga-1982-unread": "the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read",
+}
 PARAMETERS_NEEDING_EVIDENCE = (
     "from",
     "spouse.mode",
@@ -56,6 +61,11 @@ class Quote:
     text: str
     url: str
     sha256: str
+    # The rules file's own label for the quote, used as link text. The URL is the link target.
+    cite: str
+    # The text with scan line-break hyphens joined (quotes.reading_text). Never checked against
+    # the source: `text` is.
+    reading_text: str
 
 
 @dataclass(frozen=True)
@@ -175,7 +185,7 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
         if raw.get("spouse") is not None or raw.get("descendants") is not None:
             problems.append("gap: a gap era holds no rule")
     elif not quotes:
-        problems.append("no quote from a primary source")
+        problems.append(UNREAD.get(raw.get("id", ""), "no quote from a primary source"))
     start_basis = raw.get("start_basis", "statute")
     if start_basis not in START_BASES:
         problems.append(f"start_basis {start_basis!r} is not one of {sorted(START_BASES)}")
@@ -376,6 +386,8 @@ def _quote(q: dict[str, Any], files: dict[str, SourceFile]) -> Quote:
         q["text"],
         entry.url if entry else "",
         entry.sha256 if entry else "",
+        q.get("cite") or "",
+        reading_text(q["text"]),
     )
 
 

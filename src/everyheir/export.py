@@ -85,6 +85,19 @@ def _death(person: str, era: str | None, codes: tuple[str, ...]) -> dict[str, An
     }
 
 
+def cited_quotes(graph: Graph, deaths: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Every quote a settled share cites, once, as the store holds it: its cite for link text,
+    its verbatim text, its reading text and its source URL."""
+    cited = sorted(
+        {(d["era"], s["quote_id"]) for d in deaths for s in d["shares"] if s["quote_id"]}
+    )
+    rows = graph.query(query("quotes_cited"), cited=[{"era": e, "quote": q} for e, q in cited])
+    found = [dict(r) for r in rows]
+    if [(r["era"], r["id"]) for r in found] != cited:
+        raise ExportError("a cited quote is not in the store exactly once")
+    return found
+
+
 def facts(graph: Graph, raw: dict[str, Any]) -> dict[str, Any]:
     """The family's facts as the store reads them back, in a fixed order."""
     (row,) = graph.query(query("family"))
@@ -169,6 +182,7 @@ def document(
             "engine_sha256": cc.engine_sha256(),
             "facts": facts(graph, raw),
             "deaths": deaths,
+            "quotes": cited_quotes(graph, deaths),
             "expected": expected(graph, raw, deaths),
         }
     finally:

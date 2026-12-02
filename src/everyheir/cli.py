@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date
@@ -43,7 +44,9 @@ def _death_line(outcome: cc.DeathOutcome, width: int) -> str:
     if outcome.settled:
         checked = "" if outcome.person_checked else ", not yet person-checked"
         return f"    {outcome.person:<{width}}  settled under {outcome.era_id}{checked}"
-    return f"    {outcome.person:<{width}}  refused: {', '.join(outcome.codes)}"
+    counts = Counter(outcome.codes)
+    shown = ", ".join(c if n == 1 else f"{c} x{n}" for c, n in counts.items())
+    return f"    {outcome.person:<{width}}  refused: {shown}"
 
 
 def family_lines(check: cc.FamilyCheck) -> list[str]:
