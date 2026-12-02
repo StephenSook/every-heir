@@ -308,3 +308,51 @@ def test_main_reads_the_floor_from_the_sha_it_judges(
     monkeypatch.setattr(sys, "argv", ["main_green.py", added])
     assert mg.main() == 1
     assert "floor is 2" in capsys.readouterr().out
+
+
+def test_run_ids_come_from_the_check_runs_details_urls() -> None:
+    base = "https://github.com/StephenSook/every-heir/actions/runs"
+    checks = [
+        check() | {"details_url": f"{base}/46934405365/job/143651947554"},
+        check("web") | {"details_url": f"{base}/46934405365/job/143651947766"},
+        check("e2e") | {"details_url": f"{base}/7/job/8"},
+        check("Socket Security") | {"details_url": "https://socket.dev/report/1"},
+        check("other ci") | {"details_url": "https://ci.example.com/runs/99"},
+        check("no url"),
+    ]
+    assert mg.run_ids(checks) == [7, 46934405365]
+
+
+def test_main_finds_a_push_run_the_runs_by_sha_list_has_not_indexed_yet(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """GitHub's runs-by-SHA list can lag minutes behind a run that has already finished, while
+    the check-runs name their run. Each named run is fetched by id, so a finished run counts."""
+    sha = git(ROOT, "rev-parse", "HEAD")
+    url = "https://github.com/StephenSook/every-heir/actions/runs/5/job/6"
+    (ci,) = [w for w in mg.workflows_at(sha) if w.file == "ci.yml"]
+    run = push(run_id=5) | {"head_sha": sha}
+
+    def github(path: str) -> dict[str, Any]:
+        if "/check-runs" in path:
+            return {"check_runs": [check(name) | {"details_url": url} for name in ci.jobs]}
+        if path.endswith("/jobs?per_page=100"):
+            return {"jobs": jobs_of(*ci.jobs)}
+        if "head_sha=" in path:
+            return {"workflow_runs": []}
+        assert path == f"repos/{mg.REPO}/actions/runs/5", path
+        return run
+
+    monkeypatch.setattr(mg, "gh_json", github)
+    monkeypatch.chdir(ROOT)
+    monkeypatch.setattr(sys, "argv", ["main_green.py", sha])
+    assert mg.main() == 0, capsys.readouterr().out
+
+    def indexed(path: str) -> dict[str, Any]:
+        if "head_sha=" in path:
+            return {"workflow_runs": [run]}
+        assert not path.endswith("/actions/runs/5"), "a listed run is fetched again"
+        return github(path)
+
+    monkeypatch.setattr(mg, "gh_json", indexed)
+    assert mg.main() == 0, capsys.readouterr().out

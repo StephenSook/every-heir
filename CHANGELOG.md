@@ -2501,3 +2501,20 @@ One entry per change: what changed, why, and how it was checked.
   committed prompt file, and checks each has one string type and no null in the enum. It
   also pins the two nullable fields to the anyOf form. Putting back either old form fails
   5 or 6 tests. The arm A schema test now reads the codes from the anyOf.
+
+### Find a finished CI run by the id its check-runs name
+
+- What: `scripts/main_green.py` still lists the SHA's runs with `actions/runs?head_sha=`, and
+  now also fetches by id every Actions run that one of the SHA's check-runs names in its
+  `details_url` and that the list didn't return (`run_ids`). URLs that aren't GitHub Actions
+  runs are ignored, and a run the list already has isn't fetched again.
+- Why: on Dec 2 the runs-by-SHA and runs-by-branch lists lagged well over ten minutes behind
+  finished runs. `ef784b9` had a completed, green push run on lane/engine-slice1 with both
+  jobs, fetchable by id, while the list said it had none, so the verdict stayed "no
+  push-event CI run" and failed closed. The check-runs are the source of truth, and they name
+  the run.
+- Checked: two tests ran red first. `run_ids` reads the ids from Actions URLs only (a
+  Socket report and another CI's /runs/ URL don't count), once each. `main()`, with GitHub
+  faked so the list is empty but the check-runs name run 5, fetches run 5 and returns 0, and
+  doesn't fetch it again when the list has it. Four mutants each failed a test. Live,
+  `ef784b9` now reads GREEN: 2 check-runs on a floor of 2.
