@@ -18,6 +18,9 @@ packages:
   Relate:
     url: https://github.com/relatedb/relate
     exactVersion: 1.5.0
+  # The settle and edit logic ported from the engine, with its own tests (swift test).
+  EveryHeirCore:
+    path: EveryHeirCore
 targets:
   EveryHeir:
     type: application
@@ -29,9 +32,17 @@ targets:
       - path: ../cypher
         type: folder
         buildPhase: resources
+      # The committed store and the manifest that pins its SHA-256. The app checks the
+      # store against the manifest before it opens it.
+      - path: ../data/every-heir.rl
+        buildPhase: resources
+      - path: ../data/MANIFEST.sha256
+        buildPhase: resources
     dependencies:
       - package: Relate
         product: Relate
+      - package: EveryHeirCore
+        product: EveryHeirCore
     info:
       path: EveryHeir/Info.plist
       properties:
@@ -51,11 +62,18 @@ targets:
   EveryHeirTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [EveryHeirTests]
+    sources:
+      - path: EveryHeirTests
+      # The engine's export of each committed family: the figures the tests compare with.
+      - path: ../data/export
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: EveryHeir
       - package: Relate
         product: Relate
+      - package: EveryHeirCore
+        product: EveryHeirCore
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

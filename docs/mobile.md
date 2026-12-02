@@ -77,32 +77,33 @@ plus `deaths_ordered` on 324 date pairs and Python's `repr` of the ids the engin
 ## The app's tests and their store
 
 `ios/scripts/build-ios.sh test` runs the app's tests on the Simulator. The contract tests open
-a real Relate store that the Python engine wrote and settled from the committed Reed v. Norman
-family. `ios/scripts/build_fixture_store.py` builds it with the engine's public API and the
-pinned Relate CLI only (it runs no Cypher of its own) into `ios/build/fixtures`:
+two real Relate stores of the Reed v. Norman family, settled by the Python engine:
 
-- `court`: the family entered and its deaths settled in order, in the Relate store folder that
-  `Graph.new(path=...)` writes. The engine applies `ontology/every-heir.yaml` to it and puts the
-  ontology's preview opt-in in the store's own `relate.yaml`, so the store carries its
-  constraints.
-- `court.rl`: the same store as one file, made from the folder by `relate clone` (Relate
-  1.5.0), the step that makes `data/every-heir.rl`. This is the form the app bundles. The
-  builder opens it read-only through the engine and stops unless it reads back the folder's
-  holdings.
-- `court.json`: the settlements and holdings the engine reports for that store.
+- The committed store the app ships. The build bundles `data/every-heir.rl` and
+  `data/MANIFEST.sha256`, and `BundledStore.verifiedURL()` returns the store only after its
+  SHA-256 equals the one the manifest pins (`StoreCheck` in the core); every open of the
+  shipped store goes through it. `ContractSpikeBundledTests` runs every contract test on it and
+  compares with the engine's export (`data/export/reed-v-norman.json`, which the test bundle
+  carries with the other exports), and also opens it read-only where it is in the bundle, the
+  way the first-launch check will.
+- The store folder `Graph.new(path=...)` writes, which `ContractSpikeTests` opens.
+  `ios/scripts/build_fixture_store.py` builds it with the engine's public API only (it runs no
+  Cypher of its own) into `ios/build/fixtures`: `court`, the family entered and its deaths
+  settled in order, with the ontology the engine applies and its preview opt-in in the store's
+  own `relate.yaml`; and `court.json`, the settlements and holdings the engine reports for it.
 
-`ContractSpikeTests` opens the folder and `ContractSpikeFileTests` runs every one of its tests
-again on the `.rl` file. Each form opens read-only and writable on the Simulator, and refuses a
-second person with an id already entered with `ConstraintValidationFailed`: the edit path's
-`duplicate_person` depends on that.
+Both forms open read-only and writable on the Simulator, and refuse a second person with an id
+already entered with `ConstraintValidationFailed`: the edit path's `duplicate_person` depends on
+that.
 
-Their SHA-256 values are recorded in `ios/EveryHeirCore/Tests/Vectors/fixture-store.sha256`; for
-the `court` folder it is the SHA-256 of its listing (each file's SHA-256 and path, in path
-order). Relate names a store's segment files with random ids and its manifest lists them, so a
-rebuilt store hashes differently while `court.json` stays the same. `--check` therefore checks
-that the folder holds exactly the recorded stores and file, then builds again in a temporary
-folder and checks that the engine still writes the recorded `court.json`. The test action runs
-that check first and stops if it fails.
+The fixture's SHA-256 values are recorded in
+`ios/EveryHeirCore/Tests/Vectors/fixture-store.sha256`; for the `court` folder it is the SHA-256
+of its listing (each file's SHA-256 and path, in path order). Relate names a store's segment
+files with random ids and its manifest lists them, so a rebuilt store hashes differently while
+`court.json` stays the same. `--check` therefore checks that the folder holds exactly the
+recorded store and file, then builds again in a temporary folder and checks that the engine
+still writes the recorded `court.json`. The test action runs that check first and stops if it
+fails.
 
     uv run python ios/scripts/build_fixture_store.py ios/build/fixtures --record   # new store
     uv run python ios/scripts/build_fixture_store.py ios/build/fixtures --check
