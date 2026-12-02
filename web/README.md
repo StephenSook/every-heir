@@ -26,6 +26,12 @@ checks the production build on a plain Python server at the root and under
 The preview and Vercel use the response policy from `vercel.json`. On a plain
 static host, the HTML meta policy protects the page. The engine worker needs
 the response header for the same protection. The offline check covers the
-current page, fonts, and Relate startup. Edit privacy checks require W6.
+current page, fonts, and Relate startup. The edit tests check that a typed
+family stays in the tab's memory and editing sends no requests.
+
+The browser checks edit guards and replays the previously settled deaths in a
+separate Relate graph. It keeps its current graph until the edit succeeds.
+After a rule change, refresh the browser's release checks with
+`python3 -I web/scripts/generate-rule-checks.py` from the repo root.
 
 Workbox 7.4.1 brings in the deprecated build-time dependency `glob` 11.1.0. The lockfile keeps the warning and omits its upstream contact address to pass the repo's leak guard.

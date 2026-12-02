@@ -1,0 +1,188 @@
+.edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-block-start: var(--s-5);
+}
+
+.edit-actions button,
+.edit-sheet button,
+.refusal-toast button,
+.replay-change button,
+.edit-form :is(input, select) {
+  min-height: var(--tap);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  padding: var(--s-2) var(--s-3);
+  font: inherit;
+}
+
+.edit-actions button,
+.edit-sheet button,
+.refusal-toast button,
+.replay-change button {
+  cursor: pointer;
+}
+
+.edit-actions .late-heir-action,
+.edit-sheet .edit-primary {
+  border-color: var(--ink);
+  background: var(--lime);
+  font-weight: 700;
+}
+
+button[aria-disabled="true"] {
+  cursor: default;
+}
+
+.edit-actions .late-heir-action[aria-disabled="true"] {
+  border-color: var(--rule);
+  background: var(--soft);
+}
+
+.edit-sheet {
+  inset: 0 0 0 auto;
+  width: min(100%, 34rem);
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-inline-start: var(--edge);
+  background: var(--paper);
+  color: var(--ink);
+  padding: var(--s-5) var(--gutter) max(var(--s-5), env(safe-area-inset-bottom));
+}
+
+.edit-sheet::backdrop { background: rgb(15 21 19 / 62%); }
+
+.edit-sheet-header,
+.refusal-heading,
+.replay-change-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.edit-sheet-header h2,
+.replay-change-header h2 {
+  margin: 0;
+}
+
+.edit-sheet .edit-scope {
+  margin-block: var(--s-3) var(--s-4);
+  color: var(--quiet);
+}
+
+.edit-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-block-end: var(--s-4);
+}
+
+.edit-tabs button {
+  padding-inline: var(--s-2);
+  font: 500 var(--fs-micro) / 1.3 var(--mono);
+}
+
+.edit-tabs [aria-selected="true"] {
+  border-color: var(--ink);
+  background: var(--panel);
+  color: var(--paper);
+}
+
+.edit-form,
+.edit-presets {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.edit-form label {
+  display: grid;
+  gap: var(--s-1);
+  min-width: 0;
+}
+
+.edit-form :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+
+.edit-presets button { text-align: start; }
+
+.refusal-toast {
+  margin-block: var(--s-3);
+  border-inline-start: 5px solid var(--stop);
+  background: var(--panel);
+  color: var(--paper);
+  padding: var(--s-3);
+  overflow-wrap: anywhere;
+  animation: refusal-in var(--t-fast) var(--ease-wipe) both;
+}
+
+.refusal-toast :focus-visible { outline-color: var(--lime); }
+.refusal-toast p { margin-block: var(--s-2); }
+.refusal-toast code { color: var(--lime); }
+.refusal-heading { margin-block-end: var(--s-2); }
+.refusal-heading span { margin-inline-end: var(--s-2); }
+
+.replay-change {
+  margin-block-start: var(--s-4);
+}
+
+.replay-change-header {
+  align-items: start;
+  border: var(--edge);
+  background: var(--lime);
+  padding: var(--s-3);
+  animation: reveal-heir var(--t-move) var(--ease-soft) both;
+}
+
+.replay-change-header p {
+  margin: var(--s-1) 0 0;
+  font-weight: 600;
+}
+
+.replay-change details,
+.refused-log { margin-block: var(--s-2); }
+.replay-change summary,
+.refused-log summary { cursor: pointer; padding-block: var(--s-3); }
+.replay-change table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.replay-change th[scope="col"]:not(:first-child) { width: clamp(4.25rem, 16vw, 12rem); }
+
+.replay-change :is(th, td) {
+  border-block-end: 1px solid var(--rule);
+  padding: var(--s-2);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.replay-outline {
+  display: grid;
+  gap: var(--s-1);
+  font: 500 var(--fs-micro) / 1.5 var(--mono);
+  text-transform: uppercase;
+}
+
+.replay-outline-strip { display: grid; height: 22px; border: 1px solid var(--rule); }
+.replay-outline-strip span + span { border-inline-start: 1px solid var(--rule); }
+.replay-change + .land-strip { margin-block-start: var(--s-1); }
+.family button[data-new-heir] { background: var(--lime); animation: reveal-heir var(--t-move) var(--ease-soft) both; }
+.land-strip > span[data-new-heir] { background: var(--lime); }
+
+@keyframes reveal-heir {
+  from { transform: translateY(12px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes refusal-in {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .replay-change-header, .family button[data-new-heir], .refusal-toast { animation: none; }
+}

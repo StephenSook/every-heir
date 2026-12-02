@@ -3,11 +3,12 @@ import type { FamilyExport } from '../engine/export-types';
 import type { Holding } from '../engine/verify';
 import { layoutFamily } from './family-layout';
 
-export function FamilyCards({ facts, asof, rows, selected, highlighted, choose }: {
+export function FamilyCards({ facts, asof, rows, selected, highlighted, choose, newHeir }: {
   facts: FamilyExport['facts'];
   asof: string;
   rows: Holding[];
   selected?: string;
+  newHeir?: string;
   highlighted: ReadonlySet<string>;
   choose: (owner: string, button: HTMLButtonElement) => void;
 }) {
@@ -49,7 +50,8 @@ export function FamilyCards({ facts, asof, rows, selected, highlighted, choose }
                   ? { left: x - chart.cardWidth / 2, top: y - chart.cardHeight / 2, width: chart.cardWidth, height: chart.cardHeight }
                   : undefined}>
                   <button type="button" aria-expanded={selected === id} data-line={highlighted.has(id) || undefined}
-                    data-dead={dead || undefined} data-person={id} onClick={(event) => choose(id, event.currentTarget)}>
+                    data-dead={dead || undefined} data-new-heir={id === newHeir || undefined}
+                    data-person={id} onClick={(event) => choose(id, event.currentTarget)}>
                     <span>{person.name}</span>
                     {years.length > 0 && <small>{years.join(' · ')}</small>}
                     {(holding || highlighted.has(id)) && <div class="family-card-value">

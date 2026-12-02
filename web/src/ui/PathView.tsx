@@ -26,8 +26,11 @@ export function PathView({ owner, names, rows, paths, close }: {
     function sync() {
       if (panel.open) panel.close();
       if (phone.matches) panel.showModal();
-      else panel.open = true;
-      title.current?.focus();
+      else {
+        panel.open = true;
+        panel.scrollIntoView({ block: 'start' });
+      }
+      title.current?.focus({ preventScroll: true });
     }
     sync();
     phone.addEventListener('change', sync);

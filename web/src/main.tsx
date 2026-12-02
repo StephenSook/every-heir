@@ -63,7 +63,7 @@ async function start() {
     const showVerified = ({ queryMs }: { queryMs: number }) => {
       status.value = { state: 'verified', version: ready.version, queryMs, offline: !navigator.onLine };
     };
-    render(<Land family={family} initial={latest} read={(asof) => client.send({ kind: 'holdings', asof })}
+    render(<Land family={family} initial={latest} send={client.send}
       onRead={showVerified} onError={() => { status.value = { state: 'did-not-verify' }; }} />, landRoot);
     showVerified(latest);
   } catch {

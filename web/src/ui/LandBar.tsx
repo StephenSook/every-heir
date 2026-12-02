@@ -4,11 +4,12 @@ import type { Holding } from '../engine/verify';
 import { dateText } from './answer';
 import { layoutLandBar } from './land-layout';
 
-export function LandBar({ rows, asof, names, selected, select, family, path, children }: {
+export function LandBar({ rows, asof, names, selected, select, family, path, children, newHeir }: {
   rows: Holding[];
   asof: string;
   names: ReadonlyMap<string, string>;
   selected?: string;
+  newHeir?: string;
   select: (owner: string, button: HTMLButtonElement) => void;
   family: ComponentChildren;
   path: ComponentChildren;
@@ -43,7 +44,9 @@ export function LandBar({ rows, asof, names, selected, select, family, path, chi
     <div class="land-strip" ref={strip} aria-hidden="true">
       {segments.map((segment) => {
         const owner = segment.kind === 'owner' ? segment.row.owner : undefined;
-        return <span key={owner ?? segment.kind} data-segment={segment.kind} class={owner && owner === selected ? 'land-selected' : ''} />;
+        return <span key={owner ?? segment.kind} data-segment={segment.kind}
+          data-new-heir={owner !== undefined && owner === newHeir || undefined}
+          class={owner && owner === selected ? 'land-selected' : ''} />;
       })}
     </div>
     {children}
