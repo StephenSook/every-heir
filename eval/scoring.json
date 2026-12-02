@@ -1,0 +1,413 @@
+{
+  "rule": "A target is one court figure: owners, a tract, a date and a fraction. An answer is right when truth is a share and it states that exact fraction, or when truth is cannot_determine and it refuses with one of the listed codes. Anything else is wrong. Truth comes from the sealed blind record (commit 2da54fc), never from a later engine run.",
+  "held_out": [
+    {
+      "family": "bell-v-carter",
+      "title": "Bell v. Carter (Ga. 1912)",
+      "targets": [
+        {
+          "id": "bell-v-carter:1",
+          "tract": "carter-152-acres",
+          "tract_name": "152 acres of land (Morgan County homestead lands)",
+          "as_of": "1911-09-07",
+          "owners": [
+            "laura-e-carter"
+          ],
+          "figure_kind": "court",
+          "label": "the court's own figure",
+          "court": [
+            1,
+            6
+          ],
+          "court_check": "refused",
+          "truth": {
+            "cannot_determine": [
+              "survivorship_unclear"
+            ]
+          }
+        },
+        {
+          "id": "bell-v-carter:2",
+          "tract": "carter-152-acres",
+          "tract_name": "152 acres of land (Morgan County homestead lands)",
+          "as_of": "1911-09-07",
+          "owners": [
+            "james-t-carter"
+          ],
+          "figure_kind": "court",
+          "label": "the court's own figure",
+          "court": [
+            1,
+            6
+          ],
+          "court_check": "refused",
+          "truth": {
+            "cannot_determine": [
+              "survivorship_unclear"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "family": "frady-v-irvin",
+      "title": "Frady v. Irvin (Ga. 1980)",
+      "targets": [
+        {
+          "id": "frady-v-irvin:1",
+          "tract": "bertie-green-place",
+          "tract_name": "the Bertie Green Place",
+          "as_of": "1972-01-01",
+          "owners": [
+            "frady-son"
+          ],
+          "figure_kind": "court",
+          "label": "the court's own figure",
+          "court": [
+            1,
+            6
+          ],
+          "court_check": "matched",
+          "truth": {
+            "share": [
+              1,
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "family": "jones-v-alexander",
+      "title": "Jones v. Alexander (Ga. Ct. App. 1982)",
+      "targets": [
+        {
+          "id": "jones-v-alexander:1",
+          "tract": "polk-county-land",
+          "tract_name": "certain property located in Polk County, Georgia",
+          "as_of": "1949-12-31",
+          "owners": [
+            "nunnally-daughter"
+          ],
+          "figure_kind": "court",
+          "label": "the court's own figure",
+          "court": [
+            1,
+            3
+          ],
+          "court_check": "matched",
+          "truth": {
+            "share": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "id": "jones-v-alexander:2",
+          "tract": "polk-county-land",
+          "tract_name": "certain property located in Polk County, Georgia",
+          "as_of": "1952-02-18",
+          "owners": [
+            "nunnally-daughter-husband"
+          ],
+          "figure_kind": "court",
+          "label": "the court's own figure",
+          "court": [
+            1,
+            15
+          ],
+          "court_check": "refused",
+          "truth": {
+            "cannot_determine": [
+              "spouse_not_covered",
+              "election_unknown"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "family": "payton-v-johnson",
+      "title": "Payton v. Johnson (Ga. 1972)",
+      "targets": [
+        {
+          "id": "payton-v-johnson:1",
+          "tract": "bibb-county-farm",
+          "tract_name": "a farm consisting of approximately 103 acres in Bibb County",
+          "as_of": "1949-12-31",
+          "owners": [
+            "rena-payton"
+          ],
+          "figure_kind": "court",
+          "label": "the court's own figure",
+          "court": [
+            1,
+            3
+          ],
+          "court_check": "refused",
+          "truth": {
+            "cannot_determine": [
+              "survivorship_unclear"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "family": "roach-v-roach",
+      "title": "Roach v. Roach (Ga. 2009)",
+      "targets": [
+        {
+          "id": "roach-v-roach:1",
+          "tract": "floyd-county-tract",
+          "tract_name": "a 76.57-acre tract in Land Lot 174 (the disputed 3.3 acres lie within it)",
+          "as_of": "1998-09-19",
+          "owners": [
+            "roach-child-1"
+          ],
+          "figure_kind": "court",
+          "label": "the court's own figure",
+          "court": [
+            1,
+            6
+          ],
+          "court_check": "matched",
+          "truth": {
+            "share": [
+              1,
+              6
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "held_out_targets": 7,
+  "development": [
+    {
+      "family": "reed-v-norman",
+      "title": "Reed v. Norman (Ga. 1924)",
+      "targets": [
+        {
+          "id": "reed-v-norman:1",
+          "tract": "reed-premises",
+          "tract_name": "the premises in dispute, Catoosa County",
+          "as_of": "1923-01-27",
+          "owners": [
+            "jb-norman"
+          ],
+          "figure_kind": "claim_upheld",
+          "label": "claimed by the heirs and upheld",
+          "court": [
+            1,
+            8
+          ],
+          "court_check": null,
+          "truth": {
+            "share": [
+              1,
+              8
+            ]
+          }
+        },
+        {
+          "id": "reed-v-norman:2",
+          "tract": "reed-premises",
+          "tract_name": "the premises in dispute, Catoosa County",
+          "as_of": "1923-01-27",
+          "owners": [
+            "dj-norman"
+          ],
+          "figure_kind": "claim_upheld",
+          "label": "claimed by the heirs and upheld",
+          "court": [
+            1,
+            8
+          ],
+          "court_check": null,
+          "truth": {
+            "share": [
+              1,
+              8
+            ]
+          }
+        },
+        {
+          "id": "reed-v-norman:3",
+          "tract": "reed-premises",
+          "tract_name": "the premises in dispute, Catoosa County",
+          "as_of": "1923-01-27",
+          "owners": [
+            "grandchild-1"
+          ],
+          "figure_kind": "claim_upheld",
+          "label": "claimed by the heirs and upheld",
+          "court": [
+            1,
+            40
+          ],
+          "court_check": null,
+          "truth": {
+            "share": [
+              1,
+              40
+            ]
+          }
+        },
+        {
+          "id": "reed-v-norman:4",
+          "tract": "reed-premises",
+          "tract_name": "the premises in dispute, Catoosa County",
+          "as_of": "1923-01-27",
+          "owners": [
+            "grandchild-2"
+          ],
+          "figure_kind": "claim_upheld",
+          "label": "claimed by the heirs and upheld",
+          "court": [
+            1,
+            40
+          ],
+          "court_check": null,
+          "truth": {
+            "share": [
+              1,
+              40
+            ]
+          }
+        },
+        {
+          "id": "reed-v-norman:5",
+          "tract": "reed-premises",
+          "tract_name": "the premises in dispute, Catoosa County",
+          "as_of": "1923-01-27",
+          "owners": [
+            "grandchild-3"
+          ],
+          "figure_kind": "claim_upheld",
+          "label": "claimed by the heirs and upheld",
+          "court": [
+            1,
+            40
+          ],
+          "court_check": null,
+          "truth": {
+            "share": [
+              1,
+              40
+            ]
+          }
+        },
+        {
+          "id": "reed-v-norman:6",
+          "tract": "reed-premises",
+          "tract_name": "the premises in dispute, Catoosa County",
+          "as_of": "1923-01-27",
+          "owners": [
+            "grandchild-4"
+          ],
+          "figure_kind": "claim_upheld",
+          "label": "claimed by the heirs and upheld",
+          "court": [
+            1,
+            40
+          ],
+          "court_check": null,
+          "truth": {
+            "share": [
+              1,
+              40
+            ]
+          }
+        },
+        {
+          "id": "reed-v-norman:7",
+          "tract": "reed-premises",
+          "tract_name": "the premises in dispute, Catoosa County",
+          "as_of": "1923-01-27",
+          "owners": [
+            "grandchild-5"
+          ],
+          "figure_kind": "claim_upheld",
+          "label": "claimed by the heirs and upheld",
+          "court": [
+            1,
+            40
+          ],
+          "court_check": null,
+          "truth": {
+            "share": [
+              1,
+              40
+            ]
+          }
+        },
+        {
+          "id": "reed-v-norman:8",
+          "tract": "reed-premises",
+          "tract_name": "the premises in dispute, Catoosa County",
+          "as_of": "1923-01-27",
+          "owners": [
+            "jc-reed"
+          ],
+          "figure_kind": "claim_upheld",
+          "label": "claimed by the heirs and upheld",
+          "court": [
+            5,
+            8
+          ],
+          "court_check": null,
+          "truth": {
+            "share": [
+              5,
+              8
+            ]
+          }
+        },
+        {
+          "id": "reed-v-norman:9",
+          "tract": "reed-premises",
+          "tract_name": "the premises in dispute, Catoosa County",
+          "as_of": "1923-01-27",
+          "owners": [
+            "jb-norman",
+            "dj-norman",
+            "grandchild-1",
+            "grandchild-2",
+            "grandchild-3",
+            "grandchild-4",
+            "grandchild-5"
+          ],
+          "figure_kind": "court",
+          "label": "the court's own figure",
+          "court": [
+            3,
+            8
+          ],
+          "court_check": null,
+          "truth": {
+            "share": [
+              3,
+              8
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "left_out": [
+    {
+      "family": "brittain-bros-v-davis",
+      "reason": "no court figure to score"
+    },
+    {
+      "family": "gigger-v-white",
+      "reason": "era not verified: ga-1982-unread"
+    },
+    {
+      "family": "hughes-v-heard",
+      "reason": "no court figure to score"
+    }
+  ]
+}

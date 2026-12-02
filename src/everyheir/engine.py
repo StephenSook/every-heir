@@ -386,6 +386,8 @@ class Graph:
                     "url": q.url,
                     "sha256": q.sha256,
                     "file": q.file,
+                    "cite": q.cite,
+                    "reading_text": q.reading_text,
                 }
                 for q in era.quotes
             ],
@@ -412,6 +414,8 @@ class Graph:
                 "url": q.url,
                 "sha256": q.sha256,
                 "file": q.file,
+                "cite": q.cite,
+                "reading_text": q.reading_text,
             },
         )
 

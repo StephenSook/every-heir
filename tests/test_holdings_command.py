@@ -1,0 +1,152 @@
+"""everyheir holdings --family ID --asof DATE: who owns each tract on a date, with every
+settled share's statute line and source, or the reason there is no answer."""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import replace
+from datetime import date
+
+import pytest
+
+from everyheir import cli, export
+from everyheir.engine import Refusal, Settlement
+from everyheir.families import build_graph, load_family
+from everyheir.rules import REPO_ROOT, load_rules
+
+REED = "reed-v-norman"
+
+
+def run(capsys: pytest.CaptureFixture[str], *args: str) -> tuple[int, str, str]:
+    code = cli.main(["holdings", *args])
+    captured = capsys.readouterr()
+    return code, captured.out, captured.err
+
+
+def owner_rows(out: str) -> dict[str, str]:
+    rows = re.findall(r"^  (\S+)\s+(\d+/\d+)\s", out, flags=re.MULTILINE)
+    return dict(rows)
+
+
+def settlements(family: str, development: bool = False) -> list[Settlement | Refusal | None]:
+    raw = load_family(REPO_ROOT / "families" / f"{family}.json")
+    graph = build_graph(raw, load_rules(), development)
+    try:
+        return [result for _, result in export.settle_in_order(graph, raw)]
+    finally:
+        graph.close()
+
+
+def test_the_owners_on_the_court_date_equal_the_export(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, out, _ = run(capsys, "--family", REED, "--asof", "1920-12-31")
+    assert code == 0, out
+    doc = json.loads((REPO_ROOT / "data" / "export" / f"{REED}.json").read_text())
+    want = {r["owner"]: f"{r['num']}/{r['den']}" for r in doc["expected"]["1920-12-31"]}
+    assert owner_rows(out) == want
+    assert "Reed v. Norman, 157 Ga. 183 (1924)" in out
+    assert "mode: release (only eras a person has checked)" in out
+    assert "  total 1\n" in out
+    assert out.rstrip().endswith("Not legal advice.")
+
+
+def test_every_settled_share_shows_its_statute_line_and_source(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _, out, _ = run(capsys, "--family", REED, "--asof", "1920-12-31")
+    shares = [s for r in settlements(REED) if isinstance(r, Settlement) for s in r.shares]
+    assert len(shares) >= 4
+    for share in shares:
+        assert re.search(
+            rf"^    {re.escape(share.heir)}\s+{share.num}/{share.den}\s.*\[{share.quote_id}\]$",
+            out,
+            flags=re.MULTILINE,
+        ), share.heir
+        assert f'{share.quote_id}: "{share.quote_text}"' in out
+        assert share.source_url in out
+
+
+def test_before_any_death_the_original_holders_own_the_land(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, out, _ = run(capsys, "--family", REED, "--asof", "1890-06-30")
+    assert code == 0, out
+    doc = json.loads((REPO_ROOT / "data" / "export" / f"{REED}.json").read_text())
+    assert owner_rows(out) == {h["person"]: f"{h['num']}/{h['den']}" for h in doc["facts"]["held"]}
+    assert "no death in this family file falls on or before 1890-06-30" in out
+
+
+def test_a_later_death_is_named_and_not_counted(capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, _ = run(capsys, "--family", REED, "--asof", "1910-01-01")
+    assert code == 0, out
+    assert "jj-reed" in out and "settled under ga-1863-widow-elects" in out
+    assert (
+        "not counted on 1910-01-01: rachel-norman-reed (died between 1920-01-01 and 1920-12-31)"
+        in out
+    )
+    raw = load_family(REPO_ROOT / "families" / f"{REED}.json")
+    graph = build_graph(raw, load_rules(), False)
+    try:
+        export.settle_in_order(graph, raw)
+        held = graph.holdings("reed-premises", date(1910, 1, 1))
+    finally:
+        graph.close()
+    assert owner_rows(out) == {h.owner: f"{h.num}/{h.den}" for h in held.owners}
+    assert "rachel-norman-reed" in owner_rows(out)
+
+
+def test_a_date_inside_a_death_range_has_no_answer(capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, _ = run(capsys, "--family", REED, "--asof", "1920-06-01")
+    assert code == 1, out
+    assert "no owners on 1920-06-01" in out
+    assert "as_of_unclear" in out and "Rachel Norman Reed" in out
+    assert "  total" not in out
+    assert out.rstrip().endswith("Not legal advice.")
+
+
+def test_a_refused_death_stops_the_answer_with_its_reasons(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, out, _ = run(capsys, "--family", "bell-v-carter", "--asof", "1910-01-01")
+    assert code == 1, out
+    (refusal,) = settlements("bell-v-carter")
+    assert isinstance(refusal, Refusal)
+    for reason in refusal.reasons:
+        assert f"{reason.code}: {reason.message}" in out
+    assert "no owners on 1910-01-01" in out
+    assert "  total" not in out
+
+
+def test_development_marks_eras_no_person_has_checked(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """No committed family dies in the one era that is machine-verified and not person-checked
+    (ga-1968-gap), so the marker is shown on a real settlement with its flag cleared."""
+    raw = load_family(REPO_ROOT / "families" / f"{REED}.json")
+    first = next(r for r in settlements(REED) if isinstance(r, Settlement))
+    assert first.person_checked
+    marked = cli._death_block(raw, "jj-reed", replace(first, person_checked=False), None)
+    assert marked[0].endswith("settled under ga-1863-widow-elects (not yet person-checked)")
+    assert "not yet person-checked" not in cli._death_block(raw, "jj-reed", first, None)[0]
+    code, out, _ = run(capsys, "--family", REED, "--asof", "1920-12-31", "--development")
+    assert code == 0 and "mode: development" in out
+
+
+def test_an_unverified_era_is_refused_in_both_modes(capsys: pytest.CaptureFixture[str]) -> None:
+    for extra in ((), ("--development",)):
+        code, out, _ = run(capsys, "--family", "gigger-v-white", "--asof", "1989-06-30", *extra)
+        assert code == 1, out
+        assert "unverified_era: rule era ga-1982-unread is not verified" in out
+        assert "no owners on 1989-06-30: the death of gigger-decedent is not settled" in out
+
+
+def test_an_unknown_family_or_date_is_refused_by_name(capsys: pytest.CaptureFixture[str]) -> None:
+    code, _, err = run(capsys, "--family", "nobody", "--asof", "1920-12-31")
+    assert code == 2
+    assert "no family nobody in families/" in err and REED in err
+    with pytest.raises(SystemExit) as exit_:
+        cli.main(["holdings", "--family", REED, "--asof", "1920-13-01"])
+    assert exit_.value.code == 2
+    assert "not a date" in capsys.readouterr().err

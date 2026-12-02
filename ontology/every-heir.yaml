@@ -84,6 +84,8 @@ nodes:
       url: {type: STRING, must_exist: true}
       sha256: {type: STRING, must_exist: true}
       file: {type: STRING, description: "The committed copy the quote was checked against."}
+      cite: {type: STRING, must_exist: true, description: "The rules file's label for the quote: the link text."}
+      reading_text: {type: STRING, must_exist: true, description: "The text with scan line-break hyphens joined. Never checked against the source."}
 relationships:
   CHILD_OF:
     type: CHILD_OF

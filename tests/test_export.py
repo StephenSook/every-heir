@@ -14,6 +14,7 @@ import pytest
 
 from everyheir import court_check as cc
 from everyheir import export
+from everyheir.engine import Refusal, Settlement
 from everyheir.families import build_graph, family_paths, load_family
 from everyheir.rules import REPO_ROOT, load_rules
 
@@ -149,3 +150,20 @@ def test_the_export_writer_refuses_a_family_the_loader_refuses(tmp_path: Path) -
     raw["people"] = [*raw["people"], raw["people"][0]]
     with pytest.raises(export.ExportError, match="entered twice"):
         export.render(raw, load_rules())
+
+
+def test_settle_in_order_matches_the_export_replay() -> None:
+    raw = load_family(REPO_ROOT / "families" / "jones-v-alexander.json")
+    book = load_rules()
+    graph = build_graph(raw, book, False)
+    try:
+        results = export.settle_in_order(graph, raw)
+    finally:
+        graph.close()
+    graph = build_graph(raw, book, False)
+    try:
+        deaths = export.replay(graph, raw)
+    finally:
+        graph.close()
+    assert [p for p, _ in results] == [d["person"] for d in deaths] == raw["deaths"]
+    assert isinstance(results[0][1], Settlement) and isinstance(results[1][1], Refusal)

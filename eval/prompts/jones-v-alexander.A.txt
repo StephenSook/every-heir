@@ -1,0 +1,83 @@
+You work out who owns family land after deaths, under the Georgia inheritance rules quoted in the message. Use only the facts and the rule text given. Do not use anything you may know about a court case. For each question, either give the fraction in lowest terms as num and den, or, if the recorded facts and rules do not decide it, refuse with the one code from the list that says why. Answer every question once.
+FAMILY FACTS
+These are all the facts the record gives. A fact that is not listed is not recorded.
+
+People:
+- mollie-nunnally: Mollie Nunnally. Sex: F. Born: not recorded. Died: between 1924-01-01 and 1924-12-31.
+- nunnally-daughter: a daughter of Mollie Nunnally (the wife who died in 1950). Sex: F. Born: not recorded. Died: between 1950-01-01 and 1950-12-31.
+- nunnally-daughter-husband: the husband of that daughter (grantor to B. M. Jones). Sex: M. Born: not recorded. Died: not recorded. Recorded alive on 1952-02-18.
+- nunnally-child-2: another child of Mollie Nunnally (not named). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
+- nunnally-child-3: another child of Mollie Nunnally (not named). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
+- dillard-child-appellee: a daughter of the 1950 decedent (the appellee). Sex: F. Born: not recorded. Died: not recorded. Recorded alive on 1976-12-17.
+- dillard-child-2: a child of the 1950 decedent (not named, 2 of 4). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
+- dillard-child-3: a child of the 1950 decedent (not named, 3 of 4). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
+- dillard-child-4: a child of the 1950 decedent (not named, 4 of 4). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
+
+Parent and child links:
+- nunnally-daughter is a child of mollie-nunnally.
+- nunnally-child-2 is a child of mollie-nunnally.
+- nunnally-child-3 is a child of mollie-nunnally.
+- dillard-child-appellee is a child of nunnally-daughter.
+- dillard-child-2 is a child of nunnally-daughter.
+- dillard-child-3 is a child of nunnally-daughter.
+- dillard-child-4 is a child of nunnally-daughter.
+
+Marriages:
+- nunnally-daughter and nunnally-daughter-husband were married.
+
+Land and who held it before any of these deaths:
+- polk-county-land (certain property located in Polk County, Georgia): mollie-nunnally held 1/1.
+
+Deaths, in the order the record gives them:
+1. mollie-nunnally
+2. nunnally-daughter
+
+THE RULES IN FORCE
+The verbatim text of each Georgia rule that covers a death in this family. A rule applies to a death on or after its start date and before its end date.
+
+Rule ga-1863-widow-elects: Code of 1863 through the Code of 1933: the widow elects a child's part or dower. In force from 1863-01-01 to 1968-04-08.
+[spouse-and-descendants] "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
+[spouse-alone] "If the intestate dies without children, or the descendants of children, leaving a wife, the wife is his sole heir."
+[children-first-degree] "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
+[spouse-and-descendants-1933] "If, upon death of the husband, there are children, or representa- tives of deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife shall elect to take her dower she shall have no further interest in the realty."
+[spouse-alone-1933] "Upon the death of the husband without lineal descendants, the wife is his sole heir, and upon the payment of his debts, if any, may take pos- session of his estate without administration."
+[children-first-degree-1933] "Children shall stand in the. first degree from the intestate and in- herit equally all property of every description, accounting for advance- ments as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their de- ceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita."
+[code-1867-s2] "This Code shall take effect on the first day of January,"
+[code-1873-s2] "day of January, 1863."
+
+QUESTIONS
+Each question asks what fraction of a tract of land some owners held on a date, under the rules above and the facts above.
+t1: What fraction of polk-county-land (certain property located in Polk County, Georgia) did nunnally-daughter (a daughter of Mollie Nunnally (the wife who died in 1950)) hold on 1949-12-31?
+t2: What fraction of polk-county-land (certain property located in Polk County, Georgia) did nunnally-daughter-husband (the husband of that daughter (grantor to B. M. Jones)) hold on 1952-02-18?
+
+REFUSAL CODES
+If a question cannot be answered from the recorded facts, give one of these codes:
+- all_children_predeceased: Every child died before this person and no spouse survived. The rule for that case, where the nearest relatives take, is not built yet.
+- already_settled: This death's shares are already worked out.
+- as_of_unclear: The date asked about falls inside the range of dates when someone who held a share died, so the record does not show whether that death had happened yet.
+- birth_unclear: A descendant's birth dates overlap the death, so the record does not show whether they were born before it.
+- born_after: A grandchild or later descendant was born after this person died. That case is not built yet, so the engine does not settle this death.
+- chain_too_deep: A share would pass through more than 30 deaths in a row, more than the engine follows.
+- descent_too_deep: Someone sits more than 30 generations below this person, more than the engine follows.
+- earlier_death_refused: An earlier death in this family was refused, so this one was not replayed.
+- election_unknown: The record does not say whether the widow took dower or a child's part, and this era's rule depends on that choice.
+- era_span: The death dates cross the start of a new rule, so the engine cannot tell which rule applies.
+- no_death_date: This person has no recorded date of death.
+- no_era: No rule has been entered for a death on these dates.
+- no_heirs_in_scope: No spouse or descendant survived. Other relatives, such as parents and siblings, are not covered yet.
+- no_living_descendants: No descendant is shown living, so the equal-split comparison has no one to split among.
+- not_person_checked: A person has not checked this rule's quotes yet, so results do not use it.
+- owner_estate_unsettled: An owner had died by the date asked about, and the shares of that death are not worked out.
+- posthumous_child: A child was born after this person died. Children born after a death are not built yet.
+- rule_date_disputed: The start date of this rule is disputed: the 1968 act has no effective date, and Seymour v. Presley (1977) applies the old rule to deaths before July 1, 1969.
+- share_arithmetic_out_of_range: A share's numbers grew too large to work out exactly.
+- share_out_of_bounds: A worked-out share is not above 0 and at most 1, so the rule's values cannot be right.
+- shares_count_unsettled: The law is not settled on whether the spouse counts as one of the shares here, and the two readings give different shares.
+- shares_do_not_sum: The shares for this death do not add up to exactly 1.
+- simultaneous_death_rule_unread: No evidence shows who died first, and no rule for deaths in that order has been read for this date.
+- spouse_not_covered: This era's rule covers widows only, and this spouse is not recorded as one.
+- survivorship_unclear: The record does not show whether someone outlived the person who died.
+- two_lines_of_descent: Someone descends from this person by more than one line. That case is not built yet.
+- two_spouses: More than one spouse survived. That case is not built yet.
+- unverified_era: This rule's quotes do not check against their source.
+- unverified_survivorship_rule: This survivorship rule's quote does not check against its source.

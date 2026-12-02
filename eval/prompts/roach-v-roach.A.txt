@@ -1,0 +1,78 @@
+You work out who owns family land after deaths, under the Georgia inheritance rules quoted in the message. Use only the facts and the rule text given. Do not use anything you may know about a court case. For each question, either give the fraction in lowest terms as num and den, or, if the recorded facts and rules do not decide it, refuse with the one code from the list that says why. Answer every question once.
+FAMILY FACTS
+These are all the facts the record gives. A fact that is not listed is not recorded.
+
+People:
+- roach-decedent: a son of Joseph S. Roach, Sr. (the 1998 decedent). Sex: M. Born: not recorded. Died: on 1998-09-13.
+- roach-child-1: his son who signed the December 1993 deed. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 2004-08-23.
+- roach-child-2: a child of the 1998 decedent (not named, 2 of 6). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 2004-08-23.
+- roach-child-3: a child of the 1998 decedent (not named, 3 of 6). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 2004-08-23.
+- roach-child-4: a child of the 1998 decedent (not named, 4 of 6). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 2004-08-23.
+- roach-child-5: a child of the 1998 decedent (not named, 5 of 6). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 2004-08-23.
+- roach-child-6: a child of the 1998 decedent (not named, 6 of 6). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 2004-08-23.
+
+Parent and child links:
+- roach-child-1 is a child of roach-decedent.
+- roach-child-2 is a child of roach-decedent.
+- roach-child-3 is a child of roach-decedent.
+- roach-child-4 is a child of roach-decedent.
+- roach-child-5 is a child of roach-decedent.
+- roach-child-6 is a child of roach-decedent.
+
+Marriages:
+- none recorded
+
+Land and who held it before any of these deaths:
+- floyd-county-tract (a 76.57-acre tract in Land Lot 174 (the disputed 3.3 acres lie within it)): roach-decedent held 1/1.
+
+Deaths, in the order the record gives them:
+1. roach-decedent
+
+THE RULES IN FORCE
+The verbatim text of each Georgia rule that covers a death in this family. A rule applies to a death on or after its start date and before its end date.
+
+Rule ga-ocga-53-2-1: O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07). In force from 1998-01-01 to 2022-07-01.
+[spouse-and-descendants] "If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child’s share, per stirpes; provided, however, that the spouse’s portion shall not be less than a one-third share;"
+[spouse-alone] "Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir."
+[children-first-degree] "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;"
+[after-born-children] "Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;"
+[effective-date] "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired."
+
+Rule ga-ocga-53-10-2: O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022). In force from 1998-01-01 to no end date.
+[simultaneous-death] "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter."
+
+QUESTIONS
+Each question asks what fraction of a tract of land some owners held on a date, under the rules above and the facts above.
+t1: What fraction of floyd-county-tract (a 76.57-acre tract in Land Lot 174 (the disputed 3.3 acres lie within it)) did roach-child-1 (his son who signed the December 1993 deed) hold on 1998-09-19?
+
+REFUSAL CODES
+If a question cannot be answered from the recorded facts, give one of these codes:
+- all_children_predeceased: Every child died before this person and no spouse survived. The rule for that case, where the nearest relatives take, is not built yet.
+- already_settled: This death's shares are already worked out.
+- as_of_unclear: The date asked about falls inside the range of dates when someone who held a share died, so the record does not show whether that death had happened yet.
+- birth_unclear: A descendant's birth dates overlap the death, so the record does not show whether they were born before it.
+- born_after: A grandchild or later descendant was born after this person died. That case is not built yet, so the engine does not settle this death.
+- chain_too_deep: A share would pass through more than 30 deaths in a row, more than the engine follows.
+- descent_too_deep: Someone sits more than 30 generations below this person, more than the engine follows.
+- earlier_death_refused: An earlier death in this family was refused, so this one was not replayed.
+- election_unknown: The record does not say whether the widow took dower or a child's part, and this era's rule depends on that choice.
+- era_span: The death dates cross the start of a new rule, so the engine cannot tell which rule applies.
+- no_death_date: This person has no recorded date of death.
+- no_era: No rule has been entered for a death on these dates.
+- no_heirs_in_scope: No spouse or descendant survived. Other relatives, such as parents and siblings, are not covered yet.
+- no_living_descendants: No descendant is shown living, so the equal-split comparison has no one to split among.
+- not_person_checked: A person has not checked this rule's quotes yet, so results do not use it.
+- owner_estate_unsettled: An owner had died by the date asked about, and the shares of that death are not worked out.
+- posthumous_child: A child was born after this person died. Children born after a death are not built yet.
+- rule_date_disputed: The start date of this rule is disputed: the 1968 act has no effective date, and Seymour v. Presley (1977) applies the old rule to deaths before July 1, 1969.
+- share_arithmetic_out_of_range: A share's numbers grew too large to work out exactly.
+- share_out_of_bounds: A worked-out share is not above 0 and at most 1, so the rule's values cannot be right.
+- shares_count_unsettled: The law is not settled on whether the spouse counts as one of the shares here, and the two readings give different shares.
+- shares_do_not_sum: The shares for this death do not add up to exactly 1.
+- simultaneous_death_rule_unread: No evidence shows who died first, and no rule for deaths in that order has been read for this date.
+- spouse_not_covered: This era's rule covers widows only, and this spouse is not recorded as one.
+- survivorship_unclear: The record does not show whether someone outlived the person who died.
+- two_lines_of_descent: Someone descends from this person by more than one line. That case is not built yet.
+- two_spouses: More than one spouse survived. That case is not built yet.
+- unverified_era: This rule's quotes do not check against their source.
+- unverified_survivorship_rule: This survivorship rule's quote does not check against its source.

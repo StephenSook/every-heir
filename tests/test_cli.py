@@ -150,8 +150,10 @@ def test_a_rerun_is_labelled_and_kept_out_of_the_held_out_count(
     assert cli.main(["check-opinions"], root=root) == 0
     out = capsys.readouterr().out
     assert "answers revealed; rerun, not blind" in out
-    assert "held-out set: 0 families; figures a court decided: 0 of 0 matched" in out
-    assert "1 rerun, not blind, kept out of these counts" in out
+    assert "held-out set:" not in out
+    assert "Rerun with the current engine (not blind): 1 family; figures a court decided" in out
+    assert "  not blind: the engine changed since sealing" in out
+    assert "Sealed blind result" not in out  # a copied root carries no seal pin
     assert cli.main(["check-opinions", "--seal", "--engine", cc.engine_sha256()], root=root) == 2
     assert json.loads(record_path.read_text(encoding="utf-8"))["engine_sha256"] == "0" * 64
 
@@ -171,3 +173,30 @@ def test_require_match_fails_while_any_decided_figure_is_not_matched(
     # The repo itself after the reveal: 4 held-out figures a court decided are refused.
     assert cli.main(["check-opinions", "--require-match"]) == 1
     assert "not every figure a court decided matched" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("codes", "shown"),
+    [
+        (("survivorship_unclear",) * 5, "refused: survivorship_unclear x5"),
+        (("election_unknown",), "refused: election_unknown"),
+        (
+            ("spouse_not_covered", "election_unknown"),
+            "refused: spouse_not_covered, election_unknown",
+        ),
+        (("b", "a", "b", "c", "a", "b"), "refused: b x3, a x2, c"),
+    ],
+)
+def test_a_refused_death_lists_each_code_once_with_its_count(
+    codes: tuple[str, ...], shown: str
+) -> None:
+    outcome = cc.DeathOutcome("p", False, None, False, codes, ("m",) * len(codes))
+    assert cli._death_line(outcome, 1) == f"    p  {shown}"
+
+
+def test_the_bell_death_line_reads_survivorship_unclear_x5(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli.main(["check-opinions"]) == 0
+    lines = [x for x in capsys.readouterr().out.splitlines() if "mary-a-carter" in x]
+    assert lines and lines[0].endswith("refused: survivorship_unclear x5")

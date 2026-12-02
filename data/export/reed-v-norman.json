@@ -6,7 +6,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "566c6ec0d50f92251960fbf942e7b375bb1ec8819afa24122f7425df8d56b09a",
+  "engine_sha256": "98c29844860070c93d19427d78f22252fa5fb12151d403c69f4847758bcba8d7",
   "facts": {
     "people": [
       {
@@ -273,6 +273,24 @@
           "quote_id": "children-first-degree"
         }
       ]
+    }
+  ],
+  "quotes": [
+    {
+      "era": "ga-1863-widow-elects",
+      "id": "children-first-degree",
+      "cite": "Code of 1863 § 2452(4)",
+      "text": "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita.",
+      "reading_text": "Children stand in the first degree from the intestate, and inherit equally all property of every description, accounting for advancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita.",
+      "url": "https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt"
+    },
+    {
+      "era": "ga-1863-widow-elects",
+      "id": "spouse-and-descendants",
+      "cite": "Code of 1863 § 2452(3)",
+      "text": "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty.",
+      "reading_text": "If there are children, or those representing deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty.",
+      "url": "https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt"
     }
   ],
   "expected": {
