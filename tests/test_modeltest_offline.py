@@ -881,6 +881,8 @@ def test_a_full_run_writes_records_and_prints_the_headline(
     assert "held_out arm A run 1: 0 of 3 court figures the facts decide: matched" in out
     assert "no court figure to score" in out and "era not verified" in out
     assert "Limits:" in out
+    assert "frady-v-irvin:1 (the court's own figure): court 1/6; equal split " in out
+    assert "arm A right in 0 of 1 runs; arm B right in 0 of 1 runs" in out
     code, out = model_test(capsys, "--runs", "1", "--label", "x", root=tmp_path)
     assert code == 2 and "already" in out
     assert len(fake.requests) == len(found) * 2
@@ -1024,3 +1026,44 @@ def test_a_config_change_after_the_records_fails_the_order_check(tmp_path: Path)
     assert records.order_problems(root) == []
     commit(root, {"eval/config.json": '{"max_tokens": 1}\n'}, "a setting changed after the run")
     assert records.order_problems(root)
+
+
+def release_figures() -> dict[tuple[str, str, str, tuple[str, ...]], dict[str, Any]]:
+    """The committed release court check, keyed by family, tract, date and owners."""
+    run = json.loads((REPO_ROOT / "results" / "check-opinions-release.json").read_text())
+    return {
+        (f["id"], fig["tract"], fig["as_of"], tuple(fig["owners"])): fig
+        for f in run["families"]
+        for fig in f["figures"]
+    }
+
+
+def frac(value: Fraction | None) -> str | None:
+    return None if value is None else f"{value.numerator}/{value.denominator}"
+
+
+def test_each_target_carries_the_keyless_rows_from_the_release_check() -> None:
+    listed = cases.case_list(REPO_ROOT)
+    published = release_figures()
+    for target in (t for c in [*listed.held_out, *listed.development] for t in c.targets):
+        fig = published[(target.family, target.tract, target.as_of.isoformat(), target.owners)]
+        assert frac(target.court) == fig["court"]
+        assert frac(target.equal_split) == fig["equal_split"]
+        assert frac(target.graph) == fig["graph"]
+        assert target.graph_codes == tuple(dict.fromkeys(fig["codes"]))
+    doc = cases.scoring_document(REPO_ROOT)
+    first = doc["held_out"][0]["targets"][0]
+    assert {"equal_split", "graph", "graph_codes"} <= set(first)
+
+
+def test_the_table_prints_each_targets_keyless_rows_and_runs_right() -> None:
+    listed = cases.case_list(REPO_ROOT)
+    batch = fake_batch([*listed.held_out, *listed.development])
+    again = records.recompute([records.run_json(r) for r in batch.runs], listed)
+    lines = records.target_lines(listed.held_out, again["held_out"])
+    frady = next(x for x in lines if x.startswith("frady-v-irvin:1 "))
+    assert "court 1/6" in frady and "graph 1/6" in frady and "equal split " in frady
+    assert frady.endswith("arm A right in 1 of 2 runs")
+    bell = next(x for x in lines if x.startswith("bell-v-carter:1 "))
+    assert "graph refused (survivorship_unclear)" in bell
+    assert len(lines) == 7

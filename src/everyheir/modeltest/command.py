@@ -185,6 +185,9 @@ def main(argv: Sequence[str] | None, root: Path = REPO_ROOT) -> int:
                 print(f"  {block} arm {arm} run {row['run']}: {text}")
                 if row["by_court_check"]:
                     print("\n".join(f"      {line}" for line in records.table_lines(row)))
+    for block, found_cases in (("held_out", listed.held_out), ("development", listed.development)):
+        print(f"  {block}, per target (court, equal split and graph need no key):")
+        print("\n".join(f"    {line}" for line in records.target_lines(found_cases, again[block])))
     for family, reason in listed.left_out:
         print(f"  not run: {family} ({reason})")
     for family, arm, n in batch.not_made:

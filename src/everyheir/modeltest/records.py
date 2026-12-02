@@ -194,10 +194,12 @@ def _block(runs: list[dict[str, Any]], found: tuple[Case, ...]) -> dict[str, Any
                 {"run": number, **counts, "by_court_check": groups, "infra_errors": errors}
             )
         seconds = [r["seconds"] for r in rows if r["status"] == "scored"]
+        made = Counter(r["family"] for r in rows)
         block[arm] = {
             "per_run": per_run,
             "headline": [_headline(row) for row in per_run],
             "right_in_runs": {t: right[t] for t in targets},
+            "runs_of": {t: made[target.family] for t, target in targets.items()},
             "runs": len(rows),
             "infra_errors": sum(r["status"] != "scored" for r in rows),
             "safety_refusals": sum(s == "refusal" for r in rows for s in r["stop_reasons"]),
@@ -225,6 +227,32 @@ def table_lines(row: dict[str, Any]) -> list[str]:
     right = sum(v["right"] for v in groups.values())
     total = sum(v["targets"] for v in groups.values())
     return [*lines, f"total: {right} of {total} right"]
+
+
+def _share(value: Fraction | None) -> str:
+    return "-" if value is None else f"{value.numerator}/{value.denominator}"
+
+
+def target_lines(found: tuple[Case, ...], block: dict[str, Any]) -> list[str]:
+    """One line per target: the court's figure, the equal split and the graph (all keyless),
+    then each arm's right answers as "right in r of R runs"."""
+    lines = []
+    for target in (t for case in found for t in case.targets):
+        graph = (
+            _share(target.graph)
+            if target.graph is not None
+            else f"refused ({', '.join(target.graph_codes)})"
+        )
+        parts = [
+            f"{target.id} ({target.label}): court {_share(target.court)}",
+            f"equal split {_share(target.equal_split)}",
+            f"graph {graph}",
+        ]
+        for arm, found_arm in block.items():
+            right, runs = found_arm["right_in_runs"][target.id], found_arm["runs_of"][target.id]
+            parts.append(f"arm {arm} right in {right} of {runs} runs")
+        lines.append("; ".join(parts))
+    return lines
 
 
 def _headline(row: dict[str, Any]) -> str:
@@ -306,10 +334,14 @@ def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list
         if {k: doc.get(k) for k in again} != again:
             problems.append(f"{name}: summary.json does not match its re-scored records")
         lines.append(f"{name} ({doc.get('model')}, {len(runs)} runs):")
-        for block in ("held_out", "development"):
+        for block, found_cases in (
+            ("held_out", listed.held_out),
+            ("development", listed.development),
+        ):
             for arm, found in again[block].items():
                 for row, text in zip(found["per_run"], found["headline"], strict=True):
                     lines.append(f"  {block} arm {arm} run {row['run']}: {text}")
+            lines += [f"    {line}" for line in target_lines(found_cases, again[block])]
     return problems, lines
 
 

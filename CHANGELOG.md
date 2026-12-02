@@ -2049,3 +2049,23 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: the test ran red against the old floor, then green with the pin. Pinning 1.32.0
   instead failed it. `uv lock --check` reports nothing to change, so `uv.lock` and
   `requirements.txt` are unchanged.
+
+### Model test: one line per target, with the keyless rows beside the arms
+
+- What: each target now carries today's release court check's equal-split share and the graph's
+  answer (a share, or its refusal codes), and `eval/scoring.json` records both. Under the per-run
+  headlines, the command and `--check` print one line per target: the court's figure, the equal
+  split and the graph, which need no key, then each arm as "right in r of R runs". For example
+  "frady-v-irvin:1 (the court's own figure): court 1/6; equal split ...; graph 1/6; arm A right
+  in 4 of 5 runs; arm B right in 5 of 5 runs".
+- Why: the orchestrator asked for the court's figure, the equal-split baseline and the graph
+  from our own encoding to print every time beside arms A and B, so a reader sees where each arm
+  sits against the engine and against the naive split, and for plan 6.3's "r of R runs" per
+  target.
+- Checked: two tests ran red, then green. Every target's court, equal split, graph and codes
+  equal the committed `results/check-opinions-release.json`, used as an independent source. A
+  fake two-run batch prints seven held-out lines, Frady's with court 1/6, graph 1/6 and "arm A
+  right in 1 of 2 runs", and Bell's with "graph refused (survivorship_unclear)". The full-run
+  command test sees the lines in its output. Mutants that showed the equal split as the graph,
+  or miscounted the runs, each failed a test. Full suite 536 passed. ruff, ruff format, mypy
+  clean.
