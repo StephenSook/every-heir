@@ -1784,3 +1784,22 @@ One entry per change: what changed, why, and how it was checked.
   the truth equals the sealed verdicts (3 shares, 4 refusals); Reed has 9 targets with J. C. Reed
   at 5/8; the committed scoring file equals a fresh one. A mutant that dropped refused families
   from the list failed 4 tests. ruff, ruff format, mypy clean.
+
+### Model test: the facts text both arms read, with no court figure in it
+
+- What: `src/everyheir/modeltest/facts.py` renders one family as the text both arms read: the
+  facts the engine itself takes (people with dates, sex and any widow's election, parent and child
+  links, marriages, deaths the record cannot order, the first owners' shares, the order of deaths),
+  the verbatim text of every rule era and survivorship rule that covers a death, and the questions
+  (t1, t2, ...: what fraction of a tract the named owners held on a date). It leaves out the case
+  name, the citation, every opinion quote and note, and the family and target ids. Arm A then gets
+  the refusal codes (the engine's settle codes plus the court check's as_of_unclear and
+  owner_estate_unsettled, each with its reason). Arm B gets the tool instructions.
+  `court_figure_hits` finds a court figure written as a fraction, a decimal, a percent or in words.
+- Why: plan 6.3 needs byte-identical facts text in both arms and no court figure in any prompt.
+- Checked: tests written first and seen failing: `test_both_arms_get_identical_facts_text` (same
+  bytes, same SHA-256, at the start of both prompts); every engine input is in the text and no case
+  name, cite or id is; `test_no_prompt_or_tool_reply_contains_a_court_figure` finds no figure in
+  either arm's prompt for all 6 cases; its positive control plants 1/6 as "1/6", "1 / 6",
+  "one-sixth", "one sixth", "0.167" and "16.7%" in a real prompt and finds each. ruff, ruff format,
+  mypy clean.

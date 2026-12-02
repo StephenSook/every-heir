@@ -12,9 +12,9 @@ import pytest
 
 from everyheir import court_check as cc
 from everyheir import sealed
-from everyheir.families import expected_figures
-from everyheir.modeltest import cases
-from everyheir.rules import REPO_ROOT
+from everyheir.families import expected_figures, load_family
+from everyheir.modeltest import cases, facts
+from everyheir.rules import REPO_ROOT, load_rules
 
 HELD_OUT_CASES = [
     "bell-v-carter",
@@ -106,3 +106,65 @@ def test_the_committed_scoring_file_is_the_one_the_cases_give() -> None:
     committed = json.loads((REPO_ROOT / cases.SCORING).read_text(encoding="utf-8"))
     assert committed == cases.scoring_document(REPO_ROOT)
     assert committed["held_out_targets"] == 7
+
+
+def all_cases() -> list[cases.Case]:
+    listed = cases.case_list(REPO_ROOT)
+    return [*listed.held_out, *listed.development]
+
+
+def test_both_arms_get_identical_facts_text() -> None:
+    book = load_rules()
+    for case in all_cases():
+        shared = facts.shared_text(case, book)
+        a, b = facts.arm_a_prompt(case, book), facts.arm_b_prompt(case, book)
+        assert a.user.count(shared) == 1 and b.user.count(shared) == 1
+        assert a.user.index(shared) == b.user.index(shared) == 0
+        assert a.facts_sha256 == b.facts_sha256 == facts.sha256(shared)
+
+
+def test_the_facts_block_holds_every_engine_input_and_no_case_name() -> None:
+    book = load_rules()
+    for case in all_cases():
+        raw = load_family(REPO_ROOT / "families" / f"{case.family}.json")
+        text = facts.shared_text(case, book)
+        for person in raw["people"]:
+            assert f"- {person['id']}: {person['name']}." in text
+        for link in raw["children"]:
+            assert f"- {link['child']} is a child of {link['parent']}." in text
+        for link in raw["marriages"]:
+            assert f"- {link['a']} and {link['b']} were married." in text
+        for holding in raw["holdings"]:
+            num, den = holding["share"]
+            assert f"{holding['person']} held {num}/{den}." in text
+        for n, person in enumerate(raw["deaths"], start=1):
+            assert f"\n{n}. {person}\n" in text
+        assert raw["title"] not in text
+        assert raw["opinion"]["cite"] not in text
+        assert case.family not in text
+        for target in case.targets:
+            assert target.id not in text
+
+
+def figures_of(case: cases.Case) -> list[Fraction]:
+    raw = load_family(REPO_ROOT / "families" / f"{case.family}.json")
+    rows = answers().get(case.family) or raw.get("expected") or []
+    return [f.share for f in expected_figures(rows) if f.share is not None]
+
+
+def test_no_prompt_or_tool_reply_contains_a_court_figure() -> None:
+    book = load_rules()
+    for case in all_cases():
+        found = figures_of(case)
+        assert found
+        for prompt in (facts.arm_a_prompt(case, book), facts.arm_b_prompt(case, book)):
+            assert facts.court_figure_hits(prompt.system + prompt.user, found) == []
+
+
+@pytest.mark.parametrize("planted", ["1/6", "1 / 6", "one-sixth", "one sixth", "0.167", "16.7%"])
+def test_the_leak_scan_finds_a_planted_figure(planted: str) -> None:
+    """The positive control: a court figure planted in a real prompt is found."""
+    case = next(c for c in all_cases() if c.family == "bell-v-carter")
+    prompt = facts.arm_a_prompt(case, load_rules())
+    text = prompt.user.replace("\nPeople:\n", f"\nPeople:\nNote: {planted} of the land.\n", 1)
+    assert facts.court_figure_hits(text, [Fraction(1, 6)]) != []
