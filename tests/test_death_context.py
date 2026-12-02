@@ -69,6 +69,37 @@ def test_death_context_returns_every_era_field_equal_to_the_rule_book() -> None:
         assert found == expected(era), era.id
 
 
+def test_death_context_returns_each_eras_quotes_in_id_order(tmp_path: Path) -> None:
+    """Clients copy the quotes as returned, so their order must not depend on the store."""
+    book = load_rules()
+    path = tmp_path / "store"
+    g = Graph.new(path=path, development=True)
+    for n, era in enumerate(book.eras):
+        g.add_person(f"x{n}", "decedent", died=(era.start, era.start))
+    rows = [g.query(query("death_context"), x=f"x{n}") for n in range(len(book.eras))]
+    g.flush()
+    g.close()
+    quoted = 0
+    for n, (ctx,) in enumerate(rows):
+        ids = [q["id"] for q in ctx["eras"][0]["quotes"]]
+        assert ids == sorted(ids), book.eras[n].id
+        (wired,) = through_cli(path, "death_context", {"x": f"x{n}"})
+        assert [q["id"] for q in wired["eras"][0]["quotes"]] == ids
+        quoted += len(ids) > 1
+    assert quoted >= 3
+
+
+def test_death_context_returns_the_eras_a_death_range_touches_in_start_order() -> None:
+    book = load_rules()
+    g = Graph.new(development=True)
+    g.add_person("x", "decedent", died=(book.eras[0].start, book.eras[-1].start))
+    (ctx,) = g.query(query("death_context"), x="x")
+    assert [e["id"] for e in ctx["eras"]] == [
+        e.id for e in sorted(book.eras, key=lambda e: e.start)
+    ]
+    assert len(ctx["eras"]) >= 6
+
+
 def test_the_engine_reads_no_era_field_the_store_does_not_return() -> None:
     source = inspect.getsource(engine)
     era_reads = set(re.findall(r"\bera\.(\w+)", source)) - {"spouse", "quotes"}

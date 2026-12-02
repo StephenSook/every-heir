@@ -1054,3 +1054,16 @@ One entry per change: what changed, why, and how it was checked.
     n = 2 for two known ids of three, and a settled count of 0 that rises after a settle.
 
   Results regenerated. Full local gate exit 0.
+
+### death_context returns eras and quotes in a fixed order (contract R5)
+
+- What: death_context.cypher orders the eras a death range touches by start, and each era's
+  quotes by id (ORDER BY inside the COLLECT subquery, which relate-db 1.5.0 accepts).
+- Why: the mobile lane found the quotes arriving in a different order from the rule book.
+  Any output that ever depended on that order would differ between clients.
+- Checked: a test written first requires each era's quote ids in ascending order, both as
+  Python reads them and through the relate CLI, for every era (at least 3 eras have more than
+  one quote). It failed on the old file at ga-1863-widow-elects. A second test pins era start
+  order for a death range touching all six eras; it also passed on the old file, because the
+  store happened to return that order, so it is a guard rather than a proof. Results
+  regenerated. Full local gate exit 0.
