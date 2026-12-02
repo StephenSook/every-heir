@@ -22,10 +22,12 @@ does, so a person still reads each sentence against its evidence (docs/mobile-te
 The checks also hold Apple's limits (name and subtitle 30, promotional text 170, description
 4000, keywords 100, review notes 4000), keep out dashes, curly quotes, semicolons and the AI-tone
 words, and allow "legal advice" only as "Not legal advice" or "not legal advice". There must be
-at least MIN_SHOTS screenshots, each a whole PNG (every chunk's CRC, the image data inflating to
-exactly 1320 x 2868 rows of 8-bit RGB, no alpha, and an IEND). With --final, the support and
-privacy URLs must be https URLs with a host and a path, and the app's About sheet must link the
-same privacy URL. It exits 1 on any problem.
+at least MIN_SHOTS different screenshot files, none listed twice, each a whole PNG (every chunk's
+CRC, non-interlaced image data inflating to exactly 1320 x 2868 rows of 8-bit RGB, each row's
+filter type 0 to 4, no alpha, and an IEND). With --final, the support and privacy URLs must be
+https URLs with a lowercase host, a page path, no spaces and no user info (which is never
+printed). The About sheet's code, comments aside, must declare the same privacy URL and link only
+it. --write writes nothing while any problem stands. It exits 1 on any problem.
 """
 
 from __future__ import annotations
@@ -180,25 +182,41 @@ def png_shape(path: Path) -> tuple[int, int, int, int]:
         raise ValueError("IHDR is not first or IEND is not last")
     width, height, depth, color, _, _, interlace = struct.unpack(">IIBBBBB", data[16:29])
     bytes_per_pixel = {2: 3, 6: 4}.get(color, 0)
-    if depth != 8 or not bytes_per_pixel or interlace:
+    if depth != 8 or not bytes_per_pixel:
         return width, height, depth, color
+    if interlace:
+        raise ValueError("interlaced, not a plain row-by-row PNG")
+    if b"IDAT" not in chunks:
+        raise ValueError("no image data")
     try:
         raw = zlib.decompress(idat)
     except zlib.error as error:
         raise ValueError(f"the image data does not inflate: {error}") from error
-    if len(raw) != height * (1 + width * bytes_per_pixel):
+    stride = 1 + width * bytes_per_pixel
+    if len(raw) != height * stride:
         raise ValueError(f"the image data is {len(raw)} bytes, not {width}x{height} rows")
+    bad = next((row for row in range(height) if raw[row * stride] > 4), None)
+    if bad is not None:
+        raise ValueError(f"row {bad} has filter type {raw[bad * stride]}, not 0 to 4")
     return width, height, depth, color
 
 
+HOST = re.compile(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+")
+
+
 def url_problem(key: str, value: object) -> str | None:
-    """An https URL with a host that has a dot and a path past "/"."""
-    parts = urlsplit(str(value or ""))
-    host = parts.hostname or ""
-    if parts.scheme != "https" or "." not in host.strip("."):
-        return f"{key} is not an https URL with a host: {value!r}"
-    if parts.path.strip("/") == "" or parts.username or parts.password:
-        return f"{key} has no page path, or carries a user name: {value!r}"
+    """An https URL with a lowercase DNS host, a page path, no user info and no whitespace. The
+    message never repeats a URL that carries user info, so a pasted password is not printed."""
+    text = str(value or "")
+    parts = urlsplit(text)
+    if "@" in parts.netloc:
+        return f"{key} carries a user name or password (not shown)"
+    if any(ch.isspace() for ch in text) or parts.scheme != "https":
+        return f"{key} is not an https URL without spaces: {text!r}"
+    if not HOST.fullmatch(parts.netloc):
+        return f"{key} has no plain host name: {text!r}"
+    if parts.path.strip("/") == "":
+        return f"{key} has no page path: {text!r}"
     return None
 
 
@@ -246,8 +264,11 @@ def problems(listing: Listing, root: Path = REPO, final: bool = False) -> Proble
     for where, text in (("name", texts["name"]), ("keywords", keywords)):
         found += tone(where, text)
 
-    if len(listing["screenshots"]) < MIN_SHOTS:
-        found.append(f"{len(listing['screenshots'])} screenshots listed, fewer than {MIN_SHOTS}")
+    files = [s["file"] for s in listing["screenshots"]]
+    if len(set(files)) != len(files):
+        found.append("a screenshot file is listed more than once")
+    if len(set(files)) < MIN_SHOTS:
+        found.append(f"{len(set(files))} different screenshots listed, fewer than {MIN_SHOTS}")
     for shot in listing["screenshots"]:
         path = root / shot["file"]
         if not path.is_file():
@@ -268,11 +289,34 @@ def problems(listing: Listing, root: Path = REPO, final: bool = False) -> Proble
             if (why := url_problem(key, listing.get(key))) is not None:
                 found.append(why)
     privacy = listing.get("privacy_policy_url")
-    if privacy:
-        about = root / ABOUT_SHEET
-        if not about.is_file() or f'"{privacy}"' not in about.read_text(encoding="utf-8"):
-            found.append(f"{ABOUT_SHEET} does not link the privacy policy URL {privacy}")
+    if privacy and (why := about_problem(root / ABOUT_SHEET, privacy)) is not None:
+        found.append(why)
     return found
+
+
+def about_problem(about: Path, privacy: str) -> str | None:
+    """The About sheet's code, with // comments taken out, must declare privacyPolicy as this URL
+    and use it in the "Privacy policy" link, and link nowhere else."""
+    if not about.is_file():
+        return f"no {ABOUT_SHEET}"
+    # A comment is a whole line starting with //, or " // " after code; "https://" is neither.
+    code = re.sub(r"(?m)^\s*//.*$|\s//\s.*$", "", about.read_text(encoding="utf-8"))
+    declared = re.findall(r'static let privacyPolicy = URL\(string: "([^"]*)"\)!', code)
+    links = re.findall(r"Link\(([^)]*)\)", code)
+    if declared != [privacy]:
+        return f"{ABOUT_SHEET} declares privacyPolicy as {declared}, not [{privacy!r}]"
+    if links != ['"Privacy policy", destination: Self.privacyPolicy']:
+        return f"{ABOUT_SHEET} links {links}, not only the privacy policy"
+    return None
+
+
+def write_copies(wanted: dict[Path, str], found: Problems) -> bool:
+    """Writes the paste-ready copies only when the listing has no problems."""
+    if found:
+        return False
+    for path, text in wanted.items():
+        path.write_text(text, encoding="utf-8")
+    return True
 
 
 def store_text(listing: Listing) -> str:
@@ -402,6 +446,11 @@ def controls(listing: Listing) -> int:
         ),
         ("keywords over 100", edit(lambda x: x.update(keywords=x["keywords"] + ",a" * 60)), REPO),
         ("two screenshots", edit(lambda x: x.update(screenshots=x["screenshots"][:2])), REPO),
+        (
+            "one screenshot listed three times",
+            edit(lambda x: x.update(screenshots=[x["screenshots"][0]] * 3)),
+            REPO,
+        ),
     ]
     missed = 0
     with tempfile.TemporaryDirectory() as tmp:
@@ -444,6 +493,19 @@ def controls(listing: Listing) -> int:
         missed += report("a cut-off screenshot", problems(listing, root))
         shots[0].write_bytes(whole[:-12])
         missed += report("a screenshot with no IEND", problems(listing, root))
+        interlaced = bytearray(whole)
+        interlaced[28] = 1  # the interlace byte, with its CRC made right again
+        interlaced[29:33] = struct.pack(">I", zlib.crc32(bytes(interlaced[12:29])))
+        shots[0].write_bytes(bytes(interlaced))
+        missed += report("an interlaced screenshot", problems(listing, root))
+        header = whole[:33]
+        shots[0].write_bytes(header + chunk(b"IEND", b""))
+        missed += report("a screenshot with no image data", problems(listing, root))
+        row = b"\x07" + bytes(SHOT_SIZE[0] * 3)
+        shots[0].write_bytes(
+            header + chunk(b"IDAT", zlib.compress(row * SHOT_SIZE[1])) + chunk(b"IEND", b"")
+        )
+        missed += report("a screenshot with a bad row filter", problems(listing, root))
         shots[0].write_bytes(whole)
         shots[1].unlink()
         missed += report("a missing screenshot", problems(listing, root))
@@ -460,6 +522,8 @@ def controls(listing: Listing) -> int:
             ("a bare https://", {"support_url": "https://"}),
             ("an http URL", {"support_url": "http://every-heir-privacy.vercel.app/support"}),
             ("a URL with no page path", {"support_url": "https://every-heir-privacy.vercel.app/"}),
+            ("a space in the host", {"support_url": "https://every-heir priv.vercel.app/support"}),
+            ("a trailing space", {"support_url": "https://every-heir-privacy.vercel.app/support "}),
         ]
         for label, urls in url_plants:
 
@@ -469,14 +533,54 @@ def controls(listing: Listing) -> int:
             planted = edit(set_urls)
             caught = [p for p in problems(planted, root, final=True) if "url" in p]
             missed += report(label, caught)
+        secret = "s3cr3t-7f3a"
+        with_user = edit(lambda x: x.update(support_url=f"https://me:{secret}@example.com/s"))
+        caught = [p for p in problems(with_user, root, final=True) if "url" in p]
+        leaked = any(secret in p for p in caught)
+        missed += report("a URL with a password, not printed", [] if leaked else caught)
+
         about = root / ABOUT_SHEET
         clean_about = about.read_text(encoding="utf-8")
-        about.write_text('let privacyPolicy = URL(string: "https://example.com/other")!\n')
-        linked = edit(
-            lambda x: x.update(privacy_policy_url="https://every-heir-privacy.vercel.app/privacy")
-        )
-        missed += report("an About sheet that links another page", problems(linked, root))
+        privacy = "https://every-heir-privacy.vercel.app/privacy"
+        linked = edit(lambda x: x.update(privacy_policy_url=privacy))
+        live = 'Link("Privacy policy", destination: Self.privacyPolicy)'
+        url_line = f'static let privacyPolicy = URL(string: "{privacy}")!'
+        if live not in clean_about or url_line not in clean_about:
+            print("control setup: the About sheet does not hold its link lines", file=sys.stderr)
+            return missed + 1
+        about_plants = [
+            (
+                "an About sheet with another privacy URL",
+                clean_about.replace(privacy, privacy + "x"),
+            ),
+            (
+                "an About link pointed elsewhere, the real line in a comment",
+                clean_about.replace(
+                    live,
+                    'Link("Privacy policy", destination: URL(string: "https://x.example/p")!)'
+                    f" // {live}",
+                ),
+            ),
+            (
+                "an About URL in a comment only",
+                clean_about.replace(
+                    url_line,
+                    f'static let privacyPolicy = URL(string: "https://x.example/p")! // {url_line}',
+                ),
+            ),
+        ]
+        for label, text in about_plants:
+            about.write_text(text, encoding="utf-8")
+            missed += report(
+                label, [p for p in problems(linked, root) if "About" in p or "AboutSheet" in p]
+            )
         about.write_text(clean_about, encoding="utf-8")
+
+        target = root / "copy.md"
+        wrote = write_copies({target: "text"}, ["a planted problem"])
+        missed += report(
+            "--write with a problem writes nothing", [] if wrote or target.exists() else ["refused"]
+        )
     return missed
 
 
@@ -494,9 +598,11 @@ def main(argv: list[str]) -> int:
     found = problems(listing, final=mode == "--final")
     wanted = copies(listing)
     if mode == "--write":
-        for path, text in wanted.items():
-            path.write_text(text, encoding="utf-8")
-            print(f"wrote {path.relative_to(REPO)}")
+        if write_copies(wanted, found):
+            for path in wanted:
+                print(f"wrote {path.relative_to(REPO)}")
+        else:
+            print("nothing written: fix the problems first")
     else:
         for path, text in wanted.items():
             if not path.is_file() or path.read_text(encoding="utf-8") != text:
