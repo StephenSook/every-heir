@@ -27,7 +27,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-from everyheir.engine import BASELINE_BOOK, Graph, Refusal
+from everyheir.engine import BASELINE_BOOK, Graph, Refusal, ShareRangeError
 from everyheir.families import (
     Expected,
     FamilyError,
@@ -217,7 +217,10 @@ def _share_on(
         codes.extend(c for c in outcome.codes if c not in codes)
     if codes:
         return None, tuple(codes)
-    held = graph.holdings(figure.tract, as_of)
+    try:
+        held = graph.holdings(figure.tract, as_of)
+    except ShareRangeError:
+        return None, (ShareRangeError.code,)
     if held.unclear:
         return None, ("as_of_unclear",)
     got = {h.owner: Fraction(h.num, h.den) for h in held.owners}

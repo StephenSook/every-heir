@@ -364,3 +364,23 @@ One entry per change: what changed, why, and how it was checked.
   must quote its own opinion.
 - Checked: the fetch exited 0 and every source in the manifest reported `ok`. Full local gate
   exit 0.
+
+### Share sums stay inside 64-bit integers, and an unrepresentable share is refused by name
+
+- What: `cypher/sum_shares.cypher` and `cypher/holdings.cypher` reduced a sum of fractions
+  only at the end, after multiplying every denominator. Relate integers are 64-bit, so a
+  spouse and 13 children, or 16 children alone, crashed with `RelateNativeError: integer out
+  of range`. Both files now reduce after every step: a sum adds over the gcd of the
+  denominators and then reduces; a path product cancels across before multiplying. A share
+  that still cannot fit in 64 bits is refused as `share_arithmetic_out_of_range`. Holdings
+  raise `ShareRangeError`, and the court check reports that same code.
+- Why: Codex review item 7 and the deep-dive overflow report. A crash is not a refusal.
+- Checked: new `tests/test_arithmetic.py`:
+  - 13 children with a spouse, 16 alone, 20 with a spouse and 40 alone each settle, sum to
+    exactly 1, and their holdings match;
+  - fifteen generations of 20 lines are refused by name;
+  - a path product past 64 bits raises `ShareRangeError`;
+  - a cousin marriage gives the shared heir 2/13 over 3 paths.
+  `tests/test_properties.py` now draws up to 20 children. On the old Cypher, the property
+  test and five arithmetic tests fail. Results files regenerated (engine digest changed).
+  Full local gate exit 0.

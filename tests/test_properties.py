@@ -87,7 +87,7 @@ def enter(g: Graph, parent: str, prefix: str, kids: list[Node]) -> None:
 
 
 @settings(max_examples=60, deadline=None)
-@given(spouse=st.booleans(), children=st.lists(nodes(2), max_size=4))
+@given(spouse=st.booleans(), children=st.lists(nodes(2), max_size=20))
 def test_the_graph_engine_matches_a_plain_recursive_split(
     spouse: bool, children: list[Node]
 ) -> None:

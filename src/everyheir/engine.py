@@ -29,6 +29,10 @@ ELECTIONS = frozenset({"child_part", "dower", "none"})
 SPOUSE_WITH_DESCENDANTS = "spouse-and-descendants"
 SPOUSE_ALONE = "spouse-alone"
 DESCENDANTS = "children-first-degree"
+# Relate stores integers as 64-bit. A share whose numerator or denominator is larger cannot be
+# written exactly, so it is refused by name rather than rounded or raised as a crash.
+INT64_MAX = 2**63 - 1
+OUT_OF_RANGE = "share_arithmetic_out_of_range"
 
 # The keyless baseline the court check prints beside the engine: the decedent's share split
 # equally among every living descendant, with no spouse share, no per stirpes and no era. It is
@@ -422,6 +426,8 @@ class Graph:
         plan = plan_shares(era, x, spouse if takes else None, descendants)
         if not sums_to_one(plan):
             return refuse(_not_one(name))
+        if not all(_fits(p.share) for p in plan):
+            return refuse(_out_of_range(name))
         shares = [
             {
                 "heir": p.heir,
@@ -431,8 +437,13 @@ class Graph:
             }
             for p in plan
         ]
-        self.query(query("write_shares"), x=x, rule=era.id, shares=shares)
-        total = self.query(query("sum_shares"), x=x)
+        try:
+            self.query(query("write_shares"), x=x, rule=era.id, shares=shares)
+            total = self.query(query("sum_shares"), x=x)
+        except relate.RelateNativeError as error:
+            if not _is_out_of_range(error):
+                raise
+            return refuse(_out_of_range(name))
         if not total or (total[0]["num"], total[0]["den"]) != (1, 1):
             return refuse(_not_one(name))
 
@@ -504,16 +515,21 @@ class Graph:
         if not living:
             return refuse("no_living_descendants", f"no descendant of {name} is shown living")
         part = Fraction(1, len(living))
-        self.query(
-            query("write_shares"),
-            x=x,
-            rule=BASELINE_ERA.id,
-            shares=[
-                {"heir": h, "num": part.numerator, "den": part.denominator, "quote": ""}
-                for h in sorted(living)
-            ],
-        )
-        total = self.query(query("sum_shares"), x=x)
+        try:
+            self.query(
+                query("write_shares"),
+                x=x,
+                rule=BASELINE_ERA.id,
+                shares=[
+                    {"heir": h, "num": part.numerator, "den": part.denominator, "quote": ""}
+                    for h in sorted(living)
+                ],
+            )
+            total = self.query(query("sum_shares"), x=x)
+        except relate.RelateNativeError as error:
+            if not _is_out_of_range(error):
+                raise
+            return Refusal(x, (_out_of_range(name),))
         if not total or (total[0]["num"], total[0]["den"]) != (1, 1):
             return Refusal(x, (_not_one(name),))
         return Settlement(
@@ -558,7 +574,16 @@ class Graph:
     # Reading ownership.
 
     def holdings(self, tract: str, as_of: date) -> Holdings:
-        rows = self.query(query("holdings"), tract=tract, as_of=as_of)
+        """Owners of a tract on a date. Raises ShareRangeError if a path's product or a sum
+        cannot be held in 64 bits."""
+        try:
+            rows = self.query(query("holdings"), tract=tract, as_of=as_of)
+        except relate.RelateNativeError as error:
+            if not _is_out_of_range(error):
+                raise
+            raise ShareRangeError(
+                f"a share of {tract} on {as_of} does not fit in 64 bits"
+            ) from error
         owners = tuple(
             Holding(r["owner"], r["name"], r["num"], r["den"], r["paths"], r["died_unsettled"])
             for r in rows
@@ -572,6 +597,27 @@ class Graph:
         if total != held:
             raise RuntimeError(f"holdings of {tract} add up to {total}, but {held} was held")
         return Holdings(tract, as_of, owners, unclear, total)
+
+
+class ShareRangeError(RuntimeError):
+    """A holding's exact share does not fit in Relate's 64-bit integers."""
+
+    code = OUT_OF_RANGE
+
+
+def _fits(share: Fraction) -> bool:
+    return share.numerator <= INT64_MAX and share.denominator <= INT64_MAX
+
+
+def _is_out_of_range(error: Exception) -> bool:
+    return "integer out of range" in str(error)
+
+
+def _out_of_range(name: str) -> Reason:
+    return Reason(
+        OUT_OF_RANGE,
+        f"a share in {name}'s estate is too small to write exactly in 64-bit integers",
+    )
 
 
 def _not_one(name: str) -> Reason:
