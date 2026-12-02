@@ -1643,3 +1643,34 @@ One entry per change: what changed, why, and how it was checked.
   order (Jones v. Alexander: a Settlement, then a Refusal). build_store.py --check reports
   every export, the store and the manifest current, and vectors --check reports random.json
   current, so no output changed. ruff, mypy and test_export pass.
+
+### everyheir holdings: who owns each tract of one family on a date
+
+- What: `uv run everyheir holdings --family ID --asof YYYY-MM-DD [--development]`.
+  - It replays families/ID.json in release mode (or development), with settle_in_order.
+  - Every death that began on or before the date is listed, settled or refused, in the file's
+    order. A settled death shows its rule era, each heir's share of that estate tagged with
+    its statute line, and the engine's assumptions. A refused death shows each reason's code
+    and message. Later deaths are named as "not counted".
+  - Each statute line used is printed once, verbatim, with its source URL.
+  - Then each tract's owners on the date, with a total, and "Not legal advice."
+  - No answer (exit 1, with the reason) when a death by that date is not settled, or when a
+    death's date range includes the date (as_of_unclear). Exit 2 for an unknown family (the
+    known ones are listed) or a date that does not parse.
+  - In development mode a settlement in an era no person has checked is marked "not yet
+    person-checked".
+- Why: the judge quick-start needs one command that answers "who owns what on this date" for
+  any committed family, and shows the statute line and source behind every share.
+- Checked: tests written first, and they failed (no command).
+  - Reed v. Norman on 1920-12-31: owners equal data/export/reed-v-norman.json. Every settled
+    share's row names its quote id, and that quote's text and URL are printed.
+  - Before any death: the original holders. On 1910-01-01: the later death is named and not
+    counted, and the owners equal the engine's holdings.
+  - 1920-06-01, inside Rachel Norman Reed's death range: no answer, as_of_unclear.
+  - Bell v. Carter: no answer, with every refusal reason's code and message.
+  - Gigger v. White's 1982 era is refused in both modes. No committed family dies in the one
+    machine-verified era no person has checked (ga-1968-gap), so the development marker is
+    tested on a real settlement with its flag cleared.
+  - An unknown family and a bad date are refused by name.
+  - Two mutants (the unclear check and the unsettled check removed) each fail a test.
+  - The engine digest stays 566c6ec0. The full suite passes (445).
