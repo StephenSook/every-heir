@@ -86,6 +86,12 @@ def config_document() -> dict[str, Any]:
         },
         "ceilings": {
             "request_timeout_s": runner.REQUEST_TIMEOUT_S,
+            "request_timeout": "the lesser of request_timeout_s and the run's time left,"
+            " recomputed before each attempt",
+            "reservation": "each attempt reserves one token per byte of its request as sent,"
+            " plus overhead_tokens, at the cache-write price, plus max_tokens at the output"
+            " price; a failed attempt keeps its reservation, since its charge is unknown",
+            "overhead_tokens": runner.OVERHEAD_TOKENS,
             "retries": runner.RETRIES,
             "retry_on": "request timeouts and 5xx replies only",
             "max_tool_turns": runner.MAX_TOOL_TURNS,

@@ -2644,3 +2644,23 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: eight tests ran red first, including the "draft, hashes TBD" substitution, an
   unpushed commit in a throwaway repo (green once pushed to a local bare remote), and a record
   that names another registration commit. Ten mutants each failed a test.
+
+### Reserve each attempt's whole request, keep unknown charges, and give each retry the time left
+
+- What: `runner.request_bound(body)` is the most a request can cost: one token per byte of the
+  request as sent, plus 4,000 tokens of API overhead, all at the cache-write price, plus every
+  output token. Each attempt, retries included, reserves its own bound against the run's $1.50
+  ceiling and the command's cap. A failed attempt keeps its reservation (`Budget.unknown`,
+  `Run.usd_unknown`), since its charge is unknown. Each attempt gets the lesser of 300 s and the
+  time the run has left, and the clock is checked again after the reply. A reply that costs more
+  than its reservation, lands after the wall clock or stops with
+  `model_context_window_exceeded` is an infrastructure error. `eval/config.json` and PREREG's
+  ceilings section say so, and the hash rows are regenerated.
+- Why: Codex review findings 4 and 7. The old reservation was the last input plus 20,000 tokens,
+  so a long reply let the next request pass `--max-usd` ($0.743 under $0.73 in Codex's run).
+  Three attempts shared one reservation, every retry got the full 300 s (a reply scored at
+  905 s), and a full context window scored as a wrong answer.
+- Checked: five tests ran red first, including the cap case (spent $0.919 under a $0.73 cap),
+  the 905 s reply and the context-window stop. A property test shows the bound covers the
+  worst case of every real request. Eleven mutants each failed a test, after one survivor led to
+  the property test.

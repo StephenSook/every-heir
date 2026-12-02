@@ -5,6 +5,12 @@ Every request names the pinned model and no fallback, sets effort "high", sends 
 and leaves thinking at its default. A run that hits a ceiling (the request timeout, the retries,
 the turn cap, the wall clock, the per-run cost, a reply from another model, max_tokens) is an
 infrastructure error: it is recorded and never scored as a wrong answer.
+
+Every attempt reserves the most its whole request could cost before it is sent, and the
+reservation is checked against the run's ceiling and the command's cap. A failed attempt keeps
+its reservation, since its charge is unknown. Each attempt gets the time the run has left, and a
+reply that lands after the wall clock, costs more than its reservation or fills the context
+window is an infrastructure error.
 """
 
 from __future__ import annotations
@@ -41,8 +47,6 @@ RUNS_FULL = 5
 # USD per million tokens for claude-opus-5-5 (claude-api skill table, cached 2026-11-03):
 # input, output, cache write (1.25 x input), cache read.
 PRICE = {"input": 4.00, "output": 20.00, "cache_write": 5.00, "cache_read": 0.20}
-# Room for one request's input before its usage is known (tokens).
-INPUT_ROOM = 20_000
 
 
 class Ceiling(Exception):
@@ -62,25 +66,40 @@ def usd(usage: dict[str, int]) -> float:
     ) / 1_000_000
 
 
-def call_bound(last_input: int) -> float:
-    """The most one call can cost: the last request's input plus room, all of it written to
-    the cache, and every output token allowed."""
-    return ((last_input + INPUT_ROOM) * PRICE["cache_write"] + MAX_TOKENS * PRICE["output"]) / 1e6
+# Tokens the API adds to a request beyond its own bytes (the tool-use system prompt, message
+# framing), counted generously.
+OVERHEAD_TOKENS = 4_000
+
+
+def _plain(value: Any) -> Any:
+    return value.model_dump(mode="json") if hasattr(value, "model_dump") else str(value)
+
+
+def request_bound(body: dict[str, Any]) -> float:
+    """The most one request can cost: one token per byte of the whole request as sent (a token
+    is never shorter than a byte), plus the overhead, all of it written to the cache, and every
+    output token allowed."""
+    size = len(json.dumps(body, default=_plain).encode("utf-8"))
+    return (
+        (size + OVERHEAD_TOKENS) * PRICE["cache_write"] + MAX_TOKENS * PRICE["output"]
+    ) / 1_000_000
 
 
 class Budget:
-    """The command's dollar cap, shared by every run. A call reserves its bound first and is
-    not made if the bound could pass the cap."""
+    """The command's dollar cap, shared by every run. An attempt reserves its bound first and
+    is not made if the bound could pass the cap. `unknown` holds the reservations of attempts
+    whose charge is unknown: they count against the cap as if spent."""
 
     def __init__(self, max_usd: float) -> None:
         self.max_usd = max_usd
         self.spent = 0.0
         self.reserved = 0.0
+        self.unknown = 0.0
         self.lock = threading.Lock()
 
     def reserve(self, bound: float) -> None:
         with self.lock:
-            if self.spent + self.reserved + bound > self.max_usd:
+            if self.spent + self.unknown + self.reserved + bound > self.max_usd:
                 raise OverBudget(f"the next call could pass --max-usd {self.max_usd:.2f}")
             self.reserved += bound
 
@@ -88,6 +107,12 @@ class Budget:
         with self.lock:
             self.reserved -= bound
             self.spent += cost
+
+    def keep(self, bound: float) -> None:
+        """An attempt failed and its charge is unknown: its reservation stays counted."""
+        with self.lock:
+            self.reserved -= bound
+            self.unknown += bound
 
 
 def request(case: Case, arm: str, book: RuleBook, model: str = MODEL) -> dict[str, Any]:
@@ -164,6 +189,8 @@ class Run:
         default_factory=lambda: {"input": 0, "output": 0, "cache_write": 0, "cache_read": 0}
     )
     usd: float = 0.0
+    # The reservations of attempts that failed with their charge unknown.
+    usd_unknown: float = 0.0
     seconds: float = 0.0
     tool_turns: int = 0
     recovered: int = 0
@@ -185,42 +212,56 @@ class Caller:
     clock: Callable[[], float] = time.monotonic
     sleep: Callable[[float], None] = time.sleep
     started: float = 0.0
-    last_input: int = 0
 
-    def __call__(self, body: dict[str, Any]) -> Any:
+    def _left(self) -> float:
         left = RUN_SECONDS - (self.clock() - self.started)
         if left <= 0:
             raise Ceiling(f"the run passed its {RUN_SECONDS // 60}-minute wall clock")
-        bound = call_bound(self.last_input)
-        if self.record.usd + bound > RUN_USD:
+        return left
+
+    def _attempt(self, body: dict[str, Any], bound: float) -> Any:
+        """One send under its own reservation and the time the run has left."""
+        left = self._left()
+        if self.record.usd + self.record.usd_unknown + bound > RUN_USD:
             raise Ceiling(f"the next call could pass the run's ${RUN_USD:.2f} ceiling")
         self.budget.reserve(bound)
-        cost = 0.0
         try:
-            for attempt in range(RETRIES + 1):
-                try:
-                    response = self.client.messages.create(
-                        **body, timeout=min(REQUEST_TIMEOUT_S, left)
-                    )
-                    break
-                except Exception as error:
-                    if not self.retryable(error) or attempt == RETRIES:
-                        raise Ceiling(f"the API call failed: {describe(error)}") from error
-                    self.sleep(random.uniform(1.0, 2.0) * 2**attempt)
-            used = _usage(response)
-            cost = usd(used)
-            for key, value in used.items():
-                self.record.tokens[key] += value
-            self.record.usd += cost
-            self.last_input = used["input"] + used["cache_write"] + used["cache_read"]
-        finally:
-            self.budget.settle(bound, cost)
+            response = self.client.messages.create(**body, timeout=min(REQUEST_TIMEOUT_S, left))
+        except BaseException:
+            self.budget.keep(bound)
+            self.record.usd_unknown += bound
+            raise
+        used = _usage(response)
+        cost = usd(used)
+        self.budget.settle(bound, cost)
+        for key, value in used.items():
+            self.record.tokens[key] += value
+        self.record.usd += cost
+        if cost > bound:
+            raise Ceiling(f"a reply cost ${cost:.4f}, more than the ${bound:.4f} reserved for it")
+        return response
+
+    def __call__(self, body: dict[str, Any]) -> Any:
+        bound = request_bound(body)
+        for attempt in range(RETRIES + 1):
+            try:
+                response = self._attempt(body, bound)
+                break
+            except (Ceiling, OverBudget):
+                raise
+            except Exception as error:
+                if not self.retryable(error) or attempt == RETRIES:
+                    raise Ceiling(f"the API call failed: {describe(error)}") from error
+                self.sleep(random.uniform(1.0, 2.0) * 2**attempt)
+        self._left()
         stop = _get(response, "stop_reason")
         self.record.stop_reasons.append(stop)
         if _get(response, "model") != body["model"]:
             raise Ceiling(f"the reply came from {_get(response, 'model')!r}, not the pinned model")
         if stop == "max_tokens":
             raise Ceiling(f"a reply reached max_tokens ({MAX_TOKENS})")
+        if stop == "model_context_window_exceeded":
+            raise Ceiling("the request filled the model's context window")
         return response
 
 

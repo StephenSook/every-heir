@@ -4,6 +4,7 @@ Every test here runs offline. A keyed run is never made from the test suite."""
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import subprocess
@@ -656,11 +657,14 @@ def test_runner_stops_at_max_usd() -> None:
     assert batch.runs and batch.not_made
     assert len(batch.runs) + len(batch.not_made) == len(found) * 2
     assert len(client.requests) == len(batch.runs)
-    last = batch.runs[-1]
-    assert batch.spent + runner.call_bound(10_000) > 1.00
     made = [(r.family, r.arm, r.run) for r in batch.runs]
-    assert made + batch.not_made == [(c.family, "A", n) for n in (1, 2) for c in found]
-    assert last.status == "scored"
+    jobs = [(c.family, "A", n) for n in (1, 2) for c in found]
+    assert sorted(made + batch.not_made) == sorted(jobs) and not set(made) & set(batch.not_made)
+    # Each run not made was refused because its first request's bound could pass the cap.
+    for family, _, _ in batch.not_made:
+        first = runner.request(case_named(family), "A", load_rules())
+        assert batch.spent + runner.request_bound(first) > 1.00
+    assert all(r.status == "scored" for r in batch.runs)
 
 
 def test_only_timeouts_and_server_errors_are_retried(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1427,3 +1431,109 @@ def test_check_flags_a_record_run_under_another_registration(
     records.write(REPO_ROOT, "2026-12-05", batch, listed, ("d" * 40, {}))
     problems, _ = records.check(REPO_ROOT, listed, load_rules())
     assert any("ran under dddddddddddd" in p for p in problems), problems
+
+
+def body_bytes(body: dict[str, Any]) -> int:
+    return len(json.dumps(body, default=str).encode("utf-8"))
+
+
+def test_the_cap_holds_when_a_reply_makes_the_next_request_large() -> None:
+    """Review finding 4: the reservation was the last input plus 20,000 tokens, so a long reply
+    let the next request cost more than was reserved. Here a turn adds 200,000 bytes of text."""
+    case = case_named("frady-v-irvin")
+    calls = _calls(facts.presented(case))
+
+    def answer(body: dict[str, Any]) -> Any:
+        # The worst case: every byte a token written to the cache, every output token used.
+        usage = {
+            "cache_creation_input_tokens": body_bytes(body),
+            "output_tokens": runner.MAX_TOKENS,
+        }
+        if len(body["messages"]) == 1:
+            content = [{"type": "text", "text": "x" * 200_000}, *tool_uses(calls)]
+            return reply(content, stop="tool_use") | {"usage": usage}
+        return reply([{"type": "text", "text": "done"}]) | {"usage": usage}
+
+    for cap in (0.5, 0.73, 1.0, 1.4):
+        budget = runner.Budget(cap)
+        with contextlib.suppress(runner.OverBudget):
+            runner.run_once(case, "B", 1, load_rules(), Fake(answer), budget, retryable,
+                            sleep=lambda _: None)  # fmt: skip
+        assert budget.spent <= cap, cap
+
+
+def test_a_reply_that_costs_more_than_its_reservation_is_an_infrastructure_error() -> None:
+    case = case_named("roach-v-roach")
+    huge = run_one(case, "A", Fake([text_reply({"answers": []}, tokens=(10_000_000, 10))]))
+    assert huge.status == "infra_error" and "more than the" in str(huge.error)
+
+
+def test_each_attempt_reserves_and_an_unknown_charge_keeps_its_reservation() -> None:
+    """Three attempts shared one reservation. Now each attempt reserves its own, and a failed
+    attempt, whose charge is unknown, keeps it."""
+    case = case_named("roach-v-roach")
+    bound = runner.request_bound(runner.request(case, "A", load_rules()))
+    budget = runner.Budget(bound * 2.5)
+    fake = Fake([Retryable("timed out"), Retryable("timed out"), text_reply({"answers": []})])
+    with contextlib.suppress(runner.OverBudget):
+        runner.run_once(case, "A", 1, load_rules(), fake, budget, retryable, sleep=lambda _: None)
+    assert len(fake.requests) == 2
+    assert budget.unknown == pytest.approx(2 * bound) and budget.reserved == pytest.approx(0)
+
+
+def test_each_retry_gets_the_time_left_and_a_late_reply_is_not_scored() -> None:
+    """Review finding 7: two 300 s timeouts and a retry scored a reply at about 905 s."""
+    case = case_named("roach-v-roach")
+    now = [0.0]
+
+    def timed(body: dict[str, Any]) -> Any:
+        now[0] += 300.0
+        if len(fake.requests) < 3:
+            return Retryable("timed out")
+        now[0] += 5.0
+        return text_reply({"answers": []})
+
+    fake = Fake(timed)
+    late = run_one(case, "A", fake, clock=lambda: now[0])
+    assert [r["timeout"] for r in fake.requests] == [300.0, 300.0, 300.0]
+    assert late.status == "infra_error" and "wall clock" in str(late.error)
+    now[0] = 0.0
+    fake.requests.clear()
+    fake.replies = lambda body: (now.__setitem__(0, now[0] + 400.0), Retryable("timed out"))[1]
+    short = run_one(case, "A", fake, clock=lambda: now[0])
+    assert [r["timeout"] for r in fake.requests] == [300.0, 300.0, 100.0]
+    assert short.status == "infra_error"
+
+
+def test_a_full_context_window_is_an_infrastructure_error() -> None:
+    case = case_named("roach-v-roach")
+    full = Fake([text_reply({"answers": []}, stop="model_context_window_exceeded")])
+    record = run_one(case, "A", full)
+    assert record.status == "infra_error" and "context window" in str(record.error)
+    assert record.scored == []
+
+
+def test_the_runs_ceiling_counts_attempts_whose_charge_is_unknown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    case = case_named("roach-v-roach")
+    bound = runner.request_bound(runner.request(case, "A", load_rules()))
+    monkeypatch.setattr(runner, "RUN_USD", bound * 2.5)
+    fake = Fake(lambda _: Retryable("timed out"))
+    record = run_one(case, "A", fake)
+    assert len(fake.requests) == 2
+    assert record.status == "infra_error" and "ceiling" in str(record.error)
+    assert record.usd == 0 and record.usd_unknown == pytest.approx(2 * bound)
+
+
+def test_the_bound_covers_the_worst_case_of_every_request() -> None:
+    """Every byte of the request a token, plus the API's overhead, all written to the cache,
+    and every output token used: the bound is never less."""
+    for case in all_cases():
+        for arm in ("A", "B"):
+            body = runner.request(case, arm, load_rules())
+            worst = {
+                "cache_write": body_bytes(body) + runner.OVERHEAD_TOKENS,
+                "output": runner.MAX_TOKENS,
+            }
+            assert runner.usd(worst) <= runner.request_bound(body), (case.family, arm)

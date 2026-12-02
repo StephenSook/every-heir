@@ -115,6 +115,11 @@ Scoring is exact fraction equality. There's no partial credit.
 A run that hits a ceiling is an infrastructure error. It's recorded and never scored as wrong.
 
 - Per call: 300 s request timeout, 2 retries with jitter on timeouts and 5xx replies only.
+  Each attempt gets the lesser of 300 s and the time the run has left. Before it's sent, each
+  attempt reserves the most its whole request could cost: one token per byte of the request,
+  plus 4,000 tokens, all at the cache-write price, plus every output token. A failed attempt
+  keeps its reservation, since its charge is unknown. A reply that lands after the run's wall
+  clock, costs more than its reservation or fills the context window is an infrastructure error.
 - Per run: 40 tool turns (arm B), 15 minutes, $1.50 from each reply's own usage. Against the
   smoke run that's 10 times its 4 tool turns, about 32 times its slowest run and about 20 times
   its costliest.
@@ -142,7 +147,7 @@ each summary's scoring and config hashes, with these files.
 | File | SHA-256 |
 |---|---|
 | eval/scoring.json | 1e6ccbd063c44978a35444ba252d4a02667a07ab658abae545f241bc10d5c2be |
-| eval/config.json | 464f22dd5e2c320ab9a7cf7d54d520798930984102e3e547349ebf5d785eee74 |
+| eval/config.json | f305e1fa7ddfdf37e200ade68ca92de3405c34109c281f2934b6da5c587424d4 |
 | eval/prompts/arm-b-tools.json | 9364718202dc77c5378dc7adf6639fa3d76bada1160ea2eef08bb800d885fd69 |
 | eval/prompts/bell-v-carter.A.schema.json | fef9d304bcc7a49680d062db02cb06abee7dadb6884b2098194d7df6990e87f9 |
 | eval/prompts/bell-v-carter.A.txt | dfe75457d4f742ba6821d7f0e71f422327745c865f6a66b63337bd7ed66aadbb |
