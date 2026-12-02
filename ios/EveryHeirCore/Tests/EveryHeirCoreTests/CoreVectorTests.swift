@@ -302,6 +302,49 @@ final class CoreVectorTests: XCTestCase {
         XCTAssertTrue(codes.contains(Settle.outOfRange), "the vectors reach a share past 64 bits")
     }
 
+    /// The sentences the worksheet shows beside each share of a family a person entered (the
+    /// web's childLineAssumptions): for every settled death, the links on every share's line,
+    /// each once, give the engine's own child-link assumptions, word for word. Two people can
+    /// share a name, so the links are compared by id and the sentences as a list.
+    func testTheChildLineSentencesAreTheEngines() throws {
+        var withLinks = 0
+        for family in try vectors().deaths {
+            for c in family.deaths {
+                guard let settled = c.settled, let kin = c.descendants else { continue }
+                let links = kin.compactMap { row in row.parent.map { Settle.ChildLink(child: row.id, parent: $0) } }
+                var names = Dictionary(kin.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+                names[c.decedent] = c.context.name
+                var line: [Settle.ChildLink] = []
+                for s in settled.shares {
+                    let path = Settle.childLinks(from: c.decedent, to: s.heir, links: links)
+                    XCTAssertEqual(
+                        Settle.childLine(from: c.decedent, to: s.heir, links: links, names: names),
+                        path.map { Settle.linkAssumption(child: names[$0.child]!, parent: names[$0.parent]!) })
+                    for link in path where !line.contains(link) { line.append(link) }
+                }
+                let lines = line.map { Settle.linkAssumption(child: names[$0.child]!, parent: names[$0.parent]!) }
+                let engine = settled.assumptions.filter { $0.contains(" is treated as a birth child able to inherit from ") }
+                XCTAssertEqual(lines.sorted(), engine.sorted(), "\(family.family)/\(c.decedent)")
+                if !engine.isEmpty { withLinks += 1 }
+            }
+        }
+        XCTAssertGreaterThan(withLinks, 5, "few settled deaths pass through a child link")
+    }
+
+    /// One line, written out: a grandchild's share passes through two links, top first.
+    func testAChildLineReadsFromTheDecedentDown() {
+        let links = [Settle.ChildLink(child: "c2", parent: "x"), Settle.ChildLink(child: "g1", parent: "c2")]
+        let names = ["x": "decedent", "c2": "child 2", "g1": "grandchild 1"]
+        XCTAssertEqual(
+            Settle.childLine(from: "x", to: "g1", links: links, names: names),
+            [
+                Settle.linkAssumption(child: "child 2", parent: "decedent"),
+                Settle.linkAssumption(child: "grandchild 1", parent: "child 2"),
+            ])
+        XCTAssertEqual(Settle.childLine(from: "x", to: "s", links: links, names: names), [])
+        XCTAssertEqual(Settle.childLine(from: "x", to: "x", links: links, names: names), [])
+    }
+
     /// The engine orders death_context: eras by start, each era's quotes by id. The core keeps
     /// the order it is given, so the vectors must carry it as the store returned it.
     func testDeathContextArrivesInStoreOrder() throws {
