@@ -503,3 +503,19 @@ One entry per change: what changed, why, and how it was checked.
   Full local gate exit 0.
 - Not done here: binding each fact to its quote. A changed Reed share under the same quote
   still loads; see the note sent to the orchestrator.
+
+### A held-out comparison is blind only if the seal still holds, with the reason when not
+
+- What: the sealed record now keeps each held-out family file's SHA-256 and, per family, the
+  owners of every tract after each settled death (`holdings_after_each_death`). A revealed
+  family is blind only when all of these hold, and `not_blind_because` names each one that does
+  not: same rules, engine and mode as the sealed run; the revealed answers are the ones whose
+  hash was sealed; the family file is byte-identical; the family was encoded under the sealed
+  rules; and the replay reproduces every sealed prediction (deaths, equal-split deaths,
+  provisional flag, final holdings, holdings after each death). The CLI prints each reason.
+- Why: Codex review item 4. A family edited after sealing, a stale `rules_sha256_at_encoding`,
+  and answers whose hash differed from the seal's all still read `blind: true`.
+- Checked: four tests written first, each failing with `blind` true: Reed's holding halved under
+  the same quote after sealing, a family encoded under other rules, answers other than the
+  sealed ones, and a sealed prediction that differs from the replay. A fifth test shows an
+  untouched seal is blind with no reasons. Full local gate exit 0.

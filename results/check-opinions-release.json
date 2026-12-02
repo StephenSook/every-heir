@@ -1,6 +1,6 @@
 {
   "rules_sha256": "f40dbf809c2a9926a615bcc8cda436db1910dcecc3de6d902a404dffc1da1fc2",
-  "engine_sha256": "92c04504af7b38a4c3ff5c1da4716c0c2010eb05f84cb19675d3bccb226ec4e2",
+  "engine_sha256": "6c5fddcd30512cdc9769da6303061c0f74e2f8f57b059626b2e0101f0b4b447b",
   "development": false,
   "answers_sha256": null,
   "summary": {
@@ -29,6 +29,7 @@
       "verdict": "refused",
       "answers": "in file",
       "blind": null,
+      "not_blind_because": [],
       "deaths": [
         {
           "person": "jj-reed",
@@ -74,6 +75,7 @@
           ]
         ]
       },
+      "holdings_after_each_death": [],
       "figures": [
         {
           "figure_kind": "claim_upheld",

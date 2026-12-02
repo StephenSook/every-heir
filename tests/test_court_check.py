@@ -159,6 +159,7 @@ def held_out_root(tmp_path: Path) -> tuple[Path, dict[str, Any], list[dict[str, 
     raw["id"] = "reed-held-out"
     raw["set"] = "held-out"
     raw["seen_before_freeze"] = False
+    raw["rules_sha256_at_encoding"] = load_rules(tmp_path).sha256
     path = tmp_path / "families" / "reed-held-out.json"
     path.write_text(json.dumps(raw, indent=2), encoding="utf-8")
     return tmp_path, raw, answers
@@ -302,3 +303,78 @@ def test_the_baseline_counts_a_living_grandchild_whose_parent_is_living() -> Non
     g.add_child("c", "x")
     g.add_child("k", "c")
     assert baseline_shares(g.settle_baseline("x")) == {"c": Fraction(1, 2), "k": Fraction(1, 2)}
+
+
+def sealed_and_revealed(
+    root: Path, answers: list[dict[str, Any]], edit: Any = None
+) -> cc.FamilyCheck:
+    """Seal the held-out replay, apply one edit, reveal the answers, and check again."""
+    body = seal(root, answers)
+    cc.write_sealed_record(root, cc.run(root, load_rules(root), development=True))
+    if edit is not None:
+        body = edit(root, body) or body
+    (root / cc.ANSWERS).write_bytes(body)
+    run = cc.run(root, load_rules(root), development=True)
+    assert run.load_errors == ()
+    (family,) = run.families
+    assert family.answers == "revealed"
+    return family
+
+
+def test_a_held_out_file_edited_after_sealing_is_not_blind(tmp_path: Path) -> None:
+    """Reed's holding halved under the same quote still loads, so the seal must catch it."""
+    root, raw, answers = held_out_root(tmp_path)
+
+    def edit(root: Path, body: bytes) -> None:
+        raw["holdings"][0]["share"] = [1, 2]
+        path = root / "families" / "reed-held-out.json"
+        path.write_text(json.dumps(raw, indent=2), encoding="utf-8")
+
+    family = sealed_and_revealed(root, answers, edit)
+    assert family.blind is False
+    assert any("family file" in r for r in family.not_blind_because)
+
+
+def test_a_held_out_family_encoded_under_other_rules_is_not_blind(tmp_path: Path) -> None:
+    root, raw, answers = held_out_root(tmp_path)
+    raw["rules_sha256_at_encoding"] = "1" * 64
+    path = root / "families" / "reed-held-out.json"
+    path.write_text(json.dumps(raw, indent=2), encoding="utf-8")
+    family = sealed_and_revealed(root, answers)
+    assert family.blind is False
+    assert any("encoded under" in r for r in family.not_blind_because)
+
+
+def test_answers_other_than_the_sealed_ones_are_not_blind(tmp_path: Path) -> None:
+    root, _, answers = held_out_root(tmp_path)
+
+    def edit(root: Path, body: bytes) -> bytes:
+        other = json.dumps({"families": {"reed-held-out": answers}}).encode("utf-8")
+        digest = hashlib.sha256(other).hexdigest()
+        (root / cc.ANSWERS_SHA256).write_text(digest + "\n", encoding="utf-8")
+        return other
+
+    family = sealed_and_revealed(root, answers, edit)
+    assert family.blind is False
+    assert any("answers" in r for r in family.not_blind_because)
+
+
+def test_a_sealed_prediction_that_differs_from_the_replay_is_not_blind(tmp_path: Path) -> None:
+    root, _, answers = held_out_root(tmp_path)
+
+    def edit(root: Path, body: bytes) -> None:
+        record = json.loads((root / cc.SEALED_RECORD).read_text(encoding="utf-8"))
+        record["families"]["reed-held-out"]["holdings_after_last_death"] = {}
+        (root / cc.SEALED_RECORD).write_text(json.dumps(record), encoding="utf-8")
+
+    family = sealed_and_revealed(root, answers, edit)
+    assert family.blind is False
+    assert any("prediction" in r for r in family.not_blind_because)
+
+
+def test_an_untouched_seal_is_blind_with_no_reasons(tmp_path: Path) -> None:
+    root, _, answers = held_out_root(tmp_path)
+    family = sealed_and_revealed(root, answers)
+    assert family.blind is True
+    assert family.not_blind_because == ()
+    assert family.verdict == "matched"

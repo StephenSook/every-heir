@@ -48,6 +48,8 @@ def family_lines(check: cc.FamilyCheck) -> list[str]:
         return lines
     if check.blind is not None:
         lines.append(f"  answers revealed; blind: {'yes' if check.blind else 'NO'}")
+        for reason in check.not_blind_because:
+            lines.append(f"    not blind: {reason}")
     lines.append(
         "  figure                                    court   graph   verdict     equal split"
     )

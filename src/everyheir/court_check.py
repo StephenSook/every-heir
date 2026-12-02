@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import date
 from fractions import Fraction
 from pathlib import Path
@@ -108,10 +108,13 @@ class FamilyCheck:
     baseline_deaths: tuple[DeathOutcome, ...]
     holdings: dict[str, tuple[tuple[str, Fraction], ...]]
     holdings_provisional: bool
+    # After each settled death, in order: (person, as_of, {tract: owners or a refusal code}).
+    timeline: tuple[tuple[str, str, dict[str, Any]], ...]
     figures: tuple[FigureCheck, ...]
     verdict: str
     answers: str
     blind: bool | None
+    not_blind_because: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -139,6 +142,8 @@ class Run:
     families: tuple[FamilyCheck, ...]
     load_errors: tuple[str, ...]
     answers_sha256: str | None
+    # SHA-256 of each loaded family file's bytes, by family id.
+    family_sha256: dict[str, str] = field(default_factory=dict)
 
 
 def engine_sha256(code_root: Path = REPO_ROOT) -> str:
@@ -318,6 +323,30 @@ def _final_holdings(
     return owners, provisional
 
 
+def _timeline(
+    raw: dict[str, Any], graph: Graph, deaths: tuple[DeathOutcome, ...]
+) -> tuple[tuple[str, str, dict[str, Any]], ...]:
+    """Every tract's owners at the end of each settled death's date range: the predictions a
+    sealed record keeps, so a revealed figure is answered by what was sealed."""
+    died = _death_ranges(raw)
+    tracts = sorted({h["tract"] for h in raw["holdings"]})
+    steps = []
+    for outcome in deaths:
+        if not outcome.settled:
+            break
+        as_of = died[outcome.person][1]
+        state: dict[str, Any] = {}
+        for tract in tracts:
+            try:
+                held = graph.holdings(tract, as_of)
+            except ShareRangeError as error:
+                state[tract] = error.code
+                continue
+            state[tract] = [[h.owner, _fraction(Fraction(h.num, h.den))] for h in held.owners]
+        steps.append((outcome.person, as_of.isoformat(), state))
+    return tuple(steps)
+
+
 def check_family(
     raw: dict[str, Any],
     book: RuleBook,
@@ -332,6 +361,7 @@ def check_family(
     checks = check_figures(raw, expected_figures(rows), graph, deaths, base_graph, base_deaths)
     holdings, provisional = _final_holdings(raw, graph)
     provisional = provisional or not all(d.settled for d in deaths)
+    timeline = _timeline(raw, graph, deaths)
     graph.close()
     base_graph.close()
     return FamilyCheck(
@@ -344,6 +374,7 @@ def check_family(
         baseline_deaths=base_deaths,
         holdings=holdings,
         holdings_provisional=provisional,
+        timeline=timeline,
         figures=checks,
         verdict=family_verdict(checks),
         answers=answers,
@@ -416,6 +447,56 @@ def load_answers(root: Path, held_out: dict[str, dict[str, Any]]) -> dict[str, A
     return answers
 
 
+# The parts of a family's record that are predictions: a revealed family is blind only if the
+# replay reproduces every one of them exactly as sealed.
+PREDICTION_KEYS = (
+    "deaths",
+    "baseline_deaths",
+    "holdings_provisional",
+    "holdings_after_last_death",
+    "holdings_after_each_death",
+)
+
+
+def not_blind_because(
+    record: dict[str, Any] | None,
+    fresh: dict[str, Any],
+    raw: dict[str, Any],
+    file_sha256: str,
+    rules_sha256: str,
+    engine: str,
+    development: bool,
+    answers_sha256: str | None,
+) -> list[str]:
+    """Every reason a revealed family's comparison is not blind. Empty means blind."""
+    if record is None:
+        return ["there is no sealed record"]
+    sealed = record.get("families", {}).get(raw["id"])
+    if sealed is None:
+        return ["the sealed record has no entry for this family"]
+    reasons = []
+    if record.get("rules_sha256") != rules_sha256:
+        reasons.append("the rules changed since sealing")
+    if record.get("engine_sha256") != engine:
+        reasons.append("the engine changed since sealing")
+    if record.get("development") != development:
+        reasons.append("the mode differs from the sealed run")
+    if record.get("answers_sha256") != answers_sha256:
+        reasons.append("the revealed answers are not the ones whose hash was sealed")
+    if sealed.get("file_sha256") != file_sha256:
+        reasons.append("the family file changed since sealing")
+    encoded = raw.get("rules_sha256_at_encoding")
+    if encoded != record.get("rules_sha256"):
+        reasons.append(
+            f"the family was encoded under rules {str(encoded)[:12]}, not the sealed rules"
+            f" {str(record.get('rules_sha256'))[:12]}"
+        )
+    for key in PREDICTION_KEYS:
+        if sealed.get(key) != fresh.get(key):
+            reasons.append(f"the sealed prediction {key} differs from the replay")
+    return reasons
+
+
 def _sealed_record(root: Path) -> dict[str, Any] | None:
     path = root / SEALED_RECORD
     if not path.exists():
@@ -434,11 +515,15 @@ def run(
     rules = book if book is not None else load_rules(root)
     loaded: list[dict[str, Any]] = []
     errors: list[str] = []
+    file_sha256: dict[str, str] = {}
     for path in family_paths(root):
         try:
-            loaded.append(load_family(path, root))
+            raw = load_family(path, root)
         except FamilyError as error:
             errors.append(str(error))
+            continue
+        loaded.append(raw)
+        file_sha256[raw["id"]] = hashlib.sha256(path.read_bytes()).hexdigest()
     held_out = {raw["id"]: raw for raw in loaded if raw["set"] == "held-out"}
     answers = load_answers(root, held_out)
     digest = engine_sha256(code_root)
@@ -451,24 +536,20 @@ def run(
             state = "sealed" if _committed_hash(root) else "no committed hash"
             checks.append(check_family(raw, rules, development, figures=[], answers=state))
         else:
-            sealed = (record or {}).get("families", {}).get(raw["id"])
-            blind = bool(
-                record
-                and sealed is not None
-                and record.get("rules_sha256") == rules.sha256
-                and record.get("engine_sha256") == digest
-                and record.get("development") == development
+            check = check_family(
+                raw, rules, development, figures=answers.get(raw["id"], []), answers="revealed"
             )
-            checks.append(
-                check_family(
-                    raw,
-                    rules,
-                    development,
-                    figures=answers.get(raw["id"], []),
-                    answers="revealed",
-                    blind=blind,
-                )
+            reasons = not_blind_because(
+                record,
+                family_json(check),
+                raw,
+                file_sha256[raw["id"]],
+                rules.sha256,
+                digest,
+                development,
+                _committed_hash(root),
             )
+            checks.append(replace(check, blind=not reasons, not_blind_because=tuple(reasons)))
     return Run(
         rules_sha256=rules.sha256,
         engine_sha256=digest,
@@ -476,6 +557,7 @@ def run(
         families=tuple(checks),
         load_errors=tuple(errors),
         answers_sha256=_committed_hash(root),
+        family_sha256=file_sha256,
     )
 
 
@@ -502,6 +584,7 @@ def family_json(check: FamilyCheck) -> dict[str, Any]:
         "verdict": check.verdict,
         "answers": check.answers,
         "blind": check.blind,
+        "not_blind_because": list(check.not_blind_because),
         "deaths": [_death_json(d) for d in check.deaths],
         "baseline_deaths": [_death_json(d) for d in check.baseline_deaths],
         "holdings_provisional": check.holdings_provisional,
@@ -509,6 +592,10 @@ def family_json(check: FamilyCheck) -> dict[str, Any]:
             tract: [[owner, _fraction(share)] for owner, share in owners]
             for tract, owners in check.holdings.items()
         },
+        "holdings_after_each_death": [
+            {"death": person, "as_of": as_of, "tracts": state}
+            for person, as_of, state in check.timeline
+        ],
         "figures": [
             {
                 "figure_kind": f.figure_kind,
@@ -560,7 +647,11 @@ def write_sealed_record(root: Path, result: Run) -> Path:
         "engine_sha256": result.engine_sha256,
         "development": result.development,
         "answers_sha256": result.answers_sha256,
-        "families": {c.id: family_json(c) for c in result.families if c.set == "held-out"},
+        "families": {
+            c.id: {**family_json(c), "file_sha256": result.family_sha256[c.id]}
+            for c in result.families
+            if c.set == "held-out"
+        },
     }
     path = root / SEALED_RECORD
     path.parent.mkdir(parents=True, exist_ok=True)
