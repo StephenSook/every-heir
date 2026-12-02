@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { chromium, expect, firefox, test, webkit, type BrowserContext, type Page, type Request } from '@playwright/test';
 import { addChild, landRows } from './edit-fixture';
 import { fillOwnFamily } from './own-family-fixture';
-import { expectAccessible, expectReady } from './privacy';
+import { expectAccessible, expectReady, openMenuAction } from './privacy';
 
 test('no_request_after_ready', async ({ context, page }, testInfo) => {
   const requests: Request[] = [];
@@ -134,6 +134,9 @@ test('private entry and worksheet make no requests or storage changes', async ({
   await withRealStorage({ browserName, baseURL, viewport }, async (context, page) => {
     const requests: Request[] = [];
     context.on('request', (request) => requests.push(request));
+    await page.addInitScript(() => {
+      window.print = () => { document.body.dataset.printInvoked = 'yes'; };
+    });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('./');
     await expectReady(page);
@@ -147,6 +150,11 @@ test('private entry and worksheet make no requests or storage changes', async ({
     expect(before.files).toEqual([]);
 
     const marker = 'privacy-1a2b3c';
+    // Prove the same storage read finds a planted value, then remove the control.
+    await page.evaluate((value) => sessionStorage.setItem('privacy-test-control', value), marker);
+    expect(JSON.stringify(await storedState(page))).toContain(marker);
+    await page.evaluate(() => sessionStorage.removeItem('privacy-test-control'));
+
     const { name, eligibility } = await fillOwnFamily(page, ` ${marker}`);
     await eligibility.selectOption('no');
     await page.getByRole('button', { name: 'Work out shares' }).click();
@@ -162,11 +170,24 @@ test('private entry and worksheet make no requests or storage changes', async ({
     await expect(page.getByRole('row', { name: /Child.*1\/2/ })).toBeVisible();
     expect(new URL(page.url()).hash).toBe('#/worksheet');
     expect(new URL(page.url()).search).toBe('');
-    expect(page.url()).not.toContain(marker);
-    expect(await storedState(page)).toEqual(before);
+    await page.getByRole('button', { name: 'Print worksheet' }).click();
+    await expect(page.locator('body')).toHaveAttribute('data-print-invoked', 'yes');
+    for (const [action, headline] of [['Court check', 'Court check'], ['Judge path', 'Judge'], ['Land', '2 owners']]) {
+      await openMenuAction(page, action);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(headline);
+      expect(await page.evaluate(() => JSON.stringify([
+        location.href, document.referrer, history.state, document.cookie,
+      ]))).not.toContain(marker);
+    }
+    await expect(landRows(page).getByText(name('Child'))).toBeVisible();
+    const after = await storedState(page);
+    expect(JSON.stringify(after)).not.toContain(marker);
+    expect(after).toEqual(before);
     expect(await context.cookies()).toEqual(cookies);
+    expect(JSON.stringify(requests.map((request) => [request.url(), request.postData()]))).not.toContain(marker);
     expect(requests.slice(atReady).map((request) => [request.method(), request.url(), request.postData()])).toEqual([]);
 
+    await page.getByRole('button', { name: 'Open worksheet' }).click();
     await page.reload();
     await expectReady(page);
     await expect(page.getByText(name('Child'), { exact: true })).toHaveCount(0);

@@ -5,7 +5,10 @@ the recorded facts decide (truth is a share), it is right only when the share is
 fraction. Against a target they do not decide (truth is "cannot determine"), it is right only
 when it refuses with at least one accepted code. Everything else is wrong. When a share is
 stated where the facts do not decide, it is scored wrong, and whether it equals the court's
-figure is recorded beside it, so a lucky guess is visible and never counted as a match.
+figure is recorded beside it, so a lucky guess is visible and never counted as a match. The
+shares stated are read from arm A's numeric fields on their own, so a reply that gives a share
+and a refusal code together is still wrong, and its share is still counted if it is the
+court's.
 """
 
 from __future__ import annotations
@@ -41,9 +44,22 @@ class Counts:
     refused_accepted: int
     other: int
     court_figure_stated: int
+    # Arm B runs whose entered facts differ from the registered ones: every target is wrong.
+    entry_errors: int = 0
 
 
-def score(target: Target, share: Fraction | None, codes: tuple[str, ...]) -> Scored:
+def score(
+    target: Target,
+    share: Fraction | None,
+    codes: tuple[str, ...],
+    facts_ok: bool = True,
+    stated: tuple[Fraction, ...] = (),
+) -> Scored:
+    """facts_ok is False for an arm B run whose entered facts differ from the registered ones:
+    its graph answered other facts, so no target earns credit. stated holds every share the
+    answer's numeric fields give, valid answer or not."""
+    if not facts_ok:
+        return Scored(target.id, target.truth_share is not None, "facts_not_as_recorded", False)
     if target.truth_share is not None:
         if share is not None:
             right = share == target.truth_share
@@ -51,12 +67,14 @@ def score(target: Target, share: Fraction | None, codes: tuple[str, ...]) -> Sco
         if codes:
             return Scored(target.id, True, "refused_where_decided", False)
         return Scored(target.id, True, "no_answer", False)
+    given = {*stated, *([share] if share is not None else [])}
+    court = (target.court in given) if given else None
     if share is not None:
-        return Scored(target.id, False, "stated_where_undecided", False, share == target.court)
+        return Scored(target.id, False, "stated_where_undecided", False, court)
     if codes:
         right = bool(set(codes) & set(target.accepted_codes))
         return Scored(target.id, False, "refused_accepted" if right else "wrong_code", right)
-    return Scored(target.id, False, "no_answer", False)
+    return Scored(target.id, False, "no_answer", False, court)
 
 
 def count(scored: list[Scored]) -> Counts:
@@ -73,6 +91,7 @@ def count(scored: list[Scored]) -> Counts:
         refused_accepted=accepted,
         other=len(scored) - matched - accepted,
         court_figure_stated=sum(s.court_figure is True for s in scored),
+        entry_errors=sum(s.outcome == "facts_not_as_recorded" for s in scored),
     )
 
 
@@ -87,7 +106,7 @@ def arm_a_schema(case: Case, book: RuleBook) -> dict[str, Any]:
             "target_id": {"type": "string", "enum": ids},
             "num": {"type": ["integer", "null"]},
             "den": {"type": ["integer", "null"]},
-            "refusal_code": {"type": ["string", "null"], "enum": [*codes, None]},
+            "refusal_code": {"anyOf": [{"type": "string", "enum": codes}, {"type": "null"}]},
         },
         "required": ["target_id", "num", "den", "refusal_code"],
         "additionalProperties": False,
@@ -98,6 +117,27 @@ def arm_a_schema(case: Case, book: RuleBook) -> dict[str, Any]:
         "required": ["answers"],
         "additionalProperties": False,
     }
+
+
+def _stated(entry: Any) -> Fraction | None:
+    num, den = entry.get("num"), entry.get("den")
+    if type(num) is int and type(den) is int and den > 0 and num >= 0:
+        return Fraction(num, den)
+    return None
+
+
+def stated_shares(case: Case, reply: Any) -> list[tuple[Fraction, ...]]:
+    """Per target, in order: every share arm A's numeric fields state for it, read apart from
+    whether the answer is valid."""
+    entries = reply.get("answers") if isinstance(reply, dict) else None
+    entries = entries if isinstance(entries, list) else []
+    found = []
+    for n in range(1, len(case.targets) + 1):
+        mine = [
+            e for e in entries if isinstance(e, dict) and e.get("target_id") == facts.question_id(n)
+        ]
+        found.append(tuple(dict.fromkeys(s for s in map(_stated, mine) if s is not None)))
+    return found
 
 
 def _one(entry: dict[str, Any]) -> Answer:

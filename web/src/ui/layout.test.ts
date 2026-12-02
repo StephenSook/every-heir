@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { sizedFacts } from '../../tests/fixtures/sized-family';
 import { parseExport } from '../engine/verify';
 import { layoutFamily } from './family-layout';
 
@@ -25,4 +26,17 @@ test('generations_rank_and_couples_adjacent', () => {
       expect(byId.get(a)!.y, name).toBe(byId.get(b)!.y);
     }
   }
+});
+
+test.each([60, 150, 300])('lays out each of %i connected people', (count) => {
+  const facts = sizedFacts(count);
+  const start = performance.now();
+  const layout = layoutFamily(facts);
+  const elapsed = performance.now() - start;
+  const cards = layout.generations.flat();
+  expect(cards).toHaveLength(count);
+  expect(new Set(cards.map(({ id }) => id)).size).toBe(count);
+  expect(layout.edges).toHaveLength(count - 1);
+  expect(cards.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))).toBe(true);
+  console.log(`${count}-person layout: ${elapsed.toFixed(1)} ms`);
 });

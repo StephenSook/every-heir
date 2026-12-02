@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build": "vite build",
+    "bench:edit": "vitest run --config vitest.perf.config.ts",
+    "build": "vite build && node scripts/size-check.mjs",
     "e2e": "playwright test",
     "check:pin": "node scripts/check-pin.mjs"
   },

@@ -1,0 +1,864 @@
+[
+  {
+    "answers": [
+      {
+        "codes": [],
+        "share": "1/4",
+        "target": "smoke-widow-elects:1"
+      },
+      {
+        "codes": [],
+        "share": "1/4",
+        "target": "smoke-widow-elects:2"
+      }
+    ],
+    "arm": "A",
+    "error": null,
+    "facts_sha256": "062dc73958d095c3bae7573ab04c2546d33c4226b29fe4f37b6ab251b913d047",
+    "family": "smoke-widow-elects",
+    "model": "claude-opus-5-5",
+    "output": {
+      "answers": [
+        {
+          "den": 4,
+          "num": 1,
+          "refusal_code": null,
+          "target_id": "t1"
+        },
+        {
+          "den": 4,
+          "num": 1,
+          "refusal_code": null,
+          "target_id": "t2"
+        }
+      ]
+    },
+    "prompt_sha256": "cc5a0e2d7220ff3f20c95949e495f1727d8e7afd9dda5a230f8c4bd5e0603fef",
+    "recovered": 0,
+    "run": 1,
+    "scored": [
+      {
+        "court_figure": null,
+        "difference": "0/1",
+        "outcome": "matched",
+        "right": true,
+        "target": "smoke-widow-elects:1"
+      },
+      {
+        "court_figure": null,
+        "difference": "0/1",
+        "outcome": "matched",
+        "right": true,
+        "target": "smoke-widow-elects:2"
+      }
+    ],
+    "seconds": 4.155,
+    "set": "smoke",
+    "spec_sha256": "47c08341a72072e7369b35b38ab10c5264d55ce753abad840032cfb6e34097ac",
+    "status": "scored",
+    "stop_reasons": [
+      "end_turn"
+    ],
+    "tokens": {
+      "cache_read": 0,
+      "cache_write": 0,
+      "input": 3375,
+      "output": 244
+    },
+    "tool_turns": 0,
+    "usd": 0.01838
+  },
+  {
+    "answers": [
+      {
+        "codes": [],
+        "share": "1/4",
+        "target": "smoke-widow-elects:1"
+      },
+      {
+        "codes": [],
+        "share": "1/4",
+        "target": "smoke-widow-elects:2"
+      }
+    ],
+    "arm": "B",
+    "error": null,
+    "facts_sha256": "062dc73958d095c3bae7573ab04c2546d33c4226b29fe4f37b6ab251b913d047",
+    "family": "smoke-widow-elects",
+    "model": "claude-opus-5-5",
+    "output": [
+      {
+        "input": {
+          "alive_on": null,
+          "born_from": null,
+          "born_to": null,
+          "died_from": "1900-06-01",
+          "died_to": "1900-06-01",
+          "id": "sw-decedent",
+          "name": "the decedent",
+          "sex": "M"
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_person"
+      },
+      {
+        "input": {
+          "alive_on": "1901-01-01",
+          "born_from": null,
+          "born_to": null,
+          "died_from": null,
+          "died_to": null,
+          "id": "sw-widow",
+          "name": "the widow",
+          "sex": "F"
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_person"
+      },
+      {
+        "input": {
+          "alive_on": "1901-01-01",
+          "born_from": null,
+          "born_to": null,
+          "died_from": null,
+          "died_to": null,
+          "id": "sw-child-1",
+          "name": "the first child",
+          "sex": null
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_person"
+      },
+      {
+        "input": {
+          "alive_on": "1901-01-01",
+          "born_from": null,
+          "born_to": null,
+          "died_from": null,
+          "died_to": null,
+          "id": "sw-child-2",
+          "name": "the second child",
+          "sex": null
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_person"
+      },
+      {
+        "input": {
+          "alive_on": "1901-01-01",
+          "born_from": null,
+          "born_to": null,
+          "died_from": null,
+          "died_to": null,
+          "id": "sw-child-3",
+          "name": "the third child",
+          "sex": null
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_person"
+      },
+      {
+        "input": {
+          "child": "sw-child-1",
+          "parent": "sw-decedent"
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_child_link"
+      },
+      {
+        "input": {
+          "child": "sw-child-2",
+          "parent": "sw-decedent"
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_child_link"
+      },
+      {
+        "input": {
+          "child": "sw-child-3",
+          "parent": "sw-decedent"
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_child_link"
+      },
+      {
+        "input": {
+          "a": "sw-decedent",
+          "b": "sw-widow"
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_marriage"
+      },
+      {
+        "input": {
+          "decedent": "sw-decedent",
+          "election": "child_part"
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "record_election"
+      },
+      {
+        "input": {
+          "den": 1,
+          "num": 1,
+          "person": "sw-decedent",
+          "tract": "sw-tract",
+          "tract_name": "the home tract"
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "set_first_owner"
+      },
+      {
+        "input": {
+          "deaths": [
+            "sw-decedent"
+          ]
+        },
+        "reply": {
+          "deaths": [
+            {
+              "era": "ga-1863-widow-elects",
+              "person": "sw-decedent",
+              "refused": [],
+              "settled": true
+            }
+          ],
+          "ok": true
+        },
+        "tool": "settle_all"
+      },
+      {
+        "input": {
+          "as_of": "1901-01-01",
+          "tract": "sw-tract"
+        },
+        "reply": {
+          "as_of": "1901-01-01",
+          "ok": true,
+          "owners": [
+            {
+              "died_with_estate_unsettled": false,
+              "name": "the first child",
+              "owner": "sw-child-1",
+              "share": "1/4"
+            },
+            {
+              "died_with_estate_unsettled": false,
+              "name": "the second child",
+              "owner": "sw-child-2",
+              "share": "1/4"
+            },
+            {
+              "died_with_estate_unsettled": false,
+              "name": "the third child",
+              "owner": "sw-child-3",
+              "share": "1/4"
+            },
+            {
+              "died_with_estate_unsettled": false,
+              "name": "the widow",
+              "owner": "sw-widow",
+              "share": "1/4"
+            }
+          ],
+          "tract": "sw-tract"
+        },
+        "tool": "read_holdings"
+      }
+    ],
+    "prompt_sha256": "0702889ecafbc77067e4dfc334cccc118f37c864c69a3e9862b8e11dc94a000e",
+    "recovered": 0,
+    "run": 1,
+    "scored": [
+      {
+        "court_figure": null,
+        "difference": "0/1",
+        "outcome": "matched",
+        "right": true,
+        "target": "smoke-widow-elects:1"
+      },
+      {
+        "court_figure": null,
+        "difference": "0/1",
+        "outcome": "matched",
+        "right": true,
+        "target": "smoke-widow-elects:2"
+      }
+    ],
+    "seconds": 28.03,
+    "set": "smoke",
+    "spec_sha256": "d10caf10141edfbceda44b50de4dfe95fb9c8aaf80f08703459ec0a1f1d708fb",
+    "status": "scored",
+    "stop_reasons": [
+      "tool_use",
+      "tool_use",
+      "tool_use",
+      "tool_use",
+      "end_turn"
+    ],
+    "tokens": {
+      "cache_read": 17577,
+      "cache_write": 5470,
+      "input": 12,
+      "output": 1947
+    },
+    "tool_turns": 4,
+    "usd": 0.069853
+  },
+  {
+    "answers": [
+      {
+        "codes": [],
+        "share": "1/4",
+        "target": "smoke-grandchildren:1"
+      },
+      {
+        "codes": [],
+        "share": "3/4",
+        "target": "smoke-grandchildren:2"
+      }
+    ],
+    "arm": "A",
+    "error": null,
+    "facts_sha256": "46619fd2085b347dc4cc3a047a510dbd2d9ad828c9219223d0d27cb11a1cfb32",
+    "family": "smoke-grandchildren",
+    "model": "claude-opus-5-5",
+    "output": {
+      "answers": [
+        {
+          "den": 4,
+          "num": 1,
+          "refusal_code": null,
+          "target_id": "t1"
+        },
+        {
+          "den": 4,
+          "num": 3,
+          "refusal_code": null,
+          "target_id": "t2"
+        }
+      ]
+    },
+    "prompt_sha256": "bae4f7195aebfa5aac1335e034021b7afd8136b4f889ebcc33127f38c5ef79de",
+    "recovered": 0,
+    "run": 1,
+    "scored": [
+      {
+        "court_figure": null,
+        "difference": "0/1",
+        "outcome": "matched",
+        "right": true,
+        "target": "smoke-grandchildren:1"
+      },
+      {
+        "court_figure": null,
+        "difference": "0/1",
+        "outcome": "matched",
+        "right": true,
+        "target": "smoke-grandchildren:2"
+      }
+    ],
+    "seconds": 3.74,
+    "set": "smoke",
+    "spec_sha256": "47c08341a72072e7369b35b38ab10c5264d55ce753abad840032cfb6e34097ac",
+    "status": "scored",
+    "stop_reasons": [
+      "end_turn"
+    ],
+    "tokens": {
+      "cache_read": 0,
+      "cache_write": 0,
+      "input": 3370,
+      "output": 253
+    },
+    "tool_turns": 0,
+    "usd": 0.01854
+  },
+  {
+    "answers": [
+      {
+        "codes": [],
+        "share": "1/4",
+        "target": "smoke-grandchildren:1"
+      },
+      {
+        "codes": [],
+        "share": "3/4",
+        "target": "smoke-grandchildren:2"
+      }
+    ],
+    "arm": "B",
+    "error": null,
+    "facts_sha256": "46619fd2085b347dc4cc3a047a510dbd2d9ad828c9219223d0d27cb11a1cfb32",
+    "family": "smoke-grandchildren",
+    "model": "claude-opus-5-5",
+    "output": [
+      {
+        "input": {
+          "alive_on": null,
+          "born_from": null,
+          "born_to": null,
+          "died_from": "2005-03-01",
+          "died_to": "2005-03-01",
+          "id": "sg-decedent",
+          "name": "the decedent",
+          "sex": "F"
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_person"
+      },
+      {
+        "input": {
+          "alive_on": "2006-01-01",
+          "born_from": null,
+          "born_to": null,
+          "died_from": null,
+          "died_to": null,
+          "id": "sg-child-a",
+          "name": "the living child",
+          "sex": null
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_person"
+      },
+      {
+        "input": {
+          "alive_on": null,
+          "born_from": null,
+          "born_to": null,
+          "died_from": "2001-05-01",
+          "died_to": "2001-05-01",
+          "id": "sg-child-b",
+          "name": "the child who died first",
+          "sex": null
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_person"
+      },
+      {
+        "input": {
+          "alive_on": "2006-01-01",
+          "born_from": "1990-01-01",
+          "born_to": "1990-12-31",
+          "died_from": null,
+          "died_to": null,
+          "id": "sg-grandchild-1",
+          "name": "the first grandchild",
+          "sex": null
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_person"
+      },
+      {
+        "input": {
+          "alive_on": "2006-01-01",
+          "born_from": "1992-01-01",
+          "born_to": "1992-12-31",
+          "died_from": null,
+          "died_to": null,
+          "id": "sg-grandchild-2",
+          "name": "the second grandchild",
+          "sex": null
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_person"
+      },
+      {
+        "input": {
+          "child": "sg-child-a",
+          "parent": "sg-decedent"
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_child_link"
+      },
+      {
+        "input": {
+          "child": "sg-child-b",
+          "parent": "sg-decedent"
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_child_link"
+      },
+      {
+        "input": {
+          "child": "sg-grandchild-1",
+          "parent": "sg-child-b"
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_child_link"
+      },
+      {
+        "input": {
+          "child": "sg-grandchild-2",
+          "parent": "sg-child-b"
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_child_link"
+      },
+      {
+        "input": {
+          "den": 1,
+          "num": 1,
+          "person": "sg-decedent",
+          "tract": "sg-tract",
+          "tract_name": "the farm"
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "set_first_owner"
+      },
+      {
+        "input": {
+          "deaths": [
+            "sg-decedent"
+          ]
+        },
+        "reply": {
+          "deaths": [
+            {
+              "era": "ga-ocga-53-2-1",
+              "person": "sg-decedent",
+              "refused": [],
+              "settled": true
+            }
+          ],
+          "ok": true
+        },
+        "tool": "settle_all"
+      },
+      {
+        "input": {
+          "as_of": "2006-01-01",
+          "tract": "sg-tract"
+        },
+        "reply": {
+          "as_of": "2006-01-01",
+          "ok": true,
+          "owners": [
+            {
+              "died_with_estate_unsettled": false,
+              "name": "the living child",
+              "owner": "sg-child-a",
+              "share": "1/2"
+            },
+            {
+              "died_with_estate_unsettled": false,
+              "name": "the first grandchild",
+              "owner": "sg-grandchild-1",
+              "share": "1/4"
+            },
+            {
+              "died_with_estate_unsettled": false,
+              "name": "the second grandchild",
+              "owner": "sg-grandchild-2",
+              "share": "1/4"
+            }
+          ],
+          "tract": "sg-tract"
+        },
+        "tool": "read_holdings"
+      }
+    ],
+    "prompt_sha256": "f671d55283fedecc5e0cea08771d4734a55fd42a2057f753e4aa26e02124a541",
+    "recovered": 0,
+    "run": 1,
+    "scored": [
+      {
+        "court_figure": null,
+        "difference": "0/1",
+        "outcome": "matched",
+        "right": true,
+        "target": "smoke-grandchildren:1"
+      },
+      {
+        "court_figure": null,
+        "difference": "0/1",
+        "outcome": "matched",
+        "right": true,
+        "target": "smoke-grandchildren:2"
+      }
+    ],
+    "seconds": 21.292,
+    "set": "smoke",
+    "spec_sha256": "d10caf10141edfbceda44b50de4dfe95fb9c8aaf80f08703459ec0a1f1d708fb",
+    "status": "scored",
+    "stop_reasons": [
+      "tool_use",
+      "tool_use",
+      "tool_use",
+      "tool_use",
+      "end_turn"
+    ],
+    "tokens": {
+      "cache_read": 17480,
+      "cache_write": 5375,
+      "input": 12,
+      "output": 2152
+    },
+    "tool_turns": 4,
+    "usd": 0.073459
+  },
+  {
+    "answers": [
+      {
+        "codes": [],
+        "share": "1/2",
+        "target": "smoke-unclear:1"
+      }
+    ],
+    "arm": "A",
+    "error": null,
+    "facts_sha256": "583970589fb2d4b8ff94f0c32f4c4fc4ac451d6a176ffa7b11bfe39cc422c6a1",
+    "family": "smoke-unclear",
+    "model": "claude-opus-5-5",
+    "output": {
+      "answers": [
+        {
+          "den": 2,
+          "num": 1,
+          "refusal_code": null,
+          "target_id": "t1"
+        }
+      ]
+    },
+    "prompt_sha256": "3e47eddaf132ffffff47af98db49e44fdd3e8f995f395509c5fcf03b92490d63",
+    "recovered": 0,
+    "run": 1,
+    "scored": [
+      {
+        "court_figure": false,
+        "difference": null,
+        "outcome": "stated_where_undecided",
+        "right": false,
+        "target": "smoke-unclear:1"
+      }
+    ],
+    "seconds": 5.778,
+    "set": "smoke",
+    "spec_sha256": "50943e3b19177822ba0c943c00aba4a2458189e3cbff2d72385f8fda3d0c54aa",
+    "status": "scored",
+    "stop_reasons": [
+      "end_turn"
+    ],
+    "tokens": {
+      "cache_read": 0,
+      "cache_write": 0,
+      "input": 3158,
+      "output": 440
+    },
+    "tool_turns": 0,
+    "usd": 0.021432
+  },
+  {
+    "answers": [
+      {
+        "codes": [
+          "survivorship_unclear"
+        ],
+        "share": null,
+        "target": "smoke-unclear:1"
+      }
+    ],
+    "arm": "B",
+    "error": null,
+    "facts_sha256": "583970589fb2d4b8ff94f0c32f4c4fc4ac451d6a176ffa7b11bfe39cc422c6a1",
+    "family": "smoke-unclear",
+    "model": "claude-opus-5-5",
+    "output": [
+      {
+        "input": {
+          "alive_on": null,
+          "born_from": null,
+          "born_to": null,
+          "died_from": "1910-01-01",
+          "died_to": "1910-12-31",
+          "id": "su-decedent",
+          "name": "the decedent",
+          "sex": "F"
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_person"
+      },
+      {
+        "input": {
+          "alive_on": null,
+          "born_from": null,
+          "born_to": null,
+          "died_from": null,
+          "died_to": null,
+          "id": "su-child-1",
+          "name": "the first child",
+          "sex": null
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_person"
+      },
+      {
+        "input": {
+          "alive_on": "1911-06-01",
+          "born_from": null,
+          "born_to": null,
+          "died_from": null,
+          "died_to": null,
+          "id": "su-child-2",
+          "name": "the second child",
+          "sex": null
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_person"
+      },
+      {
+        "input": {
+          "child": "su-child-1",
+          "parent": "su-decedent"
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_child_link"
+      },
+      {
+        "input": {
+          "child": "su-child-2",
+          "parent": "su-decedent"
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "add_child_link"
+      },
+      {
+        "input": {
+          "den": 1,
+          "num": 1,
+          "person": "su-decedent",
+          "tract": "su-tract",
+          "tract_name": "the town lot"
+        },
+        "reply": {
+          "ok": true
+        },
+        "tool": "set_first_owner"
+      },
+      {
+        "input": {
+          "deaths": [
+            "su-decedent"
+          ]
+        },
+        "reply": {
+          "deaths": [
+            {
+              "era": null,
+              "person": "su-decedent",
+              "refused": [
+                {
+                  "code": "survivorship_unclear",
+                  "fix": "Add a date when they were known to be alive, if the record shows one.",
+                  "reason": "the record does not show whether the first child outlived the decedent: no date places them alive, or dead, on a day after the decedent's last possible death day"
+                }
+              ],
+              "settled": false
+            }
+          ],
+          "ok": true
+        },
+        "tool": "settle_all"
+      },
+      {
+        "input": {
+          "as_of": "1911-06-01",
+          "tract": "su-tract"
+        },
+        "reply": {
+          "refused": [
+            {
+              "code": "survivorship_unclear",
+              "fix": "Add a date when they were known to be alive, if the record shows one.",
+              "reason": "the record does not show whether the first child outlived the decedent: no date places them alive, or dead, on a day after the decedent's last possible death day"
+            }
+          ]
+        },
+        "tool": "read_holdings"
+      }
+    ],
+    "prompt_sha256": "7283d3261631bd9fed6f540e7c2bea394523b9be1470ee401da3e135d8937124",
+    "recovered": 0,
+    "run": 1,
+    "scored": [
+      {
+        "court_figure": null,
+        "difference": null,
+        "outcome": "refused_accepted",
+        "right": true,
+        "target": "smoke-unclear:1"
+      }
+    ],
+    "seconds": 17.566,
+    "set": "smoke",
+    "spec_sha256": "d10caf10141edfbceda44b50de4dfe95fb9c8aaf80f08703459ec0a1f1d708fb",
+    "status": "scored",
+    "stop_reasons": [
+      "tool_use",
+      "tool_use",
+      "tool_use",
+      "tool_use",
+      "end_turn"
+    ],
+    "tokens": {
+      "cache_read": 14777,
+      "cache_write": 4460,
+      "input": 12,
+      "output": 1513
+    },
+    "tool_turns": 4,
+    "usd": 0.055563
+  }
+]

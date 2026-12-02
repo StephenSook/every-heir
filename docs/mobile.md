@@ -356,6 +356,8 @@ commit on that line before the archive was created (2026-12-02 08:52:40 EST. The
 `bafa4b4`, is from 08:54:36.). Nothing after it is in an uploaded build, including the merge of
 main with engine `a63ae0a6` and its child-link sentences.
 
+Build 6 was submitted to App Review on December 2, 2026 at 12:52 PM ET (review submission ee034054), set for manual release.
+
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
 Uploading delivers a build for processing only: these scripts submit nothing for review and
 create no TestFlight group or link.

@@ -233,7 +233,7 @@ can't change once a death is settled (`facts_frozen`). After that, a change is a
 | Step | Call | Cypher files | Refused with |
 |---|---|---|---|
 | 1 | `add_person`: the decedent, with the death date or range | `add_person.cypher` | `bad_date_range`, `bad_value`, `duplicate_person`, `facts_frozen` |
-| 2 | `add_holding`: the first holder and the tract | `tract_holders.cypher`, `add_holding.cypher` | `bad_value`, `duplicate_holding`, `facts_frozen`, `tract_over_one` |
+| 2 | `add_holding`: the first holder and the tract | `count_people.cypher`, `tract_holders.cypher`, `add_holding.cypher` | `bad_value`, `duplicate_holding`, `facts_frozen`, `tract_over_one`, `unknown_person` |
 | 3 | `add_person`: each spouse, child and grandchild, with survival evidence | `add_person.cypher` | `bad_date_range`, `bad_value`, `duplicate_person`, `facts_frozen` |
 | 4 | `add_marriage`: each marriage | `count_people.cypher`, `guard_add_marriage.cypher`, `add_marriage.cypher` | `bad_value`, `facts_frozen`, `married_in_line`, `unknown_person` |
 | 5 | `add_child`: each child to each parent | `guard_add_child.cypher`, `add_child.cypher` | `already_linked`, `child_born_before_parent`, `cycle`, `facts_frozen`, `married_in_line`, `unknown_person` |

@@ -28,7 +28,7 @@ body {
   inset-block-start: 0;
   z-index: var(--z-header);
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr) 60px;
   min-height: var(--bar);
   border-block-end: var(--edge);
   background: var(--panel);
@@ -54,10 +54,6 @@ body {
 
 .brand {
   background: var(--green);
-  font: 700 1.5rem / 1 var(--display);
-  letter-spacing: var(--ls-display);
-  text-decoration: none;
-  text-transform: uppercase;
 }
 
 .land-link {
@@ -73,6 +69,24 @@ body {
   text-align: end;
 }
 
+.engine-open {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.engine-source { display: block; }
+
+@media (max-width: 899px) {
+  .engine-source { display: none; }
+}
+
 :focus-visible {
   outline: var(--focus);
   outline-offset: var(--focus-offset);
@@ -86,6 +100,11 @@ body {
 main {
   flex: 1;
   padding: var(--s-8) var(--gutter);
+}
+
+#land[data-prerendered] {
+  /* Keep the footer below the first screen while the graph is loading. */
+  min-block-size: calc(100svh - var(--bar));
 }
 
 h1 {

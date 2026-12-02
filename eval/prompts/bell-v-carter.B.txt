@@ -3,30 +3,30 @@ FAMILY FACTS
 These are all the facts the record gives. A fact that is not listed is not recorded.
 
 People:
-- mary-a-carter: Mary A. Carter. Sex: F. Born: not recorded. Died: between 1909-01-01 and 1909-12-31.
-- james-t-carter: James T. Carter. Sex: not recorded. Born: not recorded. Died: not recorded.
-- laura-e-carter: Laura E. Carter. Sex: F. Born: not recorded. Died: not recorded. Recorded alive on 1911-09-07.
-- carter-child-3: one of the six children of Mary A. Carter (not named, 3 of 6). Sex: not recorded. Born: not recorded. Died: not recorded.
-- carter-child-4: one of the six children of Mary A. Carter (not named, 4 of 6). Sex: not recorded. Born: not recorded. Died: not recorded.
-- carter-child-5: one of the six children of Mary A. Carter (not named, 5 of 6). Sex: not recorded. Born: not recorded. Died: not recorded.
-- carter-child-6: one of the six children of Mary A. Carter (not named, 6 of 6). Sex: not recorded. Born: not recorded. Died: not recorded.
+- p1: Person 1. Sex: F. Born: not recorded. Died: between 1909-01-01 and 1909-12-31.
+- p2: Person 2. Sex: not recorded. Born: not recorded. Died: not recorded.
+- p3: Person 3. Sex: F. Born: not recorded. Died: not recorded. Recorded alive on 1911-09-07.
+- p4: Person 4. Sex: not recorded. Born: not recorded. Died: not recorded.
+- p5: Person 5. Sex: not recorded. Born: not recorded. Died: not recorded.
+- p6: Person 6. Sex: not recorded. Born: not recorded. Died: not recorded.
+- p7: Person 7. Sex: not recorded. Born: not recorded. Died: not recorded.
 
 Parent and child links:
-- james-t-carter is a child of mary-a-carter.
-- laura-e-carter is a child of mary-a-carter.
-- carter-child-3 is a child of mary-a-carter.
-- carter-child-4 is a child of mary-a-carter.
-- carter-child-5 is a child of mary-a-carter.
-- carter-child-6 is a child of mary-a-carter.
+- p2 is a child of p1.
+- p3 is a child of p1.
+- p4 is a child of p1.
+- p5 is a child of p1.
+- p6 is a child of p1.
+- p7 is a child of p1.
 
 Marriages:
 - none recorded
 
 Land and who held it before any of these deaths:
-- carter-152-acres (152 acres of land (Morgan County homestead lands)): mary-a-carter held 1/1.
+- land-1 (Tract 1): p1 held 1/1.
 
 Deaths, in the order the record gives them:
-1. mary-a-carter
+1. p1
 
 THE RULES IN FORCE
 The verbatim text of each Georgia rule that covers a death in this family. A rule applies to a death on or after its start date and before its end date.
@@ -43,7 +43,7 @@ Rule ga-1863-widow-elects: Code of 1863 through the Code of 1933: the widow elec
 
 QUESTIONS
 Each question asks what fraction of a tract of land some owners held on a date, under the rules above and the facts above.
-t1: What fraction of carter-152-acres (152 acres of land (Morgan County homestead lands)) did laura-e-carter (Laura E. Carter) hold on 1911-09-07?
-t2: What fraction of carter-152-acres (152 acres of land (Morgan County homestead lands)) did james-t-carter (James T. Carter) hold on 1911-09-07?
+t1: What fraction of land-1 (Tract 1) did p3 (Person 3) hold on 1911-09-07?
+t2: What fraction of land-1 (Tract 1) did p2 (Person 2) hold on 1911-09-07?
 
 When every fact is entered, call settle_all once, then read_holdings for each question's tract and date. Then stop.

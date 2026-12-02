@@ -36,3 +36,14 @@ test('fields_and_icons_exist', () => {
     expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`).toBe(icon.sizes);
   }
 });
+
+test('the static page links its outlined wordmark and 1200 by 630 share card', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const root = new URL('../public/', import.meta.url);
+  expect(html).toContain('src="./brand/wordmark.svg"');
+  expect(readFileSync(new URL('brand/wordmark.svg', root), 'utf8')).toContain('<path ');
+  expect(html).toContain('property="og:image" content="https://every-heir.vercel.app/og.png"');
+  const png = readFileSync(new URL('og.png', root));
+  expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+});
