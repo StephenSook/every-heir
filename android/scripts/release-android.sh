@@ -183,9 +183,10 @@ check gitleaks-artifacts gitleaks_artifacts
 check gitleaks-repo gitleaks git --redact --no-banner --log-opts=--all "$repo"
 # The password's bytes are in no output and no build folder, and in no Gradle log. The marker is
 # a public string from the bundled refusal catalog, found inside the APK's compressed entry. The
-# password reaches the scanner as an environment assignment, never as an argument (ps shows those).
+# password reaches the scanner on stdin from the printf builtin: never an argument (ps shows
+# those) and never an environment variable.
 password_bytes() {
-  EVERY_HEIR_SCAN_SECRET="$password" python3 -I "$here/check-release.py" secret-bytes \
+  printf '%s' "$password" | python3 -I "$here/check-release.py" secret-bytes \
     --marker married_in_line --marker-in "$apk" \
     "$apk" "$aab" "$android_dir/app/build" "$android_dir/core/build" "$android_dir/build" \
     "$android_dir/.gradle" "$HOME/.gradle/daemon"

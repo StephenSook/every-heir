@@ -1,7 +1,7 @@
 """Checks on a signed release APK and AAB that the Android SDK tools do not make.
 
     python3 -I android/scripts/check-release.py elf-align <apk-or-aab>...
-    python3 -I android/scripts/check-release.py secret-bytes \
+    <secret on stdin> | python3 -I android/scripts/check-release.py secret-bytes \
         --marker <text> --marker-in <file> <path>...
     python3 -I android/scripts/check-release.py selftest
 
@@ -11,11 +11,11 @@ a phone with 16 KB pages. In an APK each library is also stored uncompressed at 
 Both ABIs the app ships (arm64-v8a, x86_64) must be present, so an archive with no libraries
 fails instead of passing on nothing.
 
-secret-bytes: the bytes in the environment variable EVERY_HEIR_SCAN_SECRET (UTF-8 and UTF-16LE)
-appear in no file under the given paths, and in no entry of any zip-shaped file among them (APK,
-AAB, JAR, AAR, ZIP), one level deep. The secret is never printed. --marker is a known public
-string that must be found inside a compressed entry of --marker-in, which proves the scan
-decompresses what it reads.
+secret-bytes: the bytes read from stdin (as UTF-8 and as UTF-16LE) appear in no file under the
+given paths, and in no entry of any zip-shaped file among them (APK, AAB, JAR, AAR, ZIP), one
+level deep. The secret is never printed, and it comes on stdin, so no argument or environment
+variable holds it. --marker is a known public string that must be found inside a compressed
+entry of --marker-in, which proves the scan decompresses what it reads.
 
 selftest: each check is run on archives built here that it must reject, then on ones it must
 accept. Exit 0 only if every case comes out as expected.
@@ -263,9 +263,12 @@ def main(argv: list[str]) -> int:
                 marker_in = Path(next(it))
             else:
                 paths.append(Path(arg))
-        secret = os.environ.get("EVERY_HEIR_SCAN_SECRET", "").encode()
+        if sys.stdin.isatty():
+            print("secret-bytes: give the secret on stdin")
+            return 2
+        secret = sys.stdin.buffer.read()
         if len(secret) < 16 or marker is None or marker_in is None or not paths:
-            print("secret-bytes: need EVERY_HEIR_SCAN_SECRET, --marker, --marker-in and paths")
+            print("secret-bytes: need a secret of 16+ bytes on stdin, --marker, --marker-in, paths")
             return 2
         files, scanned, hits, found = scan_secret(secret, paths, marker, marker_in)
         print(

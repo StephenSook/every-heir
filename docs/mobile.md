@@ -327,8 +327,10 @@ and `.aab`, each with a SHA-256 sidecar. Then each check runs bare, with its exi
 - gitleaks over the unpacked APK and AAB (its control plants a token and expects a failure),
   and over the repo's whole history.
 - `check-release.py secret-bytes`: the password's bytes, in UTF-8 and UTF-16LE, are in no
-  output, build folder or Gradle log, inside zip entries too. A public string from the bundled
-  refusal catalog must be found inside a compressed entry, which proves the scan decompresses.
+  output, build folder or Gradle log, inside zip entries too. It reads the password on stdin
+  (from the shell's `printf` builtin), so no argument or environment variable holds it. A public
+  string from the bundled refusal catalog must be found inside a compressed entry, which proves
+  the scan decompresses.
 
 The real-phone record (N9 and NG4) is in `docs/mobile-test.md`.
 
