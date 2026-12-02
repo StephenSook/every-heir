@@ -2483,3 +2483,21 @@ One entry per change: what changed, why, and how it was checked.
   fake client refuses every call with a 400, and the test expects exit 1, "infra errors 3",
   the API's message and the not-usable line. The existing smoke test still passes with exit 0
   when every run is scored. Mutants that skip the check, or check only runs not made, failed it.
+
+### Send nullable enums in the form the API accepts
+
+- What: arm A's `refusal_code` and arm B's `add_person.sex` are now
+  `{"anyOf": [{"type": "string", "enum": [...]}, {"type": "null"}]}` instead of
+  `{"type": ["string", "null"], "enum": [..., null]}`. `eval/prompts/` is regenerated from the
+  code (`python -m everyheir.modeltest.records`): the six arm A schemas and arm-b-tools.json
+  change only there. Prompt text, eval/config.json and eval/scoring.json are unchanged.
+- Why: the smoke run's recorded errors showed the API refusing every request with a 400:
+  "output_config.format.schema: Invalid schema: Enum value 'all_children_predeceased' does not
+  match declared type '['string', 'null']'" for arm A, and the same for 'F' in tools.0 for
+  arm B. No call reached the model and nothing was spent. PREREG isn't committed yet, so
+  these files are still allowed to change.
+- Checked: `test_no_schema_pairs_an_enum_with_a_type_list` ran red first. It walks every enum
+  in the tool schemas, every arm A schema (held-out, development and smoke) and every
+  committed prompt file, and checks each has one string type and no null in the enum. It
+  also pins the two nullable fields to the anyOf form. Putting back either old form fails
+  5 or 6 tests. The arm A schema test now reads the codes from the anyOf.

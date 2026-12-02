@@ -343,6 +343,36 @@ def test_the_tool_schemas_are_strict() -> None:
         assert sorted(schema["required"]) == sorted(schema["properties"])
 
 
+def enum_nodes(node: Any) -> list[dict[str, Any]]:
+    """Every schema node that declares an enum, at any depth."""
+    if isinstance(node, list):
+        return [n for item in node for n in enum_nodes(item)]
+    if not isinstance(node, dict):
+        return []
+    here = [node] if "enum" in node else []
+    return here + [n for value in node.values() for n in enum_nodes(value)]
+
+
+def test_no_schema_pairs_an_enum_with_a_type_list() -> None:
+    """The API refuses `"type": ["string", "null"]` beside an enum (a 400 on every call of the
+    first smoke run). A nullable enum is an anyOf of the enum and null instead."""
+    book = load_rules()
+    found = [*all_cases(), *smoke.cases(book)]
+    schemas = [t["input_schema"] for t in tools.TOOLS]
+    schemas += [scoring.arm_a_schema(case, book) for case in found]
+    committed = sorted((REPO_ROOT / records.PROMPTS).glob("*.json"))
+    schemas += [json.loads(path.read_text(encoding="utf-8")) for path in committed]
+    nodes = [n for schema in schemas for n in enum_nodes(schema)]
+    assert nodes
+    for node in nodes:
+        assert isinstance(node.get("type"), str), node
+        assert None not in node["enum"], node
+    sex = tools.TOOLS[0]["input_schema"]["properties"]["sex"]
+    assert sex == {"anyOf": [{"type": "string", "enum": ["F", "M"]}, {"type": "null"}]}
+    code = scoring.arm_a_schema(found[0], book)["properties"]["answers"]["items"]
+    assert {"type": "null"} in code["properties"]["refusal_code"]["anyOf"]
+
+
 def target(
     truth: Fraction | None, codes: tuple[str, ...] = (), court: Fraction = Fraction(1, 6)
 ) -> cases.Target:
@@ -411,8 +441,9 @@ def test_arm_a_schema_names_each_question_and_code() -> None:
     schema = scoring.arm_a_schema(case, load_rules())
     item = schema["properties"]["answers"]["items"]
     assert item["properties"]["target_id"]["enum"] == ["t1", "t2"]
-    codes = item["properties"]["refusal_code"]["enum"]
-    assert "election_unknown" in codes and None in codes
+    code, null = item["properties"]["refusal_code"]["anyOf"]
+    codes = code["enum"]
+    assert "election_unknown" in codes and null == {"type": "null"}
     assert all(code in codes for t in case.targets for code in t.accepted_codes)
     for obj in (schema, item):
         assert obj["additionalProperties"] is False

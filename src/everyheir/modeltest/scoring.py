@@ -87,7 +87,7 @@ def arm_a_schema(case: Case, book: RuleBook) -> dict[str, Any]:
             "target_id": {"type": "string", "enum": ids},
             "num": {"type": ["integer", "null"]},
             "den": {"type": ["integer", "null"]},
-            "refusal_code": {"type": ["string", "null"], "enum": [*codes, None]},
+            "refusal_code": {"anyOf": [{"type": "string", "enum": codes}, {"type": "null"}]},
         },
         "required": ["target_id", "num", "den", "refusal_code"],
         "additionalProperties": False,

@@ -60,7 +60,7 @@ TOOLS: list[dict[str, Any]] = [
             {
                 "id": TEXT,
                 "name": TEXT,
-                "sex": {"type": ["string", "null"], "enum": ["F", "M", None]},
+                "sex": {"anyOf": [{"type": "string", "enum": ["F", "M"]}, {"type": "null"}]},
                 "born_from": DATE_OR_NULL,
                 "born_to": DATE_OR_NULL,
                 "died_from": DATE_OR_NULL,
