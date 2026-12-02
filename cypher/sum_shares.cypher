@@ -13,4 +13,4 @@ WITH reduce(s = [0, 1], f IN parts |
              [h IN [reduce(z = [abs(n), d], i IN range(1, 93) |
                       CASE WHEN z[1] = 0 THEN z ELSE [z[1], z[0] % z[1]] END)[0]] |
                [n / h, d / h]][0]][0]][0]][0]) AS total
-RETURN total[0] AS num, total[1] AS den
+RETURN toString(total[0]) AS num, toString(total[1]) AS den

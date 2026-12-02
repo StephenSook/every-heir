@@ -1,2 +1,2 @@
 MATCH (:Tract {id: $tract})<-[h:HELD]-(:Person)
-RETURN collect([h.num, h.den]) AS parts
+RETURN collect([toString(h.num), toString(h.den)]) AS parts

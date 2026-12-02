@@ -21,6 +21,8 @@ from everyheir.cypher import query
 from everyheir.engine import Graph, Settlement
 
 DIED = (date(2010, 5, 1), date(2010, 5, 31))
+# 2**53 + 1: the first whole number a JavaScript number cannot hold exactly.
+BEYOND_DOUBLES = 9007199254740993
 ALIVE = date(2016, 1, 1)
 QUIET = {**os.environ, "DO_NOT_TRACK": "1", "RELATE_TELEMETRY": "off"}
 
@@ -42,6 +44,8 @@ def store(tmp_path_factory: pytest.TempPathFactory) -> Path:
     for child in ("c1", "c2"):
         g.add_person(child, child, alive_on=ALIVE)
         g.add_child(child, "x")
+    g.add_person("h", "holder of a sliver", alive_on=ALIVE)
+    g.add_holding("h", "sliver", "a sliver of land", 1, BEYOND_DOUBLES)
     assert isinstance(g.settle("x"), Settlement)
     g.flush()
     g.close()
@@ -116,7 +120,7 @@ def through_mcp(store: Path, name: str, params: dict[str, Any]) -> list[dict[str
     return rows
 
 
-HALF = {"num": 1, "den": 2, "paths": 1, "died_unsettled": False}
+HALF = {"num": "1", "den": "2", "paths": 1, "died_unsettled": False}
 CASES = [
     (
         "holdings",
@@ -130,8 +134,8 @@ CASES = [
             {
                 "owner": "x",
                 "name": "decedent",
-                "num": 1,
-                "den": 1,
+                "num": "1",
+                "den": "1",
                 "paths": 1,
                 "died_unsettled": False,
             }
@@ -263,3 +267,37 @@ def test_an_mcp_read_carries_no_unbounded_path_notice(
     assert body["rows"] == expected
     codes = [n["code"] for n in body.get("notifications") or []]
     assert not [c for c in codes if "Unbounded" in c], codes
+
+
+SLIVER = {"tract": "sliver", "as_of": "2012-01-01"}
+
+
+@pytest.mark.parametrize("leg", [through_python, through_cli, through_mcp])
+def test_a_share_beyond_double_precision_crosses_every_surface_exactly(
+    store: Path, leg: Any
+) -> None:
+    (row,) = leg(store, "holdings", SLIVER)
+    assert (row["num"], row["den"]) == ("1", str(BEYOND_DOUBLES))
+
+
+def test_the_engine_reads_a_wire_string_back_as_the_exact_fraction(store: Path) -> None:
+    g = Graph.open(store)
+    try:
+        held = g.holdings("sliver", date(2012, 1, 1))
+    finally:
+        g.close()
+    assert [(h.owner, h.num, h.den) for h in held.owners] == [("h", 1, BEYOND_DOUBLES)]
+
+
+def test_every_numerator_and_denominator_leaves_cypher_as_a_string() -> None:
+    import re
+
+    returned = [
+        (name, m.group(0))
+        for name, code in code_lines()
+        for m in re.finditer(r"(\S+)\s+AS\s+(num|den)\b", code)
+        if not m.group(1).startswith("toString(")
+    ]
+    assert returned == []
+    held_total = (Path(__file__).parents[1] / "cypher" / "held_total.cypher").read_text()
+    assert "[toString(h.num), toString(h.den)]" in held_total

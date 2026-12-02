@@ -24,6 +24,7 @@ WITH o, size(parts) AS paths, reduce(s = [0, 1], f IN parts |
              [k IN [reduce(z = [abs(n), d], i IN range(1, 93) |
                       CASE WHEN z[1] = 0 THEN z ELSE [z[1], z[0] % z[1]] END)[0]] |
                [n / k, d / k]][0]][0]][0]][0]) AS total
-RETURN o.id AS owner, o.name AS name, total[0] AS num, total[1] AS den, paths,
+RETURN o.id AS owner, o.name AS name, toString(total[0]) AS num, toString(total[1]) AS den,
+       paths,
        o.died_to IS NOT NULL AND o.died_to <= date($as_of) AS died_unsettled
 ORDER BY owner

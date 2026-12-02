@@ -9,6 +9,7 @@ record cannot settle is refused with a reason, and a refusal writes nothing.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date
@@ -33,6 +34,17 @@ DESCENDANTS = "children-first-degree"
 # written exactly, so it is refused by name rather than rounded or raised as a crash.
 INT64_MAX = 2**63 - 1
 OUT_OF_RANGE = "share_arithmetic_out_of_range"
+WIRE_INT = re.compile(r"-?[0-9]+")
+
+
+def wire_int(value: object) -> int:
+    """A numerator or denominator as the shared Cypher returns it: a base-10 string, so a value
+    past 2**53 reaches a JavaScript page exactly. Anything else is a broken query, not data."""
+    if not isinstance(value, str) or not WIRE_INT.fullmatch(value):
+        raise TypeError(f"a share's numerator or denominator came back as {value!r}, not digits")
+    return int(value)
+
+
 # The holdings reads follow at most this many PASSED_TO steps from a holder. Settle refuses a
 # death that would pass a share through one more, so no read ever cuts a path short.
 CHAIN_BOUND = 30
@@ -398,7 +410,9 @@ class Graph:
         rows = self.query(query("tract_holders"), tract=tract)
         if any(r["person"] == person for r in rows):
             raise Refused("duplicate_holding", f"{person!r} already holds {tract!r}; enter it once")
-        total = sum((Fraction(r["num"], r["den"]) for r in rows), Fraction(num, den))
+        total = sum(
+            (Fraction(wire_int(r["num"]), wire_int(r["den"])) for r in rows), Fraction(num, den)
+        )
         if total > 1:
             raise Refused(
                 "tract_over_one",
@@ -520,7 +534,7 @@ class Graph:
             if not _is_out_of_range(error):
                 raise
             return refuse(_out_of_range(name))
-        if not total or (total[0]["num"], total[0]["den"]) != (1, 1):
+        if not total or (wire_int(total[0]["num"]), wire_int(total[0]["den"])) != (1, 1):
             return refuse(_not_one(name))
         too_deep = self._chain_too_deep(name)
         if too_deep is not None:
@@ -646,7 +660,7 @@ class Graph:
             if not _is_out_of_range(error):
                 raise
             return Refusal(x, (_out_of_range(name),))
-        if not total or (total[0]["num"], total[0]["den"]) != (1, 1):
+        if not total or (wire_int(total[0]["num"]), wire_int(total[0]["den"])) != (1, 1):
             return Refusal(x, (_not_one(name),))
         too_deep = self._chain_too_deep(name)
         if too_deep is not None:
@@ -714,7 +728,14 @@ class Graph:
                 f"a share of {tract} on {as_of} does not fit in 64 bits"
             ) from error
         owners = tuple(
-            Holding(r["owner"], r["name"], r["num"], r["den"], r["paths"], r["died_unsettled"])
+            Holding(
+                r["owner"],
+                r["name"],
+                wire_int(r["num"]),
+                wire_int(r["den"]),
+                r["paths"],
+                r["died_unsettled"],
+            )
             for r in rows
         )
         unclear = tuple(
@@ -722,7 +743,7 @@ class Graph:
         )
         total = sum((Fraction(h.num, h.den) for h in owners), Fraction(0))
         parts = self.query(query("held_total"), tract=tract)[0]["parts"]
-        held = sum((Fraction(n, d) for n, d in parts), Fraction(0))
+        held = sum((Fraction(wire_int(n), wire_int(d)) for n, d in parts), Fraction(0))
         if total != held:
             raise RuntimeError(f"holdings of {tract} add up to {total}, but {held} was held")
         return Holdings(tract, as_of, owners, unclear, total)

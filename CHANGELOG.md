@@ -679,3 +679,21 @@ One entry per change: what changed, why, and how it was checked.
   run hung and was stopped. The fixture now gives each generation a birth date that leaves one
   heir per estate. I removed the baseline call to the check and watched that test fail, then
   restored it. Reed still matches 9 of 9. Full local gate exit 0.
+
+### Every numerator and denominator leaves Cypher as a string
+
+- What: holdings, sum_shares, tract_holders and held_total return `num` and `den` through
+  `toString()`. The engine reads them back through `wire_int`, which accepts only a base-10
+  string and raises on anything else, so a query that drifts back to bare integers fails
+  loudly. A guard requires `toString(...)` on every `AS num` and `AS den` in cypher/ code. The
+  int64 bound is unchanged: settle still refuses as `share_arithmetic_out_of_range` and
+  holdings still raises `ShareRangeError`.
+- Why: deep-dive P0 3. A JavaScript number holds whole numbers exactly only up to 2^53, and
+  shares can reach 2^63. Strings let the page parse them to BigInt.
+- Checked: tests written first. A holding of 1/(2^53+1) read through Python, the CLI and MCP
+  came back as integers, the parity rows now expect strings, and the guard listed the bare
+  returns; 14 failed. The engine reading that holding back as the exact fraction passed before
+  and after. The `wire_int` unit tests (rejects 1, "1.5", "", "1e3", " 1", None; reads 2^70
+  exactly) were written after the function. The cousin-marriage fixture through holdings
+  (three paths, 2/13) already existed and still passes. Reed still matches 9 of 9. Full local
+  gate exit 0.

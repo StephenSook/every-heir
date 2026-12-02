@@ -19,7 +19,15 @@ from pathlib import Path
 
 import pytest
 
-from everyheir.engine import CHAIN_BOUND, DateRange, Graph, Refusal, Refused, Settlement
+from everyheir.engine import (
+    CHAIN_BOUND,
+    DateRange,
+    Graph,
+    Refusal,
+    Refused,
+    Settlement,
+    wire_int,
+)
 from everyheir.rules import RuleBook, load_rules
 
 DIED = (date(2010, 5, 1), date(2010, 5, 1))
@@ -605,3 +613,14 @@ def test_the_holdings_reads_and_the_settle_check_use_the_same_bound() -> None:
         assert "->{0,}" not in text, name
     check = (root / "chain_over_bound.cypher").read_text(encoding="utf-8")
     assert f"->{{{CHAIN_BOUND + 1}}}" in check
+
+
+@pytest.mark.parametrize("value", [1, "1.5", "", "1e3", " 1", None])
+def test_a_wire_integer_must_be_a_string_of_digits(value: object) -> None:
+    with pytest.raises(TypeError):
+        wire_int(value)
+
+
+def test_a_wire_integer_reads_past_64_bits_exactly() -> None:
+    assert wire_int(str(2**70)) == 2**70
+    assert wire_int("-3") == -3
