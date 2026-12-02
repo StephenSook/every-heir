@@ -140,3 +140,23 @@ def test_shares_must_be_proper_fractions(bad: list[Any]) -> None:
     raw = copy.deepcopy(reed())
     raw["holdings"][0]["share"] = bad
     assert any("holdings[0].share" in p for p in problems(raw))
+
+
+def test_the_election_goes_on_the_husband_whose_estate_is_settled() -> None:
+    raw = reed()
+    person(raw, "jc-reed")["spouse_election"] = "child_part"
+    person(raw, "jc-reed")["evidence"]["spouse_election"] = person(raw, "jj-reed")["evidence"][
+        "spouse_election"
+    ]
+    assert any("jc-reed.spouse_election: goes on the husband" in p for p in problems(raw))
+
+
+def test_reed_replays_to_the_heirs_claims_and_the_courts_total_in_development() -> None:
+    raw = reed()
+    graph = fam.build_graph(raw, load_rules(), development=True)
+    for death in raw["deaths"]:
+        assert not hasattr(graph.settle(death), "reasons")
+    held = graph.holdings("reed-premises", date(1923, 1, 27))
+    got = {h.owner: Fraction(h.num, h.den) for h in held.owners}
+    for figure in fam.expected_figures(raw["expected"]):
+        assert sum((got[o] for o in figure.owners), Fraction(0)) == figure.share, figure

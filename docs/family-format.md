@@ -61,7 +61,7 @@ Every row in `people`, `children`, `marriages`, `holdings` and `expected` may al
 | `born_by` | A date by which the record shows the person was born, or `null`. Used only for the naming rule. |
 | `died` | `[from, to]` dates, or `null` when the person did not die in the record. |
 | `alive_on` | A date the record shows the person alive, or `null`. Say how the record shows it in `note`. |
-| `spouse_election` | For a widow whose husband's death is settled: `child_part`, `dower`, `none` or `null`. |
+| `spouse_election` | On the husband's entry, and only for a death listed in `deaths`: the election his widow made in his estate. `child_part`, `dower`, `none` or `null`. |
 | `evidence` | Quotes for each fact given, as `{"fact": ["quote", ...]}`. |
 
 **Real names.** A real name is allowed only when the record places the person's birth on or
@@ -91,7 +91,9 @@ support several facts.
 ## The widow's election
 
 Before July 1, 1969, a widow chose between a child's part of her husband's estate and dower.
-The engine needs the record's answer:
+The engine needs the record's answer. Put it on the husband's entry, because she makes the
+election in his estate; a woman widowed twice makes a separate election in each estate. The
+loader refuses `spouse_election` on anyone whose death is not in `deaths`.
 
 | Value | When |
 |---|---|

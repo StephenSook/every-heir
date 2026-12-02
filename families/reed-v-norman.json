@@ -22,15 +22,21 @@
         "1899-12-31"
       ],
       "alive_on": null,
-      "spouse_election": null,
+      "spouse_election": "child_part",
       "evidence": {
         "sex": [
           "He left surviving him only his widow, Rachel Norman Reed, and his son, J. C. Reed."
         ],
         "died": [
           "J. J. Reed died intestate in 1898 or 1899, seized and possessed of the premises in dispute."
+        ],
+        "spouse_election": [
+          "She told the administrator she would take a child’s part, as there were only two of them.",
+          "The jury returned a verdict in favor of plaintiffs.",
+          "1. The verdict was not contrary to law, and is supported by the evidence."
         ]
-      }
+      },
+      "note": "Rachel Norman Reed's election in his estate is the jury's finding: the court charged that the only question was whether she elected a child's part, the jury found for the plaintiffs, and the Supreme Court affirmed."
     },
     {
       "id": "rachel-norman-reed",
@@ -44,21 +50,15 @@
         "1920-12-31"
       ],
       "alive_on": null,
-      "spouse_election": "child_part",
+      "spouse_election": null,
       "evidence": {
         "sex": [
           "He left surviving him only his widow, Rachel Norman Reed, and his son, J. C. Reed."
         ],
         "died": [
           "Said widow and son continued to live on the premises in dispute until her death in 1920."
-        ],
-        "spouse_election": [
-          "She told the administrator she would take a child’s part, as there were only two of them.",
-          "The jury returned a verdict in favor of plaintiffs.",
-          "1. The verdict was not contrary to law, and is supported by the evidence."
         ]
-      },
-      "note": "Her election is the jury's finding: the court charged that the only question was whether she elected a child's part, the jury found for the plaintiffs, and the Supreme Court affirmed."
+      }
     },
     {
       "id": "jc-reed",

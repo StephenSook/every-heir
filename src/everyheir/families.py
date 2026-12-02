@@ -273,6 +273,12 @@ def check_family(raw: Any, root: Path = REPO_ROOT, filename: str | None = None) 
             _fraction(holding.get("share"), f"{label}.share", problems)
             quoted(holding.get("quote"), label)
 
+    for pid, person in people.items():
+        if person.get("spouse_election") is not None and pid not in raw["deaths"]:
+            problems.append(
+                f"person {pid}.spouse_election: goes on the husband whose death is settled,"
+                " because the widow elects in his estate"
+            )
     previous: date | None = None
     for pid in raw["deaths"]:
         if not known(pid, "deaths"):

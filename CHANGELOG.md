@@ -287,3 +287,17 @@ One entry per change: what changed, why, and how it was checked.
   Both widow eras refuse exactly five child lines while the widow shares. A quote can be `use: date`: it may come from an editor's note or an opinion, and may only date an era's start whose `start_basis` is `coverage` or `court` (with a `start_note`). Evidence for a parameter can list one quote per edition, and each must hold. Re-frozen with that reason.
 - Why: Reed, Jones, Gibson, Young, Seymour, Mattison and Barnes all turn on deaths between 1898 and 1977.
 - Checked: the three new rule eras verify against the committed extracts. None is person-checked, so release mode refuses every death in them (`not_person_checked`) until the orchestrator's cross-check lands. Development mode runs them. 135 passed; new tests cover era lookup by date, the gap refusal, every edition being checked, date quotes kept off rule parameters and off statute-dated starts, and an editor's note still refused as rule text. Four mutations each fail tests. Full local gate exit 0.
+
+### The widow's election goes on the husband's entry
+
+- What: `spouse_election` in a family file now sits on the husband whose death is settled, and
+  the loader refuses it on anyone not in `deaths`. `families/reed-v-norman.json` moves Rachel
+  Norman Reed's election to J. J. Reed's entry, with its quotes and note.
+  `docs/family-format.md` says why.
+- Why: the engine reads the election from the estate being settled, and a woman widowed twice
+  makes a separate election in each estate. Replaying Reed in development mode showed the
+  defect: J. J. Reed's death refused `election_unknown` because the election sat on the widow.
+- Checked: new tests: the loader refuses an election on someone whose death is not settled,
+  and Reed replays in development mode to every figure in its file (1/8, 1/8, five 1/40s and
+  5/8 as claimed and upheld, and the court's 3/8 total). 20 family tests passed; full local
+  gate exit 0.
