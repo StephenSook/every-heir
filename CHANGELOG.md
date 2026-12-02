@@ -1245,3 +1245,4 @@ One entry per change: what changed, why, and how it was checked.
   - Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)
   - Frady v. Irvin, 245 Ga. 307 (1980)
   - Gigger v. White, 277 Ga. 68 (2003)
+  - Hughes v. Heard, 215 Ga. 156 (1959)
