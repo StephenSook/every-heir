@@ -827,3 +827,22 @@ One entry per change: what changed, why, and how it was checked.
   dower-approved, a date quote"); a court date in its place is still refused; the approval line
   cannot support spouse.floor. Results regenerated for the new engine digest. Full local gate
   exit 0.
+
+### The 1969 era starts on Georgia's default effective-date rule
+
+- What: ga-1969-widow-takes now has start_basis "statute". Its 1969-07-01 start rests on four
+  quotes from the official session laws: Ga. L. 1968, pp. 1364-1365, Section 1 and Ga. L.
+  1969, pp. 7-8, Section 1 as restated (an Act with no effective date that is approved January
+  1 to June 30 takes effect July 1), the dower act's last section (it repeals conflicting
+  laws; there is no effective-date section) and its approval line, "Approved March 26, 1969."
+  Seymour v. Presley's date stays as a quote that agrees. The start date did not change. The
+  old person check no longer matched the era's quotes and values, so it is replaced by a new
+  delegated check on all nine quotes, with the orchestrator's words verbatim and Stephen's
+  delegation words verbatim. Its method still says Seymour v. Presley is a development case, so
+  a court check of this era on it is development evidence, not independent. Rules re-frozen.
+- Why: the orchestrator approved dating the start from statute, which the 1982-1997 lane read
+  in the session laws, instead of from the court opinion alone.
+- Checked: tests written first: the era's start evidence names the four statute-and-approval
+  quotes and the era verifies; the person check covers every quote and holds the
+  orchestrator's words. Both failed before the change. The two tests about court-basis starts
+  now set that basis themselves. Results regenerated. Full local gate exit 0.

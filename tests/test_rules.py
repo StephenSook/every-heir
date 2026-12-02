@@ -255,16 +255,17 @@ def test_a_date_quote_cannot_support_a_rule_parameter() -> None:
     assert any("spouse.floor: names quote seymour-date, a date quote" in p for p in problems)
 
 
-def test_a_date_quote_dates_a_start_only_when_the_start_is_not_a_statute_date() -> None:
+def test_a_court_date_can_date_a_start_whose_basis_is_court() -> None:
     raw = era_raw("ga-1969-widow-takes")
-    del raw["start_basis"]
+    raw["start_basis"] = "court"
+    raw["evidence"]["from"] = {"quote": "seymour-date", "says": "prior to July 1, 1969"}
     verified, problems = verify_era(raw, REPO_ROOT)
-    assert not verified
-    assert any("from: names quote seymour-date, a date quote" in p for p in problems)
+    assert verified, problems
 
 
 def test_a_start_basis_other_than_statute_needs_a_note() -> None:
     raw = era_raw("ga-1969-widow-takes")
+    raw["start_basis"] = "court"
     del raw["start_note"]
     verified, problems = verify_era(raw, REPO_ROOT)
     assert not verified
@@ -448,11 +449,14 @@ def test_the_1863_era_is_person_checked_on_every_quote() -> None:
     assert checked == {q["id"] for q in raw["quotes"]}
 
 
-LIMITS_1969 = (
-    "Start rests on Seymour v. Presley's date and the 1969 dower act's default effective date; "
-    "the 1968 act's own start is not used. The DLG layer drops the act's quotation marks. "
-    "Amendments to Code 113-902 and 113-903 between 1969 and 1982 were not yet searched when "
-    "this check was recorded."
+CHECK_1969 = (
+    "Orchestrator cross-check 2026-12-02: the 1969-07-01 start follows from Ga. L. 1968,"
+    " p. 1364, Section 1 as restated by Ga. L. 1969, p. 7 (Acts with no effective date that are"
+    " approved January 1 to June 30 take effect July 1) and the dower act's approval on March"
+    " 26, 1969 with no effective-date section, all read in the DLG text layer of the official"
+    " session laws; Seymour v. Presley's 'prior to July 1, 1969' agrees. Amendments to Code"
+    " 113-902 and 113-903 between 1969 and 1982 were not yet searched when this check was"
+    " recorded. Delegated check, not read by Stephen."
 )
 
 
@@ -463,8 +467,21 @@ def test_the_1969_era_is_person_checked_on_every_quote_with_its_limits() -> None
     checked = {q for c in raw["person_checks"] for q in c["quotes"]}
     assert checked == {q["id"] for q in raw["quotes"]}
     (check,) = raw["person_checks"]
-    assert LIMITS_1969 in check["method"]
+    assert check["words"] == CHECK_1969
     assert "development evidence, not independent" in check["method"]
+
+
+def test_the_1969_era_starts_on_the_default_effective_date_rule() -> None:
+    raw = era_raw("ga-1969-widow-takes")
+    assert raw["start_basis"] == "statute" and raw["from"] == "1969-07-01"
+    assert [e["quote"] for e in raw["evidence"]["from"]] == [
+        "default-date-1968",
+        "default-date-1969",
+        "dower-repealer",
+        "dower-approved",
+    ]
+    assert "seymour-date" in {q["id"] for q in raw["quotes"]}
+    assert load_rules().era("ga-1969-widow-takes").verified
 
 
 DEFAULT_DATE_1969 = {
