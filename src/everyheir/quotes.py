@@ -24,6 +24,24 @@ def normalise(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+# A scanned page splits a word across two lines with a hyphen, and the text file keeps the break
+# as a hyphen and one space ("chil- dren"). A quote's reading text joins exactly that: a letter,
+# a hyphen, one space, then a lowercase letter. Nothing else changes, case and spacing included,
+# so "Her dower" stays as it is. The reading text is for people to read. The quote checker always
+# checks the verbatim text.
+SCAN_BREAK = re.compile(r"(?<=[A-Za-z])- (?=[a-z])")
+BROKEN_WORD = re.compile(r"[A-Za-z]+- [a-z]+")
+
+
+def reading_text(text: str) -> str:
+    return SCAN_BREAK.sub("", text)
+
+
+def joins(text: str) -> list[str]:
+    """Each broken word reading_text joins, as it appears in the verbatim text."""
+    return [m.group() for m in BROKEN_WORD.finditer(text)]
+
+
 def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 

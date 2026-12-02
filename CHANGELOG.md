@@ -1997,3 +1997,30 @@ One entry per change: what changed, why, and how it was checked.
   after the first record fails the order check in a throwaway repo. Mutants that dropped the
   config from the watched files, or never compared it, each failed a test. Full suite 506 passed.
   ruff, ruff format, mypy clean.
+
+### Every quote carries a cite and a reading text, in the store and the export
+
+- What: each quote now has two more fields, made in one place. `cite` is the label
+  `rules/georgia.json` already gives the quote, such as "Code of 1863 § 2452(4)" or "O.C.G.A.
+  53-2-1(c)(3)". Clients use it as the link text, with the quote's URL as the link target. The
+  rules file isn't edited, so its hash and the person checks stand. `reading_text` is the
+  verbatim text with each scan line-break hyphen joined by one documented rule in `quotes.py`:
+  a letter, a hyphen, one space, then a lowercase letter, so "chil- dren" reads "children".
+  Nothing else changes, case included ("Her dower" stays). Each Quote node in the store holds
+  both, and each family export gains a `quotes` list: every quote a settled share cites, once,
+  by era and quote id, with cite, text, reading text and URL, read back from the store.
+  `data/export/schema.json` describes it. The ontology adds both to Quote as must-exist
+  strings, so a new graph now creates 100 constraints, not 96. The exports, the store, the manifest, the court-check
+  results (engine digest only) and the test vectors are regenerated.
+- Why: the web, mobile and MCP clients each show a share's statute line and source. A cite for
+  link text and a readable text belong in the data, worked out once, not three times on three
+  clients. Asked for by the orchestrator for the client lanes.
+- Checked: `tests/test_quote_reading.py` ran red (22), then green. It pins the rule on joined and
+  unjoined cases, lists all 12 joins the rule makes across the 26 committed quotes (every one a
+  scan break: "chil- dren", "in- herit", "ad- vancements", "representa- tives", "pos- session",
+  "advance- ments", "de- ceased"), checks every quote's cite against the rules file, shows the
+  quote checker is only ever called with verbatim text and refuses the reading text as a
+  positive control, reads both fields back from a fresh store, and checks each export lists every
+  cited quote once. Comparing every regenerated file with the last commit, with only the engine
+  digest and the new `quotes` list set aside, every one is the same. A row is added to
+  `docs/CHANGES-AFTER-SEAL.md`.

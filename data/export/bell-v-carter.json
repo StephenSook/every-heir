@@ -6,7 +6,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "566c6ec0d50f92251960fbf942e7b375bb1ec8819afa24122f7425df8d56b09a",
+  "engine_sha256": "98c29844860070c93d19427d78f22252fa5fb12151d403c69f4847758bcba8d7",
   "facts": {
     "people": [
       {
@@ -146,5 +146,6 @@
       "shares": []
     }
   ],
+  "quotes": [],
   "expected": {}
 }

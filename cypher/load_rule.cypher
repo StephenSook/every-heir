@@ -12,4 +12,5 @@ CREATE (r:Rule {id: $id, title: $title, start: date($start), end_before: date($e
 WITH r
 UNWIND $quotes AS q
 CREATE (r)-[:QUOTES {id: q.id}]->(:Quote {id: q.key, text: q.text, url: q.url,
-                                          sha256: q.sha256, file: q.file})
+                                          sha256: q.sha256, file: q.file, cite: q.cite,
+                                          reading_text: q.reading_text})
