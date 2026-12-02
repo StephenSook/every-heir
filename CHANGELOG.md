@@ -2164,3 +2164,24 @@ One entry per change: what changed, why, and how it was checked.
   the engine digest, so no result, export or vector changed. No model-test record exists yet
   and `eval/PREREG.md` isn't committed, so the prompts can still change. Full suite, ruff and
   mypy clean.
+
+### A golden table of eight families worked by hand from the statute text
+
+- What: `tests/golden/families.json`, labelled "test fixtures, not evidence", holds eight small
+  families with role names only. Five fall under O.C.G.A. 53-2-1 (a death in 2005): a spouse
+  and two children (1/3 each), a spouse and four children (the spouse's one-third floor, 1/6 to
+  each child), a spouse alone (1), a deceased child's two children taking that child's half
+  (1/4 each), and a spouse, a child and a deceased child's three children (1/3, 1/3, 1/9 each).
+  Three fall under Code of 1933 § 113-903(3) as enacted in 1968 (a death in 1975): a widow
+  and three children (1/4 each), a widow and seven children (1/5, then 4/35 to each child), and
+  a widow and five children, where the text gives 1/6 or 1/5 depending on whether the wife
+  counts as a share, so the engine must refuse with `shares_count_unsettled`. Each family
+  names its era, the quote ids its working rests on, and the working in words.
+  `tests/test_golden.py` runs each one through the engine.
+- Why: item 5(e) from the orchestrator: a fixed table a reader can check by hand against the
+  quoted lines, apart from the engine's own unit tests.
+- Checked: every family's quotes are rule quotes of its own era, which is verified and
+  person-checked. The engine gives exactly the worked shares under exactly the named era, and
+  the one refusal by its code alone. A table-only test checks each family's shares sum to 1
+  with no engine. Four mutants each failed a test: a wrong child share, a wrong widow share, the
+  wrong era named, and the wrong refusal code. 18 tests pass. ruff and mypy clean.
