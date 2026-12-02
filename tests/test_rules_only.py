@@ -122,7 +122,13 @@ def test_the_vector_is_labelled_and_role_named() -> None:
         calls
     )
     refused = [s for s in doc["steps"] if "refused" in s["expect"]]
-    assert [s["expect"]["refused"] for s in refused] == ["married_in_line"]
+    assert [s["expect"]["refused"] for s in refused] == [
+        "bad_value",
+        "married_in_line",
+    ]
+    assert all(s["expect"]["unchanged"] for s in refused)
+    # The first refused holding's denominator is past what a 64-bit integer holds.
+    assert refused[0]["args"]["den"] == 2**63
 
 
 def test_the_vector_replays_on_a_copy_of_the_committed_store(tmp_path: Path) -> None:

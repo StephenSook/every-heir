@@ -543,6 +543,10 @@ class Graph:
             raise Refused(
                 "bad_value", f"a holding must be a fraction above 0 and at most 1, not {num}/{den}"
             )
+        if den > INT64_MAX:
+            raise Refused(
+                "bad_value", f"{num}/{den} has a part past {INT64_MAX}, the most Relate can hold"
+            )
         rows = self.query(query("tract_holders"), tract=tract)
         if any(r["person"] == person for r in rows):
             raise Refused("duplicate_holding", f"{person!r} already holds {tract!r}; enter it once")

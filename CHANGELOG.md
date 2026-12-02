@@ -2748,3 +2748,18 @@ One entry per change: what changed, why, and how it was checked.
   real date left `recovered` at 0, since it matched only identical arguments.
 - Checked: one test ran red first on Codex's case, with controls for a success on another
   person and on another link. Three mutants each failed a test.
+
+### Refuse a holding Relate can't hold in the engine, as bad_value
+
+- What: `Graph.add_holding` refuses a share whose denominator (and so numerator) is past
+  2^63 - 1 as `bad_value`, with the graph unchanged, before Relate sees it. The model test's
+  `set_first_owner` drops its own range check and gets the engine's refusal. The from-empty
+  vector gains the refused step (den 2^63), so the page and both phones replay it. The engine
+  digest changes: court-check results, exports, the manifest and the random vectors are
+  regenerated with only the digest different, and CHANGES-AFTER-SEAL has the row.
+- Why: the mobile builder found `add_holding` raised Relate's raw OverflowError for 2^63 while
+  the web refuses it as `bad_value`. Same root as Codex review finding 8, fixed once in the
+  engine.
+- Checked: three engine tests ran red first with OverflowError. The model-test tool's five
+  out-of-range cases still refuse with `bad_value`. Two mutants each failed a test. Every
+  regenerated file differs only in the engine digest.
