@@ -95,6 +95,9 @@ support several facts.
   older simultaneous-death rule has been read, so before 1998 the death is refused as
   `simultaneous_death_rule_unread`. The loader refuses a pair whose dates already show which
   person died first.
+- Adoption is not modeled: every child link is treated as a birth child. Georgia counted
+  adopted children as children only from 1969-07-01 (Ga. L. 1969, p. 927), so do not encode
+  a family whose opinion says a child was adopted.
 - A child whose birth is not recorded is treated as born before the death, and the result
   says so. A child born after a death is refused (`posthumous_child`, `born_after`). A birth
   range that overlaps the death is refused (`birth_unclear`).

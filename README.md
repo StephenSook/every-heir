@@ -7,3 +7,4 @@ Work in progress for the Relate by Neo4j Hackathon. Built with Relate 1.5.0.
 ## Limits
 
 - A family file's facts are not machine-bound to their quotes; the court check and the sealed digests catch edits.
+- Adoption is not modeled; every child link is treated as a birth child.

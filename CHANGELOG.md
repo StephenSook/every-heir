@@ -989,3 +989,15 @@ One entry per change: what changed, why, and how it was checked.
   the check words to equal the recorded words, and the era to stay person-checked. The note
   is outside the rule digest (UNBOUND_ERA_FIELDS), so no person check moved. Results
   regenerated. Full local gate exit 0.
+
+### Adoption is stated as a limit
+
+- What: README Limits gains "Adoption is not modeled; every child link is treated as a birth
+  child." docs/family-format.md says the same and tells an encoder not to encode a family
+  whose opinion says a child was adopted, since Georgia counted adopted children as children
+  only from 1969-07-01 (Ga. L. 1969, p. 927).
+- Why: the amendment search found that act. A child link carries only child, parent, quote
+  and note, so a family file cannot mark an adoption, and the engine would count an adopted
+  child before 1969-07-01 as a child.
+- Checked: grep finds no adoption field or code anywhere in src/ or cypher/, and the loader's
+  CHILD_KEYS are child, parent, quote and note. Full local gate exit 0.
