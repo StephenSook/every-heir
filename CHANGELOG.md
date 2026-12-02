@@ -2697,3 +2697,19 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: three tests ran red first: Codex's forged arm A run, a duplicated and a missing row,
   and forged arm B answers, fact differences and tool replies. All passed `--check` before the
   fix. Fourteen mutants each failed a test.
+
+### Refuse out-of-range shares, keep every attempted run, count scored runs in the table
+
+- What: `set_first_owner` refuses a share Relate can't hold (num 0 to 2^63-1, den 1 to 2^63-1)
+  with `bad_value` before it reaches the graph. Any unexpected error in a run becomes a
+  redacted infrastructure error, so the batch goes on and earlier runs are kept. A run the cap
+  stops after its first call is kept with what it spent and logged as an infrastructure error;
+  only a run stopped before its first call is listed as not started. Arm B keeps its tool log
+  and recovered count whatever ends the run. The per-target table now reads "right in r of S
+  scored runs (I infrastructure failures, N not started)", and PREREG says so.
+- Why: Codex review findings 8 and 9. `den=2**63` raised Relate's OverflowError out of the tool
+  and the run, which aborted the batch and lost every earlier run. An infrastructure failure
+  printed "right in 0 of 1 runs", and an arm B run that had spent money vanished into not_made.
+- Checked: four tests ran red first (the OverflowError, the escaping error, the vanished run,
+  the old wording). Twelve mutants each failed a test, after two survivors led to a stronger
+  table test with an arm that only has runs not started.

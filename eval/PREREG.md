@@ -103,7 +103,10 @@ Per arm, per run:
 
 Printed every time, beside the arms and needing no key, one line per target: the court's
 figure, the equal-split baseline, and the graph from our own encoding (today's release court
-check: a share or its refusal codes). Then each arm as "right in r of R runs".
+check: a share or its refusal codes). Then each arm as "right in r of S scored runs", with its
+infrastructure failures and the runs the cap stopped before they started counted beside it. A
+run the cap stops after its first call is kept, with what it spent and logged, as an
+infrastructure failure.
 
 Also: infrastructure errors, safety refusals, arm B's
 corrected tool calls, the median and slowest seconds per run, tokens and dollars.

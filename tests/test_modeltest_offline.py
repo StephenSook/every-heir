@@ -961,7 +961,10 @@ def test_a_full_run_writes_records_and_prints_the_headline(
     assert "no court figure to score" in out and "era not verified" in out
     assert "Limits:" in out
     assert "frady-v-irvin:1 (the court's own figure): court 1/6; equal split " in out
-    assert "arm A right in 0 of 1 runs; arm B right in 0 of 1 runs" in out
+    assert (
+        "arm A right in 0 of 1 scored runs (0 infrastructure failures, 0 not started);"
+        " arm B right in 0 of 1 scored runs (0 infrastructure failures, 0 not started)"
+    ) in out
     code, out = model_test(capsys, "--runs", "1", "--label", "x", root=tmp_path)
     assert code == 2 and "already" in out
     assert len(fake.requests) == len(found) * 2
@@ -1131,7 +1134,9 @@ def test_the_table_prints_each_targets_keyless_rows_and_runs_right() -> None:
     lines = records.target_lines(listed.held_out, again["held_out"])
     frady = next(x for x in lines if x.startswith("frady-v-irvin:1 "))
     assert "court 1/6" in frady and "graph 1/6" in frady and "equal split " in frady
-    assert frady.endswith("arm A right in 1 of 2 runs")
+    assert frady.endswith(
+        "arm A right in 1 of 2 scored runs (0 infrastructure failures, 0 not started)"
+    )
     bell = next(x for x in lines if x.startswith("bell-v-carter:1 "))
     assert "graph refused (survivorship_unclear)" in bell
     assert len(lines) == 7
@@ -1618,7 +1623,7 @@ def written(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, batch: runner.Batch
 def rewrite(out: Path, runs: list[dict[str, Any]]) -> None:
     """Replace the runs and give the summary the counts they re-score to, as a forger would."""
     doc = json.loads((out / "summary.json").read_text())
-    doc.update(records.recompute(runs, cases.case_list(REPO_ROOT)))
+    doc.update(records.recompute(runs, cases.case_list(REPO_ROOT), doc.get("not_made") or []))
     (out / "runs.json").write_text(records._pretty(runs))
     (out / "summary.json").write_text(records._pretty(doc))
 
@@ -1729,4 +1734,82 @@ def test_check_replays_arm_b_tool_calls(monkeypatch: pytest.MonkeyPatch, tmp_pat
     rewrite(out, runs)
     assert "jones-v-alexander arm B run 1: tool call 1 replied otherwise" in "\n".join(
         problems_for(out)
+    )
+
+
+@pytest.mark.parametrize(("num", "den"), [(1, 2**63), (2**63, 1), (-1, 2), (1, 0), (1, -2)])
+def test_a_share_out_of_range_is_refused_not_raised(num: int, den: int) -> None:
+    """Review finding 8: den=2**63 raised Relate's OverflowError out of the tool and the run."""
+    session = tools.Session(load_rules())
+    blank = {"sex": None, "born_from": None, "born_to": None, "died_from": None,
+             "died_to": None, "alive_on": None}  # fmt: skip
+    try:
+        session.call("add_person", {"id": "p1", "name": "Person 1", **blank})
+        share = {"person": "p1", "tract": "land-1", "tract_name": "Tract 1"}
+        reply = session.call("set_first_owner", {**share, "num": num, "den": den})
+        assert [r["code"] for r in reply["refused"]] == ["bad_value"]
+        ok = session.call("set_first_owner", {**share, "num": 2**63 - 1, "den": 2**63 - 1})
+        assert ok == {"ok": True}
+    finally:
+        session.close()
+
+
+def test_an_unexpected_error_is_an_infrastructure_error_and_the_batch_goes_on(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    real = scoring.read_arm_a
+
+    def boom(case: cases.Case, output: Any) -> Any:
+        if case.family == "frady-v-irvin":
+            raise RuntimeError(f"surprise with {PLANTED}")
+        return real(case, output)
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", PLANTED)
+    monkeypatch.setattr(scoring, "read_arm_a", boom)
+    found = [case_named("frady-v-irvin"), case_named("roach-v-roach")]
+    fake = Fake(lambda _: text_reply({"answers": []}))
+    batch = runner.run_batch(found, 1, load_rules(), fake, 75, retryable, arms=("A",))
+    assert [(r.family, r.status) for r in batch.runs] == [
+        ("frady-v-irvin", "infra_error"),
+        ("roach-v-roach", "scored"),
+    ]
+    error = str(batch.runs[0].error)
+    assert "RuntimeError" in error and PLANTED not in error and batch.runs[0].usd > 0
+
+
+def test_a_run_the_budget_stops_midway_keeps_its_spend_and_tool_log() -> None:
+    """Review finding 9: an arm B run that spent money before the cap stopped its next call
+    vanished into not_made. A run stopped before its first call is still not made."""
+    frady, roach = case_named("frady-v-irvin"), case_named("roach-v-roach")
+    first = runner.request_bound(runner.request(frady, "B", load_rules()))
+    calls = smoke.tool_calls(facts.presented(frady))
+    fake = Fake(lambda _: reply(tool_uses(calls[:2]), stop="tool_use"))
+    batch = runner.run_batch(
+        [frady, roach], 1, load_rules(), fake, first + 0.005, retryable, arms=("B",)
+    )
+    assert batch.not_made == [("roach-v-roach", "B", 1)]
+    [stopped] = batch.runs
+    assert stopped.family == "frady-v-irvin" and stopped.status == "infra_error"
+    assert "--max-usd" in str(stopped.error) and stopped.usd > 0
+    assert [e["tool"] for e in stopped.output] == [name for name, _ in calls[:2]]
+    assert stopped.answers == [] and stopped.scored == []
+
+
+def test_the_table_counts_scored_runs_infrastructure_failures_and_runs_not_started() -> None:
+    listed = cases.case_list(REPO_ROOT)
+    batch = fake_batch([*listed.held_out, *listed.development])
+    runs = [records.run_json(r) for r in batch.runs]
+    frady = [r for r in runs if r["family"] == "frady-v-irvin"]
+    frady[1].update(status="infra_error", answers=[], scored=[])
+    runs = [r for r in runs if r is not frady[0]]
+    unstarted = [["frady-v-irvin", "A", 1], ["frady-v-irvin", "B", 1]]
+    again = records.recompute(runs, listed, unstarted)
+    line = next(
+        x
+        for x in records.target_lines(listed.held_out, again["held_out"])
+        if x.startswith("frady-v-irvin:1 ")
+    )
+    assert line.endswith(
+        "arm A right in 0 of 0 scored runs (1 infrastructure failure, 1 not started);"
+        " arm B right in 0 of 0 scored runs (0 infrastructure failures, 1 not started)"
     )

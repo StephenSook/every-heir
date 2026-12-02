@@ -346,13 +346,16 @@ def _fraction(text: str | None) -> Fraction | None:
     return None if text is None else Fraction(text)
 
 
-def _block(runs: list[dict[str, Any]], found: tuple[Case, ...]) -> dict[str, Any]:
+def _block(
+    runs: list[dict[str, Any]], found: tuple[Case, ...], not_made: list[Any]
+) -> dict[str, Any]:
     """Per arm: the three counts in each run, re-scored from the recorded answers."""
     targets = {t.id: t for case in found for t in case.targets}
     families = {case.family for case in found}
     mine = [r for r in runs if r["family"] in families]
+    unmade = [tuple(job) for job in not_made if job[0] in families]
     block: dict[str, Any] = {}
-    for arm in sorted({r["arm"] for r in mine}):
+    for arm in sorted({r["arm"] for r in mine} | {job[1] for job in unmade}):
         rows = [r for r in mine if r["arm"] == arm]
         per_run, right = [], Counter[str]()
         grouped = any(t.court_check for t in targets.values())
@@ -382,12 +385,17 @@ def _block(runs: list[dict[str, Any]], found: tuple[Case, ...]) -> dict[str, Any
                 {"run": number, **counts, "by_court_check": groups, "infra_errors": errors}
             )
         seconds = [r["seconds"] for r in rows if r["status"] == "scored"]
-        made = Counter(r["family"] for r in rows)
+        made = Counter(r["family"] for r in rows if r["status"] == "scored")
+        failed = Counter(r["family"] for r in rows if r["status"] != "scored")
+        unstarted = Counter(job[0] for job in unmade if job[1] == arm)
         block[arm] = {
             "per_run": per_run,
             "headline": [_headline(row) for row in per_run],
             "right_in_runs": {t: right[t] for t in targets},
-            "runs_of": {t: made[target.family] for t, target in targets.items()},
+            "scored_runs_of": {t: made[target.family] for t, target in targets.items()},
+            "infra_errors_of": {t: failed[target.family] for t, target in targets.items()},
+            "not_started_of": {t: unstarted[target.family] for t, target in targets.items()},
+            "not_started": sum(unstarted.values()),
             "runs": len(rows),
             "infra_errors": sum(r["status"] != "scored" for r in rows),
             "safety_refusals": sum(s == "refusal" for r in rows for s in r["stop_reasons"]),
@@ -423,7 +431,8 @@ def _share(value: Fraction | None) -> str:
 
 def target_lines(found: tuple[Case, ...], block: dict[str, Any]) -> list[str]:
     """One line per target: the court's figure, the equal split and the graph (all keyless),
-    then each arm's right answers as "right in r of R runs"."""
+    then each arm's right answers over its scored runs, with its infrastructure failures and
+    runs not started counted beside them."""
     lines = []
     for target in (t for case in found for t in case.targets):
         graph = (
@@ -437,8 +446,14 @@ def target_lines(found: tuple[Case, ...], block: dict[str, Any]) -> list[str]:
             f"graph {graph}",
         ]
         for arm, found_arm in block.items():
-            right, runs = found_arm["right_in_runs"][target.id], found_arm["runs_of"][target.id]
-            parts.append(f"arm {arm} right in {right} of {runs} runs")
+            right = found_arm["right_in_runs"][target.id]
+            scored = found_arm["scored_runs_of"][target.id]
+            failed = found_arm["infra_errors_of"][target.id]
+            unstarted = found_arm["not_started_of"][target.id]
+            parts.append(
+                f"arm {arm} right in {right} of {scored} scored runs ({failed} infrastructure"
+                f" failure{'' if failed == 1 else 's'}, {unstarted} not started)"
+            )
         lines.append("; ".join(parts))
     return lines
 
@@ -453,10 +468,13 @@ def _headline(row: dict[str, Any]) -> str:
     )
 
 
-def recompute(runs: list[dict[str, Any]], listed: CaseList) -> dict[str, Any]:
+def recompute(
+    runs: list[dict[str, Any]], listed: CaseList, not_made: list[Any] | tuple[Any, ...] = ()
+) -> dict[str, Any]:
+    jobs = list(not_made)
     return {
-        "held_out": _block(runs, listed.held_out),
-        "development": _block(runs, listed.development),
+        "held_out": _block(runs, listed.held_out, jobs),
+        "development": _block(runs, listed.development, jobs),
     }
 
 
@@ -479,7 +497,7 @@ def summary(runs: list[runner.Run], listed: CaseList, batch: runner.Batch) -> di
         "not_made": [list(job) for job in batch.not_made],
         "runs_per_case": batch.runs_per_case,
         "arms": list(batch.arms),
-        **recompute([run_json(r) for r in runs], listed),
+        **recompute([run_json(r) for r in runs], listed, batch.not_made),
         "left_out": [{"family": f, "reason": r} for f, r in listed.left_out],
         "note": (
             "Held-out and development counts are never added together. A run that hit a"
@@ -550,7 +568,7 @@ def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list
             problems.append(f"{name}: scored against another {SCORING}")
         if doc.get("config_sha256") != sha256_file(root / CONFIG):
             problems.append(f"{name}: run with another {CONFIG}")
-        again = recompute(runs, listed)
+        again = recompute(runs, listed, doc.get("not_made") or [])
         if {k: doc.get(k) for k in again} != again:
             problems.append(f"{name}: summary.json does not match its re-scored records")
         lines.append(f"{name} ({doc.get('model')}, {len(runs)} runs):")

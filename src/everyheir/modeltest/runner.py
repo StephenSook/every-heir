@@ -229,6 +229,7 @@ class Caller:
     clock: Callable[[], float] = time.monotonic
     sleep: Callable[[float], None] = time.sleep
     started: float = 0.0
+    attempts: int = 0
 
     def _left(self) -> float:
         left = RUN_SECONDS - (self.clock() - self.started)
@@ -242,6 +243,7 @@ class Caller:
         if self.record.usd + self.record.usd_unknown + bound > RUN_USD:
             raise Ceiling(f"the next call could pass the run's ${RUN_USD:.2f} ceiling")
         self.budget.reserve(bound)
+        self.attempts += 1
         try:
             response = self.client.messages.create(**body, timeout=min(REQUEST_TIMEOUT_S, left))
         except BaseException:
@@ -320,6 +322,13 @@ def _score(record: Run, case: Case, found: list[scoring.Answer]) -> None:
         )
 
 
+def _failed(record: Run, error: str) -> None:
+    """An infrastructure error: kept with its spend and log, never scored."""
+    record.status = "infra_error"
+    record.error = error
+    record.answers, record.scored = [], []
+
+
 def run_once(
     case: Case,
     arm: str,
@@ -382,16 +391,21 @@ def run_once(
                         }
                     )
                 messages.append({"role": "user", "content": results})
-            record.recovered = session.recovered
-            record.output = session.log
             record.fact_differences = session.differences(facts.presented(case))
             _score(record, case, [session.answer(t) for t in facts.presented_targets(case)])
     except Ceiling as ceiling:
-        record.status = "infra_error"
-        record.error = str(ceiling)
-        record.answers, record.scored = [], []
+        _failed(record, str(ceiling))
+    except OverBudget as over:
+        if call.attempts == 0:
+            raise
+        _failed(record, f"stopped: {over}")
+    except Exception as error:
+        _failed(record, f"unexpected {redact(f'{type(error).__name__}: {error}')[:300]}")
     finally:
         if session is not None:
+            # Arm B's tool log and recovered count are kept, whatever ended the run.
+            record.recovered = session.recovered
+            record.output = session.log
             session.close()
         record.seconds = round(clock() - call.started, 3)
     return record
@@ -419,8 +433,9 @@ def run_batch(
     arms: tuple[str, ...] = ("A", "B"),
     model: str = MODEL,
 ) -> Batch:
-    """Every case x arm x run, stopping before any call that could pass max_usd. The runs it
-    did not make are listed."""
+    """Every case x arm x run, stopping before any call that could pass max_usd. A run stopped
+    before its first call is listed as not made. A run stopped later is kept, with what it
+    spent and logged, as an infrastructure error."""
     budget = Budget(max_usd)
     jobs = [(case, arm, n) for n in range(1, runs + 1) for case in found for arm in arms]
     made: list[Run] = []

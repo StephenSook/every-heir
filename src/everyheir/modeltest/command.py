@@ -170,7 +170,7 @@ def main(argv: Sequence[str] | None, root: Path = REPO_ROOT) -> int:
     except records.Leaked as leak:
         print(leak)
         return 1
-    again = records.recompute([records.run_json(r) for r in batch.runs], listed)
+    again = records.recompute([records.run_json(r) for r in batch.runs], listed, batch.not_made)
     print(
         f"{out.relative_to(root)}: {len(batch.runs)} runs, ${batch.spent:.2f} of"
         f" ${batch.max_usd:.2f}, {time.monotonic() - started:.0f} s"
@@ -187,7 +187,7 @@ def main(argv: Sequence[str] | None, root: Path = REPO_ROOT) -> int:
     for family, reason in listed.left_out:
         print(f"  not run: {family} ({reason})")
     for family, arm, n in batch.not_made:
-        print(f"  not made (the next call could pass --max-usd): {family} arm {arm} run {n}")
+        print(f"  not started (its first call could pass --max-usd): {family} arm {arm} run {n}")
     print("Limits:")
     print("\n".join(f"  - {line}" for line in limits(listed, args.runs, args.label)))
     return 0

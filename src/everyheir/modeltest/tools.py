@@ -21,6 +21,9 @@ from everyheir.engine import ELECTIONS, Graph, Refused, ShareRangeError
 from everyheir.families import Expected, date_range
 from everyheir.rules import RuleBook
 
+# The largest integer Relate holds (64 bits, signed).
+LARGEST = 2**63 - 1
+
 # Codes the tools give that the engine does not, with a reason and a fix each.
 TOOL_CODES: dict[str, tuple[str, str]] = {
     "unknown_tool": ("There is no tool by that name.", "Use one of the tools listed."),
@@ -254,6 +257,11 @@ class Session:
 
     def _set_first_owner(self, a: dict[str, Any]) -> dict[str, Any]:
         self._person(a["person"])
+        num, den = a["num"], a["den"]
+        if not (0 <= num <= LARGEST and 0 < den <= LARGEST):
+            raise _Refuse(
+                ("bad_value", f"{num}/{den}: num must be 0 to {LARGEST}, den 1 to {LARGEST}")
+            )
         self.entry.add_holding(a["person"], a["tract"], a["tract_name"], a["num"], a["den"])
         self.raw["holdings"].append(
             {
