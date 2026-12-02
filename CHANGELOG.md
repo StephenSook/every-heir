@@ -1916,3 +1916,33 @@ One entry per change: what changed, why, and how it was checked.
   and the tool's two fields. It and three tool tests that entered elections ran red, then green
   with the fix. The committed-prompts test failed until the prompt files were regenerated. Full
   suite 489 passed. ruff, ruff format, mypy clean.
+
+### Model test: the `everyheir model-test` command, its gates and the smoke fixtures
+
+- What: `everyheir model-test` (routed from the main CLI) has three modes. `--check` needs no key:
+  it re-scores every committed record and compares prompts and order, as before. `--smoke` makes
+  one run per arm on three role-named test families in `src/everyheir/modeltest/smoke.py` (a
+  widow who elects a child's part, grandchildren taking a parent's share, and a survivorship
+  refusal). Their truth is the engine's answer from the same facts, they have no court figure
+  (`Target.court` is now optional for them alone), they are labelled "test fixture, not
+  evidence", and they are written to `eval/smoke/<label>/`, never `eval/records/`. A plain run
+  (`--runs 5 --max-usd 75`) sends the held-out and development cases. Every keyed run needs
+  ANTHROPIC_API_KEY (from the shell, or from `.env`, read for that key and ANTHROPIC_MODEL only,
+  the shell winning), the pinned model, `--max-usd` above 0 and at most 75 (default 25), and a
+  clean tree. A held-out run also needs `eval/PREREG.md` committed, every prompt file equal to
+  what the code sends with none extra, and `eval/scoring.json` equal to what the cases give. It
+  refuses to overwrite a records folder, scans what it wrote for the key, then prints each run's
+  headline, the families not run and why, any runs not made under the cap, and four limits.
+  `.env.example` gains `ANTHROPIC_MODEL=claude-opus-5-5`, and the env parity test no longer lists
+  the key as unread.
+- Why: plan 6.3's command and its preconditions, so the Dec 4 smoke and Dec 5 pilot are one
+  command each, and no held-out case can reach a model before the pre-registration is committed.
+- Checked: offline with a fake client. New tests ran red, then green: missing key, another
+  model, caps of 75.01, 0 and -1; `.env` read for two keys with the shell winning; a dirty tree;
+  no held-out call without PREREG; the smoke run on fixtures only, with nothing under
+  eval/records; `--check` with no key; a full run writing records and printing the headline,
+  then refusing the same label; the CLI route; a prompt changed after registration and a stale
+  prompt file each caught; the key caught in a written file. Six mutants (no hard cap, no leak
+  scan, `.env` over the shell, smoke into eval/records, no PREREG check, overwriting a label)
+  each failed a test. Full suite 499 passed. ruff, ruff format, mypy clean. gitleaks clean on
+  the staged change.

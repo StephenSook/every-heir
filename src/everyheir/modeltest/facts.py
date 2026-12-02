@@ -168,6 +168,10 @@ def questions(case: Case, raw: dict[str, Any]) -> str:
 
 
 def family(case: Case) -> dict[str, Any]:
+    if case.set == "smoke":
+        from everyheir.modeltest import smoke
+
+        return smoke.FAMILIES[case.family]
     return load_family(REPO_ROOT / "families" / f"{case.family}.json")
 
 

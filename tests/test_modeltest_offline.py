@@ -5,6 +5,7 @@ Every test here runs offline. A keyed run is never made from the test suite."""
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from collections.abc import Callable
 from datetime import date
@@ -16,8 +17,18 @@ import pytest
 
 from everyheir import court_check as cc
 from everyheir import refusals, sealed
-from everyheir.families import date_range, expected_figures, load_family
-from everyheir.modeltest import cases, client, facts, records, runner, scoring, tools
+from everyheir.families import date_range, expected_figures, family_paths, load_family
+from everyheir.modeltest import (
+    cases,
+    client,
+    command,
+    facts,
+    records,
+    runner,
+    scoring,
+    smoke,
+    tools,
+)
 from everyheir.rules import REPO_ROOT, load_rules
 
 HELD_OUT_CASES = [
@@ -739,3 +750,174 @@ def test_a_widows_election_is_stated_on_the_death_it_belongs_to() -> None:
     assert "Widow's election" not in text
     (tool,) = [t for t in tools.TOOLS if t["name"] == "record_election"]
     assert sorted(tool["input_schema"]["properties"]) == ["decedent", "election"]
+
+
+@pytest.fixture
+def keyless(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
+    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_MODEL"):
+        # setenv first, so teardown removes whatever the code under test sets.
+        monkeypatch.setenv(name, "")
+        monkeypatch.delenv(name)
+
+    def no_client() -> Any:
+        raise AssertionError("a client was made")
+
+    monkeypatch.setattr(client, "make_client", no_client)
+    return monkeypatch
+
+
+def model_test(
+    capsys: pytest.CaptureFixture[str], *args: str, root: Path = REPO_ROOT
+) -> tuple[int, str]:
+    code = command.main(list(args), root)
+    captured = capsys.readouterr()
+    return code, captured.out + captured.err
+
+
+def test_a_keyed_run_needs_a_key_the_pinned_model_and_a_cap(
+    keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    code, out = model_test(capsys, "--runs", "1", root=tmp_path)
+    assert code == 2 and "ANTHROPIC_API_KEY" in out
+    keyless.setenv("ANTHROPIC_API_KEY", "placeholder-not-a-key")
+    keyless.setenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
+    code, out = model_test(capsys, "--runs", "1", root=tmp_path)
+    assert code == 2 and "claude-opus-5-5" in out
+    keyless.delenv("ANTHROPIC_MODEL")
+    for cap in ("75.01", "0", "-1"):
+        code, out = model_test(capsys, "--runs", "1", "--max-usd", cap, root=tmp_path)
+        assert code == 2 and "--max-usd" in out, cap
+
+
+def test_the_env_file_is_read_for_the_two_keys_only(
+    keyless: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    (tmp_path / ".env").write_text(
+        "# comment\nANTHROPIC_API_KEY=from-file\nANTHROPIC_MODEL=claude-opus-5-5\nOTHER=x\n"
+    )
+    keyless.delenv("OTHER", raising=False)
+    command.load_env(tmp_path)
+    import os
+
+    assert os.environ["ANTHROPIC_API_KEY"] == "from-file"
+    assert "OTHER" not in os.environ
+    keyless.setenv("ANTHROPIC_API_KEY", "from-shell")
+    command.load_env(tmp_path)
+    assert os.environ["ANTHROPIC_API_KEY"] == "from-shell"
+
+
+def test_a_dirty_tree_is_refused(tmp_path: Path) -> None:
+    root = throwaway(tmp_path)
+    commit(root, {"a.txt": "a\n"}, "one")
+    assert command.tree_problem(root) is None
+    (root / "a.txt").write_text("changed\n")
+    assert "commit" in str(command.tree_problem(root))
+    assert command.tree_problem(tmp_path / "not-a-repo") is not None
+
+
+def test_no_held_out_call_before_the_prereg_is_committed(
+    keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    root = throwaway(tmp_path)
+    commit(root, {"README.md": "x\n"}, "one")
+    keyless.setenv("ANTHROPIC_API_KEY", "placeholder-not-a-key")
+    code, out = model_test(capsys, "--runs", "1", root=root)
+    assert code == 2 and "eval/PREREG.md" in out
+
+
+def test_the_smoke_runs_role_named_test_families_only(
+    keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    found = smoke.cases(load_rules())
+    held_out = {raw["id"] for raw in map(load_family, family_paths()) if raw["set"] == "held-out"}
+    assert found and all(c.set == "smoke" and c.family.startswith("smoke-") for c in found)
+    assert all(t.court is None and t.label == smoke.LABEL for c in found for t in c.targets)
+    assert {t.truth_share is None for c in found for t in c.targets} == {True, False}
+    assert not {c.family for c in found} & held_out
+    for case in found:
+        raw = facts.family(case)
+        assert all(not p.get("named") for p in raw["people"])
+        assert all(
+            re.fullmatch(r"[a-z0-9-]+", p["name"]) or p["name"].startswith("the ")
+            for p in raw["people"]
+        )
+    root = throwaway(tmp_path)
+    commit(root, {"README.md": "x\n"}, "one")
+    keyless.setenv("ANTHROPIC_API_KEY", "placeholder-not-a-key")
+    fake = Fake(lambda _: text_reply({"answers": []}))
+    keyless.setattr(client, "make_client", lambda: fake)
+    code, out = model_test(capsys, "--smoke", "--max-usd", "5", "--label", "t", root=root)
+    assert code == 0, out
+    assert len(fake.requests) == len(found) * 2
+    assert (root / "eval" / "smoke" / "t" / "runs.json").is_file()
+    assert not (root / "eval" / "records").exists()
+    assert "seconds per run" in out and "batch time" in out
+
+
+def test_check_needs_no_key(
+    keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out = model_test(capsys, "--check")
+    assert code == 0, out
+    assert "No model-test run is recorded yet." in out
+
+
+def test_a_full_run_writes_records_and_prints_the_headline(
+    keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    listed = cases.case_list(REPO_ROOT)
+    keyless.setenv("ANTHROPIC_API_KEY", "placeholder-not-a-key")
+    keyless.setattr(command, "preflight", lambda root, book: [])
+    keyless.setattr(command, "tree_problem", lambda root: None)
+    keyless.setattr(cases, "case_list", lambda root, book=None: listed)
+    fake = Fake(lambda _: text_reply({"answers": []}))
+    keyless.setattr(client, "make_client", lambda: fake)
+    found = [*listed.held_out, *listed.development]
+    code, out = model_test(capsys, "--runs", "1", "--label", "x", root=tmp_path)
+    assert code == 0, out
+    assert len(fake.requests) == len(found) * 2
+    doc = json.loads((tmp_path / "eval/records/x/summary.json").read_text())
+    assert doc["max_usd"] == 25 and doc["not_made"] == []
+    assert "held_out arm A run 1: 0 of 3 court figures the facts decide: matched" in out
+    assert "no court figure to score" in out and "era not verified" in out
+    assert "Limits:" in out
+    code, out = model_test(capsys, "--runs", "1", "--label", "x", root=tmp_path)
+    assert code == 2 and "already" in out
+    assert len(fake.requests) == len(found) * 2
+
+
+def test_the_cli_routes_model_test(
+    keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from everyheir import cli
+
+    assert cli.main(["model-test", "--check"]) == 0
+    assert "No model-test run is recorded yet." in capsys.readouterr().out
+
+
+def test_a_prompt_changed_after_registration_is_caught(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    book = load_rules()
+    assert records.prompt_problems(REPO_ROOT, book) == []
+    monkeypatch.setattr(facts, "ARM_A_SYSTEM", facts.ARM_A_SYSTEM + " Think harder.")
+    found = records.prompt_problems(REPO_ROOT, book)
+    assert found and all(p.split(" ")[0].endswith(".A.txt") for p in found)
+    monkeypatch.undo()
+    stale = REPO_ROOT / records.PROMPTS / "stale-family.A.txt"
+    real = sorted((REPO_ROOT / records.PROMPTS).iterdir())
+    monkeypatch.setattr(records, "_on_disk", lambda root: [*real, stale])
+    assert records.prompt_problems(REPO_ROOT, book) == [
+        f"{records.PROMPTS}/stale-family.A.txt is not a prompt the code sends"
+    ]
+
+
+def test_the_key_never_lands_in_a_written_record(
+    keyless: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    keyless.setenv("ANTHROPIC_API_KEY", "placeholder-key-value")
+    clean, dirty = tmp_path / "a.json", tmp_path / "b.json"
+    clean.write_text("{}")
+    dirty.write_text('{"x": "a placeholder-key-value b"}')
+    assert command._leak_problem([clean]) is None
+    assert "API key" in str(command._leak_problem([clean, dirty]))

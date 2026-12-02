@@ -42,7 +42,8 @@ class Target:
     owners: tuple[str, ...]
     figure_kind: str
     label: str
-    court: Fraction
+    # The court's figure. None only for a smoke test fixture, which has none.
+    court: Fraction | None
     # The share a right answer states, or None when the recorded facts do not decide it.
     truth_share: Fraction | None
     # When truth_share is None: the refusal codes a right answer may give.

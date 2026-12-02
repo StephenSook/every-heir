@@ -66,6 +66,27 @@ def write_prompts(root: Path, book: RuleBook) -> list[Path]:
     return written
 
 
+def _on_disk(root: Path) -> list[Path]:
+    folder = root / PROMPTS
+    return sorted(folder.iterdir()) if folder.is_dir() else []
+
+
+def prompt_problems(root: Path, book: RuleBook) -> list[str]:
+    """Each prompt file that is missing, differs from what the code sends now, or is not one
+    the code sends at all. Empty means the committed prompts are the ones a run sends."""
+    expected = prompt_files(root, book)
+    found = [
+        f"{name} is not the prompt the code sends"
+        for name, text in expected.items()
+        if not (root / name).is_file() or (root / name).read_text(encoding="utf-8") != text
+    ]
+    for path in _on_disk(root):
+        name = path.relative_to(root).as_posix()
+        if name not in expected:
+            found.append(f"{name} is not a prompt the code sends")
+    return found
+
+
 def _git(root: Path, *args: str) -> tuple[int, str]:
     run = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, timeout=60)
     return run.returncode, run.stdout.strip()
@@ -197,16 +218,12 @@ def write(root: Path, label: str, batch: runner.Batch, listed: CaseList) -> Path
 def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list[str]]:
     """(problems, lines): re-score every record and compare with its summary, compare every
     prompt hash with the committed prompt files, and check the commit order. No key."""
-    problems = order_problems(root)
+    problems = order_problems(root) + prompt_problems(root, book)
     lines: list[str] = []
     committed = {
         name: hashlib.sha256(text.encode("utf-8")).hexdigest()
         for name, text in prompt_files(root, book).items()
     }
-    for name, digest in committed.items():
-        path = root / name
-        if not path.is_file() or sha256_file(path) != digest:
-            problems.append(f"{name} is not the prompt the code sends")
     folders = sorted(p for p in (root / RECORDS).glob("*") if (p / "runs.json").is_file())
     if not folders:
         lines.append("No model-test run is recorded yet.")
