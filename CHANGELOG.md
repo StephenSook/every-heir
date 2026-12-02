@@ -1332,3 +1332,13 @@ One entry per change: what changed, why, and how it was checked.
   code changed; nothing in CI runs --require-match.
 - Checked: the clean-worktree gate on the reveal commits failed on this one test and pushed
   nothing. The changed test passes, and the full suite passes (356).
+
+### A shape test for the refusal list's `when` field
+
+- What: test_when_is_a_flat_list_of_strings_in_the_committed_file reads docs/refusals.json as
+  written. It asserts that every `when` is a flat, sorted, non-empty list of distinct strings
+  from entry, settle and court_check.
+- Why: the orchestrator asked for a test on the shape. A nested `[["settle"]]` was reported,
+  which turned out to be a printing error on the reader's side; the file was flat all along.
+- Checked: the committed file passes. Four planted bad rows all fail the check: a nested
+  list, a bare string, an unsorted list and an empty list.

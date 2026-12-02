@@ -77,3 +77,32 @@ def test_the_writer_checks_the_committed_file() -> None:
         timeout=60,
     )
     assert run.returncode == 0, run.stderr
+
+
+WHENS = {"entry", "settle", "court_check"}
+
+
+def when_problems(rows: list[dict[str, object]]) -> list[str]:
+    """Each `when` must be a flat, sorted, non-empty list of distinct known strings."""
+    problems = []
+    for row in rows:
+        when = row["when"]
+        if not (
+            isinstance(when, list)
+            and when
+            and all(isinstance(w, str) and w in WHENS for w in when)
+            and when == sorted(set(when))
+        ):
+            problems.append(f"{row['code']}: {when!r}")
+    return problems
+
+
+def test_when_is_a_flat_list_of_strings_in_the_committed_file() -> None:
+    rows = json.loads(COMMITTED.read_text(encoding="utf-8"))["refusals"]
+    assert len(rows) >= 38 and when_problems(rows) == []
+    planted: list[dict[str, object]] = [
+        {"code": "x", "when": [["settle"]]},
+        {"code": "y", "when": "settle"},
+    ]
+    planted += [{"code": "z", "when": ["settle", "entry"]}, {"code": "w", "when": []}]
+    assert len(when_problems(planted)) == 4
