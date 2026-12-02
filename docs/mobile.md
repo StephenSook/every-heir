@@ -215,7 +215,9 @@ the limit line, the date made, the Relate version, the store's SHA-256, and "A w
 to a lawyer. Not legal advice." The lines of descent follow each settled death's plan from the
 tract's first holder, as `holdings` follows `PASSED_TO`; a test checks that their count equals
 the `paths` column for every owner on every date, and a planted control (no plans) fails it.
-**Share** sends a US Letter PDF; **Print** opens the print controller with the same PDF.
+**Share** sends a US Letter PDF; **Print** opens the print controller with the same PDF. The PDF
+is written to a `worksheets` folder in the app's temporary directory, which launch removes with
+the working copy, so what a person added leaves the phone only if they share or print it.
 
 Each step quotes the law the way the engine's export does. `quotes_cited` reads, for every
 (era, quote id) a planned share cites, the store's `cite`, `text`, `reading_text` and `url`.
@@ -230,7 +232,9 @@ quote id of the share to that heir); an emptied lookup and a swap of quotes each
 
 The worksheet reads owners from the store and lines from the snapshot, so it is never built
 across an edit: the button is disabled while an edit or Undo runs, `worksheet()` refuses to
-start then, and throws if one starts during its read.
+start then, and throws if one starts during its read. If a read fails after an edit commits,
+the session drops its snapshot with the failed stage, so neither the owners nor a worksheet show
+a state the store may no longer hold.
 
 Fractions are said in words to VoiceOver ("five eighths"). The type is Phudu (headlines) and
 Geist Mono (labels and figures), both OFL, from google/fonts at `f509719` and `48177d4`, shipped
@@ -295,6 +299,9 @@ id of a key in `~/.appstoreconnect/private_keys`:
     ios/scripts/upload-ios.sh <key> ios/build/export/EveryHeir-1.0-<build>/EveryHeir.ipa
     uv run --with pyjwt --with cryptography python ios/scripts/asc_status.py <key> wait <build>
 
+- `upload-ios.sh` first finds the archive named by the IPA's version and build, and exits 1
+  before sending anything unless their executables share one Mach-O UUID (signing changes the
+  bytes, the UUID it keeps). `upload-ios.sh --check-only <ipa>` runs that check alone.
 - The key must have access to cloud-managed distribution certificates. With a key that lacks
   it, export stops with "Cloud signing permission error".
 - Run `scan-binary.sh` on every archive before uploading it: the export-compliance answer

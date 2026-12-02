@@ -12,7 +12,7 @@ build), **PENDING** (not yet run, with who runs it), **FAIL**.
 | 4 | The exported IPA passes its checks: signature, no `get-task-allow`, the icon name, the privacy manifest, the build number | PASS on build 4 (and 2, 3) | `check-ipa.sh` (run by `archive-ios.sh`): `cypher/` 39 files, UIAppFonts as an exact list; `scan-binary.sh` with the dSYM matched by UUID; the Ad Hoc and App Store IPAs carry the archive's executable UUID |
 | 5 | The privacy and support page answers signed out | PASS on 2026-12-02 | Both URLs answered HTTP 200 with no sign-in wall; `check_listing.py --final` passes, and the About sheet links the same privacy URL |
 | 6 | Every sentence of the store text is found in the app | PASS | `check_listing.py --final`: 44 sentences, each with its evidence, 0 problems; `--controls`: 23 planted faults, each caught. Evidence is lexical, so each sentence was also read against its evidence |
-| 7 | No open P0 or P1 from one second-model review of the diff | PENDING: round 2 | Round 1 (Codex, diff since build 2): 2 P0, 10 P1, 3 P2. Each was checked against the source and fixed, P1-9 by documenting that evidence is lexical. Round 2 reviews the fixes |
+| 7 | No open P0 or P1 from one second-model review of the diff | PENDING: round 3 | Round 1 (Codex, diff since build 2): 2 P0, 10 P1, 3 P2, each checked against the source and fixed (P1-9 by documenting that evidence is lexical). Round 2 (the fixes): 1 P0, 9 P1, each checked and fixed in build 5, each with a planted control. Round 3, the last, reviews those fixes |
 
 ## Item 3: the run on the iPhone 17 Pro
 
