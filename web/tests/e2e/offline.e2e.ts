@@ -1,0 +1,19 @@
+import { expect, test } from '@playwright/test';
+import { expectAccessible, expectReady } from './privacy';
+
+test('reload_offline_serves_whole_app', async ({ context, page }, testInfo) => {
+  await page.goto('./');
+  await expectReady(page);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+
+  await context.setOffline(true);
+  const response = await page.reload();
+  expect(response?.ok()).toBe(true);
+  await expect(page.getByRole('heading', { name: 'Who owns the land?' })).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('Relate 1.5.0 ready · Offline');
+  expect(await page.evaluate(async () => {
+    const fonts = await document.fonts.load('700 16px Phudu');
+    return fonts.length > 0 && fonts.every((font) => font.status === 'loaded');
+  })).toBe(true);
+  await expectAccessible(page, testInfo);
+});

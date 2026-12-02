@@ -2,8 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none';">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#1b2625">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./brand/mark.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./brand/icon-180.png">
     <title>Every Heir</title>
     <script type="module" src="./src/main.tsx"></script>
     <link rel="preload" href="./node_modules/@fontsource/phudu/files/phudu-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>

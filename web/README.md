@@ -13,6 +13,19 @@ npm exec -- playwright install chromium webkit firefox
 npm run e2e
 ```
 
-The browser tests serve the production build locally. The Playwright suite checks desktop and phone layouts in each browser.
+The browser tests serve the production build locally. The Playwright suite checks desktop and phone layouts in each browser. It also
+checks the production build on a plain Python server at the root and under
+`/every-heir/`.
+
+| Browser | Privacy and offline checks |
+| --- | --- |
+| Chromium | Same-origin GET, quiet after ready, page and worker CSP, offline reload, static root and subpath |
+| WebKit | Same-origin GET, quiet after ready, page and worker CSP, offline reload |
+| Firefox | Same-origin GET, quiet after ready, page and worker CSP, offline reload |
+
+The preview and Vercel use the response policy from `vercel.json`. On a plain
+static host, the HTML meta policy protects the page. The engine worker needs
+the response header for the same protection. The offline check covers the
+current page, fonts, and Relate startup. Edit privacy checks require W6.
 
 Workbox 7.4.1 brings in the deprecated build-time dependency `glob` 11.1.0. The lockfile keeps the warning and omits its upstream contact address to pass the repo's leak guard.
