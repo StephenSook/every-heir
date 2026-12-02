@@ -7280,6 +7280,1005 @@
  ],
  "engine_sha256": "01941973707a1538a50d427b940a19bd82afcaa7e3fb14c8e214c312456e3776",
  "generator": "ios/EveryHeirCore/Tests/Vectors/make_edit_vectors.py",
+ "holdings": [
+  {
+   "family": "holding-whole-then-again",
+   "holding": {
+    "den": "1",
+    "num": "1",
+    "person": "x",
+    "tract": "home",
+    "tract_name": "the home place"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "x"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 1
+      }
+     ]
+    },
+    {
+     "params": {
+      "tract": "home"
+     },
+     "read": "tract_holders",
+     "rows": []
+    }
+   ],
+   "result": {
+    "ok": true
+   }
+  },
+  {
+   "family": "holding-whole-then-again",
+   "holding": {
+    "den": "1",
+    "num": "1",
+    "person": "x",
+    "tract": "home",
+    "tract_name": "the home place"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "x"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 1
+      }
+     ]
+    },
+    {
+     "params": {
+      "tract": "home"
+     },
+     "read": "tract_holders",
+     "rows": [
+      {
+       "den": "1",
+       "num": "1",
+       "person": "x"
+      }
+     ]
+    }
+   ],
+   "result": {
+    "code": "duplicate_holding",
+    "message": "'x' already holds 'home'; enter it once"
+   }
+  },
+  {
+   "family": "holding-whole-then-again",
+   "holding": {
+    "den": "2",
+    "num": "1",
+    "person": "c1",
+    "tract": "home",
+    "tract_name": "the home place"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "c1"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 1
+      }
+     ]
+    },
+    {
+     "params": {
+      "tract": "home"
+     },
+     "read": "tract_holders",
+     "rows": [
+      {
+       "den": "1",
+       "num": "1",
+       "person": "x"
+      }
+     ]
+    }
+   ],
+   "result": {
+    "code": "tract_over_one",
+    "message": "'home' would be held 3/2, more than whole"
+   }
+  },
+  {
+   "family": "holding-whole-then-again",
+   "holding": {
+    "den": "1",
+    "num": "1",
+    "person": "c1",
+    "tract": "lot",
+    "tract_name": "the lot"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "c1"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 1
+      }
+     ]
+    },
+    {
+     "params": {
+      "tract": "lot"
+     },
+     "read": "tract_holders",
+     "rows": []
+    }
+   ],
+   "result": {
+    "ok": true
+   }
+  },
+  {
+   "family": "holding-fractions",
+   "holding": {
+    "den": "1",
+    "num": "0",
+    "person": "x",
+    "tract": "t",
+    "tract_name": "the tract"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    }
+   ],
+   "result": {
+    "code": "bad_value",
+    "message": "a holding must be a fraction above 0 and at most 1, not 0/1"
+   }
+  },
+  {
+   "family": "holding-fractions",
+   "holding": {
+    "den": "2",
+    "num": "3",
+    "person": "x",
+    "tract": "t",
+    "tract_name": "the tract"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    }
+   ],
+   "result": {
+    "code": "bad_value",
+    "message": "a holding must be a fraction above 0 and at most 1, not 3/2"
+   }
+  },
+  {
+   "family": "holding-fractions",
+   "holding": {
+    "den": "0",
+    "num": "1",
+    "person": "x",
+    "tract": "t",
+    "tract_name": "the tract"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    }
+   ],
+   "result": {
+    "code": "bad_value",
+    "message": "a holding must be a fraction above 0 and at most 1, not 1/0"
+   }
+  },
+  {
+   "family": "holding-fractions",
+   "holding": {
+    "den": "2",
+    "num": "-1",
+    "person": "x",
+    "tract": "t",
+    "tract_name": "the tract"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    }
+   ],
+   "result": {
+    "code": "bad_value",
+    "message": "a holding must be a fraction above 0 and at most 1, not -1/2"
+   }
+  },
+  {
+   "family": "holding-fractions",
+   "holding": {
+    "den": "2",
+    "num": "1",
+    "person": "x",
+    "tract": "t",
+    "tract_name": "the tract"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "x"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 1
+      }
+     ]
+    },
+    {
+     "params": {
+      "tract": "t"
+     },
+     "read": "tract_holders",
+     "rows": []
+    }
+   ],
+   "result": {
+    "ok": true
+   }
+  },
+  {
+   "family": "holding-fractions",
+   "holding": {
+    "den": "3",
+    "num": "1",
+    "person": "c1",
+    "tract": "t",
+    "tract_name": "the tract"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "c1"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 1
+      }
+     ]
+    },
+    {
+     "params": {
+      "tract": "t"
+     },
+     "read": "tract_holders",
+     "rows": [
+      {
+       "den": "2",
+       "num": "1",
+       "person": "x"
+      }
+     ]
+    }
+   ],
+   "result": {
+    "ok": true
+   }
+  },
+  {
+   "family": "holding-fractions",
+   "holding": {
+    "den": "3",
+    "num": "1",
+    "person": "s",
+    "tract": "t",
+    "tract_name": "the tract"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "s"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 1
+      }
+     ]
+    },
+    {
+     "params": {
+      "tract": "t"
+     },
+     "read": "tract_holders",
+     "rows": [
+      {
+       "den": "3",
+       "num": "1",
+       "person": "c1"
+      },
+      {
+       "den": "2",
+       "num": "1",
+       "person": "x"
+      }
+     ]
+    }
+   ],
+   "result": {
+    "code": "tract_over_one",
+    "message": "'t' would be held 7/6, more than whole"
+   }
+  },
+  {
+   "family": "holding-fractions",
+   "holding": {
+    "den": "12",
+    "num": "2",
+    "person": "s",
+    "tract": "t",
+    "tract_name": "the tract"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "s"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 1
+      }
+     ]
+    },
+    {
+     "params": {
+      "tract": "t"
+     },
+     "read": "tract_holders",
+     "rows": [
+      {
+       "den": "3",
+       "num": "1",
+       "person": "c1"
+      },
+      {
+       "den": "2",
+       "num": "1",
+       "person": "x"
+      }
+     ]
+    }
+   ],
+   "result": {
+    "ok": true
+   }
+  },
+  {
+   "family": "holding-near-64-bits",
+   "holding": {
+    "den": "9223372036854775807",
+    "num": "1",
+    "person": "x",
+    "tract": "big",
+    "tract_name": "the big tract"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "x"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 1
+      }
+     ]
+    },
+    {
+     "params": {
+      "tract": "big"
+     },
+     "read": "tract_holders",
+     "rows": []
+    }
+   ],
+   "result": {
+    "ok": true
+   }
+  },
+  {
+   "family": "holding-near-64-bits",
+   "holding": {
+    "den": "9223372036854775807",
+    "num": "9223372036854775806",
+    "person": "c1",
+    "tract": "big",
+    "tract_name": "the big tract"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "c1"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 1
+      }
+     ]
+    },
+    {
+     "params": {
+      "tract": "big"
+     },
+     "read": "tract_holders",
+     "rows": [
+      {
+       "den": "9223372036854775807",
+       "num": "1",
+       "person": "x"
+      }
+     ]
+    }
+   ],
+   "result": {
+    "ok": true
+   }
+  },
+  {
+   "family": "holding-near-64-bits",
+   "holding": {
+    "den": "4611686018427387904",
+    "num": "1",
+    "person": "s",
+    "tract": "big",
+    "tract_name": "the big tract"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "s"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 1
+      }
+     ]
+    },
+    {
+     "params": {
+      "tract": "big"
+     },
+     "read": "tract_holders",
+     "rows": [
+      {
+       "den": "9223372036854775807",
+       "num": "9223372036854775806",
+       "person": "c1"
+      },
+      {
+       "den": "9223372036854775807",
+       "num": "1",
+       "person": "x"
+      }
+     ]
+    }
+   ],
+   "result": {
+    "code": "tract_over_one",
+    "message": "'big' would be held 4611686018427387905/4611686018427387904, more than whole"
+   }
+  },
+  {
+   "family": "holding-near-64-bits",
+   "holding": {
+    "den": "9223372036854775807",
+    "num": "9223372036854775807",
+    "person": "s",
+    "tract": "big2",
+    "tract_name": "the second big tract"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "s"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 1
+      }
+     ]
+    },
+    {
+     "params": {
+      "tract": "big2"
+     },
+     "read": "tract_holders",
+     "rows": []
+    }
+   ],
+   "result": {
+    "ok": true
+   }
+  },
+  {
+   "family": "holding-near-64-bits",
+   "holding": {
+    "den": "9223372036854775808",
+    "num": "1",
+    "person": "x",
+    "tract": "far",
+    "tract_name": "the far field"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    }
+   ],
+   "result": {
+    "code": "bad_value",
+    "message": "1/9223372036854775808 has a part past 9223372036854775807, the most Relate can hold"
+   }
+  },
+  {
+   "family": "holding-near-64-bits",
+   "holding": {
+    "den": "9223372036854775808",
+    "num": "9223372036854775808",
+    "person": "x",
+    "tract": "far",
+    "tract_name": "the far field"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    }
+   ],
+   "result": {
+    "code": "bad_value",
+    "message": "9223372036854775808/9223372036854775808 has a part past 9223372036854775807, the most Relate can hold"
+   }
+  },
+  {
+   "family": "holding-near-64-bits",
+   "holding": {
+    "den": "18446744073709551621",
+    "num": "1",
+    "person": "x",
+    "tract": "far",
+    "tract_name": "the far field"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    }
+   ],
+   "result": {
+    "code": "bad_value",
+    "message": "1/18446744073709551621 has a part past 9223372036854775807, the most Relate can hold"
+   }
+  },
+  {
+   "family": "holding-unknown-holder",
+   "holding": {
+    "den": "2",
+    "num": "1",
+    "person": "nobody",
+    "tract": "home",
+    "tract_name": "the home place"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "nobody"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    }
+   ],
+   "result": {
+    "code": "unknown_person",
+    "message": "'nobody' has not been entered"
+   }
+  },
+  {
+   "family": "holding-unknown-holder",
+   "holding": {
+    "den": "2",
+    "num": "0",
+    "person": "nobody",
+    "tract": "home",
+    "tract_name": "the home place"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    }
+   ],
+   "result": {
+    "code": "bad_value",
+    "message": "a holding must be a fraction above 0 and at most 1, not 0/2"
+   }
+  },
+  {
+   "family": "holding-unknown-holder",
+   "holding": {
+    "den": "9223372036854775808",
+    "num": "1",
+    "person": "nobody",
+    "tract": "home",
+    "tract_name": "the home place"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    }
+   ],
+   "result": {
+    "code": "bad_value",
+    "message": "1/9223372036854775808 has a part past 9223372036854775807, the most Relate can hold"
+   }
+  },
+  {
+   "family": "holding-unknown-holder",
+   "holding": {
+    "den": "1",
+    "num": "1",
+    "person": "x",
+    "tract": "home",
+    "tract_name": "the home place"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "x"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 1
+      }
+     ]
+    },
+    {
+     "params": {
+      "tract": "home"
+     },
+     "read": "tract_holders",
+     "rows": []
+    }
+   ],
+   "result": {
+    "ok": true
+   }
+  },
+  {
+   "family": "holding-unknown-holder",
+   "holding": {
+    "den": "2",
+    "num": "1",
+    "person": "nobody",
+    "tract": "home",
+    "tract_name": "the home place"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "nobody"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    }
+   ],
+   "result": {
+    "code": "unknown_person",
+    "message": "'nobody' has not been entered"
+   }
+  },
+  {
+   "family": "holding-unknown-holder",
+   "holding": {
+    "den": "2",
+    "num": "1",
+    "person": "X",
+    "tract": "home",
+    "tract_name": "the home place"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "X"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 0
+      }
+     ]
+    }
+   ],
+   "result": {
+    "code": "unknown_person",
+    "message": "'X' has not been entered"
+   }
+  },
+  {
+   "family": "holding-after-settle",
+   "holding": {
+    "den": "1",
+    "num": "1",
+    "person": "x",
+    "tract": "home",
+    "tract_name": "the home place"
+   },
+   "reads": [
+    {
+     "params": {},
+     "read": "settled_count",
+     "rows": [
+      {
+       "n": 1
+      }
+     ]
+    }
+   ],
+   "result": {
+    "code": "facts_frozen",
+    "message": "a death is already settled; enter the change in a new graph and replay"
+   }
+  }
+ ],
  "repr": [
   {
    "repr": "'c1'",

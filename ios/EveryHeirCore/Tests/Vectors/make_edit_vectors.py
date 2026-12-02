@@ -8,6 +8,12 @@ The families are the committed edit vectors (vectors/edits.json, run on the rele
 and small test families with role names that reach every guard code. It also writes
 deaths_ordered over a grid of dates and Python's repr of the strings the engine quotes.
 
+The holding cases are add_holding calls on families entered and not settled, as a client enters
+its own family into the rules-only store: the reads the engine made (settled_count, then
+count_people and tract_holders once the fraction passes and fits 64 bits) and what it did.
+Numerators and denominators are written as decimal strings, as tract_holders returns them, so no
+JSON reader rounds them.
+
 Nothing here computes an expected value by hand: every expected field is the engine's output.
 
 Run from the repo root:
@@ -32,7 +38,7 @@ from make_core_vectors import Recording, jsonable
 
 from everyheir.court_check import engine_sha256
 from everyheir.cypher import query
-from everyheir.engine import Refusal, Settlement, deaths_ordered
+from everyheir.engine import Refusal, Refused, Settlement, deaths_ordered
 from everyheir.rules import RuleBook, load_rules
 
 REPO = Path(__file__).resolve().parents[4]
@@ -44,17 +50,19 @@ EDIT_READS = (
     "count_people",
     "guard_add_marriage",
 )
+HOLDING_READS = ("settled_count", "count_people", "tract_holders")
 
 
 class EditRecording(Recording):
     """The engine's Graph, logging the edit's own reads and each death it settles again."""
 
     log: list[dict[str, Any]] | None = None
+    logged: tuple[str, ...] = EDIT_READS
 
     def query(self, cypher: str, **params: Any) -> list[dict[str, Any]]:
         rows = super().query(cypher, **params)
         if self.log is not None:
-            for name in EDIT_READS:
+            for name in self.logged:
                 if cypher == query(name):
                     self.log.append(
                         {"read": name, "params": jsonable(params), "rows": jsonable(rows)}
@@ -337,6 +345,104 @@ def edit_cases() -> list[dict[str, Any]]:
     return cases
 
 
+def holding_case(
+    graph: EditRecording, family: str, args: tuple[str, str, str, int, int]
+) -> dict[str, Any]:
+    """One add_holding call: its reads, in order, and what the engine did."""
+    person, tract, tract_name, num, den = args
+    graph.log, graph.logged = [], HOLDING_READS
+    try:
+        graph.add_holding(person, tract, tract_name, num, den)
+        result: dict[str, Any] = {"ok": True}
+    except Refused as refused:
+        result = {"code": refused.code, "message": refused.message}
+    log, graph.log, graph.logged = graph.log, None, EDIT_READS
+    holding = {"person": person, "tract": tract, "tract_name": tract_name}
+    return {
+        "family": family,
+        "holding": {**holding, "num": str(num), "den": str(den)},
+        "reads": log,
+        "result": result,
+    }
+
+
+def holding_cases() -> list[dict[str, Any]]:
+    """add_holding on families entered and not settled, then once after a death settles.
+
+    A part past a 64-bit store integer is refused as bad_value before any read, and a holder
+    never entered as unknown_person, ahead of the duplicate and whole-tract checks.
+    """
+    book = load_rules()
+    people = [
+        person("x", "decedent", died=["2010-05-01"] * 2, sex="M"),
+        person("c1", "child 1", alive_on="2012-01-01"),
+        person("s", "spouse", alive_on="2012-01-01", sex="F"),
+    ]
+    top = 2**63 - 1
+    families: list[tuple[str, dict[str, Any], list[tuple[str, str, str, int, int]]]] = [
+        (
+            "holding-whole-then-again",
+            {"people": people, "children": [["c1", "x"]], "settle": []},
+            [
+                ("x", "home", "the home place", 1, 1),
+                ("x", "home", "the home place", 1, 1),
+                ("c1", "home", "the home place", 1, 2),
+                ("c1", "lot", "the lot", 1, 1),
+            ],
+        ),
+        (
+            "holding-fractions",
+            {"people": people, "children": [["c1", "x"]], "settle": []},
+            [
+                ("x", "t", "the tract", 0, 1),
+                ("x", "t", "the tract", 3, 2),
+                ("x", "t", "the tract", 1, 0),
+                ("x", "t", "the tract", -1, 2),
+                ("x", "t", "the tract", 1, 2),
+                ("c1", "t", "the tract", 1, 3),
+                ("s", "t", "the tract", 1, 3),
+                ("s", "t", "the tract", 2, 12),
+            ],
+        ),
+        (
+            "holding-near-64-bits",
+            {"people": people, "children": [["c1", "x"]], "settle": []},
+            [
+                ("x", "big", "the big tract", 1, top),
+                ("c1", "big", "the big tract", top - 1, top),
+                ("s", "big", "the big tract", 1, 2**62),
+                ("s", "big2", "the second big tract", top, top),
+                ("x", "far", "the far field", 1, top + 1),
+                ("x", "far", "the far field", top + 1, top + 1),
+                ("x", "far", "the far field", 1, 2**64 + 5),
+            ],
+        ),
+        (
+            "holding-unknown-holder",
+            {"people": people, "children": [["c1", "x"]], "settle": []},
+            [
+                ("nobody", "home", "the home place", 1, 2),
+                ("nobody", "home", "the home place", 0, 2),
+                ("nobody", "home", "the home place", 1, top + 1),
+                ("x", "home", "the home place", 1, 1),
+                ("nobody", "home", "the home place", 1, 2),
+                ("X", "home", "the home place", 1, 2),
+            ],
+        ),
+        (
+            "holding-after-settle",
+            {"people": people, "children": [["c1", "x"]], "settle": [{"death": "x"}]},
+            [("x", "home", "the home place", 1, 1)],
+        ),
+    ]
+    cases: list[dict[str, Any]] = []
+    for fid, vector, calls in families:
+        graph = build(book, vector)
+        cases.extend(holding_case(graph, fid, args) for args in calls)
+        graph.close()
+    return cases
+
+
 def ordered_cases() -> list[dict[str, Any]]:
     days = [date(2000, 1, 1), date(2000, 6, 1), date(2001, 1, 1)]
     alive = [None, date(2000, 3, 1), date(2002, 1, 1)]
@@ -363,6 +469,7 @@ def main(argv: list[str]) -> int:
         "engine_sha256": engine_sha256(),
         "rules_sha256": load_rules().sha256,
         "edits": edit_cases(),
+        "holdings": holding_cases(),
         "deaths_ordered": ordered_cases(),
         "repr": repr_cases(),
     }

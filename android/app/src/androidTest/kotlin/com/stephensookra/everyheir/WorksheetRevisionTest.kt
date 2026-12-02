@@ -11,6 +11,7 @@ import com.stephensookra.everyheir.engine.FamilySession
 import com.stephensookra.everyheir.engine.FamilySnapshot
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.Land
+import com.stephensookra.everyheir.engine.OwnFamilyEntry
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentLinkedDeque
 import java.util.concurrent.ExecutorService
@@ -113,6 +114,13 @@ class WorksheetRevisionTest {
             committed = initial
             return committed
         }
+
+        override fun startOwn(entry: OwnFamilyEntry, eras: List<OwnFamilyEntry.ElectionEra>) =
+            throw UnsupportedOperationException("not used by this test")
+
+        override fun backToCourt() = throw UnsupportedOperationException("not used by this test")
+
+        override fun electionEras() = throw UnsupportedOperationException("not used by this test")
 
         override fun close() = Unit
     }

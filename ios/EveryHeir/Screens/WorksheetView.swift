@@ -46,6 +46,12 @@ struct WorksheetView: View {
                 ForEach(sheet.missing, id: \.self) { Text($0).font(Typeface.body()).foregroundStyle(Palette.ink) }
             }
             Text(Worksheet.limit).font(Typeface.body(14, relativeTo: .footnote)).foregroundStyle(Palette.quiet)
+            if sheet.own {
+                Text(Worksheet.deeds)
+                    .font(Typeface.body(14, relativeTo: .footnote))
+                    .foregroundStyle(Palette.quiet)
+                    .accessibilityIdentifier("deeds-line")
+            }
             VStack(alignment: .leading, spacing: Space.s1) {
                 Text("Made \(sheet.made) on Relate \(sheet.version)")
                 Text("Store SHA-256 \(sheet.storeHash)").textSelection(.enabled)
@@ -124,6 +130,12 @@ struct WorksheetView: View {
                 }
                 .tint(Palette.ink)
                 .accessibilityIdentifier("exact-words")
+            }
+            ForEach(step.assumptions, id: \.self) { line in
+                Text(line)
+                    .font(Typeface.body(13, relativeTo: .footnote))
+                    .foregroundStyle(Palette.ink)
+                    .accessibilityIdentifier("link-assumption")
             }
         }
     }

@@ -63,7 +63,8 @@ enum StoreEdit {
     }
 
     /// The change's guard and write. Returns why the change is refused, or nil once written.
-    private static func apply(_ change: Edit.Change, _ tx: Relate.Transaction) throws -> Reason? {
+    /// `StoreEntry` runs the same guard and write for a family entered from empty.
+    static func apply(_ change: Edit.Change, _ tx: Relate.Transaction) throws -> Reason? {
         switch change {
         case .addPerson(let p):
             if let reason = Edit.checkPerson(p) { return reason }

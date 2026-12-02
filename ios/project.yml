@@ -32,9 +32,12 @@ targets:
       - path: ../cypher
         type: folder
         buildPhase: resources
-      # The committed store and the manifest that pins its SHA-256. The app checks the
-      # store against the manifest before it opens it.
+      # The committed stores and the manifest that pins their SHA-256. The app checks a
+      # store against the manifest before it opens it. rules-only.rl holds the rules and no
+      # family: a person's own family is entered into a copy of it.
       - path: ../data/every-heir.rl
+        buildPhase: resources
+      - path: ../data/rules-only.rl
         buildPhase: resources
       - path: ../data/MANIFEST.sha256
         buildPhase: resources
