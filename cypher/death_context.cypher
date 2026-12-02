@@ -1,11 +1,17 @@
-// The decedent, whether they were settled already, and every rule era their death range touches.
+// The decedent, whether they were settled already, and every rule era their death range touches,
+// with every era field the settle reads and the era's quotes, so a client that reads only the
+// store sees the same era the engine settles under.
 MATCH (x:Person {id: $x})
 OPTIONAL MATCH (r:Rule)
   WHERE x.died_from IS NOT NULL AND r.start <= x.died_to
     AND (r.end_before IS NULL OR x.died_from < r.end_before)
-WITH x, collect(r {.id, .title, .start, .end_before, .verified, .problems, .spouse_mode,
-                   .floor_num, .floor_den, .requires_election, .applies_to,
-                   .descendants}) AS eras
+WITH x, collect(r {.id, .title, .start, .end_before, .verified, .problems, .person_checked,
+                   .person_problems, .gap_code, .gap_reason, .spouse_mode, .floor_num,
+                   .floor_den, .requires_election, .applies_to, .unsettled_line_counts,
+                   .descendants,
+                   quotes: COLLECT { MATCH (r)-[l:QUOTES]->(q:Quote)
+                                     RETURN {id: l.id, text: q.text, url: q.url,
+                                             sha256: q.sha256, file: q.file} }}) AS eras
 RETURN x.id AS id, x.name AS name, x.died_from AS died_from, x.died_to AS died_to,
        x.spouse_election AS election,
        EXISTS { MATCH (x)-[:PASSED_TO]->() } OR EXISTS { MATCH (x)-[:SETTLED_UNDER]->() }

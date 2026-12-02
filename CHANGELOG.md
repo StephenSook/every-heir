@@ -794,3 +794,169 @@ One entry per change: what changed, why, and how it was checked.
   failed first and passes now, plus a test that a 1975 death settles on release. Two tests
   that used this era as their unchecked example now take the check away themselves. Full
   local gate exit 0.
+
+### Georgia's default effective-date rule and the dower act's approval line, as sources
+
+- What: three new extracts from the Digital Library of Georgia text layer of the official
+  session laws, from the two volumes already pinned in the manifest: Ga. L. 1968, pp.
+  1364-1365, Act No. 1170, Section 1 (an Act with no effective date that is approved January 1
+  to June 30 takes effect July 1); Ga. L. 1969, pp. 7-8, Act No. 1, Section 1 as restated
+  (the same rule, in force in March 1969); and the approval line of the 1969 dower act, Ga. L.
+  1969, p. 124 ("Approved March 26, 1969."), stored as an annotation span the way the 1968
+  act's approval line is. No era quotes them yet.
+- Why: the orchestrator approved dating the 1969 era's start from this statute instead of
+  from the court opinion alone.
+- Checked: each extract was cut with the fetch script's own marker slicing from a copy of
+  the volume whose SHA-256 equals the manifest's pinned origin hash, so the bytes match what
+  the fetch script writes. Each file's hash equals its manifest entry. The two Section 1 texts
+  match the 1982-1997 lane's verified passages word for word, including the 1969 text layer's
+  "without out his approval". Full local gate exit 0.
+
+### An approval line in the official session laws may date a statute start
+
+- What: verify_era lets a date quote whose source is a session-law volume (an act's approval
+  line) support the era's `from` date when `start_basis` is "statute". Court opinions and
+  editors' notes still cannot date a statute start, and no date quote can support a rule
+  parameter.
+- Why: a default effective-date rule ("approved January 1 to June 30, effective July 1")
+  dates an act only together with the act's approval date, and that date is printed in the
+  session laws as an approval line, which this repo stores as an annotation span, not statute
+  text. Needed to date the 1969 era from statute, as the orchestrator approved.
+- Checked: three tests written first, on the 1969 era with the new default-date and approval
+  quotes added: the statute start verifies (it failed before with "from: names quote
+  dower-approved, a date quote"); a court date in its place is still refused; the approval line
+  cannot support spouse.floor. Results regenerated for the new engine digest. Full local gate
+  exit 0.
+
+### The 1969 era starts on Georgia's default effective-date rule
+
+- What: ga-1969-widow-takes now has start_basis "statute". Its 1969-07-01 start rests on four
+  quotes from the official session laws: Ga. L. 1968, pp. 1364-1365, Section 1 and Ga. L.
+  1969, pp. 7-8, Section 1 as restated (an Act with no effective date that is approved January
+  1 to June 30 takes effect July 1), the dower act's last section (it repeals conflicting
+  laws; there is no effective-date section) and its approval line, "Approved March 26, 1969."
+  Seymour v. Presley's date stays as a quote that agrees. The start date did not change. The
+  old person check no longer matched the era's quotes and values, so it is replaced by a new
+  delegated check on all nine quotes, with the orchestrator's words verbatim and Stephen's
+  delegation words verbatim. Its method still says Seymour v. Presley is a development case, so
+  a court check of this era on it is development evidence, not independent. Rules re-frozen.
+- Why: the orchestrator approved dating the start from statute, which the 1982-1997 lane read
+  in the session laws, instead of from the court opinion alone.
+- Checked: tests written first: the era's start evidence names the four statute-and-approval
+  quotes and the era verifies; the person check covers every quote and holds the
+  orchestrator's words. Both failed before the change. The two tests about court-basis starts
+  now set that basis themselves. Results regenerated. Full local gate exit 0.
+
+### death_context returns every rule-era field the settle reads (R4, part 1)
+
+- What: the store now holds each era's person_problems and gap_reason, and
+  cypher/death_context.cypher returns all seventeen era fields the engine reads (adding
+  person_checked, person_problems, gap_code, gap_reason and unsettled_line_counts to the twelve
+  it returned) plus the era's quotes (id, text, URL, SHA-256, file).
+- Why: mobile lane request R4. A client that reads only the store must see the same era the
+  engine settles under; before this, the engine read several of these fields from the Python
+  rule book, which a store-only client does not have.
+- Checked: a test written first (it failed on the missing quotes) compares death_context's era
+  with the rule book field by field for a death in every committed era. A guard scans
+  engine.py for every era, spouse-rule and quote attribute it reads and fails if any is missing
+  from death_context (with floors so it cannot pass vacuously). A third test reads
+  death_context through the relate CLI for every era and through the MCP server for two, and
+  requires the same rows as the Python read. Results regenerated. Full local gate exit 0.
+
+### Survivorship rules live in the store (R4, part 2)
+
+- What: every simultaneous-death rule (today O.C.G.A. 53-10-2) is written into the store when
+  a graph is created, as its own SurvivorshipRule node: id, title, start and end dates, rule,
+  cite, verified, problems, person_checked and person_problems, with a STATED_BY edge to the
+  quote that states it (text, URL, SHA-256, file). The graph type declares the node type and
+  edge, and a uniqueness constraint on its id is created after the graph type. The new shared
+  read cypher/survivorship_rule.cypher returns every rule whose dates cover a death range; the
+  settle applies one only when exactly one covers it.
+- Why: Codex review item 2, part of R4. A client that reads only the store can now find the
+  same simultaneous-death rule, quote and person-check state the engine applies.
+- Checked: tests written first (they failed on the missing file): for four death ranges (one
+  before 1998, one crossing 1998-01-01, and two after), the store's rows equal the rule book's
+  survivorship_covering, field by field, with a floor so the test cannot pass on empty
+  results; the same rows come back through the relate CLI; and a guard fails if the engine
+  reads a survivorship field the store does not return. Results regenerated. Full local gate
+  exit 0.
+
+### Edits after a death has settled (Codex review item 3)
+
+- What: Graph.edit(change) adds a person, a child link or a marriage, or moves a person's
+  dates, after deaths have settled, in one transaction. It clears the derived shares, applies
+  the change through the same guard as entering it (move_dates gets its own guard: every
+  child-parent link and every simultaneous death the person is part of must still hold), and
+  replays every death that was settled before the edit, in date order. It commits only if the
+  guard passes and each of those deaths settles again. Otherwise it rolls back whole and
+  returns the guard's code, or the refused death and its codes. A death that was not settled
+  before the edit is not replayed, stays as it was, and is listed. Outside an edit, facts stay
+  frozen once a death settles. New shared Cypher: deaths, guard_dates, set_dates.
+  vectors/edits.json holds seven hand-worked cases (ten edits) for any client, labelled "Test
+  fixtures, not evidence."
+- Why: Codex review item 3. Without this an edit either was impossible after a settle or, in a
+  client that re-settled by hand, could silently turn a settled death into a refused one.
+- Checked: the tests were written first and failed on the missing EditResult. They run every
+  vector, checking the result, and for a refused edit that every node and edge in the store
+  (derived edges included) is unchanged. Further tests cover an unknown change kind, a
+  simultaneous death made ordered by a date move, and facts staying frozen outside an edit. A
+  mutation that always commits fails 7 of the 12 tests. Results regenerated. Full local gate
+  exit 0.
+
+### The sealed gate: verify the seal, count only blind comparisons (Codex review item 1)
+
+- What: `check-opinions --seal --engine <sha256>` now verifies the seal before it writes
+  anything. It refuses unless all of these hold:
+  - the mode is release;
+  - every held-out family file matches its digest in the new
+    families/held-out-families.sha256, and that list names no other file;
+  - the rules are the frozen rules in rules/frozen.json, and every family was encoded under
+    them;
+  - the engine digest is the one the operator names;
+  - the answers hash is committed and no answers file is present.
+
+  It then writes the predictions to results/held-out-sealed.json and says to commit it before
+  the answers are added. After the reveal, a held-out family counts toward the held-out
+  numbers only if its comparison is blind. Otherwise it prints as "rerun, not blind", the JSON
+  carries a blind_label, it stays out of the held-out counts, and the summary says how many
+  were kept out. Development families stay in their own block, and the sealed record still
+  cannot be rewritten once answers exist. docs/family-format.md describes the new steps.
+- Why: Codex review item 1. Before this, the held-out summary counted a revealed family
+  whether or not its comparison was blind, and sealing checked only the answers hash.
+- Checked: tests written first, all failing before the change.
+  - A copy of the engine code changed after sealing gives blind false, the reason "the engine
+    changed since sealing", and held-out counts of zero with one not blind.
+  - A blind held-out family counts 9 of 9 while the development block stays separate.
+  - The gate passes when everything matches and names each mismatch: development mode,
+    missing digest list, missing or wrong engine digest, an edited family file, other encoding
+    rules, rules other than the frozen rules.
+  - The CLI writes nothing when the gate refuses, labels a rerun, and refuses to reseal.
+
+  The documented reveal now runs the full gate in release mode. Results regenerated. Full
+  local gate exit 0.
+
+### check-opinions prints no score unless the rules are the frozen rules (item 6)
+
+- What: check-opinions compares rules/georgia.json's SHA-256 with rules/frozen.json before it
+  prints anything. On a difference it prints both hashes, says no score is printed until the
+  rules are re-frozen deliberately, and exits 2. The seal gate uses the same frozen-hash read.
+- Why: deep-dive item 6, so a run with edited rules can never print a score that looks like
+  it came from the frozen rules.
+- Checked: a test written first (it failed: the run printed scores and exited 0) edits a copied
+  rules file and requires exit 2, the message, and no score on stdout; after re-freezing the
+  copy, the same run matches Reed 9 of 9. The release-gate test helper that removes a person
+  check now re-freezes its copy. Results regenerated. Full local gate exit 0.
+- Correction to the previous entry: its three CLI tests were written in the same step as the
+  CLI wiring, not before it. All three were then shown to fail against the previous cli.py.
+
+### The quote checker is tested on a real OCR error (item 5c)
+
+- What: tests/test_quotes.py pins that a quote is matched against the committed source with
+  only whitespace collapsed. Reed v. Norman's CAP text reads "the plaintiffs in this ease"
+  where the printed opinion means "case": the quote that keeps "ease" matches; the corrected
+  "case" is refused as not found verbatim; changing case or a hyphen is refused too.
+- Why: deep-dive item 5(c). A checker that quietly repaired OCR, spelling or case would let a
+  quote say something the source file does not.
+- Checked: the checker already behaved this way, so the tests passed when written. A mutation
+  that lowercases the normaliser fails one test, and one that repairs "ease" to "case" fails
+  two. Full local gate exit 0.

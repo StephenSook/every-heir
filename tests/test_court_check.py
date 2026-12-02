@@ -440,3 +440,95 @@ def test_the_baseline_refuses_a_thirty_first_death_in_a_row() -> None:
     result = g.settle_baseline("g30")
     assert isinstance(result, Refusal)
     assert {r.code for r in result.reasons} == {"chain_too_deep"}
+
+
+# The sealed gate: only a blind comparison counts, and a seal is verified before it is written.
+
+
+def code_copy(tmp_path: Path) -> Path:
+    """A copy of the engine's code, so a test can change it after sealing."""
+    code = tmp_path / "code"
+    shutil.copytree(REPO_ROOT / "src", code / "src")
+    shutil.copytree(REPO_ROOT / "cypher", code / "cypher")
+    return code
+
+
+def test_a_rerun_after_an_engine_change_is_not_blind_and_is_not_counted(tmp_path: Path) -> None:
+    root, _, answers = held_out_root(tmp_path / "repo")
+    code = code_copy(tmp_path)
+    body = seal(root, answers)
+    cc.write_sealed_record(root, cc.run(root, load_rules(root), code_root=code))
+    with (code / "cypher" / "holdings.cypher").open("a", encoding="utf-8") as f:
+        f.write("// changed after sealing\n")
+    (root / cc.ANSWERS).write_bytes(body)
+    run = cc.run(root, load_rules(root), code_root=code)
+    (family,) = run.families
+    assert family.blind is False
+    assert "the engine changed since sealing" in family.not_blind_because
+    summary = cc.summarize(run.families, "held-out")
+    assert (summary.families, summary.decided_total, summary.not_blind) == (0, 0, 1)
+    assert cc.family_json(family)["blind_label"] == "rerun, not blind"
+
+
+def test_a_blind_held_out_family_is_counted_and_development_stays_apart(tmp_path: Path) -> None:
+    root, _, answers = held_out_root(tmp_path)
+    shutil.copy(REPO_ROOT / "families" / "reed-v-norman.json", root / "families")
+    body = seal(root, answers)
+    cc.write_sealed_record(root, cc.run(root, load_rules(root)))
+    (root / cc.ANSWERS).write_bytes(body)
+    run = cc.run(root, load_rules(root))
+    held = cc.summarize(run.families, "held-out")
+    dev = cc.summarize(run.families, "development")
+    assert (held.families, held.not_blind, held.decided_matched) == (1, 0, 9)
+    assert (dev.families, dev.decided_matched) == (1, 9)
+    labels = {c.set: cc.family_json(c)["blind_label"] for c in run.families}
+    assert labels == {"held-out": "blind", "development": None}
+
+
+def digests_file(root: Path) -> None:
+    lines = [
+        f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}"
+        for p in sorted((root / "families").glob("*.json"))
+        if json.loads(p.read_text(encoding="utf-8")).get("set") == "held-out"
+    ]
+    (root / cc.FAMILY_DIGESTS).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def gate(root: Path, engine: str | None = "current", development: bool = False) -> list[str]:
+    result = cc.run(root, load_rules(root), development=development)
+    return cc.verify_seal(root, result, result.engine_sha256 if engine == "current" else engine)
+
+
+def test_the_seal_gate_passes_when_everything_matches(tmp_path: Path) -> None:
+    root, _, answers = held_out_root(tmp_path)
+    seal(root, answers)
+    digests_file(root)
+    assert gate(root) == []
+
+
+def test_the_seal_gate_refuses_each_mismatch(tmp_path: Path) -> None:
+    root, raw, answers = held_out_root(tmp_path)
+    seal(root, answers)
+    assert any(cc.FAMILY_DIGESTS in p for p in gate(root))
+    digests_file(root)
+    assert any("release mode" in p for p in gate(root, development=True))
+    assert any("give the engine digest" in p for p in gate(root, engine=None))
+    assert any("engine digest is" in p for p in gate(root, engine="0" * 64))
+    path = root / "families" / "reed-held-out.json"
+    path.write_bytes(path.read_bytes() + b"\n")
+    assert any("reed-held-out.json" in p and "digest" in p for p in gate(root))
+    raw["rules_sha256_at_encoding"] = "1" * 64
+    path.write_text(json.dumps(raw, indent=2), encoding="utf-8")
+    digests_file(root)
+    assert any("encoded under rules" in p for p in gate(root))
+
+
+def test_the_seal_gate_refuses_rules_other_than_the_frozen_rules(tmp_path: Path) -> None:
+    root, _, answers = held_out_root(tmp_path)
+    seal(root, answers)
+    digests_file(root)
+    frozen = root / "rules" / "frozen.json"
+    data = json.loads(frozen.read_text(encoding="utf-8"))
+    data["sha256"] = "2" * 64
+    frozen.write_text(json.dumps(data), encoding="utf-8")
+    assert any("frozen rules" in p for p in gate(root))

@@ -3,7 +3,9 @@
 everyheir check-opinions                 release mode: only eras a person has checked
 everyheir check-opinions --development   also run machine-verified eras, marked as such
 everyheir check-opinions --write         also write results/check-opinions-<mode>.json
-everyheir check-opinions --seal          record the held-out replay before the answers exist
+everyheir check-opinions --seal --engine SHA256
+                                         verify the seal, then record the held-out replay
+                                         before the answers exist (release mode only)
 everyheir check-opinions --require-match exit 1 unless every figure a court decided matched
 """
 
@@ -47,7 +49,7 @@ def family_lines(check: cc.FamilyCheck) -> list[str]:
             lines.append(f"  {tract} after the last death: {shares}{flag}")
         return lines
     if check.blind is not None:
-        lines.append(f"  answers revealed; blind: {'yes' if check.blind else 'NO'}")
+        lines.append(f"  answers revealed; {cc.BLIND_LABELS[check.blind]}")
         for reason in check.not_blind_because:
             lines.append(f"    not blind: {reason}")
     lines.append(
@@ -77,7 +79,7 @@ def summary_lines(result: cc.Run) -> list[str]:
     lines = []
     for set_name in ("development", "held-out"):
         s = cc.summarize(result.families, set_name)
-        if not s.families:
+        if not s.families and not s.not_blind:
             lines.append(f"{set_name} set: no families yet")
             continue
         lines.append(
@@ -93,6 +95,11 @@ def summary_lines(result: cc.Run) -> list[str]:
             f"{s.families_without_decided_figures}; other figures {s.other_figures}; "
             f"left open by the court {s.left_open}"
         )
+        if s.not_blind:
+            lines.append(
+                f"  {s.not_blind} rerun, not blind, kept out of these counts; the sealed record"
+                " stands"
+            )
     return lines
 
 
@@ -102,11 +109,21 @@ def check_opinions(
     seal: bool,
     root: Path = REPO_ROOT,
     require_match: bool = False,
+    engine: str | None = None,
 ) -> int:
     try:
         result = cc.run(root, development=development)
     except cc.AnswersError as error:
         print(f"held-out answers refused: {error}", file=sys.stderr)
+        return 2
+    frozen = cc.frozen_sha256(root)
+    if result.rules_sha256 != frozen:
+        print(
+            f"rules/georgia.json is {result.rules_sha256}, not the frozen rules {frozen}:"
+            " no score is printed until the rules are re-frozen deliberately"
+            " (scripts/freeze_rules.py)",
+            file=sys.stderr,
+        )
         return 2
     mode = (
         "development (eras no person has checked yet are used, and marked)"
@@ -125,12 +142,13 @@ def check_opinions(
     if write:
         print(f"wrote {cc.write_results(root, result).relative_to(root)}")
     if seal:
-        try:
-            path = cc.write_sealed_record(root, result)
-        except cc.AnswersError as error:
-            print(f"not sealed: {error}", file=sys.stderr)
+        problems = cc.verify_seal(root, result, engine)
+        for problem in problems:
+            print(f"not sealed: {problem}", file=sys.stderr)
+        if problems:
             return 2
-        print(f"wrote {path.relative_to(root)}")
+        path = cc.write_sealed_record(root, result)
+        print(f"wrote {path.relative_to(root)}; commit it before the answers file is added")
     if result.load_errors:
         return 1
     if require_match:
@@ -150,13 +168,16 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
     check.add_argument("--development", action="store_true", help="also run unchecked eras")
     check.add_argument("--write", action="store_true", help="write results/ for this mode")
     check.add_argument("--seal", action="store_true", help="record the held-out replay")
+    check.add_argument("--engine", help="with --seal: the engine digest you mean to seal")
     check.add_argument(
         "--require-match",
         action="store_true",
         help="exit 1 unless every figure a court decided matched (a validation gate)",
     )
     args = parser.parse_args(argv)
-    return check_opinions(args.development, args.write, args.seal, root, args.require_match)
+    return check_opinions(
+        args.development, args.write, args.seal, root, args.require_match, args.engine
+    )
 
 
 if __name__ == "__main__":
