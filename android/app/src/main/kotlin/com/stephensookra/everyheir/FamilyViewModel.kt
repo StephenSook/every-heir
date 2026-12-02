@@ -54,7 +54,10 @@ internal class FamilyViewModel(
             snapshot?.days?.getOrNull(selected)?.let { it.readFailure == null } == true
 
     init {
-        run(store::open, ::show)
+        run({
+            clearCachedWorksheets(app)
+            store.open()
+        }, ::show)
     }
 
     fun step(offset: Int) {

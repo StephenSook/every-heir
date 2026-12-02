@@ -28,6 +28,11 @@
   earlier request when an edit starts. Drop the old snapshot if committed shares cannot be read.
 - Check the button, stale completion, and failed readback in controlled API 36 tests.
 
+### Clear shared worksheet PDFs on launch
+
+- Clear PDFs from the app's worksheet cache before opening a new family session.
+- Seed two PDFs, launch the app on API 36, and check that both are gone when Land loads.
+
 ### Match the iOS N5 phone screens
 
 - Land shows the selected death, exact shares, and the working copy's verification status.

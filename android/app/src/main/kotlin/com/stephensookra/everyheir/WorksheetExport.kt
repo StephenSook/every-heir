@@ -157,8 +157,21 @@ internal class WorksheetPdf(context: Context, text: String) {
     }
 }
 
+private fun worksheetCache(context: Context) = context.cacheDir.resolve("worksheets")
+
+internal fun clearCachedWorksheets(context: Context) {
+    val folder = worksheetCache(context)
+    if (!folder.exists()) return
+    val files = checkNotNull(folder.listFiles { file ->
+        file.isFile && file.extension.equals("pdf", ignoreCase = true)
+    }) { "The worksheet cache could not be read." }
+    for (file in files) {
+        check(file.delete() || !file.exists()) { "A cached worksheet could not be cleared." }
+    }
+}
+
 internal fun shareWorksheet(context: Context, pdf: WorksheetPdf): Boolean = try {
-    val folder = context.cacheDir.resolve("worksheets").apply { mkdirs() }
+    val folder = worksheetCache(context).apply { mkdirs() }
     val file = File.createTempFile("Every-Heir-", ".pdf", folder)
     file.outputStream().use { pdf.writeTo(it) }
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.worksheets", file)
