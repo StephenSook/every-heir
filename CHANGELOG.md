@@ -1630,3 +1630,16 @@ One entry per change: what changed, why, and how it was checked.
   - With RELATE_PREVIEW=not-a-feature, which Relate rejects on open, the script still passes.
     With the removal deleted (a mutant), that test fails.
   - ruff, mypy and pytest pass.
+
+### export.settle_in_order keeps each death's Settlement or Refusal
+
+- What: export.replay is split in two. settle_in_order(graph, raw) settles the deaths in the
+  file's order and returns (person, Settlement | Refusal | None), where None marks a death not
+  replayed because an earlier one was refused. replay builds the same dicts as before from it.
+- Why: the coming `everyheir holdings` command prints each settled share's statute line and
+  source, and each refusal's messages. The export dicts drop both, and court_check's replay
+  is inside the sealed engine digest. export.py is not, so the engine digest stays 566c6ec0.
+- Checked: a new test shows settle_in_order and replay name the same deaths in the file's
+  order (Jones v. Alexander: a Settlement, then a Refusal). build_store.py --check reports
+  every export, the store and the manifest current, and vectors --check reports random.json
+  current, so no output changed. ruff, mypy and test_export pass.

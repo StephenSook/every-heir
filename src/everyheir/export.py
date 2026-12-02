@@ -18,7 +18,7 @@ from typing import Any
 
 from everyheir import court_check as cc
 from everyheir.cypher import query
-from everyheir.engine import Graph, Refusal
+from everyheir.engine import Graph, Refusal, Settlement
 from everyheir.families import build_graph, check_family, date_range
 from everyheir.rules import RuleBook
 
@@ -36,19 +36,33 @@ def _iso(value: Any) -> str | None:
     return value.isoformat() if isinstance(value, date) else value
 
 
-def replay(graph: Graph, raw: dict[str, Any]) -> list[dict[str, Any]]:
+def settle_in_order(
+    graph: Graph, raw: dict[str, Any]
+) -> list[tuple[str, Settlement | Refusal | None]]:
     """Settle the family's deaths in the file's order, as the court check does: the first
-    refusal stops every later death, which is recorded as earlier_death_refused."""
-    deaths: list[dict[str, Any]] = []
+    refusal stops every later death, which gets None (not replayed)."""
+    out: list[tuple[str, Settlement | Refusal | None]] = []
     blocked = False
     for person in raw["deaths"]:
         if blocked:
-            deaths.append(_death(person, None, ("earlier_death_refused",)))
+            out.append((person, None))
             continue
         result = graph.settle(person)
+        out.append((person, result))
+        blocked = isinstance(result, Refusal)
+    return out
+
+
+def replay(graph: Graph, raw: dict[str, Any]) -> list[dict[str, Any]]:
+    """Each death's outcome in replay order (settle_in_order); a death not replayed because an
+    earlier one was refused is recorded as earlier_death_refused."""
+    deaths: list[dict[str, Any]] = []
+    for person, result in settle_in_order(graph, raw):
+        if result is None:
+            deaths.append(_death(person, None, ("earlier_death_refused",)))
+            continue
         if isinstance(result, Refusal):
             deaths.append(_death(person, None, tuple(r.code for r in result.reasons)))
-            blocked = True
             continue
         death = _death(person, result.era_id, ())
         death["person_checked"] = result.person_checked
