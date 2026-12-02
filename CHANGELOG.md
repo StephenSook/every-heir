@@ -421,3 +421,14 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: a test written first failed (the living child got 1/1). It now gets 1/2, and the
   grandchild 1/2. The person-reached-two-ways test still gives one share. Reed's baseline count
   is unchanged (0 of 9). Full local gate exit 0.
+
+### Facts are frozen once a death is settled
+
+- What: `add_person`, `add_child`, `add_marriage` and `add_holding` refuse with `facts_frozen`
+  once any death in the graph is settled. Before, a child added after a settlement was
+  accepted, the death then refused as `already_settled`, and holdings kept the old split. A
+  late-found heir now means a new graph that replays every death from the start.
+- Why: Codex review item 3.
+- Checked: a parametrized test written first failed for all four entry kinds (nothing
+  raised). Now each refuses with `facts_frozen`, and the holdings are untouched. Full local
+  gate exit 0.

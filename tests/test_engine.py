@@ -11,6 +11,7 @@ a deceased child take that child's share per stirpes.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import date
 from fractions import Fraction
@@ -407,3 +408,23 @@ def test_a_release_settlement_under_a_checked_era_says_so() -> None:
     result = family(spouse=True, children=1).settle("x")
     assert isinstance(result, Settlement)
     assert result.person_checked is True
+
+
+@pytest.mark.parametrize("entry", ["person", "child", "marriage", "holding"])
+def test_no_fact_can_be_entered_after_a_death_is_settled(entry: str) -> None:
+    """A late-found heir must not leave the old shares standing: once a death is settled the
+    facts are frozen, and an edit means a new graph and a full replay."""
+    g = family(spouse=False, children=1)
+    g.add_holding("x", "home", "home place", 1, 1)
+    g.add_person("d1", "a later-found child", alive_on=ALIVE_LATER)
+    assert isinstance(g.settle("x"), Settlement)
+    late: dict[str, Callable[[], None]] = {
+        "person": lambda: g.add_person("late", "another child", alive_on=ALIVE_LATER),
+        "child": lambda: g.add_child("d1", "x"),
+        "marriage": lambda: g.add_marriage("c1", "d1"),
+        "holding": lambda: g.add_holding("d1", "other", "other tract", 1, 1),
+    }
+    with pytest.raises(Refused) as caught:
+        late[entry]()
+    assert caught.value.code == "facts_frozen"
+    assert {h.owner for h in g.holdings("home", ALIVE_LATER).owners} == {"c1"}

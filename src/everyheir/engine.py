@@ -276,6 +276,16 @@ class Graph:
 
     # Entering a family.
 
+    def _check_open(self) -> None:
+        """Facts are frozen once any death is settled. A late-found heir changes every share
+        that passed through the death, so the edit belongs in a new graph that replays every
+        death from the start, never on top of shares already written."""
+        if self.query("MATCH ()-[s:SETTLED_UNDER]->() RETURN count(s) AS n")[0]["n"]:
+            raise Refused(
+                "facts_frozen",
+                "a death is already settled; enter the change in a new graph and replay",
+            )
+
     def add_person(
         self,
         id: str,
@@ -287,6 +297,7 @@ class Graph:
         sex: str | None = None,
         spouse_election: str | None = None,
     ) -> None:
+        self._check_open()
         born_from, born_to = _check_range("birth", born)
         died_from, died_to = _check_range("death", died)
         if born_from is not None and died_to is not None and born_from > died_to:
@@ -316,6 +327,7 @@ class Graph:
             raise
 
     def add_child(self, child: str, parent: str) -> None:
+        self._check_open()
         rows = self.query(query("guard_add_child"), child=child, parent=parent)
         if not rows:
             raise Refused("unknown_person", f"{child!r} or {parent!r} has not been entered")
@@ -329,6 +341,7 @@ class Graph:
         self.query(query("add_child"), child=child, parent=parent)
 
     def add_marriage(self, a: str, b: str) -> None:
+        self._check_open()
         if a == b:
             raise Refused("bad_value", "a person cannot marry themselves")
         found = self.query("MATCH (p:Person) WHERE p.id IN $ids RETURN count(p) AS n", ids=[a, b])
@@ -337,6 +350,7 @@ class Graph:
         self.query(query("add_marriage"), a=a, b=b)
 
     def add_holding(self, person: str, tract: str, tract_name: str, num: int, den: int) -> None:
+        self._check_open()
         if not 0 < num <= den:
             raise Refused(
                 "bad_value", f"a holding must be a fraction above 0 and at most 1, not {num}/{den}"
