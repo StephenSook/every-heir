@@ -109,6 +109,62 @@ fails.
     uv run python ios/scripts/build_fixture_store.py ios/build/fixtures --check
     ios/scripts/build-ios.sh test
 
+## Settling a death on the phone
+
+`StoreSettle` (`ios/EveryHeir/Engine/StoreSettle.swift`) settles one death the way
+`Graph._settle` does, in one write transaction. It reads `death_context`, then
+`descent_over_bound` when `Settle.era` asks for it, then `spouses` and `descendants`, and
+`survivorship_rule` only when the record cannot show whether a spouse or descendant died before
+the decedent. The core decides. The app then runs `write_shares` and `sum_shares`, whose total
+must be exactly 1/1 as the engine's `wire_int` reads it, and `chain_over_bound`, which refuses a
+chain longer than 30 deaths (`Settle.chainBound`, read from the `cypher/` files by a test).
+Relate's "integer out of range" while writing or summing becomes
+`share_arithmetic_out_of_range`. A refusal rolls the transaction back, so it writes nothing.
+
+`StoreSettle.replay` settles deaths in a given order, each in its own transaction. After the
+first refusal, every later death is `earlier_death_refused`, as the engine's export and court
+check replay a family. `StoreHoldings.owners` reads a tract's owners on a date with `holdings`.
+
+`ExportParityTests` runs each family on its own working copy of the shipped store, opened only
+after the SHA-256 check:
+
+- The nine committed families in `data/export`. The family already in the store has its shares
+  cleared with `clear_derived`, the first-launch check; every other family's facts are entered
+  with the bundled `add_*` statements. The deaths are settled again in the export's order. Each
+  death is compared (settled, era, person-checked, refusal codes, shares), and so are every
+  tract's owners at the end of each settled death's date range (owner, fraction, path count,
+  died unsettled). 11 deaths, 5 settled, owners at 5 dates.
+- The 500 seeded families in `vectors/random.json` (seed 20261204; test data, not evidence),
+  the same way: 959 deaths, 518 settled and 441 refused across 10 refusal codes, owners at 518
+  dates. This test takes about 77 seconds on the Simulator.
+- A control: a changed share, a settled death shown as refused, a changed owner row, a missing
+  date and a missing death are each reported as one difference.
+
+Count the deaths:
+
+    python3 -I -c 'import json; v=json.load(open("vectors/random.json"))["vectors"]; d=[x for f in v for x in f["deaths"]]; print(len(v), len(d), sum(x["settled"] for x in d), len({c for x in d for c in x["codes"]}))'
+
+## The local gate
+
+`ios/scripts/ci-local-ios.sh` runs every iPhone check and then the repo's CI steps, each bare,
+with its output in `ios/build/ci-local/<check>.log` and every exit code in
+`ios/build/ci-local/summary.txt`. It exits 1 if any check failed. `--no-sim` skips the
+Simulator run.
+
+- `ios/scripts/guards.py cypher`: no `MATCH`, `CREATE` or `MERGE` in any file under `ios/` or
+  `android/`, since the apps run only the statements bundled from `cypher/`.
+- `ios/scripts/guards.py network`: no networking API named in app code (`ios/EveryHeir`,
+  `android/app/src/main`).
+- Both walk the files git tracks plus untracked files it does not ignore, skip binaries, and
+  fail if they walked fewer files than a floor. `guards.py control <guard>` plants a hit under
+  each root, checks that the guard fails and names it, and deletes the planted file; the gate
+  runs both controls.
+- Then: the core's tests, the three vector `--check` runs, `build-ios.sh test`, ruff, mypy,
+  pytest, the Relate version check, the AI-trailer check, the research leak guard and gitleaks
+  over the whole history.
+
+    ios/scripts/ci-local-ios.sh
+
 ## iPhone builds in App Store Connect
 
 | Version | Build | Uploaded | State | How to check |
