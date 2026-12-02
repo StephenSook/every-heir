@@ -22,7 +22,9 @@ final class StoreScreenshotsUITests: XCTestCase {
 
         // 1. Land: the court family's owners on its last settled date.
         waitUntilVerified()
-        XCTAssertTrue(app.staticTexts["headline"].waitForExistence(timeout: 30))
+        let headline = app.staticTexts["headline"]
+        XCTAssertTrue(headline.waitForExistence(timeout: 30))
+        let landHeadline = headline.label
         try save("1-land", in: folder)
 
         // 2. Add a relative: the preset child, committed, with the before and after list.
@@ -44,7 +46,13 @@ final class StoreScreenshotsUITests: XCTestCase {
         let add = app.buttons["add-relative"]
         XCTAssertTrue(add.waitForExistence(timeout: 30))
         expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: add)
+        expectation(for: NSPredicate(format: "label == %@", landHeadline), evaluatedWith: headline)
         waitForExpectations(timeout: 60)
+        // Undo took the child back: the land shows the court family again, so the stop card and
+        // the worksheet below are captured on the family the store ships.
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "owner-added-1").firstMatch.exists,
+            "the added child is still on the land after Undo")
         add.tap()
         app.buttons["preset-child"].tap()
         let born = app.textFields["field-born"]
