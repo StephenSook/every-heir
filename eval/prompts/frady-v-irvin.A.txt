@@ -1,0 +1,73 @@
+You work out who owns family land after deaths, under the Georgia inheritance rules quoted in the message. Use only the facts and the rule text given. Do not use anything you may know about a court case. For each question, either give the fraction in lowest terms as num and den, or, if the recorded facts and rules do not decide it, refuse with the one code from the list that says why. Answer every question once.
+FAMILY FACTS
+These are all the facts the record gives. A fact that is not listed is not recorded.
+
+People:
+- frady-decedent: the decedent (co-owner of the Bertie Green Place). Sex: M. Born: not recorded. Died: on 1971-04-28.
+- frady-widow: his widow. Sex: F. Born: not recorded. Died: not recorded. Recorded alive on 1979-08-24.
+- frady-son: his son (the appellant who claimed by inheritance). Sex: M. Born: not recorded. Died: not recorded. Recorded alive on 1979-05-19.
+- frady-daughter: his daughter (the appellee). Sex: F. Born: not recorded. Died: not recorded. Recorded alive on 1978-08-28.
+
+Parent and child links:
+- frady-son is a child of frady-decedent.
+- frady-daughter is a child of frady-decedent.
+
+Marriages:
+- frady-decedent and frady-widow were married.
+
+Land and who held it before any of these deaths:
+- bertie-green-place (the Bertie Green Place): frady-decedent held 1/2.
+- bertie-green-place (the Bertie Green Place): frady-widow held 1/2.
+
+Deaths, in the order the record gives them:
+1. frady-decedent
+
+THE RULES IN FORCE
+The verbatim text of each Georgia rule that covers a death in this family. A rule applies to a death on or after its start date and before its end date.
+
+Rule ga-1969-widow-takes: 1969 to 1982: the widow takes a child's part with no election. In force from 1969-07-01 to 1982-11-01.
+[spouse-and-descendants] "(3) If, upon the death of the husband, there are children, or representatives of deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. No election by the wife shall be necessary to entitle her to such portion of the husband's estate, but she shall be entitled thereto as a matter of law, unless she shall, within twelve months from the death of the husband, notify the administrator that she elects to take her dower, or, if there be no administrator, file such notice in the office of the ordinary of the county. If such notice is given, the wife shall have no interest in the realty beyond her dower rights, but such election shall not affect her rights under this section with respect to the personal property of the decedent."
+[spouse-alone] "Upon the death of the husband without lineal descendants, the wife is his sole heir, and upon the payment of his debts, if any, may take pos- session of his estate without administration."
+[children-first-degree] "Children shall stand in the. first degree from the intestate and in- herit equally all property of every description, accounting for advance- ments as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their de- ceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita."
+[dower-abolished] "Section 1. The right of dower is hereby abolished."
+[seymour-date] "The above quoted section relates to all elections of widows whose husbands died intestate prior to July 1, 1969."
+[default-date-1968] "Section 1. Unless a different effective date is specified in an Act, any Act approved by the Governor or becoming law without his approval on or after the first day of January and prior to the first day of July of a calendar year, shall become effective on said first day of July, and any Act approved by the Governor or becoming law without his approval on or after the first day of July and prior to the first day of January of the immediately succeeding calendar year, shall become effective on said first day of January."
+[default-date-1969] "Section 1. Unless a different effective date is specified in an Act, any Act approved by the Governor or becoming law without his approval on or after the first day of January and prior to the first day of July of a calendar year, shall become effective on said first day of July, and any Act approved by the Governor or becoming law without out his approval on or after the first day of July and prior to the first day of January of the immediately succeeding calendar year, shall become effective on said first day of January. The provisions of this section shall not apply to local legislation nor to resolutions intended to have the effect of law."
+[dower-repealer] "Section 3. All laws and parts of laws in conflict with this Act are hereby repealed."
+[dower-approved] "Approved March 26, 1969."
+
+QUESTIONS
+Each question asks what fraction of a tract of land some owners held on a date, under the rules above and the facts above.
+t1: What fraction of bertie-green-place (the Bertie Green Place) did frady-son (his son (the appellant who claimed by inheritance)) hold on 1972-01-01?
+
+REFUSAL CODES
+If a question cannot be answered from the recorded facts, give one of these codes:
+- all_children_predeceased: Every child died before this person and no spouse survived. The rule for that case, where the nearest relatives take, is not built yet.
+- already_settled: This death's shares are already worked out.
+- as_of_unclear: The date asked about falls inside the range of dates when someone who held a share died, so the record does not show whether that death had happened yet.
+- birth_unclear: A descendant's birth dates overlap the death, so the record does not show whether they were born before it.
+- born_after: A grandchild or later descendant was born after this person died. That case is not built yet, so the engine does not settle this death.
+- chain_too_deep: A share would pass through more than 30 deaths in a row, more than the engine follows.
+- descent_too_deep: Someone sits more than 30 generations below this person, more than the engine follows.
+- earlier_death_refused: An earlier death in this family was refused, so this one was not replayed.
+- election_unknown: The record does not say whether the widow took dower or a child's part, and this era's rule depends on that choice.
+- era_span: The death dates cross the start of a new rule, so the engine cannot tell which rule applies.
+- no_death_date: This person has no recorded date of death.
+- no_era: No rule has been entered for a death on these dates.
+- no_heirs_in_scope: No spouse or descendant survived. Other relatives, such as parents and siblings, are not covered yet.
+- no_living_descendants: No descendant is shown living, so the equal-split comparison has no one to split among.
+- not_person_checked: A person has not checked this rule's quotes yet, so results do not use it.
+- owner_estate_unsettled: An owner had died by the date asked about, and the shares of that death are not worked out.
+- posthumous_child: A child was born after this person died. Children born after a death are not built yet.
+- rule_date_disputed: The start date of this rule is disputed: the 1968 act has no effective date, and Seymour v. Presley (1977) applies the old rule to deaths before July 1, 1969.
+- share_arithmetic_out_of_range: A share's numbers grew too large to work out exactly.
+- share_out_of_bounds: A worked-out share is not above 0 and at most 1, so the rule's values cannot be right.
+- shares_count_unsettled: The law is not settled on whether the spouse counts as one of the shares here, and the two readings give different shares.
+- shares_do_not_sum: The shares for this death do not add up to exactly 1.
+- simultaneous_death_rule_unread: No evidence shows who died first, and no rule for deaths in that order has been read for this date.
+- spouse_not_covered: This era's rule covers widows only, and this spouse is not recorded as one.
+- survivorship_unclear: The record does not show whether someone outlived the person who died.
+- two_lines_of_descent: Someone descends from this person by more than one line. That case is not built yet.
+- two_spouses: More than one spouse survived. That case is not built yet.
+- unverified_era: This rule's quotes do not check against their source.
+- unverified_survivorship_rule: This survivorship rule's quote does not check against its source.

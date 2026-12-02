@@ -380,7 +380,17 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
     held.add_argument("--family", required=True, help="a family id, as in families/<id>.json")
     held.add_argument("--asof", required=True, type=_date, help="the date, YYYY-MM-DD")
     held.add_argument("--development", action="store_true", help="also run unchecked eras")
-    args = parser.parse_args(argv)
+    commands.add_parser(
+        "model-test",
+        add_help=False,
+        help="the with-graph and without-graph model test (everyheir model-test --help)",
+    )
+    given = list(sys.argv[1:] if argv is None else argv)
+    if given[:1] == ["model-test"]:
+        from everyheir.modeltest import command
+
+        return command.main(given[1:], root)
+    args = parser.parse_args(given)
     if args.command == "holdings":
         return holdings(args.family, args.asof, args.development, root)
     # The seal pin names this repository's own sealed record, so it applies to its root only.

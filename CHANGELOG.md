@@ -1803,3 +1803,197 @@ One entry per change: what changed, why, and how it was checked.
   either arm's prompt for all 6 cases; its positive control plants 1/6 as "1/6", "1 / 6",
   "one-sixth", "one sixth", "0.167" and "16.7%" in a real prompt and finds each. ruff, ruff format,
   mypy clean.
+
+### Model test: arm B's tools, each a call into the engine
+
+- What: `src/everyheir/modeltest/tools.py` gives arm B seven strict tools (add_person,
+  add_child_link, add_marriage, record_election, set_first_owner, settle_all, read_holdings). Each
+  entry is checked on a live graph as it is made. settle_all builds the graph from what was entered
+  and settles the deaths in the order given with the court check's own replay (the first refused
+  death stops every later one). read_holdings reads owners from that graph. Every refusal comes
+  back as {code, reason, fix}: the engine's code and message, and the fix from the refusal table
+  (plus three tool codes: unknown_tool, settle_first, as_of_unclear). The scorer reads each target
+  with the court check's own _share_on on that graph, so the model never states a share. A call
+  refused and then made again successfully is counted as a recovery.
+- Why: plan 6.3 arm B (model plus graph), and EXTRA-MILE 32 (an agent recovering from a fix-it
+  error).
+- Checked: tests written first and seen failing. `test_tool_answers_equal_the_engines_from_the_same_facts`
+  enters all 6 case families through the tools and gets the court check's own answer for every
+  target, read_holdings' reply agrees with it, and no reply but read_holdings holds a court figure
+  (read_holdings shows what the graph computed from the entered facts). tools.py names no answers
+  file, sealed record or truth field. `test_tools_refuse_with_code_reason_fix` (9 bad calls),
+  `test_a_refused_call_can_be_corrected` (child linked before its parent, then fixed: 1 recovery),
+  strict schemas with every property required, and no case has a death order the tools cannot
+  enter. A mutant that let read_holdings skip unsettled deaths failed the answer test. ruff, ruff
+  format, mypy clean.
+
+### Model test: one scorer for both arms
+
+- What: `src/everyheir/modeltest/scoring.py` scores one answer (a share, refusal codes, or
+  nothing) against one target. Where the recorded facts decide the target, only the exact
+  fraction is right. Where they do not, only a refusal with at least one accepted code is right. A
+  share stated there is wrong, and whether it equals the court's figure is recorded beside it.
+  `count` gives the three counts the headline prints per arm: matched of the targets the facts
+  decide, refused with an accepted reason of the ones they do not, and other, plus the recorded
+  "stated the court's figure where the recorded facts don't decide". It also holds arm A's
+  structured-output schema (one entry per question: target_id, num, den, refusal_code, all
+  required) and reads arm A's reply strictly: a malformed, repeated or missing answer is no answer.
+- Why: plan 6.3's checker, with the headline wording the orchestrator set today so that no refusal
+  reads as a match and no lucky guess is hidden.
+- Checked: tests written first and seen failing: `test_scoring_is_exact_fraction_equality` (2/12
+  matches 1/6, 1667/10000 does not), accepted and wrong refusal codes, a stated share where the
+  facts do not decide (wrong, court figure recorded), strict reading of arm A (zero or negative
+  denominators, a share and a code together, a JSON true as a number, duplicates, missing), the
+  schema's enums, and the counts. A mutant that accepted any refusal code failed. ruff, ruff
+  format, mypy clean.
+
+### Model test: the runner, its ceilings and the dollar cap
+
+- What: `src/everyheir/modeltest/runner.py` makes one run of one arm on one family, and a batch of
+  runs. Every request names claude-opus-5-5 and no fallback, sets effort "high" and max_tokens
+  16,000, and sends no temperature and no thinking setting. Arm A asks for the structured answer;
+  arm B gives the seven strict tools with tool_choice auto and loops on tool_use, appending each
+  reply whole. A run that hits a ceiling is an infrastructure error, recorded and never scored:
+  the 300 s request timeout after 2 retries with jitter (timeouts and 5xx only), 40 tool turns, 15
+  minutes of wall clock, $1.50 per run from each reply's own usage, a reply naming another model,
+  or max_tokens. A safety refusal (stop_reason "refusal") is counted and answers nothing. The
+  batch reserves each call's worst-case cost before making it and stops before any call that could
+  pass --max-usd, then lists the runs it did not make. Each record keeps the prompt, facts and
+  spec SHA-256, tokens, dollars, seconds, tool turns, recoveries, each answer, each score and the
+  difference from the truth. `client.py` is the only file that imports the SDK: anthropic 2.14.0,
+  pinned in a new optional extra `model-test` (and in the dev group, so mypy checks it). The key
+  is read from ANTHROPIC_API_KEY by the SDK and never written anywhere. requirements.txt and the
+  keyless quick start are unchanged.
+- Why: plan 6.3's request settings, ceilings, no-fallback rule and dollar cap, so the Dec 4 smoke
+  and the Dec 5 pilot run on tested code.
+- Checked: offline only, with a fake client (no key, no network). The runner tests ran red against
+  a missing module, then green: `test_request_names_no_fallback_model`,
+  `test_runner_stops_at_max_usd` (12 jobs, $1.00 cap: spent stays under, the rest are listed in
+  order), `test_turn_cap_and_timeout_are_errors_not_wrong_answers` (40 turns, 3 attempts on a
+  retryable error, 1 on any other, the wall clock, max_tokens), arm A scored against the truth,
+  arm B entering Reed through the tools and scored from the graph, a safety refusal, and the retry
+  classification on the SDK's own error types (429 and 4xx are not retried). Mutants that dropped
+  the budget check, one retry, the turn cap or the model check each failed a test. Full suite 485
+  passed. ruff, ruff format, mypy clean.
+
+### Model test: records, the summary, and a keyless check of both
+
+- What: `src/everyheir/modeltest/records.py` writes each batch to
+  `eval/records/<label>/runs.json` (one record per run) and `summary.json` (per block, per arm, per
+  run: matched of the targets the facts decide, refused with an accepted reason of the ones they
+  do not, other, and the recorded "stated the court's figure where the recorded facts don't
+  decide"; plus right-in-runs per target, infra errors, safety refusals, recoveries, p50 and
+  slowest seconds, dollars and tokens). Held-out and development (Reed) are separate blocks, never
+  added. `check` needs no key: it re-scores every recorded answer against `eval/scoring.json` and
+  compares the result with summary.json, compares every record's prompt hash with the committed
+  prompt file, and checks by git ancestry that the last change to `eval/prompts/`,
+  `eval/scoring.json` or `eval/PREREG.md` came before the first commit that adds a record.
+  `eval/prompts/` now holds the exact prompt each case sends per arm, arm A's answer schema per
+  case, and arm B's tools.
+- Why: plan 6.3's output and its machine-checked order (the same idea as gate condition C2).
+- Checked: tests ran red against a missing module, then green:
+  `test_check_fails_when_records_predate_prereg` builds throwaway repos (records first, a prompt
+  changed after the records, no pre-registration at all, and the right order, which passes); the
+  committed prompt files equal what the code sends; the summary of a fake two-run batch has 3 of 3,
+  4 of 4 and 0 other in run 1 and 0, 0, 7 in run 2, Reed's 9 of 9 in its own block, and the
+  re-scored records equal it. Mutants that dropped the ancestry check or counted every answer as
+  right each failed a test. ruff, ruff format, mypy clean.
+
+### Model test: a widow's election is stated on the death it belongs to
+
+- What: the engine reads a widow's election from the person who died (`death_context.cypher`
+  reads `spouse_election` on the decedent), and the family files record it there. The facts text
+  said "Widow's election: she elected..." on that line, and arm B's `record_election` took a
+  `person`, so a careful model could fairly enter it on the widow, where the engine never looks,
+  and get `election_unknown` for a fact it was given. The line now reads "At this person's death,
+  the widow elected to take a child's part." and the tool takes `decedent`, with a description
+  that says to give the person who died. `eval/prompts/` is regenerated (Payton and Reed text,
+  arm B's tools).
+- Why: found while building the smoke families: one entered the election on the widow and the
+  engine refused. Both arms must be able to read the fact the way the engine uses it, before
+  anything is pre-registered.
+- Checked: a new test pins the wording on Payton's decedent line, the absence of the old label,
+  and the tool's two fields. It and three tool tests that entered elections ran red, then green
+  with the fix. The committed-prompts test failed until the prompt files were regenerated. Full
+  suite 489 passed. ruff, ruff format, mypy clean.
+
+### Model test: the `everyheir model-test` command, its gates and the smoke fixtures
+
+- What: `everyheir model-test` (routed from the main CLI) has three modes. `--check` needs no key:
+  it re-scores every committed record and compares prompts and order, as before. `--smoke` makes
+  one run per arm on three role-named test families in `src/everyheir/modeltest/smoke.py` (a
+  widow who elects a child's part, grandchildren taking a parent's share, and a survivorship
+  refusal). Their truth is the engine's answer from the same facts, they have no court figure
+  (`Target.court` is now optional for them alone), they are labelled "test fixture, not
+  evidence", and they are written to `eval/smoke/<label>/`, never `eval/records/`. A plain run
+  (`--runs 5 --max-usd 75`) sends the held-out and development cases. Every keyed run needs
+  ANTHROPIC_API_KEY (from the shell, or from `.env`, read for that key and ANTHROPIC_MODEL only,
+  the shell winning), the pinned model, `--max-usd` above 0 and at most 75 (default 25), and a
+  clean tree. A held-out run also needs `eval/PREREG.md` committed, every prompt file equal to
+  what the code sends with none extra, and `eval/scoring.json` equal to what the cases give. It
+  refuses to overwrite a records folder, scans what it wrote for the key, then prints each run's
+  headline, the families not run and why, any runs not made under the cap, and four limits.
+  `.env.example` gains `ANTHROPIC_MODEL=claude-opus-5-5`, and the env parity test no longer lists
+  the key as unread.
+- Why: plan 6.3's command and its preconditions, so the Dec 4 smoke and Dec 5 pilot are one
+  command each, and no held-out case can reach a model before the pre-registration is committed.
+- Checked: offline with a fake client. New tests ran red, then green: missing key, another
+  model, caps of 75.01, 0 and -1; `.env` read for two keys with the shell winning; a dirty tree;
+  no held-out call without PREREG; the smoke run on fixtures only, with nothing under
+  eval/records; `--check` with no key; a full run writing records and printing the headline,
+  then refusing the same label; the CLI route; a prompt changed after registration and a stale
+  prompt file each caught; the key caught in a written file. Six mutants (no hard cap, no leak
+  scan, `.env` over the shell, smoke into eval/records, no PREREG check, overwriting a label)
+  each failed a test. Full suite 499 passed. ruff, ruff format, mypy clean. gitleaks clean on
+  the staged change.
+
+### Model test: the court check's three groups printed apart, and the plan's limits
+
+- What: each held-out target now carries the court check's result for its figure (matched,
+  mismatched or refused) in `Target.court_check` and in `eval/scoring.json`. It is for the table
+  only and never filters the list. Each run's summary row gains `by_court_check`, and the command
+  prints the three groups apart, then the total ("court check matched: 3 of 3 right", "court
+  check mismatched: none", ...). The printed limits now follow plan 6.3: one model, one run date
+  and R runs; Arm B adds a tool loop as well as the graph; the cases are few, so counts and never
+  a significance claim; the right answer where the facts decide and where they don't; the list is
+  every held-out family in a verified era whatever the court check said; how many were left out
+  for an unverified era and with no court figure, by name; Reed apart.
+- Why: plan 6.3's Cases row says the table prints the three groups apart, then the total, and its
+  limits row lists what must print with the result. Today no held-out figure is mismatched, so
+  that group prints "none" rather than vanishing.
+- Checked: three new tests ran red, then green: the groups are 3 matched and 4 refused, refused
+  exactly where the truth is "cannot determine", none on Reed, and the same in scoring.json; a
+  fake right run prints 3 of 3, none, 4 of 4, 7 of 7, and a fake empty run prints 0 of 4 refused;
+  every limit line the plan names is in the printed text. Mutants that counted every answer as
+  right in a group, or labelled every figure matched, each failed a test. Full suite 502 passed.
+  ruff, ruff format, mypy clean.
+
+### Model test: arm B runs agree when made six at a time
+
+- What: a test runs every held-out, development and smoke case through arm B twice, one run at a
+  time and then six at once, with a scripted model that enters the true facts through the tools.
+  The answers must be identical, and every one must be right.
+- Why: the smoke run sets the concurrency for the pilot and the full run, and each arm B run
+  fills its own embedded Relate graph in a thread. Concurrency must change only the wall time.
+- Checked: passes in about 2 s. A planted defect that made the runs share one graph session
+  failed it. Full suite green. ruff, ruff format, mypy clean.
+
+### Model test: the runner's settings pinned in `eval/config.json`
+
+- What: `eval/config.json` holds the runner's settings as the code holds them: the model and no
+  fallback, effort, max_tokens, what is not sent (thinking, temperature), each arm's request
+  form, every ceiling (request timeout, retries and what they retry, tool turns, wall clock, per
+  run dollars, the default and hard `--max-usd`), the prices used for cost, and R for the pilot
+  and the full run. `python -m everyheir.modeltest.records` writes it with the prompts. It joins
+  the files the order check watches, a held-out run refuses to start unless it equals the code,
+  `--check` reports a difference, and each summary records the config's SHA-256 so `--check`
+  can tell a run made under other settings.
+- Why: plan 6.3 lists `config.json` in the eval folder and says the pre-registration states the
+  model, the settings, R and the ceilings, which are set once from the smoke run and then never
+  changed. A file the code is checked against makes "never changed" a machine check rather than a
+  promise.
+- Checked: three tests ran red, then green: the committed file equals the code's settings; a
+  changed max_tokens is caught by the check and by the run's preflight; a config change committed
+  after the first record fails the order check in a throwaway repo. Mutants that dropped the
+  config from the watched files, or never compared it, each failed a test. Full suite 506 passed.
+  ruff, ruff format, mypy clean.
