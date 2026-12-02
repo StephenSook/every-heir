@@ -3,25 +3,24 @@ import holdingsCypher from '../../../cypher/holdings.cypher?raw';
 import { childLineAssumptions } from '../engine/child-eligibility';
 import type { FamilyExport } from '../engine/export-types';
 import { holdingsParameters } from '../engine/holdings-parameters';
-import type { HoldingPaths } from '../engine/paths';
+import type { Snapshot } from '../engine/protocol';
 import type { Share } from '../engine/rational';
-import type { Holding } from '../engine/verify';
 import { RuleBesideShare } from './RuleBesideShare';
 
 function fraction({ num, den }: Share) {
   return `${num}/${den}`;
 }
 
-export function PathView({ owner, asof, tracts, names, rows, paths, close, childLinks }: {
+export function PathView({ owner, snapshot, version, tracts, names, close, childLinks }: {
   owner: string;
-  asof: string;
+  snapshot: Snapshot;
+  version: string;
   tracts: FamilyExport['facts']['tracts'];
   names: ReadonlyMap<string, string>;
-  rows: Holding[];
-  paths: HoldingPaths[];
   close: () => void;
   childLinks?: FamilyExport['facts']['child_of'];
 }) {
+  const { asof, rows, paths, queryMs } = snapshot;
   const name = names.get(owner) ?? owner;
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -77,6 +76,7 @@ export function PathView({ owner, asof, tracts, names, rows, paths, close, child
     })}
     <details class="record-disclosure path-query" key={asof}>
       <summary>How the graph worked this out</summary>
+      <p>Relate {version} ran this query in this tab: {rows.length} rows in {queryMs.toFixed(1)} ms</p>
       <p>Owner in the result: {owner}</p>
       {tracts.map(({ id }) => <pre class="exact-output" key={id}><code data-holdings-params>
         {JSON.stringify(holdingsParameters(id, asof), null, 2)}

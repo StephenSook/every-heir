@@ -338,9 +338,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       signatures={<SignatureList snapshot={snapshot} people={people} />}
       family={<FamilyCards facts={facts} asof={snapshot.asof} rows={snapshot.rows} newHeir={comparison?.newHeir}
         selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} choose={selectOwner} />}
-      path={selected && <PathView key={selected} owner={selected} asof={snapshot.asof} tracts={facts.tracts}
-        names={names} rows={snapshot.rows} childLinks={privateFamily ? facts.child_of : undefined}
-        paths={snapshot.paths} close={closePath} />}>
+      path={selected && <PathView key={selected} owner={selected} snapshot={snapshot} version={family.relate_version}
+        tracts={facts.tracts} names={names} childLinks={privateFamily ? facts.child_of : undefined}
+        close={closePath} />}>
       <DateSlider ticks={ticks} asof={snapshot.asof} choose={(year) => {
         setReplayMode(undefined);
         void choose(year);

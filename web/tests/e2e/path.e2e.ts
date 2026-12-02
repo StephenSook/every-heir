@@ -134,3 +134,25 @@ test('holdings_query_uses_the_bundled_source_and_actual_parameters', async ({ pa
   }
   await expectAccessible(page, testInfo);
 });
+
+test('holdings_query_reports_relate_version_row_count_and_time', async ({ page }) => {
+  const date = '1920-12-31';
+  await page.goto(`./#/owner/jc-reed?asof=${date}`);
+  await expectReady(page);
+  const list = page.locator(`[data-holdings-asof="${date}"]`);
+  await expect(list).toBeVisible();
+  const rowCount = await list.locator('[data-owner]').count();
+  expect(rowCount).toBeGreaterThan(0);
+
+  const panel = page.locator('[data-share-path]');
+  const format = /^Relate (\S+) ran this query in this tab: (\d+) rows in (\d+(?:\.\d+)?) ms$/;
+  const receipt = panel.getByText(format);
+  await expect(receipt).toBeHidden();
+  await panel.getByText('How the graph worked this out', { exact: true }).click();
+  await expect(receipt).toBeVisible();
+
+  const [, version, rows, queryMs] = format.exec(await receipt.innerText()) ?? [];
+  expect(version).toBe(reed.relate_version);
+  expect(Number(rows)).toBe(rowCount);
+  expect(Number(queryMs)).toBeGreaterThan(0);
+});
