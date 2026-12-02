@@ -231,11 +231,6 @@ export function Land({ family, initial, send, onRead, onError }: {
 
   useEffect(() => {
     setCrossing(undefined);
-    const current = view === '/worksheet' ? '#/' : `#${view}`;
-    for (const link of document.querySelectorAll<HTMLAnchorElement>('.land-link')) {
-      if (link.hash === current) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
-    }
     const owner = routePath.startsWith('/owner/') ? routePath.slice('/owner/'.length) : undefined;
     setSelected(owner && family.facts.people.some(({ id }) => id === owner) ? owner : undefined);
     const date = params.get('asof');

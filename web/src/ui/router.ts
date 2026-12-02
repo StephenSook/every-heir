@@ -5,10 +5,28 @@ export function goTo(hash: string) {
   location.hash = hash;
 }
 
+function routeView(path: string) {
+  return path === '/check' || path === '/judge' || path === '/worksheet' ? path : '/';
+}
+
+export function startHeaderNavigation() {
+  const links = document.querySelectorAll<HTMLAnchorElement>('.site-header nav .land-link');
+  function sync() {
+    const view = routeView(location.hash.slice(1).split('?')[0]);
+    const current = view === '/worksheet' ? '#/' : `#${view}`;
+    for (const link of links) {
+      if (link.getAttribute('href') === current) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+  }
+  sync();
+  window.addEventListener('hashchange', sync);
+}
+
 export function useRoute() {
   const [hash, setHash] = useState(() => location.hash);
   const [path, query] = hash.slice(1).split('?');
-  const view = path === '/check' || path === '/judge' || path === '/worksheet' ? path : '/';
+  const view = routeView(path);
 
   useLayoutEffect(() => {
     const sync = () => {

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { expectReady } from './privacy';
 
 test('header_exists_without_js', async ({ browser, baseURL, viewport }) => {
   const context = await browser.newContext({ baseURL, viewport, javaScriptEnabled: false });
@@ -33,4 +34,39 @@ test('axe_clean_on_home', async ({ page }, testInfo) => {
   expect(widths.document).toBe(widths.viewport);
   expect(errors).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath('home.png') });
+});
+
+test('header_nav_tracks_routes_and_browser_history', async ({ page }) => {
+  const current = page.locator('.site-header nav a[aria-current="page"]');
+  const routes = [
+    ['#/', 'Land'],
+    ['#/check', 'Check'],
+    ['#/judge', 'Judge'],
+    ['#/judge?section=under-the-hood', 'Judge'],
+    ['#/worksheet', 'Land'],
+    ['#/worksheet?date=today', 'Land'],
+    ['#/owner/jc-reed?asof=1920-12-31', 'Land'],
+  ] as const;
+  await page.goto('./');
+  await expectReady(page);
+  await expect(current).toHaveText('Land');
+  for (const [hash, label] of routes) {
+    await page.goto(`./${hash}`);
+    await expect(current).toHaveText(label);
+  }
+  for (const [, label] of routes.slice(0, -1).reverse()) {
+    await page.goBack();
+    await expect(current).toHaveText(label);
+  }
+  for (const [, label] of routes.slice(1)) {
+    await page.goForward();
+    await expect(current).toHaveText(label);
+  }
+  await expect(current).toHaveCSS('text-decoration-line', 'underline');
+});
+
+test('header_nav_marks_a_direct_route_before_engine_verification', async ({ page }) => {
+  await page.route('**/build.json', (route) => route.abort());
+  await page.goto('./#/check');
+  await expect(page.locator('.site-header nav a[aria-current="page"]')).toHaveText('Check');
 });

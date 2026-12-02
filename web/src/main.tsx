@@ -8,6 +8,9 @@ import { EngineCell, type EngineStatus } from './ui/EngineCell';
 import { answerText } from './ui/answer';
 import { Land } from './ui/Land';
 import { HonestLoader, type LoaderSteps } from './ui/HonestLoader';
+import { startHeaderNavigation } from './ui/router';
+
+startHeaderNavigation();
 
 const cell = document.getElementById('engine-status');
 const land = document.getElementById('land');
