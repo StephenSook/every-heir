@@ -3,39 +3,39 @@ FAMILY FACTS
 These are all the facts the record gives. A fact that is not listed is not recorded.
 
 People:
-- jj-reed: J. J. Reed. Sex: M. Born: not recorded. Died: between 1898-01-01 and 1899-12-31. At this person's death, the widow elected to take a child's part.
-- rachel-norman-reed: Rachel Norman Reed. Sex: F. Born: not recorded. Died: between 1920-01-01 and 1920-12-31.
-- jc-reed: J. C. Reed. Sex: M. Born: between 1883-03-01 and 1883-03-31. Died: not recorded. Recorded alive on 1923-01-27.
-- elizabeth-norman-reed: Elizabeth Norman Reed. Sex: F. Born: not recorded. Died: between 1902-01-01 and 1902-12-31.
-- jb-norman: J. B. Norman. Sex: M. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
-- dj-norman: a son of Rachel Norman Reed by her first marriage. Sex: M. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
-- grandchild-1: Pranthia Robinson. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
-- grandchild-2: Fannie Middleton. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
-- grandchild-3: Ruth Davis. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
-- grandchild-4: Roland Reed. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
-- grandchild-5: Norman Reed. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
+- p1: Person 1. Sex: M. Born: not recorded. Died: between 1898-01-01 and 1899-12-31. At this person's death, the widow elected to take a child's part.
+- p2: Person 2. Sex: F. Born: not recorded. Died: between 1920-01-01 and 1920-12-31.
+- p3: Person 3. Sex: M. Born: between 1883-03-01 and 1883-03-31. Died: not recorded. Recorded alive on 1923-01-27.
+- p4: Person 4. Sex: F. Born: not recorded. Died: between 1902-01-01 and 1902-12-31.
+- p5: Person 5. Sex: M. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
+- p6: Person 6. Sex: M. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
+- p7: Person 7. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
+- p8: Person 8. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
+- p9: Person 9. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
+- p10: Person 10. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
+- p11: Person 11. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
 
 Parent and child links:
-- jc-reed is a child of jj-reed.
-- jc-reed is a child of rachel-norman-reed.
-- jb-norman is a child of rachel-norman-reed.
-- dj-norman is a child of rachel-norman-reed.
-- elizabeth-norman-reed is a child of rachel-norman-reed.
-- grandchild-1 is a child of elizabeth-norman-reed.
-- grandchild-2 is a child of elizabeth-norman-reed.
-- grandchild-3 is a child of elizabeth-norman-reed.
-- grandchild-4 is a child of elizabeth-norman-reed.
-- grandchild-5 is a child of elizabeth-norman-reed.
+- p3 is a child of p1.
+- p3 is a child of p2.
+- p5 is a child of p2.
+- p6 is a child of p2.
+- p4 is a child of p2.
+- p7 is a child of p4.
+- p8 is a child of p4.
+- p9 is a child of p4.
+- p10 is a child of p4.
+- p11 is a child of p4.
 
 Marriages:
-- jj-reed and rachel-norman-reed were married.
+- p1 and p2 were married.
 
 Land and who held it before any of these deaths:
-- reed-premises (the premises in dispute, Catoosa County): jj-reed held 1/1.
+- land-1 (Tract 1): p1 held 1/1.
 
 Deaths, in the order the record gives them:
-1. jj-reed
-2. rachel-norman-reed
+1. p1
+2. p2
 
 THE RULES IN FORCE
 The verbatim text of each Georgia rule that covers a death in this family. A rule applies to a death on or after its start date and before its end date.
@@ -52,15 +52,15 @@ Rule ga-1863-widow-elects: Code of 1863 through the Code of 1933: the widow elec
 
 QUESTIONS
 Each question asks what fraction of a tract of land some owners held on a date, under the rules above and the facts above.
-t1: What fraction of reed-premises (the premises in dispute, Catoosa County) did jb-norman (J. B. Norman) hold on 1923-01-27?
-t2: What fraction of reed-premises (the premises in dispute, Catoosa County) did dj-norman (a son of Rachel Norman Reed by her first marriage) hold on 1923-01-27?
-t3: What fraction of reed-premises (the premises in dispute, Catoosa County) did grandchild-1 (Pranthia Robinson) hold on 1923-01-27?
-t4: What fraction of reed-premises (the premises in dispute, Catoosa County) did grandchild-2 (Fannie Middleton) hold on 1923-01-27?
-t5: What fraction of reed-premises (the premises in dispute, Catoosa County) did grandchild-3 (Ruth Davis) hold on 1923-01-27?
-t6: What fraction of reed-premises (the premises in dispute, Catoosa County) did grandchild-4 (Roland Reed) hold on 1923-01-27?
-t7: What fraction of reed-premises (the premises in dispute, Catoosa County) did grandchild-5 (Norman Reed) hold on 1923-01-27?
-t8: What fraction of reed-premises (the premises in dispute, Catoosa County) did jc-reed (J. C. Reed) hold on 1923-01-27?
-t9: What fraction of reed-premises (the premises in dispute, Catoosa County) did jb-norman (J. B. Norman), dj-norman (a son of Rachel Norman Reed by her first marriage), grandchild-1 (Pranthia Robinson), grandchild-2 (Fannie Middleton), grandchild-3 (Ruth Davis), grandchild-4 (Roland Reed) and grandchild-5 (Norman Reed) hold together on 1923-01-27?
+t1: What fraction of land-1 (Tract 1) did p5 (Person 5) hold on 1923-01-27?
+t2: What fraction of land-1 (Tract 1) did p6 (Person 6) hold on 1923-01-27?
+t3: What fraction of land-1 (Tract 1) did p7 (Person 7) hold on 1923-01-27?
+t4: What fraction of land-1 (Tract 1) did p8 (Person 8) hold on 1923-01-27?
+t5: What fraction of land-1 (Tract 1) did p9 (Person 9) hold on 1923-01-27?
+t6: What fraction of land-1 (Tract 1) did p10 (Person 10) hold on 1923-01-27?
+t7: What fraction of land-1 (Tract 1) did p11 (Person 11) hold on 1923-01-27?
+t8: What fraction of land-1 (Tract 1) did p3 (Person 3) hold on 1923-01-27?
+t9: What fraction of land-1 (Tract 1) did p5 (Person 5), p6 (Person 6), p7 (Person 7), p8 (Person 8), p9 (Person 9), p10 (Person 10) and p11 (Person 11) hold together on 1923-01-27?
 
 REFUSAL CODES
 If a question cannot be answered from the recorded facts, give one of these codes:

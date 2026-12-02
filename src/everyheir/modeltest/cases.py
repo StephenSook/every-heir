@@ -131,6 +131,24 @@ def select(root: Path = REPO_ROOT, book: RuleBook | None = None) -> Selection:
     return Selection(tuple(held_out), development, tuple(left_out))
 
 
+# Targets whose accepted refusal codes are registered narrower than the codes the sealed record
+# gave, each with why. The sealed record keeps every code. jones-v-alexander:2: the claimant is
+# the surviving husband. election_unknown concerns a widow's election, and the engine gives it
+# only because its election check still runs after it finds the widow rule doesn't cover a
+# husband, so spouse_not_covered is the one right reason.
+ACCEPTED_ONLY: dict[str, tuple[str, ...]] = {"jones-v-alexander:2": ("spouse_not_covered",)}
+
+
+def _accepted(target_id: str, sealed_codes: tuple[str, ...]) -> tuple[str, ...]:
+    narrowed = ACCEPTED_ONLY.get(target_id)
+    if narrowed is None:
+        return sealed_codes
+    extra = [code for code in narrowed if code not in sealed_codes]
+    if extra:
+        raise ValueError(f"{target_id}: {', '.join(extra)} is not a code the sealed record gave")
+    return narrowed
+
+
 def _target(
     raw: dict[str, Any],
     n: int,
@@ -197,7 +215,7 @@ def case_list(root: Path = REPO_ROOT, book: RuleBook | None = None) -> CaseList:
             )
             refused = check.verdict == "refused"
             truth = None if refused else figure.share
-            codes = check.codes if refused else ()
+            codes = _accepted(f"{family_id}:{n}", tuple(check.codes)) if refused else ()
             targets.append(_target(raw, n, figure, truth, codes, check.verdict))
         release = _release(raw, rules, found[family_id])
         targets = [_with_release(t, r) for t, r in zip(targets, release, strict=True)]

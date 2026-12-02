@@ -46,14 +46,17 @@
           "type": "string"
         },
         "sex": {
-          "enum": [
-            "F",
-            "M",
-            null
-          ],
-          "type": [
-            "string",
-            "null"
+          "anyOf": [
+            {
+              "enum": [
+                "F",
+                "M"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       },

@@ -113,14 +113,6 @@ def limits(listed: cases.CaseList, runs: int, label: str) -> list[str]:
     ]
 
 
-def _leak_problem(paths: list[Path]) -> str | None:
-    key = os.environ.get("ANTHROPIC_API_KEY", "")
-    for path in paths:
-        if key and key in path.read_text(encoding="utf-8"):
-            return f"{path} holds the API key: delete it, do not commit it"
-    return None
-
-
 def main(argv: Sequence[str] | None, root: Path = REPO_ROOT) -> int:
     args = _parser().parse_args(argv)
     book = load_rules()
@@ -148,8 +140,12 @@ def main(argv: Sequence[str] | None, root: Path = REPO_ROOT) -> int:
     if dirty:
         print(dirty)
         return 2
+    unregistered, commit, hashes = records.registration(root)
+    if unregistered:
+        print("\n".join(unregistered))
+        return 2
     if args.smoke:
-        return _smoke(root, book, args)
+        return _smoke(root, book, args, (commit, hashes))
     problems = preflight(root, book)
     if problems:
         print("\n".join(problems))
@@ -169,12 +165,12 @@ def main(argv: Sequence[str] | None, root: Path = REPO_ROOT) -> int:
         client.retryable,
         args.concurrency,
     )
-    out = records.write(root, args.label, batch, listed)
-    leak = _leak_problem([out / "runs.json", out / "summary.json"])
-    if leak:
+    try:
+        out = records.write(root, args.label, batch, listed, (commit, hashes))
+    except records.Leaked as leak:
         print(leak)
         return 1
-    again = records.recompute([records.run_json(r) for r in batch.runs], listed)
+    again = records.recompute([records.run_json(r) for r in batch.runs], listed, batch.not_made)
     print(
         f"{out.relative_to(root)}: {len(batch.runs)} runs, ${batch.spent:.2f} of"
         f" ${batch.max_usd:.2f}, {time.monotonic() - started:.0f} s"
@@ -191,13 +187,15 @@ def main(argv: Sequence[str] | None, root: Path = REPO_ROOT) -> int:
     for family, reason in listed.left_out:
         print(f"  not run: {family} ({reason})")
     for family, arm, n in batch.not_made:
-        print(f"  not made (the next call could pass --max-usd): {family} arm {arm} run {n}")
+        print(f"  not started (its first call could pass --max-usd): {family} arm {arm} run {n}")
     print("Limits:")
     print("\n".join(f"  - {line}" for line in limits(listed, args.runs, args.label)))
     return 0
 
 
-def _smoke(root: Path, book: RuleBook, args: argparse.Namespace) -> int:
+def _smoke(
+    root: Path, book: RuleBook, args: argparse.Namespace, registered: tuple[str, dict[str, str]]
+) -> int:
     out = root / SMOKE / args.label
     if out.exists():
         print(f"{out.relative_to(root)} already exists: pick another --label")
@@ -208,13 +206,19 @@ def _smoke(root: Path, book: RuleBook, args: argparse.Namespace) -> int:
         found, 1, book, client.make_client(), args.max_usd, client.retryable, args.concurrency
     )
     took = time.monotonic() - started
-    out.mkdir(parents=True)
-    runs = [records.run_json(r) for r in batch.runs]
-    (out / "runs.json").write_text(records._pretty(runs), encoding="utf-8")
-    doc = {"label": smoke.LABEL, "batch_seconds": round(took, 3), "spent_usd": batch.spent}
-    (out / "summary.json").write_text(records._pretty(doc), encoding="utf-8")
-    leak = _leak_problem([out / "runs.json", out / "summary.json"])
-    if leak:
+    commit, hashes = registered
+    runs = [records.run_json(r) | {"registered_commit": commit} for r in batch.runs]
+    doc = {
+        "label": smoke.LABEL,
+        "batch_seconds": round(took, 3),
+        "spent_usd": batch.spent,
+        "registered": {"commit": commit, "hashes": hashes},
+    }
+    try:
+        records.save(
+            out, {"runs.json": records._pretty(runs), "summary.json": records._pretty(doc)}
+        )
+    except records.Leaked as leak:
         print(leak)
         return 1
     print(f"{out.relative_to(root)} ({smoke.LABEL}): batch time {took:.0f} s, ${batch.spent:.2f}")
@@ -230,4 +234,13 @@ def _smoke(root: Path, book: RuleBook, args: argparse.Namespace) -> int:
             f" tokens {tokens}; right {right} of {total}; infra errors"
             f" {sum(r.status != 'scored' for r in mine)}"
         )
+    failed = [r for r in batch.runs if r.status != "scored"]
+    if failed or batch.not_made:
+        for error in sorted({str(r.error) for r in failed}):
+            print(f"  {error}")
+        print(
+            f"{len(failed) + len(batch.not_made)} of {len(found) * 2} runs got no usable reply:"
+            " this smoke is not usable to set the ceilings."
+        )
+        return 1
     return 0

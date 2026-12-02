@@ -26,6 +26,10 @@ test('the production worker matches every from-empty step and opens a clean stor
       steps.push(result.outcome);
     }
     expect(steps).toEqual(fixture.steps.map((step) => step.expect));
+    const overflowIndex = fixture.steps.findIndex(({ call, args }) => call === 'add_holding' && args.den === 1n << 63n);
+    expect(overflowIndex, 'the vector has an exact 2^63 denominator').toBeGreaterThanOrEqual(0);
+    expect(steps[overflowIndex]).toEqual({ refused: 'bad_value', unchanged: true });
+    expect(steps).toContainEqual({ refused: 'unknown_person', unchanged: true });
     expect(steps).toContainEqual({ refused: 'married_in_line', unchanged: true });
     expect(await begin()).toEqual({ kind: 'own_started', sha256: pin, electionEras: expect.any(Array) });
     expect(await send({ kind: 'own_call', step: { call: 'holdings',

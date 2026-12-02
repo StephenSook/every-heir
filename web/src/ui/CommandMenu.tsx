@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { ActionBlock } from './ActionBlock';
 
 export type MenuAction = { label: string; run: () => void };
@@ -8,25 +8,44 @@ export function CommandMenu({ family, actions }: { family: MenuAction; actions: 
   const dialog = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState('');
+  const [expanded, setExpanded] = useState(false);
   const query = filter.trim().toLowerCase();
   const matches = ({ label }: MenuAction) => label.toLowerCase().includes(query);
   const choices = actions.filter(matches);
 
   function close() {
     dialog.current?.close();
+    setExpanded(false);
     trigger.current?.focus({ preventScroll: true });
   }
+
+  const open = useCallback(() => {
+    if (!dialog.current || dialog.current.open) return;
+    setFilter('');
+    dialog.current.showModal();
+    setExpanded(true);
+    search.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (event.key !== '/' || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (document.querySelector('dialog[open]') || (event.target instanceof HTMLElement
+        && (event.target.isContentEditable || event.target.matches('input, textarea, select')))) return;
+      event.preventDefault();
+      open();
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [open]);
 
   function action({ label, run }: MenuAction) {
     return <ActionBlock key={label} data-menu-action="" onClick={() => { close(); run(); }}>{label}</ActionBlock>;
   }
 
   return <>
-    <button type="button" class="command-trigger" aria-haspopup="dialog" ref={trigger} onClick={() => {
-      setFilter('');
-      dialog.current?.showModal();
-      search.current?.focus();
-    }}>Menu</button>
+    <button type="button" class="command-trigger" aria-haspopup="dialog" aria-expanded={expanded}
+      ref={trigger} onClick={open}>Menu</button>
     <dialog class="command-menu" ref={dialog} aria-label="Menu" onCancel={(event) => {
       event.preventDefault();
       event.stopPropagation();

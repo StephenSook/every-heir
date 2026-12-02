@@ -3,7 +3,7 @@ import { isWasmTrap } from '@relate/relate-wasm/trap.js';
 import source from '../../../data/export/rules-only.json?raw';
 import manifest from '../../../data/MANIFEST.sha256?raw';
 import type { StoreDates } from './export-types';
-import { execute, query } from './graph';
+import { query } from './graph';
 import { parseExport } from './verify';
 
 const exported = parseExport(source);
@@ -28,11 +28,8 @@ export function openRulesStore() {
     if (JSON.stringify(names) !== JSON.stringify(constraintNames)) {
       throw new Error('The rules-only copy did not recreate the source constraints.');
     }
-    execute(db, `UNWIND $nodes AS row CREATE (n:$(row.labels)) SET n = row.properties
-      FOREACH (part IN row.dates | SET n[part.key] = date(part.value))`, { nodes });
-    execute(db, `UNWIND $relationships AS row MATCH (a {id: row.start}), (b {id: row.end})
-      CREATE (a)-[r:$(row.type)]->(b) SET r = row.properties
-      FOREACH (part IN row.dates | SET r[part.key] = date(part.value))`, { relationships });
+    query(db, 'load_store_nodes', { nodes });
+    query(db, 'load_store_relationships', { relationships });
     return db;
   } catch (error) {
     if (!isWasmTrap(error)) db.free();

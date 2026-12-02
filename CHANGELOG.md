@@ -2458,3 +2458,376 @@ One entry per change: what changed, why, and how it was checked.
   off, the schema's else branch and the empty-deaths rule removed, and the build no longer
   writing the file. Both `.rl` files kept their bytes and pins, and every family export came
   out the same. The engine digest didn't change.
+
+### Record why the API refused a model-test call
+
+- What: when a model-test call fails for good, the run's error now names the reply's status
+  and the API's own message, cut to 300 characters (`runner.describe`), not just the error's
+  class. An error with no status still reads "the API call failed: ValueError".
+- Why: the first smoke run made six calls and every one came back as "BadRequestError" with
+  nothing else, so there was no way to tell a wrong request from an account that can't be
+  billed. It spent $0.00.
+- Checked: `test_a_rejected_call_records_the_status_and_the_apis_message` ran red first. It
+  uses an error shaped like the SDK's (status code plus message), so it runs without the
+  model-test extra, and covers a 400, a 1,000-character message and an error with no status.
+  Mutants that drop the message, drop the status or drop the cut each failed it.
+
+### Fail the smoke run when any run gets no usable reply
+
+- What: `everyheir model-test --smoke` lists each distinct run error and exits 1 when any run
+  ended as an infrastructure error or wasn't made, saying the smoke is not usable to set the
+  ceilings. A smoke where every run was scored still exits 0.
+- Why: the first smoke run exited 0 with six refused calls, 0 tokens and $0.00, so the exit
+  code read as a measurement that never happened.
+- Checked: `test_a_smoke_with_any_failed_run_exits_non_zero` ran red first (it exited 0). A
+  fake client refuses every call with a 400, and the test expects exit 1, "infra errors 3",
+  the API's message and the not-usable line. The existing smoke test still passes with exit 0
+  when every run is scored. Mutants that skip the check, or check only runs not made, failed it.
+
+### Send nullable enums in the form the API accepts
+
+- What: arm A's `refusal_code` and arm B's `add_person.sex` are now
+  `{"anyOf": [{"type": "string", "enum": [...]}, {"type": "null"}]}` instead of
+  `{"type": ["string", "null"], "enum": [..., null]}`. `eval/prompts/` is regenerated from the
+  code (`python -m everyheir.modeltest.records`): the six arm A schemas and arm-b-tools.json
+  change only there. Prompt text, eval/config.json and eval/scoring.json are unchanged.
+- Why: the smoke run's recorded errors showed the API refusing every request with a 400:
+  "output_config.format.schema: Invalid schema: Enum value 'all_children_predeceased' does not
+  match declared type '['string', 'null']'" for arm A, and the same for 'F' in tools.0 for
+  arm B. No call reached the model and nothing was spent. PREREG isn't committed yet, so
+  these files are still allowed to change.
+- Checked: `test_no_schema_pairs_an_enum_with_a_type_list` ran red first. It walks every enum
+  in the tool schemas, every arm A schema (held-out, development and smoke) and every
+  committed prompt file, and checks each has one string type and no null in the enum. It
+  also pins the two nullable fields to the anyOf form. Putting back either old form fails
+  5 or 6 tests. The arm A schema test now reads the codes from the anyOf.
+
+### Find a finished CI run by the id its check-runs name
+
+- What: `scripts/main_green.py` still lists the SHA's runs with `actions/runs?head_sha=`, and
+  now also fetches by id every Actions run that one of the SHA's check-runs names in its
+  `details_url` and that the list didn't return (`run_ids`). URLs that aren't GitHub Actions
+  runs are ignored, and a run the list already has isn't fetched again.
+- Why: on Dec 2 the runs-by-SHA and runs-by-branch lists lagged well over ten minutes behind
+  finished runs. `ef784b9` had a completed, green push run on lane/engine-slice1 with both
+  jobs, fetchable by id, while the list said it had none, so the verdict stayed "no
+  push-event CI run" and failed closed. The check-runs are the source of truth, and they name
+  the run.
+- Checked: two tests ran red first. `run_ids` reads the ids from Actions URLs only (a
+  Socket report and another CI's /runs/ URL don't count), once each. `main()`, with GitHub
+  faked so the list is empty but the check-runs name run 5, fetches run 5 and returns 0, and
+  doesn't fetch it again when the list has it. Four mutants each failed a test. Live,
+  `ef784b9` now reads GREEN: 2 check-runs on a floor of 2.
+
+### Record the model-test smoke run
+
+- What: `eval/smoke/2026-12-02/` holds the smoke run's records, `runs.json` (every run's
+  answers, tool calls, tokens, seconds and dollars) and `summary.json`. Every person in its three
+  families is named by a role, and the folder is labelled a test fixture, not evidence. No
+  held-out case was sent.
+- Why: the pre-registration's ceilings, concurrency and dollar caps rest on these numbers, so
+  they're published beside it rather than only quoted.
+- Checked: run with the key injected in the one command, never echoed or written. All 6 runs
+  were scored with no infrastructure errors, in 81 s for $0.26. The command's own leak scan of
+  both files passed, and `research_leak_guard` passes over the tree.
+
+### Pre-register the model test
+
+- What: `eval/PREREG.md` is committed before any keyed call on a held-out case. It states the
+  question, both arms, the 7 held-out targets and Reed's separate development block, the model
+  and settings, what's counted, the ceilings, the smoke run's measured figures, the pilot
+  (Thu Dec 3, `--runs 1 --max-usd 10`) and the full run (Fri Dec 4, `--runs 5 --max-usd 40`),
+  concurrency 1, and the SHA-256 of every registered file. `records.prereg_hash_rows` writes
+  that table: `eval/scoring.json`, `eval/config.json` and every file under `eval/prompts`.
+- Why: the plan registers the test before any result exists. The ceilings were checked
+  against the smoke run, and they won't change: 40 tool turns against its 4, 15 minutes
+  against its slowest 28 s, $1.50 a run against its costliest $0.073. The caps are about 15
+  times the pilot's estimate ($0.64) and 12 times the full run's ($3.20).
+- Checked: two tests ran red first. One requires the PREREG's table to equal one row per
+  registered file with its hash now, so a registered file can't change without failing CI.
+  The other reads the smoke's batch time, spend, slowest run, costliest run and tool turns from
+  its committed record and finds each in the PREREG. Changing one hash, the batch time or the
+  costliest figure in the file each failed a test. No em dashes, en dashes or semicolons.
+
+### Restore the full pitch now that the page is on main
+
+- What: the README's first sentence is the full pitch again: "Families who inherited land with
+  no will add each relative and watch the land split: who owns a piece today, how small each
+  piece is, and whose signature it needs." The next sentence names Every Heir instead of "It".
+- Why: the page that keeps those promises merged to main in 4dc1af7, so the sentence is true
+  of the repo now. The README pass had held it back until then.
+- Checked: `test_the_pitch_opens_the_readme_and_each_part_is_on_the_page` ran red first. It
+  ties each part to the page code: the edit sheet's "Add a person" tab and the own-family
+  form's add_person call, the land bar sized by `layoutLandBar` beside the date slider, and
+  `SignatureList` with its "Whose signature" label, passed into the land bar. Removing the
+  signature list from the land bar, or renaming both of its labels, fails the test. The
+  first clause passes the first-clause check.
+
+### Count the Relate capability families the judged path uses
+
+- What: `scripts/relate_footprint.py` greps the judged path (src/, cypher/, ontology/,
+  web/src/, scripts/judge-demo.sh, and the README's command lines only) for each of the 24
+  capability families in plan 7.2, by the call or statement that uses it, and prints each hit
+  as file:line. `--min N` exits 1 below N families. A walk that reads no files fails. Tests
+  never count, and a store counts only if the .rl file it names is committed.
+- Why: the midpoint audit (plan 11.6) needs the count by grep, not by memory, and the
+  write-up names each family with its file.
+- Checked: three tests in `tests/test_guards.py` ran red first: a planted `CREATE VECTOR
+  INDEX` counts, while a test file, a `VECTOR_NOTE` constant and README prose don't; an
+  untracked store doesn't count and a tracked one does; a walk of no files fails; and this
+  repo meets its own count. Four mutants each failed a test. On this repo it finds 11 of 24
+  over 129 files: families 1 to 7, 12, 13, 15 and 19, the plan's core set.
+
+### Build the fact sheet from a real run, with --check
+
+- What: `scripts/make_facts.py` writes `facts/FACTS.json` and its readable view
+  `docs/FACTS.md`: 30 facts, each tagged MEASURED with what it counts and the command or file
+  it came from. They cover the sealed blind result (3 of 7 court-decided held-out figures
+  matched, 0 mismatched, 4 refused, with each refusal reason), the not-blind rerun's
+  equal-split baseline, the development set, the committed store's size, the Reed v. Norman
+  figures read from the store (8 owners, smallest share 1/40, 5/8 through two lines, the
+  court's 3/8 total), the Relate footprint and the rules file. `--check` fails on a stale or
+  hand-edited row, a missing or extra fact, a sheet that doesn't match the JSON, and a build
+  commit that isn't HEAD or before it.
+- Why: every number on a public surface has to come from one sheet that a fresh run
+  reproduces. The model test has no result yet and its smoke run's figures are fixtures, so
+  nothing comes from eval/.
+- Checked: `tests/test_facts.py` ran red first. The sealed figures equal what
+  `everyheir check-opinions` prints, the graph figures equal the store's own counts, and the
+  footprint figure equals the script's. Four mutants (no stale check, no sheet check, no
+  ancestry check, no extra-fact check) each failed a test.
+
+### Give arm B credit only when it entered the facts as recorded
+
+- What: after an arm B run, `tools.fact_differences` compares what the model entered with the
+  registered facts the prompt gave: people with their sex, dates, alive-on day and election,
+  child links, marriages, opening holdings and the order of deaths (names don't count). Any
+  difference is listed in the run's `fact_differences`, and every target of that run scores
+  `facts_not_as_recorded`, never right. The counts carry `entry_errors`, the headline prints
+  it, and `--check` re-scores with it. `facts.presented(case)` names the facts both arms get.
+- Why: Codex review finding 1. Arm B could enter the court's share as an opening holding,
+  settle no death and read the right answer back. An invented or missing child could do the
+  same, so every engine input is compared, not only holdings and deaths.
+- Checked: three tests ran red first. The gamed Frady run scored `matched` before the fix.
+  Eight mutants (holdings, deaths, missing and invented people, links, marriages, a person's
+  fields, and the flag in the runner and in the re-score) each failed a test.
+
+### Send both arms neutral aliases, never the opinion's names, ids or tract labels
+
+- What: `facts.presented(case)` gives both arms the family under aliases: people are p1, p2,
+  ... with the name "Person n", and tracts are land-1, ... with the name "Tract n". Every engine
+  input is kept. `facts.presented_targets` asks the questions in the same aliases, and arm B is
+  scored and fact-checked in them. The alias map stays in `facts.py` and is never sent. The tools
+  only echo what the model entered. Reed v. Norman gets the same treatment. The registered
+  prompts and the PREREG hash rows are regenerated.
+- Why: Codex review finding 3. The prompts carried "B. M. Jones", "certain property located in
+  Polk County, Georgia" and "the Bertie Green Place". Checking every family showed more: county
+  names, acreage, deed years and "the appellant", all text from the opinions that can identify
+  the case.
+- Checked: a scan of both arms' requests and every tool reply, for every family file name, id,
+  tract label, case name and cite, ran red on all six families first. Its planted control turns
+  the aliases off and finds the strings Codex found. A third test shows the aliases keep every
+  fact: entering the presented facts gives the engine's own answer for every target.
+
+### Gate every keyed run on a pushed registration and a hash table that pins every file
+
+- What: before any keyed call, smoke included, `records.registration` checks that the hash
+  table in `eval/PREREG.md` names every registered file (scoring, config, every prompt) with the
+  SHA-256 it has now, and nothing else, and that the commit that last changed a registered file
+  is on a remote branch. Each record stores that commit and the hashes, in its summary and in
+  every run. `--check` validates the hash table even when no record exists, requires the
+  registration to come strictly before the first record, and flags a record run under another
+  commit or other hashes.
+- Why: Codex review finding 2. Preflight and `--check` both passed with "draft, hashes TBD" in
+  place of PREREG, `--check` stopped before checking anything when no record existed, and it
+  accepted the registration and the first record in the same commit.
+- Checked: eight tests ran red first, including the "draft, hashes TBD" substitution, an
+  unpushed commit in a throwaway repo (green once pushed to a local bare remote), and a record
+  that names another registration commit. Ten mutants each failed a test.
+
+### Reserve each attempt's whole request, keep unknown charges, and give each retry the time left
+
+- What: `runner.request_bound(body)` is the most a request can cost: one token per byte of the
+  request as sent, plus 4,000 tokens of API overhead, all at the cache-write price, plus every
+  output token. Each attempt, retries included, reserves its own bound against the run's $1.50
+  ceiling and the command's cap. A failed attempt keeps its reservation (`Budget.unknown`,
+  `Run.usd_unknown`), since its charge is unknown. Each attempt gets the lesser of 300 s and the
+  time the run has left, and the clock is checked again after the reply. A reply that costs more
+  than its reservation, lands after the wall clock or stops with
+  `model_context_window_exceeded` is an infrastructure error. `eval/config.json` and PREREG's
+  ceilings section say so, and the hash rows are regenerated.
+- Why: Codex review findings 4 and 7. The old reservation was the last input plus 20,000 tokens,
+  so a long reply let the next request pass `--max-usd` ($0.743 under $0.73 in Codex's run).
+  Three attempts shared one reservation, every retry got the full 300 s (a reply scored at
+  905 s), and a full context window scored as a wrong answer.
+- Checked: five tests ran red first, including the cap case (spent $0.919 under a $0.73 cap),
+  the 905 s reply and the context-window stop. A property test shows the bound covers the
+  worst case of every real request. Eleven mutants each failed a test, after one survivor led to
+  the property test.
+
+### Pin the API origin and the key's source, redact errors, and scan records before writing
+
+- What: `client.make_client` passes the key from ANTHROPIC_API_KEY and the origin
+  `https://api.anthropic.com` to the SDK, checks the client's origin, turns the SDK's tracing
+  spans off, and refuses to start when ANTHROPIC_CUSTOM_HEADERS holds headers (`.env.example`
+  lists it, empty). `runner.redact` removes
+  the key in the environment, and anything shaped like an Anthropic key, from every API error a
+  run records. `records.save` scans each record for both before it writes anything, so a hit
+  leaves no file on disk. The full run and the smoke both write through it.
+- Why: Codex review finding 6. With ANTHROPIC_BASE_URL set, the SDK sent the key to that host. A
+  401 that echoed the key put it into the run's error, and the leak scan ran after both files
+  were already written.
+- Checked: five tests ran red first. Through the real SDK and a mock transport, the request went
+  to `test.invalid` before the fix and to `api.anthropic.com` after it. The echoed key and a
+  key-shaped string are gone from the error, and a planted key in a full or smoke record leaves
+  no folder. Seven of eight mutants failed a test. The survivor passes the key as None, which
+  SDK 2.14.0 reads from the same variable first, so it is equivalent today and the explicit
+  pass guards an SDK upgrade.
+
+### Rebuild every recorded answer from the run's own reply in `--check`
+
+- What: arm A runs keep their reply text exactly as it came (`reply_text`). `--check` parses it
+  again (a safety refusal answers nothing) and replays each arm B tool log through a fresh graph,
+  then compares the answers, arm A's parsed output, arm B's fact differences and recovered
+  count, and every replayed tool reply with the record. It checks each run's model, output schema
+  or tool list, and facts against the code. The summary now says how many runs of which arms
+  were scheduled, and `--check` needs exactly one row, made or listed as not made, for each.
+- Why: Codex review finding 5. A Frady run with an empty raw answer and two copies of the right
+  answer, on another model and schema, passed `--check` and printed "right in 2 of 1 runs".
+- Checked: three tests ran red first: Codex's forged arm A run, a duplicated and a missing row,
+  and forged arm B answers, fact differences and tool replies. All passed `--check` before the
+  fix. Fourteen mutants each failed a test.
+
+### Refuse out-of-range shares, keep every attempted run, count scored runs in the table
+
+- What: `set_first_owner` refuses a share Relate can't hold (num 0 to 2^63-1, den 1 to 2^63-1)
+  with `bad_value` before it reaches the graph. Any unexpected error in a run becomes a
+  redacted infrastructure error, so the batch goes on and earlier runs are kept. A run the cap
+  stops after its first call is kept with what it spent and logged as an infrastructure error;
+  only a run stopped before its first call is listed as not started. Arm B keeps its tool log
+  and recovered count whatever ends the run. The per-target table now reads "right in r of S
+  scored runs (I infrastructure failures, N not started)", and PREREG says so.
+- Why: Codex review findings 8 and 9. `den=2**63` raised Relate's OverflowError out of the tool
+  and the run, which aborted the batch and lost every earlier run. An infrastructure failure
+  printed "right in 0 of 1 runs", and an arm B run that had spent money vanished into not_made.
+- Checked: four tests ran red first (the OverflowError, the escaping error, the vanished run,
+  the old wording). Twelve mutants each failed a test, after two survivors led to a stronger
+  table test with an arm that only has runs not started.
+
+### Accept only spouse_not_covered on the Jones husband figure
+
+- What: `cases.ACCEPTED_ONLY` registers `jones-v-alexander:2` as accepting only
+  `spouse_not_covered`. A narrowed set must be some of the codes the sealed record gave, or the
+  case list refuses to build. The sealed record keeps both codes. `eval/scoring.json`, the
+  PREREG cases table and its hash rows are regenerated, and PREREG says why.
+- Why: Codex review finding 10. `election_unknown` alone earned credit there, but it concerns a
+  widow's election and the claimant is the surviving husband. The engine gives it only because
+  its election check still runs after it finds the widow rule doesn't cover a husband (the
+  engine is unchanged).
+- Checked: two tests ran red first: the husband figure accepted both codes, and a narrowed code
+  the sealed record never gave was not refused. Two mutants each failed a test.
+
+### Count a court figure stated beside a refusal code, from the numeric fields alone
+
+- What: `scoring.stated_shares` reads every share arm A's numeric fields give for each target,
+  apart from whether the answer is valid. Each recorded answer keeps them as `stated`, and the
+  count of court figures stated where the facts don't decide uses them. An answer that gives a
+  share and a refusal code together is still wrong. `--check` rebuilds `stated` from the reply.
+- Why: Codex review finding 11. On Bell t1, num 1, den 6 and a refusal code together fit the
+  schema. The parser dropped 1/6, so the count of court figures stated missed it.
+- Checked: one test ran red first on Codex's Bell reply. Six mutants each failed a test, after
+  one survivor led to checking that `--check` rebuilds the same `stated` shares.
+
+### Count a refused tool call as corrected when the same entity goes in, whatever changed
+
+- What: arm B's `recovered` count now matches a refused call to a later success by tool and
+  entity (`tools.entity_key`): the person's id, the child and parent, the two spouses in either
+  order, the decedent, the person and tract, the settling, or the tract and date read. A
+  success for another entity is not a correction.
+- Why: Codex review finding 12. A person refused for the date 1971-02-30 and then entered with a
+  real date left `recovered` at 0, since it matched only identical arguments.
+- Checked: one test ran red first on Codex's case, with controls for a success on another
+  person and on another link. Three mutants each failed a test.
+
+### Refuse a holding Relate can't hold in the engine, as bad_value
+
+- What: `Graph.add_holding` refuses a share whose denominator (and so numerator) is past
+  2^63 - 1 as `bad_value`, with the graph unchanged, before Relate sees it. The model test's
+  `set_first_owner` drops its own range check and gets the engine's refusal. The from-empty
+  vector gains the refused step (den 2^63), so the page and both phones replay it. The engine
+  digest changes: court-check results, exports, the manifest and the random vectors are
+  regenerated with only the digest different, and CHANGES-AFTER-SEAL has the row.
+- Why: the mobile builder found `add_holding` raised Relate's raw OverflowError for 2^63 while
+  the web refuses it as `bad_value`. Same root as Codex review finding 8, fixed once in the
+  engine.
+- Checked: three engine tests ran red first with OverflowError. The model-test tool's five
+  out-of-range cases still refuse with `bad_value`. Two mutants each failed a test. Every
+  regenerated file differs only in the engine digest.
+
+### Refuse a holding for a person never entered, as unknown_person
+
+- What: `Graph.add_holding` checks the holder with `cypher/count_people.cypher` and refuses a
+  person who was never entered as `unknown_person`, with the graph unchanged. The from-empty
+  vector gains the refused step, so the page and both phones replay it, and
+  `docs/family-format.md` lists the code for `add_holding`. The engine digest changes again:
+  court-check results, exports, the manifest and the random vectors are regenerated with only
+  the digest different, and CHANGES-AFTER-SEAL has the row.
+- Why: the mobile builder found `add_holding` for an unknown holder was accepted.
+  `add_holding.cypher` created the tract, its match on the person found nobody, and the store
+  kept a tract with no holder while the call returned as if it worked. The web refuses it as
+  `unknown_person`.
+- Checked: one engine test ran red first (no refusal, and the graph gained the tract). A mutant
+  that skips the check failed it. The vector test needs `bad_value`, `unknown_person` and
+  `married_in_line`, each with the graph unchanged.
+
+### Re-pin the model test after the review's 12 fixes
+
+- What: `eval/PREREG.md` gains "Changes before any held-out call", listing what each of the
+  Codex review's 12 findings changed and why, and states the aliases and arm B's fact check
+  where the arms are described. The prompt sizes are measured again with aliases. The hash
+  table is regenerated from the files as they are now.
+- Why: the prompts and the scoring changed, and no held-out case has been sent to a model, so
+  the registration is pinned again with the reasons beside it.
+- Checked: the hash table equals the files (`--check` and the suite), and no held-out keyed call
+  has been made.
+
+### Record the second smoke, on the runner after the review's fixes
+
+- What: `eval/smoke/2026-12-02-r2` is the smoke run again at 2cb13e5 with the sanctioned
+  command and a $5 cap. `eval/PREREG.md` states its measured figures beside the first smoke's:
+  6 of 6 runs scored, no infrastructure errors, 67 s, $0.25, slowest run 19 s, costliest $0.069,
+  4 tool turns per arm B run, and every arm B run's entered facts matched the facts it was given.
+- Why: the runner changed in ways the smoke exercises (aliases, per-attempt reservations, the
+  fact check, redaction and the write scan), so the orchestrator asked for the smoke again
+  before the pilot.
+- Checked: two tests ran red first: the figures test, now run for both smokes, and a new test
+  that no arm B run in the second smoke lost credit to the fact check. Both read the committed
+  record. No held-out case was sent to a model. Spend so far: $0.51 of the $75 cap.
+
+### Move the page's four inline Cypher statements into cypher/
+
+- What: `cypher/clear_spouse_election.cypher`, `cypher/election_eras.cypher`,
+  `cypher/load_store_nodes.cypher` and `cypher/load_store_relationships.cypher` hold the four
+  statements the page wrote inline in `web/src` (the forget-election edit, the election-era read
+  and the two statements that load the rules-only export's store). `election_eras` now orders
+  by start date. `tests/test_cypher_files.py` lists them as client-only statements and runs each
+  on a real store. `tests/test_wire_parity.py` places their new parameters, `nodes`
+  and `relationships`, with the non-date ones: their dates are written through `date()` per row. The engine digest changes: court-check results, exports, the manifest and the
+  vectors are regenerated with only the digest different, and CHANGES-AFTER-SEAL has the row.
+- Why: plan item 7 says every client runs one shared Cypher source, and the page held four
+  statements of its own. Python has no path that runs any of them, so no Python code changes.
+- Checked: three tests ran red first (no file) and now pass: the eras read equals the rules'
+  election eras on data/rules-only.rl, the edit forgets only that person's election, and loading
+  rules-only.json's store section into an empty store reads back the same content. A fourth
+  plants a relationship date, which the rules-only store has none of. Nine mutants each failed
+  a test.
+
+### Regenerate the iPhone core and edit vectors for the current engine digest
+
+- What: `ios/EveryHeirCore/Tests/Vectors/core-vectors.json` and `edit-vectors.json` are
+  regenerated with their own generators after main merged in. Only `engine_sha256` changed in
+  each, from a63ae0a6... to 01941973....
+- Why: main's iPhone vectors were made at the engine before the add_holding refusals and the
+  moved Cypher files, so the iPhone lane's `--check` would fail after the merge.
+- Checked: both generators' `--check` pass, the hash vectors already matched, and
+  `swift test --package-path ios/EveryHeirCore` ran 20 tests with no failures.

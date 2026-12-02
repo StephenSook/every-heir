@@ -1,16 +1,23 @@
 """The model test's records, its summary, and the keyless check of both.
 
 Each run is written to eval/records/<date>/runs.json, and summary.json beside it holds the
-counts. `model-test --check` needs no key: it re-scores every recorded answer against
-eval/scoring.json and compares the result with summary.json, checks that every record's prompt
-hash equals the committed prompt file, and checks by git ancestry that the last change to
-eval/prompts/, eval/scoring.json or eval/PREREG.md came before the first record was committed.
+counts. `model-test --check` needs no key: it rebuilds every answer from the run's own reply
+(arm A's reply text parsed again, arm B's tool calls replayed through a fresh graph), checks one
+row for each scheduled case, arm and run, and each run's model, schema and facts, re-scores
+every answer against eval/scoring.json and compares the result with summary.json, checks that
+every record's prompt
+hash equals the committed prompt file, checks that PREREG's hash table pins every registered
+file (even before any record exists), and checks by git ancestry that the last change to
+eval/prompts/, eval/scoring.json, eval/config.json or eval/PREREG.md came strictly before the
+first record was committed. Every record names the commit and the hashes it ran under.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
+import re
 import statistics
 import subprocess
 from collections import Counter
@@ -19,7 +26,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-from everyheir.modeltest import runner, scoring, tools
+from everyheir.modeltest import facts, runner, scoring, tools
 from everyheir.modeltest.cases import SCORING, Case, CaseList
 from everyheir.rules import RuleBook
 
@@ -83,6 +90,12 @@ def config_document() -> dict[str, Any]:
         },
         "ceilings": {
             "request_timeout_s": runner.REQUEST_TIMEOUT_S,
+            "request_timeout": "the lesser of request_timeout_s and the run's time left,"
+            " recomputed before each attempt",
+            "reservation": "each attempt reserves one token per byte of its request as sent,"
+            " plus overhead_tokens, at the cache-write price, plus max_tokens at the output"
+            " price; a failed attempt keeps its reservation, since its charge is unknown",
+            "overhead_tokens": runner.OVERHEAD_TOKENS,
             "retries": runner.RETRIES,
             "retry_on": "request timeouts and 5xx replies only",
             "max_tool_turns": runner.MAX_TOOL_TURNS,
@@ -141,12 +154,184 @@ def order_problems(root: Path) -> list[str]:
         return [f"records were committed in {first[:7]} with no {PREREG} before them"]
     if _git(root, "cat-file", "-e", f"{first}:{PREREG}")[0] != 0:
         return [f"{PREREG} was not committed before the first record ({first[:7]})"]
-    if _git(root, "merge-base", "--is-ancestor", last, first)[0] != 0:
+    if last == first or _git(root, "merge-base", "--is-ancestor", last, first)[0] != 0:
         return [
-            f"the last change to {', '.join(WATCHED)} ({last[:7]}) was not committed before"
-            f" the first record ({first[:7]})"
+            f"the last change to {', '.join(WATCHED)} ({last[:7]}) was not committed strictly"
+            f" before the first record ({first[:7]})"
         ]
     return []
+
+
+TABLE_ROW = re.compile(r"^\| (eval/\S+) \| ([0-9a-f]{64}) \|$")
+
+
+def _table(lines: list[str]) -> dict[str, str]:
+    found = (TABLE_ROW.match(line) for line in lines)
+    return {m.group(1): m.group(2) for m in found if m}
+
+
+def table_problems(root: Path) -> list[str]:
+    """Empty when PREREG's hash table names every registered file, and nothing else, with the
+    SHA-256 each file has now."""
+    path = root / PREREG
+    if not path.is_file():
+        return [f"{PREREG} is missing: pre-register before any keyed run"]
+    pinned = _table(path.read_text(encoding="utf-8").splitlines())
+    if not pinned:
+        return [f"{PREREG} has no hash table"]
+    actual = _table(prereg_hash_rows(root))
+    found = []
+    for name in sorted(set(pinned) | set(actual)):
+        if name not in actual:
+            found.append(f"{PREREG} pins {name}, which is not a registered file now")
+        elif name not in pinned:
+            found.append(f"{PREREG} does not pin {name}")
+        elif pinned[name] != actual[name]:
+            found.append(f"{name} has changed since {PREREG} pinned it")
+    return found
+
+
+def registered_commit(root: Path) -> str:
+    """The last commit that changed a registered file or PREREG ("" if none did)."""
+    return _git(root, "log", "-1", "--format=%H", "--", *WATCHED)[1]
+
+
+def registration(root: Path) -> tuple[list[str], str, dict[str, str]]:
+    """(problems, commit, hashes) for a keyed run: the hash table must pin every registered
+    file, and the commit that registered them must be pushed. The tree is clean when this is
+    called, so the files are the ones that commit holds."""
+    problems = table_problems(root)
+    commit = registered_commit(root)
+    if not commit:
+        problems.append(f"{PREREG} is not committed: pre-register before any keyed run")
+    elif not _git(root, "branch", "-r", "--contains", commit)[1]:
+        problems.append(
+            f"the registration commit {commit[:12]} is not pushed: push it before any keyed run"
+        )
+    hashes = (
+        _table((root / PREREG).read_text(encoding="utf-8").splitlines())
+        if (root / PREREG).is_file()
+        else {}
+    )
+    return problems, commit, hashes
+
+
+def registered_record_problems(
+    name: str, runs: list[dict[str, Any]], doc: dict[str, Any], commit: str, hashes: dict[str, str]
+) -> list[str]:
+    """A record must name the registration commit and hashes in force, in its summary and in
+    every run."""
+    found = []
+    registered = doc.get("registered") or {}
+    if registered.get("commit") != commit:
+        found.append(f"{name}: ran under {str(registered.get('commit'))[:12]}, not {commit[:12]}")
+    if registered.get("hashes") != hashes:
+        found.append(f"{name}: ran under other registered hashes than {PREREG} pins")
+    if any(r.get("registered_commit") != registered.get("commit") for r in runs):
+        found.append(f"{name}: a run names another registration commit than its summary")
+    return found
+
+
+class Leaked(Exception):
+    """A record about to be written holds an API key."""
+
+
+def save(out: Path, texts: dict[str, str]) -> None:
+    """Write each file into out, after scanning every one of them for the API key in the
+    environment and for anything shaped like a key. A hit writes nothing."""
+    key = os.environ.get("ANTHROPIC_API_KEY") or ""
+    for name, text in texts.items():
+        if (key and key in text) or runner.KEY_SHAPE.search(text):
+            raise Leaked(f"{name} would hold an API key: nothing was written")
+    out.mkdir(parents=True, exist_ok=True)
+    for name, text in texts.items():
+        (out / name).write_text(text, encoding="utf-8")
+
+
+def rebuilt(r: dict[str, Any], case: Case, book: RuleBook) -> tuple[dict[str, Any], list[str]]:
+    """What a run's own reply gives, and any tool call that replays otherwise. Arm A: the reply
+    text parsed again (a safety refusal answers nothing). Arm B: the logged tool calls entered
+    into a fresh graph, then its answers, its fact differences and its recovered count."""
+    if r["arm"] == "A":
+        if r["stop_reasons"] and r["stop_reasons"][-1] == "refusal":
+            nothing = [scoring.NO_ANSWER] * len(case.targets)
+            return {"answers": runner.answer_rows(case, nothing)}, []
+        output = runner.parse_reply(r.get("reply_text") or "")
+        found = scoring.read_arm_a(case, output)
+        stated = scoring.stated_shares(case, output)
+        again = {"answers": runner.answer_rows(case, found, stated), "output": output}
+        return again, []
+    session = tools.Session(book)
+    odd = []
+    try:
+        for n, entry in enumerate(r.get("output") or [], start=1):
+            reply = session.call(entry["tool"], entry["input"])
+            if json.loads(json.dumps(reply)) != entry["reply"]:
+                odd.append(f"tool call {n} replied otherwise when replayed")
+        again = {
+            "answers": runner.answer_rows(
+                case, [session.answer(t) for t in facts.presented_targets(case)]
+            ),
+            "fact_differences": session.differences(facts.presented(case)),
+            "recovered": session.recovered,
+        }
+        return again, odd
+    finally:
+        session.close()
+
+
+def _spec(case: Case, arm: str, book: RuleBook) -> str:
+    body = runner.request(case, arm, book)
+    return runner.sha256_json(body["output_config"].get("format") if arm == "A" else body["tools"])
+
+
+def run_problems(r: dict[str, Any], case: Case, book: RuleBook, spec: str) -> list[str]:
+    """How one recorded run differs from what its own reply, model, schema and facts give."""
+    found = []
+    if r.get("model") != runner.MODEL:
+        found.append(f"ran on {r.get('model')!r}, not {runner.MODEL}")
+    if r.get("spec_sha256") != spec:
+        found.append("ran with another output schema or tool list")
+    if r.get("facts_sha256") != facts.sha256(facts.shared_text(case, book)):
+        found.append("was given other facts")
+    if r["status"] != "scored":
+        if r.get("answers") or r.get("scored"):
+            found.append("has answers but no scored reply")
+        return found
+    try:
+        again, odd = rebuilt(r, case, book)
+    except Exception as error:
+        return [*found, f"its reply can't be rebuilt ({type(error).__name__})"]
+    found += odd
+    if r.get("answers") != again["answers"]:
+        found.append("its answers are not the ones its reply gives")
+    if "output" in again and r.get("output") != again["output"]:
+        found.append("its output is not its reply text parsed")
+    if "fact_differences" in again and r.get("fact_differences") != again["fact_differences"]:
+        found.append("its fact differences are not the ones its tool calls give")
+    if "recovered" in again and r.get("recovered") != again["recovered"]:
+        found.append("its recovered count is not the one its tool calls give")
+    return found
+
+
+def schedule_problems(name: str, runs: list[dict[str, Any]], doc: dict[str, Any],
+                      listed: CaseList) -> list[str]:  # fmt: skip
+    """One row, made or not made, for each case, arm and run the summary says was scheduled."""
+    per, arms = doc.get("runs_per_case"), doc.get("arms")
+    if not isinstance(per, int) or per < 1 or not arms or not set(arms) <= {"A", "B"}:
+        return [f"{name}: summary.json does not say which arms ran how many times"]
+    found_cases = (*listed.held_out, *listed.development)
+    expected = {(c.family, a, n) for c in found_cases for a in arms for n in range(1, per + 1)}
+    seen = Counter((r["family"], r["arm"], r["run"]) for r in runs)
+    seen.update(tuple(job) for job in doc.get("not_made") or [])
+    found = []
+    for key in sorted(expected | set(seen)):
+        label = f"{name}: {key[0]} arm {key[1]} run {key[2]}"
+        if key not in expected:
+            found.append(f"{label} was not scheduled")
+        elif seen[key] != 1:
+            found.append(f"{label} has {seen[key] or 'no'} row{'s' if seen[key] != 1 else ''}")
+    return found
 
 
 def run_json(record: runner.Run) -> dict[str, Any]:
@@ -159,13 +344,16 @@ def _fraction(text: str | None) -> Fraction | None:
     return None if text is None else Fraction(text)
 
 
-def _block(runs: list[dict[str, Any]], found: tuple[Case, ...]) -> dict[str, Any]:
+def _block(
+    runs: list[dict[str, Any]], found: tuple[Case, ...], not_made: list[Any]
+) -> dict[str, Any]:
     """Per arm: the three counts in each run, re-scored from the recorded answers."""
     targets = {t.id: t for case in found for t in case.targets}
     families = {case.family for case in found}
     mine = [r for r in runs if r["family"] in families]
+    unmade = [tuple(job) for job in not_made if job[0] in families]
     block: dict[str, Any] = {}
-    for arm in sorted({r["arm"] for r in mine}):
+    for arm in sorted({r["arm"] for r in mine} | {job[1] for job in unmade}):
         rows = [r for r in mine if r["arm"] == arm]
         per_run, right = [], Counter[str]()
         grouped = any(t.court_check for t in targets.values())
@@ -182,6 +370,8 @@ def _block(runs: list[dict[str, Any]], found: tuple[Case, ...]) -> dict[str, Any
                         targets[answer["target"]],
                         _fraction(answer["share"]),
                         tuple(answer["codes"]),
+                        not r.get("fact_differences"),
+                        tuple(Fraction(s) for s in answer.get("stated") or []),
                     )
                     scored.append(result)
                     right[result.target] += result.right
@@ -194,12 +384,17 @@ def _block(runs: list[dict[str, Any]], found: tuple[Case, ...]) -> dict[str, Any
                 {"run": number, **counts, "by_court_check": groups, "infra_errors": errors}
             )
         seconds = [r["seconds"] for r in rows if r["status"] == "scored"]
-        made = Counter(r["family"] for r in rows)
+        made = Counter(r["family"] for r in rows if r["status"] == "scored")
+        failed = Counter(r["family"] for r in rows if r["status"] != "scored")
+        unstarted = Counter(job[0] for job in unmade if job[1] == arm)
         block[arm] = {
             "per_run": per_run,
             "headline": [_headline(row) for row in per_run],
             "right_in_runs": {t: right[t] for t in targets},
-            "runs_of": {t: made[target.family] for t, target in targets.items()},
+            "scored_runs_of": {t: made[target.family] for t, target in targets.items()},
+            "infra_errors_of": {t: failed[target.family] for t, target in targets.items()},
+            "not_started_of": {t: unstarted[target.family] for t, target in targets.items()},
+            "not_started": sum(unstarted.values()),
             "runs": len(rows),
             "infra_errors": sum(r["status"] != "scored" for r in rows),
             "safety_refusals": sum(s == "refusal" for r in rows for s in r["stop_reasons"]),
@@ -235,7 +430,8 @@ def _share(value: Fraction | None) -> str:
 
 def target_lines(found: tuple[Case, ...], block: dict[str, Any]) -> list[str]:
     """One line per target: the court's figure, the equal split and the graph (all keyless),
-    then each arm's right answers as "right in r of R runs"."""
+    then each arm's right answers over its scored runs, with its infrastructure failures and
+    runs not started counted beside them."""
     lines = []
     for target in (t for case in found for t in case.targets):
         graph = (
@@ -249,8 +445,14 @@ def target_lines(found: tuple[Case, ...], block: dict[str, Any]) -> list[str]:
             f"graph {graph}",
         ]
         for arm, found_arm in block.items():
-            right, runs = found_arm["right_in_runs"][target.id], found_arm["runs_of"][target.id]
-            parts.append(f"arm {arm} right in {right} of {runs} runs")
+            right = found_arm["right_in_runs"][target.id]
+            scored = found_arm["scored_runs_of"][target.id]
+            failed = found_arm["infra_errors_of"][target.id]
+            unstarted = found_arm["not_started_of"][target.id]
+            parts.append(
+                f"arm {arm} right in {right} of {scored} scored runs ({failed} infrastructure"
+                f" failure{'' if failed == 1 else 's'}, {unstarted} not started)"
+            )
         lines.append("; ".join(parts))
     return lines
 
@@ -260,19 +462,30 @@ def _headline(row: dict[str, Any]) -> str:
         f"{row['matched']} of {row['decided']} court figures the facts decide: matched;"
         f" {row['refused_accepted']} of {row['undecided']} the recorded facts don't decide:"
         f" refused with an accepted reason; {row['other']} other. Stated the court's figure"
-        f" where the recorded facts don't decide: {row['court_figure_stated']}."
+        f" where the recorded facts don't decide: {row['court_figure_stated']}. Facts not"
+        f" entered as recorded: {row['entry_errors']}."
     )
 
 
-def recompute(runs: list[dict[str, Any]], listed: CaseList) -> dict[str, Any]:
+def recompute(
+    runs: list[dict[str, Any]], listed: CaseList, not_made: list[Any] | tuple[Any, ...] = ()
+) -> dict[str, Any]:
+    jobs = list(not_made)
     return {
-        "held_out": _block(runs, listed.held_out),
-        "development": _block(runs, listed.development),
+        "held_out": _block(runs, listed.held_out, jobs),
+        "development": _block(runs, listed.development, jobs),
     }
 
 
 def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def prereg_hash_rows(root: Path) -> list[str]:
+    """The hash table eval/PREREG.md pins: eval/scoring.json, eval/config.json, then every file
+    under eval/prompts, one Markdown row each with its SHA-256."""
+    names = [SCORING, CONFIG, *(f"{PROMPTS}/{path.name}" for path in _on_disk(root))]
+    return [f"| {name} | {sha256_file(root / name)} |" for name in names]
 
 
 def summary(runs: list[runner.Run], listed: CaseList, batch: runner.Batch) -> dict[str, Any]:
@@ -281,7 +494,9 @@ def summary(runs: list[runner.Run], listed: CaseList, batch: runner.Batch) -> di
         "max_usd": batch.max_usd,
         "spent_usd": batch.spent,
         "not_made": [list(job) for job in batch.not_made],
-        **recompute([run_json(r) for r in runs], listed),
+        "runs_per_case": batch.runs_per_case,
+        "arms": list(batch.arms),
+        **recompute([run_json(r) for r in runs], listed, batch.not_made),
         "left_out": [{"family": f, "reason": r} for f, r in listed.left_out],
         "note": (
             "Held-out and development counts are never added together. A run that hit a"
@@ -290,18 +505,24 @@ def summary(runs: list[runner.Run], listed: CaseList, batch: runner.Batch) -> di
     }
 
 
-def write(root: Path, label: str, batch: runner.Batch, listed: CaseList) -> Path:
+def write(
+    root: Path,
+    label: str,
+    batch: runner.Batch,
+    listed: CaseList,
+    registered: tuple[str, dict[str, str]],
+) -> Path:
     out = root / RECORDS / label
-    out.mkdir(parents=True, exist_ok=True)
-    runs = [run_json(r) for r in batch.runs]
+    commit, hashes = registered
+    runs = [run_json(r) | {"registered_commit": commit} for r in batch.runs]
     doc = summary(batch.runs, listed, batch)
+    doc["registered"] = {"commit": commit, "hashes": hashes}
     scoring_file = root / SCORING
     if scoring_file.is_file():
         doc["scoring_sha256"] = sha256_file(scoring_file)
     if (root / CONFIG).is_file():
         doc["config_sha256"] = sha256_file(root / CONFIG)
-    (out / "runs.json").write_text(_pretty(runs), encoding="utf-8")
-    (out / "summary.json").write_text(_pretty(doc), encoding="utf-8")
+    save(out, {"runs.json": _pretty(runs), "summary.json": _pretty(doc)})
     return out
 
 
@@ -309,19 +530,35 @@ def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list
     """(problems, lines): re-score every record and compare with its summary, compare every
     prompt hash with the committed prompt files, and check the commit order. No key."""
     problems = order_problems(root) + prompt_problems(root, book) + config_problems(root)
+    problems += table_problems(root)
+    commit = registered_commit(root)
+    pinned = (
+        _table((root / PREREG).read_text(encoding="utf-8").splitlines())
+        if (root / PREREG).is_file()
+        else {}
+    )
     lines: list[str] = []
     committed = {
         name: hashlib.sha256(text.encode("utf-8")).hexdigest()
         for name, text in prompt_files(root, book).items()
     }
+    by_family = {c.family: c for c in (*listed.held_out, *listed.development)}
+    specs = {(f, arm): _spec(c, arm, book) for f, c in by_family.items() for arm in ("A", "B")}
     folders = sorted(p for p in (root / RECORDS).glob("*") if (p / "runs.json").is_file())
     if not folders:
         lines.append("No model-test run is recorded yet.")
     for folder in folders:
         runs = json.loads((folder / "runs.json").read_text(encoding="utf-8"))
         doc = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
-        name = folder.relative_to(root).as_posix()
+        name = f"{RECORDS}/{folder.name}"
+        problems += registered_record_problems(name, runs, doc, commit, pinned)
+        problems += schedule_problems(name, runs, doc, listed)
         for r in runs:
+            case = by_family.get(r["family"])
+            if case is not None:
+                label = f"{name}: {r['family']} arm {r['arm']} run {r['run']}"
+                spec = specs[(r["family"], r["arm"])]
+                problems += [f"{label}: {p}" for p in run_problems(r, case, book, spec)]
             expected = committed.get(f"{PROMPTS}/{r['family']}.{r['arm']}.txt")
             if r["prompt_sha256"] != expected:
                 problems.append(f"{name}: {r['family']} arm {r['arm']} run {r['run']} used"
@@ -330,7 +567,7 @@ def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list
             problems.append(f"{name}: scored against another {SCORING}")
         if doc.get("config_sha256") != sha256_file(root / CONFIG):
             problems.append(f"{name}: run with another {CONFIG}")
-        again = recompute(runs, listed)
+        again = recompute(runs, listed, doc.get("not_made") or [])
         if {k: doc.get(k) for k in again} != again:
             problems.append(f"{name}: summary.json does not match its re-scored records")
         lines.append(f"{name} ({doc.get('model')}, {len(runs)} runs):")

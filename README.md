@@ -1,6 +1,6 @@
 # Every Heir
 
-Families who inherited land with no will add each relative, and Every Heir works out who owns what share of the land today. It replays each death under the Georgia rule in force that day, and every share shows the statute line and source behind it.
+Families who inherited land with no will add each relative and watch the land split: who owns a piece today, how small each piece is, and whose signature it needs. Every Heir replays each death under the Georgia rule in force that day, and every share shows the statute line and source behind it.
 
 Georgia only. A worksheet to bring to a lawyer, not legal advice.
 

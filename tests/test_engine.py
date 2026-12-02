@@ -531,6 +531,36 @@ def test_a_tract_cannot_be_held_more_than_once_over() -> None:
     g.add_holding("c1", "home", "home place", 1, 3)
 
 
+def stored(g: Graph) -> list[str]:
+    """Every node and relationship the graph holds."""
+    rows = g.query(query("store_nodes")) + g.query(query("store_relationships"))
+    return sorted(repr(sorted(row.items())) for row in rows)
+
+
+@pytest.mark.parametrize(("num", "den"), [(1, 2**63), (2**63, 2**63), (2**64, 2**64 + 1)])
+def test_a_holding_relate_cannot_hold_is_refused_and_leaves_the_graph(num: int, den: int) -> None:
+    """A numerator or denominator past 2**63 - 1 raised Relate's OverflowError."""
+    g = family(spouse=False, children=1)
+    before = stored(g)
+    with pytest.raises(Refused) as caught:
+        g.add_holding("x", "home", "home place", num, den)
+    assert caught.value.code == "bad_value"
+    assert stored(g) == before
+    largest = 2**63 - 1
+    g.add_holding("x", "home", "home place", largest, largest)
+
+
+def test_a_holding_for_a_person_never_entered_is_refused_and_leaves_the_graph() -> None:
+    """add_holding.cypher MERGEs the tract, then its MATCH on the person finds nobody: the store
+    gained a tract with no holder and the call returned as if it had worked."""
+    g = family(spouse=False, children=1)
+    before = stored(g)
+    with pytest.raises(Refused) as caught:
+        g.add_holding("nobody", "far", "the far field", 1, 2)
+    assert caught.value.code == "unknown_person"
+    assert stored(g) == before
+
+
 SAME_DAY_1975 = (date(1975, 3, 1), date(1975, 3, 1))
 
 

@@ -1,8 +1,10 @@
 """vectors/from-empty.json: a family entered one call at a time into the rules-only store.
 
 A client starts its own family from a copy of data/rules-only.rl, opened for writing, and makes
-the same calls in the same order. The vector pins every call's result, including one call the
-engine refuses (the graph is left as it was), the settlement and the owners on two dates. The
+the same calls in the same order. The vector pins every call's result, including the calls the
+engine refuses (the graph is left as it was), the settlement and the owners on two dates. One
+refused holding has a denominator of 2**63, past what a 64-bit integer holds, so a client must
+read that number without rounding it. The
 family has role names only: a test fixture, not evidence. Expected values are the Python
 engine's own output on a fresh rules-only graph.
 
@@ -47,6 +49,28 @@ STEPS: list[dict[str, Any]] = [
             "tract_name": "the home place",
             "num": 1,
             "den": 1,
+        },
+    },
+    # Refused: a denominator past 2**63 - 1, the most Relate can hold.
+    {
+        "call": "add_holding",
+        "args": {
+            "person": "x",
+            "tract": "far",
+            "tract_name": "the far field",
+            "num": 1,
+            "den": 2**63,
+        },
+    },
+    # Refused: a holder who was never entered. The graph gains no tract.
+    {
+        "call": "add_holding",
+        "args": {
+            "person": "nobody",
+            "tract": "far",
+            "tract_name": "the far field",
+            "num": 1,
+            "den": 2,
         },
     },
     {"call": "add_person", "args": {"id": "s", "name": "spouse", "alive_on": ALIVE, "sex": "F"}},

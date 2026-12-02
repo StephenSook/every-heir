@@ -29,6 +29,9 @@ export function useRoute(manageView = true) {
   const view = routeView(path);
 
   useLayoutEffect(() => {
+    // The parent can switch which family is visible during hash dispatch.
+    // Pick up that route even if this listener was replaced mid-dispatch.
+    setHash(location.hash);
     const sync = () => {
       setHash(location.hash);
       if (manageView) window.scrollTo(0, 0);

@@ -1,0 +1,187 @@
+{
+  "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
+  "built_at_commit": "8bf55edb67318c8d2b44054c1a21d336ba41599c",
+  "built_on": "2026-12-02",
+  "facts": {
+    "court.development.figures": {
+      "value": 9,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman decided figures",
+      "source": "uv run everyheir check-opinions (the development set)"
+    },
+    "court.development.matched": {
+      "value": 9,
+      "tag": "MEASURED",
+      "what": "of those, matched",
+      "source": "uv run everyheir check-opinions (the development set)"
+    },
+    "court.rerun.equal_split_matched": {
+      "value": 1,
+      "tag": "MEASURED",
+      "what": "court-decided held-out figures an equal split among descendants matches (rerun, not blind)",
+      "source": "uv run everyheir check-opinions (the rerun with the current engine, labelled not blind)"
+    },
+    "court.rerun.figures": {
+      "value": 7,
+      "tag": "MEASURED",
+      "what": "court-decided held-out figures",
+      "source": "uv run everyheir check-opinions (the rerun with the current engine, labelled not blind)"
+    },
+    "court.sealed.commit": {
+      "value": "2da54fc",
+      "tag": "MEASURED",
+      "what": "the commit that sealed the held-out replay, before the court's answers were added",
+      "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
+    },
+    "court.sealed.families": {
+      "value": 8,
+      "tag": "MEASURED",
+      "what": "held-out Georgia court families",
+      "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
+    },
+    "court.sealed.families_matched": {
+      "value": 2,
+      "tag": "MEASURED",
+      "what": "families matched",
+      "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
+    },
+    "court.sealed.families_no_decided_figure": {
+      "value": 3,
+      "tag": "MEASURED",
+      "what": "families whose opinion decided no figure",
+      "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
+    },
+    "court.sealed.families_refused": {
+      "value": 3,
+      "tag": "MEASURED",
+      "what": "families refused",
+      "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
+    },
+    "court.sealed.figures": {
+      "value": 7,
+      "tag": "MEASURED",
+      "what": "figures a court decided in them",
+      "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
+    },
+    "court.sealed.matched": {
+      "value": 3,
+      "tag": "MEASURED",
+      "what": "of those, the graph matched",
+      "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
+    },
+    "court.sealed.matched_claim": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "matches against a figure the heirs claimed and the court upheld",
+      "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
+    },
+    "court.sealed.matched_court_own": {
+      "value": 3,
+      "tag": "MEASURED",
+      "what": "matches against a figure the court itself stated",
+      "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
+    },
+    "court.sealed.mismatched": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "the graph got wrong",
+      "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
+    },
+    "court.sealed.refused": {
+      "value": 4,
+      "tag": "MEASURED",
+      "what": "the graph refused, with a reason",
+      "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
+    },
+    "court.sealed.refused.election_unknown": {
+      "value": 1,
+      "tag": "MEASURED",
+      "what": "figures refused as election_unknown",
+      "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
+    },
+    "court.sealed.refused.spouse_not_covered": {
+      "value": 1,
+      "tag": "MEASURED",
+      "what": "figures refused as spouse_not_covered",
+      "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
+    },
+    "court.sealed.refused.survivorship_unclear": {
+      "value": 3,
+      "tag": "MEASURED",
+      "what": "figures refused as survivorship_unclear",
+      "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
+    },
+    "families.total": {
+      "value": 9,
+      "tag": "MEASURED",
+      "what": "families encoded from Georgia court opinions",
+      "source": "families/*.json"
+    },
+    "graph.nodes": {
+      "value": 44,
+      "tag": "MEASURED",
+      "what": "nodes in the committed store",
+      "source": "data/every-heir.rl (relate-db, read-only)"
+    },
+    "graph.relationship_types": {
+      "value": 7,
+      "tag": "MEASURED",
+      "what": "relationship types in the committed store",
+      "source": "data/every-heir.rl (relate-db, read-only)"
+    },
+    "graph.relationships": {
+      "value": 49,
+      "tag": "MEASURED",
+      "what": "relationships in the committed store",
+      "source": "data/every-heir.rl (relate-db, read-only)"
+    },
+    "reed.court_total": {
+      "value": "3/8",
+      "tag": "MEASURED",
+      "what": "the plaintiffs' total the court set, which the graph matches",
+      "source": "uv run everyheir check-opinions (the development set)"
+    },
+    "reed.owners": {
+      "value": 8,
+      "tag": "MEASURED",
+      "what": "owners of the Reed land on 1923-01-27",
+      "source": "data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27"
+    },
+    "reed.smallest_share": {
+      "value": "1/40",
+      "tag": "MEASURED",
+      "what": "the smallest share of the Reed land",
+      "source": "data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27"
+    },
+    "reed.two_line_paths": {
+      "value": 2,
+      "tag": "MEASURED",
+      "what": "lines of descent behind it",
+      "source": "data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27"
+    },
+    "reed.two_line_share": {
+      "value": "5/8",
+      "tag": "MEASURED",
+      "what": "the share of the one Reed owner whose share comes down two lines",
+      "source": "data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27"
+    },
+    "relate.capability_families": {
+      "value": 11,
+      "tag": "MEASURED",
+      "what": "of the 24 Relate capability families, the ones the judged path uses",
+      "source": "uv run python scripts/relate_footprint.py"
+    },
+    "rules.eras": {
+      "value": 6,
+      "tag": "MEASURED",
+      "what": "Georgia rule eras in the rules file",
+      "source": "rules/georgia.json, read by everyheir.rules.load_rules"
+    },
+    "rules.eras_checked": {
+      "value": 3,
+      "tag": "MEASURED",
+      "what": "eras machine-verified against quoted statute text and checked by a person",
+      "source": "rules/georgia.json, read by everyheir.rules.load_rules"
+    }
+  }
+}

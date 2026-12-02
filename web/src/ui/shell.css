@@ -1,5 +1,4 @@
 .command-mount { display: contents; }
-.site-header:has(.command-trigger) { grid-template-columns: auto minmax(0, 1fr) auto; }
 
 .command-trigger,
 .command-menu button,
@@ -13,7 +12,7 @@
 
 .command-trigger {
   align-self: stretch;
-  padding-inline: var(--s-3);
+  padding-inline: 0;
   border-width: 0 0 0 1px;
   background: var(--forest);
   color: var(--paper);
@@ -85,10 +84,11 @@
   inset-inline: var(--gutter);
   inset-block-end: var(--s-5);
   z-index: var(--z-menu);
-  display: flex;
-  flex-wrap: wrap;
-  width: fit-content;
-  max-width: calc(100% - var(--gutter) * 2);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  width: min(38rem, calc(100% - var(--gutter) * 2));
+  min-block-size: calc(2.8 * var(--fs-micro) + 2 * var(--s-3) + 2px);
   gap: var(--s-2) var(--s-4);
   padding: var(--s-3);
   border: var(--edge);
@@ -124,7 +124,7 @@
 @keyframes hood-reveal { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
 
 @media (max-width: 899px) {
-  .site-header:has(.command-trigger) .land-link { display: none; }
+  .site-header .land-link { display: none; }
   .site-header .engine-cell { min-width: 0; }
   .command-menu-groups { grid-template-columns: minmax(0, 1fr); }
 }
