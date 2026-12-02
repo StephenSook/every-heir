@@ -67,5 +67,5 @@ If a question cannot be answered from the recorded facts, give one of these code
 - survivorship_unclear: The record does not show whether someone outlived the person who died.
 - two_lines_of_descent: Someone descends from this person by more than one line. That case is not built yet.
 - two_spouses: More than one spouse survived. That case is not built yet.
-- unverified_era: This rule's quotes do not check against their source.
+- unverified_era: This rule isn't verified yet. Its quotes don't check against their source, or its statute wording hasn't been read.
 - unverified_survivorship_rule: This survivorship rule's quote does not check against its source.

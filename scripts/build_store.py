@@ -10,10 +10,11 @@ built, so a failed build leaves the committed files as they were. Writing the st
 relate CLI 1.5.0 (`relate clone`); the check does not.
 
 The check compares the exports byte for byte, the owners the committed store returns at every
-as-of date with the bundled family's export, and every node and relationship it holds with a
-rebuild. It never compares the .rl's bytes: Relate 1.5.0 names node segments at random, so two
-builds of the same store differ in bytes. So a build rewrites the store only when its content
-is not current, and the manifest, which pins the committed .rl as built, changes only then.
+as-of date with the bundled family's export, and every node, relationship and constraint it
+holds, and its in-band ontology, with a rebuild. It never compares the .rl's bytes: Relate
+1.5.0 names node segments at random, so two builds of the same store differ in bytes. So a
+build rewrites the store only when its content is not current, and the manifest, which pins
+the committed .rl as built, changes only then.
 """
 
 from __future__ import annotations

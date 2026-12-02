@@ -16,7 +16,7 @@ share. eval/scoring.json holds all of this and is committed before any keyed run
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from fractions import Fraction
 from pathlib import Path
@@ -51,6 +51,11 @@ class Target:
     # The court check's result for this figure (matched, mismatched or refused), for the
     # table only. It never filters the list. None outside the held-out set.
     court_check: str | None = None
+    # Keyless rows printed beside the arms, from today's release court check: the equal-split
+    # baseline's share, and the graph's share (None) or its refusal codes.
+    equal_split: Fraction | None = None
+    graph: Fraction | None = None
+    graph_codes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -151,9 +156,30 @@ def _target(
     )
 
 
+def _release(raw: dict[str, Any], book: RuleBook, rows: list[Any] | None) -> list[Any]:
+    """Today's release court check of one family: its decided figures, in order."""
+    check = cc.check_family(raw, book, False, figures=rows)
+    return [f for f in check.figures if f.figure_kind in cc.DECIDED]
+
+
+def _with_release(target: Target, release: Any) -> Target:
+    assert (release.tract, release.as_of, release.owners) == (
+        target.tract,
+        target.as_of,
+        target.owners,
+    )
+    return replace(
+        target,
+        equal_split=release.baseline,
+        graph=release.graph,
+        graph_codes=tuple(dict.fromkeys(release.codes)),
+    )
+
+
 def case_list(root: Path = REPO_ROOT, book: RuleBook | None = None) -> CaseList:
     """The selected families with their targets, and each target's truth."""
     chosen = select(root, book)
+    rules = book if book is not None else load_rules(root)
     families = _families(root)
     found = _revealed(root, families)
     record = {f.id: f for f in sealed.recompute(root).families}
@@ -173,6 +199,8 @@ def case_list(root: Path = REPO_ROOT, book: RuleBook | None = None) -> CaseList:
             truth = None if refused else figure.share
             codes = check.codes if refused else ()
             targets.append(_target(raw, n, figure, truth, codes, check.verdict))
+        release = _release(raw, rules, found[family_id])
+        targets = [_with_release(t, r) for t, r in zip(targets, release, strict=True)]
         held_out.append(Case(family_id, raw["title"], "held-out", tuple(targets)))
     development = []
     for family_id in chosen.development:
@@ -181,6 +209,8 @@ def case_list(root: Path = REPO_ROOT, book: RuleBook | None = None) -> CaseList:
             _target(raw, n, figure, figure.share, ())
             for n, figure in enumerate(_decided(raw.get("expected") or []), start=1)
         ]
+        release = _release(raw, rules, None)
+        targets = [_with_release(t, r) for t, r in zip(targets, release, strict=True)]
         development.append(Case(family_id, raw["title"], "development", tuple(targets)))
     return CaseList(tuple(held_out), tuple(development), chosen.left_out)
 
@@ -200,6 +230,9 @@ def target_json(target: Target) -> dict[str, Any]:
         "label": target.label,
         "court": _fraction(target.court),
         "court_check": target.court_check,
+        "equal_split": _fraction(target.equal_split),
+        "graph": _fraction(target.graph),
+        "graph_codes": list(target.graph_codes),
         "truth": (
             {"share": _fraction(target.truth_share)}
             if target.truth_share is not None

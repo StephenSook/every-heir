@@ -146,6 +146,14 @@
       "fix": "An edit replays every worked-out death."
     },
     {
+      "code": "married_in_line",
+      "when": [
+        "entry"
+      ],
+      "reason": "This would marry a person to their own ancestor or descendant.",
+      "fix": "Check the marriage and the parent links in the record."
+    },
+    {
       "code": "no_death_date",
       "when": [
         "settle"
@@ -294,7 +302,7 @@
       "when": [
         "settle"
       ],
-      "reason": "This rule's quotes do not check against their source.",
+      "reason": "This rule isn't verified yet. Its quotes don't check against their source, or its statute wording hasn't been read.",
       "fix": "Nothing you can add changes this. The rule has to check first."
     },
     {
