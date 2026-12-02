@@ -13,8 +13,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.stephensookra.everyheir.core.Rational
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.RefusalCopy
+import java.io.ByteArrayOutputStream
 import java.io.File
 import org.json.JSONObject
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -165,13 +167,23 @@ class FamilyScreensTest {
             }
             val file = File.createTempFile("worksheet-test-", ".pdf", target.cacheDir)
             try {
-                writeWorksheetPdf(file, worksheetText(snapshot, land))
+                val worksheet = WorksheetPdf(target, worksheetText(snapshot, land))
+                file.outputStream().use { worksheet.writeTo(it) }
+                val allPages = (0 until worksheet.pageCount).toList()
+                val printCopy = ByteArrayOutputStream().apply { worksheet.writeTo(this, allPages) }
+                assertArrayEquals(file.readBytes(), printCopy.toByteArray())
                 PdfRenderer(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)).use { pdf ->
-                    assertTrue(pdf.pageCount > 1)
+                    assertTrue(worksheet.pageCount > 1)
+                    assertEquals(worksheet.pageCount, pdf.pageCount)
                     pdf.openPage(pdf.pageCount - 1).use {
                         assertEquals(612, it.width)
                         assertEquals(792, it.height)
                     }
+                }
+                file.outputStream().use { worksheet.writeTo(it, listOf(worksheet.pageCount - 1)) }
+                PdfRenderer(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)).use { pdf ->
+                    assertEquals(1, pdf.pageCount)
+                    pdf.openPage(0).use { assertEquals(612, it.width) }
                 }
             } finally {
                 file.delete()

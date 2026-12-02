@@ -385,7 +385,7 @@ private fun WorksheetScreen(snapshot: FamilySnapshot, land: Land, back: () -> Un
     val context = LocalContext.current
     val made = rememberSaveable { worksheetDate() }
     var exportError by rememberSaveable { mutableStateOf(false) }
-    val worksheet = remember(snapshot, land, made) { worksheetText(snapshot, land, made) }
+    val pdf = remember(context, snapshot, land, made) { WorksheetPdf(context, worksheetText(snapshot, land, made)) }
     Column {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -423,9 +423,9 @@ private fun WorksheetScreen(snapshot: FamilySnapshot, land: Land, back: () -> Un
         }
         if (exportError) Text("The worksheet could not be made.", Modifier.padding(horizontal = 16.dp), color = Palette.stop)
         BottomActions {
-            Action("Share", { exportError = !shareWorksheet(context, worksheet) },
+            Action("Share", { exportError = !shareWorksheet(context, pdf) },
                 Modifier.weight(1f).testTag("share-pdf"), Palette.ink, land.readFailure == null)
-            Action("Print", { exportError = !printWorksheet(context, worksheet) },
+            Action("Print", { exportError = !printWorksheet(context, pdf) },
                 Modifier.weight(1f).testTag("print-pdf"), Palette.slate, land.readFailure == null)
         }
     }

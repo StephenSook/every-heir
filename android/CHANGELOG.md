@@ -11,3 +11,10 @@
   the store hash. The Android font files are the Phudu Bold and Geist Mono Medium instances.
 - Checked against the N5 screen spec and the Reed v. Norman engine export with Compose on
   API 36 in airplane mode, including the 48 dp targets and the exact spoken shares.
+
+### Use one Letter worksheet for Share and Print
+
+- Both actions use the same page layout with Phudu, Geist Mono, and the system body face.
+  Android Print can also request a subset of those pages.
+- Saved through the Android print dialog and compared with Share on API 36 in airplane mode.
+  All four Letter pages rendered identically and their extracted text matched.
