@@ -57,16 +57,20 @@ App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, te
 Uploading delivers a build for processing only: these scripts submit nothing for review and
 create no TestFlight group or link.
 
-To ship the next build, raise `CURRENT_PROJECT_VERSION` in `ios/project.yml`, then:
+Shipping a build is maintainer-only: it needs an App Store Connect API key, which no one
+running the product needs, so the key id is an argument to each tool and is not in
+`.env.example`. Raise `CURRENT_PROJECT_VERSION` in `ios/project.yml`, then, with `<key>` the
+id of a key in `~/.appstoreconnect/private_keys`:
 
-    export ASC_KEY_ID=<id of a key in ~/.appstoreconnect/private_keys>
-    ios/scripts/archive-ios.sh              # archive, export, check the IPA
+    ios/scripts/archive-ios.sh <key>        # archive, export, check the IPA
     ios/scripts/scan-binary.sh ios/build/archives/EveryHeir-1.0-<build>.xcarchive
-    ios/scripts/upload-ios.sh ios/build/export/EveryHeir-1.0-<build>/EveryHeir.ipa
-    uv run --with pyjwt --with cryptography python ios/scripts/asc_status.py "$ASC_KEY_ID" wait <build>
+    ios/scripts/upload-ios.sh <key> ios/build/export/EveryHeir-1.0-<build>/EveryHeir.ipa
+    uv run --with pyjwt --with cryptography python ios/scripts/asc_status.py <key> wait <build>
 
 - The key must have access to cloud-managed distribution certificates. With a key that lacks
   it, export stops with "Cloud signing permission error".
+- Run `scan-binary.sh` on every archive before uploading it: the export-compliance answer
+  rests on its result (`docs/adr/0001-ios-export-compliance.md`).
 - `check-ipa.sh` (run by `archive-ios.sh`) reads the exported file: bundle id, version,
   build, `ITSAppUsesNonExemptEncryption` = false, the icon, both privacy manifests, every
   bundled `cypher/` file byte for byte against the repo, the signature, an Apple Distribution

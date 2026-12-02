@@ -2,7 +2,10 @@
 # Archive the iPhone app for App Store Connect, export the IPA, and check the exported file.
 # Nothing is uploaded here; ios/scripts/upload-ios.sh does that, on the IPA this prints.
 #
-#   ASC_KEY_ID=<key id> ios/scripts/archive-ios.sh
+#   ios/scripts/archive-ios.sh <key id>
+#
+# Maintainer-only release tooling. <key id> names an App Store Connect API key that has access
+# to cloud-managed distribution certificates.
 #
 # The App Store Connect API key is read by xcodebuild from
 # ~/.appstoreconnect/private_keys/AuthKey_<id>.p8 and the issuer from the Keychain item
@@ -13,8 +16,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ios_dir="$(cd "$here/.." && pwd)"
 # shellcheck source=xcodebuild-env.sh
 source "$here/xcodebuild-env.sh"
-: "${ASC_KEY_ID:?set ASC_KEY_ID to the App Store Connect API key id}"
-key="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+key_id="${1:?give the App Store Connect API key id}"
+key="$HOME/.appstoreconnect/private_keys/AuthKey_${key_id}.p8"
 [ -f "$key" ] || { echo "archive-ios: no key file for that id" >&2; exit 2; }
 issuer="$(security find-generic-password -s asc-issuer-id -w)"
 [ "${#issuer}" -eq 36 ] || { echo "archive-ios: the asc-issuer-id Keychain item is not 36 characters" >&2; exit 2; }
@@ -28,7 +31,7 @@ export_dir="$ios_dir/build/export/$name"
 [ ! -e "$archive" ] || { echo "archive-ios: $archive exists; raise CURRENT_PROJECT_VERSION" >&2; exit 2; }
 mkdir -p "$ios_dir/build/archives" "$ios_dir/build/export" "$ios_dir/build/logs"
 
-auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID"
+auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$key_id"
   -authenticationKeyIssuerID "$issuer")
 
 xcodegen generate --quiet --spec "$ios_dir/project.yml" --project "$ios_dir"
