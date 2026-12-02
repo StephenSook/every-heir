@@ -36,4 +36,20 @@ final class DescentBoundTests: XCTestCase {
     func testTheOverBoundReadLooksOneStepPastIt() throws {
         XCTAssertEqual(walks(try statement("descent_over_bound")), ["\(Settle.descentBound + 1)"])
     }
+
+    /// Every quantified PASSED_TO walk in a statement, as written between the braces.
+    private func chains(_ text: String) -> [String] {
+        let pattern = try! NSRegularExpression(pattern: #"PASSED_TO\]-*>?\{([0-9,]+)\}"#)
+        let range = NSRange(text.startIndex..., in: text)
+        return pattern.matches(in: text, range: range).compactMap {
+            Range($0.range(at: 1), in: text).map { String(text[$0]) }
+        }
+    }
+
+    /// Settle.chainBound must be the chain the holdings read follows, and chain_over_bound must
+    /// look one step past it.
+    func testTheChainBoundIsTheHoldingsWalk() throws {
+        XCTAssertEqual(chains(try statement("holdings")), ["0,\(Settle.chainBound)"])
+        XCTAssertEqual(chains(try statement("chain_over_bound")), ["\(Settle.chainBound + 1)"])
+    }
 }

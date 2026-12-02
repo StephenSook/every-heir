@@ -10,6 +10,9 @@ public enum Settle {
     /// How many CHILD_OF steps the descendant reads follow down from a decedent (the engine's
     /// `DESCENT_BOUND`). A death with anyone further down is refused, never cut off silently.
     public static let descentBound = 30
+    /// How many PASSED_TO steps the holdings reads follow from a tract's first holder (the
+    /// engine's `CHAIN_BOUND`). A settle that would make a longer chain is refused.
+    public static let chainBound = 30
     public static let spouseWithDescendants = "spouse-and-descendants"
     public static let spouseAlone = "spouse-alone"
     public static let descendantsQuote = "children-first-degree"
@@ -354,6 +357,15 @@ public enum Settle {
             "descent_too_deep",
             "\(name) has a descendant more than \(descentBound) generations down, more than the"
                 + " descendant reads follow")
+    }
+
+    /// The engine's `_chain_too_deep`: asked after a death's shares are written, inside its
+    /// transaction, when `chain_over_bound` finds a longer chain.
+    public static func chainTooDeep(_ name: String) -> Reason {
+        Reason(
+            "chain_too_deep",
+            "settling \(name)'s estate would pass a share through more than \(chainBound)"
+                + " deaths in a row from its first holder, more than the holdings reads follow")
     }
 
     public static func outOfRangeReason(_ name: String) -> Reason {
