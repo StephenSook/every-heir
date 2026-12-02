@@ -39,7 +39,7 @@ def test_current_georgia_statute_is_verified_from_its_quotes() -> None:
 
 
 def test_era_with_no_quotes_is_refused_as_unverified() -> None:
-    era = load_rules().era("ga-before-1998")
+    era = load_rules().era("ga-before-1863")
     assert not era.verified
     assert any("no quote" in p for p in era.problems)
 
@@ -103,7 +103,11 @@ def test_rules_file_matches_its_frozen_hash() -> None:
     ("died_from", "died_to", "expected"),
     [
         (date(2010, 5, 1), date(2010, 5, 1), "ga-ocga-53-2-1"),
-        (date(1975, 1, 1), date(1975, 12, 31), "ga-before-1998"),
+        (date(1975, 1, 1), date(1975, 12, 31), "ga-1969-widow-takes"),
+        (date(1898, 1, 1), date(1899, 12, 31), "ga-1863-widow-elects"),
+        (date(1968, 6, 1), date(1968, 6, 1), "ga-1968-gap"),
+        (date(1990, 1, 1), date(1990, 1, 1), "ga-1982-unread"),
+        (date(1850, 1, 1), date(1850, 1, 1), "ga-before-1863"),
     ],
 )
 def test_era_lookup_by_death_date(died_from: date, died_to: date, expected: str) -> None:
@@ -147,7 +151,7 @@ def test_the_current_era_is_person_checked_on_every_quote() -> None:
 
 
 def test_an_era_with_no_quotes_is_not_person_checked() -> None:
-    assert not load_rules().era("ga-before-1998").person_checked
+    assert not load_rules().era("ga-before-1863").person_checked
 
 
 def test_a_quote_no_check_covers_leaves_the_era_unchecked() -> None:
@@ -205,3 +209,64 @@ def test_unsettled_line_counts_need_their_own_evidence() -> None:
         "says": "shall not be less than a one-third share",
     }
     assert verify_era(raw, REPO_ROOT) == (True, [])
+
+
+def era_raw(era_id: str) -> dict[str, Any]:
+    return copy.deepcopy(next(e for e in raw_eras() if e["id"] == era_id))
+
+
+def test_the_pre_1998_eras_verify_and_await_a_person_check() -> None:
+    book = load_rules()
+    for era_id in ("ga-1863-widow-elects", "ga-1968-gap", "ga-1969-widow-takes"):
+        era = book.era(era_id)
+        assert era.verified, (era_id, era.problems)
+        assert not era.person_checked
+    widow = book.era("ga-1863-widow-elects")
+    assert widow.spouse is not None
+    assert widow.spouse.requires_election and widow.spouse.unsettled_line_counts == (5,)
+    assert book.era("ga-1968-gap").gap_code == "rule_date_disputed"
+    for era_id in ("ga-before-1863", "ga-1982-unread"):
+        assert not book.era(era_id).verified
+
+
+def test_every_edition_cited_for_a_parameter_must_say_it() -> None:
+    raw = era_raw("ga-1863-widow-elects")
+    raw["evidence"]["spouse.floor"][1]["says"] = "one-fourth part of the estate"
+    verified, problems = verify_era(raw, REPO_ROOT)
+    assert not verified
+    assert any(
+        "spouse.floor: quote spouse-and-descendants-1933 does not say" in p for p in problems
+    )
+
+
+def test_a_date_quote_cannot_support_a_rule_parameter() -> None:
+    raw = era_raw("ga-1863-widow-elects")
+    raw["evidence"]["spouse.floor"] = {"quote": "code-1863-in-force", "says": "January, 1863"}
+    verified, problems = verify_era(raw, REPO_ROOT)
+    assert not verified
+    assert any("spouse.floor: names quote code-1863-in-force, a date quote" in p for p in problems)
+
+
+def test_a_date_quote_dates_a_start_only_when_the_start_is_not_a_statute_date() -> None:
+    raw = era_raw("ga-1863-widow-elects")
+    del raw["start_basis"]
+    verified, problems = verify_era(raw, REPO_ROOT)
+    assert not verified
+    assert any("from: names quote code-1863-in-force, a date quote" in p for p in problems)
+
+
+def test_a_start_basis_other_than_statute_needs_a_note() -> None:
+    raw = era_raw("ga-1969-widow-takes")
+    del raw["start_note"]
+    verified, problems = verify_era(raw, REPO_ROOT)
+    assert not verified
+    assert any("needs a start_note" in p for p in problems)
+
+
+def test_an_editors_note_used_as_rule_text_still_unverifies_the_era() -> None:
+    raw = era_raw("ga-1863-widow-elects")
+    note = next(q for q in raw["quotes"] if q["id"] == "code-1863-in-force")
+    del note["use"]
+    verified, problems = verify_era(raw, REPO_ROOT)
+    assert not verified
+    assert any("code-1863-in-force" in p and "annotation, not statute text" in p for p in problems)

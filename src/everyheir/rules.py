@@ -15,6 +15,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 RULE_SOURCE_KINDS = frozenset({"statute", "session-law"})
 SPOUSE_MODES = frozenset({"share_with_child_lines", "child_part_if_elected"})
 SPOUSE_APPLIES_TO = frozenset({"either", "widow"})
+# Where an era's start date comes from: the statute's own effective date (the default), the
+# date the verified sources begin although the rule is older ("coverage"), or the date the
+# courts applied ("court"). Only the last two may rest on a date quote from a note or opinion.
+START_BASES = frozenset({"statute", "coverage", "court"})
+QUOTE_USES = frozenset({"rule", "date"})
 PARAMETERS_NEEDING_EVIDENCE = (
     "from",
     "spouse.mode",
@@ -97,8 +102,21 @@ class RuleBook:
         return [e for e in self.eras if e.overlaps(died_from, died_to)]
 
 
+def _evidence_items(item: Any) -> list[dict[str, Any]]:
+    """One evidence entry, or several (one per edition of the Code the era spans)."""
+    if isinstance(item, list):
+        return item
+    return [item] if isinstance(item, dict) else []
+
+
 def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
-    """Check an era against its sources. Returns (verified, problems)."""
+    """Check an era against its sources. Returns (verified, problems).
+
+    A quote's `use` is `rule` (the default) or `date`. A rule quote must be statute text from a
+    statute or session-law source. A date quote may come from an editor's note or a court
+    opinion, and it can only date the era's start, and only when `start_basis` says the start
+    is not a statute's own effective date.
+    """
     problems: list[str] = []
     quotes: list[dict[str, Any]] = raw.get("quotes") or []
     gap = raw.get("gap")
@@ -109,17 +127,31 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
             problems.append("gap: a gap era holds no rule")
     elif not quotes:
         problems.append("no quote from a primary source")
+    start_basis = raw.get("start_basis", "statute")
+    if start_basis not in START_BASES:
+        problems.append(f"start_basis {start_basis!r} is not one of {sorted(START_BASES)}")
+    elif start_basis != "statute" and not raw.get("start_note"):
+        problems.append(f"start_basis {start_basis}: needs a start_note saying why")
     files = manifest_files(root)
-    by_id: dict[str, str] = {}
+    rule_text: dict[str, str] = {}
+    date_text: dict[str, str] = {}
     for quote in quotes:
+        use = quote.get("use", "rule")
+        if use not in QUOTE_USES:
+            problems.append(f"quote {quote['id']}: use {use!r} is not one of {sorted(QUOTE_USES)}")
         entry = files.get(quote["file"])
-        if entry is not None and entry.kind not in RULE_SOURCE_KINDS:
-            problems.append(f"quote {quote['id']}: {entry.kind} is not a primary source for a rule")
-        if entry is not None and entry.span != "statute":
-            problems.append(f"quote {quote['id']}: {entry.path} is {entry.span}, not statute text")
+        if use == "rule" and entry is not None:
+            if entry.kind not in RULE_SOURCE_KINDS:
+                problems.append(
+                    f"quote {quote['id']}: {entry.kind} is not a primary source for a rule"
+                )
+            if entry.span != "statute":
+                problems.append(
+                    f"quote {quote['id']}: {entry.path} is {entry.span}, not statute text"
+                )
         for problem in check_quote(root, quote["file"], quote["source"], quote["text"]):
             problems.append(f"quote {quote['id']}: {problem}")
-        by_id[quote["id"]] = normalise(quote["text"])
+        (date_text if use == "date" else rule_text)[quote["id"]] = normalise(quote["text"])
 
     spouse = raw.get("spouse")
     if spouse is not None:
@@ -128,27 +160,27 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
         if spouse["applies_to"] not in SPOUSE_APPLIES_TO:
             problems.append(f"spouse.applies_to {spouse['applies_to']!r} is not understood")
         evidence: dict[str, Any] = raw.get("evidence") or {}
-        for parameter in PARAMETERS_NEEDING_EVIDENCE:
-            item = evidence.get(parameter)
-            if item is None:
-                problems.append(f"{parameter}: no evidence quote")
-                continue
-            quote_text = by_id.get(item["quote"])
-            if quote_text is None:
-                problems.append(f"{parameter}: names quote {item['quote']}, which the era lacks")
-            elif normalise(item["says"]) not in quote_text:
-                problems.append(f"{parameter}: quote {item['quote']} does not say {item['says']!r}")
         needed = list(PARAMETERS_NEEDING_EVIDENCE)
         if spouse.get("unsettled_line_counts"):
             needed.append("spouse.unsettled_line_counts")
-        for parameter in needed[len(PARAMETERS_NEEDING_EVIDENCE) :]:
-            item = evidence.get(parameter)
-            if item is None:
+        for parameter in needed:
+            items = _evidence_items(evidence.get(parameter))
+            if not items:
                 problems.append(f"{parameter}: no evidence quote")
-            elif normalise(item["says"]) not in by_id.get(item["quote"], ""):
-                problems.append(f"{parameter}: quote {item['quote']} does not say {item['says']!r}")
+            usable = dict(rule_text)
+            if parameter == "from" and start_basis != "statute":
+                usable.update(date_text)
+            for item in items:
+                quote_text = usable.get(item["quote"])
+                if quote_text is None:
+                    why = "a date quote" if item["quote"] in date_text else "which the era lacks"
+                    problems.append(f"{parameter}: names quote {item['quote']}, {why}")
+                elif normalise(item["says"]) not in quote_text:
+                    problems.append(
+                        f"{parameter}: quote {item['quote']} does not say {item['says']!r}"
+                    )
         for quote_id, share in SHARE_LINE_QUOTES.items():
-            if quote_id not in by_id:
+            if quote_id not in rule_text:
                 problems.append(f"no quote {quote_id} for {share}")
     return (not problems, problems)
 

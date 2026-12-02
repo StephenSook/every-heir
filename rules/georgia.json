@@ -3,14 +3,293 @@
   "note": "Each era is the intestacy rule for deaths inside [from, to). An era is usable only if every quote is found verbatim in its committed primary source and every parameter is stated in one of those quotes. That check runs every time the rules load; there is no hand-set verified flag.",
   "eras": [
     {
-      "id": "ga-before-1998",
-      "title": "Georgia intestacy rules before the Revised Probate Code of 1998",
+      "id": "ga-before-1863",
+      "title": "Georgia law before the Code of 1863 (not verified)",
       "from": "1700-01-01",
-      "to": "1998-01-01",
-      "note": "Not yet verified from primary text. Deaths in this range are refused until each older era is quoted from the Code or session law in force on the date of death.",
+      "to": "1863-01-01",
+      "to_reason": "The verified sources begin with the Code of 1863, in force January 1, 1863.",
       "spouse": null,
-      "quotes": [],
-      "evidence": {}
+      "descendants": null,
+      "quotes": []
+    },
+    {
+      "id": "ga-1863-widow-elects",
+      "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+      "from": "1863-01-01",
+      "to": "1968-04-08",
+      "start_basis": "coverage",
+      "start_note": "The child's-part rule is older than the Code (the Code of 1933 cites an act of 1845). The era starts where the verified sources start: the Code of 1863, which an editor's note in the Revised Code of 1868 dates to January 1, 1863.",
+      "to_reason": "Ga. L. 1968, p. 1093 (Act No. 1048), approved April 8, 1968, ended the widow's election. The date it took effect is disputed; see ga-1968-gap.",
+      "note": "The same rule is quoted from the first and last Codes of the era, 1863 and 1933. The Revised Code of 1868, the Codes of 1873 and 1882, and the Civil Codes of 1895 and 1910 carry it too; their page images are for the person check. A widow takes a child's part only where the record shows she elected it (Reed v. Norman, 1924; Jones v. Federal Land Bank, 1939); after dower, or no election, the fee is the children's.",
+      "spouse": {
+        "mode": "child_part_if_elected",
+        "floor": [
+          1,
+          5
+        ],
+        "requires_election": true,
+        "applies_to": "widow",
+        "unsettled_line_counts": [
+          5
+        ]
+      },
+      "descendants": "per_stirpes",
+      "quotes": [
+        {
+          "id": "spouse-and-descendants",
+          "source": "ia-code-1861",
+          "file": "sources/ia/code-1861/2452-3.txt",
+          "cite": "Code of 1863 § 2452(3)",
+          "text": "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
+        },
+        {
+          "id": "spouse-alone",
+          "source": "ia-code-1861",
+          "file": "sources/ia/code-1861/2452-2.txt",
+          "cite": "Code of 1863 § 2452(2)",
+          "text": "If the intestate dies without children, or the descendants of children, leaving a wife, the wife is his sole heir."
+        },
+        {
+          "id": "children-first-degree",
+          "source": "ia-code-1861",
+          "file": "sources/ia/code-1861/2452-4.txt",
+          "cite": "Code of 1863 § 2452(4)",
+          "text": "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
+        },
+        {
+          "id": "spouse-and-descendants-1933",
+          "source": "ia-code-1933",
+          "file": "sources/ia/code-1933/113-903-3.txt",
+          "cite": "Code of 1933 § 113-903(3)",
+          "text": "If, upon death of the husband, there are children, or representa- tives of deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife shall elect to take her dower she shall have no further interest in the realty."
+        },
+        {
+          "id": "spouse-alone-1933",
+          "source": "ia-code-1933",
+          "file": "sources/ia/code-1933/113-903-1.txt",
+          "cite": "Code of 1933 § 113-903(1)",
+          "text": "Upon the death of the husband without lineal descendants, the wife is his sole heir, and upon the payment of his debts, if any, may take pos- session of his estate without administration."
+        },
+        {
+          "id": "children-first-degree-1933",
+          "source": "ia-code-1933",
+          "file": "sources/ia/code-1933/113-903-4.txt",
+          "cite": "Code of 1933 § 113-903(4)",
+          "text": "Children shall stand in the. first degree from the intestate and in- herit equally all property of every description, accounting for advance- ments as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their de- ceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita."
+        },
+        {
+          "id": "code-1863-in-force",
+          "source": "ia-code-1867",
+          "file": "sources/ia/code-1867/history-note.txt",
+          "cite": "Revised Code of 1868, editor's note on the history of the Code",
+          "text": "by an Act of the Legislature of 1861 the operation of said Code was suspended until the 1st day of January, 1863, at which time said Code went into operation.",
+          "use": "date"
+        }
+      ],
+      "evidence": {
+        "from": {
+          "quote": "code-1863-in-force",
+          "says": "until the 1st day of January, 1863, at which time said Code went into operation"
+        },
+        "spouse.mode": [
+          {
+            "quote": "spouse-and-descendants",
+            "says": "the wife shall have a child's part"
+          },
+          {
+            "quote": "spouse-and-descendants-1933",
+            "says": "the wife shall have a child's part"
+          }
+        ],
+        "spouse.floor": [
+          {
+            "quote": "spouse-and-descendants",
+            "says": "in which case the wife shall have one-fifth part of the estate"
+          },
+          {
+            "quote": "spouse-and-descendants-1933",
+            "says": "in which case the wife shall have one-fifth part of the estate"
+          }
+        ],
+        "spouse.requires_election": [
+          {
+            "quote": "spouse-and-descendants",
+            "says": "If the wife elects to take Her dower, she has no farther interest in the realty"
+          },
+          {
+            "quote": "spouse-and-descendants-1933",
+            "says": "If the wife shall elect to take her dower she shall have no further interest in the realty"
+          }
+        ],
+        "spouse.applies_to": [
+          {
+            "quote": "spouse-alone",
+            "says": "leaving a wife, the wife is his sole heir"
+          },
+          {
+            "quote": "spouse-and-descendants-1933",
+            "says": "If, upon death of the husband"
+          }
+        ],
+        "descendants": [
+          {
+            "quote": "children-first-degree",
+            "says": "the distribution is per stirpe and not per capita"
+          },
+          {
+            "quote": "children-first-degree-1933",
+            "says": "the distribution is per stirpes and not per capita"
+          }
+        ],
+        "spouse.unsettled_line_counts": [
+          {
+            "quote": "spouse-and-descendants",
+            "says": "unless the shares exceed five in number"
+          },
+          {
+            "quote": "spouse-and-descendants-1933",
+            "says": "unless the shares exceed five in number"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ga-1968-gap",
+      "title": "April 8, 1968 to June 30, 1969: the start of the 1968 change is disputed",
+      "from": "1968-04-08",
+      "to": "1969-07-01",
+      "gap": {
+        "code": "rule_date_disputed",
+        "reason": "the 1968 act ending the widow's election was approved April 8, 1968 and has no effective-date section, while Seymour v. Presley (1977) applies the old rule to every widow whose husband died before July 1, 1969"
+      },
+      "spouse": null,
+      "descendants": null,
+      "quotes": [
+        {
+          "id": "act-approved",
+          "source": "dlg-ga-laws-1968",
+          "file": "sources/dlg/ga-laws-1968/act-1048.txt",
+          "cite": "Ga. L. 1968, p. 1094",
+          "text": "Section 2. That all laws or parts of laws in conflict with this Act are hereby repealed. Approved April 8, 1968.",
+          "use": "date"
+        },
+        {
+          "id": "seymour-date",
+          "source": "cap-ga-239-572",
+          "file": "sources/cap/ga-239-572-seymour-v-presley.json",
+          "cite": "Seymour v. Presley, 239 Ga. 572 (1977)",
+          "text": "The above quoted section relates to all elections of widows whose husbands died intestate prior to July 1, 1969.",
+          "use": "date"
+        }
+      ]
+    },
+    {
+      "id": "ga-1969-widow-takes",
+      "title": "1969 to 1982: the widow takes a child's part with no election",
+      "from": "1969-07-01",
+      "to": "1982-11-01",
+      "start_basis": "court",
+      "start_note": "The 1968 act has no effective-date section. Seymour v. Presley (1977) applies the old election rule to every widow whose husband died before July 1, 1969, so this era starts there; the months before are the gap era.",
+      "to_reason": "The Official Code of Georgia Annotated took effect in November 1982. Its wording of these rules has not been read, so deaths from then on are not covered here.",
+      "note": "Rules 1 and 4 of Code of 1933 § 113-903 stayed in force; the 1968 act replaced rule 3. Dower was abolished by Ga. L. 1969, p. 123, approved March 26, 1969, so no widow in this era could elect it.",
+      "spouse": {
+        "mode": "share_with_child_lines",
+        "floor": [
+          1,
+          5
+        ],
+        "requires_election": false,
+        "applies_to": "widow",
+        "unsettled_line_counts": [
+          5
+        ]
+      },
+      "descendants": "per_stirpes",
+      "quotes": [
+        {
+          "id": "spouse-and-descendants",
+          "source": "dlg-ga-laws-1968",
+          "file": "sources/dlg/ga-laws-1968/act-1048.txt",
+          "cite": "Code of 1933 § 113-903(3), as enacted by Ga. L. 1968, p. 1093",
+          "text": "(3) If, upon the death of the husband, there are children, or representatives of deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. No election by the wife shall be necessary to entitle her to such portion of the husband's estate, but she shall be entitled thereto as a matter of law, unless she shall, within twelve months from the death of the husband, notify the administrator that she elects to take her dower, or, if there be no administrator, file such notice in the office of the ordinary of the county. If such notice is given, the wife shall have no interest in the realty beyond her dower rights, but such election shall not affect her rights under this section with respect to the personal property of the decedent."
+        },
+        {
+          "id": "spouse-alone",
+          "source": "ia-code-1933",
+          "file": "sources/ia/code-1933/113-903-1.txt",
+          "cite": "Code of 1933 § 113-903(1)",
+          "text": "Upon the death of the husband without lineal descendants, the wife is his sole heir, and upon the payment of his debts, if any, may take pos- session of his estate without administration."
+        },
+        {
+          "id": "children-first-degree",
+          "source": "ia-code-1933",
+          "file": "sources/ia/code-1933/113-903-4.txt",
+          "cite": "Code of 1933 § 113-903(4)",
+          "text": "Children shall stand in the. first degree from the intestate and in- herit equally all property of every description, accounting for advance- ments as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their de- ceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita."
+        },
+        {
+          "id": "dower-abolished",
+          "source": "dlg-ga-laws-1969",
+          "file": "sources/dlg/ga-laws-1969/act-139.txt",
+          "cite": "Ga. L. 1969, p. 123, § 1",
+          "text": "Section 1. The right of dower is hereby abolished."
+        },
+        {
+          "id": "seymour-date",
+          "source": "cap-ga-239-572",
+          "file": "sources/cap/ga-239-572-seymour-v-presley.json",
+          "cite": "Seymour v. Presley, 239 Ga. 572 (1977)",
+          "text": "The above quoted section relates to all elections of widows whose husbands died intestate prior to July 1, 1969.",
+          "use": "date"
+        }
+      ],
+      "evidence": {
+        "from": {
+          "quote": "seymour-date",
+          "says": "prior to July 1, 1969"
+        },
+        "spouse.mode": {
+          "quote": "spouse-and-descendants",
+          "says": "the wife shall have a child's part"
+        },
+        "spouse.floor": {
+          "quote": "spouse-and-descendants",
+          "says": "in which case the wife shall have one-fifth part of the estate"
+        },
+        "spouse.requires_election": [
+          {
+            "quote": "spouse-and-descendants",
+            "says": "No election by the wife shall be necessary to entitle her to such portion"
+          },
+          {
+            "quote": "dower-abolished",
+            "says": "The right of dower is hereby abolished"
+          }
+        ],
+        "spouse.applies_to": {
+          "quote": "spouse-and-descendants",
+          "says": "If, upon the death of the husband"
+        },
+        "descendants": {
+          "quote": "children-first-degree",
+          "says": "the distribution is per stirpes and not per capita"
+        },
+        "spouse.unsettled_line_counts": {
+          "quote": "spouse-and-descendants",
+          "says": "unless the shares exceed five in number"
+        }
+      }
+    },
+    {
+      "id": "ga-1982-unread",
+      "title": "November 1982 to 1997 (not verified)",
+      "from": "1982-11-01",
+      "to": "1998-01-01",
+      "to_reason": "The Revised Probate Code (O.C.G.A. 53-2-1) takes effect January 1, 1998.",
+      "note": "The 1982 Official Code wording of the inheritance rules has not been read. The 1985 act (Ga. L. 1985, p. 1257) that gave either spouse a child's part, at least one-fourth, is read, but it only covers deaths that leave a spouse, and the rule for children alone in these years is in the unread 1982 wording. So these deaths are refused until that text is read.",
+      "spouse": null,
+      "descendants": null,
+      "quotes": []
     },
     {
       "id": "ga-ocga-53-2-1",

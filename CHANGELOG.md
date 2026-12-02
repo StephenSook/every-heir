@@ -274,3 +274,16 @@ One entry per change: what changed, why, and how it was checked.
   only statute text except the 1868 note, which is marked as annotation. 3 new tests (markers
   in order and exactly once, page lines dropped only when asked); 123 passed; full local gate
   exit 0.
+
+### Georgia rule eras from 1863 to 1997
+
+- What: `rules/georgia.json` now holds, in order:
+  - before 1863: unverified, refused;
+  - `ga-1863-widow-elects`, January 1, 1863 to April 7, 1968: the widow takes a child's part only if she elected it, never less than one-fifth, and the children take per stirpes. Quoted from both the Code of 1863 and the Code of 1933;
+  - `ga-1968-gap`, April 8, 1968 to June 30, 1969: refused as `rule_date_disputed`;
+  - `ga-1969-widow-takes`, July 1, 1969 to October 31, 1982: the 1968 act gives the widow a child's part with no election, and the 1969 act abolished dower;
+  - November 1982 to 1997: unverified, because the 1982 Official Code wording is unread and the 1985 act covers only deaths that leave a spouse;
+  - the 1998 era, unchanged.
+  Both widow eras refuse exactly five child lines while the widow shares. A quote can be `use: date`: it may come from an editor's note or an opinion, and may only date an era's start whose `start_basis` is `coverage` or `court` (with a `start_note`). Evidence for a parameter can list one quote per edition, and each must hold. Re-frozen with that reason.
+- Why: Reed, Jones, Gibson, Young, Seymour, Mattison and Barnes all turn on deaths between 1898 and 1977.
+- Checked: the three new rule eras verify against the committed extracts. None is person-checked, so release mode refuses every death in them (`not_person_checked`) until the orchestrator's cross-check lands. Development mode runs them. 135 passed; new tests cover era lookup by date, the gap refusal, every edition being checked, date quotes kept off rule parameters and off statute-dated starts, and an editor's note still refused as rule text. Four mutations each fail tests. Full local gate exit 0.

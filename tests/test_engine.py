@@ -152,10 +152,26 @@ def test_settling_writes_passed_to_edges_that_sum_to_one() -> None:
 
 def test_death_in_an_unverified_era_is_refused() -> None:
     g = Graph.new()
-    g.add_person("x", "decedent", died=(date(1975, 2, 1), date(1975, 2, 1)))
+    g.add_person("x", "decedent", died=(date(1990, 2, 1), date(1990, 2, 1)))
     g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
     g.add_child("c1", "x")
     assert codes(g.settle("x")) == {"unverified_era"}
+
+
+def test_death_in_a_verified_era_no_person_has_checked_is_refused_on_release() -> None:
+    g = Graph.new()
+    g.add_person("x", "decedent", died=(date(1975, 2, 1), date(1975, 2, 1)))
+    g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
+    g.add_child("c1", "x")
+    assert codes(g.settle("x")) == {"not_person_checked"}
+
+
+def test_death_in_the_disputed_1968_window_is_refused_by_name() -> None:
+    g = Graph.new(development=True)
+    g.add_person("x", "decedent", died=(date(1968, 9, 1), date(1968, 9, 1)))
+    g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
+    g.add_child("c1", "x")
+    assert codes(g.settle("x")) == {"rule_date_disputed"}
 
 
 def test_death_date_range_across_two_eras_is_refused() -> None:
