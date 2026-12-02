@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -44,7 +45,32 @@ def unchecked_root(tmp_path: Path) -> Path:
     data = json.loads(path.read_text(encoding="utf-8"))
     next(e for e in data["eras"] if e["id"] == "ga-1863-widow-elects")["person_checks"] = []
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    refreeze(tmp_path)
     return tmp_path
+
+
+def refreeze(root: Path) -> None:
+    """Freeze a copied rules file as it now stands, as scripts/freeze_rules.py would."""
+    frozen = root / "rules" / "frozen.json"
+    data = json.loads(frozen.read_text(encoding="utf-8"))
+    data["sha256"] = hashlib.sha256((root / "rules" / "georgia.json").read_bytes()).hexdigest()
+    frozen.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
+def test_check_opinions_prints_no_score_when_the_rules_differ_from_the_freeze(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for folder in ("rules", "sources", "cypher", "families"):
+        shutil.copytree(REPO_ROOT / folder, tmp_path / folder)
+    path = tmp_path / "rules" / "georgia.json"
+    path.write_bytes(path.read_bytes() + b"\n")
+    assert cli.main(["check-opinions"], root=tmp_path) == 2
+    captured = capsys.readouterr()
+    assert "not the frozen rules" in captured.err
+    assert "matched" not in captured.out
+    refreeze(tmp_path)
+    assert cli.main(["check-opinions"], root=tmp_path) == 0
+    assert "9 of 9 matched" in capsys.readouterr().out
 
 
 def test_release_mode_refuses_eras_no_person_has_checked(

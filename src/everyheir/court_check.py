@@ -654,6 +654,12 @@ BLIND_LABELS: dict[bool | None, str | None] = {
 }
 
 
+def frozen_sha256(root: Path) -> str:
+    """The rules hash recorded by the last deliberate freeze (rules/frozen.json)."""
+    frozen: str = json.loads((root / FROZEN).read_text(encoding="utf-8"))["sha256"]
+    return frozen
+
+
 def _listed_digests(root: Path) -> dict[str, str] | None:
     path = root / FAMILY_DIGESTS
     if not path.exists():
@@ -681,7 +687,7 @@ def verify_seal(root: Path, result: Run, engine: str | None) -> list[str]:
         problems.append("give the engine digest you mean to seal")
     elif engine != result.engine_sha256:
         problems.append(f"the engine digest is {result.engine_sha256}, not {engine}")
-    frozen = json.loads((root / FROZEN).read_text(encoding="utf-8"))["sha256"]
+    frozen = frozen_sha256(root)
     if result.rules_sha256 != frozen:
         problems.append(
             f"the rules {result.rules_sha256[:12]} are not the frozen rules {frozen[:12]}"

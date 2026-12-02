@@ -934,3 +934,17 @@ One entry per change: what changed, why, and how it was checked.
 
   The documented reveal now runs the full gate in release mode. Results regenerated. Full
   local gate exit 0.
+
+### check-opinions prints no score unless the rules are the frozen rules (item 6)
+
+- What: check-opinions compares rules/georgia.json's SHA-256 with rules/frozen.json before it
+  prints anything. On a difference it prints both hashes, says no score is printed until the
+  rules are re-frozen deliberately, and exits 2. The seal gate uses the same frozen-hash read.
+- Why: deep-dive item 6, so a run with edited rules can never print a score that looks like
+  it came from the frozen rules.
+- Checked: a test written first (it failed: the run printed scores and exited 0) edits a copied
+  rules file and requires exit 2, the message, and no score on stdout; after re-freezing the
+  copy, the same run matches Reed 9 of 9. The release-gate test helper that removes a person
+  check now re-freezes its copy. Results regenerated. Full local gate exit 0.
+- Correction to the previous entry: its three CLI tests were written in the same step as the
+  CLI wiring, not before it. All three were then shown to fail against the previous cli.py.

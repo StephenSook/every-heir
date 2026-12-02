@@ -116,6 +116,15 @@ def check_opinions(
     except cc.AnswersError as error:
         print(f"held-out answers refused: {error}", file=sys.stderr)
         return 2
+    frozen = cc.frozen_sha256(root)
+    if result.rules_sha256 != frozen:
+        print(
+            f"rules/georgia.json is {result.rules_sha256}, not the frozen rules {frozen}:"
+            " no score is printed until the rules are re-frozen deliberately"
+            " (scripts/freeze_rules.py)",
+            file=sys.stderr,
+        )
+        return 2
     mode = (
         "development (eras no person has checked yet are used, and marked)"
         if development
