@@ -432,3 +432,15 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: a parametrized test written first failed for all four entry kinds (nothing
   raised). Now each refuses with `facts_frozen`, and the holdings are untouched. Full local
   gate exit 0.
+
+### The green verdict is tied to a branch and to the jobs on that push run
+
+- What: `scripts/main_green.py` counts only a push run on the named branch (`--branch`,
+  default `main`), and reads that run's own jobs from GitHub: each job `ci.yml` defines must
+  be there and must have succeeded. Before, a green feature-branch push on the same SHA passed
+  as main green.
+- Why: Codex review item 11.
+- Checked: 3 new tests written first, failing on the old signature: a feature-branch push does
+  not make main green, a push run missing a job, and a failed job on the push run. Live on
+  f1c2e37: `--branch lane/engine-slice1` reports GREEN (exit 0); the default `main` reports
+  "no push-event CI run on main" (exit 1). Full local gate exit 0.
