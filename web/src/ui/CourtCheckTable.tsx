@@ -1,19 +1,41 @@
+import type { ComponentChildren } from 'preact';
 import rawEvidence from '../evidence/court.json?raw';
 import { parseExactJson } from '../engine/rational';
 
 type Figure = { label: string; quote: string; court: string | null; graph: string | null;
   verdict: string; codes: string[]; equal_split: string | null; equal_split_verdict: string };
-type CourtEvidence = { blocks: string[][]; cases: { cite: string; url: string; verdict: string; figures: Figure[] }[] };
+type Counts = { decided_total: bigint; decided_matched: bigint; decided_mismatched: bigint; decided_refused: bigint };
+type CourtEvidence = {
+  sealed: Counts;
+  development: Counts;
+  equal_split: { matched: bigint; total: bigint };
+  output: string;
+  cases: { cite: string; url: string; verdict: string; figures: Figure[] }[];
+};
 const evidence = parseExactJson(rawEvidence) as CourtEvidence;
+
+function CourtScore({ heading, counts, children }: { heading: string; counts: Counts; children?: ComponentChildren }) {
+  return <section data-court-block>
+    <h2>{heading}</h2>
+    <p class="court-score"><strong>{String(counts.decided_matched)} of {String(counts.decided_total)}</strong> court figures matched.</p>
+    <p>{String(counts.decided_mismatched)} wrong. {String(counts.decided_refused)} refused{counts.decided_refused > 0n && ' with a reason'}.</p>
+    {children}
+  </section>;
+}
 
 export function CourtCheckTable() {
   return <>
     <div class="court-ledger">
-      {evidence.blocks.map(([heading, ...lines]) => <section data-court-block key={heading}>
-        <h2>{heading}</h2>
-        {lines.map((line) => <p key={line}>{line}</p>)}
-      </section>)}
+      <CourtScore heading="Sealed court check" counts={evidence.sealed}>
+        <p class="court-baseline">Equal split: <strong>{String(evidence.equal_split.matched)} of {String(evidence.equal_split.total)}</strong></p>
+        <p>Sealed means the engine answers were saved before the court answers were added.</p>
+      </CourtScore>
+      <CourtScore heading="Development check: Reed v. Norman" counts={evidence.development} />
     </div>
+    <details class="record-disclosure">
+      <summary>Exact output of everyheir check-opinions</summary>
+      <pre class="exact-output" data-court-output><code>{evidence.output}</code></pre>
+    </details>
     <details class="record-disclosure">
       <summary>Compare court figures</summary>
       {evidence.cases.map(({ cite, url, verdict, figures }) => <section class="court-case" key={cite}>

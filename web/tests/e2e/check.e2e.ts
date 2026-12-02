@@ -7,26 +7,37 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   const cwd = new URL('../../../', import.meta.url);
   const generated = execFileSync('uv', ['run', '--frozen', 'python', '-I', 'web/scripts/court-evidence.py'], { cwd, encoding: 'utf8' });
   expect(readFileSync(new URL('web/src/evidence/court.json', cwd), 'utf8')).toBe(generated);
-  const cli = execFileSync('uv', ['run', '--frozen', 'everyheir', 'check-opinions'], {
-    cwd, encoding: 'utf8',
-  });
-  const lines = cli.trimEnd().split('\n');
-  const sealed = lines.findIndex((line) => line.startsWith('Sealed blind result'));
-  const rerun = lines.findIndex((line) => line.startsWith('Rerun with the current engine (not blind)'));
-  const development = lines.findIndex((line) => line.startsWith('development set:'));
-  expect(development).toBeGreaterThan(-1);
-  expect(sealed).toBeGreaterThan(development);
-  expect(rerun).toBeGreaterThan(sealed);
+  const cli = execFileSync('uv', ['run', '--frozen', 'everyheir', 'check-opinions'], { cwd, encoding: 'utf8' });
+  const development = cli.indexOf('\ndevelopment set:') + 1;
+  const summary = cli.slice(development);
+  const sealed = summary.match(/Sealed blind result[^\n]+: (\d+) of (\d+) court-decided figures matched, (\d+) mismatched, (\d+) refused/);
+  const rerun = summary.match(/Rerun with the current engine[^\n]+the equal split matched (\d+) of (\d+)/);
+  expect(development).toBeGreaterThan(0);
+  expect(sealed).not.toBeNull();
+  expect(rerun).not.toBeNull();
+  const [, matched, total, wrong, refused] = sealed!;
+  const [, equal, compared] = rerun!;
+  const release = JSON.parse(readFileSync(new URL('results/check-opinions-release.json', cwd), 'utf8'));
+  const dev = release.summary.development;
 
   await page.goto('./#/check');
   await expectReady(page);
   const main = page.getByRole('main');
   await expect(main.getByRole('heading', { level: 1 })).toHaveText('Court check');
-  await expect(main.locator('[data-court-block]')).toHaveCount(3);
-  for (const [index, block] of [lines.slice(sealed, rerun), lines.slice(rerun), lines.slice(development, sealed)].entries()) {
-    const region = main.locator('[data-court-block]').nth(index);
-    for (const line of block) await expect(region.getByText(line.trim(), { exact: true })).toBeVisible();
-  }
+  await expect(main.getByText(`${matched} of ${total} court figures matched.`)).toBeVisible();
+  await expect(main.getByText(`${wrong} wrong. ${refused} refused with a reason.`)).toBeVisible();
+  await expect(main.getByText(`Equal split: ${equal} of ${compared}`)).toBeVisible();
+  await expect(main.getByText('Sealed means the engine answers were saved before the court answers were added.')).toBeVisible();
+  await expect(main.getByText(`${dev.decided_matched} of ${dev.decided_total} court figures matched.`)).toBeVisible();
+
+  const disclosure = main.getByText('Exact output of everyheir check-opinions', { exact: true });
+  const output = main.locator('pre[data-court-output]');
+  await expect(output).toHaveCount(1);
+  await expect(output).toBeHidden();
+  await disclosure.click();
+  await expect(output).toBeVisible();
+  expect(await output.textContent()).toBe(summary);
+  await expect(output).toHaveCSS('font-family', /monospace/);
   await expect(main.getByRole('table', { name: 'Model test' })).toContainText('Not run yet');
   await main.getByText('Compare court figures', { exact: true }).click();
   await expect(main.getByRole('table', { name: /Figures from Reed v\. Norman/ })).toBeVisible();

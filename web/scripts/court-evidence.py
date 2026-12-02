@@ -1,6 +1,7 @@
 """Bundle the committed court check for a static site with no Python at build time."""
 
 import json
+from dataclasses import asdict, replace
 
 from everyheir import cli, sealed
 from everyheir import court_check as cc
@@ -19,9 +20,8 @@ def main() -> None:
     if cc.run_json(report) != release or report.load_errors:
         raise SystemExit("The committed release court check does not match the engine.")
 
-    lines = cli.summary_lines(report)
-    rerun = next(i for i, line in enumerate(lines) if line.startswith("Rerun with"))
-    development = next(i for i, line in enumerate(lines) if line.startswith("development set:"))
+    reruns = [replace(case, blind=None) for case in report.families if case.blind is False]
+    comparison = cc.summarize(reruns, "held-out")
     families = {raw["id"]: raw for path in family_paths(root) if (raw := load_family(path, root))}
     manifest = json.loads((root / "sources/manifest.json").read_text(encoding="utf-8"))
     urls = {source["id"]: source["url"] for source in manifest["sources"]}
@@ -52,10 +52,18 @@ def main() -> None:
                 ],
             }
         )
-    blocks = [cli.sealed_lines(blind, sealed.PIN), lines[rerun:], lines[development:rerun]]
     print(
         json.dumps(
-            {"blocks": [[line.strip() for line in block] for block in blocks], "cases": cases},
+            {
+                "sealed": asdict(blind.summary),
+                "equal_split": {
+                    "matched": comparison.baseline_matched,
+                    "total": comparison.decided_total,
+                },
+                "development": release["summary"]["development"],
+                "output": "\n".join(cli.summary_lines(report, blind, sealed.PIN)) + "\n",
+                "cases": cases,
+            },
             indent=2,
             ensure_ascii=False,
         )

@@ -1,21 +1,47 @@
 {
-  "blocks": [
-    [
-      "Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused",
-      "refused figures by reason: survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1",
-      "families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0",
-      "recomputed from results/held-out-sealed.json and families/held-out-answers.json; the record is byte for byte the file committed at 2da54fc (git blob edb0e8639bc4)"
-    ],
-    [
-      "Rerun with the current engine (not blind): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7",
-      "families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0",
-      "not blind: the engine changed since sealing"
-    ],
-    [
-      "development set: 1 family; figures a court decided: 9 of 9 matched, 0 mismatched, 0 refused; the equal split matched 0 of 9",
-      "families matched 1, mismatched 0, refused 0, with no decided figure 0; other figures 0; left open by the court 0"
-    ]
-  ],
+  "sealed": {
+    "set": "held-out",
+    "families": 8,
+    "families_matched": 2,
+    "families_mismatched": 0,
+    "families_refused": 3,
+    "families_without_decided_figures": 3,
+    "decided_total": 7,
+    "decided_matched": 3,
+    "decided_mismatched": 0,
+    "decided_refused": 4,
+    "baseline_matched": 0,
+    "other_figures": 17,
+    "left_open": 0,
+    "not_blind": 0,
+    "refused_codes": {
+      "survivorship_unclear": 3,
+      "election_unknown": 1,
+      "spouse_not_covered": 1
+    }
+  },
+  "equal_split": {
+    "matched": 1,
+    "total": 7
+  },
+  "development": {
+    "set": "development",
+    "families": 1,
+    "families_matched": 1,
+    "families_mismatched": 0,
+    "families_refused": 0,
+    "families_without_decided_figures": 0,
+    "decided_total": 9,
+    "decided_matched": 9,
+    "decided_mismatched": 0,
+    "decided_refused": 0,
+    "baseline_matched": 0,
+    "other_figures": 0,
+    "left_open": 0,
+    "not_blind": 0,
+    "refused_codes": {}
+  },
+  "output": "development set: 1 family; figures a court decided: 9 of 9 matched, 0 mismatched, 0 refused; the equal split matched 0 of 9\n  families matched 1, mismatched 0, refused 0, with no decided figure 0; other figures 0; left open by the court 0\nSealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused\n  refused figures by reason: survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1\n  families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0\n  recomputed from results/held-out-sealed.json and families/held-out-answers.json; the record is byte for byte the file committed at 2da54fc (git blob edb0e8639bc4)\nRerun with the current engine (not blind): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7\n  families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0\n  not blind: the engine changed since sealing\n",
   "cases": [
     {
       "cite": "Bell v. Carter, 138 Ga. 530 (1912)",
