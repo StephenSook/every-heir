@@ -41,7 +41,7 @@ It's pinned to Relate 1.5.0: the `relate-db` Python package runs the engine, and
 | `CALL dbms.components()` | [engine_version.cypher](cypher/engine_version.cypher) | Reads the Relate version from the engine itself. |
 | `[cli, "clone", str(folder), str(dest)]` | [store.py](src/everyheir/store.py) | Copies a built store into one `.rl` file with `relate clone`. |
 
-`python3 scripts/claims_grep.py` checks that every literal below is in the application code, not only in docs or tests.
+`python3 scripts/claims_grep.py` checks that every literal below is in the application code, not only in docs or tests. It also checks [claims/claims.yml](claims/claims.yml), which names the file behind each claim in this README.
 
 <!-- CLAIMS:START -->
 - `relate.Database`

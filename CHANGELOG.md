@@ -2831,3 +2831,18 @@ One entry per change: what changed, why, and how it was checked.
   moved Cypher files, so the iPhone lane's `--check` would fail after the merge.
 - Checked: both generators' `--check` pass, the hash vectors already matched, and
   `swift test --package-path ios/EveryHeirCore` ran 20 tests with no failures.
+
+### Add the claims ledger, checked by the claims grep
+
+- What: `claims/claims.yml` has one row per claim the README makes: the surface, its exact
+  wording, the technology, a proof literal, the files that must hold it, and WIRED or BLOCKED.
+  `scripts/claims_grep.py` now checks it after the CLAIMS block: a WIRED row's wording is on its
+  surface and its proof is in one of its named files, a BLOCKED row has a reason and isn't on
+  its surface yet, ids are unique, and every literal in the CLAIMS block has a row. Values are
+  JSON, so any YAML 1.2 reader agrees with the parser, which refuses anything else. The README
+  says the grep checks the ledger, and the selftest gains a ledger case.
+- Why: plan step 5. The CLAIMS block proved a literal is somewhere in the code. The ledger ties
+  each claim to the exact file that does it, and covers the claims that aren't Relate literals
+  (the pins, the sealed commit, the MCP door, the scale test, the worksheet wording).
+- Checked: 17 ledger tests ran red first. The repo's ledger has 38 rows, all WIRED, and the
+  grep exits 0. Seven mutants of the check each failed a test.

@@ -1,0 +1,191 @@
+"""claims/claims.yml: every claim a judge reads names the surface it's on, its exact wording, and
+the file that does it. scripts/claims_grep.py checks each row: the wording is on the surface, a
+WIRED row's proof is in the named files, a BLOCKED row's wording is on no surface yet, and every
+literal in the README's CLAIMS block has a row."""
+
+from __future__ import annotations
+
+import importlib.util
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_claims_grep() -> Any:
+    spec = importlib.util.spec_from_file_location(
+        "claims_grep", ROOT / "scripts" / "claims_grep.py"
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture(scope="module")
+def cg() -> Any:
+    return load_claims_grep()
+
+
+README = (
+    "# App\n\nIt opens the store read-only and pins relate-db 1.5.0.\n\n"
+    "<!-- CLAIMS:START -->\n- `read_only=True`\n<!-- CLAIMS:END -->\n"
+)
+LEDGER = """# A test ledger.
+- id: read-only
+  surface: "README.md"
+  says: "opens the store read-only"
+  technology: "relate.Database"
+  proof: "read_only=True"
+  in: ["src/app.py"]
+  status: WIRED
+- id: pin
+  surface: "README.md"
+  says: "pins relate-db 1.5.0"
+  technology: "relate-db"
+  proof: "relate-db==1.5.0"
+  in: ["pyproject.toml"]
+  status: WIRED
+- id: later
+  surface: "README.md"
+  says: "a phone app"
+  technology: "iOS"
+  proof: "SwiftUI"
+  in: ["ios/App.swift"]
+  status: BLOCKED
+  reason: "not built yet"
+"""
+
+
+def repo(tmp_path: Path, **files: str) -> Path:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    base = {
+        "README.md": README,
+        "claims/claims.yml": LEDGER,
+        "src/app.py": "db = relate.Database(path, read_only=True)\n",
+        "pyproject.toml": 'dependencies = ["relate-db==1.5.0"]\n',
+    }
+    for name, text in (base | files).items():
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return tmp_path
+
+
+def problems(cg: Any, root: Path) -> list[str]:
+    found, _ = cg.ledger_problems(root, root / "claims" / "claims.yml", root / "README.md")
+    return list(found)
+
+
+def test_a_ledger_that_matches_its_surfaces_and_code_passes(cg: Any, tmp_path: Path) -> None:
+    root = repo(tmp_path)
+    found, lines = cg.ledger_problems(root, root / "claims/claims.yml", root / "README.md")
+    assert found == []
+    assert "read-only: WIRED, read_only=True in src/app.py" in lines
+    assert "later: BLOCKED (not built yet)" in lines
+
+
+def test_a_wired_claim_with_no_proof_in_its_files_fails(cg: Any, tmp_path: Path) -> None:
+    root = repo(tmp_path, **{"src/app.py": "db = relate.Database(path)\n"})
+    assert problems(cg, root) == ["read-only: 'read_only=True' is in none of src/app.py"]
+
+
+def test_the_proof_must_be_in_the_named_files_not_anywhere(cg: Any, tmp_path: Path) -> None:
+    root = repo(
+        tmp_path,
+        **{"src/app.py": "db = relate.Database(path)\n", "src/other.py": "read_only=True\n"},
+    )
+    assert problems(cg, root) == ["read-only: 'read_only=True' is in none of src/app.py"]
+
+
+def test_a_named_file_that_does_not_exist_fails(cg: Any, tmp_path: Path) -> None:
+    root = repo(tmp_path)
+    (root / "pyproject.toml").unlink()
+    assert problems(cg, root) == ["pin: pyproject.toml is not in the repo"]
+
+
+def test_wording_that_is_not_on_its_surface_fails(cg: Any, tmp_path: Path) -> None:
+    root = repo(tmp_path, **{"README.md": README.replace("pins relate-db", "uses relate-db")})
+    assert problems(cg, root) == ["pin: README.md does not say 'pins relate-db 1.5.0'"]
+
+
+def test_wording_matches_across_a_wrapped_line(cg: Any, tmp_path: Path) -> None:
+    wrapped = README.replace("pins relate-db 1.5.0", "pins\nrelate-db   1.5.0")
+    assert problems(cg, repo(tmp_path, **{"README.md": wrapped})) == []
+
+
+def test_a_blocked_claim_already_on_its_surface_fails(cg: Any, tmp_path: Path) -> None:
+    root = repo(tmp_path, **{"README.md": README + "\nThere's a phone app.\n"})
+    assert problems(cg, root) == ["later: BLOCKED, but README.md already says 'a phone app'"]
+
+
+def test_a_blocked_claim_needs_a_reason(cg: Any, tmp_path: Path) -> None:
+    root = repo(
+        tmp_path, **{"claims/claims.yml": LEDGER.replace('  reason: "not built yet"\n', "")}
+    )
+    assert problems(cg, root) == ["later: a BLOCKED row needs a reason"]
+
+
+def test_a_readme_claim_with_no_ledger_row_fails(cg: Any, tmp_path: Path) -> None:
+    readme = README.replace("- `read_only=True`\n", "- `read_only=True`\n- `begin_transaction`\n")
+    root = repo(
+        tmp_path, **{"README.md": readme, "src/app.py": "read_only=True\nbegin_transaction\n"}
+    )
+    assert problems(cg, root) == [
+        "README.md CLAIMS literal 'begin_transaction' has no WIRED row with that proof"
+    ]
+
+
+def test_ids_are_unique_and_statuses_known(cg: Any, tmp_path: Path) -> None:
+    doubled = LEDGER.replace("- id: pin", "- id: read-only")
+    assert "read-only: id used twice" in problems(
+        cg, repo(tmp_path, **{"claims/claims.yml": doubled})
+    )
+    odd = LEDGER.replace("status: WIRED\n- id: pin", "status: DONE\n- id: pin")
+    root = repo(tmp_path / "b", **{"claims/claims.yml": odd})
+    assert problems(cg, root) == ["read-only: status must be WIRED or BLOCKED, not 'DONE'"]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "  says: opens the store: read-only",
+        "  says: 'single quotes'",
+        "  in: [src/app.py]",
+        '    nested: "x"',
+        "  says: |",
+    ],
+)
+def test_the_ledger_is_json_valued_yaml_and_nothing_else(cg: Any, line: str) -> None:
+    text = LEDGER.replace('  says: "opens the store read-only"', line)
+    with pytest.raises(ValueError):
+        cg.parse_ledger(text)
+
+
+def test_every_row_has_every_field(cg: Any) -> None:
+    with pytest.raises(ValueError, match="read-only: missing proof"):
+        cg.parse_ledger(LEDGER.replace('  proof: "read_only=True"\n', "", 1))
+
+
+def test_the_repos_own_ledger_passes_and_covers_the_readme() -> None:
+    run = subprocess.run(
+        [sys.executable, "-I", str(ROOT / "scripts" / "claims_grep.py")],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert run.returncode == 0, run.stdout + run.stderr
+    cg = load_claims_grep()
+    rows = cg.parse_ledger((ROOT / "claims" / "claims.yml").read_text(encoding="utf-8"))
+    assert len(rows) >= 25
+    surfaces = {r["surface"] for r in rows}
+    assert "README.md" in surfaces
+    claims = cg.read_claims(ROOT / "README.md")
+    proofs = {r["proof"] for r in rows if r["status"] == "WIRED" and r["surface"] == "README.md"}
+    assert set(claims) <= proofs
