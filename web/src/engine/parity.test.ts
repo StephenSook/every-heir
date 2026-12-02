@@ -7,7 +7,8 @@ import { parseExactJson } from './rational';
 import { parseExport, expectedHoldings } from './verify';
 
 const exports = new URL('../../../data/export/', import.meta.url);
-const families = readdirSync(exports).filter((name) => name.endsWith('.json') && name !== 'schema.json');
+const families = readdirSync(exports)
+  .filter((name) => name.endsWith('.json') && name !== 'schema.json' && name !== 'rules-only.json');
 
 test('all_family_exports_match_python', async () => {
   expect(families).toHaveLength(9);

@@ -243,6 +243,21 @@ def rules_only_problems(path: Path, book: RuleBook) -> list[str]:
         return _differences(Path(tmp) / "store", path, "data/rules-only.rl")
 
 
+def rules_only_export_problems(path: Path, doc: dict[str, Any]) -> list[str]:
+    """Why data/rules-only.rl and data/export/rules-only.json disagree: the store holds other
+    content than the export says."""
+    if not path.is_file():
+        return ["data/rules-only.rl is missing"]
+    graph = Graph.open(path)
+    try:
+        held = export.graph_content(graph)
+    finally:
+        graph.close()
+    if held != doc["store"]:
+        return ["data/rules-only.rl holds other content than data/export/rules-only.json"]
+    return []
+
+
 def stage_rules_only_if_stale(path: Path, book: RuleBook, stage: Path) -> Path | None:
     """Build a new rules-only store into `stage` only when the one at `path` is not current."""
     if not rules_only_problems(path, book):

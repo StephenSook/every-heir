@@ -32,9 +32,11 @@ def committed(family_id: str) -> dict[str, Any]:
 
 
 def test_there_is_one_export_per_family_and_nothing_else() -> None:
+    """Besides the schema, the only other file is rules-only.json, which
+    tests/test_rules_only_export.py checks."""
     assert len(FAMILIES) >= 9
     files = {p.name for p in EXPORT_DIR.glob("*.json")} - {"schema.json"}
-    assert files == {f"{raw['id']}.json" for raw in FAMILIES}
+    assert files == {f"{raw['id']}.json" for raw in FAMILIES} | {"rules-only.json"}
 
 
 def test_the_schema_is_valid_and_every_export_matches_it() -> None:

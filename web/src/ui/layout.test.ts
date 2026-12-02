@@ -4,7 +4,8 @@ import { parseExport } from '../engine/verify';
 import { layoutFamily } from './family-layout';
 
 const exports = new URL('../../../data/export/', import.meta.url);
-const names = readdirSync(exports).filter((name) => name.endsWith('.json') && name !== 'schema.json');
+const names = readdirSync(exports)
+  .filter((name) => name.endsWith('.json') && name !== 'schema.json' && name !== 'rules-only.json');
 
 test('generations_rank_and_couples_adjacent', () => {
   expect(names).toHaveLength(9);

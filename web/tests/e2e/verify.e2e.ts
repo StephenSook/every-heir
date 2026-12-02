@@ -70,7 +70,8 @@ test('tampered_engine_reads_did_not_verify', async ({ page }, testInfo) => {
 
 test('every_family_replays_in_this_browser', async ({ page }, testInfo) => {
   const directory = new URL('../../../data/export/', import.meta.url);
-  const families = readdirSync(directory).filter((name) => name.endsWith('.json') && name !== 'schema.json');
+  const families = readdirSync(directory)
+    .filter((name) => name.endsWith('.json') && name !== 'schema.json' && name !== 'rules-only.json');
   expect(families).toHaveLength(9);
   const workerUrl = page.waitForEvent('worker');
   await page.goto('./');

@@ -19,6 +19,9 @@ the committed .rl as built, changes only then.
 
 data/rules-only.rl holds the ontology and every rule and quote node, and no family: the store a
 client copies to start its own family. Its check compares the same things with a rebuild.
+data/export/rules-only.json holds what that store holds, as JSON, so a client can build its
+empty graph without opening a .rl file. The check compares it with a fresh export byte for
+byte, and compares the committed rules-only.rl's content with it.
 """
 
 from __future__ import annotations
@@ -47,6 +50,11 @@ def build_exports(out: Path) -> list[Path]:
         target = out / f"{raw['id']}.json"
         target.write_text(export.render(raw, book), encoding="utf-8")
         written.append(target)
+    if export.RULES_ONLY_ID in {p.stem for p in written}:
+        raise SystemExit(f"a family file takes the name {export.RULES_ONLY_ID}")
+    target = out / f"{export.RULES_ONLY_ID}.json"
+    target.write_text(export.render_rules_only(book), encoding="utf-8")
+    written.append(target)
     return written
 
 
@@ -75,6 +83,12 @@ def bundled_export(fresh: list[Path]) -> dict[str, Any]:
     return doc
 
 
+def rules_only_export(fresh: list[Path]) -> dict[str, Any]:
+    path = next(p for p in fresh if p.name == f"{export.RULES_ONLY_ID}.json")
+    doc: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return doc
+
+
 def check_manifest() -> list[str]:
     if not store.MANIFEST.is_file():
         return ["data/MANIFEST.sha256 is missing"]
@@ -98,6 +112,7 @@ def main() -> int:
             print("store is current" if not found else "store is stale")
             problems += found
             found = store.rules_only_problems(store.RULES_ONLY, load_rules())
+            found += store.rules_only_export_problems(store.RULES_ONLY, rules_only_export(fresh))
             print("rules-only store is current" if not found else "rules-only store is stale")
             problems += found
             found = check_manifest()

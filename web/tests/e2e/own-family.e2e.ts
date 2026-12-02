@@ -48,6 +48,7 @@ test('refuses unconfirmed child links and uses Land, Path and Worksheet after se
   await expect(page.getByRole('heading', { name: 'Worksheet' })).toBeVisible();
   await expect(page.getByRole('row', { name: /Child.*1\/2/ })).toBeVisible();
   await expect(page.getByRole('row', { name: /Spouse.*1\/2/ })).toBeVisible();
+  await expect(page.locator('[data-worksheet] .record-label')).toContainText('Rules export SHA-256');
   await expect(page.locator('[data-worksheet] code').first()).toHaveText(/^[\da-f]{64}$/);
   expect(new URL(page.url()).hash).toBe('#/worksheet');
 });

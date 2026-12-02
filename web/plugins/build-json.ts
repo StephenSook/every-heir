@@ -26,8 +26,12 @@ function readExports() {
   if (store.sha256 !== pins.get(storePath) || store.sha256 !== sha256(readFileSync(new URL(storePath, repo)))) {
     throw new Error('The source store evidence does not match the pinned store.');
   }
+  const rulesPath = 'data/export/rules-only.json';
+  if (sha256(readFileSync(new URL(rulesPath, repo))) !== pins.get(rulesPath)) {
+    throw new Error('The rules-only export does not match its manifest pin.');
+  }
   const files = readdirSync(exportsDir)
-    .filter((name) => name.endsWith('.json') && name !== 'schema.json').sort();
+    .filter((name) => name.endsWith('.json') && name !== 'schema.json' && name !== 'rules-only.json').sort();
   if (files.length === 0) throw new Error('No family exports to ship.');
   return files.map((name) => {
     const bytes = readFileSync(new URL(name, exportsDir));

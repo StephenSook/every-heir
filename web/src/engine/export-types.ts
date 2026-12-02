@@ -31,11 +31,46 @@ export type Person = {
   spouse_election: string | null;
 };
 
+export type NodeId = string;
+
+export type Key = string;
+
+export type StoreValue = string | boolean | bigint | Array<string | boolean | bigint>;
+
+export type StoreProperties = Record<Key, StoreValue>;
+
+export type StoreDates = Record<Key, Date>;
+
+export type StoreNode = {
+  labels: Array<"Rule" | "Quote" | "SurvivorshipRule">;
+  properties: StoreProperties;
+  dates: StoreDates;
+};
+
+export type StoreRelationship = {
+  type: "QUOTES" | "STATED_BY";
+  start: NodeId;
+  end: NodeId;
+  properties: StoreProperties;
+  dates: StoreDates;
+};
+
+export type Constraint = {
+  name: string;
+  type: string;
+  entityType: "NODE" | "RELATIONSHIP";
+  labelsOrTypes: Array<string>;
+  properties: Array<string> | null;
+  ownedIndex: string | null;
+  propertyType: string | null;
+  enforcedLabel: string | null;
+};
+
 export type FamilyExport = {
   note: string;
   family_id: Id;
   title: string;
-  set: "development" | "held-out" | "test-vector";
+  set: "development" | "held-out" | "test-vector" | "rules-only";
   mode: "release";
   relate_version: "1.5.0";
   rules_sha256: Sha256;
@@ -88,4 +123,10 @@ export type FamilyExport = {
     paths: bigint;
     died_unsettled: boolean;
   }>>;
+  store?: {
+    ontology: string;
+    constraints: Array<Constraint>;
+    nodes: Array<StoreNode>;
+    relationships: Array<StoreRelationship>;
+  };
 };

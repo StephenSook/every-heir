@@ -3,7 +3,6 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { buildJson, buildSha } from './plugins/build-json.ts';
 import { prerender } from './plugins/prerender.ts';
-import { rulesStore } from './plugins/rules-store.ts';
 import vercel from '../vercel.json' with { type: 'json' };
 
 const [allPaths, hashedAssets, serviceWorker] = vercel.headers;
@@ -21,6 +20,7 @@ export default defineConfig(({ command }) => ({
         fileURLToPath(new URL('../cypher/', import.meta.url)),
         fileURLToPath(new URL('../docs/refusals.json', import.meta.url)),
         fileURLToPath(new URL('../data/MANIFEST.sha256', import.meta.url)),
+        fileURLToPath(new URL('../data/export/rules-only.json', import.meta.url)),
         fileURLToPath(new URL('../rules/georgia.json', import.meta.url)),
         fileURLToPath(new URL('../sources/manifest.json', import.meta.url)),
       ],
@@ -29,9 +29,8 @@ export default defineConfig(({ command }) => ({
   preview: {
     headers: Object.fromEntries(allPaths.headers.map(({ key, value }) => [key, value])),
   },
-  worker: { format: 'es', plugins: () => [rulesStore()] },
+  worker: { format: 'es' },
   plugins: [
-    rulesStore(),
     prerender(sha),
     buildJson(sha),
     {

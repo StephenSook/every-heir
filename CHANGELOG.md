@@ -2426,3 +2426,35 @@ One entry per change: what changed, why, and how it was checked.
   calling `workflows()` again. A sixth survived: a guard on a failed `git show` that
   `workflow_info` already covers. I removed that guard. The tests need the full history,
   which CI's checkout fetches (`fetch-depth: 0`).
+
+### Export the rules-only store as JSON, so no build step opens a .rl file
+
+- What: `scripts/build_store.py` now also writes `data/export/rules-only.json`. It uses the
+  family export format with no family in it: facts, deaths, quotes and expected are empty,
+  `set` and `family_id` are `rules-only`, and it carries `engine_sha256` and `rules_sha256`.
+  A new `store` section holds what `data/rules-only.rl` holds, read with the store check's own
+  queries: the ontology, every constraint (its internal id left out), every node (labels,
+  properties, and dates kept apart since JSON can't tell a date from a string) and every
+  relationship (type, the ids at each end, properties). Integers are JSON integers, and the
+  writer refuses any value it can't carry exactly (a float or an unsafe integer). The schema
+  allows `rules-only` as a set and `store` only on that file, and requires everything else
+  there to be empty. `--check` compares the file with a fresh export byte for byte and checks
+  that the committed `data/rules-only.rl` holds exactly that content. The manifest pins it.
+  The README's Rebuild the data section says so.
+- Why: the page's build opened `data/rules-only.rl` with the native Relate Node package, whose
+  library needs GLIBC_2.39, and Vercel's build image doesn't have it. With this file the page
+  builds its empty graph in the browser, the same way it replays Reed, and no build step loads
+  native Relate. The web lane switches to it.
+- Checked: `tests/test_rules_only_export.py` ran red first (no file, no functions). It checks
+  that the file equals a fresh export, that it matches the schema and holds no family, that
+  its store section equals what the committed `.rl` returns when opened read-only (node,
+  relationship and constraint counts taken from the store, never written in the test, and the
+  `.rl` bytes unchanged), that every relationship end names exactly one node, that dates sit
+  apart exactly where the store's own property-type constraints say DATE, that the schema
+  refuses a store on a family, a rules-only file without one or with a family's facts, deaths
+  or expected, or a float, that the writer refuses a float and 2^53, that no family file takes
+  the name, and that the check flags a store that disagrees with the export. Six mutants each
+  failed a test: dates left with the properties, floats allowed, the store comparison turned
+  off, the schema's else branch and the empty-deaths rule removed, and the build no longer
+  writing the file. Both `.rl` files kept their bytes and pins, and every family export came
+  out the same. The engine digest didn't change.

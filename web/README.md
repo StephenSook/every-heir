@@ -36,9 +36,9 @@ After a rule change, refresh the browser's release checks with
 After a store change, regenerate `web/src/evidence/store.json` with
 `uv run --frozen python -I web/scripts/store-evidence.py` from the repo root.
 
-The web build uses `@relate/relate` to open the MANIFEST-checked `data/rules-only.rl`
-read-only. It bundles the ontology, rules and quotes for the browser worker.
-Relate WASM opens a fresh in-memory copy for each new family.
+The web build checks `data/export/rules-only.json` against the MANIFEST and bundles it
+in the browser worker. For each new family, Relate WASM applies its ontology and
+creates its rule and quote graph in memory. The worksheet gives the rules export hash.
 On Land, use **Start your own family** to enter facts and work out shares.
 The form, shares, and worksheet stay in this tab until you print or save the worksheet.
 

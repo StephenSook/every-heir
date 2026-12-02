@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
@@ -8,11 +9,12 @@ const fixture = parseExactJson(readFileSync(new URL('../../../vectors/from-empty
   label: string; steps: Step[];
 };
 const manifest = readFileSync(new URL('../../../data/MANIFEST.sha256', import.meta.url), 'utf8');
-const pin = /^([a-f0-9]{64}) {2}data\/rules-only\.rl$/m.exec(manifest)?.[1];
+const pin = /^([a-f0-9]{64}) {2}data\/export\/rules-only\.json$/m.exec(manifest)?.[1];
+const source = readFileSync(new URL('../../../data/export/rules-only.json', import.meta.url));
 
 test('the production worker matches every from-empty step and opens a clean store again', async () => {
   expect(fixture.label).toBe('test fixture, not evidence');
-  expect(pin).toBeDefined();
+  expect(createHash('sha256').update(source).digest('hex')).toBe(pin);
   await withReplayWorker<unknown, { kind: string; outcome?: unknown }>(async (send) => {
     const begin = () => send({ kind: 'own_begin' });
     expect(await begin()).toEqual({ kind: 'own_started', sha256: pin, electionEras: expect.any(Array) });

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/StephenSook/every-heir/data/export/schema.json",
-  "title": "Every Heir family export",
-  "description": "One family's facts, each death's outcome and the expected owners of each tract, written by scripts/build_store.py. Numbers are digit strings so no client rounds them. Not legal advice.",
+  "title": "Every Heir export",
+  "description": "One family's facts, each death's outcome and the expected owners of each tract, written by scripts/build_store.py. Numbers in a family are digit strings so no client rounds them. rules-only.json uses the same format with no family in it and adds store: what data/rules-only.rl holds, so a client can build its empty graph without opening a .rl file. Not legal advice.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -23,7 +23,7 @@
     "note": { "type": "string" },
     "family_id": { "$ref": "#/$defs/id" },
     "title": { "type": "string" },
-    "set": { "enum": ["development", "held-out", "test-vector"] },
+    "set": { "enum": ["development", "held-out", "test-vector", "rules-only"] },
     "mode": { "const": "release" },
     "relate_version": { "const": "1.5.0" },
     "rules_sha256": { "$ref": "#/$defs/sha256" },
@@ -137,8 +137,45 @@
           }
         }
       }
+    },
+    "store": {
+      "description": "Only in rules-only.json: the ontology, every constraint (its internal id left out), every node and every relationship data/rules-only.rl holds, read with the store check's queries. Integers are JSON integers, each one a safe integer. Dates sit in dates, apart from the other properties.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ontology", "constraints", "nodes", "relationships"],
+      "properties": {
+        "ontology": { "type": "string", "minLength": 1 },
+        "constraints": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/constraint" } },
+        "nodes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/store_node" } },
+        "relationships": { "type": "array", "items": { "$ref": "#/$defs/store_relationship" } }
+      }
     }
   },
+  "allOf": [
+    {
+      "if": { "required": ["set"], "properties": { "set": { "const": "rules-only" } } },
+      "then": {
+        "required": ["store"],
+        "properties": {
+          "family_id": { "const": "rules-only" },
+          "facts": {
+            "properties": {
+              "people": { "maxItems": 0 },
+              "child_of": { "maxItems": 0 },
+              "married": { "maxItems": 0 },
+              "died_with": { "maxItems": 0 },
+              "tracts": { "maxItems": 0 },
+              "held": { "maxItems": 0 }
+            }
+          },
+          "deaths": { "maxItems": 0 },
+          "quotes": { "maxItems": 0 },
+          "expected": { "maxProperties": 0 }
+        }
+      },
+      "else": { "not": { "required": ["store"] } }
+    }
+  ],
   "$defs": {
     "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
     "code": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
@@ -177,6 +214,61 @@
         "died_to": { "$ref": "#/$defs/nullable_date" },
         "alive_on": { "$ref": "#/$defs/nullable_date" },
         "spouse_election": { "type": ["string", "null"] }
+      }
+    },
+    "node_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)?$" },
+    "key": { "type": "string", "pattern": "^[a-z][A-Za-z0-9_]*$" },
+    "store_value": {
+      "type": ["string", "boolean", "integer", "array"],
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "items": { "type": ["string", "boolean", "integer"], "minimum": -9007199254740991, "maximum": 9007199254740991 }
+    },
+    "store_properties": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/key" },
+      "additionalProperties": { "$ref": "#/$defs/store_value" }
+    },
+    "store_dates": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/key" },
+      "additionalProperties": { "$ref": "#/$defs/date" }
+    },
+    "store_node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["labels", "properties", "dates"],
+      "properties": {
+        "labels": { "type": "array", "minItems": 1, "items": { "enum": ["Rule", "Quote", "SurvivorshipRule"] } },
+        "properties": { "$ref": "#/$defs/store_properties" },
+        "dates": { "$ref": "#/$defs/store_dates" }
+      }
+    },
+    "store_relationship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "start", "end", "properties", "dates"],
+      "properties": {
+        "type": { "enum": ["QUOTES", "STATED_BY"] },
+        "start": { "$ref": "#/$defs/node_id" },
+        "end": { "$ref": "#/$defs/node_id" },
+        "properties": { "$ref": "#/$defs/store_properties" },
+        "dates": { "$ref": "#/$defs/store_dates" }
+      }
+    },
+    "constraint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "type", "entityType", "labelsOrTypes", "properties", "ownedIndex", "propertyType", "enforcedLabel"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "type": { "type": "string", "minLength": 1 },
+        "entityType": { "enum": ["NODE", "RELATIONSHIP"] },
+        "labelsOrTypes": { "type": "array", "items": { "type": "string" } },
+        "properties": { "type": ["array", "null"], "items": { "type": "string" } },
+        "ownedIndex": { "type": ["string", "null"] },
+        "propertyType": { "type": ["string", "null"] },
+        "enforcedLabel": { "type": ["string", "null"] }
       }
     }
   }

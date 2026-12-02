@@ -7,7 +7,7 @@ import { loadCypher } from './queries';
 import { Replay } from './replay';
 import { ReplayRefusal } from './graph';
 import { OwnFamily } from './own-family';
-import { rulesStoreSha } from './rules-store';
+import { rulesExportSha } from './rules-store';
 import { childEligibility } from './child-eligibility';
 import { checkRuleBook } from './rule-book';
 import { parseExport } from './verify';
@@ -78,12 +78,12 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     own = undefined;
     if (data.kind === 'own_clear') return { kind: 'own_cleared' };
     own = new OwnFamily();
-    return { kind: 'own_started', sha256: rulesStoreSha, electionEras: own.electionEras() };
+    return { kind: 'own_started', sha256: rulesExportSha, electionEras: own.electionEras() };
   }
   if (data.kind === 'own_call' || data.kind === 'own_view') {
     if (!own) throw new Error('Start a family before entering facts.');
     if (data.kind === 'own_view') return { kind: 'own_view', facts: own.facts, deaths: own.deaths,
-      snapshot: snapshot(own, data.asof), sha256: rulesStoreSha };
+      snapshot: snapshot(own, data.asof), sha256: rulesExportSha };
     const outcome = own.call(data.step, data.eligible);
     const codes = 'refused' in outcome ? [outcome.refused] : 'refused_codes' in outcome ? outcome.refused_codes : [];
     const refusal = codes.length ? reportFailure(new ReplayRefusal(null, codes)) : undefined;
