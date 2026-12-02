@@ -106,3 +106,16 @@ One entry per change: what changed, why, and how it was checked.
 - Why: the point of replaying the deaths in order is the answer on a given day.
 - Checked: `tests/test_holdings.py` 5 passed: before any death, after the first, after the
   second, a date inside a death range, and an unsettled death. Full suite 60 passed.
+
+### A green verdict read from GitHub's record for the exact SHA
+
+- What: `scripts/main_green.py <sha> [--runs N]`. It reads the SHA's check-runs and workflow runs
+  through `gh api`. Green needs a push-event CI run for that SHA, at least one CI check-run per
+  job per expected run (the job names are read from `ci.yml`), and every one completed with
+  success. Check-runs from other workflows are ignored.
+- Why: a watch command can exit 0 on a failure, a list can return an older commit's run, and an
+  empty list of failures also means nothing ran.
+- Checked: `tests/test_main_green.py` 7 passed (blank record, short count, failure, in progress,
+  PR checks only against a two-run floor, an ignored cron failure, job names from the real
+  workflow). Against real commits: 08977c3 (the known red one) exits 1 NOT GREEN; 46dc8ff,
+  d8bd600 and e99de08 exit 0 GREEN.
