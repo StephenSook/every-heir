@@ -1230,3 +1230,15 @@ One entry per change: what changed, why, and how it was checked.
     values taken from the same URLs on 2026-12-02. So do the files on disk.
   - The opinion texts were not opened.
   - Full test suite passes.
+
+### The eight held-out family files, one commit each
+
+- What: the eight held-out family files from the sealing agent, copied byte for byte into
+  families/. They hold facts only, and each one is committed on its own.
+- Why: the held-out court test. Each file is committed before any check-opinions run on it, so
+  its facts cannot be tuned to the engine's output. The answers stay sealed by SHA-256 until
+  the sealed replay is committed.
+- Checked: for each file, its SHA-256 equals the sealing agent's digest list. Its id matches
+  its file name, its set is held-out, and its rules_sha256_at_encoding equals the frozen rules
+  hash b0593d53b97e. The committed blob was re-hashed after each commit.
+  - Bell v. Carter, 138 Ga. 530 (1912)
