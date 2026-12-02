@@ -1826,3 +1826,23 @@ One entry per change: what changed, why, and how it was checked.
   strict schemas with every property required, and no case has a death order the tools cannot
   enter. A mutant that let read_holdings skip unsettled deaths failed the answer test. ruff, ruff
   format, mypy clean.
+
+### Model test: one scorer for both arms
+
+- What: `src/everyheir/modeltest/scoring.py` scores one answer (a share, refusal codes, or
+  nothing) against one target. Where the recorded facts decide the target, only the exact
+  fraction is right. Where they do not, only a refusal with at least one accepted code is right. A
+  share stated there is wrong, and whether it equals the court's figure is recorded beside it.
+  `count` gives the three counts the headline prints per arm: matched of the targets the facts
+  decide, refused with an accepted reason of the ones they do not, and other, plus the recorded
+  "stated the court's figure where the recorded facts don't decide". It also holds arm A's
+  structured-output schema (one entry per question: target_id, num, den, refusal_code, all
+  required) and reads arm A's reply strictly: a malformed, repeated or missing answer is no answer.
+- Why: plan 6.3's checker, with the headline wording the orchestrator set today so that no refusal
+  reads as a match and no lucky guess is hidden.
+- Checked: tests written first and seen failing: `test_scoring_is_exact_fraction_equality` (2/12
+  matches 1/6, 1667/10000 does not), accepted and wrong refusal codes, a stated share where the
+  facts do not decide (wrong, court figure recorded), strict reading of arm A (zero or negative
+  denominators, a share and a code together, a JSON true as a number, duplicates, missing), the
+  schema's enums, and the counts. A mutant that accepted any refusal code failed. ruff, ruff
+  format, mypy clean.

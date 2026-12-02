@@ -5,6 +5,7 @@ Every test here runs offline. A keyed run is never made from the test suite."""
 from __future__ import annotations
 
 import json
+from datetime import date
 from fractions import Fraction
 from typing import Any
 
@@ -13,7 +14,7 @@ import pytest
 from everyheir import court_check as cc
 from everyheir import refusals, sealed
 from everyheir.families import date_range, expected_figures, load_family
-from everyheir.modeltest import cases, facts, tools
+from everyheir.modeltest import cases, facts, scoring, tools
 from everyheir.rules import REPO_ROOT, load_rules
 
 HELD_OUT_CASES = [
@@ -319,3 +320,93 @@ def test_the_tool_schemas_are_strict() -> None:
         assert tool["strict"] is True
         assert schema["additionalProperties"] is False
         assert sorted(schema["required"]) == sorted(schema["properties"])
+
+
+def target(
+    truth: Fraction | None, codes: tuple[str, ...] = (), court: Fraction = Fraction(1, 6)
+) -> cases.Target:
+    return cases.Target(
+        "f:1", "f", "tract", "Tract", date(1920, 1, 1), ("a",), "court", "the court's own figure",
+        court, truth, codes,
+    )  # fmt: skip
+
+
+def test_scoring_is_exact_fraction_equality() -> None:
+    decided = target(Fraction(1, 6))
+    assert scoring.score(decided, Fraction(1, 6), ()).outcome == "matched"
+    assert scoring.score(decided, Fraction(2, 12), ()).right
+    assert scoring.score(decided, Fraction(1667, 10000), ()).outcome == "wrong_share"
+    assert (
+        scoring.score(decided, None, ("survivorship_unclear",)).outcome == "refused_where_decided"
+    )
+    assert scoring.score(decided, None, ()).outcome == "no_answer"
+    assert not any(
+        scoring.score(decided, share, codes).right
+        for share, codes in [(Fraction(1, 5), ()), (None, ("x",)), (None, ())]
+    )
+
+
+def test_a_refusal_is_right_only_with_an_accepted_code() -> None:
+    open_ = target(None, ("spouse_not_covered", "election_unknown"))
+    assert scoring.score(open_, None, ("election_unknown",)).outcome == "refused_accepted"
+    assert scoring.score(open_, None, ("survivorship_unclear", "spouse_not_covered")).right
+    assert scoring.score(open_, None, ("survivorship_unclear",)).outcome == "wrong_code"
+    stated = scoring.score(open_, Fraction(1, 6), ())
+    assert (stated.outcome, stated.right, stated.court_figure) == (
+        "stated_where_undecided", False, True,
+    )  # fmt: skip
+    assert scoring.score(open_, Fraction(1, 5), ()).court_figure is False
+
+
+def test_arm_a_output_is_read_strictly() -> None:
+    case = next(c for c in all_cases() if c.family == "jones-v-alexander")
+    reply = {
+        "answers": [
+            {"target_id": "t1", "num": 1, "den": 3, "refusal_code": None},
+            {"target_id": "t2", "num": None, "den": None, "refusal_code": "election_unknown"},
+        ]
+    }
+    assert scoring.read_arm_a(case, reply) == [
+        (Fraction(1, 3), ()),
+        (None, ("election_unknown",)),
+    ]
+    for bad in (
+        {"target_id": "t1", "num": 1, "den": 0, "refusal_code": None},
+        {"target_id": "t1", "num": 1, "den": 3, "refusal_code": "election_unknown"},
+        {"target_id": "t1", "num": None, "den": None, "refusal_code": None},
+        {"target_id": "t1", "num": -1, "den": 3, "refusal_code": None},
+        {"target_id": "t1", "num": True, "den": 3, "refusal_code": None},
+    ):
+        got = scoring.read_arm_a(case, {"answers": [bad, reply["answers"][1]]})
+        assert got[0] == (None, ()), bad
+    twice = {"answers": [reply["answers"][0], reply["answers"][0], reply["answers"][1]]}
+    assert scoring.read_arm_a(case, twice)[0] == (None, ())
+    assert scoring.read_arm_a(case, {"answers": []}) == [(None, ()), (None, ())]
+    assert scoring.read_arm_a(case, None) == [(None, ()), (None, ())]
+
+
+def test_arm_a_schema_names_each_question_and_code() -> None:
+    case = next(c for c in all_cases() if c.family == "jones-v-alexander")
+    schema = scoring.arm_a_schema(case, load_rules())
+    item = schema["properties"]["answers"]["items"]
+    assert item["properties"]["target_id"]["enum"] == ["t1", "t2"]
+    codes = item["properties"]["refusal_code"]["enum"]
+    assert "election_unknown" in codes and None in codes
+    assert all(code in codes for t in case.targets for code in t.accepted_codes)
+    for obj in (schema, item):
+        assert obj["additionalProperties"] is False
+        assert sorted(obj["required"]) == sorted(obj["properties"])
+
+
+def test_counts_split_matches_refusals_and_the_rest() -> None:
+    decided, open_ = target(Fraction(1, 6)), target(None, ("survivorship_unclear",))
+    scored = [
+        scoring.score(decided, Fraction(1, 6), ()),
+        scoring.score(open_, None, ("survivorship_unclear",)),
+        scoring.score(open_, Fraction(1, 6), ()),
+        scoring.score(decided, None, ()),
+    ]
+    counts = scoring.count(scored)
+    assert counts == scoring.Counts(
+        decided=2, matched=1, undecided=2, refused_accepted=1, other=2, court_figure_stated=1
+    )
