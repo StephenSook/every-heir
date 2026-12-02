@@ -115,10 +115,13 @@
     "strict": true
   },
   {
-    "description": "Record a widow's election, when the facts give one.",
+    "description": "Record the election the widow made at an entered person's death, when the facts give one. Give the person who died, not the widow.",
     "input_schema": {
       "additionalProperties": false,
       "properties": {
+        "decedent": {
+          "type": "string"
+        },
         "election": {
           "enum": [
             "child_part",
@@ -126,13 +129,10 @@
             "none"
           ],
           "type": "string"
-        },
-        "person": {
-          "type": "string"
         }
       },
       "required": [
-        "person",
+        "decedent",
         "election"
       ],
       "type": "object"

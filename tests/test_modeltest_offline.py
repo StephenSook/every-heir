@@ -196,7 +196,9 @@ def _calls(raw: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
             )
         )
         if p.get("spouse_election"):
-            calls.append(("record_election", {"person": p["id"], "election": p["spouse_election"]}))
+            calls.append(
+                ("record_election", {"decedent": p["id"], "election": p["spouse_election"]})
+            )
     calls += [
         ("add_child_link", {"child": c["child"], "parent": c["parent"]}) for c in raw["children"]
     ]
@@ -282,7 +284,7 @@ def test_tools_refuse_with_code_reason_fix() -> None:
             ("add_person", {"id": "a", "name": "A", "sex": None, "born_from": "1900-13-01",
                             "born_to": None, "died_from": None, "died_to": None,
                             "alive_on": None}),
-            ("record_election", {"person": "nobody", "election": "dower"}),
+            ("record_election", {"decedent": "nobody", "election": "dower"}),
             ("set_first_owner", {"person": "nobody", "tract": "t", "tract_name": "T",
                                  "num": 2, "den": 1}),
             ("read_holdings", {"tract": "t", "as_of": "1920-01-01"}),
@@ -725,3 +727,15 @@ def test_the_summary_is_recomputed_from_the_records(tmp_path: Path) -> None:
     runs = json.loads((out / "runs.json").read_text())
     assert len(runs) == len(batch.runs) and runs[0]["model"] == runner.MODEL
     assert json.loads((out / "summary.json").read_text())["held_out"] == doc["held_out"]
+
+
+def test_a_widows_election_is_stated_on_the_death_it_belongs_to() -> None:
+    """The engine reads a widow's election from the person who died (death_context.cypher), so
+    the facts text states it on that person's line and the tool takes that person."""
+    case = next(c for c in all_cases() if c.family == "payton-v-johnson")
+    text = facts.shared_text(case, load_rules())
+    line = next(x for x in text.splitlines() if x.startswith("- james-payton-sr:"))
+    assert line.endswith("At this person's death, the widow elected to take a child's part.")
+    assert "Widow's election" not in text
+    (tool,) = [t for t in tools.TOOLS if t["name"] == "record_election"]
+    assert sorted(tool["input_schema"]["properties"]) == ["decedent", "election"]

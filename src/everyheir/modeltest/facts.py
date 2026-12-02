@@ -33,10 +33,13 @@ CHECK_CODES = {
         " worked out."
     ),
 }
+# The engine reads a widow's election from the person who died, so it is stated on that line.
 ELECTION_WORDS = {
-    "child_part": "she elected to take a child's part",
-    "dower": "she elected to take dower",
-    "none": "the record shows she made no election of a child's part",
+    "child_part": "At this person's death, the widow elected to take a child's part.",
+    "dower": "At this person's death, the widow elected to take dower.",
+    "none": (
+        "At this person's death, the record shows the widow made no election of a child's part."
+    ),
 }
 
 
@@ -67,7 +70,7 @@ def _person(person: dict[str, Any]) -> str:
     if person.get("alive_on"):
         parts.append(f"Recorded alive on {person['alive_on']}.")
     if person.get("spouse_election"):
-        parts.append(f"Widow's election: {ELECTION_WORDS[person['spouse_election']]}.")
+        parts.append(ELECTION_WORDS[person["spouse_election"]])
     return " ".join(parts)
 
 

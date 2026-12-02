@@ -83,10 +83,13 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "record_election",
-        "description": "Record a widow's election, when the facts give one.",
+        "description": (
+            "Record the election the widow made at an entered person's death, when the facts"
+            " give one. Give the person who died, not the widow."
+        ),
         "strict": True,
         "input_schema": _schema(
-            {"person": TEXT, "election": {"type": "string", "enum": sorted(ELECTIONS)}}
+            {"decedent": TEXT, "election": {"type": "string", "enum": sorted(ELECTIONS)}}
         ),
     },
     {
@@ -243,7 +246,7 @@ class Session:
         return {"ok": True}
 
     def _record_election(self, a: dict[str, Any]) -> dict[str, Any]:
-        person = self._person(a["person"])
+        person = self._person(a["decedent"])
         if a.get("election") not in ELECTIONS:
             raise _Refuse(("bad_value", f"unknown election {a.get('election')!r}"))
         person["spouse_election"] = a["election"]

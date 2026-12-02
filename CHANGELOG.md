@@ -1898,3 +1898,21 @@ One entry per change: what changed, why, and how it was checked.
   4 of 4 and 0 other in run 1 and 0, 0, 7 in run 2, Reed's 9 of 9 in its own block, and the
   re-scored records equal it. Mutants that dropped the ancestry check or counted every answer as
   right each failed a test. ruff, ruff format, mypy clean.
+
+### Model test: a widow's election is stated on the death it belongs to
+
+- What: the engine reads a widow's election from the person who died (`death_context.cypher`
+  reads `spouse_election` on the decedent), and the family files record it there. The facts text
+  said "Widow's election: she elected..." on that line, and arm B's `record_election` took a
+  `person`, so a careful model could fairly enter it on the widow, where the engine never looks,
+  and get `election_unknown` for a fact it was given. The line now reads "At this person's death,
+  the widow elected to take a child's part." and the tool takes `decedent`, with a description
+  that says to give the person who died. `eval/prompts/` is regenerated (Payton and Reed text,
+  arm B's tools).
+- Why: found while building the smoke families: one entered the election on the widow and the
+  engine refused. Both arms must be able to read the fact the way the engine uses it, before
+  anything is pre-registered.
+- Checked: a new test pins the wording on Payton's decedent line, the absence of the old label,
+  and the tool's two fields. It and three tool tests that entered elections ran red, then green
+  with the fix. The committed-prompts test failed until the prompt files were regenerated. Full
+  suite 489 passed. ruff, ruff format, mypy clean.
