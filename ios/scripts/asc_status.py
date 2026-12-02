@@ -2,9 +2,11 @@
 
     uv run --with pyjwt --with cryptography python ios/scripts/asc_status.py <key id> builds
     uv run --with pyjwt --with cryptography python ios/scripts/asc_status.py <key id> wait 2
+    uv run --with pyjwt --with cryptography python ios/scripts/asc_status.py <key id> device <udid>
 
 `builds` lists the newest builds with their processing state. `wait N` polls build N at most
-45 times, 40 seconds apart, and stops when it reads VALID, INVALID or FAILED. The key is read
+45 times, 40 seconds apart, and stops when it reads VALID, INVALID or FAILED. `device` says
+whether a phone is registered on the team, which an Ad Hoc build needs. The key is read
 from ~/.appstoreconnect/private_keys and the issuer from the Keychain item asc-issuer-id;
 neither, nor the token made from them, is ever printed.
 """
@@ -79,7 +81,7 @@ def upload_state(version: str) -> str | None:
 def main() -> None:
     global KEY_ID
     if len(sys.argv) < 2:
-        raise SystemExit("usage: asc_status.py <key id> builds | wait N")
+        raise SystemExit("usage: asc_status.py <key id> builds | wait N | device UDID")
     KEY_ID = sys.argv[1]
     command = sys.argv[2] if len(sys.argv) > 2 else "builds"
     if command == "builds":
@@ -100,8 +102,16 @@ def main() -> None:
             time.sleep(40)
         print(f"RESULT build {version}: not final after 45 polls")
         sys.exit(1)
+    elif command == "device":
+        udid = sys.argv[3]
+        status, body = get(f"/v1/devices?filter[udid]={udid}&fields[devices]=name,platform,status,model")
+        found = [d["attributes"] for d in body.get("data", [])]
+        print(f"HTTP {status}: {len(found)} registered device(s) with that UDID")
+        for d in found:
+            print(f"  {d['name']} {d['platform']} {d['model']} {d['status']}")
+        sys.exit(0 if status == 200 and any(d["status"] == "ENABLED" for d in found) else 1)
     else:
-        raise SystemExit(f"unknown command {command}: use builds or wait N")
+        raise SystemExit(f"unknown command {command}: use builds, wait N or device UDID")
 
 
 if __name__ == "__main__":
