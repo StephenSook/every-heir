@@ -341,9 +341,12 @@ class Graph:
         return graph
 
     @classmethod
-    def open(cls, path: str | Path, book: RuleBook | None = None) -> Graph:
-        """Open a committed store read-only."""
-        db = relate.Database(str(path), read_only=True)
+    def open(
+        cls, path: str | Path, book: RuleBook | None = None, *, writable: bool = False
+    ) -> Graph:
+        """Open a store read-only, or for writing when asked: a client's own copy of
+        data/rules-only.rl, where it enters a family one call at a time."""
+        db = relate.Database(str(path), read_only=not writable)
         return cls(db, book if book is not None else load_rules())
 
     def close(self) -> None:

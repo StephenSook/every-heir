@@ -198,3 +198,43 @@ A held-out family is written by someone the builder never talks to about the cas
    comparison is blind: the engine, rules, mode, family file and predictions all still match
    the sealed record. Otherwise it is labelled "rerun, not blind", kept out of the held-out
    counts, and the sealed record is never rewritten. Development families are counted apart.
+
+## Start your own family from the rules-only store
+
+`data/rules-only.rl` holds the ontology, every rule era, the survivorship rule and every quote,
+and no family. To enter a family that isn't from a court opinion, copy it, open the copy for
+writing, and make the calls below in order. Nothing here is a family file, so no quotes are
+needed. `vectors/from-empty.json` makes these calls for a family with role names only and
+records what each one gives, including one call the engine refuses. It's a test fixture, not
+evidence.
+
+### What settle needs
+
+Settle can answer only when the store holds these facts. Each one is one field to ask for.
+
+1. The first holder: the person who held the land before the first death.
+2. The tract: its name, and the first holder's share of it (`1/1` for the whole tract).
+3. The decedent's date of death, as one day or a range.
+4. For each heir, survival evidence: a date they were known to be alive after the decedent
+   died, or the date they died.
+
+Then the links that make someone an heir: each child to each parent, and each marriage that
+could leave a surviving spouse, with the spouse's sex. A death before July 1, 1969 with a widow
+also needs her election (see The widow's election). Without it the death is refused as
+`election_unknown`.
+
+### Call order
+
+Each call runs these Cypher files, and the engine can refuse it with these codes. A refused
+call leaves the store as it was. Every call checks `settled_count.cypher` first, because facts
+can't change once a death is settled (`facts_frozen`). After that, a change is an edit.
+
+| Step | Call | Cypher files | Refused with |
+|---|---|---|---|
+| 1 | `add_person`: the decedent, with the death date or range | `add_person.cypher` | `bad_date_range`, `bad_value`, `duplicate_person`, `facts_frozen` |
+| 2 | `add_holding`: the first holder and the tract | `tract_holders.cypher`, `add_holding.cypher` | `bad_value`, `duplicate_holding`, `facts_frozen`, `tract_over_one` |
+| 3 | `add_person`: each spouse, child and grandchild, with survival evidence | `add_person.cypher` | `bad_date_range`, `bad_value`, `duplicate_person`, `facts_frozen` |
+| 4 | `add_marriage`: each marriage | `count_people.cypher`, `guard_add_marriage.cypher`, `add_marriage.cypher` | `bad_value`, `facts_frozen`, `married_in_line`, `unknown_person` |
+| 5 | `add_child`: each child to each parent | `guard_add_child.cypher`, `add_child.cypher` | `already_linked`, `child_born_before_parent`, `cycle`, `facts_frozen`, `married_in_line`, `unknown_person` |
+| 6 | `settle`: each death, earliest first | the settle reads | any code `docs/refusals.json` lists for settle |
+| 7 | `holdings`: the owners of a tract on a date | `holdings.cypher`, `holdings_unclear.cypher`, `held_total.cypher` | none: it reads only |
