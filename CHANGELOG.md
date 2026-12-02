@@ -1606,3 +1606,27 @@ One entry per change: what changed, why, and how it was checked.
   - A planted edit (one "true" made "false") and an appended newline each stop the command
     with the message and exit 1.
   - The pin equals git's blob at 2da54fc. --development exits 0. scripts/ci_local.sh exit 0.
+
+### scripts/store_opens.py opens the committed store as a reader would and checks it
+
+- What: `uv run python scripts/store_opens.py data/every-heir.rl` (or any .rl with
+  `--sha256 HEX`). It removes RELATE_PREVIEW before Relate is imported, then checks, in order:
+  - the file exists;
+  - its SHA-256 is the one data/MANIFEST.sha256 lists for data/every-heir.rl, or --sha256;
+  - it opens read-only and reports Relate 1.5.0, read from the store (engine_version.cypher);
+  - the owners it returns on both as-of dates equal data/export/reed-v-norman.json
+    (store.holdings);
+  - its SHA-256 is unchanged after opening.
+  It then prints the owners on 1920-12-31 with the names the store holds, and "Not legal
+  advice." Any failure prints the reason and exits 1, with no traceback.
+- Why: the planned judge quick-start opens the committed store, so one command shows the
+  committed file is the one the manifest pins and still returns the court case's owners with
+  no environment set up.
+- Checked: tests written first, and they failed (no script).
+  - The committed store passes, with RELATE_PREVIEW=ontology set in the caller.
+  - A wrong --sha256 fails with "does not match the expected sha256".
+  - A store built with a planted half share fails with "holds other owners".
+  - A missing path fails with "does not exist" and no traceback.
+  - With RELATE_PREVIEW=not-a-feature, which Relate rejects on open, the script still passes.
+    With the removal deleted (a mutant), that test fails.
+  - ruff, mypy and pytest pass.
