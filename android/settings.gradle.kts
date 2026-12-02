@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "EveryHeir"
 include(":app")
+include(":core")
