@@ -1967,3 +1967,13 @@ One entry per change: what changed, why, and how it was checked.
   every limit line the plan names is in the printed text. Mutants that counted every answer as
   right in a group, or labelled every figure matched, each failed a test. Full suite 502 passed.
   ruff, ruff format, mypy clean.
+
+### Model test: arm B runs agree when made six at a time
+
+- What: a test runs every held-out, development and smoke case through arm B twice, one run at a
+  time and then six at once, with a scripted model that enters the true facts through the tools.
+  The answers must be identical, and every one must be right.
+- Why: the smoke run sets the concurrency for the pilot and the full run, and each arm B run
+  fills its own embedded Relate graph in a thread. Concurrency must change only the wall time.
+- Checked: passes in about 2 s. A planted defect that made the runs share one graph session
+  failed it. Full suite green. ruff, ruff format, mypy clean.

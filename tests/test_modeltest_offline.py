@@ -970,3 +970,32 @@ def test_the_printed_limits_are_the_plans() -> None:
         "Reed v. Norman",
     ):
         assert part in text, part
+
+
+def test_arm_b_runs_give_the_same_answers_six_at_a_time() -> None:
+    """Each arm B run fills its own embedded graph. Run several at once and they must agree
+    with the same runs made one at a time, and a model that enters the true facts is right."""
+    book = load_rules()
+    listed = cases.case_list(REPO_ROOT, book)
+    found = [*listed.held_out, *listed.development, *smoke.cases(book)]
+
+    def enter_the_facts(body: dict[str, Any]) -> Any:
+        messages = body["messages"]
+        if len(messages) > 1:
+            return reply([{"type": "text", "text": "done"}])
+        case = next(c for c in found if facts.shared_text(c, book) in messages[0]["content"])
+        return reply(tool_uses(smoke.tool_calls(facts.family(case))), stop="tool_use")
+
+    def answers(concurrency: int) -> list[tuple[str, int, str, tuple[str | None, ...]]]:
+        batch = runner.run_batch(
+            found, 2, book, Fake(enter_the_facts), 75, retryable, concurrency, arms=("B",)
+        )
+        return sorted(
+            (r.family, r.run, r.status, tuple(a["share"] for a in r.answers)) for r in batch.runs
+        )
+
+    serial = answers(1)
+    assert len(serial) == len(found) * 2 and {s for _, _, s, _ in serial} == {"scored"}
+    assert answers(6) == serial
+    every = runner.run_batch(found, 1, book, Fake(enter_the_facts), 75, retryable, 6, ("B",))
+    assert all(s["right"] for r in every.runs for s in r.scored)
