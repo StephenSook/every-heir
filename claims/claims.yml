@@ -267,3 +267,10 @@
   proof: "LEDGER = Path(\"claims\") / \"claims.yml\""
   in: ["scripts/claims_grep.py"]
   status: WIRED
+- id: law-page
+  surface: "README.md"
+  says: "Each rule era and the statute text behind it is in [docs/law.md](docs/law.md)."
+  technology: "generated law page"
+  proof: "OUTPUT = \"docs/law.md\""
+  in: ["src/everyheir/law.py"]
+  status: WIRED

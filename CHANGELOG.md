@@ -2846,3 +2846,20 @@ One entry per change: what changed, why, and how it was checked.
   (the pins, the sealed commit, the MCP door, the scale test, the worksheet wording).
 - Checked: 17 ledger tests ran red first. The repo's ledger has 38 rows, all WIRED, and the
   grep exits 0. Seven mutants of the check each failed a test.
+
+### Write docs/law.md from the rules file, with a --check
+
+- What: `src/everyheir/law.py` and `scripts/write_law.py` write `docs/law.md` from
+  `rules/georgia.json`. It has a table of every rule era (dates, what the engine does under it,
+  status), then a section per era with its note and every quote word for word with its cite,
+  source URL and source file SHA-256, then the 53-10-2 survivorship rule. The words for what
+  the engine does follow plan_shares, spouse_takes and the refusal reasons. Every refusal code
+  it names is one docs/refusals.json lists. A note's reference to research kept outside the repo
+  is left out of the page, and the rules file is untouched. `--check` writes nothing and exits 1
+  when the page is stale. The README links it, with a ledger row.
+- Why: plan step 5 (the legal detail goes to docs/law.md, off the README's first screen).
+- Checked: the law tests ran red first (no module). Eleven tests cover the page being current,
+  a stale page failing --check, every quote verbatim with cite, URL and hash, a row and section
+  per era, each row's words matching that era's spouse rule, notes without research references,
+  refusal codes that exist, "Georgia only" and "not legal advice", and no dashes or semicolons
+  in the page's own words. Seven mutants each failed a test.
