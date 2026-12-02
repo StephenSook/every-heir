@@ -116,3 +116,85 @@ Pro Max simulator (1320 x 2868) with the status bar at 9:41, writes four raw scr
 folder under `ios/build/store-shots/`, fails unless all four exist, labels them with
 `label_screenshots.py` into `ios/app-store/screenshots/`, runs the check, and shuts that
 simulator down. The capture test is skipped in every other run.
+
+# Android release on real phones (N9 and NG4)
+
+| # | Item | State | Proof |
+|---|---|---|---|
+| A1 | The signed release APK and AAB pass every check | PASS at `15a7b5c` | `release-android.sh`: 15 of 15 exit 0 (signature and its debug-key control, manifest, no `INTERNET`, `zipalign -P 16`, 16 KB ELF alignment, gitleaks with its control, the password byte scan). A second build gave the same bytes |
+| A2 | The instrumented tests pass on each real phone | PASS on 2026-12-02 at `72dda1c` | 31 of 31 on the Pixel 10 and 31 of 31 on the Galaxy A16: the contract spike, store parity, the shell and the screens |
+| A3 | One real edit and one refusal ran on each phone, on the release APK | PASS on 2026-12-02 | The list below, driven over USB, with seven stills per phone |
+| A4 | The native library loads on 16 KB pages | PASS on 2026-12-02 | An emulator with a 16 KB page size: 31 of 31 instrumented tests, and the release APK verified and made the same edit |
+
+## The release build
+
+- Built by `android/scripts/release-android.sh` at `15a7b5c`. The app's source is the same at
+  `72dda1c` (that commit changes only the test APK).
+- `every-heir-1.0.0.apk`: 62,315,087 bytes, SHA-256
+  `7c7dfd3653c786ece203168c677f60a4aeb8642464ec198e6239348fc811d023`.
+- `every-heir-1.0.0.aab`: 28,592,632 bytes, SHA-256
+  `49a2e73848c69d64f5c989b9303b971222dd3b8e49dc5ef54016f4bb0c996674`.
+- Version 1.0.0 (1), minSdk 26, targetSdk 36, not debuggable. Signed once (v2) by the
+  certificate in `android/release-signing.lock`.
+
+## The phones
+
+| Phone | Android | ABI | Page size |
+|---|---|---|---|
+| Pixel 10 | 17 (SDK 37) | arm64-v8a | 4 KB |
+| Galaxy A16 5G (SM-A166U) | 16 (SDK 36) | arm64-v8a | 4 KB |
+| Emulator `everyheir_16k` (system image `android-36;google_apis_ps16k`, revision 7) | 16 (SDK 36) | arm64-v8a | 16 KB |
+
+## Item A2: the instrumented tests on each phone
+
+    ANDROID_SERIAL=<serial> android/scripts/build-android.sh connectedDebugAndroidTest \
+      -PeveryheirFixtureDir="$PWD/ios/build/fixtures"
+
+The first run on the Pixel 10 passed the 19 engine tests (contract spike 5, shell 3, store
+parity 11) and failed all 12 Compose tests at setup:
+`NoSuchMethodException: android.hardware.input.InputManager.getInstance`, thrown by Espresso
+3.5.0, which the Compose test library brings. Android 17 removed that hidden method. `72dda1c`
+pins Espresso 3.7.0 (AndroidX Test's fix, `getSystemService`), and the rerun passed 31 of 31 on
+the Pixel 10. The Galaxy A16 passed 31 of 31 before and after. Gradle removed the debug and test
+packages after each run.
+
+## Item A3: the list on each phone
+
+The release APK was installed with `adb install`, then pulled back from each phone with
+`adb pull` of `pm path`: both copies have the APK's SHA-256 above. Each phone ran the iPhone's
+steps 2 to 5:
+
+| Step | Pixel 10 | Galaxy A16 |
+|---|---|---|
+| Launch: "RELATE 1.5.1 / VERIFIED ON THIS PHONE", 8 owners, smallest share one fortieth | PASS | PASS |
+| About: "It covers Georgia law only.", "Not legal advice.", the privacy link, then Close | PASS | PASS |
+| The edit: Add a relative, A child nobody listed, Add. "8 owners got smaller. 1 new.", J. C. Reed five eighths to three fifths. Undo cleared the list. After Close: 8 owners, J. C. Reed five eighths | PASS | PASS |
+| The refusal: the same child, born 1920, Add. The stop card `birth_unclear`, ending "Nothing was saved. The last good result stays.", with no Undo. After Close: 8 owners | PASS | PASS |
+| Worksheet: each step shows the law's words, its section (Code of 1863 § 2452(3)) and "Text as scanned". The end reads "A worksheet to bring to a lawyer. Not legal advice." beside the store SHA-256 `b4b9d225...` | PASS | PASS |
+
+The text above was read from each phone's view tree, not from the stills. Neither phone logged
+a crash (`logcat -b crash`).
+
+One slip, mine: on the Galaxy A16 I tapped "Add" by an element reference read before the preset
+changed the list, and that reference had become the navigation bar, so the tap pressed Home.
+The app did not crash (the same process was alive and the crash buffer was empty). It reopened
+on the same sheet and the steps went on.
+
+Airplane mode was not toggled. Instead, `dumpsys package` on each phone shows the app holds no
+`android.permission.INTERNET`, which Android requires for any socket, and
+`guards.py network` finds no networking API in the app's source.
+
+Stills, local only (`android/build/phone-stills/`, not committed), 7 per phone plus 2 from the
+16 KB emulator: launch, About, the change list, J. C. Reed and Undo, the stop card, the
+worksheet, and its legal line. The status bar shows the time and notification icons, so crop it
+before a still goes anywhere public.
+
+Left on the phones: Every Heir 1.0.0 (1), the release APK above, on both. No debug or test
+package.
+
+## Item A4: 16 KB pages
+
+`zipalign -c -P 16` and `check-release.py elf-align` check the files. To check the loader, the
+emulator `everyheir_16k` (page size 16384 by `getconf PAGE_SIZE`) ran the 31 instrumented tests,
+all passing, and the release APK opened to "VERIFIED ON THIS PHONE" and made the same edit
+("8 owners got smaller. 1 new."). No real phone with 16 KB pages was used.

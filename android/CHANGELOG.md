@@ -2,6 +2,18 @@
 
 ## 2026-12-02
 
+### Sign the release and run it on two phones
+
+- Sign release builds with a key read from the environment only. The keystore stays outside
+  the repo, its password in the Keychain, and `android/release-signing.lock` holds the public
+  certificate.
+- Build and check the APK and AAB with `android/scripts/release-android.sh`: signature,
+  manifest, no INTERNET, 16 KB alignment, gitleaks and a password byte scan, each with a
+  control.
+- Pin Espresso 3.7.0 in the test APK so the Compose tests run on Android 17.
+- Ran the release on the Pixel 10 and the Galaxy A16 (one edit, one refusal each) and on a
+  16 KB page-size emulator.
+
 ### Refuse marriages within one line of descent
 
 - Port the two entry guards from engine `9aa92aa`. A marriage or parent link that would
