@@ -446,25 +446,19 @@ class Graph:
         self._check_open()
         if a == b:
             raise Refused("bad_value", "a death cannot be simultaneous with itself")
-        rows = self.query(
-            "MATCH (p:Person) WHERE p.id IN $ids "
-            "RETURN p.id AS id, p.died_from AS f, p.died_to AS t, p.alive_on AS alive",
-            ids=[a, b],
-        )
+        rows = self.query(query("death_dates"), ids=[a, b])
         if len(rows) != 2:
             raise Refused("unknown_person", f"{a!r} or {b!r} has not been entered")
-        if any(r["f"] is None for r in rows):
+        if any(r["died_from"] is None for r in rows):
             raise Refused("bad_value", f"{a!r} and {b!r} both need a recorded date of death")
-        first, second = ((r["f"], r["t"], r["alive"]) for r in rows)
+        first, second = ((r["died_from"], r["died_to"], r["alive_on"]) for r in rows)
         if deaths_ordered(first, second):
             raise Refused(
                 "deaths_ordered",
                 f"the dates show which of {a!r} and {b!r} died first; a simultaneous death"
                 " needs dates that cannot",
             )
-        self.query(
-            "MATCH (p:Person {id: $a}), (q:Person {id: $b}) CREATE (p)-[:DIED_WITH]->(q)", a=a, b=b
-        )
+        self.query(query("add_simultaneous_death"), a=a, b=b)
 
     def add_holding(self, person: str, tract: str, tract_name: str, num: int, den: int) -> None:
         self._check_open()

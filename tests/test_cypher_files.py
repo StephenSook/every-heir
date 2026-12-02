@@ -1,6 +1,5 @@
 """Every client runs the same Cypher: each file under cypher/ is called by name from the
-engine, each name the engine calls has a file, and the engine sends no Cypher of its own
-outside the one exception named below."""
+engine, each name the engine calls has a file, and the engine sends no Cypher of its own."""
 
 from __future__ import annotations
 
@@ -16,8 +15,6 @@ from everyheir.rules import REPO_ROOT
 
 SRC = REPO_ROOT / "src" / "everyheir"
 FILES = {p.stem for p in (REPO_ROOT / "cypher").glob("*.cypher")}
-# Still inline: the simultaneous-death read and write, entered only when a family file loads.
-INLINE_ALLOWED = {"add_simultaneous_death"}
 # Reads that clients run and the engine does not; each is tested against the engine's own read.
 CLIENT_READS = {"engine_version", "survivorship_rule"}
 
@@ -63,8 +60,39 @@ def inline_callers() -> set[str]:
     return found
 
 
-def test_the_engine_sends_no_inline_cypher_outside_the_named_exception() -> None:
-    assert inline_callers() == INLINE_ALLOWED
+def literal_calls() -> list[str]:
+    """Calls anywhere under src/ that hand .query or .execute a string written in place."""
+    found = []
+    for path in sorted(SRC.glob("*.py")):
+        for call in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if (
+                isinstance(call, ast.Call)
+                and isinstance(call.func, ast.Attribute)
+                and call.func.attr in {"query", "execute"}
+                and call.args
+                and isinstance(call.args[0], (ast.Constant, ast.JoinedStr, ast.BinOp))
+            ):
+                found.append(f"{path.name}:{call.lineno}")
+    return found
+
+
+def test_the_engine_sends_no_inline_cypher() -> None:
+    assert inline_callers() == set()
+    assert literal_calls() == []
+
+
+def test_the_simultaneous_death_statements_return_and_write_what_clients_rely_on() -> None:
+    g = Graph.new(development=True)
+    died = (date(2010, 5, 1), date(2010, 5, 1))
+    g.add_person("x", "decedent", died=died)
+    g.add_person("y", "spouse", died=died, alive_on=date(2010, 4, 1))
+    rows = g.query(query("death_dates"), ids=["x", "y", "nobody"])
+    assert sorted(rows, key=lambda r: r["id"]) == [
+        {"id": "x", "died_from": died[0], "died_to": died[1], "alive_on": None},
+        {"id": "y", "died_from": died[0], "died_to": died[1], "alive_on": date(2010, 4, 1)},
+    ]
+    g.query(query("add_simultaneous_death"), a="x", b="y")
+    assert g.query("MATCH (:Person {id: 'x'})-[:DIED_WITH]->(q) RETURN q.id AS q") == [{"q": "y"}]
 
 
 def test_the_edit_path_reads_return_the_columns_clients_rely_on() -> None:

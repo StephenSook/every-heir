@@ -1067,3 +1067,17 @@ One entry per change: what changed, why, and how it was checked.
   order for a death range touching all six eras; it also passed on the old file, because the
   store happened to return that order, so it is a guard rather than a proof. Results
   regenerated. Full local gate exit 0.
+
+### Every Cypher statement the engine runs lives in cypher/
+
+- What: add_simultaneous_death's read and write move into cypher/death_dates.cypher (`$ids`;
+  returns id, died_from, died_to, alive_on) and cypher/add_simultaneous_death.cypher (`$a`,
+  `$b`; creates DIED_WITH). tests/test_cypher_files.py now allows no inline Cypher at all:
+  - no engine method may hand self.query anything but query(<file>);
+  - no call anywhere under src/ may hand .query or .execute a string literal.
+- Why: the orchestrator approved moving the last inline statements, so every client (Python,
+  the relate CLI, MCP, the page and both phones) runs statements from one source.
+- Checked: tests written first. The tightened guard failed on add_simultaneous_death, and the
+  column test failed on the missing files. The literal-call scan finds both statements in the
+  previous engine.py. The engine's simultaneous-death tests still pass. Results regenerated.
+  Full local gate exit 0.
