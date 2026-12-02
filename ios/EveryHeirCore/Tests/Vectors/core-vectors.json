@@ -417,7 +417,7 @@
         "no quotes to check"
        ],
        "problems": [
-        "no quote from a primary source"
+        "the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read"
        ],
        "quote_ids": [],
        "requires_election": null,
@@ -431,7 +431,7 @@
      "refused": [
       {
        "code": "unverified_era",
-       "message": "rule era ga-1982-unread is not verified: no quote from a primary source"
+       "message": "rule era ga-1982-unread is not verified: the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read"
       }
      ],
      "spouses": null,
@@ -4199,7 +4199,7 @@
         "no quotes to check"
        ],
        "problems": [
-        "no quote from a primary source"
+        "the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read"
        ],
        "quote_ids": [],
        "requires_election": null,
@@ -4213,7 +4213,7 @@
      "refused": [
       {
        "code": "unverified_era",
-       "message": "rule era ga-1982-unread is not verified: no quote from a primary source"
+       "message": "rule era ga-1982-unread is not verified: the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read"
       }
      ],
      "spouses": null,
@@ -10326,7 +10326,7 @@
    "family": "survivorship-unverified"
   }
  ],
- "engine_sha256": "566c6ec0d50f92251960fbf942e7b375bb1ec8819afa24122f7425df8d56b09a",
+ "engine_sha256": "be441049d93d3b91a0473bb5e1758f653f5fb09d0928c2e98abf2f76dba10da2",
  "generator": "ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py",
  "int64_max": "9223372036854775807",
  "rationals": {

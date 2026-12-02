@@ -61,6 +61,8 @@ final class ThreeScreensUITests: XCTestCase {
         app.buttons["add-button"].tap()
         XCTAssertTrue(element("stop-card").waitForExistence(timeout: 30))
         XCTAssertFalse(app.buttons["undo-button"].exists)
+        // The number pad has no return key: Add puts it away, so it does not cover the card.
+        XCTAssertEqual(app.keyboards.count, 0, "the keyboard is still up over the stop card")
         app.buttons["close-sheet"].tap()
         XCTAssertTrue(app.staticTexts["headline"].waitForExistence(timeout: 10))
         XCTAssertEqual(try ownerCount(), before)
@@ -74,6 +76,21 @@ final class ThreeScreensUITests: XCTestCase {
         XCTAssertTrue(legal.waitForExistence(timeout: 30))
         XCTAssertTrue(legal.label.contains("Not legal advice"), legal.label)
         XCTAssertTrue(app.buttons["print-pdf"].exists)
+        // Each step's section is a link to its source, labelled with the cite.
+        XCTAssertTrue(element("cite-link").waitForExistence(timeout: 10))
+    }
+
+    func testTheAboutSheetSaysGeorgiaAndLinksThePrivacyPolicy() throws {
+        waitUntilVerified()
+        app.buttons["open-about"].tap()
+        let georgia = element("about-georgia")
+        XCTAssertTrue(georgia.waitForExistence(timeout: 10))
+        XCTAssertTrue(georgia.label.contains("Georgia law only"), georgia.label)
+        XCTAssertTrue(element("about-cleared").label.contains("cleared the next time the app opens"))
+        XCTAssertTrue(element("about-legal").label.contains("Not legal advice"))
+        XCTAssertTrue(element("privacy-link").exists)
+        app.buttons["close-about"].tap()
+        XCTAssertTrue(app.staticTexts["headline"].waitForExistence(timeout: 10))
     }
 
     // MARK: - Helpers

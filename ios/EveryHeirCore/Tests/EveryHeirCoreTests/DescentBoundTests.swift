@@ -27,9 +27,14 @@ final class DescentBoundTests: XCTestCase {
         }
     }
 
+    /// Each statement that walks CHILD_OF, with how many walks it has; every walk is 1 to the bound.
+    /// guard_add_child walks for the cycle and twice for married_in_line; guard_add_marriage walks
+    /// up from each side.
     func testTheDescendantReadsWalkTheBound() throws {
-        for name in ["descendants", "baseline_descendants", "guard_add_child"] {
-            XCTAssertEqual(walks(try statement(name)), ["1,\(Settle.descentBound)"], name)
+        let walksIn = ["descendants": 1, "baseline_descendants": 1, "guard_add_child": 3, "guard_add_marriage": 2]
+        for (name, count) in walksIn {
+            let bound = "1,\(Settle.descentBound)"
+            XCTAssertEqual(walks(try statement(name)), Array(repeating: bound, count: count), name)
         }
     }
 

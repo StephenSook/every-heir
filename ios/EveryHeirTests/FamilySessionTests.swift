@@ -126,6 +126,119 @@ final class FamilySessionTests: XCTestCase {
         XCTAssertFalse(ids.contains("added-2"))
     }
 
+    /// A read that fails after an edit commits: the store may hold the edit and the snapshot
+    /// does not, so the session shows neither. No snapshot, a failed stage, and no worksheet.
+    func testAFailedRefreshAfterACommitShowsNothing() async throws {
+        let session = try await opened()
+        // A first edit leaves its change list up, as the Add sheet shows it.
+        await session.add(try preset(session))
+        guard case .added? = session.report else { return XCTFail("\(String(describing: session.report))") }
+        var second = try preset(session)
+        second.name = "a second child nobody listed"
+        session.failNextRefreshForTests = true
+        await session.add(second)
+        // The second edit committed, and then its refresh failed: the switch fired after the
+        // commit was recorded.
+        XCTAssertFalse(session.failNextRefreshForTests, "the refresh failure never fired")
+        XCTAssertEqual(session.committed.count, 2)
+        guard case .failed = session.stage else { return XCTFail("\(session.stage)") }
+        XCTAssertNil(session.snapshot)
+        XCTAssertNil(session.report, "the first edit's change list is still shown")
+        XCTAssertFalse(session.busy)
+        let made = try await session.worksheet()
+        XCTAssertNil(made)
+    }
+
+    /// A failed Undo shows nothing either: not the edit's change list, not the owners, no
+    /// worksheet.
+    func testAFailedUndoShowsNothing() async throws {
+        let session = try await opened()
+        await session.add(try preset(session))
+        guard case .added? = session.report else { return XCTFail("\(String(describing: session.report))") }
+        session.failNextUndoForTests = true
+        await session.undo()
+        XCTAssertFalse(session.failNextUndoForTests, "the Undo failure never fired")
+        guard case .failed = session.stage else { return XCTFail("\(session.stage)") }
+        XCTAssertNil(session.snapshot)
+        XCTAssertNil(session.report, "the edit's change list is still shown after a failed Undo")
+        XCTAssertFalse(session.busy)
+        let made = try await session.worksheet()
+        XCTAssertNil(made)
+    }
+
+    /// Launch clears the worksheet PDFs with the working copy, as the About sheet says.
+    func testLaunchClearsTheWorksheetPDFs() async throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("pdfs-\(UUID().uuidString)")
+        let work = base.appendingPathComponent("working")
+        let pdfs = base.appendingPathComponent("worksheets")
+        let legacy = base.appendingPathComponent("tmp")
+        try FileManager.default.createDirectory(at: legacy, withIntermediateDirectories: true)
+        let first = FamilySession(workRoot: work, pdfRoot: pdfs, legacyPDFRoot: legacy)
+        await first.open()
+        let made = try await first.worksheet()
+        let sheet = try XCTUnwrap(made)
+        // The same call the Worksheet screen makes.
+        let url = try first.writePDF(sheet)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+        XCTAssertTrue(url.path.hasPrefix(pdfs.path))
+        // A PDF an earlier build wrote straight into the temporary directory, and a file that
+        // is not a worksheet.
+        let old = legacy.appendingPathComponent("\(FamilySession.pdfPrefix)\(sheet.asOf).pdf")
+        let other = legacy.appendingPathComponent("keep.txt")
+        try Data("old".utf8).write(to: old)
+        try Data("keep".utf8).write(to: other)
+
+        let next = FamilySession(workRoot: work, pdfRoot: pdfs, legacyPDFRoot: legacy)
+        await next.open()
+        XCTAssertEqual(next.stage, .ready(.verified))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path), "a worksheet PDF survived launch")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: old.path), "an earlier build's PDF survived launch")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: other.path), "launch removed a file that is not a worksheet")
+    }
+
+    /// The worksheet reads its owners from the store and its lines from the snapshot, so it must
+    /// not mix two states. While an edit is settling it refuses; when an edit starts during its
+    /// read it throws; once the edit is published, the added child has a line for every path.
+    func testTheWorksheetNeverMixesAnEditInProgress() async throws {
+        let session = try await opened()
+        let relative = try preset(session)
+
+        // An edit already settling: the worksheet refuses to start.
+        let first = Task { await session.add(relative) }
+        for _ in 0..<10_000 where !session.busy { await Task.yield() }
+        XCTAssertTrue(session.busy, "the edit never started")
+        do {
+            _ = try await session.worksheet()
+            XCTFail("a worksheet was made while an edit was settling")
+        } catch {
+            XCTAssertEqual(error as? FamilySession.Failure, .settling)
+        }
+        await first.value
+
+        // An edit that starts and finishes while the worksheet's read waits: busy is false again,
+        // so only the generation check can throw, and the read is thrown away.
+        var second = relative
+        second.name = "a second child nobody listed"
+        do {
+            _ = try await session.worksheet(afterRead: { await session.add(second) })
+            XCTFail("a worksheet was made across an edit")
+        } catch {
+            XCTAssertEqual(error as? FamilySession.Failure, .settling)
+        }
+        guard case .added? = session.report else { return XCTFail("the second edit did not commit") }
+        XCTAssertFalse(session.busy)
+
+        // Settled: every owner, the added children included, has a line for each path.
+        let last = try XCTUnwrap(session.snapshot?.moments.last)
+        let made = try await session.worksheet()
+        let sheetNow = try XCTUnwrap(made)
+        let rows = try await owners(session, at: last)
+        XCTAssertTrue(rows.contains { $0.owner == "added-2" })
+        for (owner, row) in zip(sheetNow.owners, rows) {
+            XCTAssertEqual(owner.lines.count, row.paths, owner.id)
+        }
+    }
+
     /// A child born in the year its parent died: the birth range overlaps the death, so the
     /// parent's settled death no longer settles. The Python engine refuses the same edit with
     /// birth_unclear (Graph.edit on families/reed-v-norman.json, add_person born 1920 then
@@ -186,7 +299,8 @@ final class FamilySessionTests: XCTestCase {
                 for step in owner.lines.joined() {
                     XCTAssertFalse(step.rule.isEmpty)
                     XCTAssertTrue(snapshot.people.contains { $0.name == step.to }, step.to)
-                    XCTAssertFalse(step.quote.isEmpty, "\(owner.id) \(step.from)")
+                    XCTAssertFalse(step.readingText.isEmpty, "\(owner.id) \(step.from)")
+                    XCTAssertFalse(step.cite.isEmpty, "\(owner.id) \(step.from)")
                     XCTAssertTrue(step.source.hasPrefix("https://"), step.source)
                 }
                 XCTAssertTrue(sheet.text.contains(owner.name))
@@ -199,11 +313,74 @@ final class FamilySessionTests: XCTestCase {
         // Planted control: without the plans, a line count for an heir cannot match its paths.
         let bare = Snapshot(
             tract: snapshot.tract, tractName: snapshot.tractName, holders: snapshot.holders,
-            moments: snapshot.moments, people: snapshot.people, children: snapshot.children, plans: [])
+            moments: snapshot.moments, people: snapshot.people, children: snapshot.children, plans: [],
+            quotes: [])
         let last = try XCTUnwrap(snapshot.moments.last)
         let lastOwners = try await owners(session, at: last)
         let heir = try XCTUnwrap(lastOwners.first { $0.paths > 0 })
         XCTAssertNotEqual(Worksheet.lines(to: heir.owner, in: bare, asOf: last.asOf).count, heir.paths)
+    }
+
+    /// The parts of a family's export the quote test reads: its people, each settled death's era
+    /// and shares (heir and quote id), and the display fields of every quote a share cites.
+    private struct QuoteExport: Decodable {
+        struct Facts: Decodable { let people: [Person] }
+        struct Person: Decodable { let id: String; let name: String }
+        struct Death: Decodable { let person: String; let era: String?; let shares: [Share] }
+        struct Share: Decodable { let heir: String; let quote_id: String }
+        let facts: Facts
+        let deaths: [Death]
+        let quotes: [CitedQuoteRow]
+    }
+
+    private func exportQuotes(_ id: String) throws -> QuoteExport {
+        let folder = try XCTUnwrap(Bundle(for: FamilySessionTests.self).url(forResource: "export", withExtension: nil))
+        let url = folder.appendingPathComponent("\(id).json")
+        return try JSONDecoder().decode(QuoteExport.self, from: Data(contentsOf: url))
+    }
+
+    /// The worksheet quotes the law as the engine's export does: the reading text, the cite as
+    /// the link's label, and the scan text kept for one tap. The store's quotes_cited rows equal
+    /// the export's quotes list. Each step's expected quote is found from the export alone: the
+    /// death of the person the step names as giver, that death's era, and the quote id of the
+    /// share it gave the step's heir. Two steps with swapped quotes fail here.
+    func testTheWorksheetQuotesAreTheExportsQuotes() async throws {
+        let session = try await opened()
+        let snapshot = try XCTUnwrap(session.snapshot)
+        let export = try exportQuotes("reed-v-norman")
+        let order: (CitedQuoteRow, CitedQuoteRow) -> Bool = { ($0.era, $0.id) < ($1.era, $1.id) }
+        XCTAssertFalse(export.quotes.isEmpty)
+        XCTAssertEqual(snapshot.quotes.sorted(by: order), export.quotes.sorted(by: order))
+        // The two texts differ for at least one quote, so "Text as scanned" is shown.
+        XCTAssertTrue(export.quotes.contains { $0.reading_text != $0.text })
+
+        let ids = Dictionary(grouping: export.facts.people, by: \.name).mapValues { $0.map(\.id) }
+        func id(_ name: String) throws -> String {
+            let found = try XCTUnwrap(ids[name], name)
+            XCTAssertEqual(found.count, 1, "two people are named \(name)")
+            return found[0]
+        }
+        var steps = 0
+        for i in snapshot.moments.indices {
+            session.selected = i
+            let made = try await session.worksheet()
+            let sheet = try XCTUnwrap(made)
+            for step in sheet.owners.flatMap({ $0.lines.joined() }) {
+                let giver = try id(step.from)
+                let heir = try id(step.to)
+                let death = try XCTUnwrap(export.deaths.first { $0.person == giver }, giver)
+                let era = try XCTUnwrap(death.era, giver)
+                let share = try XCTUnwrap(death.shares.first { $0.heir == heir }, "\(giver) to \(heir)")
+                let row = try XCTUnwrap(export.quotes.first { $0.era == era && $0.id == share.quote_id }, share.quote_id)
+                XCTAssertEqual(step.cite, row.cite, "\(giver) to \(heir)")
+                XCTAssertEqual(step.readingText, row.reading_text, "\(giver) to \(heir)")
+                XCTAssertEqual(step.exactText, row.text, "\(giver) to \(heir)")
+                XCTAssertEqual(step.source, row.url, "\(giver) to \(heir)")
+                XCTAssertTrue(sheet.text.contains(row.cite))
+                steps += 1
+            }
+        }
+        XCTAssertGreaterThan(steps, 0)
     }
 
     func testTheWorksheetPrintsAsAPaginatedPDF() async throws {

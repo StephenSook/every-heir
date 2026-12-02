@@ -89,12 +89,20 @@ enum StoreEdit {
             return nil
 
         case .addMarriage(let a, let b):
-            let reason = try Edit.checkMarriage(a: a, b: b) {
-                guard let row = try tx.run(statement("count_people", ["ids": .list([.string(a), .string(b)])]))
-                    .decode(CountRow.self).first
-                else { throw StoreSettle.Failure.noRow("count_people") }
-                return row.n
-            }
+            let pair: [String: CypherValue] = ["a": .string(a), "b": .string(b)]
+            let reason = try Edit.checkMarriage(
+                a: a, b: b,
+                countPeople: {
+                    guard let row = try tx.run(statement("count_people", ["ids": .list([.string(a), .string(b)])]))
+                        .decode(CountRow.self).first
+                    else { throw StoreSettle.Failure.noRow("count_people") }
+                    return row.n
+                },
+                inLine: {
+                    guard let row = try tx.run(statement("guard_add_marriage", pair)).decode(MarriageGuardRow.self).first
+                    else { throw StoreSettle.Failure.noRow("guard_add_marriage") }
+                    return row.married_in_line
+                })
             if let reason { return reason }
             try tx.run(statement("add_marriage", ["a": .string(a), "b": .string(b)]))
             return nil

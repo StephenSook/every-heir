@@ -7,15 +7,25 @@ struct LandView: View {
     @EnvironmentObject private var session: FamilySession
     @State private var adding = false
     @State private var reading = false
+    @State private var about = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.s4) {
                     EngineCell(line: session.engineLine, verified: session.verified)
-                    Text("EVERY HEIR")
-                        .font(Typeface.display(TypeSize.d3, relativeTo: .title2))
-                        .foregroundStyle(Palette.green)
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("EVERY HEIR")
+                            .font(Typeface.display(TypeSize.d3, relativeTo: .title2))
+                            .foregroundStyle(Palette.green)
+                        Spacer(minLength: Space.s3)
+                        Button("About") { about = true }
+                            .font(Typeface.mono(TypeSize.label))
+                            .foregroundStyle(Palette.ink)
+                            .underline()
+                            .frame(minWidth: Space.target, minHeight: Space.target)
+                            .accessibilityIdentifier("open-about")
+                    }
                     status
                     if let snapshot = session.snapshot, let moment = session.moment {
                         VStack(alignment: .leading, spacing: Space.s2) {
@@ -40,6 +50,7 @@ struct LandView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $reading) { WorksheetView() }
             .sheet(isPresented: $adding) { AddRelativeSheet() }
+            .sheet(isPresented: $about) { AboutSheet() }
         }
     }
 
@@ -81,7 +92,7 @@ struct LandView: View {
                 .accessibilityIdentifier("add-relative")
             Button("Worksheet") { reading = true }
                 .buttonStyle(BlockButtonStyle())
-                .disabled(session.snapshot == nil)
+                .disabled(session.snapshot == nil || session.busy)
                 .accessibilityIdentifier("open-worksheet")
         }
         .padding(.horizontal, Space.gutter)

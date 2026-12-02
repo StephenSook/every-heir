@@ -43,6 +43,11 @@ check core-vectors uv run --frozen python "$vectors/make_core_vectors.py" "$vect
 check edit-vectors uv run --frozen python "$vectors/make_edit_vectors.py" "$vectors/edit-vectors.json" --check
 check hash-vectors uv run --frozen python "$vectors/make_hash_vectors.py" "$vectors/hash-vectors.json" --check
 
+# The App Store text: limits, tone, each sentence's evidence, the screenshots' format, and the
+# privacy manifest against "Data Not Collected"; then the planted faults it must catch.
+check store-text uv run --frozen python ios/app-store/check_listing.py
+check store-text-ctl uv run --frozen python ios/app-store/check_listing.py --controls
+
 # The app's tests on the Simulator (the fixture store check runs first, inside build-ios.sh).
 if [ "$sim" -eq 1 ]; then
   check app-tests ios/scripts/build-ios.sh test

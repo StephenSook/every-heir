@@ -2,7 +2,8 @@
 
 Each edit case holds the change as the engine took it, every read the engine made for it in
 order (the deaths list before and after, and the guard reads: person_dates, guard_dates,
-guard_add_child, count_people), the result of each death it settled again, and its EditResult.
+guard_add_child, count_people, guard_add_marriage), the result of each death it settled again,
+and its EditResult.
 The families are the committed edit vectors (vectors/edits.json, run on the release rule book)
 and small test families with role names that reach every guard code. It also writes
 deaths_ordered over a grid of dates and Python's repr of the strings the engine quotes.
@@ -35,7 +36,14 @@ from everyheir.engine import Refusal, Settlement, deaths_ordered
 from everyheir.rules import RuleBook, load_rules
 
 REPO = Path(__file__).resolve().parents[4]
-EDIT_READS = ("deaths", "person_dates", "guard_dates", "guard_add_child", "count_people")
+EDIT_READS = (
+    "deaths",
+    "person_dates",
+    "guard_dates",
+    "guard_add_child",
+    "count_people",
+    "guard_add_marriage",
+)
 
 
 class EditRecording(Recording):
@@ -188,6 +196,65 @@ def test_families() -> list[tuple[dict[str, Any], list[dict[str, Any]]]]:
             {"kind": "add_marriage", "a": "x", "b": "nobody"},
             {"kind": "add_person", "id": "w", "name": "widow", "sex": "F"},
             {"kind": "add_marriage", "a": "x", "b": "w"},
+        ],
+    )
+    # A marriage inside one line of descent, refused at add_marriage: parent and child in both
+    # orders, then a grandchild entered and linked first.
+    add(
+        "married-in-line-at-marriage",
+        one_child,
+        [
+            {"kind": "add_marriage", "a": "x", "b": "c1"},
+            {"kind": "add_marriage", "a": "c1", "b": "x"},
+            {
+                "kind": "add_person",
+                "id": "g1",
+                "name": "grandchild 1",
+                "born": ["1985-01-01"] * 2,
+                "alive_on": "2012-01-01",
+                "sex": "F",
+            },
+            {"kind": "add_child", "child": "g1", "parent": "c1"},
+            {"kind": "add_marriage", "a": "g1", "b": "x"},
+        ],
+    )
+    # The same, refused at add_child: the spouse linked below or above the decedent.
+    add(
+        "married-in-line-at-link",
+        {
+            "people": [
+                person("x", "decedent", born=["1930-01-01"] * 2, died=["2010-05-01"] * 2, sex="M"),
+                person("s", "spouse", alive_on="2012-01-01", sex="F"),
+                person("c1", "child 1", born=["1960-01-01"] * 2, alive_on="2012-01-01"),
+            ],
+            "children": [["c1", "x"]],
+            "marriages": [["x", "s"]],
+            "settle": [{"death": "x"}],
+        },
+        [
+            {"kind": "add_child", "child": "s", "parent": "c1"},
+            {"kind": "add_child", "child": "s", "parent": "x"},
+            {"kind": "add_child", "child": "x", "parent": "s"},
+        ],
+    )
+    # First cousins are not in one line: the marriage commits and x settles again with it.
+    add(
+        "cousins-still-marry",
+        {
+            "people": [
+                person("gp", "grandparent", died=["2004-02-01"] * 2),
+                person("px", "x's parent", died=["2004-02-01"] * 2),
+                person("ps", "s's parent", died=["2004-02-01"] * 2),
+                person("x", "decedent", died=["2010-05-01"] * 2, sex="M"),
+                person("s", "spouse, a first cousin", alive_on="2016-01-01", sex="F"),
+                person("k", "their child", alive_on="2016-01-01"),
+            ],
+            "children": [["px", "gp"], ["ps", "gp"], ["x", "px"], ["s", "ps"], ["k", "x"]],
+            "settle": [{"death": "x"}],
+        },
+        [
+            {"kind": "add_marriage", "a": "x", "b": "s"},
+            {"kind": "add_child", "child": "k", "parent": "s"},
         ],
     )
     add(

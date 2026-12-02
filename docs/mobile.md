@@ -58,7 +58,9 @@ dropping `--check`):
 
 `Edit` in the core holds every decision of an edit after deaths have settled, ported from
 `Graph.edit` and its helpers: the checks on a new person, a new child link, a marriage and moved
-dates, with the engine's codes and sentences; `deaths_ordered`; and the replay rule. The app
+dates, with the engine's codes and sentences (a child link reads `guard_add_child` and refuses
+`married_in_line` after `already_linked`; a marriage reads `count_people`, then
+`guard_add_marriage`, and refuses a person and their own ancestor or descendant); `deaths_ordered`; and the replay rule. The app
 runs one write transaction per edit: read `deaths`, run `clear_derived`, apply the change (its
 guard reads, then its write), read `deaths` again, settle again every death that was settled
 before, in that order, and commit only if each one still settles. A death that was not settled
@@ -68,8 +70,10 @@ before stays as it was and is listed.
 and on small test families that reach every guard code, and writes `edit-vectors.json`: each
 change, every read the engine made for it in order, the result of each death it settled again,
 and its result. The core test feeds the core those reads and fails if the core asks for a read
-the engine did not make next, or leaves one unasked. 45 edits, 14 committed, 12 refusal codes,
-plus `deaths_ordered` on 324 date pairs and Python's `repr` of the ids the engine quotes.
+the engine did not make next, or leaves one unasked. 55 edits, 18 committed, 13 refusal codes
+(six `married_in_line`, three at the marriage and three at the link, and a first-cousin marriage
+that commits and settles again), plus `deaths_ordered` on 324 date pairs and Python's `repr` of
+the ids the engine quotes.
 
     uv run python ios/EveryHeirCore/Tests/Vectors/make_edit_vectors.py \
         ios/EveryHeirCore/Tests/Vectors/edit-vectors.json --check
@@ -187,7 +191,11 @@ changes one figure, refuses one death, and empties the comparison; each fails to
 **Land**: the engine cell; the tract's name from the store; the as-of date (the end of the
 selected death's date range); the headline (owner count, smallest share); the land bar (one lime
 block per owner, its width the share); the owner list; **Previous death** and **Next death**; the
-limit line "Owners under the facts entered here. A lawyer confirms who must sign." The headline,
+limit line "Owners under the facts entered here. A lawyer confirms who must sign."; and **About**,
+which opens a sheet that says the app covers Georgia law only, opens on a real family from a 1924
+Georgia court case, clears what you add the next time it opens, and collects no data, with "Not
+legal advice" and a **Privacy policy** link (`AboutSheet.swift`; App Review asks for a privacy
+link inside the app, and `check_listing.py` checks it is the store's privacy URL). The headline,
 bar and list are a `@LiveQuery` over the shared `holdings` statement (`OwnersPanel`), so a
 committed edit redraws them with no reload call. A share too large for the store shows the
 `share_arithmetic_out_of_range` stop card instead of a crash.
@@ -207,7 +215,28 @@ the limit line, the date made, the Relate version, the store's SHA-256, and "A w
 to a lawyer. Not legal advice." The lines of descent follow each settled death's plan from the
 tract's first holder, as `holdings` follows `PASSED_TO`; a test checks that their count equals
 the `paths` column for every owner on every date, and a planted control (no plans) fails it.
-**Share** sends a US Letter PDF; **Print** opens the print controller with the same PDF.
+**Share** sends a US Letter PDF; **Print** opens the print controller with the same PDF. The PDF
+is written to a `worksheets` folder in the app's temporary directory, which launch removes with
+the working copy, so what a person added leaves the phone only if they share or print it. Launch
+also removes any `Every Heir worksheet *.pdf` that builds 1 to 4 wrote straight into the
+temporary directory, and leaves other files there.
+
+Each step quotes the law the way the engine's export does. `quotes_cited` reads, for every
+(era, quote id) a planned share cites, the store's `cite`, `text`, `reading_text` and `url`.
+The worksheet shows `reading_text` (the engine joins the scan's line-break hyphens; the app
+changes neither text), then the `cite`, verbatim, as a link to the source, and keeps `text`
+behind "Text as scanned". That is the scan's text layer kept verbatim, which the rules file
+records as differing from the checked page wording in small ways (case, line-break hyphens), so
+the app does not call it the exact words. The PDF prints the reading text and
+"Source: <cite>, <url>". A test checks that the store's rows equal the export's `quotes` list,
+and finds each step's expected quote from the export alone (the giver's death, its era, the
+quote id of the share to that heir); an emptied lookup and a swap of quotes each fail it.
+
+The worksheet reads owners from the store and lines from the snapshot, so it is never built
+across an edit: the button is disabled while an edit or Undo runs, `worksheet()` refuses to
+start then, and throws if one starts during its read. If a read fails after an edit commits,
+or Undo fails, the session drops its snapshot and its last change list with the failed stage, so
+neither the owners, the Add sheet nor a worksheet show a state the store may no longer hold.
 
 Fractions are said in words to VoiceOver ("five eighths"). The type is Phudu (headlines) and
 Geist Mono (labels and figures), both OFL, from google/fonts at `f509719` and `48177d4`, shipped
@@ -239,9 +268,13 @@ Simulator run.
   fail if they walked fewer files than a floor. `guards.py control <guard>` plants a hit under
   each root, checks that the guard fails and names it, and deletes the planted file; the gate
   runs both controls.
-- Then: the core's tests, the three vector `--check` runs, `build-ios.sh test` (the app's unit
-  tests and the four UI tests), ruff, mypy, pytest, the Relate version check, the AI-trailer
-  check, the research leak guard and gitleaks over the whole history.
+- Then: the core's tests, the three vector `--check` runs, the App Store text check and its
+  controls (`ios/app-store/check_listing.py`), `build-ios.sh test` (the app's unit tests and the
+  four UI tests), ruff, mypy, pytest, the Relate version check, the AI-trailer check, the
+  research leak guard and gitleaks over the whole history.
+
+The submit gate NG2, item by item, with the Ad Hoc install for a real iPhone and the screenshot
+capture, is in `docs/mobile-test.md`.
 
     ios/scripts/ci-local-ios.sh
 
@@ -250,6 +283,11 @@ Simulator run.
 | Version | Build | Uploaded | State | How to check |
 |---|---|---|---|---|
 | 1.0 | 1 | 2026-12-02 (altool: "UPLOAD SUCCEEDED with no errors") | `processingState` VALID | `ios/scripts/asc_status.py <key id> builds` |
+| 1.0 | 2 | 2026-12-02 (altool: "UPLOAD SUCCEEDED with no errors"; the three screens, fonts, icon) | `processingState` VALID | `ios/scripts/asc_status.py <key id> builds` |
+| 1.0 | 3 | 2026-12-02 (altool: "UPLOAD SUCCEEDED with no errors"; cited quotes in the worksheet, the keyboard fix; `check-ipa.sh` and `scan-binary.sh` pass, `cypher/` 36 files) | `processingState` VALID | `ios/scripts/asc_status.py <key id> builds` |
+| 1.0 | 4 | 2026-12-02 (altool success; engine `9aa92aa` with `married_in_line`, the worksheet guard, the About sheet, "Text as scanned"; `check-ipa.sh` and `scan-binary.sh` pass, `cypher/` 39 files, executable UUID `4FB34C78` in the archive, App Store and Ad Hoc IPAs; Ad Hoc installed on the test iPhone 17 Pro, read back as 1.0 (4)) | `processingState` VALID | `ios/scripts/asc_status.py <key id> wait 4` |
+| 1.0 | 5 | 2026-12-02 (altool success after `upload-ios.sh` matched the archive's UUID; the refresh-failure fix and worksheet PDFs cleared at launch; `check-ipa.sh` and `scan-binary.sh` pass, executable UUID `ED2E0EDB` in the archive, App Store and Ad Hoc IPAs; Ad Hoc installed on the test iPhone 17 Pro, read back as 1.0 (5)) | `processingState` VALID | `ios/scripts/asc_status.py <key id> wait 5` |
+| 1.0 | 6 | 2026-12-02 (the round 3 fixes and the engine at `7b49e1c`; `upload-ios.sh` matched the archive's UUID and passed `check-ipa.sh` on the file it sent; `scan-binary.sh` passes, executable UUID `EEA533AA` in the archive, App Store and Ad Hoc IPAs; Ad Hoc installed on the test iPhone 17 Pro, read back as 1.0 (6)) | `processingState` VALID | `ios/scripts/asc_status.py <key id> wait 6` |
 
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
 Uploading delivers a build for processing only: these scripts submit nothing for review and
@@ -265,28 +303,49 @@ id of a key in `~/.appstoreconnect/private_keys`:
     ios/scripts/upload-ios.sh <key> ios/build/export/EveryHeir-1.0-<build>/EveryHeir.ipa
     uv run --with pyjwt --with cryptography python ios/scripts/asc_status.py <key> wait <build>
 
+- `upload-ios.sh` first finds the archive named by the IPA's version and build, and exits 1
+  before sending anything unless their executables share one Mach-O UUID (signing changes the
+  bytes, the UUID it keeps). Then it runs `check-ipa.sh` on that exact file, since a matching
+  executable says nothing about the rest of the bundle. `upload-ios.sh --check-only <ipa>` runs
+  both checks and uploads nothing.
 - The key must have access to cloud-managed distribution certificates. With a key that lacks
   it, export stops with "Cloud signing permission error".
+- `asc_version.py <key> prepare <build>` fills the App Store version from `listing.json` and the
+  copies `check_listing.py` writes (it refuses while that check fails or a copy is stale): the
+  version text, copyright and MANUAL release; the app's name, subtitle, privacy policy URL; the
+  four screenshots in the 6.9-inch slot (`APP_IPHONE_67`), each read back COMPLETE; the review
+  contact, copied from the TestFlight one and never printed; a free price; every territory; and
+  the build. Each step is read back. It creates no review submission. `survey` only reads.
+- `device-test-ios.sh <key> <udid> <test id> ...` runs chosen tests on a registered, paired
+  iPhone with development signing (`-allowProvisioningUpdates`). It installs the Debug app and
+  the UI-test runner, so afterwards uninstall both and reinstall the Ad Hoc build with
+  `adhoc-ios.sh`.
 - Run `scan-binary.sh` on every archive before uploading it: the export-compliance answer
   rests on its result (`docs/adr/0001-ios-export-compliance.md`).
 - `check-ipa.sh` (run by `archive-ios.sh`) reads the exported file: bundle id, version,
   build, `ITSAppUsesNonExemptEncryption` = false, the icon, both privacy manifests, every
-  bundled `cypher/` file byte for byte against the repo, the signature, an Apple Distribution
-  signer for Y8XVCMLQCZ, and `get-task-allow` = false.
+  bundled `cypher/` file byte for byte against the repo, both fonts and their OFL texts byte
+  for byte against `ios/EveryHeir/Fonts` with `UIAppFonts` naming exactly the fonts, the
+  signature, an Apple Distribution signer for Y8XVCMLQCZ, and `get-task-allow` = false.
 - `xcodebuild` runs under `env -i` with an allowlist of variables
   (`ios/scripts/xcodebuild-env.sh`), because Xcode writes the build environment into
   `ios/build/**/XCBuildData` and would otherwise copy any exported credential to disk.
 
 ## What the iPhone binary contains
 
-From `ios/scripts/scan-binary.sh` on the build 1 archive:
+From `ios/scripts/scan-binary.sh` on the build 2 archive:
 
-- One Mach-O, the app executable (21,258,432 bytes). The Relate core is linked into it
-  statically from `librelate_ffi.a`. It links Foundation, libobjc, libSystem, Combine,
-  CoreFoundation, SwiftUI and the Swift runtime libraries, nothing else.
+- One Mach-O, the app executable (22,076,480 bytes). The Relate core is linked into it
+  statically from `librelate_ffi.a`. It links Foundation, libobjc, libSystem, libc++, Combine,
+  CoreFoundation, CoreGraphics, CoreText, CoreTransferable, SwiftUI, UIKit and the Swift
+  runtime libraries, nothing else. Build 1 linked the first five and SwiftUI; the worksheet's
+  PDF, Print and Share added the rest.
 - No crypto or TLS library: OpenSSL, BoringSSL, rustls, ring, aws-lc, Poly1305, AES-GCM,
   ChaCha20-Poly1305, HMAC, X25519, Ed25519, webpki, native-tls and security-framework all
-  count 0, in the executable's bytes and in the dSYM's 38,821 symbols.
+  count 0, in the executable's bytes and in the dSYM's 45,994 symbols.
+- One hash, the app's own: `StoreCheck`'s SHA-256, written out in Swift (20 dSYM symbols). No
+  hash crate (sha1, sha2, sha3, md-5, blake2, blake3, digest), and CryptoKit counts 0. The scan
+  fails if `StoreCheck` is missing, so ADR 0001's addendum stays true of what ships.
 - Random numbers only: the `rand_chacha` 0.9.0 crate (ChaCha12 as `rand`'s thread random
   generator) and one CommonCrypto import, `CCRandomGenerateBytes`. No encryption, hashing or
   trust API is imported.
@@ -294,7 +353,12 @@ From `ios/scripts/scan-binary.sh` on the build 1 archive:
 - Required-reason APIs imported: `stat`, `fstat`, `fstatat`, `lstat` (file timestamps), from
   the Relate storage engine. Declared with reason C617.1 in
   `ios/EveryHeir/PrivacyInfo.xcprivacy`, as Relate's own manifest does.
-- 41 Rust crates appear in the executable; none is a crypto, TLS or HTTP crate.
+- 41 Rust crates appear in the executable; none is a crypto, TLS, hash or HTTP crate.
+- Two fonts, Phudu and Geist Mono, as data files beside their OFL texts; the one-Mach-O count
+  shows they carry no code.
+- Controls: the new checks fail on the build 1 archive (no `StoreCheck`) and IPA (no fonts),
+  and on a copy of the build 2 executable with a CryptoKit path or a `sha2` crate path
+  appended.
 - Xcode's `nm` cannot read 217 of the 502 objects in `librelate_ffi.a` (they are LLVM bitcode
   from a newer LLVM than Xcode's), so the scan reads the linked executable and the dSYM, which
   hold what actually shipped.

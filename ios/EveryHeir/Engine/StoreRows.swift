@@ -95,6 +95,18 @@ struct QuoteRow: Decodable, Equatable, Sendable {
     let url: String
 }
 
+/// A `quotes_cited` row: a quote a settled share cites, with the engine's display fields. `text`
+/// is the source's words as scanned; `reading_text` joins the scan's line-break hyphens (the
+/// engine's one rule; the app does not change either); `cite` is the section, used verbatim.
+struct CitedQuoteRow: Decodable, Equatable, Sendable {
+    let era: String
+    let id: String
+    let cite: String
+    let text: String
+    let reading_text: String
+    let url: String
+}
+
 /// A `spouses` row.
 struct SpouseRow: Decodable, Sendable {
     let id: String
@@ -180,10 +192,18 @@ struct ChildGuardRow: Decodable, Sendable {
     let cycle: Bool
     let born_before_parent: Bool
     let already_linked: Bool
+    let married_in_line: Bool
 
     var check: Edit.ChildGuard {
-        Edit.ChildGuard(cycle: cycle, bornBeforeParent: born_before_parent, alreadyLinked: already_linked)
+        Edit.ChildGuard(
+            cycle: cycle, bornBeforeParent: born_before_parent, alreadyLinked: already_linked,
+            marriedInLine: married_in_line)
     }
+}
+
+/// The `guard_add_marriage` row.
+struct MarriageGuardRow: Decodable, Sendable {
+    let married_in_line: Bool
 }
 
 /// The `count_people` row.

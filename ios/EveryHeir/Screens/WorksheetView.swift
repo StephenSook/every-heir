@@ -96,14 +96,34 @@ struct WorksheetView: View {
             Text(step.line)
                 .font(Typeface.body(14, relativeTo: .callout))
                 .foregroundStyle(Palette.ink)
-            if !step.quote.isEmpty {
-                Text("\u{201C}\(step.quote)\u{201D}")
+            if !step.readingText.isEmpty {
+                Text("\u{201C}\(step.readingText)\u{201D}")
                     .font(Typeface.body(13, relativeTo: .footnote))
                     .italic()
                     .foregroundStyle(Palette.quiet)
+                    .accessibilityIdentifier("reading-text")
             }
-            if !step.source.isEmpty {
+            if !step.cite.isEmpty, let url = URL(string: step.source) {
+                // The section is the link's label; the system opens the source, not the app.
+                Link(step.cite, destination: url)
+                    .font(Typeface.mono(12))
+                    .foregroundStyle(Palette.green)
+                    .accessibilityHint("Opens the source")
+                    .accessibilityIdentifier("cite-link")
+            } else if !step.source.isEmpty {
                 Text(step.source).font(Typeface.mono(11)).foregroundStyle(Palette.quiet).textSelection(.enabled)
+            }
+            if !step.exactText.isEmpty, step.exactText != step.readingText {
+                DisclosureGroup {
+                    Text(step.exactText)
+                        .font(Typeface.body(13, relativeTo: .footnote))
+                        .foregroundStyle(Palette.quiet)
+                        .textSelection(.enabled)
+                } label: {
+                    Text("Text as scanned").font(Typeface.mono(12)).foregroundStyle(Palette.ink)
+                }
+                .tint(Palette.ink)
+                .accessibilityIdentifier("exact-words")
             }
         }
     }
@@ -132,10 +152,9 @@ struct WorksheetView: View {
         do {
             guard let made = try await session.worksheet() else { return }
             sheet = made
-            let url = FileManager.default.temporaryDirectory
-                .appendingPathComponent("Every Heir worksheet \(made.asOf).pdf")
-            try made.pdf().write(to: url, options: .atomic)
-            pdf = url
+            pdf = try session.writePDF(made)
+        } catch FamilySession.Failure.settling {
+            problem = "An edit was still settling. Go back and open the worksheet again."
         } catch {
             problem = "The worksheet could not be made: \(error)"
         }

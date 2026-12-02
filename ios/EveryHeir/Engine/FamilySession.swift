@@ -37,6 +37,11 @@ struct Snapshot: Equatable, Sendable {
     let children: [FamilyRow.LinkRow]
     /// The engine's plan for each settled death, from the last replay.
     let plans: [Plan]
+    /// Every quote a planned share cites, from `quotes_cited`.
+    let quotes: [CitedQuoteRow]
+
+    /// The quote a share cites: its plan's era and the share's quote id, as the export joins them.
+    func quote(era: String, id: String) -> CitedQuoteRow? { quotes.first { $0.era == era && $0.id == id } }
 
     /// The date of the record: the latest day anyone is known to be alive.
     var recordDate: CivilDate? { people.compactMap { $0.alive_on?.civil }.max() }
@@ -106,6 +111,9 @@ final class FamilySession: ObservableObject {
         case noTract
         case noDeathDate(String)
         case replayRefused([String])
+        /// An edit or Undo was settling while the worksheet read the store, so its owners and
+        /// its plans could come from two different states. Nothing was shown.
+        case settling
     }
 
     @Published private(set) var stage: Stage = .opening
@@ -117,18 +125,56 @@ final class FamilySession: ObservableObject {
     @Published var selected = 0
     @Published private(set) var report: EditReport?
     @Published private(set) var busy = false
+    /// Raised when an edit or Undo starts, so a read that overlapped one can tell.
+    private var generation = 0
     private(set) var committed: [[Edit.Change]] = []
     private var added = 0
     private var directory: URL?
     private let workRoot: URL
+    /// Where worksheet PDFs are written. Cleared at every launch with the working copy, so what a
+    /// person added is gone from the phone unless they shared or printed it.
+    let pdfRoot: URL
+    /// Where builds before 5 wrote the worksheet PDF, straight into the temporary directory.
+    /// Launch removes those files too.
+    let legacyPDFRoot: URL
     let refusals: Refusals?
+    #if DEBUG
+        /// Tests only: make the next read after a committed edit fail, as a store error would.
+        var failNextRefreshForTests = false
+        /// Tests only: make the next Undo fail, as a store error during its replay would.
+        var failNextUndoForTests = false
+    #endif
 
-    init(workRoot: URL? = nil) {
+    init(workRoot: URL? = nil, pdfRoot: URL? = nil, legacyPDFRoot: URL? = nil) {
         self.workRoot =
             workRoot
             ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("working", isDirectory: true)
+        self.pdfRoot =
+            pdfRoot ?? FileManager.default.temporaryDirectory.appendingPathComponent("worksheets", isDirectory: true)
+        self.legacyPDFRoot = legacyPDFRoot ?? FileManager.default.temporaryDirectory
         refusals = try? Refusals.load()
+    }
+
+    static let pdfPrefix = "Every Heir worksheet "
+
+    /// Writes a worksheet's PDF under `pdfRoot`, the one place the Worksheet screen writes it,
+    /// and returns its file.
+    func writePDF(_ sheet: Worksheet) throws -> URL {
+        try FileManager.default.createDirectory(at: pdfRoot, withIntermediateDirectories: true)
+        let url = pdfRoot.appendingPathComponent("\(Self.pdfPrefix)\(sheet.asOf).pdf")
+        try sheet.pdf().write(to: url, options: .atomic)
+        return url
+    }
+
+    /// Removes every worksheet PDF: the `pdfRoot` folder, and any an earlier build left in the
+    /// temporary directory.
+    private func clearPDFs() {
+        try? FileManager.default.removeItem(at: pdfRoot)
+        let left = (try? FileManager.default.contentsOfDirectory(at: legacyPDFRoot, includingPropertiesForKeys: nil)) ?? []
+        for file in left where file.lastPathComponent.hasPrefix(Self.pdfPrefix) && file.pathExtension == "pdf" {
+            try? FileManager.default.removeItem(at: file)
+        }
     }
 
     var verified: Bool { stage == .ready(.verified) }
@@ -154,6 +200,7 @@ final class FamilySession: ObservableObject {
         guard stage == .opening else { return }
         do {
             try? FileManager.default.removeItem(at: workRoot)
+            clearPDFs()
             adopt(try await Self.open(replaying: [], workRoot: workRoot))
         } catch {
             stage = .failed(String(describing: error))
@@ -173,6 +220,7 @@ final class FamilySession: ObservableObject {
             changes = built
         }
         busy = true
+        generation += 1
         defer { busy = false }
         do {
             let tract = snapshot.tract
@@ -186,6 +234,12 @@ final class FamilySession: ObservableObject {
             }
             added += 1
             committed.append(changes)
+            #if DEBUG
+                if failNextRefreshForTests {
+                    failNextRefreshForTests = false
+                    throw Failure.noTract
+                }
+            #endif
             let next = try await Self.read(database, plans: outcome.settled)
             let newAsOf = (next.moments.last?.asOf ?? last.asOf).description
             let after = try await database.read { tx in try StoreHoldings.owners(of: tract, asOf: newAsOf, in: tx) }
@@ -193,6 +247,10 @@ final class FamilySession: ObservableObject {
             selected = max(0, next.moments.count - 1)
             report = .added(EditReport.Change(name: relative.name, before: before, after: after))
         } catch {
+            // The store may hold a committed edit the snapshot does not show, so nothing is
+            // shown from either: no owners, no worksheet, no change list.
+            self.snapshot = nil
+            report = nil
             stage = .failed(String(describing: error))
         }
     }
@@ -202,22 +260,35 @@ final class FamilySession: ObservableObject {
     func undo() async {
         guard canUndo else { return }
         busy = true
+        generation += 1
         defer { busy = false }
         let keep = Array(committed.dropLast())
         do {
+            #if DEBUG
+                if failNextUndoForTests {
+                    failNextUndoForTests = false
+                    throw Failure.noTract
+                }
+            #endif
             adopt(try await Self.open(replaying: keep, workRoot: workRoot))
             committed = keep
             report = nil
         } catch {
+            self.snapshot = nil
+            report = nil
             stage = .failed(String(describing: error))
         }
     }
 
     func dismissReport() { report = nil }
 
-    /// The worksheet for the selected date.
-    func worksheet(made: Date = Date()) async throws -> Worksheet? {
-        guard let database, let snapshot, let moment else { return nil }
+    /// The worksheet for the selected date. Its owners come from the store and its lines of
+    /// descent from the snapshot's plans, so both must be one state: it refuses to start while an
+    /// edit or Undo is settling, and throws if one started during the read.
+    func worksheet(made: Date = Date(), afterRead: (() async -> Void)? = nil) async throws -> Worksheet? {
+        guard !busy else { throw Failure.settling }
+        guard case .ready = stage, let database, let snapshot, let moment else { return nil }
+        let started = generation
         let tract = snapshot.tract
         let asOf = moment.asOf.description
         let (owners, unclear) = try await database.read { tx in
@@ -227,6 +298,11 @@ final class FamilySession: ObservableObject {
                     .decode(UnclearRow.self)
             )
         }
+        #if DEBUG
+            // Tests run an edit here, while the read's results wait, to prove the check below.
+            await afterRead?()
+        #endif
+        guard !busy, generation == started else { throw Failure.settling }
         return Worksheet.build(
             snapshot: snapshot, owners: owners, unclear: unclear, asOf: moment.asOf, made: made,
             version: version, storeHash: storeHash)
@@ -358,9 +434,15 @@ final class FamilySession: ObservableObject {
             guard let family = try tx.run(BundledCypher.statement(named: "family")).decode(FamilyRow.self).first else {
                 throw StoreSettle.Failure.noRow("family")
             }
+            let pairs = Set(plans.flatMap { plan in plan.shares.map { [plan.eraID, $0.quote] } })
+            let cited: [CypherValue] = pairs.sorted { $0.lexicographicallyPrecedes($1) }.map { pair in
+                .map(["era": .string(pair[0]), "quote": .string(pair[1])])
+            }
+            let quotes = try tx.run(BundledCypher.statement(named: "quotes_cited", ["cited": .list(cited)]))
+                .decode(CitedQuoteRow.self)
             return Snapshot(
                 tract: layout.tract, tractName: layout.tractName, holders: holders, moments: layout.moments,
-                people: family.people, children: family.children, plans: plans)
+                people: family.people, children: family.children, plans: plans, quotes: quotes)
         }
     }
 

@@ -57,6 +57,30 @@ else
   echo "  FAIL cypher/ has $bundled files, the repo $in_repo"; fail=1
 fi
 
+# The fonts and their OFL license texts must be the repo's ios/EveryHeir/Fonts files, byte for
+# byte, and UIAppFonts must name exactly the font files.
+fonts_dir="$repo/ios/EveryHeir/Fonts"
+font_files=0
+for f in "$fonts_dir"/*; do
+  [ -e "$f" ] || break
+  font_files=$((font_files + 1))
+  cmp -s "$f" "$app/$(basename "$f")" \
+    || { echo "  FAIL $(basename "$f") is missing from the app or differs from the repo"; fail=1; }
+done
+# UIAppFonts is compared as a list: the same names, once each, and nothing else in it.
+fonts_verdict="$(plutil -convert json -o - "$plist" 2>/dev/null | python3 -I -c '
+import json, pathlib, sys
+fonts = json.load(sys.stdin).get("UIAppFonts")
+want = sorted(p.name for p in pathlib.Path(sys.argv[1]).iterdir() if p.suffix in (".ttf", ".otf"))
+ok = isinstance(fonts, list) and all(isinstance(f, str) for f in fonts) and sorted(fonts) == want and want
+print(("ok " if ok else "bad ") + json.dumps({"UIAppFonts": fonts, "want": want}))
+' "$fonts_dir" 2>&1 || echo "bad UIAppFonts could not be read")"
+if [ "$font_files" -ge 4 ] && [ "${fonts_verdict%% *}" = "ok" ]; then
+  echo "  ok   fonts and licenses: $font_files files, byte for byte; ${fonts_verdict#ok }"
+else
+  echo "  FAIL fonts: $font_files files in the repo; ${fonts_verdict#* }"; fail=1
+fi
+
 if codesign --verify --strict --deep "$app" 2>/dev/null; then
   echo "  ok   signature verifies"
 else

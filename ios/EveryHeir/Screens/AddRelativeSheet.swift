@@ -7,6 +7,11 @@ struct AddRelativeSheet: View {
     @EnvironmentObject private var session: FamilySession
     @Environment(\.dismiss) private var dismiss
     @State private var form = Relative(name: "", parent: "", bornYear: "", aliveOn: "")
+    /// The field being typed in. Born uses a number pad, which has no return key, so Add, a
+    /// scroll and the keyboard's Done each put the keyboard away; the result shows under it.
+    @FocusState private var typing: Field?
+
+    private enum Field: Hashable { case name, born, alive }
 
     var body: some View {
         NavigationStack {
@@ -23,6 +28,7 @@ struct AddRelativeSheet: View {
                         .accessibilityIdentifier("preset-child")
                     fields
                     Button(session.busy ? "Settling" : "Add") {
+                        typing = nil
                         Task { await session.add(form) }
                     }
                     .buttonStyle(BlockButtonStyle(fill: Palette.ink))
@@ -32,8 +38,16 @@ struct AddRelativeSheet: View {
                 }
                 .padding(Space.gutter)
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(Palette.paper.ignoresSafeArea())
             .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { typing = nil }
+                        .font(Typeface.mono(TypeSize.label))
+                        .foregroundStyle(Palette.ink)
+                        .accessibilityIdentifier("keyboard-done")
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
                         .font(Typeface.mono(TypeSize.label))
@@ -54,6 +68,7 @@ struct AddRelativeSheet: View {
             field("Name or role") {
                 TextField("a child nobody listed", text: $form.name)
                     .textInputAutocapitalization(.never)
+                    .focused($typing, equals: .name)
                     .accessibilityIdentifier("field-name")
             }
             field("Child of") {
@@ -67,12 +82,14 @@ struct AddRelativeSheet: View {
             field("Born (year, if known)") {
                 TextField("1905", text: $form.bornYear)
                     .keyboardType(.numberPad)
+                    .focused($typing, equals: .born)
                     .accessibilityIdentifier("field-born")
             }
             field("Alive on (year-month-day)") {
                 TextField("1923-01-27", text: $form.aliveOn)
                     .keyboardType(.numbersAndPunctuation)
                     .textInputAutocapitalization(.never)
+                    .focused($typing, equals: .alive)
                     .accessibilityIdentifier("field-alive")
             }
         }
