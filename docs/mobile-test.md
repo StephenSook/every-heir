@@ -14,6 +14,65 @@ build), **PENDING** (not yet run, with who runs it), **FAIL**.
 | 6 | Every sentence of the store text is found in the app | PASS | `check_listing.py --final`: 44 sentences, each with its evidence, 0 problems; `--controls`: 49 planted faults, each caught for its own reason. Evidence is lexical, so each sentence was also read against its evidence |
 | 7 | No open P0 or P1 from one second-model review of the diff | PASS on build 6 | Round 1 (Codex, diff since build 2): 2 P0, 10 P1, 3 P2, each checked against the source and fixed (P1-9 by documenting that evidence is lexical). Round 2 (Codex, the fixes): 1 P0, 9 P1, each fixed in build 5 with a planted control. Round 3 (Codex, the round 2 fixes): 1 P0, 10 P1, 1 P2, each checked and fixed in build 6 with a planted control. Round 4 (Gemini, a different family, only the round 3 P0 fix, allowed because round 3 found a P0): 0 P0, 0 P1, 1 P2 (no test made Undo fail; `testAFailedUndoShowsNothing` now does, in a test-only commit after build 6). The round 3 tooling fixes had no second-model review |
 
+## Build 7 (1.1): Start your own family
+
+Build 7 is 1.1 (7), from main at `afe5382` (PR #11). It was archived in the lane worktree at
+`a9ed0b9`, whose tree differs from `afe5382` in one file only, `ios/scripts/device-test-ios.sh`,
+which the archive does not use (`git diff --name-only a9ed0b9 afe5382`). Build 6 (1.0) stays in
+review as it was. The rows above are build 6's.
+
+Upload: `upload-ios.sh` sent the checked IPA on 2026-12-02 and altool reported success. App Store
+Connect lists build 7 as `VALID` (uploaded 2026-12-02T14:46:21-08:00, `asc_status.py builds`).
+Its `buildUploads` record still read `PROCESSING` on the last two reads. No 1.1 version was
+created, build 7 is attached to nothing, and nothing was submitted.
+
+| # | Item | State | Proof |
+|---|---|---|---|
+| 1 | NG1 green: every core and edit vector matches | PASS at `98a6bf3`, again at `efd87ca` | `ci-local-ios.sh` 19 of 19 at `98a6bf3` (core-tests, core-vectors, edit-vectors, hash-vectors, app-tests), and the same checks without the Simulator at `efd87ca`. The core vectors now also hold each settled share's child-link line: 198 shares, 144 through two links or more |
+| 2 | The screens pass their UI tests, the own-family form included | PASS (local gate at `98a6bf3`) | app-tests: `ThreeScreensUITests` and `OwnFamilyUITests` on the Simulator, with the unit tests |
+| 3 | The edit, the refusal and the own-family form ran on the iPhone 17 Pro | PASS on 2026-12-02 at `a9ed0b9`, by XCUITest on the phone, not by hand | 6 of 7 in one run, then the seventh alone, 1 of 1: a notification banner covered the About button in the first run. The record is below |
+| 4 | The exported IPA passes its checks | PASS on build 7 | `check-ipa.sh` passes on the archive's export and again on the file `upload-ios.sh` sent: 1.1 (7), both privacy manifests, `cypher/` 43 files, the fonts, Apple Distribution signature, `get-task-allow = false`. `scan-binary.sh`: one Mach-O, 0 network imports, no crypto, TLS or hash library, no CryptoKit. Executable UUID `03925204-8828-328D-9C49-665CF10F5256` in the archive, its dSYM and the uploaded IPA |
+| 5 | The privacy and support page answers signed out | PASS on 2026-12-02 | `/privacy` and `/support` on `every-heir-privacy.vercel.app` answered HTTP 200 with no sign-in text |
+| 6 | Every sentence of the store text is found in the app | PASS at `efd87ca` | `check_listing.py --final`: 58 sentences, each with its evidence, 0 problems, What's New included. `--controls`: 52 planted faults, each caught |
+| 7 | No open P0 or P1 from a second-model review of the diff | One HIGH open, accepted for 1.1 by the orchestrator | Codex on `c95299a..7e97862` (the own-family source): NOT CLEAN, 2 HIGH and 4 MEDIUM. HIGH #1 (the widow's election stays when the spouse changes) is open: the web keeps the election on a spouse change too, so it is an open parity item for all three clients, fixed in none of them yet. The other five were fixed in `7b9456a..2d7ddb3`, each with a test that failed first. Gemini, a different family, on `7e97862..98a6bf3`: CLEAN. The listing commits and the version bump had no second-model review |
+
+### Record: 2026-12-02, build 7's source on the phone by XCUITest
+
+- Device: Stephen's iPhone 17 Pro, iOS 27.2.1, paired with this Mac, unlocked (Stephen said so
+  through the orchestrator). Each result bundle names that phone, physical, not a Simulator.
+- Build tested: the Debug configuration, signed for development, as for build 6. The App Store
+  binary itself cannot be driven by a UI test.
+- Command: `ios/scripts/device-test-ios.sh <key> <udid> EveryHeirUITests/ThreeScreensUITests
+  EveryHeirUITests/OwnFamilyUITests`
+- First run, at `45c38ba`: 7 of 7 passed, but the phone read the app as 1.0 (6). The script used
+  the project file generated before the bump. `a9ed0b9` makes the script generate the project
+  first, so it does not count as build 7's run.
+- Second run, at `a9ed0b9`, read back from the phone as 1.1 (7): 6 of 7 passed
+  (`device-test-20261202-173423.xcresult`). `testTheAboutSheetSaysGeorgiaAndLinksThePrivacyPolicy`
+  failed at line 87, waiting for the About sheet. The log shows XCTest met a Springboard
+  notification banner (`NotificationShortLookView`, the top 155 points of the screen) at 5.9 s,
+  over the About button. That test alone then passed, 1 of 1
+  (`device-test-20261202-173823.xcresult`), with no banner in its log.
+
+| Test | What it did on the phone | Result |
+|---|---|---|
+| `testLaunchShowsTheCourtFamilysHeadline` | Waited for "verified on this phone", then read the headline and the smallest share against the court family's export | PASS |
+| `testThePresetChildChangesTheOwnerCount` | The real edit: the preset child, "Add", the change list and Undo, then the new owner row | PASS |
+| `testABreakItEditShowsTheStopCardAndTheOldResultStays` | The refusal: the preset child born 1920. The stop card, no Undo, every owner row the same after "Close" | PASS |
+| `testTheWorksheetHoldsNotLegalAdvice` | The worksheet: "Not legal advice", print, a cite link | PASS |
+| `testTheAboutSheetSaysGeorgiaAndLinksThePrivacyPolicy` | About: Georgia law only, cleared at next open, "Not legal advice", the privacy link | FAIL (a notification banner), then PASS alone |
+| `testAnEnteredFamilyGetsSharesAndTheWorksheetSaysWhatItAssumes` | "Start your own family": a first holder and one child. The link answered no stops with `inheritance_unconfirmed` under "Shares stopped". Answered yes, the shares show "1 owner", the deeds line, no "Add a relative". The worksheet holds the child-link sentence. "Back to court family" brings the court family back | PASS |
+| `testTheElectionQuestionShowsForADeathInItsEra` | A first holder who died in an era that needs the widow's election: the question shows only once a wife and a child line survive. Unknown stops with `election_unknown`. A child's part gives "2 owners" | PASS |
+
+What these runs did not check: airplane mode was not toggled. For build 7, `scan-binary.sh`
+found 0 network imports in the executable, and the gate's network guard passed at `98a6bf3`. The
+own-family tests read the figures by identifier and headline, not every share's fraction. Those
+are checked on the core and by `OwnFamilyTests` on the Simulator.
+
+Left on the phone: both runs' Debug app and the UI-test runner were uninstalled, the phone listed
+no Every Heir app, and `adhoc-ios.sh` installed Ad Hoc build 6 again, read back as 1.0 (6), as it
+was before the runs.
+
 ## Item 3: the run on the iPhone 17 Pro
 
 The app goes on Stephen's iPhone as an Ad Hoc build. TestFlight external review fails on this
