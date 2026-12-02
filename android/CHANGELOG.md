@@ -2,6 +2,14 @@
 
 ## 2026-12-02
 
+### Refuse marriages within one line of descent
+
+- Port the two entry guards from engine `9aa92aa`. A marriage or parent link that would
+  put spouses in the same line of descent leaves the graph as it was before the edit.
+- Bundle the 100-constraint store pinned by `b4b9d225` and the 39-code refusal catalog.
+- Check both refusals and cousin settlement on API 36, then replay the edit vectors,
+  nine exports, and 500 seeded vectors against the store.
+
 ### Show statute citations and verbatim excerpts
 
 - Read the engine's quote fields by rule era and quote ID. Worksheet and Share paths show

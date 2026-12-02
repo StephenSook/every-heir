@@ -202,6 +202,87 @@ class StoreParityTest {
         println("Store edit parity: ${families.size} families, $commits committed, $refusals refused")
     }
 
+    @Test
+    fun marriageToAnAncestorRefusesInBothDirections() = withStore { db ->
+        enterLineFamily(db, """"children": [["line-child", "line-parent"], ["line-parent", "line-ancestor"]]""")
+        assertLineRefusal(db, Edit.Change.AddMarriage("line-child", "line-ancestor"),
+            "'line-child' and 'line-ancestor' are in one line of descent")
+        assertLineRefusal(db, Edit.Change.AddMarriage("line-ancestor", "line-child"),
+            "'line-ancestor' and 'line-child' are in one line of descent")
+    }
+
+    @Test
+    fun childLinkThatMakesSpousesAncestorAndDescendantRefuses() = withStore { db ->
+        enterLineFamily(db, """
+            "children": [["line-child", "line-parent"]],
+            "marriages": [["line-ancestor", "line-child"]]
+        """)
+        assertLineRefusal(db, Edit.Change.AddChild("line-parent", "line-ancestor"),
+            "linking 'line-parent' to 'line-ancestor' would put a married couple in one line")
+    }
+
+    @Test
+    fun firstCousinMarriageCommitsAndSettles() = withStore { db ->
+        val family = JSONObject("""
+            {"people": [
+                {"id": "cousin-grandparent", "name": "grandparent"},
+                {"id": "cousin-parent-a", "name": "first parent"},
+                {"id": "cousin-parent-b", "name": "second parent"},
+                {"id": "cousin-a", "name": "decedent", "died": ["2010-05-01", "2010-05-01"], "sex": "M"},
+                {"id": "cousin-b", "name": "spouse", "alive_on": "2016-01-01", "sex": "F"},
+                {"id": "cousin-child", "name": "child", "alive_on": "2016-01-01"}
+            ], "children": [
+                ["cousin-parent-a", "cousin-grandparent"], ["cousin-parent-b", "cousin-grandparent"],
+                ["cousin-a", "cousin-parent-a"], ["cousin-b", "cousin-parent-b"],
+                ["cousin-child", "cousin-a"], ["cousin-child", "cousin-b"]
+            ]}
+        """.trimIndent())
+        db.connect().use { enterEditFamily(it, family) }
+        val edit = runner.edit(db, Edit.Change.AddMarriage("cousin-a", "cousin-b"))
+        assertTrue(edit.result.toString(), edit.result.committed)
+        val settled = runner.settle(db, "cousin-a")
+        assertTrue(settled.toString(), settled is Outcome.Ok)
+        val shares = (settled as Outcome.Ok).value.shares.associate { it.heir to it.share.toString() }
+        assertEquals(mapOf("cousin-b" to "1/2", "cousin-child" to "1/2"), shares)
+    }
+
+    private fun enterLineFamily(db: Database, links: String) {
+        val family = JSONObject("""
+            {"people": [
+                {"id": "line-ancestor", "name": "ancestor"},
+                {"id": "line-parent", "name": "parent"},
+                {"id": "line-child", "name": "child"}
+            ], $links}
+        """.trimIndent())
+        db.connect().use { enterEditFamily(it, family) }
+    }
+
+    private fun assertLineRefusal(db: Database, change: Edit.Change, message: String) {
+        fun graph() = db.connect().use { conn ->
+            listOf("store_nodes", "store_relationships").map { statement ->
+                queries.run(conn, statement).groupingBy { it }.eachCount()
+            }
+        }
+        val before = graph()
+        val actual = runner.edit(db, change)
+        assertEquals(Edit.Result(false, listOf("married_in_line"), message, null, emptyList(), emptyList()), actual.result)
+        assertTrue(actual.settled.isEmpty())
+        assertEquals("The graph after the refusal", before, graph())
+    }
+
+    @Test
+    fun bundledRefusalCatalogHasThePinnedStopCopy() {
+        assertEquals(39, refusalCopy.size)
+        assertEquals(RefusalCopy(
+            "This would marry a person to their own ancestor or descendant.",
+            "Check the marriage and the parent links in the record.",
+        ), refusalCopy.getValue("married_in_line"))
+        assertEquals(RefusalCopy(
+            "This rule isn't verified yet. Its quotes don't check against their source, or its statute wording hasn't been read.",
+            "Nothing you can add changes this. The rule has to check first.",
+        ), refusalCopy.getValue("unverified_era"))
+    }
+
     private fun enterEditFamily(conn: Database.Connection, family: JSONObject) {
         transact(conn, { true }) {
             for (p in family.objects("people")) queries.run(conn, "add_person", p.person().params())
@@ -288,6 +369,7 @@ class StoreParityTest {
         val expected = export.getJSONObject("expected")
         val manifest = app.assets.open("data/MANIFEST.sha256").bufferedReader().use { it.readText() }
         val pinned = BundledStore.pinnedDigest(manifest)
+        assertEquals("b4b9d225876258f698cca7d8a5109ee866e7382dbadc83a9188f2a4318fc15b7", pinned)
         val directory = java.nio.file.Files.createTempDirectory(app.cacheDir.toPath(), "readonly-").toFile()
         try {
             val file = directory.resolve("every-heir.rl")
@@ -295,6 +377,7 @@ class StoreParityTest {
             val tracts = export.getJSONObject("facts").objects("tracts").map { it.text("id") }
             BundledStore.openVerified(app.assets, file, readOnly = true).use { db ->
                 db.connect().use { conn ->
+                    assertEquals(100, queries.run(conn, "store_constraints").size)
                     assertTrue(expected.keys().hasNext())
                     for (date in expected.keys()) {
                         val holdings = tracts.flatMap { tract ->
