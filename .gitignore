@@ -1,0 +1,36 @@
+# dependencies and builds
+node_modules/
+dist/
+build/
+.vite/
+*.tsbuildinfo
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+test-results/
+playwright-report/
+# environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# OS and editors
+.DS_Store
+._*
+.vscode/
+.idea/
+*.swp
+*.log
+# local-only agent notes and research (never public)
+CLAUDE.local.md
+research/
+private/
+design-refs/
+.local/
