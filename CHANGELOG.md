@@ -1764,3 +1764,23 @@ One entry per change: what changed, why, and how it was checked.
     data folder's files are unchanged.
   - The full suite passes (453). No em dash, en dash, curly quote, semicolon or listed AI word
     in the new prose.
+
+### Model test: the case list and the targets, fixed in eval/scoring.json
+
+- What: `src/everyheir/modeltest/cases.py` picks the families the with/without-graph model test
+  runs and the targets each answer is scored against, and writes them to `eval/scoring.json`.
+  The list is every held-out family whose deaths all fall in verified eras and that has a court
+  figure: bell, frady, jones, payton and roach (matched and refused alike). Brittain and hughes
+  are listed apart with "no court figure to score", and gigger with "era not verified:
+  ga-1982-unread". Reed v. Norman is a separate development block. A target is one court figure
+  (owners, tract, date, fraction), the same ones the court check uses. Its truth comes from the
+  sealed blind record: the 3 figures the sealed run decided are scored against the court's share,
+  and the 4 it refused are "cannot determine", with the sealed codes as the accepted refusals.
+- Why: the plan review (Codex 4) found the model test had no fixed targets and no refusal format.
+  These have to be committed before the first keyed call.
+- Checked: `tests/test_modeltest_offline.py`, tests written first and seen failing:
+  `test_case_list_ignores_court_check_result` patches the court check and the sealed recompute
+  to raise and still gets the same list; the targets equal the court check's decided figures;
+  the truth equals the sealed verdicts (3 shares, 4 refusals); Reed has 9 targets with J. C. Reed
+  at 5/8; the committed scoring file equals a fresh one. A mutant that dropped refused families
+  from the list failed 4 tests. ruff, ruff format, mypy clean.
