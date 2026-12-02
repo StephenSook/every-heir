@@ -19,7 +19,7 @@ from typing import Any
 
 import relate
 
-from everyheir.cypher import query, statements
+from everyheir.cypher import IN_BAND_CONFIG, ONTOLOGY, PREVIEW, query
 from everyheir.rules import RuleBook, RuleEra, SurvivorshipRule, load_rules
 
 DateRange = tuple[date, date]
@@ -48,6 +48,9 @@ def wire_int(value: object) -> int:
 # The holdings reads follow at most this many PASSED_TO steps from a holder. Settle refuses a
 # death that would pass a share through one more, so no read ever cuts a path short.
 CHAIN_BOUND = 30
+# The descendant reads follow at most this many CHILD_OF steps down from a decedent. Settle
+# refuses a death with anyone further down, so no descendant is ever cut off silently.
+DESCENT_BOUND = 30
 
 # The keyless baseline the court check prints beside the engine: the decedent's share split
 # equally among every living descendant, with no spouse share, no per stirpes and no era. It is
@@ -107,6 +110,21 @@ class Settlement:
 class Refusal:
     decedent: str
     reasons: tuple[Reason, ...]
+
+
+@dataclass(frozen=True)
+class EditResult:
+    """What an edit did. When it is not committed, nothing in the store changed: `codes` says
+    why, and `death` names the settled death it would have left unsettled, if that is why.
+    When it is committed, `settlements` holds every death settled before the edit, replayed,
+    and `unsettled` lists the deaths that were not settled before it, left as they were."""
+
+    committed: bool
+    codes: tuple[str, ...] = ()
+    message: str = ""
+    death: str | None = None
+    settlements: tuple[Settlement, ...] = ()
+    unsettled: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -226,12 +244,37 @@ def _check_range(label: str, value: DateRange | None) -> tuple[date | None, date
     return start, end
 
 
+def _json_date(value: Any) -> date | None:
+    """An ISO date string from an edit, or None. A malformed one is refused, not raised."""
+    if value is None:
+        return None
+    try:
+        return date.fromisoformat(value)
+    except (TypeError, ValueError) as error:
+        raise Refused("bad_value", f"{value!r} is not an ISO date") from error
+
+
+def _json_range(value: Any) -> DateRange | None:
+    """A [from, to] pair of ISO date strings from an edit, or None."""
+    if value is None:
+        return None
+    if not isinstance(value, list) or len(value) != 2:
+        raise Refused("bad_value", f"a date range is [from, to], not {value!r}")
+    start, end = _json_date(value[0]), _json_date(value[1])
+    if start is None or end is None:
+        raise Refused("bad_value", f"a date range needs both ends, not {value!r}")
+    return start, end
+
+
 class Graph:
     """A family and its land in one Relate 1.5.0 database."""
 
     def __init__(self, db: Any, book: RuleBook, development: bool = False) -> None:
         self.db = db
         self.book = book
+        # The row db.ontology.apply() returned when this graph was made; None for a store
+        # opened read-only, which carries its ontology in-band.
+        self.applied: dict[str, Any] | None = None
         # Release (the default) settles only under eras a person has checked. Development also
         # runs machine-verified eras, and every settlement says it was not person-checked.
         self.development = development
@@ -243,12 +286,21 @@ class Graph:
         path: str | Path | None = None,
         development: bool = False,
     ) -> Graph:
-        db = relate.Database(str(path) if path is not None else ":memory:")
-        for statement in statements("schema"):
-            db.execute(statement)
+        if path is not None and not (Path(path) / "manifest.json").exists():
+            # A new store. Its own relate.yaml turns the ontology preview on for every later
+            # open (the CLI, MCP, the page and the phones) with no environment variable. A
+            # writable open stores it in-band and renames it relate.loaded.yaml.
+            Path(path).mkdir(parents=True, exist_ok=True)
+            (Path(path) / "relate.yaml").write_text(IN_BAND_CONFIG, encoding="utf-8")
+        db = relate.Database(str(path) if path is not None else ":memory:", preview=PREVIEW)
+        db.execute(query("ontology_set"), {"ontology": ONTOLOGY.read_text(encoding="utf-8")})
+        applied = db.execute(query("ontology_apply")).data[0]
         graph = cls(db, book if book is not None else load_rules(), development)
+        graph.applied = applied
         for era in graph.book.eras:
             graph._load_era(era)
+        for rule in graph.book.survivorship:
+            graph._load_survivorship(rule)
         return graph
 
     @classmethod
@@ -279,6 +331,7 @@ class Graph:
             verified=era.verified,
             problems=list(era.problems),
             person_checked=era.person_checked,
+            person_problems=list(era.person_problems),
             spouse_mode=spouse.mode if spouse else None,
             floor_num=spouse.floor_num if spouse else None,
             floor_den=spouse.floor_den if spouse else None,
@@ -286,6 +339,7 @@ class Graph:
             applies_to=spouse.applies_to if spouse else None,
             unsettled_line_counts=list(spouse.unsettled_line_counts) if spouse else [],
             gap_code=era.gap_code,
+            gap_reason=era.gap_reason,
             descendants=era.descendants,
             quotes=[
                 {
@@ -300,13 +354,37 @@ class Graph:
             ],
         )
 
+    def _load_survivorship(self, rule: SurvivorshipRule) -> None:
+        q = rule.quote
+        self.query(
+            query("load_survivorship"),
+            id=rule.id,
+            title=rule.title,
+            start=rule.start,
+            end_before=rule.end,
+            rule=rule.rule,
+            cite=rule.cite,
+            verified=rule.verified,
+            problems=list(rule.problems),
+            person_checked=rule.person_checked,
+            person_problems=list(rule.person_problems),
+            quote={
+                "id": q.id,
+                "key": f"{rule.id}/{q.id}",
+                "text": q.text,
+                "url": q.url,
+                "sha256": q.sha256,
+                "file": q.file,
+            },
+        )
+
     # Entering a family.
 
     def _check_open(self) -> None:
         """Facts are frozen once any death is settled. A late-found heir changes every share
         that passed through the death, so the edit belongs in a new graph that replays every
         death from the start, never on top of shares already written."""
-        if self.query("MATCH ()-[s:SETTLED_UNDER]->() RETURN count(s) AS n")[0]["n"]:
+        if self.query(query("settled_count"))[0]["n"]:
             raise Refused(
                 "facts_frozen",
                 "a death is already settled; enter the change in a new graph and replay",
@@ -370,7 +448,7 @@ class Graph:
         self._check_open()
         if a == b:
             raise Refused("bad_value", "a person cannot marry themselves")
-        found = self.query("MATCH (p:Person) WHERE p.id IN $ids RETURN count(p) AS n", ids=[a, b])
+        found = self.query(query("count_people"), ids=[a, b])
         if found[0]["n"] != 2:
             raise Refused("unknown_person", f"{a!r} or {b!r} has not been entered")
         self.query(query("add_marriage"), a=a, b=b)
@@ -381,25 +459,19 @@ class Graph:
         self._check_open()
         if a == b:
             raise Refused("bad_value", "a death cannot be simultaneous with itself")
-        rows = self.query(
-            "MATCH (p:Person) WHERE p.id IN $ids "
-            "RETURN p.id AS id, p.died_from AS f, p.died_to AS t, p.alive_on AS alive",
-            ids=[a, b],
-        )
+        rows = self.query(query("death_dates"), ids=[a, b])
         if len(rows) != 2:
             raise Refused("unknown_person", f"{a!r} or {b!r} has not been entered")
-        if any(r["f"] is None for r in rows):
+        if any(r["died_from"] is None for r in rows):
             raise Refused("bad_value", f"{a!r} and {b!r} both need a recorded date of death")
-        first, second = ((r["f"], r["t"], r["alive"]) for r in rows)
+        first, second = ((r["died_from"], r["died_to"], r["alive_on"]) for r in rows)
         if deaths_ordered(first, second):
             raise Refused(
                 "deaths_ordered",
                 f"the dates show which of {a!r} and {b!r} died first; a simultaneous death"
                 " needs dates that cannot",
             )
-        self.query(
-            "MATCH (p:Person {id: $a}), (q:Person {id: $b}) CREATE (p)-[:DIED_WITH]->(q)", a=a, b=b
-        )
+        self.query(query("add_simultaneous_death"), a=a, b=b)
 
     def add_holding(self, person: str, tract: str, tract_name: str, num: int, den: int) -> None:
         self._check_open()
@@ -425,6 +497,135 @@ class Graph:
             tract_name=tract_name,
             num=num,
             den=den,
+        )
+
+    # Editing facts after a death has settled.
+
+    def edit(self, change: dict[str, Any]) -> EditResult:
+        """Apply one fact change after deaths have settled, in one transaction.
+
+        The derived shares are cleared, the change goes through the same guard as entering it,
+        and every death settled before the edit is replayed in date order. The edit commits
+        only if the guard passes and each of those deaths settles again; otherwise it is rolled
+        back whole and the result names why. A death that was not settled before the edit is
+        not replayed and stays as it was.
+
+        `change` is JSON-shaped: {"kind": "add_person" | "add_child" | "add_marriage" |
+        "move_dates", ...}, dates as ISO strings and date ranges as [from, to].
+        """
+        self.db.begin_transaction()
+        try:
+            result = self._edit(change)
+        except BaseException:
+            if self.db.transaction_active():
+                self.db.rollback_transaction()
+            raise
+        if result.committed:
+            self.db.commit_transaction()
+        else:
+            self.db.rollback_transaction()
+        return result
+
+    def _edit(self, change: dict[str, Any]) -> EditResult:
+        before = self.query(query("deaths"))
+        settled = {d["id"] for d in before if d["settled"]}
+        self.query(query("clear_derived"))
+        try:
+            self._apply(change)
+        except Refused as refused:
+            return EditResult(False, (refused.code,), refused.message)
+        after = self.query(query("deaths"))
+        settlements: list[Settlement] = []
+        for death in after:
+            if death["id"] not in settled:
+                continue
+            result = self._settle(death["id"])
+            if isinstance(result, Refusal):
+                codes = tuple(r.code for r in result.reasons)
+                why = "; ".join(f"{r.code}: {r.message}" for r in result.reasons)
+                message = f"the edit would leave {death['name']}'s settled death unsettled: {why}"
+                return EditResult(False, codes, message, death["id"])
+            settlements.append(result)
+        gone = settled - {d["id"] for d in after}
+        if gone:
+            who = ", ".join(sorted(gone))
+            message = f"the edit would remove the settled death of {who}"
+            return EditResult(False, ("no_death_date",), message, sorted(gone)[0])
+        unsettled = tuple(d["id"] for d in after if d["id"] not in settled)
+        return EditResult(True, settlements=tuple(settlements), unsettled=unsettled)
+
+    def _apply(self, change: dict[str, Any]) -> None:
+        kind = change.get("kind")
+        if kind == "add_person":
+            self.add_person(
+                change["id"],
+                change["name"],
+                born=_json_range(change.get("born")),
+                died=_json_range(change.get("died")),
+                alive_on=_json_date(change.get("alive_on")),
+                sex=change.get("sex"),
+                spouse_election=change.get("spouse_election"),
+            )
+        elif kind == "add_child":
+            self.add_child(change["child"], change["parent"])
+        elif kind == "add_marriage":
+            self.add_marriage(change["a"], change["b"])
+        elif kind == "move_dates":
+            self._move_dates(change)
+        else:
+            raise Refused("bad_value", f"unknown change kind {kind!r}")
+
+    def _move_dates(self, change: dict[str, Any]) -> None:
+        """Replace the dates named in `change` (born, died, alive_on); the others stay."""
+        rows = self.query(query("person_dates"), id=change["id"])
+        if not rows:
+            raise Refused("unknown_person", f"{change['id']!r} has not been entered")
+        row = rows[0]
+        born_from, born_to = (
+            _check_range("birth", _json_range(change["born"]))
+            if "born" in change
+            else (row["born_from"], row["born_to"])
+        )
+        died_from, died_to = (
+            _check_range("death", _json_range(change["died"]))
+            if "died" in change
+            else (row["died_from"], row["died_to"])
+        )
+        alive_on = _json_date(change["alive_on"]) if "alive_on" in change else row["alive_on"]
+        name = row["name"]
+        if born_from is not None and died_to is not None and born_from > died_to:
+            raise Refused("bad_date_range", f"{name} is born after they died")
+        if alive_on is not None and died_to is not None and alive_on > died_to:
+            raise Refused("bad_date_range", f"{name} is recorded alive after their death")
+        guard = self.query(
+            query("guard_dates"), id=change["id"], born_from=born_from, born_to=born_to
+        )[0]
+        if guard["born_before_parent"]:
+            raise Refused(
+                "child_born_before_parent",
+                f"the new dates put a child of {name}, or {name}, born before their parent",
+            )
+        for other in guard["together"]:
+            if died_from is None or died_to is None:
+                raise Refused(
+                    "bad_value", f"{name} died together with {other['id']!r} and needs a date"
+                )
+            mine = (died_from, died_to, alive_on)
+            theirs = (other["died_from"], other["died_to"], other["alive_on"])
+            if deaths_ordered(mine, theirs):
+                raise Refused(
+                    "deaths_ordered",
+                    f"the new dates show which of {name} and {other['id']!r} died first;"
+                    " their deaths are recorded as simultaneous",
+                )
+        self.query(
+            query("set_dates"),
+            id=change["id"],
+            born_from=born_from,
+            born_to=born_to,
+            died_from=died_from,
+            died_to=died_to,
+            alive_on=alive_on,
         )
 
     # Settling a death.
@@ -470,6 +671,9 @@ class Graph:
             return refuse(Reason("no_death_date", f"{name} has no recorded date of death"))
         if ctx["settled"]:
             return refuse(Reason("already_settled", f"{name}'s death is already settled"))
+        too_deep_descent = self._descent_too_deep(x, name)
+        if too_deep_descent is not None:
+            return refuse(too_deep_descent)
 
         era_or_reason = self._era_for(ctx)
         if isinstance(era_or_reason, Reason):
@@ -634,6 +838,9 @@ class Graph:
             return refuse("no_death_date", f"{name} has no recorded date of death")
         if ctx["settled"]:
             return refuse("already_settled", f"{name}'s death is already settled")
+        too_deep_descent = self._descent_too_deep(x, name)
+        if too_deep_descent is not None:
+            return Refusal(x, (too_deep_descent,))
         kin = self.query(query("baseline_descendants"), x=x)
         unclear = sorted({r["name"] for r in kin if r["status"] in ("unclear", "birth_unclear")})
         if unclear:
@@ -675,6 +882,16 @@ class Graph:
             ),
             assumptions=(),
             person_checked=False,
+        )
+
+    def _descent_too_deep(self, x: str, name: str) -> Reason | None:
+        """Asked before the descendant reads, which follow DESCENT_BOUND generations."""
+        if not self.query(query("descent_over_bound"), x=x)[0]["over"]:
+            return None
+        return Reason(
+            "descent_too_deep",
+            f"{name} has a descendant more than {DESCENT_BOUND} generations down, more than the"
+            " descendant reads follow",
         )
 
     def _chain_too_deep(self, name: str) -> Reason | None:

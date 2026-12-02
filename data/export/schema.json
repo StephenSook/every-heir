@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/StephenSook/every-heir/data/export/schema.json",
+  "title": "Every Heir family export",
+  "description": "One family's facts, each death's outcome and the expected owners of each tract, written by scripts/build_store.py. Numbers are digit strings so no client rounds them. Not legal advice.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "note",
+    "family_id",
+    "title",
+    "set",
+    "mode",
+    "relate_version",
+    "rules_sha256",
+    "engine_sha256",
+    "facts",
+    "deaths",
+    "expected"
+  ],
+  "properties": {
+    "note": { "type": "string" },
+    "family_id": { "$ref": "#/$defs/id" },
+    "title": { "type": "string" },
+    "set": { "enum": ["development", "held-out"] },
+    "mode": { "const": "release" },
+    "relate_version": { "const": "1.5.0" },
+    "rules_sha256": { "$ref": "#/$defs/sha256" },
+    "engine_sha256": { "$ref": "#/$defs/sha256" },
+    "facts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["people", "child_of", "married", "died_with", "tracts", "held"],
+      "properties": {
+        "people": { "type": "array", "items": { "$ref": "#/$defs/person" } },
+        "child_of": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["child", "parent"],
+            "properties": { "child": { "$ref": "#/$defs/id" }, "parent": { "$ref": "#/$defs/id" } }
+          }
+        },
+        "married": { "type": "array", "items": { "$ref": "#/$defs/pair" } },
+        "died_with": { "type": "array", "items": { "$ref": "#/$defs/pair" } },
+        "tracts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name"],
+            "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string" } }
+          }
+        },
+        "held": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["person", "tract", "num", "den"],
+            "properties": {
+              "person": { "$ref": "#/$defs/id" },
+              "tract": { "$ref": "#/$defs/id" },
+              "num": { "$ref": "#/$defs/digits" },
+              "den": { "$ref": "#/$defs/positive" }
+            }
+          }
+        }
+      }
+    },
+    "deaths": {
+      "description": "Each death in replay order. The first refused death stops every later one (earlier_death_refused).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["person", "settled", "era", "person_checked", "codes", "shares"],
+        "properties": {
+          "person": { "$ref": "#/$defs/id" },
+          "settled": { "type": "boolean" },
+          "era": { "type": ["string", "null"] },
+          "person_checked": { "type": "boolean" },
+          "codes": { "type": "array", "items": { "$ref": "#/$defs/code" } },
+          "shares": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["heir", "num", "den", "quote_id"],
+              "properties": {
+                "heir": { "$ref": "#/$defs/id" },
+                "num": { "$ref": "#/$defs/positive" },
+                "den": { "$ref": "#/$defs/positive" },
+                "quote_id": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "expected": {
+      "description": "Each tract's owners at the end of each settled death's date range, keyed by that date, in replay order.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/date" },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tract", "owner", "num", "den", "paths", "died_unsettled"],
+          "properties": {
+            "tract": { "$ref": "#/$defs/id" },
+            "owner": { "$ref": "#/$defs/id" },
+            "num": { "$ref": "#/$defs/positive" },
+            "den": { "$ref": "#/$defs/positive" },
+            "paths": { "type": "integer", "minimum": 1 },
+            "died_unsettled": { "type": "boolean" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "code": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "nullable_date": { "oneOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }] },
+    "digits": { "type": "string", "pattern": "^(0|[1-9][0-9]*)$" },
+    "positive": { "type": "string", "pattern": "^[1-9][0-9]*$" },
+    "pair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["a", "b"],
+      "properties": { "a": { "$ref": "#/$defs/id" }, "b": { "$ref": "#/$defs/id" } }
+    },
+    "person": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "sex",
+        "born_from",
+        "born_to",
+        "died_from",
+        "died_to",
+        "alive_on",
+        "spouse_election"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "sex": { "enum": ["F", "M", null] },
+        "born_from": { "$ref": "#/$defs/nullable_date" },
+        "born_to": { "$ref": "#/$defs/nullable_date" },
+        "died_from": { "$ref": "#/$defs/nullable_date" },
+        "died_to": { "$ref": "#/$defs/nullable_date" },
+        "alive_on": { "$ref": "#/$defs/nullable_date" },
+        "spouse_election": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

@@ -1,7 +1,8 @@
-// Every descendant who could take a share: reached from the decedent through people who all
+// Every descendant who could take a share, at most 30 generations down (settle refuses a
+// deeper family first, descent_over_bound.cypher): reached from the decedent through people who all
 // died before the decedent did, or died with no evidence of order (a simultaneous death). One row per path, so a person reached two ways shows twice.
 MATCH (x:Person {id: $x})
-MATCH p = (x)<-[:CHILD_OF]-+(d:Person)
+MATCH p = (x)<-[:CHILD_OF]-{1,30}(d:Person)
 WHERE all(k IN nodes(p)[1..-1] WHERE (k.died_to IS NOT NULL AND k.died_to < x.died_from)
   OR EXISTS { (k)-[:DIED_WITH]-(x) })
 RETURN d.id AS id, d.name AS name, nodes(p)[-2].id AS parent, length(p) AS depth,

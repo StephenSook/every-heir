@@ -1,0 +1,138 @@
+{
+  "id": "payton-v-johnson",
+  "title": "Payton v. Johnson (Ga. 1972)",
+  "set": "held-out",
+  "seen_before_freeze": false,
+  "rules_sha256_at_encoding": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
+  "encoded_by": "held-out agent",
+  "opinion": {
+    "source": "cap-ga-228-810",
+    "cite": "Payton v. Johnson, 228 Ga. 810 (1972)"
+  },
+  "people": [
+    {
+      "id": "james-payton-sr",
+      "name": "James Payton, Sr.",
+      "named": true,
+      "sex": "M",
+      "born": null,
+      "born_by": null,
+      "died": [
+        "1941-01-01",
+        "1941-12-31"
+      ],
+      "alive_on": null,
+      "spouse_election": "child_part",
+      "evidence": {
+        "sex": [
+          "He was survived by his widow, Rena Payton, and by two adult children who were born of a previous marriage."
+        ],
+        "died": [
+          "died intestate in 1941 owning a farm consisting of approximately 103 acres in Bibb County."
+        ],
+        "spouse_election": [
+          "While the evidence certainly did not demand a finding that the widow took a child’s part, yet it was sufficient to justify such a finding, and accordingly the judgment of the trial court in favor of appellees shows no reversible error.",
+          "Judgment affirmed."
+        ]
+      },
+      "note": "The widow's election in his estate is the trial judge's finding (bench trial), which the Supreme Court held the evidence sufficient to support. The opinion also says she 'never made application for dower, nor did she formally claim a child’s part'; the finding rests on circumstances."
+    },
+    {
+      "id": "rena-payton",
+      "name": "Rena Payton",
+      "named": true,
+      "sex": "F",
+      "born": null,
+      "born_by": "1890-12-31",
+      "died": [
+        "1950-01-01",
+        "1950-12-31"
+      ],
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "He was survived by his widow, Rena Payton, and by two adult children who were born of a previous marriage."
+        ],
+        "born_by": [
+          "Both the widow, who was in her 60’s, and one of the children"
+        ],
+        "died": [
+          "Rena Payton died intestate in 1950, survived by two sisters"
+        ]
+      },
+      "note": "Born by the end of 1890: she was in her 60s at some point between 1941 and her death in 1950. Her own death is not settled here: her heirs were two sisters, outside this family file."
+    },
+    {
+      "id": "payton-jr",
+      "name": "a son of James Payton, Sr., by a previous marriage",
+      "named": false,
+      "sex": "M",
+      "born": null,
+      "born_by": null,
+      "died": [
+        "1970-01-01",
+        "1970-12-31"
+      ],
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "continued to occupy the farm until his death in 1970"
+        ],
+        "died": [
+          "continued to occupy the farm until his death in 1970"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. His death in 1970 shows he survived his father."
+    },
+    {
+      "id": "payton-other-child",
+      "name": "the other adult child of James Payton, Sr., by a previous marriage",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {},
+      "note": "Not named. No date after 1941 shows this child alive."
+    }
+  ],
+  "children": [
+    {
+      "child": "payton-jr",
+      "parent": "james-payton-sr",
+      "quote": "and by two adult children who were born of a previous marriage"
+    },
+    {
+      "child": "payton-other-child",
+      "parent": "james-payton-sr",
+      "quote": "and by two adult children who were born of a previous marriage"
+    }
+  ],
+  "marriages": [
+    {
+      "a": "james-payton-sr",
+      "b": "rena-payton",
+      "quote": "He was survived by his widow, Rena Payton, and by two adult children who were born of a previous marriage."
+    }
+  ],
+  "holdings": [
+    {
+      "person": "james-payton-sr",
+      "tract": "bibb-county-farm",
+      "tract_name": "a farm consisting of approximately 103 acres in Bibb County",
+      "share": [
+        1,
+        1
+      ],
+      "quote": "died intestate in 1941 owning a farm consisting of approximately 103 acres in Bibb County."
+    }
+  ],
+  "deaths": [
+    "james-payton-sr"
+  ],
+  "note": "The appellees claimed through the widow's estate (her sister's children); those later shares pass through collateral heirs and are not entered."
+}

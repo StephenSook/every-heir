@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -10,7 +12,7 @@ import pytest
 from everyheir import cli
 from everyheir import court_check as cc
 from everyheir.rules import REPO_ROOT
-from test_court_check import held_out_root, seal
+from test_court_check import digests_file, held_out_root, seal
 
 
 @pytest.mark.parametrize("development", [False, True])
@@ -34,13 +36,65 @@ def test_check_opinions_prints_each_family_and_the_summary(
     assert "the equal split matched 0 of 9" in out
 
 
+def unchecked_root(tmp_path: Path) -> Path:
+    """A copy of the repo's rules, sources, Cypher and families with the 1863 era's person
+    checks removed, for tests of the release gate."""
+    for folder in ("rules", "sources", "cypher", "families"):
+        shutil.copytree(REPO_ROOT / folder, tmp_path / folder)
+    path = tmp_path / "rules" / "georgia.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    next(e for e in data["eras"] if e["id"] == "ga-1863-widow-elects")["person_checks"] = []
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    refreeze(tmp_path)
+    return tmp_path
+
+
+def refreeze(root: Path) -> None:
+    """Freeze a copied rules file as it now stands, as scripts/freeze_rules.py would."""
+    frozen = root / "rules" / "frozen.json"
+    data = json.loads(frozen.read_text(encoding="utf-8"))
+    data["sha256"] = hashlib.sha256((root / "rules" / "georgia.json").read_bytes()).hexdigest()
+    frozen.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
+def test_check_opinions_prints_no_score_when_the_rules_differ_from_the_freeze(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for folder in ("rules", "sources", "cypher", "families"):
+        shutil.copytree(REPO_ROOT / folder, tmp_path / folder)
+    path = tmp_path / "rules" / "georgia.json"
+    path.write_bytes(path.read_bytes() + b"\n")
+    assert cli.main(["check-opinions"], root=tmp_path) == 2
+    captured = capsys.readouterr()
+    assert "not the frozen rules" in captured.err
+    assert "matched" not in captured.out
+    refreeze(tmp_path)
+    assert cli.main(["check-opinions"], root=tmp_path) == 0
+    assert "9 of 9 matched" in capsys.readouterr().out
+
+
 def test_release_mode_refuses_eras_no_person_has_checked(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["check-opinions"], root=unchecked_root(tmp_path)) == 0
+    out = capsys.readouterr().out
+    assert "refused: not_person_checked" in out
+    assert "0 of 9 matched, 0 mismatched, 9 refused (not_person_checked: 9);" in out
+
+
+def test_the_headline_names_no_refusal_reason_when_nothing_was_refused(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     assert cli.main(["check-opinions"]) == 0
-    out = capsys.readouterr().out
-    assert "refused: not_person_checked" in out
-    assert "0 of 9 matched, 0 mismatched, 9 refused" in out
+    assert "9 of 9 matched, 0 mismatched, 0 refused; the equal split" in capsys.readouterr().out
+
+
+def test_the_summary_json_counts_each_refusal_code(tmp_path: Path) -> None:
+    root = unchecked_root(tmp_path)
+    run = cc.run(root)
+    summary = cc.summarize(run.families, "development")
+    assert summary.refused_codes == {"not_person_checked": 9}
+    assert cc.run_json(run)["summary"]["development"]["refused_codes"] == {"not_person_checked": 9}
 
 
 def test_sealing_is_refused_before_the_answers_hash_is_committed(
@@ -57,17 +111,63 @@ def test_the_documented_reveal_exits_cleanly(
 ) -> None:
     root, _, answers = held_out_root(tmp_path)
     body = seal(root, answers)
-    assert cli.main(["check-opinions", "--development", "--seal"], root=root) == 0
+    digests_file(root)
+    engine = cc.engine_sha256()
+    assert cli.main(["check-opinions", "--seal", "--engine", engine], root=root) == 0
     (root / cc.ANSWERS).write_bytes(body)
-    assert cli.main(["check-opinions", "--development"], root=root) == 0
+    assert cli.main(["check-opinions"], root=root) == 0
     captured = capsys.readouterr()
     assert "refused by the loader" not in captured.err
-    assert "answers revealed; blind: yes" in captured.out
+    assert "answers revealed; blind\n" in captured.out
+    assert "held-out set: 1 family; figures a court decided: 9 of 9 matched" in captured.out
+
+
+def test_the_seal_gate_names_every_problem_and_writes_nothing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root, _, answers = held_out_root(tmp_path)
+    seal(root, answers)
+    assert cli.main(["check-opinions", "--development", "--seal"], root=root) == 2
+    err = capsys.readouterr().err
+    for want in ("release mode only", "give the engine digest", cc.FAMILY_DIGESTS):
+        assert want in err
+    assert not (root / cc.SEALED_RECORD).exists()
+
+
+def test_a_rerun_is_labelled_and_kept_out_of_the_held_out_count(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root, _, answers = held_out_root(tmp_path)
+    body = seal(root, answers)
+    digests_file(root)
+    assert cli.main(["check-opinions", "--seal", "--engine", cc.engine_sha256()], root=root) == 0
+    record_path = root / cc.SEALED_RECORD
+    record = json.loads(record_path.read_text(encoding="utf-8"))
+    record["engine_sha256"] = "0" * 64
+    record_path.write_text(json.dumps(record), encoding="utf-8")
+    (root / cc.ANSWERS).write_bytes(body)
+    capsys.readouterr()
+    assert cli.main(["check-opinions"], root=root) == 0
+    out = capsys.readouterr().out
+    assert "answers revealed; rerun, not blind" in out
+    assert "held-out set: 0 families; figures a court decided: 0 of 0 matched" in out
+    assert "1 rerun, not blind, kept out of these counts" in out
+    assert cli.main(["check-opinions", "--seal", "--engine", cc.engine_sha256()], root=root) == 2
+    assert json.loads(record_path.read_text(encoding="utf-8"))["engine_sha256"] == "0" * 64
 
 
 def test_require_match_fails_while_any_decided_figure_is_not_matched(
-    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    root = unchecked_root(tmp_path)
+    # Reed alone: release refuses the unchecked era, development lets it through.
+    for path in (root / "families").iterdir():
+        if path.name != "reed-v-norman.json":
+            path.unlink()
+    assert cli.main(["check-opinions", "--require-match"], root=root) == 1
+    assert "not every figure a court decided matched" in capsys.readouterr().err
+    assert cli.main(["check-opinions", "--development", "--require-match"], root=root) == 0
+    capsys.readouterr()
+    # The repo itself after the reveal: 4 held-out figures a court decided are refused.
     assert cli.main(["check-opinions", "--require-match"]) == 1
     assert "not every figure a court decided matched" in capsys.readouterr().err
-    assert cli.main(["check-opinions", "--development", "--require-match"]) == 0

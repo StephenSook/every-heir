@@ -8,10 +8,11 @@ that document and the key lists below in step.
 
 from __future__ import annotations
 
+import calendar
 import json
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
@@ -96,21 +97,74 @@ def _date(value: Any, label: str, problems: list[str]) -> date | None:
         return None
 
 
+PARTIAL_DATE = re.compile(r"^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$")
+BOUND_KEYS = frozenset({"after", "before"})
+DATE_FORMS = "give a date (YYYY, YYYY-MM or YYYY-MM-DD), [from, to], or {after, before}"
+
+
+def _edge(value: Any, last: bool, label: str, problems: list[str]) -> date | None:
+    """The first day a YYYY, YYYY-MM or YYYY-MM-DD date covers, or the last if last."""
+    found = PARTIAL_DATE.match(value) if isinstance(value, str) else None
+    if found is None:
+        problems.append(f"{label}: {value!r} is not a YYYY, YYYY-MM or YYYY-MM-DD date")
+        return None
+    year, month, day = (int(g) if g else None for g in found.groups())
+    assert year is not None
+    try:
+        if day is not None and month is not None:
+            return date(year, month, day)
+        if month is not None:
+            return date(year, month, calendar.monthrange(year, month)[1] if last else 1)
+        return date(year, 12, 31) if last else date(year, 1, 1)
+    except ValueError:
+        problems.append(f"{label}: {value!r} is not a real date")
+        return None
+
+
 def _range(value: Any, label: str, problems: list[str]) -> tuple[date, date] | None:
+    """A fact's date as the first and last day it can be. A date covers its whole day, month
+    or year; [from, to] runs from the first day of from to the last day of to; {after, before}
+    excludes the quoted event's own date, and a missing side is open (0001-01-01 or
+    9999-12-31), so the range can only cross rule eras and be refused."""
     if value is None:
         return None
-    if not (isinstance(value, list) and len(value) == 2):
-        problems.append(f"{label}: give [from, to] as two YYYY-MM-DD dates")
+    start: date | None
+    end: date | None
+    if isinstance(value, str):
+        start, end = _edge(value, False, label, problems), _edge(value, True, label, problems)
+    elif isinstance(value, list) and len(value) == 2:
+        start = _edge(value[0], False, label, problems)
+        end = _edge(value[1], True, label, problems)
+    elif isinstance(value, dict) and value and set(value) <= BOUND_KEYS:
+        start, end = date.min, date.max
+        try:
+            if "after" in value:
+                after = _edge(value["after"], True, label, problems)
+                start = None if after is None else after + timedelta(days=1)
+            if "before" in value:
+                before = _edge(value["before"], False, label, problems)
+                end = None if before is None else before - timedelta(days=1)
+        except OverflowError:
+            problems.append(f"{label}: {value!r} leaves no day")
+            return None
+    else:
+        problems.append(f"{label}: {DATE_FORMS}")
         return None
-    start, end = _date(value[0], label, problems), _date(value[1], label, problems)
     if start is None or end is None:
-        if not any(p.startswith(label) for p in problems):
-            problems.append(f"{label}: both ends of the range are needed")
         return None
     if start > end:
-        problems.append(f"{label}: {start} is after {end}")
+        problems.append(f"{label}: {value!r} leaves no day ({start} is after {end})")
         return None
     return start, end
+
+
+def date_range(value: Any) -> tuple[date, date] | None:
+    """The [first, last] days of a fact's date in a family file that has already loaded."""
+    problems: list[str] = []
+    found = _range(value, "date", problems)
+    if problems:
+        raise FamilyError("; ".join(problems))
+    return found
 
 
 def _fraction(value: Any, label: str, problems: list[str]) -> Fraction | None:
@@ -412,19 +466,18 @@ def family_paths(root: Path = REPO_ROOT) -> list[Path]:
     return sorted(p for p in (root / "families").glob("*.json") if p.name != ANSWERS_FILENAME)
 
 
-def _pair(value: list[str] | None) -> tuple[date, date] | None:
-    return (date.fromisoformat(value[0]), date.fromisoformat(value[1])) if value else None
-
-
-def build_graph(raw: dict[str, Any], book: RuleBook, development: bool = False) -> Graph:
-    """Enter a checked family into a new in-memory Relate graph. Nothing is settled yet."""
-    graph = Graph.new(book=book, development=development)
+def build_graph(
+    raw: dict[str, Any], book: RuleBook, development: bool = False, path: Path | None = None
+) -> Graph:
+    """Enter a checked family into a new Relate graph, in memory or at `path`. Nothing is
+    settled yet."""
+    graph = Graph.new(book=book, path=path, development=development)
     for person in raw["people"]:
         graph.add_person(
             person["id"],
             person["name"],
-            born=_pair(person.get("born")),
-            died=_pair(person.get("died")),
+            born=date_range(person.get("born")),
+            died=date_range(person.get("died")),
             alive_on=date.fromisoformat(person["alive_on"]) if person.get("alive_on") else None,
             sex=person.get("sex"),
             spouse_election=person.get("spouse_election"),

@@ -1,0 +1,486 @@
+{
+  "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
+  "engine_sha256": "552ba1d7edfccfd55abfcdaf214dc4f90cbedac4f46c2f67644023b4cc589962",
+  "development": false,
+  "answers_sha256": "bf201ce37e991cd308e4093aa07b26e470e6c33c827788eca233a79cbce99be2",
+  "families": {
+    "bell-v-carter": {
+      "id": "bell-v-carter",
+      "cite": "Bell v. Carter, 138 Ga. 530 (1912)",
+      "set": "held-out",
+      "seen_before_freeze": false,
+      "verdict": "no decided figures",
+      "answers": "sealed",
+      "blind": null,
+      "blind_label": null,
+      "not_blind_because": [],
+      "deaths": [
+        {
+          "person": "mary-a-carter",
+          "settled": false,
+          "era": null,
+          "person_checked": false,
+          "codes": [
+            "survivorship_unclear",
+            "survivorship_unclear",
+            "survivorship_unclear",
+            "survivorship_unclear",
+            "survivorship_unclear"
+          ]
+        }
+      ],
+      "baseline_deaths": [
+        {
+          "person": "mary-a-carter",
+          "settled": false,
+          "era": null,
+          "person_checked": false,
+          "codes": [
+            "survivorship_unclear"
+          ]
+        }
+      ],
+      "holdings_provisional": true,
+      "holdings_after_last_death": {
+        "carter-152-acres": [
+          [
+            "mary-a-carter",
+            "1/1"
+          ]
+        ]
+      },
+      "holdings_after_each_death": [],
+      "figures": [],
+      "file_sha256": "0cc477168adcbb4d8fc53e6fe52e6a46728ecb3fe2fda2100618a6a1dd798516"
+    },
+    "brittain-bros-v-davis": {
+      "id": "brittain-bros-v-davis",
+      "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)",
+      "set": "held-out",
+      "seen_before_freeze": false,
+      "verdict": "no decided figures",
+      "answers": "sealed",
+      "blind": null,
+      "blind_label": null,
+      "not_blind_because": [],
+      "deaths": [
+        {
+          "person": "jw-davis",
+          "settled": false,
+          "era": null,
+          "person_checked": false,
+          "codes": [
+            "election_unknown"
+          ]
+        }
+      ],
+      "baseline_deaths": [
+        {
+          "person": "jw-davis",
+          "settled": true,
+          "era": "baseline-equal-split",
+          "person_checked": false,
+          "codes": []
+        }
+      ],
+      "holdings_provisional": true,
+      "holdings_after_last_death": {
+        "davis-half-interest": [
+          [
+            "jw-davis",
+            "1/1"
+          ]
+        ]
+      },
+      "holdings_after_each_death": [],
+      "figures": [],
+      "file_sha256": "d085f4bd83de4325224484fdb5bba7b990447c03aaeea120006f37d3eb777da8"
+    },
+    "frady-v-irvin": {
+      "id": "frady-v-irvin",
+      "cite": "Frady v. Irvin, 245 Ga. 307 (1980)",
+      "set": "held-out",
+      "seen_before_freeze": false,
+      "verdict": "no decided figures",
+      "answers": "sealed",
+      "blind": null,
+      "blind_label": null,
+      "not_blind_because": [],
+      "deaths": [
+        {
+          "person": "frady-decedent",
+          "settled": true,
+          "era": "ga-1969-widow-takes",
+          "person_checked": true,
+          "codes": []
+        }
+      ],
+      "baseline_deaths": [
+        {
+          "person": "frady-decedent",
+          "settled": true,
+          "era": "baseline-equal-split",
+          "person_checked": false,
+          "codes": []
+        }
+      ],
+      "holdings_provisional": false,
+      "holdings_after_last_death": {
+        "bertie-green-place": [
+          [
+            "frady-daughter",
+            "1/6"
+          ],
+          [
+            "frady-son",
+            "1/6"
+          ],
+          [
+            "frady-widow",
+            "2/3"
+          ]
+        ]
+      },
+      "holdings_after_each_death": [
+        {
+          "death": "frady-decedent",
+          "as_of": "1971-04-28",
+          "tracts": {
+            "bertie-green-place": [
+              [
+                "frady-daughter",
+                "1/6"
+              ],
+              [
+                "frady-son",
+                "1/6"
+              ],
+              [
+                "frady-widow",
+                "2/3"
+              ]
+            ]
+          }
+        }
+      ],
+      "figures": [],
+      "file_sha256": "652b01b4e1d97d761ee49cdf282e2d2cbfa8217c7943afcc1925a9334e2f10a7"
+    },
+    "gigger-v-white": {
+      "id": "gigger-v-white",
+      "cite": "Gigger v. White, 277 Ga. 68 (2003)",
+      "set": "held-out",
+      "seen_before_freeze": false,
+      "verdict": "no decided figures",
+      "answers": "sealed",
+      "blind": null,
+      "blind_label": null,
+      "not_blind_because": [],
+      "deaths": [
+        {
+          "person": "gigger-decedent",
+          "settled": false,
+          "era": null,
+          "person_checked": false,
+          "codes": [
+            "unverified_era"
+          ]
+        }
+      ],
+      "baseline_deaths": [
+        {
+          "person": "gigger-decedent",
+          "settled": true,
+          "era": "baseline-equal-split",
+          "person_checked": false,
+          "codes": []
+        }
+      ],
+      "holdings_provisional": true,
+      "holdings_after_last_death": {
+        "dekalb-house-and-land": [
+          [
+            "gigger-decedent",
+            "1/1"
+          ]
+        ]
+      },
+      "holdings_after_each_death": [],
+      "figures": [],
+      "file_sha256": "25b7bbb7e5a4510333fe157b12dbf1247de84754fada4ef79e25d78e0bcf0c44"
+    },
+    "hughes-v-heard": {
+      "id": "hughes-v-heard",
+      "cite": "Hughes v. Heard, 215 Ga. 156 (1959)",
+      "set": "held-out",
+      "seen_before_freeze": false,
+      "verdict": "no decided figures",
+      "answers": "sealed",
+      "blind": null,
+      "blind_label": null,
+      "not_blind_because": [],
+      "deaths": [
+        {
+          "person": "tiskie-lindsey",
+          "settled": false,
+          "era": null,
+          "person_checked": false,
+          "codes": [
+            "survivorship_unclear",
+            "survivorship_unclear",
+            "survivorship_unclear"
+          ]
+        }
+      ],
+      "baseline_deaths": [
+        {
+          "person": "tiskie-lindsey",
+          "settled": false,
+          "era": null,
+          "person_checked": false,
+          "codes": [
+            "survivorship_unclear"
+          ]
+        }
+      ],
+      "holdings_provisional": true,
+      "holdings_after_last_death": {
+        "fulton-county-10-acres": [
+          [
+            "tiskie-lindsey",
+            "1/1"
+          ]
+        ]
+      },
+      "holdings_after_each_death": [],
+      "figures": [],
+      "file_sha256": "e529101c701e16b2157bdab1f55e32f8b43c04b9eb3ee4e5dbc87a4c6d7d3571"
+    },
+    "jones-v-alexander": {
+      "id": "jones-v-alexander",
+      "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)",
+      "set": "held-out",
+      "seen_before_freeze": false,
+      "verdict": "no decided figures",
+      "answers": "sealed",
+      "blind": null,
+      "blind_label": null,
+      "not_blind_because": [],
+      "deaths": [
+        {
+          "person": "mollie-nunnally",
+          "settled": true,
+          "era": "ga-1863-widow-elects",
+          "person_checked": true,
+          "codes": []
+        },
+        {
+          "person": "nunnally-daughter",
+          "settled": false,
+          "era": null,
+          "person_checked": false,
+          "codes": [
+            "spouse_not_covered",
+            "election_unknown"
+          ]
+        }
+      ],
+      "baseline_deaths": [
+        {
+          "person": "mollie-nunnally",
+          "settled": true,
+          "era": "baseline-equal-split",
+          "person_checked": false,
+          "codes": []
+        },
+        {
+          "person": "nunnally-daughter",
+          "settled": true,
+          "era": "baseline-equal-split",
+          "person_checked": false,
+          "codes": []
+        }
+      ],
+      "holdings_provisional": true,
+      "holdings_after_last_death": {
+        "polk-county-land": [
+          [
+            "nunnally-child-2",
+            "1/3"
+          ],
+          [
+            "nunnally-child-3",
+            "1/3"
+          ],
+          [
+            "nunnally-daughter",
+            "1/3"
+          ]
+        ]
+      },
+      "holdings_after_each_death": [
+        {
+          "death": "mollie-nunnally",
+          "as_of": "1924-12-31",
+          "tracts": {
+            "polk-county-land": [
+              [
+                "nunnally-child-2",
+                "1/3"
+              ],
+              [
+                "nunnally-child-3",
+                "1/3"
+              ],
+              [
+                "nunnally-daughter",
+                "1/3"
+              ]
+            ]
+          }
+        }
+      ],
+      "figures": [],
+      "file_sha256": "f8249f2af1a1e655118153a45e96fdaf0b6228670b52af052187b71bc7699a1d"
+    },
+    "payton-v-johnson": {
+      "id": "payton-v-johnson",
+      "cite": "Payton v. Johnson, 228 Ga. 810 (1972)",
+      "set": "held-out",
+      "seen_before_freeze": false,
+      "verdict": "no decided figures",
+      "answers": "sealed",
+      "blind": null,
+      "blind_label": null,
+      "not_blind_because": [],
+      "deaths": [
+        {
+          "person": "james-payton-sr",
+          "settled": false,
+          "era": null,
+          "person_checked": false,
+          "codes": [
+            "survivorship_unclear"
+          ]
+        }
+      ],
+      "baseline_deaths": [
+        {
+          "person": "james-payton-sr",
+          "settled": false,
+          "era": null,
+          "person_checked": false,
+          "codes": [
+            "survivorship_unclear"
+          ]
+        }
+      ],
+      "holdings_provisional": true,
+      "holdings_after_last_death": {
+        "bibb-county-farm": [
+          [
+            "james-payton-sr",
+            "1/1"
+          ]
+        ]
+      },
+      "holdings_after_each_death": [],
+      "figures": [],
+      "file_sha256": "b17c19551e69adc2c10f6cf57e8c066bd4a321758951a50ffedeb6a93f346010"
+    },
+    "roach-v-roach": {
+      "id": "roach-v-roach",
+      "cite": "Roach v. Roach, 285 Ga. 389 (2009)",
+      "set": "held-out",
+      "seen_before_freeze": false,
+      "verdict": "no decided figures",
+      "answers": "sealed",
+      "blind": null,
+      "blind_label": null,
+      "not_blind_because": [],
+      "deaths": [
+        {
+          "person": "roach-decedent",
+          "settled": true,
+          "era": "ga-ocga-53-2-1",
+          "person_checked": true,
+          "codes": []
+        }
+      ],
+      "baseline_deaths": [
+        {
+          "person": "roach-decedent",
+          "settled": true,
+          "era": "baseline-equal-split",
+          "person_checked": false,
+          "codes": []
+        }
+      ],
+      "holdings_provisional": false,
+      "holdings_after_last_death": {
+        "floyd-county-tract": [
+          [
+            "roach-child-1",
+            "1/6"
+          ],
+          [
+            "roach-child-2",
+            "1/6"
+          ],
+          [
+            "roach-child-3",
+            "1/6"
+          ],
+          [
+            "roach-child-4",
+            "1/6"
+          ],
+          [
+            "roach-child-5",
+            "1/6"
+          ],
+          [
+            "roach-child-6",
+            "1/6"
+          ]
+        ]
+      },
+      "holdings_after_each_death": [
+        {
+          "death": "roach-decedent",
+          "as_of": "1998-09-13",
+          "tracts": {
+            "floyd-county-tract": [
+              [
+                "roach-child-1",
+                "1/6"
+              ],
+              [
+                "roach-child-2",
+                "1/6"
+              ],
+              [
+                "roach-child-3",
+                "1/6"
+              ],
+              [
+                "roach-child-4",
+                "1/6"
+              ],
+              [
+                "roach-child-5",
+                "1/6"
+              ],
+              [
+                "roach-child-6",
+                "1/6"
+              ]
+            ]
+          }
+        }
+      ],
+      "figures": [],
+      "file_sha256": "f1ba28f86be4b9be72dc083975edc2406f8356c1515873a697cea022e7ac8483"
+    }
+  }
+}

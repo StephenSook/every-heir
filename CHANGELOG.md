@@ -707,3 +707,722 @@ One entry per change: what changed, why, and how it was checked.
   statement they run must be a file in cypher/.
 - Checked: the three surface tests and the one-row test failed first (no such file) and pass
   now. Full local gate exit 0.
+
+### The 1863 era's start rests on Code section 2, not the reviser's note
+
+- What: era ga-1863-widow-elects drops the Revised Code's "EXPLANATORY NOTE" quote and dates
+  its start from section 2 of the Code, quoted in two verbatim parts under evidence `from`:
+  "This Code shall take effect on the first day of January," (Revised Code of 1867 section 2,
+  second University of Georgia copy, Internet Archive codeofstateofgeo1867clar) and "day of
+  January, 1863." (Code of 1873 section 2, which reprints it, codeofstateofgeo00prep). Two new
+  manifest sources pin those text layers by SHA-256, each with one extract cut by the repo's
+  own slicer. `start_basis` stays `coverage`, because the child's-part rule is older than the
+  Code. The start note says which layer each part came from and that neither 1867 layer
+  holds the year cleanly ("January^" then "1^^^-" in one, "lS6o" in the other). The note
+  stays in the manifest as annotation. Three tests that used it as the example of a date
+  quote now use the 1969 era's court date quote, or add the note themselves. Rules re-frozen.
+- Why: pre-1998 cross-check fix 2. The note is the reviser's, not statute text. The checker
+  read the full sentence on the 1867 page image (printed page 2); no text layer holds it
+  whole, so each quote is the clean part of one copy.
+- Checked: the new test (era quotes and evidence name the two section 2 quotes, no note, era
+  verified, start 1863-01-01) failed first and passes now. The three moved tests pass on the
+  old and new data. Reed still matches 9 of 9. Full local gate exit 0.
+
+### Person check recorded on the 1863 era; the release path now settles Reed
+
+- What: a delegated person check covers all eight quotes of ga-1863-widow-elects, bound to
+  their text and to the era's rule values. Checked by the orchestrator session under
+  Stephen's delegation, his words verbatim ("Do this yourself. Have confidence in
+  yourself."). Method: an independent second copy of each quote (report CROSSCHECK-PRE1998,
+  kept outside the repo): the Duke copy of the 1861 Code for section 2452(2) to (4), court
+  opinions quoting the 1933 Code section 113-903(1), (3) and (4), and the Revised Code page
+  image for section 2. The check note lists every difference between these verbatim text-layer
+  quotes and the checked wording (line-break hyphens, "Her" for "her", "the." for "the"), all
+  meaning-neutral. Rules re-frozen. The 1968 gap and 1969 eras still await a check.
+- Why: cross-check fix 4. The report rates W1, D1 and C1 release-ready once the section 2
+  fix is in (d5a1c23). This era's quotes all map to quotes the report passed.
+- Checked: a test that the era is person-checked on every quote failed first and passes now.
+  The older test that every pre-1998 era awaits a check now says only the 1863 era is
+  checked. The release run now matches Reed's 9 decided figures out of 9; before it refused
+  all of them as not person-checked. Five tests had used Reed on the release path as their
+  example of an unchecked era and failed once the check was recorded; they now take the check
+  away themselves (a rule book or a copied rules file without it), and a new test says Reed
+  matches on release. Full local gate exit 0.
+
+### Person check recorded on O.C.G.A. 53-10-2
+
+- What: scripts/record_person_check.py now finds survivorship rules as well as eras. A
+  delegated check covers both quotes of ga-ocga-53-10-2 (the 53-10-2 text and the 53-1-1(b)
+  start date), with the orchestrator's words verbatim ("Orchestrator cross-check 2026-12-02:
+  the 53-10-2 extract matches FindLaw's O.C.G.A. 53-10-2 (current as of 2024-03-28) word for
+  word after whitespace collapse; the start date rests on the 53-1-1(b) quote already checked.
+  Delegated check, not read by Stephen.") and Stephen's delegation words verbatim. The rule's
+  note now says amendments after 2024-03-28 are not verified. Rules re-frozen.
+- Why: the orchestrator's cross-check of 53-10-2 matched (report CROSSCHECK-53-10-2, kept
+  outside the repo).
+- Checked: tests written first: the rule is person-checked on both quotes with the limit in
+  its note, and a recorded simultaneous death from 1998 settles on the release path. Both
+  failed before the check. The release refusal test now removes the check itself. Full local
+  gate exit 0.
+
+### A shared write that clears settled shares (R1)
+
+- What: cypher/clear_derived.cypher deletes the PASSED_TO shares and SETTLED_UNDER links that
+  settling writes, and nothing else. A store holds one family, so this clears that family's
+  derived edges. People, children, marriages, holdings, simultaneous deaths, rules and quotes
+  all stay, so the deaths can be replayed from the facts.
+- Why: mobile lane request R1, so a store-only client can clear and replay after an edit.
+- Checked: a test written first (it failed on the missing file) settles a family, clears,
+  and asserts no derived edge is left, every node and every fact edge with its properties is
+  unchanged, and a replay gives the same shares. Results regenerated for the new engine
+  digest. Full local gate exit 0.
+
+### Person check recorded on the 1969 era
+
+- What: a delegated person check covers all five quotes of ga-1969-widow-takes (1969-07-01 to
+  1982-11-01), bound to their text and the era's rule values, with Stephen's delegation words
+  verbatim. The check note maps each quote to the pre-1998 cross-check report (kept outside
+  the repo) and carries the orchestrator's limits verbatim: the start rests on Seymour v.
+  Presley's date and the 1969 dower act's default effective date, not the 1968 act's own
+  start; the DLG layer drops the act's quotation marks; amendments to Code 113-902 and
+  113-903 between 1969 and 1982 were not yet searched. It also says Seymour v. Presley is a
+  development case, so a court check of this era on it is development evidence, not
+  independent. Rules re-frozen. The 1968 gap era still refuses by name.
+- Why: the orchestrator approved the check; the era avoids both reasons the report blocked
+  the lane's 1968 to 1985 era (the disputed 1968 start and the unverified 1985 end).
+- Checked: a test that the era is person-checked on every quote with the limits in its note
+  failed first and passes now, plus a test that a 1975 death settles on release. Two tests
+  that used this era as their unchecked example now take the check away themselves. Full
+  local gate exit 0.
+
+### Georgia's default effective-date rule and the dower act's approval line, as sources
+
+- What: three new extracts from the Digital Library of Georgia text layer of the official
+  session laws, from the two volumes already pinned in the manifest: Ga. L. 1968, pp.
+  1364-1365, Act No. 1170, Section 1 (an Act with no effective date that is approved January 1
+  to June 30 takes effect July 1); Ga. L. 1969, pp. 7-8, Act No. 1, Section 1 as restated
+  (the same rule, in force in March 1969); and the approval line of the 1969 dower act, Ga. L.
+  1969, p. 124 ("Approved March 26, 1969."), stored as an annotation span the way the 1968
+  act's approval line is. No era quotes them yet.
+- Why: the orchestrator approved dating the 1969 era's start from this statute instead of
+  from the court opinion alone.
+- Checked: each extract was cut with the fetch script's own marker slicing from a copy of
+  the volume whose SHA-256 equals the manifest's pinned origin hash, so the bytes match what
+  the fetch script writes. Each file's hash equals its manifest entry. The two Section 1 texts
+  match the 1982-1997 lane's verified passages word for word, including the 1969 text layer's
+  "without out his approval". Full local gate exit 0.
+
+### An approval line in the official session laws may date a statute start
+
+- What: verify_era lets a date quote whose source is a session-law volume (an act's approval
+  line) support the era's `from` date when `start_basis` is "statute". Court opinions and
+  editors' notes still cannot date a statute start, and no date quote can support a rule
+  parameter.
+- Why: a default effective-date rule ("approved January 1 to June 30, effective July 1")
+  dates an act only together with the act's approval date, and that date is printed in the
+  session laws as an approval line, which this repo stores as an annotation span, not statute
+  text. Needed to date the 1969 era from statute, as the orchestrator approved.
+- Checked: three tests written first, on the 1969 era with the new default-date and approval
+  quotes added: the statute start verifies (it failed before with "from: names quote
+  dower-approved, a date quote"); a court date in its place is still refused; the approval line
+  cannot support spouse.floor. Results regenerated for the new engine digest. Full local gate
+  exit 0.
+
+### The 1969 era starts on Georgia's default effective-date rule
+
+- What: ga-1969-widow-takes now has start_basis "statute". Its 1969-07-01 start rests on four
+  quotes from the official session laws: Ga. L. 1968, pp. 1364-1365, Section 1 and Ga. L.
+  1969, pp. 7-8, Section 1 as restated (an Act with no effective date that is approved January
+  1 to June 30 takes effect July 1), the dower act's last section (it repeals conflicting
+  laws; there is no effective-date section) and its approval line, "Approved March 26, 1969."
+  Seymour v. Presley's date stays as a quote that agrees. The start date did not change. The
+  old person check no longer matched the era's quotes and values, so it is replaced by a new
+  delegated check on all nine quotes, with the orchestrator's words verbatim and Stephen's
+  delegation words verbatim. Its method still says Seymour v. Presley is a development case, so
+  a court check of this era on it is development evidence, not independent. Rules re-frozen.
+- Why: the orchestrator approved dating the start from statute, which the 1982-1997 lane read
+  in the session laws, instead of from the court opinion alone.
+- Checked: tests written first: the era's start evidence names the four statute-and-approval
+  quotes and the era verifies; the person check covers every quote and holds the
+  orchestrator's words. Both failed before the change. The two tests about court-basis starts
+  now set that basis themselves. Results regenerated. Full local gate exit 0.
+
+### death_context returns every rule-era field the settle reads (R4, part 1)
+
+- What: the store now holds each era's person_problems and gap_reason, and
+  cypher/death_context.cypher returns all seventeen era fields the engine reads (adding
+  person_checked, person_problems, gap_code, gap_reason and unsettled_line_counts to the twelve
+  it returned) plus the era's quotes (id, text, URL, SHA-256, file).
+- Why: mobile lane request R4. A client that reads only the store must see the same era the
+  engine settles under; before this, the engine read several of these fields from the Python
+  rule book, which a store-only client does not have.
+- Checked: a test written first (it failed on the missing quotes) compares death_context's era
+  with the rule book field by field for a death in every committed era. A guard scans
+  engine.py for every era, spouse-rule and quote attribute it reads and fails if any is missing
+  from death_context (with floors so it cannot pass vacuously). A third test reads
+  death_context through the relate CLI for every era and through the MCP server for two, and
+  requires the same rows as the Python read. Results regenerated. Full local gate exit 0.
+
+### Survivorship rules live in the store (R4, part 2)
+
+- What: every simultaneous-death rule (today O.C.G.A. 53-10-2) is written into the store when
+  a graph is created, as its own SurvivorshipRule node: id, title, start and end dates, rule,
+  cite, verified, problems, person_checked and person_problems, with a STATED_BY edge to the
+  quote that states it (text, URL, SHA-256, file). The graph type declares the node type and
+  edge, and a uniqueness constraint on its id is created after the graph type. The new shared
+  read cypher/survivorship_rule.cypher returns every rule whose dates cover a death range; the
+  settle applies one only when exactly one covers it.
+- Why: Codex review item 2, part of R4. A client that reads only the store can now find the
+  same simultaneous-death rule, quote and person-check state the engine applies.
+- Checked: tests written first (they failed on the missing file): for four death ranges (one
+  before 1998, one crossing 1998-01-01, and two after), the store's rows equal the rule book's
+  survivorship_covering, field by field, with a floor so the test cannot pass on empty
+  results; the same rows come back through the relate CLI; and a guard fails if the engine
+  reads a survivorship field the store does not return. Results regenerated. Full local gate
+  exit 0.
+
+### Edits after a death has settled (Codex review item 3)
+
+- What: Graph.edit(change) adds a person, a child link or a marriage, or moves a person's
+  dates, after deaths have settled, in one transaction. It clears the derived shares, applies
+  the change through the same guard as entering it (move_dates gets its own guard: every
+  child-parent link and every simultaneous death the person is part of must still hold), and
+  replays every death that was settled before the edit, in date order. It commits only if the
+  guard passes and each of those deaths settles again. Otherwise it rolls back whole and
+  returns the guard's code, or the refused death and its codes. A death that was not settled
+  before the edit is not replayed, stays as it was, and is listed. Outside an edit, facts stay
+  frozen once a death settles. New shared Cypher: deaths, guard_dates, set_dates.
+  vectors/edits.json holds seven hand-worked cases (ten edits) for any client, labelled "Test
+  fixtures, not evidence."
+- Why: Codex review item 3. Without this an edit either was impossible after a settle or, in a
+  client that re-settled by hand, could silently turn a settled death into a refused one.
+- Checked: the tests were written first and failed on the missing EditResult. They run every
+  vector, checking the result, and for a refused edit that every node and edge in the store
+  (derived edges included) is unchanged. Further tests cover an unknown change kind, a
+  simultaneous death made ordered by a date move, and facts staying frozen outside an edit. A
+  mutation that always commits fails 7 of the 12 tests. Results regenerated. Full local gate
+  exit 0.
+
+### The sealed gate: verify the seal, count only blind comparisons (Codex review item 1)
+
+- What: `check-opinions --seal --engine <sha256>` now verifies the seal before it writes
+  anything. It refuses unless all of these hold:
+  - the mode is release;
+  - every held-out family file matches its digest in the new
+    families/held-out-families.sha256, and that list names no other file;
+  - the rules are the frozen rules in rules/frozen.json, and every family was encoded under
+    them;
+  - the engine digest is the one the operator names;
+  - the answers hash is committed and no answers file is present.
+
+  It then writes the predictions to results/held-out-sealed.json and says to commit it before
+  the answers are added. After the reveal, a held-out family counts toward the held-out
+  numbers only if its comparison is blind. Otherwise it prints as "rerun, not blind", the JSON
+  carries a blind_label, it stays out of the held-out counts, and the summary says how many
+  were kept out. Development families stay in their own block, and the sealed record still
+  cannot be rewritten once answers exist. docs/family-format.md describes the new steps.
+- Why: Codex review item 1. Before this, the held-out summary counted a revealed family
+  whether or not its comparison was blind, and sealing checked only the answers hash.
+- Checked: tests written first, all failing before the change.
+  - A copy of the engine code changed after sealing gives blind false, the reason "the engine
+    changed since sealing", and held-out counts of zero with one not blind.
+  - A blind held-out family counts 9 of 9 while the development block stays separate.
+  - The gate passes when everything matches and names each mismatch: development mode,
+    missing digest list, missing or wrong engine digest, an edited family file, other encoding
+    rules, rules other than the frozen rules.
+  - The CLI writes nothing when the gate refuses, labels a rerun, and refuses to reseal.
+
+  The documented reveal now runs the full gate in release mode. Results regenerated. Full
+  local gate exit 0.
+
+### check-opinions prints no score unless the rules are the frozen rules (item 6)
+
+- What: check-opinions compares rules/georgia.json's SHA-256 with rules/frozen.json before it
+  prints anything. On a difference it prints both hashes, says no score is printed until the
+  rules are re-frozen deliberately, and exits 2. The seal gate uses the same frozen-hash read.
+- Why: deep-dive item 6, so a run with edited rules can never print a score that looks like
+  it came from the frozen rules.
+- Checked: a test written first (it failed: the run printed scores and exited 0) edits a copied
+  rules file and requires exit 2, the message, and no score on stdout; after re-freezing the
+  copy, the same run matches Reed 9 of 9. The release-gate test helper that removes a person
+  check now re-freezes its copy. Results regenerated. Full local gate exit 0.
+- Correction to the previous entry: its three CLI tests were written in the same step as the
+  CLI wiring, not before it. All three were then shown to fail against the previous cli.py.
+
+### The quote checker is tested on a real OCR error (item 5c)
+
+- What: tests/test_quotes.py pins that a quote is matched against the committed source with
+  only whitespace collapsed. Reed v. Norman's CAP text reads "the plaintiffs in this ease"
+  where the printed opinion means "case": the quote that keeps "ease" matches; the corrected
+  "case" is refused as not found verbatim; changing case or a hyphen is refused too.
+- Why: deep-dive item 5(c). A checker that quietly repaired OCR, spelling or case would let a
+  quote say something the source file does not.
+- Checked: the checker already behaved this way, so the tests passed when written. A mutation
+  that lowercases the normaliser fails one test, and one that repairs "ease" to "case" fails
+  two. Full local gate exit 0.
+
+### The headline names the reasons for every refusal (item 5d)
+
+- What: the court-check summary counts, for the figures a court decided that were refused,
+  how many each refusal code stopped, and prints them in the headline: "0 of 9 matched, 0
+  mismatched, 9 refused (not_person_checked: 9)". With no refusal the headline is unchanged. A
+  figure stopped because an earlier death was refused counts under that death's own codes,
+  not under earlier_death_refused. The results JSON carries the counts as refused_codes.
+- Why: deep-dive item 5(d): a refusal is an outcome, so the headline says why, not only how
+  many.
+- Checked: tests written first: the release run with an unchecked era prints the reasons, and
+  the summary and JSON count {"not_person_checked": 9}. Both failed before the change. The
+  first draft also counted earlier_death_refused 9 times, which the JSON test caught. A third
+  test pins that a run with no refusal prints no reasons. Results regenerated. Full local gate
+  exit 0.
+
+### The 1969 era records the completed amendment search, and the rules are re-frozen
+
+- What: ga-1969-widow-takes's note now ends "Amendment search completed 2026-12-02: no act
+  1969-07-01 to 1982-10-31 changes the spouse share (AMEND-1969-1982, kept outside the
+  repo)." The recorded check words, which say the search had not been done when the check
+  was recorded, are unchanged. The rules are re-frozen at b0593d53b97e.
+- Why: the orchestrator's legal lane finished the search of all 30 session-law volumes
+  1969 to 1982. Two acts amend Code 113-903 by name (Ga. L. 1971, p. 403; Ga. L. 1972,
+  p. 880); neither touches a spouse paragraph, and no act names 113-902.
+- Checked: a test written first (it failed) requires the note to end with that sentence,
+  the check words to equal the recorded words, and the era to stay person-checked. The note
+  is outside the rule digest (UNBOUND_ERA_FIELDS), so no person check moved. Results
+  regenerated. Full local gate exit 0.
+
+### Adoption is stated as a limit
+
+- What: README Limits gains "Adoption is not modeled; every child link is treated as a birth
+  child." docs/family-format.md says the same and tells an encoder not to encode a family
+  whose opinion says a child was adopted, since Georgia counted adopted children as children
+  only from 1969-07-01 (Ga. L. 1969, p. 927).
+- Why: the amendment search found that act. A child link carries only child, parent, quote
+  and note, so a family file cannot mark an adoption, and the engine would count an adopted
+  child before 1969-07-01 as a child.
+- Checked: grep finds no adoption field or code anywhere in src/ or cypher/, and the loader's
+  CHILD_KEYS are child, parent, quote and note. Full local gate exit 0.
+
+### Family dates can be a day, month, year, range or event bound (item 5a)
+
+- What: `born` and `died` in a family file now take:
+  - a date at the precision the opinion gives (`"1920-05-03"`, `"1920-05"`, `"1920"`),
+    covering all of it;
+  - a `[from, to]` pair at any of those precisions, from the first day of `from` to the last
+    day of `to`;
+  - `{"after": ..., "before": ...}` for a death or birth placed only before or after an event
+    the opinion dates. Both bounds leave out the event's own date, and a missing side is open
+    (0001-01-01 or 9999-12-31).
+
+  The loader, build_graph and the court check share one parser (families.date_range). A
+  death range that crosses the start of a rule era is refused as `era_span`: this is the
+  DATE_SPANS_ERAS refusal, and it already existed, so the code keeps its name. A one-sided
+  bound is refused as `era_span` or `no_era`. docs/family-format.md describes every form.
+- Why: deep-dive item 5(a). Opinions date deaths as "in 1920", "1898 or 1899" or "before the
+  suit was filed", and the format took only full-day pairs.
+- Checked: tests written first, 13 failing before the change.
+  - Nine forms parse to the expected first and last days.
+  - Ten malformed values are loader problems.
+  - Reed written with short dates ("1898" to "1899", "1920", "1902", "1883-03") builds the
+    same people and settles each death identically.
+  - "1969", after 1920, and before 1924-03-01 are each refused as era_span.
+  - A named person whose death has no upper bound fails the long-dead name rule.
+  - The format page must name `after` and `before`.
+
+  Results regenerated. Full local gate exit 0.
+
+### The edit path's three reads move into Cypher files (contract R5)
+
+- What: three reads the engine sent as inline strings are now shared files, called through
+  query(...):
+  - cypher/person_dates.cypher ($id; returns name, born_from, born_to, died_from, died_to,
+    alive_on), used by move_dates;
+  - cypher/count_people.cypher ($ids; returns n), used by add_marriage's existence check;
+  - cypher/settled_count.cypher (returns n), used by the facts-frozen check.
+
+  New tests/test_cypher_files.py checks three things:
+  - every file under cypher/ is called by name from the engine, except the two
+    client-only reads (engine_version, survivorship_rule), which tests exercise;
+  - every name the engine calls has a file;
+  - the engine sends no inline Cypher outside add_simultaneous_death, whose read and write
+    stay inline and are named as the one exception.
+- Why: the mobile lane copies the bundled Cypher byte for byte, and inline reads could not
+  be copied.
+- Checked: tests written first.
+  - The column test failed on the missing files.
+  - The inline guard found _check_open, add_marriage and _move_dates before the change.
+  - After it, the files return the named columns for a known person, [] for an unknown id,
+    n = 2 for two known ids of three, and a settled count of 0 that rises after a settle.
+
+  Results regenerated. Full local gate exit 0.
+
+### death_context returns eras and quotes in a fixed order (contract R5)
+
+- What: death_context.cypher orders the eras a death range touches by start, and each era's
+  quotes by id (ORDER BY inside the COLLECT subquery, which relate-db 1.5.0 accepts).
+- Why: the mobile lane found the quotes arriving in a different order from the rule book.
+  Any output that ever depended on that order would differ between clients.
+- Checked: a test written first requires each era's quote ids in ascending order, both as
+  Python reads them and through the relate CLI, for every era (at least 3 eras have more than
+  one quote). It failed on the old file at ga-1863-widow-elects. A second test pins era start
+  order for a death range touching all six eras; it also passed on the old file, because the
+  store happened to return that order, so it is a guard rather than a proof. Results
+  regenerated. Full local gate exit 0.
+
+### Every Cypher statement the engine runs lives in cypher/
+
+- What: add_simultaneous_death's read and write move into cypher/death_dates.cypher (`$ids`;
+  returns id, died_from, died_to, alive_on) and cypher/add_simultaneous_death.cypher (`$a`,
+  `$b`; creates DIED_WITH). tests/test_cypher_files.py now allows no inline Cypher at all:
+  - no engine method may hand self.query anything but query(<file>);
+  - no call anywhere under src/ may hand .query or .execute a string literal.
+- Why: the orchestrator approved moving the last inline statements, so every client (Python,
+  the relate CLI, MCP, the page and both phones) runs statements from one source.
+- Checked: tests written first. The tightened guard failed on add_simultaneous_death, and the
+  column test failed on the missing files. The literal-call scan finds both statements in the
+  previous engine.py. The engine's simultaneous-death tests still pass. Results regenerated.
+  Full local gate exit 0.
+
+### The CHILD_OF walks follow at most 30 generations, and a deeper family is refused by name
+
+- What: descendants.cypher, baseline_descendants.cypher and guard_add_child.cypher now walk
+  CHILD_OF with {1,30} instead of an unbounded +. New cypher/descent_over_bound.cypher asks
+  whether anyone sits 31 generations below the decedent. Both the legal settle and the
+  baseline settle ask it first and refuse the death as descent_too_deep, so no descendant is
+  ever cut off silently (engine.DESCENT_BOUND = 30). The entry loop check follows 30
+  generations; a longer loop is refused as descent_too_deep when a death in it is settled.
+  docs/family-format.md lists the new refusal.
+- Why: the orchestrator's bound item. Every variable-length walk now has a stated limit and a
+  named refusal past it, as the PASSED_TO walks already did (chain_too_deep).
+- Checked: tests written first (they failed: no bound existed).
+  - A descendant 30 generations down takes half beside a living child.
+  - A 31-generation family is refused as descent_too_deep by settle and by the baseline.
+  - A 30-step loop is still refused at entry.
+  - Every quantified CHILD_OF walk in cypher/ is {1,30} or {31}, in exactly the four files.
+  - Removing the descent check fails two tests, and so does tightening the walk to {1,29}.
+
+  Fixture changes forced by the new bound:
+  - The PASSED_TO-bound tests now marry g1 to g0 instead of making g1 g0's child, so a share
+    still passes through 31 deaths while no one sits more than 30 generations down.
+  - The baseline's 31st-death test becomes a descent test. The baseline gives nothing to a
+    spouse, so its shares move only down CHILD_OF lines and meet the descent bound first;
+    its chain_too_deep check stays in the code but cannot fire.
+
+  Results regenerated. Full local gate exit 0.
+
+### A six-generation family settles within a stated time, and the path count is a stated limit
+
+- What:
+  - tests/test_scale.py builds x and five generations below, three children each. Every
+    generation dies a few years after its parent, and the fifth is alive. The test settles
+    all 121 deaths in order and reads the holdings: 243 owners at 1/243 each, all within 5
+    seconds. It measured about 0.3 seconds locally.
+  - README Limits says the descendant and holdings reads follow every path, one row per path:
+    a real family stays small, while a made-up graph of repeated cousin marriages can grow
+    exponentially.
+- Why: the orchestrator's path-explosion item: one docs line and one timing test on a
+  real-sized family.
+- Checked: the test passed when written, since it pins current behaviour. A positive control
+  with the bound set to 0.01 seconds fails it. The README's path claim matches the comments in
+  descendants.cypher ("One row per path") and holdings.cypher ("add up the paths"). Full local
+  gate exit 0.
+
+### One shared read of a family's people and links (contract R2)
+
+- What: cypher/family.cypher returns one row with four lists, each in a fixed order:
+  - people by id, each with id, name, sex, born_from, born_to, died_from, died_to, alive_on
+    and spouse_election;
+  - child links by parent, then child;
+  - marriages by first person, then second;
+  - simultaneous deaths by first person, then second.
+
+  It takes no parameters. It is the read every client shows for the parent picker and the
+  worksheet. build_graph can now write a family to a store on disk (`path=`).
+  test_cypher_files.py lists family as a client read.
+- Why: the orchestrator's R2: one source of truth for the people and links a page or phone
+  lists.
+- Checked: tests written first (they failed: no file, no path option).
+  - Reed's read equals its family file: 11 people with every date as the loader parses it,
+    every child link and marriage, and no simultaneous pairs.
+  - A simultaneous pair appears as written.
+  - A Reed store on disk reads the same through the relate CLI.
+
+  Results regenerated. Full local gate exit 0.
+
+### Refusal codes as one machine-readable list (contract R3)
+
+- What: docs/refusals.json lists all 38 refusal codes with `code`, `when` (entry, settle or
+  court_check), a plain `reason` and a `fix`, sorted by code, marked "Not legal advice".
+  - The codes are not typed by hand. src/everyheir/refusals.py reads engine.py's source for
+    every code handed to Reason, Refused or refuse, resolving module constants such as
+    OUT_OF_RANGE. It adds each gap era's code from the rule book and the court check's
+    earlier_death_refused, and stops with WordingError if a code has no wording or the
+    wording names a code the engine cannot raise.
+  - scripts/write_refusals.py writes the file; with --check it exits 1 when the file is
+    stale.
+  - The wording sits outside the engine digest, so fixing a sentence after the seal does not
+    change the sealed engine.
+- Why: the orchestrator's R3, so the page and both phones show the same words for every
+  refusal.
+- Checked: tests written first (they failed: no module).
+  - An independent scan of engine.py, plus the gap codes and earlier_death_refused, equals
+    the list's codes (at least 38, including share_arithmetic_out_of_range).
+  - The committed file equals a fresh build, and the writer's --check passes.
+  - Every row has a reason, a fix, a known `when`, and no em or en dash.
+  - A missing or extra wording entry stops the build.
+  - The born_after fix text was corrected after reading the engine: it refuses the whole
+    death, so the text says so.
+
+  Full local gate exit 0.
+
+### The schema is now an ontology file applied by Relate (item 4)
+
+- What: ontology/every-heir.yaml (Neo4j ontology graph spec 1.1.0) replaces the hand-written
+  graph type and its constraints in cypher/schema.cypher, which is deleted.
+  - Graph.new runs cypher/ontology_set.cypher (`CALL db.ontology.set($ontology)`) and
+    cypher/ontology_apply.cypher (`CALL db.ontology.apply()`) on relate-db 1.5.0 and keeps the
+    apply row as `Graph.applied`: "Every Heir", 96 constraints created, 0 dropped, and only
+    aliases and descriptions skipped.
+  - The 96 constraints cover seven kinds: node key, node and relationship property existence,
+    node and relationship property type, and relationship source and target label.
+  - The file declares five labels (the label Rule is kept; other words for it are aliases
+    only), nine relationship types and every property the Cypher files read or write,
+    including the list-valued `problems`, `person_problems` and `unsettled_line_counts`.
+  - A new store gets `relate.yaml` ("version: 1", "preview: [ontology]") before its first open,
+    so later opens enable the ontology with no RELATE_PREVIEW variable. A folder with no
+    manifest.json counts as new.
+  - The ontology file joins the engine digest.
+- Why: the orchestrator's item 4. The ontology travels inside the store, so the CLI, MCP and
+  the WASM clients enforce the same schema the Python engine applies.
+- Checked: tests written first (they failed: no ONTOLOGY in everyheir.cypher, then the
+  empty-folder store test failed with "preview feature 'ontology' is not enabled").
+  - The apply row, and that the constraint kinds equal the seven above.
+  - One refused write per constraint kind, each raising ConstraintValidationFailed.
+  - Applying over a node that breaks the ontology is refused and names the element.
+  - Every label, type and property the Cypher files use is in the ontology, and the reverse.
+    Removing one declared property, or declaring an unused one, failed the test (both tried,
+    then restored byte for byte).
+  - A store made by Graph.new, in a new or an existing empty folder, opens read-only in a
+    fresh `python -I` with RELATE_PREVIEW removed and returns the ontology; a writable copy
+    refuses a Person with no name.
+  - Editing the ontology file changes the engine digest.
+  - The `sex`, MARRIED and Rule descriptions were corrected against the code before commit
+    (the engine takes F, M or no value; divorce is not modeled; release needs a person check).
+  - Both committed court-check results regenerated (engine digest only).
+
+### The eight held-out opinions, fetched from the Caselaw Access Project
+
+- What: eight entries in sources/manifest.json, copied from the cap-ga-157-183 (Reed v. Norman)
+  pattern, and the eight CAP bulk JSON files they name under sources/cap/:
+  - Bell v. Carter, 138 Ga. 530 (1912)
+  - Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)
+  - Frady v. Irvin, 245 Ga. 307 (1980)
+  - Gigger v. White, 277 Ga. 68 (2003)
+  - Hughes v. Heard, 215 Ga. 156 (1959)
+  - Jones v. Alexander, 163 Ga. App. 278 (1982)
+  - Payton v. Johnson, 228 Ga. 810 (1972)
+  - Roach v. Roach, 285 Ga. 389 (2009)
+- Why: the held-out family files quote these opinions, so the loader needs the pinned bytes
+  before the families are added. The entries name opinions only.
+- Checked: scripts/fetch_sources.py exit 0.
+  - All 24 sources are ok: every download passed its content check, and the 16 existing
+    sources show no drift.
+  - For all eight new opinions, the recorded SHA-256 and byte count equal the cross-check
+    values taken from the same URLs on 2026-12-02. So do the files on disk.
+  - The opinion texts were not opened.
+  - Full test suite passes.
+
+### The eight held-out family files, one commit each
+
+- What: the eight held-out family files from the sealing agent, copied byte for byte into
+  families/. They hold facts only, and each one is committed on its own.
+- Why: the held-out court test. Each file is committed before any check-opinions run on it, so
+  its facts cannot be tuned to the engine's output. The answers stay sealed by SHA-256 until
+  the sealed replay is committed.
+- Checked: for each file, its SHA-256 equals the sealing agent's digest list. Its id matches
+  its file name, its set is held-out, and its rules_sha256_at_encoding equals the frozen rules
+  hash b0593d53b97e. The committed blob was re-hashed after each commit.
+  - Bell v. Carter, 138 Ga. 530 (1912)
+  - Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)
+  - Frady v. Irvin, 245 Ga. 307 (1980)
+  - Gigger v. White, 277 Ga. 68 (2003)
+  - Hughes v. Heard, 215 Ga. 156 (1959)
+  - Jones v. Alexander, 163 Ga. App. 278 (1982)
+  - Payton v. Johnson, 228 Ga. 810 (1972)
+  - Roach v. Roach, 285 Ga. 389 (2009)
+
+### The held-out family digests and the sealed answers hash
+
+- What: two files, copied byte for byte from the sealing agent.
+  - families/held-out-families.sha256: one "<sha256>  <file name>" line per held-out family.
+  - families/held-out-answers.sha256: the hash of held-out-answers.json, which stays absent.
+- Why: `check-opinions --seal` refuses unless both are committed and every held-out family
+  file matches its listed digest. The answers file can only be revealed against this hash.
+- Checked: both files equal the sealing agent's files (cmp). The digest list equals the list
+  in the sealing agent's message. The answers hash is bf201ce37e99, unchanged.
+
+### The sealed held-out replay
+
+- What: results/held-out-sealed.json and the refreshed results/check-opinions-release.json, both
+  from one release-mode run of
+  `everyheir check-opinions --seal --write --engine 552ba1d7edfc...`.
+  - The record names rules b0593d53b97e, engine 552ba1d7edfc and answers hash bf201ce37e99.
+  - It holds the eight held-out families, each with its file SHA-256 and every predicted
+    death and holding.
+  - Of the nine held-out deaths, 3 settle and 6 are refused, each with its refusal code.
+- Why: the predictions are fixed in git before the answers file is revealed, so the comparison
+  that follows is blind.
+- Checked:
+  - The seal gate passed (exit 0, nothing on stderr). That gate requires all of these:
+    no answers file present, the answers hash committed, release mode, no load errors,
+    the engine digest equal to the one given, the rules equal to rules/frozen.json, every
+    held-out file equal to its listed digest, and every family encoded under the frozen rules.
+  - The loader and a release-mode graph build accepted all eight files first.
+  - The engine digest was printed just before the run: 552ba1d7...589962.
+
+### Development results with the held-out families
+
+- What: results/check-opinions-development.json regenerated with
+  `everyheir check-opinions --development --write`, run after the sealed record was committed.
+- Why: the committed results must equal a fresh run, and the held-out families now load. The
+  sealed record is release mode only and does not change.
+- Checked: the command exited 0 with nothing on stderr. The development summary is unchanged
+  at 9 of 9 decided figures matched. Held-out figures stay sealed (0 of 0). Full test suite
+  passes (356).
+
+### Held-out answers revealed and compared, blind
+
+- What: families/held-out-answers.json, copied from the sealing agent after the sealed record
+  (2da54fc) was on GitHub, and results/check-opinions-release.json from
+  `everyheir check-opinions --write` in release mode. The engine digest was printed just
+  before the run: 552ba1d7...589962. All eight held-out families compare as blind.
+- Result, as printed:
+  - held-out set: 8 families; figures a court decided: 3 of 7 matched, 0 mismatched,
+    4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the
+    equal split matched 1 of 7
+  - families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17;
+    left open by the court 0
+  - The refusal counts are per code, not per figure: one figure carries both
+    spouse_not_covered and election_unknown.
+- Why: the held-out court test. The predictions were committed before the answers existed in
+  the repo. Nothing is tuned after this; any later rule or engine change makes a labelled
+  rerun, not a blind result.
+- Checked: the answers file's SHA-256 equals the committed bf201ce37e99... before use (and cmp
+  equals the source). The run exited 0 with nothing on stderr, and every held-out family
+  printed "answers revealed; blind".
+
+### Development results after the reveal
+
+- What: results/check-opinions-development.json regenerated with
+  `everyheir check-opinions --development --write` after the answers were committed.
+- Why: the committed results must equal a fresh run. The sealed record is release mode, so in
+  development mode all eight held-out families are labelled "rerun, not blind" and kept out of
+  the held-out counts; the release comparison stands as the blind result.
+- Checked: exit 0, nothing on stderr. The development set is unchanged at 9 of 9 decided
+  figures matched. The held-out line reads 0 families, with "8 rerun, not blind, kept out of
+  these counts; the sealed record stands".
+
+### The require-match test after the reveal
+
+- What: test_require_match_fails_while_any_decided_figure_is_not_matched now runs its
+  release-versus-development check on a copy holding Reed v. Norman alone. Its last line asserts
+  the true post-reveal answer: `everyheir check-opinions --require-match` on the repo exits 1
+  with "not every figure a court decided matched".
+- Why: the test assumed Reed's were the only decided figures. After the reveal, 4 held-out
+  figures a court decided are refused, so exit 1 is the honest result. No engine, rule or CLI
+  code changed; nothing in CI runs --require-match.
+- Checked: the clean-worktree gate on the reveal commits failed on this one test and pushed
+  nothing. The changed test passes, and the full suite passes (356).
+
+### A shape test for the refusal list's `when` field
+
+- What: test_when_is_a_flat_list_of_strings_in_the_committed_file reads docs/refusals.json as
+  written. It asserts that every `when` is a flat, sorted, non-empty list of distinct strings
+  from entry, settle and court_check.
+- Why: the orchestrator asked for a test on the shape. A nested `[["settle"]]` was reported,
+  which turned out to be a printing error on the reader's side; the file was flat all along.
+- Checked: the committed file passes. Four planted bad rows all fail the check: a nested
+  list, a bare string, an unsorted list and an empty list.
+
+### Plainer refusal wording for the page and the phones
+
+- What: refusal wording in src/everyheir/refusals.py, and docs/refusals.json regenerated.
+  - Every "Nothing in the family file changes this." now reads "Nothing you can add
+    changes this."
+  - survivorship_unclear and no_living_descendants say "Add a date when they were known to
+    be alive, if the record shows one." instead of naming a field.
+  - bad_value says "Check this entry's format."
+  - already_settled and facts_frozen use the "worked out" wording, split into reason and fix
+    as approved.
+  - rule_date_disputed takes its reason from a new GAP_REASONS table in refusals.py instead of
+    the rules file's gap_reason. table() refuses gap wording for a code that is not a gap era.
+- Why: the orchestrator's wording pass. People type into screens and never see a file, so the
+  screen text names no field and no file. Overriding the gap reason in refusals.py leaves
+  rules/georgia.json, and so the frozen rules hash, unchanged.
+- Checked: tests written first (they failed on the old wording, on "family file" in the fix
+  text, and on the missing gap_reasons argument).
+  - Every row's reason and fix contains no snake_case field name, no "docs/" and no ".md" or
+    ".json".
+  - write_refusals.py --check passes, and the full test suite passes (360).
+  - The engine digest is 552ba1d7...589962 before and after. refusals.py is outside it, and
+    the results files did not change.
+
+### jsonschema in the dev tools
+
+- What: jsonschema and types-jsonschema added to the dev dependency group (uv.lock updated).
+- Why: the export's format is a JSON Schema (data/export/schema.json) that the page builds its
+  types from, and the export tests validate every committed export against it.
+- Checked: `uv add --dev` resolved and installed jsonschema 4.26.0. mypy is strict and clean
+  with the stubs. Nothing on the runtime dependency list changed (relate-db==1.5.0 only).
+
+### One export per family, with its schema (E8, part 1)
+
+- What: src/everyheir/export.py, scripts/build_store.py, data/export/schema.json and nine
+  exports in data/export/, one per family file.
+  - Each export holds the family's facts as the store reads them back (family.cypher and
+    tract_holders.cypher). It also holds each death in replay order (settled, era, person
+    check, codes, and shares with their quote ids), plus every tract's owners at the end of
+    each settled death's date range: the same timeline the court check seals.
+  - Numbers are digit strings. The mode is release.
+  - It names relate_version, rules_sha256 and engine_sha256, and not the store's hash: a
+    Relate .rl is not byte-reproducible, and the export is.
+  - `build_store.py --check` rebuilds in a temporary folder and compares the export bytes.
+  - test_cypher_files.py: `family` is no longer a client-only read, because the export calls
+    it.
+- Why: E8. The page's worker replays an export and the phones read it for their first-launch
+  check, so the fixture is what the Python producer wrote, never a hand-built shape.
+- Checked: tests written first (they failed: no module).
+  - The schema is valid draft 2020-12 and every committed export matches it. It refuses an
+    extra key (store_sha256) and a number written as an integer.
+  - Each committed export equals a fresh build, and two builds give the same bytes.
+  - Facts counts equal the store's and the family file's.
+  - Expected owners and as-of dates equal the release court check's timeline for all nine
+    families, and each death's outcome equals the court check's.
+  - Reed ends with J. C. Reed at 5/8 and the Normans at 1/8 each.
+  - A planted wrong share made three tests and `--check` fail; restored.
+  - The engine digest is 552ba1d7...589962 before and after; no engine or Cypher file changed.
+
+### The committed store and its manifest (E8, part 2)
+
+- What: src/everyheir/store.py, data/every-heir.rl, data/MANIFEST.sha256, tests/test_store.py,
+  a README section on rebuilding the data, and build_store.py now writes the store and the
+  manifest too.
+  - The store holds Reed v. Norman with every death settled in release mode. It is built as a
+    folder store by the unchanged Graph.new, which applies the ontology and writes the preview
+    opt-in in-band, then copied into one .rl with `relate clone`. engine.py is untouched, so
+    the sealed engine digest stays as it was.
+  - MANIFEST.sha256 lists the .rl as built, every file in data/export and rules/georgia.json.
+  - `--check` compares the exports byte for byte, a rebuilt folder store's node and
+    relationship counts, labels and types against the committed .rl, and the manifest
+    against the committed files. It never compares the .rl's bytes and needs no relate CLI.
+- Why: E8. The page, both phones, the CLI and MCP open one committed store. A Relate 1.5.0 .rl
+  is not byte-reproducible (node segment names are random), so the manifest pins the file as
+  built and every rebuild check compares content.
+- Checked: tests written first (they failed: no module).
+  - A read-only open refuses a write and leaves the file's SHA-256 unchanged.
+  - A fresh process with no RELATE_PREVIEW opens it with the ontology and 96 constraints.
+  - Its holdings at each as-of date equal the Reed export's.
+  - A rebuilt folder store has the committed counts. Two .rl builds differ in bytes and hold
+    the same counts.
+  - Every manifest hash matches its file.
+  - A planted wrong store hash in the manifest failed two tests and `--check`; restored.
+  - The engine digest is 552ba1d7...589962 before and after.

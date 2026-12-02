@@ -223,12 +223,12 @@ def era_raw(era_id: str) -> dict[str, Any]:
     return copy.deepcopy(next(e for e in raw_eras() if e["id"] == era_id))
 
 
-def test_the_pre_1998_eras_verify_and_await_a_person_check() -> None:
+def test_the_pre_1998_eras_verify_and_all_but_the_gap_are_person_checked() -> None:
     book = load_rules()
     for era_id in ("ga-1863-widow-elects", "ga-1968-gap", "ga-1969-widow-takes"):
         era = book.era(era_id)
         assert era.verified, (era_id, era.problems)
-        assert not era.person_checked
+        assert era.person_checked == (era_id != "ga-1968-gap"), era_id
     widow = book.era("ga-1863-widow-elects")
     assert widow.spouse is not None
     assert widow.spouse.requires_election and widow.spouse.unsettled_line_counts == (5,)
@@ -248,33 +248,43 @@ def test_every_edition_cited_for_a_parameter_must_say_it() -> None:
 
 
 def test_a_date_quote_cannot_support_a_rule_parameter() -> None:
-    raw = era_raw("ga-1863-widow-elects")
-    raw["evidence"]["spouse.floor"] = {"quote": "code-1863-in-force", "says": "January, 1863"}
+    raw = era_raw("ga-1969-widow-takes")
+    raw["evidence"]["spouse.floor"] = {"quote": "seymour-date", "says": "prior to July 1, 1969"}
     verified, problems = verify_era(raw, REPO_ROOT)
     assert not verified
-    assert any("spouse.floor: names quote code-1863-in-force, a date quote" in p for p in problems)
+    assert any("spouse.floor: names quote seymour-date, a date quote" in p for p in problems)
 
 
-def test_a_date_quote_dates_a_start_only_when_the_start_is_not_a_statute_date() -> None:
-    raw = era_raw("ga-1863-widow-elects")
-    del raw["start_basis"]
+def test_a_court_date_can_date_a_start_whose_basis_is_court() -> None:
+    raw = era_raw("ga-1969-widow-takes")
+    raw["start_basis"] = "court"
+    raw["evidence"]["from"] = {"quote": "seymour-date", "says": "prior to July 1, 1969"}
     verified, problems = verify_era(raw, REPO_ROOT)
-    assert not verified
-    assert any("from: names quote code-1863-in-force, a date quote" in p for p in problems)
+    assert verified, problems
 
 
 def test_a_start_basis_other_than_statute_needs_a_note() -> None:
     raw = era_raw("ga-1969-widow-takes")
+    raw["start_basis"] = "court"
     del raw["start_note"]
     verified, problems = verify_era(raw, REPO_ROOT)
     assert not verified
     assert any("needs a start_note" in p for p in problems)
 
 
+EDITORS_NOTE = {
+    "id": "code-1863-in-force",
+    "source": "ia-code-1867",
+    "file": "sources/ia/code-1867/history-note.txt",
+    "cite": "Revised Code of 1868, editor's note on the history of the Code",
+    "text": "by an Act of the Legislature of 1861 the operation of said Code was suspended until"
+    " the 1st day of January, 1863, at which time said Code went into operation.",
+}
+
+
 def test_an_editors_note_used_as_rule_text_still_unverifies_the_era() -> None:
     raw = era_raw("ga-1863-widow-elects")
-    note = next(q for q in raw["quotes"] if q["id"] == "code-1863-in-force")
-    del note["use"]
+    raw["quotes"].append(dict(EDITORS_NOTE))
     verified, problems = verify_era(raw, REPO_ROOT)
     assert not verified
     assert any("code-1863-in-force" in p and "annotation, not statute text" in p for p in problems)
@@ -388,9 +398,14 @@ def test_no_simultaneous_death_rule_covers_a_death_before_1998() -> None:
     assert load_rules().survivorship_covering(date(1975, 1, 1), date(1975, 1, 1)) == []
 
 
-def test_the_simultaneous_death_rule_awaits_a_person_check() -> None:
+def test_the_simultaneous_death_rule_is_person_checked() -> None:
     (rule,) = load_rules().survivorship_covering(date(2010, 5, 1), date(2010, 5, 1))
-    assert not rule.person_checked
+    assert rule.person_checked, rule.person_problems
+    raw = survivorship_raw()
+    assert {q for c in raw["person_checks"] for q in c["quotes"]} == {
+        q["id"] for q in raw["quotes"]
+    }
+    assert "not verified" in raw["note"] and "2024-03-28" in raw["note"]
 
 
 def test_a_survivorship_rule_its_quote_does_not_state_is_unverified() -> None:
@@ -407,3 +422,134 @@ def test_a_survivorship_rule_must_be_one_the_engine_applies() -> None:
     verified, problems = verify_survivorship(raw, REPO_ROOT)
     assert not verified
     assert any("longest_lived_takes_all" in p for p in problems)
+
+
+def test_the_1863_era_starts_on_code_section_2_in_two_editions() -> None:
+    """Revised Code (1867) section 2 and Code of 1873 section 2, not the reviser's note. No text
+    layer holds the whole sentence cleanly, so each quote is the clean part of one copy."""
+    raw = era_raw("ga-1863-widow-elects")
+    quotes = {q["id"]: q for q in raw["quotes"]}
+    assert "code-1863-in-force" not in quotes
+    assert quotes["code-1867-s2"]["text"] == (
+        "This Code shall take effect on the first day of January,"
+    )
+    assert quotes["code-1873-s2"]["text"] == "day of January, 1863."
+    assert all(q.get("use", "rule") == "rule" for q in raw["quotes"])
+    assert {e["quote"] for e in raw["evidence"]["from"]} == {"code-1867-s2", "code-1873-s2"}
+    era = load_rules().era("ga-1863-widow-elects")
+    assert era.verified, era.problems
+    assert era.start == date(1863, 1, 1)
+
+
+def test_the_1863_era_is_person_checked_on_every_quote() -> None:
+    era = load_rules().era("ga-1863-widow-elects")
+    assert era.person_checked, era.person_problems
+    raw = era_raw("ga-1863-widow-elects")
+    checked = {q for c in raw["person_checks"] for q in c["quotes"]}
+    assert checked == {q["id"] for q in raw["quotes"]}
+
+
+CHECK_1969 = (
+    "Orchestrator cross-check 2026-12-02: the 1969-07-01 start follows from Ga. L. 1968,"
+    " p. 1364, Section 1 as restated by Ga. L. 1969, p. 7 (Acts with no effective date that are"
+    " approved January 1 to June 30 take effect July 1) and the dower act's approval on March"
+    " 26, 1969 with no effective-date section, all read in the DLG text layer of the official"
+    " session laws; Seymour v. Presley's 'prior to July 1, 1969' agrees. Amendments to Code"
+    " 113-902 and 113-903 between 1969 and 1982 were not yet searched when this check was"
+    " recorded. Delegated check, not read by Stephen."
+)
+
+
+def test_the_1969_era_is_person_checked_on_every_quote_with_its_limits() -> None:
+    era = load_rules().era("ga-1969-widow-takes")
+    assert era.person_checked, era.person_problems
+    raw = era_raw("ga-1969-widow-takes")
+    checked = {q for c in raw["person_checks"] for q in c["quotes"]}
+    assert checked == {q["id"] for q in raw["quotes"]}
+    (check,) = raw["person_checks"]
+    assert check["words"] == CHECK_1969
+    assert "development evidence, not independent" in check["method"]
+
+
+AMENDMENT_SEARCH_1969 = (
+    "Amendment search completed 2026-12-02: no act 1969-07-01 to 1982-10-31 changes the spouse"
+    " share (AMEND-1969-1982, kept outside the repo)."
+)
+
+
+def test_the_1969_era_records_the_amendment_search_without_touching_its_check() -> None:
+    """The search result is appended to the era's note, which the rule digest leaves out, so
+    the recorded check words and the person check both stand."""
+    raw = era_raw("ga-1969-widow-takes")
+    assert raw["note"].endswith(" " + AMENDMENT_SEARCH_1969)
+    (check,) = raw["person_checks"]
+    assert check["words"] == CHECK_1969
+    assert load_rules().era("ga-1969-widow-takes").person_checked
+
+
+def test_the_1969_era_starts_on_the_default_effective_date_rule() -> None:
+    raw = era_raw("ga-1969-widow-takes")
+    assert raw["start_basis"] == "statute" and raw["from"] == "1969-07-01"
+    assert [e["quote"] for e in raw["evidence"]["from"]] == [
+        "default-date-1968",
+        "default-date-1969",
+        "dower-repealer",
+        "dower-approved",
+    ]
+    assert "seymour-date" in {q["id"] for q in raw["quotes"]}
+    assert load_rules().era("ga-1969-widow-takes").verified
+
+
+DEFAULT_DATE_1969 = {
+    "id": "default-date-1969",
+    "source": "dlg-ga-laws-1969",
+    "file": "sources/dlg/ga-laws-1969/act-1.txt",
+    "cite": "Ga. L. 1969, pp. 7-8, Section 1",
+    "text": (
+        "Section 1. Unless a different effective date is specified in an Act, any Act approved"
+        " by the Governor or becoming law without his approval on or after the first day of"
+        " January and prior to the first day of July of a calendar year, shall become effective"
+        " on said first day of July,"
+    ),
+}
+DOWER_APPROVED = {
+    "id": "dower-approved",
+    "source": "dlg-ga-laws-1969",
+    "file": "sources/dlg/ga-laws-1969/act-139-approved.txt",
+    "cite": "Ga. L. 1969, p. 124",
+    "text": "Approved March 26, 1969.",
+    "use": "date",
+}
+
+
+def statute_started(raw: dict[str, Any]) -> dict[str, Any]:
+    """The 1969 era dated from the default effective-date rule and the act's approval line."""
+    raw["start_basis"] = "statute"
+    have = {q["id"] for q in raw["quotes"]}
+    raw["quotes"] += [q for q in (DEFAULT_DATE_1969, DOWER_APPROVED) if q["id"] not in have]
+    raw["evidence"]["from"] = [
+        {"quote": "default-date-1969", "says": "shall become effective on said first day of July"},
+        {"quote": "dower-approved", "says": "Approved March 26, 1969"},
+    ]
+    return raw
+
+
+def test_a_session_law_approval_line_dates_a_statute_start() -> None:
+    verified, problems = verify_era(statute_started(era_raw("ga-1969-widow-takes")), REPO_ROOT)
+    assert verified, problems
+
+
+def test_a_court_date_still_cannot_date_a_statute_start() -> None:
+    raw = statute_started(era_raw("ga-1969-widow-takes"))
+    raw["evidence"]["from"][1] = {"quote": "seymour-date", "says": "prior to July 1, 1969"}
+    verified, problems = verify_era(raw, REPO_ROOT)
+    assert not verified
+    assert any("from: names quote seymour-date, a date quote" in p for p in problems)
+
+
+def test_an_approval_line_cannot_support_a_rule_parameter() -> None:
+    raw = statute_started(era_raw("ga-1969-widow-takes"))
+    raw["evidence"]["spouse.floor"] = {"quote": "dower-approved", "says": "Approved March 26"}
+    verified, problems = verify_era(raw, REPO_ROOT)
+    assert not verified
+    assert any("spouse.floor: names quote dower-approved, a date quote" in p for p in problems)

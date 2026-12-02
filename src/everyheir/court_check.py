@@ -14,13 +14,18 @@ Held-out families carry no figures. Their answers stay in one file outside the r
 replay is done: its SHA-256 is committed to families/held-out-answers.sha256 first, the sealed
 replay is written to results/held-out-sealed.json, and only then is the answers file added. A
 comparison is blind only when the engine's code, the rules and the mode still match that sealed
-replay.
+replay. Sealing is refused unless the held-out family files match their committed digests
+(families/held-out-families.sha256), the rules are the frozen rules and every family was
+encoded under them, the engine digest is the one the operator names, and the mode is release.
+A held-out family counts only when its comparison is blind; a rerun after any change is
+labelled "rerun, not blind", kept out of the held-out counts, and never replaces the record.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from datetime import date
 from fractions import Fraction
@@ -34,6 +39,7 @@ from everyheir.families import (
     FamilyError,
     build_graph,
     check_expected,
+    date_range,
     expected_figures,
     family_paths,
     load_family,
@@ -51,6 +57,8 @@ KIND_LABELS = {
 ANSWERS = f"families/{ANSWERS_FILENAME}"
 ANSWERS_SHA256 = "families/held-out-answers.sha256"
 SEALED_RECORD = "results/held-out-sealed.json"
+FAMILY_DIGESTS = "families/held-out-families.sha256"
+FROZEN = "rules/frozen.json"
 RESULTS = {
     False: "results/check-opinions-release.json",
     True: "results/check-opinions-development.json",
@@ -63,6 +71,7 @@ ENGINE_FILES = (
     "src/everyheir/quotes.py",
     "src/everyheir/cypher.py",
     "src/everyheir/court_check.py",
+    "ontology/every-heir.yaml",
 )
 
 
@@ -132,6 +141,8 @@ class Summary:
     baseline_matched: int
     other_figures: int
     left_open: int
+    not_blind: int = 0
+    refused_codes: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -162,9 +173,7 @@ def engine_sha256(code_root: Path = REPO_ROOT) -> str:
 
 def _death_ranges(raw: dict[str, Any]) -> dict[str, tuple[date, date]]:
     return {
-        p["id"]: (date.fromisoformat(p["died"][0]), date.fromisoformat(p["died"][1]))
-        for p in raw["people"]
-        if p.get("died")
+        p["id"]: found for p in raw["people"] if (found := date_range(p.get("died"))) is not None
     }
 
 
@@ -384,6 +393,8 @@ def check_family(
 
 def summarize(checks: list[FamilyCheck] | tuple[FamilyCheck, ...], set_name: str) -> Summary:
     chosen = [c for c in checks if c.set == set_name]
+    reruns = [c for c in chosen if c.blind is False]
+    chosen = [c for c in chosen if c.blind is not False]
     decided = [f for c in chosen for f in c.figures if f.figure_kind in DECIDED]
     return Summary(
         set=set_name,
@@ -403,7 +414,21 @@ def summarize(checks: list[FamilyCheck] | tuple[FamilyCheck, ...], set_name: str
             for f in c.figures
         ),
         left_open=sum(f.figure_kind == "left_open" for c in chosen for f in c.figures),
+        not_blind=len(reruns),
+        refused_codes=_code_counts(f for f in decided if f.verdict == "refused"),
     )
+
+
+def _code_counts(figures: Iterable[FigureCheck]) -> dict[str, int]:
+    """How many refused figures each refusal code stopped, most frequent first. A figure stopped
+    by an earlier refused death counts under that death's codes, not under
+    earlier_death_refused, which only says the replay had already stopped."""
+    counts: dict[str, int] = {}
+    for f in figures:
+        codes = [c for c in dict.fromkeys(f.codes) if c != "earlier_death_refused"]
+        for code in codes or ["earlier_death_refused"]:
+            counts[code] = counts.get(code, 0) + 1
+    return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
 
 
 def _committed_hash(root: Path) -> str | None:
@@ -584,6 +609,7 @@ def family_json(check: FamilyCheck) -> dict[str, Any]:
         "verdict": check.verdict,
         "answers": check.answers,
         "blind": check.blind,
+        "blind_label": BLIND_LABELS[check.blind],
         "not_blind_because": list(check.not_blind_because),
         "deaths": [_death_json(d) for d in check.deaths],
         "baseline_deaths": [_death_json(d) for d in check.baseline_deaths],
@@ -634,6 +660,79 @@ def write_results(root: Path, result: Run) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(run_json(result), indent=2) + "\n", encoding="utf-8")
     return path
+
+
+BLIND_LABELS: dict[bool | None, str | None] = {
+    None: None,
+    True: "blind",
+    False: "rerun, not blind",
+}
+
+
+def frozen_sha256(root: Path) -> str:
+    """The rules hash recorded by the last deliberate freeze (rules/frozen.json)."""
+    frozen: str = json.loads((root / FROZEN).read_text(encoding="utf-8"))["sha256"]
+    return frozen
+
+
+def _listed_digests(root: Path) -> dict[str, str] | None:
+    path = root / FAMILY_DIGESTS
+    if not path.exists():
+        return None
+    listed: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            digest, name = line.split(maxsplit=1)
+            listed[name.strip()] = digest.lower()
+    return listed
+
+
+def verify_seal(root: Path, result: Run, engine: str | None) -> list[str]:
+    """Every reason the held-out replay may not be sealed. Empty means it may."""
+    problems: list[str] = []
+    if (root / ANSWERS).exists():
+        problems.append(f"{ANSWERS} is already present; the sealed record cannot be rewritten")
+    if result.answers_sha256 is None:
+        problems.append(f"commit the answers hash to {ANSWERS_SHA256} before sealing")
+    if result.development:
+        problems.append("the held-out replay is sealed in release mode only")
+    if result.load_errors:
+        problems.append("a family file was refused by the loader")
+    if engine is None:
+        problems.append("give the engine digest you mean to seal")
+    elif engine != result.engine_sha256:
+        problems.append(f"the engine digest is {result.engine_sha256}, not {engine}")
+    frozen = frozen_sha256(root)
+    if result.rules_sha256 != frozen:
+        problems.append(
+            f"the rules {result.rules_sha256[:12]} are not the frozen rules {frozen[:12]}"
+        )
+    held: dict[str, dict[str, Any]] = {}
+    for path in family_paths(root):
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if raw.get("set") == "held-out":
+            held[path.name] = raw
+    if not held:
+        problems.append("there are no held-out families to seal")
+    listed = _listed_digests(root)
+    if listed is None:
+        problems.append(f"commit the held-out family digests to {FAMILY_DIGESTS} before sealing")
+        listed = {}
+    else:
+        for name in sorted(set(listed) - set(held)):
+            problems.append(f"{FAMILY_DIGESTS} lists {name}, which is not a held-out family file")
+    for name, raw in sorted(held.items()):
+        actual = hashlib.sha256((root / "families" / name).read_bytes()).hexdigest()
+        if name in listed and listed[name] != actual:
+            problems.append(f"{name} has digest {actual}, not the committed {listed[name]}")
+        elif name not in listed and (root / FAMILY_DIGESTS).exists():
+            problems.append(f"{name} has no committed digest in {FAMILY_DIGESTS}")
+        encoded = raw.get("rules_sha256_at_encoding")
+        if encoded != frozen:
+            problems.append(
+                f"{name} was encoded under rules {str(encoded)[:12]}, not {frozen[:12]}"
+            )
+    return problems
 
 
 def write_sealed_record(root: Path, result: Run) -> Path:

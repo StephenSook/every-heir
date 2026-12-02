@@ -1,0 +1,356 @@
+{
+  "families": {
+    "bell-v-carter": [
+      {
+        "tract": "carter-152-acres",
+        "as_of": "1911-09-07",
+        "owners": [
+          "laura-e-carter"
+        ],
+        "share": [
+          1,
+          6
+        ],
+        "figure_kind": "court",
+        "quote": "Both the claimant and the defendant in fi. fa. were heirs, at law of the deceased mother, and each inherited an undivided one-sixth interest in the lands left by her.",
+        "note": "The court's own statement in the opinion (Hill, J.), opinion paragraph 3; the headnote 1(b) says the same of the defendant in fi. fa. Judgment reversed in favor of the levying creditor."
+      },
+      {
+        "tract": "carter-152-acres",
+        "as_of": "1911-09-07",
+        "owners": [
+          "james-t-carter"
+        ],
+        "share": [
+          1,
+          6
+        ],
+        "figure_kind": "court",
+        "quote": "Both the claimant and the defendant in fi. fa. were heirs, at law of the deceased mother, and each inherited an undivided one-sixth interest in the lands left by her.",
+        "note": "The court's own statement in the opinion (Hill, J.), opinion paragraph 3; the headnote 1(b) says the same of the defendant in fi. fa. Judgment reversed in favor of the levying creditor."
+      }
+    ],
+    "brittain-bros-v-davis": [
+      {
+        "tract": "davis-half-interest",
+        "as_of": "1927-03-18",
+        "owners": [
+          "mary-h-davis-widow"
+        ],
+        "share": [
+          1,
+          7
+        ],
+        "figure_kind": "claim",
+        "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
+        "note": "Alleged in the petitioner's amended petition (opinion paragraph 2, recited by Hines, J.). The court did not decide shares; judgment reversed on other grounds. The fraction is of his half, which is the tract entered in the family file."
+      },
+      {
+        "tract": "davis-half-interest",
+        "as_of": "1927-03-18",
+        "owners": [
+          "jc-davis"
+        ],
+        "share": [
+          1,
+          7
+        ],
+        "figure_kind": "claim",
+        "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
+        "note": "Alleged in the petitioner's amended petition (opinion paragraph 2, recited by Hines, J.). The court did not decide shares; judgment reversed on other grounds. The fraction is of his half, which is the tract entered in the family file."
+      },
+      {
+        "tract": "davis-half-interest",
+        "as_of": "1927-03-18",
+        "owners": [
+          "wt-davis-petitioner"
+        ],
+        "share": [
+          1,
+          7
+        ],
+        "figure_kind": "claim",
+        "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
+        "note": "Alleged in the petitioner's amended petition (opinion paragraph 2, recited by Hines, J.). The court did not decide shares; judgment reversed on other grounds. The fraction is of his half, which is the tract entered in the family file."
+      },
+      {
+        "tract": "davis-half-interest",
+        "as_of": "1927-03-18",
+        "owners": [
+          "davis-daughter-1"
+        ],
+        "share": [
+          1,
+          7
+        ],
+        "figure_kind": "claim",
+        "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
+        "note": "Alleged in the petitioner's amended petition (opinion paragraph 2, recited by Hines, J.). The court did not decide shares; judgment reversed on other grounds. The fraction is of his half, which is the tract entered in the family file."
+      },
+      {
+        "tract": "davis-half-interest",
+        "as_of": "1927-03-18",
+        "owners": [
+          "davis-daughter-2"
+        ],
+        "share": [
+          1,
+          7
+        ],
+        "figure_kind": "claim",
+        "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
+        "note": "Alleged in the petitioner's amended petition (opinion paragraph 2, recited by Hines, J.). The court did not decide shares; judgment reversed on other grounds. The fraction is of his half, which is the tract entered in the family file."
+      },
+      {
+        "tract": "davis-half-interest",
+        "as_of": "1927-03-18",
+        "owners": [
+          "davis-daughter-3"
+        ],
+        "share": [
+          1,
+          7
+        ],
+        "figure_kind": "claim",
+        "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
+        "note": "Alleged in the petitioner's amended petition (opinion paragraph 2, recited by Hines, J.). The court did not decide shares; judgment reversed on other grounds. The fraction is of his half, which is the tract entered in the family file."
+      },
+      {
+        "tract": "davis-half-interest",
+        "as_of": "1927-03-18",
+        "owners": [
+          "davis-daughter-4"
+        ],
+        "share": [
+          1,
+          7
+        ],
+        "figure_kind": "claim",
+        "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
+        "note": "Alleged in the petitioner's amended petition (opinion paragraph 2, recited by Hines, J.). The court did not decide shares; judgment reversed on other grounds. The fraction is of his half, which is the tract entered in the family file."
+      }
+    ],
+    "jones-v-alexander": [
+      {
+        "tract": "polk-county-land",
+        "as_of": "1949-12-31",
+        "owners": [
+          "nunnally-daughter"
+        ],
+        "share": [
+          1,
+          3
+        ],
+        "figure_kind": "court",
+        "quote": "Floyd Dillard had conveyed to Jones his interest, one-fifth of his intestate wife’s one-third.",
+        "note": "The trial court's ruling as a matter of law (opinion paragraph 4, Pope, J.); the Court of Appeals: 'the judgment as to the ownership of the property is affirmed'. This row is the wife's one-third from her mother's 1924 death, before her own death in 1950."
+      },
+      {
+        "tract": "polk-county-land",
+        "as_of": "1952-02-18",
+        "owners": [
+          "nunnally-daughter-husband"
+        ],
+        "share": [
+          1,
+          15
+        ],
+        "figure_kind": "court",
+        "quote": "Therefore, Jones received an undivided one-fifteenth interest in the land.",
+        "note": "Same ruling, affirmed. It is the husband's inherited share from his wife's 1950 death, which he deeded to Jones on February 18, 1952. Not entered: 'Alexander’s interest was held to be fourteen-fifteenths', because it rests on 1972 deeds as well as inheritance."
+      }
+    ],
+    "payton-v-johnson": [
+      {
+        "tract": "bibb-county-farm",
+        "as_of": "1949-12-31",
+        "owners": [
+          "rena-payton"
+        ],
+        "share": [
+          1,
+          3
+        ],
+        "figure_kind": "court",
+        "quote": "The controlling question before us is this: Was there evidence to support a finding that Rena Payton during her lifetime evinced an intention to take a child’s part of her husband’s estate, thus making her the fee simple owner of one-third of the estate?",
+        "note": "The court's statement of the controlling question (Almand, C.J.); it held the evidence sufficient to support the trial court's finding and affirmed. The figure is stated inside that question, not as a separate holding. Not entered: the appellees' 1/24 each and 1/12 together, which pass through the widow's sisters."
+      }
+    ],
+    "hughes-v-heard": [
+      {
+        "tract": "fulton-county-10-acres",
+        "as_of": "1955-02-01",
+        "owners": [
+          "hughes-plaintiff-1"
+        ],
+        "share": [
+          1,
+          9
+        ],
+        "figure_kind": "claim",
+        "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
+        "note": "Claimed by each plaintiff (opinion paragraph 1, Candler, J.; the scan prints 'l/9th'). The jury found for the defendant by direction and the judgments were affirmed, so the claim was not upheld."
+      },
+      {
+        "tract": "fulton-county-10-acres",
+        "as_of": "1955-02-01",
+        "owners": [
+          "hughes-plaintiff-2"
+        ],
+        "share": [
+          1,
+          9
+        ],
+        "figure_kind": "claim",
+        "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
+        "note": "Claimed by each plaintiff (opinion paragraph 1, Candler, J.; the scan prints 'l/9th'). The jury found for the defendant by direction and the judgments were affirmed, so the claim was not upheld."
+      },
+      {
+        "tract": "fulton-county-10-acres",
+        "as_of": "1955-02-01",
+        "owners": [
+          "hughes-plaintiff-3"
+        ],
+        "share": [
+          1,
+          9
+        ],
+        "figure_kind": "claim",
+        "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
+        "note": "Claimed by each plaintiff (opinion paragraph 1, Candler, J.; the scan prints 'l/9th'). The jury found for the defendant by direction and the judgments were affirmed, so the claim was not upheld."
+      },
+      {
+        "tract": "fulton-county-10-acres",
+        "as_of": "1955-02-01",
+        "owners": [
+          "hughes-plaintiff-4"
+        ],
+        "share": [
+          1,
+          9
+        ],
+        "figure_kind": "claim",
+        "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
+        "note": "Claimed by each plaintiff (opinion paragraph 1, Candler, J.; the scan prints 'l/9th'). The jury found for the defendant by direction and the judgments were affirmed, so the claim was not upheld."
+      },
+      {
+        "tract": "fulton-county-10-acres",
+        "as_of": "1955-02-01",
+        "owners": [
+          "hughes-plaintiff-5"
+        ],
+        "share": [
+          1,
+          9
+        ],
+        "figure_kind": "claim",
+        "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
+        "note": "Claimed by each plaintiff (opinion paragraph 1, Candler, J.; the scan prints 'l/9th'). The jury found for the defendant by direction and the judgments were affirmed, so the claim was not upheld."
+      }
+    ],
+    "frady-v-irvin": [
+      {
+        "tract": "bertie-green-place",
+        "as_of": "1972-01-01",
+        "owners": [
+          "frady-son"
+        ],
+        "share": [
+          1,
+          6
+        ],
+        "figure_kind": "court",
+        "quote": "owns a one-sixth (1/6) undivided interest in the property",
+        "note": "The trial court's partial summary judgment for the son, quoted by the Supreme Court (division 3, per curiam); not at issue on appeal. as_of is a date after the death and before the widow's 1973 deed."
+      },
+      {
+        "tract": "bertie-green-place",
+        "as_of": "1972-01-01",
+        "owners": [
+          "frady-widow"
+        ],
+        "share": [
+          4,
+          6
+        ],
+        "figure_kind": "narrative",
+        "quote": "the 4/6 undivided interest admittedly owned by Mrs. Frady",
+        "note": "The court's statement of an admitted fact (division 3). Share kept as printed, 4/6."
+      }
+    ],
+    "gigger-v-white": [
+      {
+        "tract": "dekalb-house-and-land",
+        "as_of": "1990-12-11",
+        "owners": [
+          "gigger-husband"
+        ],
+        "share": [
+          1,
+          4
+        ],
+        "figure_kind": "narrative",
+        "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
+        "note": "The court's statement of the facts (Thompson, J., opinion paragraph 2); not the issue decided. as_of is the day before the husband's quitclaim deed of December 12, 1990."
+      },
+      {
+        "tract": "dekalb-house-and-land",
+        "as_of": "1990-12-11",
+        "owners": [
+          "gigger-son"
+        ],
+        "share": [
+          1,
+          4
+        ],
+        "figure_kind": "narrative",
+        "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
+        "note": "The court's statement of the facts (Thompson, J., opinion paragraph 2); not the issue decided. as_of is the day before the husband's quitclaim deed of December 12, 1990."
+      },
+      {
+        "tract": "dekalb-house-and-land",
+        "as_of": "1990-12-11",
+        "owners": [
+          "gigger-daughter-1"
+        ],
+        "share": [
+          1,
+          4
+        ],
+        "figure_kind": "narrative",
+        "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
+        "note": "The court's statement of the facts (Thompson, J., opinion paragraph 2); not the issue decided. as_of is the day before the husband's quitclaim deed of December 12, 1990."
+      },
+      {
+        "tract": "dekalb-house-and-land",
+        "as_of": "1990-12-11",
+        "owners": [
+          "gigger-daughter-2"
+        ],
+        "share": [
+          1,
+          4
+        ],
+        "figure_kind": "narrative",
+        "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
+        "note": "The court's statement of the facts (Thompson, J., opinion paragraph 2); not the issue decided. as_of is the day before the husband's quitclaim deed of December 12, 1990."
+      }
+    ],
+    "roach-v-roach": [
+      {
+        "tract": "floyd-county-tract",
+        "as_of": "1998-09-19",
+        "owners": [
+          "roach-child-1"
+        ],
+        "share": [
+          1,
+          6
+        ],
+        "figure_kind": "court",
+        "quote": "in the December 1993 deed, Joseph S. Roach III transferred all of his one-sixth interest in the disputed property to E Wayne Roach",
+        "note": "AMBIGUOUS. The special master's finding, adopted by the trial court and affirmed because no transcript allowed review (Melton, J.). The finding dates his one-sixth to a 1993 deed, before the 1998 death the opinion states. as_of is set just after the stated death."
+      }
+    ]
+  }
+}

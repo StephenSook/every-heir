@@ -13,6 +13,7 @@ import copy
 import hashlib
 import json
 import shutil
+from dataclasses import replace
 from datetime import date, timedelta
 from fractions import Fraction
 from pathlib import Path
@@ -22,7 +23,7 @@ import pytest
 
 from everyheir import court_check as cc
 from everyheir.engine import BASELINE_BOOK, Graph, Refusal, Settlement
-from everyheir.rules import REPO_ROOT, load_rules
+from everyheir.rules import REPO_ROOT, RuleBook, load_rules
 
 REED = REPO_ROOT / "families" / "reed-v-norman.json"
 DIED = (date(1920, 3, 1), date(1920, 3, 1))
@@ -105,8 +106,25 @@ def test_reed_equal_split_gives_the_whole_tract_to_the_one_son_of_the_husband() 
     assert total.baseline == 0
 
 
-def test_reed_is_refused_on_release_while_no_person_has_checked_its_era() -> None:
+def unchecked(book: RuleBook, era_id: str = "ga-1863-widow-elects") -> RuleBook:
+    """The rule book with one era's person check taken away, for tests of the release gate."""
+    eras = tuple(
+        replace(e, person_checked=False, person_problems=("no person check, for this test",))
+        if e.id == era_id
+        else e
+        for e in book.eras
+    )
+    return replace(book, eras=eras)
+
+
+def test_reed_matches_on_release_now_a_person_has_checked_its_era() -> None:
     check = cc.check_family(reed(), load_rules(), development=False)
+    assert all(d.settled for d in check.deaths)
+    assert check.verdict == "matched"
+
+
+def test_reed_is_refused_on_release_while_no_person_has_checked_its_era() -> None:
+    check = cc.check_family(reed(), unchecked(load_rules()), development=False)
     assert check.deaths[0].codes == ("not_person_checked",)
     assert all(f.verdict == "refused" for f in check.figures)
     assert check.verdict == "refused"
@@ -132,7 +150,7 @@ def test_a_left_open_figure_counts_apart_and_records_what_the_engine_did() -> No
             "quote": raw["expected"][0]["quote"],
         }
     )
-    check = cc.check_family(raw, load_rules(), development=False)
+    check = cc.check_family(raw, unchecked(load_rules()), development=False)
     left = check.figures[-1]
     assert left.verdict == "left_open"
     assert left.codes == ("not_person_checked",)
@@ -288,7 +306,7 @@ def test_a_figure_that_lists_an_owner_twice_is_refused_by_the_loader() -> None:
 
 
 def test_holdings_after_a_refused_replay_are_marked_provisional() -> None:
-    check = cc.check_family(reed(), load_rules(), development=False)
+    check = cc.check_family(reed(), unchecked(load_rules()), development=False)
     record = cc.family_json(check)
     assert record["holdings_provisional"] is True
     settled = cc.family_json(cc.check_family(reed(), load_rules(), development=True))
@@ -403,9 +421,11 @@ def test_the_baseline_leaves_out_a_descendant_who_died_with_the_decedent() -> No
     assert baseline_shares(g.settle_baseline("x")) == {"c1": Fraction(1, 2), "k": Fraction(1, 2)}
 
 
-def test_the_baseline_refuses_a_thirty_first_death_in_a_row() -> None:
+def test_the_baseline_refuses_a_line_more_than_thirty_generations_deep() -> None:
     """The baseline splits among every living descendant, so each generation here is born
-    shortly before its parent dies and after its grandparent dies: every estate has one heir."""
+    shortly before its parent dies and after its grandparent dies: every estate has one heir.
+    The baseline gives nothing to a spouse, so its shares move only down CHILD_OF lines, and a
+    share that would pass through a 31st death in a row first meets the descent bound."""
     g = Graph.new(book=BASELINE_BOOK)
     day = [date(2000, 1, 1) + timedelta(days=10 * i) for i in range(32)]
     for i in range(32):
@@ -417,8 +437,100 @@ def test_the_baseline_refuses_a_thirty_first_death_in_a_row() -> None:
         if i:
             g.add_child(f"g{i}", f"g{i - 1}")
     g.add_holding("g0", "home", "home place", 1, 1)
-    for i in range(30):
-        assert isinstance(g.settle_baseline(f"g{i}"), Settlement), i
-    result = g.settle_baseline("g30")
+    result = g.settle_baseline("g0")
     assert isinstance(result, Refusal)
-    assert {r.code for r in result.reasons} == {"chain_too_deep"}
+    assert {r.code for r in result.reasons} == {"descent_too_deep"}
+    for i in range(1, 31):
+        assert isinstance(g.settle_baseline(f"g{i}"), Settlement), i
+
+
+# The sealed gate: only a blind comparison counts, and a seal is verified before it is written.
+
+
+def code_copy(tmp_path: Path) -> Path:
+    """A copy of the engine's code, so a test can change it after sealing."""
+    code = tmp_path / "code"
+    shutil.copytree(REPO_ROOT / "src", code / "src")
+    shutil.copytree(REPO_ROOT / "cypher", code / "cypher")
+    return code
+
+
+def test_a_rerun_after_an_engine_change_is_not_blind_and_is_not_counted(tmp_path: Path) -> None:
+    root, _, answers = held_out_root(tmp_path / "repo")
+    code = code_copy(tmp_path)
+    body = seal(root, answers)
+    cc.write_sealed_record(root, cc.run(root, load_rules(root), code_root=code))
+    with (code / "cypher" / "holdings.cypher").open("a", encoding="utf-8") as f:
+        f.write("// changed after sealing\n")
+    (root / cc.ANSWERS).write_bytes(body)
+    run = cc.run(root, load_rules(root), code_root=code)
+    (family,) = run.families
+    assert family.blind is False
+    assert "the engine changed since sealing" in family.not_blind_because
+    summary = cc.summarize(run.families, "held-out")
+    assert (summary.families, summary.decided_total, summary.not_blind) == (0, 0, 1)
+    assert cc.family_json(family)["blind_label"] == "rerun, not blind"
+
+
+def test_a_blind_held_out_family_is_counted_and_development_stays_apart(tmp_path: Path) -> None:
+    root, _, answers = held_out_root(tmp_path)
+    shutil.copy(REPO_ROOT / "families" / "reed-v-norman.json", root / "families")
+    body = seal(root, answers)
+    cc.write_sealed_record(root, cc.run(root, load_rules(root)))
+    (root / cc.ANSWERS).write_bytes(body)
+    run = cc.run(root, load_rules(root))
+    held = cc.summarize(run.families, "held-out")
+    dev = cc.summarize(run.families, "development")
+    assert (held.families, held.not_blind, held.decided_matched) == (1, 0, 9)
+    assert (dev.families, dev.decided_matched) == (1, 9)
+    labels = {c.set: cc.family_json(c)["blind_label"] for c in run.families}
+    assert labels == {"held-out": "blind", "development": None}
+
+
+def digests_file(root: Path) -> None:
+    lines = [
+        f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}"
+        for p in sorted((root / "families").glob("*.json"))
+        if json.loads(p.read_text(encoding="utf-8")).get("set") == "held-out"
+    ]
+    (root / cc.FAMILY_DIGESTS).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def gate(root: Path, engine: str | None = "current", development: bool = False) -> list[str]:
+    result = cc.run(root, load_rules(root), development=development)
+    return cc.verify_seal(root, result, result.engine_sha256 if engine == "current" else engine)
+
+
+def test_the_seal_gate_passes_when_everything_matches(tmp_path: Path) -> None:
+    root, _, answers = held_out_root(tmp_path)
+    seal(root, answers)
+    digests_file(root)
+    assert gate(root) == []
+
+
+def test_the_seal_gate_refuses_each_mismatch(tmp_path: Path) -> None:
+    root, raw, answers = held_out_root(tmp_path)
+    seal(root, answers)
+    assert any(cc.FAMILY_DIGESTS in p for p in gate(root))
+    digests_file(root)
+    assert any("release mode" in p for p in gate(root, development=True))
+    assert any("give the engine digest" in p for p in gate(root, engine=None))
+    assert any("engine digest is" in p for p in gate(root, engine="0" * 64))
+    path = root / "families" / "reed-held-out.json"
+    path.write_bytes(path.read_bytes() + b"\n")
+    assert any("reed-held-out.json" in p and "digest" in p for p in gate(root))
+    raw["rules_sha256_at_encoding"] = "1" * 64
+    path.write_text(json.dumps(raw, indent=2), encoding="utf-8")
+    digests_file(root)
+    assert any("encoded under rules" in p for p in gate(root))
+
+
+def test_the_seal_gate_refuses_rules_other_than_the_frozen_rules(tmp_path: Path) -> None:
+    root, _, answers = held_out_root(tmp_path)
+    seal(root, answers)
+    digests_file(root)
+    frozen = root / "rules" / "frozen.json"
+    data = json.loads(frozen.read_text(encoding="utf-8"))
+    data["sha256"] = "2" * 64
+    frozen.write_text(json.dumps(data), encoding="utf-8")
+    assert any("frozen rules" in p for p in gate(root))

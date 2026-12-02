@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 from everyheir import families as fam
-from everyheir.engine import ELECTIONS
+from everyheir.engine import ELECTIONS, Refusal
 from everyheir.rules import REPO_ROOT, load_rules
 
 REED = REPO_ROOT / "families" / "reed-v-norman.json"
@@ -127,6 +127,7 @@ def test_the_format_page_names_every_key_and_value_the_loader_accepts() -> None:
         | fam.SIMULTANEOUS_KEYS
         | fam.EXPECTED_KEYS
         | fam.FIGURE_KINDS
+        | fam.BOUND_KEYS
         | set(fam.EVIDENCED_FACTS)
         | ELECTIONS
         | {s.replace("-", "_") for s in fam.SETS}
@@ -210,3 +211,93 @@ def test_a_simultaneous_death_pair_needs_two_known_people_who_died() -> None:
 def test_a_simultaneous_death_pair_whose_dates_show_an_order_is_refused() -> None:
     found = problems(with_simultaneous_pair(reed(), "jj-reed", "rachel-norman-reed"))
     assert any("simultaneous_deaths[0]" in p and "died first" in p for p in found)
+
+
+# Date bounds: a fact's date can be a day, a month, a year, a range, or bounded by a quoted
+# event the person died (or was born) before or after.
+
+
+@pytest.mark.parametrize(
+    ("value", "want"),
+    [
+        ("1923-01-27", (date(1923, 1, 27), date(1923, 1, 27))),
+        ("1924-02", (date(1924, 2, 1), date(1924, 2, 29))),
+        ("1920", (date(1920, 1, 1), date(1920, 12, 31))),
+        (["1898", "1899"], (date(1898, 1, 1), date(1899, 12, 31))),
+        (["1898-06", "1899-02-03"], (date(1898, 6, 1), date(1899, 2, 3))),
+        (["1898-01-01", "1899-12-31"], (date(1898, 1, 1), date(1899, 12, 31))),
+        ({"after": "1920-05"}, (date(1920, 6, 1), date.max)),
+        ({"before": "1924-03-01"}, (date.min, date(1924, 2, 29))),
+        ({"after": "1920", "before": "1922"}, (date(1921, 1, 1), date(1921, 12, 31))),
+    ],
+)
+def test_a_date_can_be_a_day_month_year_range_or_event_bound(
+    value: Any, want: tuple[date, date]
+) -> None:
+    assert fam.date_range(value) == want
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "1920-13",
+        "20",
+        "1920-1-5",
+        ["1899", "1898"],
+        ["1898"],
+        {"around": "1920"},
+        {},
+        {"after": "1922", "before": "1922"},
+        {"before": "0001-01-01"},
+        19200101,
+    ],
+)
+def test_a_date_the_loader_cannot_bound_is_a_problem(bad: Any) -> None:
+    raw = reed()
+    person(raw, "rachel-norman-reed")["died"] = bad
+    assert any(p.startswith("person rachel-norman-reed.died") for p in problems(raw)), bad
+
+
+def test_reed_written_with_short_dates_settles_the_same() -> None:
+    raw = reed()
+    person(raw, "jj-reed")["died"] = ["1898", "1899"]
+    person(raw, "rachel-norman-reed")["died"] = "1920"
+    person(raw, "elizabeth-norman-reed")["died"] = "1902"
+    person(raw, "jc-reed")["born"] = "1883-03"
+    assert problems(raw) == []
+    short = fam.build_graph(raw, load_rules(), development=True)
+    long = fam.build_graph(reed(), load_rules(), development=True)
+    people = "MATCH (p:Person) RETURN p ORDER BY p.id"
+    assert short.query(people) == long.query(people)
+    for death in raw["deaths"]:
+        assert short.settle(death) == long.settle(death)
+
+
+@pytest.mark.parametrize(
+    ("pid", "died"),
+    [
+        ("rachel-norman-reed", "1969"),
+        ("rachel-norman-reed", {"after": "1920"}),
+        ("jj-reed", {"before": "1924-03-01"}),
+    ],
+)
+def test_a_death_bound_that_crosses_rule_eras_is_refused_by_name(pid: str, died: Any) -> None:
+    raw = reed()
+    who = person(raw, pid)
+    who["died"] = died
+    if pid == "rachel-norman-reed":
+        who.update(named=False, name="the widow")
+    assert problems(raw) == []
+    graph = fam.build_graph(raw, load_rules(), development=True)
+    for death in raw["deaths"]:
+        result = graph.settle(death)
+        if death == pid:
+            break
+    assert isinstance(result, Refusal)
+    assert [r.code for r in result.reasons] == ["era_span"]
+
+
+def test_a_named_person_whose_death_has_no_upper_bound_needs_a_role() -> None:
+    raw = reed()
+    person(raw, "rachel-norman-reed")["died"] = {"after": "1920"}
+    assert any(p.startswith("person rachel-norman-reed.named") for p in problems(raw))

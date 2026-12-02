@@ -1,0 +1,146 @@
+{
+  "id": "frady-v-irvin",
+  "title": "Frady v. Irvin (Ga. 1980)",
+  "set": "held-out",
+  "seen_before_freeze": false,
+  "rules_sha256_at_encoding": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
+  "encoded_by": "held-out agent",
+  "opinion": {
+    "source": "cap-ga-245-307",
+    "cite": "Frady v. Irvin, 245 Ga. 307 (1980)"
+  },
+  "people": [
+    {
+      "id": "frady-decedent",
+      "name": "the decedent (co-owner of the Bertie Green Place)",
+      "named": false,
+      "sex": "M",
+      "born": null,
+      "born_by": null,
+      "died": [
+        "1971-04-28",
+        "1971-04-28"
+      ],
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "his heirs at law were and are his widow"
+        ],
+        "died": [
+          "died intestate on April 28, 1971, that there has been no administration of his estate"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion."
+    },
+    {
+      "id": "frady-widow",
+      "name": "his widow",
+      "named": false,
+      "sex": "F",
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1979-08-24",
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "his heirs at law were and are his widow"
+        ],
+        "alive_on": [
+          "is still in life.",
+          "Submitted August 24, 1979"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. The opinion says she 'is still in life'; entered as alive on the submission date, August 24, 1979."
+    },
+    {
+      "id": "frady-son",
+      "name": "his son (the appellant who claimed by inheritance)",
+      "named": false,
+      "sex": "M",
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1979-05-19",
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "alleged in his original complaint that the warranty deed"
+        ],
+        "alive_on": [
+          "following the May 19,1979 filing of"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Alive on May 19, 1979, when his original complaint was filed."
+    },
+    {
+      "id": "frady-daughter",
+      "name": "his daughter (the appellee)",
+      "named": false,
+      "sex": "F",
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1978-08-28",
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "Bertie Green Property to your daughter"
+        ],
+        "alive_on": [
+          "elapsed before the appellee filed a response to the appellants’ interrogatories",
+          "(June 12, 1978 — August 28, 1978)"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Alive on August 28, 1978, when she answered interrogatories."
+    }
+  ],
+  "children": [
+    {
+      "child": "frady-son",
+      "parent": "frady-decedent",
+      "quote": "and his two children, appellant"
+    },
+    {
+      "child": "frady-daughter",
+      "parent": "frady-decedent",
+      "quote": "and his two children, appellant"
+    }
+  ],
+  "marriages": [
+    {
+      "a": "frady-decedent",
+      "b": "frady-widow",
+      "quote": "his heirs at law were and are his widow"
+    }
+  ],
+  "holdings": [
+    {
+      "person": "frady-decedent",
+      "tract": "bertie-green-place",
+      "tract_name": "the Bertie Green Place",
+      "share": [
+        1,
+        2
+      ],
+      "quote": "as tenants in common",
+      "note": "The opinion says the two spouses owned the land 'as tenants in common' and does not state their fractions. [1, 2] each is entered as equal co-ownership: an inference, not a quoted figure."
+    },
+    {
+      "person": "frady-widow",
+      "tract": "bertie-green-place",
+      "tract_name": "the Bertie Green Place",
+      "share": [
+        1,
+        2
+      ],
+      "quote": "as tenants in common",
+      "note": "The opinion says the two spouses owned the land 'as tenants in common' and does not state their fractions. [1, 2] each is entered as equal co-ownership: an inference, not a quoted figure."
+    }
+  ],
+  "deaths": [
+    "frady-decedent"
+  ],
+  "note": "The widow later deeded her interest to the daughter (recorded February 1, 1973); deeds are not entered."
+}

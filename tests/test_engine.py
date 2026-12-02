@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+from everyheir.cypher import query
 from everyheir.engine import (
     CHAIN_BOUND,
     DateRange,
@@ -168,8 +169,20 @@ def test_death_in_an_unverified_era_is_refused() -> None:
     assert codes(g.settle("x")) == {"unverified_era"}
 
 
+def book_without_check(era_id: str = "ga-1969-widow-takes") -> RuleBook:
+    """The rule book with one era's person check taken away, for tests of the release gate."""
+    book = load_rules()
+    eras = tuple(
+        replace(e, person_checked=False, person_problems=("no person check, for this test",))
+        if e.id == era_id
+        else e
+        for e in book.eras
+    )
+    return replace(book, eras=eras)
+
+
 def test_death_in_a_verified_era_no_person_has_checked_is_refused_on_release() -> None:
-    g = Graph.new()
+    g = Graph.new(book=book_without_check())
     g.add_person("x", "decedent", died=(date(1975, 2, 1), date(1975, 2, 1)))
     g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
     g.add_child("c1", "x")
@@ -308,8 +321,16 @@ def test_settling_twice_is_refused() -> None:
     assert codes(g.settle("x")) == {"already_settled"}
 
 
-def test_a_refusal_writes_nothing() -> None:
+def test_a_death_in_the_checked_1969_era_settles_on_release() -> None:
     g = Graph.new()
+    g.add_person("x", "decedent", died=(date(1975, 2, 1), date(1975, 2, 1)))
+    g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
+    g.add_child("c1", "x")
+    assert shares(g.settle("x")) == {"c1": Fraction(1)}
+
+
+def test_a_refusal_writes_nothing() -> None:
+    g = Graph.new(book=book_without_check())
     g.add_person("x", "decedent", died=(date(1975, 2, 1), date(1975, 2, 1)))
     g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
     g.add_child("c1", "x")
@@ -513,9 +534,11 @@ def test_a_tract_cannot_be_held_more_than_once_over() -> None:
 SAME_DAY_1975 = (date(1975, 3, 1), date(1975, 3, 1))
 
 
-def simultaneous_family(development: bool, died: DateRange = DIED) -> Graph:
+def simultaneous_family(
+    development: bool, died: DateRange = DIED, book: RuleBook | None = None
+) -> Graph:
     """x and child c2 die together with no evidence of order; c2 leaves g; c1 survives."""
-    g = Graph.new(development=development)
+    g = Graph.new(book=book, development=development)
     g.add_person("x", "decedent", died=died, sex="M")
     g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
     g.add_child("c1", "x")
@@ -538,7 +561,16 @@ def test_a_simultaneous_death_from_1998_treats_the_other_as_dying_first() -> Non
 
 
 def test_a_simultaneous_death_rule_no_person_has_checked_is_refused_on_release() -> None:
-    assert codes(simultaneous_family(development=False).settle("x")) == {"not_person_checked"}
+    book = load_rules()
+    unchecked = tuple(replace(r, person_checked=False) for r in book.survivorship)
+    g = simultaneous_family(development=False, book=replace(book, survivorship=unchecked))
+    assert codes(g.settle("x")) == {"not_person_checked"}
+
+
+def test_a_simultaneous_death_from_1998_settles_on_release_once_checked() -> None:
+    result = simultaneous_family(development=False).settle("x")
+    assert shares(result) == {"c1": Fraction(1, 2), "g": Fraction(1, 2)}
+    assert isinstance(result, Settlement) and result.person_checked
 
 
 def test_a_simultaneous_death_before_1998_is_refused_by_name() -> None:
@@ -567,7 +599,9 @@ def test_a_simultaneous_death_needs_dates_that_show_no_order() -> None:
 
 
 def passing_chain(people: int) -> Graph:
-    """g0 holds the home place; each g(i) dies leaving one child, g(i+1), who survives them."""
+    """g0 holds the home place and dies leaving their spouse g1; from then on each g(i) dies
+    leaving one child, g(i+1), who survives them. The first step is a marriage so the share
+    can pass through 31 deaths while no one sits more than 30 generations below anyone."""
     g = Graph.new(development=True)
     for i in range(people):
         day = date(2000, 1, 1) + timedelta(days=10 * i)
@@ -575,7 +609,9 @@ def passing_chain(people: int) -> Graph:
             g.add_person(f"g{i}", f"generation {i}", died=(day, day))
         else:
             g.add_person(f"g{i}", f"generation {i}", alive_on=date(2020, 1, 1))
-        if i:
+        if i == 1:
+            g.add_marriage("g0", "g1")
+        elif i:
             g.add_child(f"g{i}", f"g{i - 1}")
     g.add_holding("g0", "home", "home place", 1, 1)
     return g
@@ -624,3 +660,32 @@ def test_a_wire_integer_must_be_a_string_of_digits(value: object) -> None:
 def test_a_wire_integer_reads_past_64_bits_exactly() -> None:
     assert wire_int(str(2**70)) == 2**70
     assert wire_int("-3") == -3
+
+
+FACT_NODES = "MATCH (n) RETURN labels(n) AS labels, properties(n) AS props"
+FACT_EDGES = (
+    "MATCH (a)-[r]->(b) WHERE NOT type(r) IN ['PASSED_TO', 'SETTLED_UNDER'] "
+    "RETURN coalesce(a.id, '') AS a, type(r) AS type, properties(r) AS props, "
+    "coalesce(b.id, '') AS b"
+)
+DERIVED = "MATCH ()-[r:PASSED_TO|SETTLED_UNDER]->() RETURN count(r) AS n"
+
+
+def snapshot(g: Graph, cypher: str) -> list[str]:
+    return sorted(repr(sorted(row.items())) for row in g.query(cypher))
+
+
+def test_clearing_derived_edges_touches_no_fact_and_the_replay_matches() -> None:
+    g = family(spouse=True, children=2)
+    g.add_holding("x", "home", "home place", 1, 1)
+    first = g.settle("x")
+    assert isinstance(first, Settlement)
+    nodes, edges = snapshot(g, FACT_NODES), snapshot(g, FACT_EDGES)
+    assert g.query(DERIVED)[0]["n"] > 0
+    g.query(query("clear_derived"))
+    assert g.query(DERIVED)[0]["n"] == 0
+    assert snapshot(g, FACT_NODES) == nodes
+    assert snapshot(g, FACT_EDGES) == edges
+    again = g.settle("x")
+    assert isinstance(again, Settlement)
+    assert shares(again) == shares(first)

@@ -162,7 +162,9 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
     A quote's `use` is `rule` (the default) or `date`. A rule quote must be statute text from a
     statute or session-law source. A date quote may come from an editor's note or a court
     opinion, and it can only date the era's start, and only when `start_basis` says the start
-    is not a statute's own effective date.
+    is not a statute's own effective date. One exception: a date quote printed in the official
+    session laws (an act's approval line) may date a statute start, because a default
+    effective-date rule needs the approval date it counts from.
     """
     problems: list[str] = []
     quotes: list[dict[str, Any]] = raw.get("quotes") or []
@@ -182,6 +184,7 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
     files = manifest_files(root)
     rule_text: dict[str, str] = {}
     date_text: dict[str, str] = {}
+    session_dates: dict[str, str] = {}
     for quote in quotes:
         use = quote.get("use", "rule")
         if use not in QUOTE_USES:
@@ -199,6 +202,8 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
         for problem in check_quote(root, quote["file"], quote["source"], quote["text"]):
             problems.append(f"quote {quote['id']}: {problem}")
         (date_text if use == "date" else rule_text)[quote["id"]] = normalise(quote["text"])
+        if use == "date" and entry is not None and entry.kind == "session-law":
+            session_dates[quote["id"]] = normalise(quote["text"])
 
     spouse = raw.get("spouse")
     if spouse is not None:
@@ -212,8 +217,8 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
             needed.append("spouse.unsettled_line_counts")
         for parameter in needed:
             usable = dict(rule_text)
-            if parameter == "from" and start_basis != "statute":
-                usable.update(date_text)
+            if parameter == "from":
+                usable.update(date_text if start_basis != "statute" else session_dates)
             items = _evidence_items(evidence.get(parameter))
             problems.extend(_check_evidence(parameter, items, usable, date_text))
         for quote_id, share in SHARE_LINE_QUOTES.items():

@@ -1,0 +1,269 @@
+{
+  "id": 592255,
+  "name": "JONES et al. v. ALEXANDER",
+  "name_abbreviation": "Jones v. Alexander",
+  "decision_date": "1982-07-16",
+  "docket_number": "63565",
+  "first_page": "278",
+  "last_page": "280",
+  "citations": [
+    {
+      "type": "official",
+      "cite": "163 Ga. App. 278"
+    }
+  ],
+  "court": {
+    "name_abbreviation": "Ga. Ct. App.",
+    "id": 8892,
+    "name": "Court of Appeals of Georgia"
+  },
+  "jurisdiction": {
+    "id": 3,
+    "name_long": "Georgia",
+    "name": "Ga."
+  },
+  "cites_to": [
+    {
+      "cite": "25 Mercer L. Rev. 211",
+      "category": "journals:journal",
+      "reporter": "Mercer L. Rev.",
+      "year": 1974,
+      "pin_cites": [
+        {
+          "page": "212"
+        }
+      ],
+      "opinion_index": 0
+    },
+    {
+      "cite": "194 SE2d 452",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.2d",
+      "year": 1972,
+      "opinion_index": 0
+    },
+    {
+      "cite": "229 Ga. 761",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        1125350
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/229/0761-01"
+      ]
+    },
+    {
+      "cite": "269 SE2d 499",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.2d",
+      "year": 1980,
+      "opinion_index": 0
+    },
+    {
+      "cite": "154 Ga. App. 641",
+      "category": "reporters:state",
+      "reporter": "Ga. App.",
+      "case_ids": [
+        815138
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga-app/154/0641-01"
+      ]
+    },
+    {
+      "cite": "197 SE2d 441",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.2d",
+      "year": 1973,
+      "opinion_index": 0
+    },
+    {
+      "cite": "128 Ga. App. 552",
+      "category": "reporters:state",
+      "reporter": "Ga. App.",
+      "case_ids": [
+        742135
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga-app/128/0552-01"
+      ]
+    },
+    {
+      "cite": "144 SE2d 542",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.2d",
+      "year": 1965,
+      "opinion_index": 0
+    },
+    {
+      "cite": "112 Ga. App. 241",
+      "category": "reporters:state",
+      "reporter": "Ga. App.",
+      "case_ids": [
+        1614646
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga-app/112/0241-01"
+      ]
+    },
+    {
+      "cite": "40 Ga. 479",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        275027
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/40/0479-01"
+      ]
+    },
+    {
+      "cite": "39 SE2d 589",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.2d",
+      "year": 1946,
+      "opinion_index": 0
+    },
+    {
+      "cite": "74 Ga. App. 261",
+      "category": "reporters:state",
+      "reporter": "Ga. App.",
+      "case_ids": [
+        1532840
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga-app/74/0261-01"
+      ]
+    },
+    {
+      "cite": "67 SE2d 800",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.2d",
+      "year": 1951,
+      "opinion_index": 0
+    },
+    {
+      "cite": "85 Ga. App. 86",
+      "category": "reporters:state",
+      "reporter": "Ga. App.",
+      "case_ids": [
+        1555428
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga-app/85/0086-01"
+      ]
+    },
+    {
+      "cite": "118 SE2d 279",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.2d",
+      "year": 1961,
+      "opinion_index": 0
+    },
+    {
+      "cite": "103 Ga. App. 40",
+      "category": "reporters:state",
+      "reporter": "Ga. App.",
+      "case_ids": [
+        1593726
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga-app/103/0040-01"
+      ]
+    },
+    {
+      "cite": "57 SE 359",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.",
+      "year": 1907,
+      "opinion_index": 0
+    },
+    {
+      "cite": "128 Ga. 156",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        437239
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/128/0156-01"
+      ]
+    },
+    {
+      "cite": "160 SE 785",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.",
+      "year": 1931,
+      "opinion_index": 0
+    },
+    {
+      "cite": "173 Ga. 581",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        157207
+      ],
+      "pin_cites": [
+        {
+          "page": "583"
+        }
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/173/0581-01"
+      ]
+    }
+  ],
+  "analysis": {
+    "cardinality": 432,
+    "char_count": 6080,
+    "ocr_confidence": 0.855,
+    "pagerank": {
+      "raw": 4.03580807328026e-08,
+      "percentile": 0.02106203875206624
+    },
+    "sha256": "df7aabc407d3ea38ac21b37057af782cdf8dab4706ca6d6e538ca598289caf27",
+    "simhash": "1:a76d88aa030ac6f0",
+    "word_count": 1022
+  },
+  "last_updated": "2024-02-27T17:33:24.497872+00:00",
+  "provenance": {
+    "date_added": "2019-08-29",
+    "source": "Harvard",
+    "batch": "2018"
+  },
+  "casebody": {
+    "judges": [
+      "Deen, P. J., and Sognier, J., concur."
+    ],
+    "parties": [
+      "JONES et al. v. ALEXANDER."
+    ],
+    "opinions": [
+      {
+        "text": "Pope, Judge.\nPlaintiff-appellee Alexander filed suit on December 17,1976 to remove a cloud from the title to certain property located in Polk County, Georgia. Additionally, she sought damages and attorney fees. Named as defendants were numerous individual members of the family and other relatives of B. M. Jones, including executors of Jones\u2019 will (\u201cJones family\u201d), and two corporations to whom the land had been leased.\nAlexander claimed title to the land in question through a deed to her maternal grandmother, Mollie Nunnally. The warranty deed, dated and recorded in 1907, purported to convey the land from L. G. Blance to Mollie Nunnally for her life and then to her children and children\u2019s children. This deed was held by the trial court to violate the Rule Against Perpetuities. In 1924 Mollie Nunnally died leaving no will; thus, her interest in the property passed by intestacy to her only heirs, her three survivng children. Annie Mae Nunnally Dillard, Mollie Nunnally\u2019s daughter, was married to Floyd Dillard at the time of her death in 1950. She left no will. In addition to her husband, the only heirs of Annie Mae Nunnally Dillard were her four surviving children, one of whom is appellee Alexander.\nIn a warranty deed dated February 18,1952 and recorded March 4, 1960, Floyd Dillard purported to transfer the subject property in fee simple to B. M. Jones. The land was primarily used for timber farming by Jones, his successors in interest, and/or their lessees. In September, 1972 warranty deeds were conveyed to Alexander by the two surviving children of Mollie Nunnally and by the remaining three surviving children of Annie Mae Nunnally Dillard. These deeds were recorded on October 16, 1972.\nThe trial court determined as a matter of law that Alexander and the Jones family were tenants in common with respect to the property in question. Floyd Dillard had conveyed to Jones his interest, one-fifth of his intestate wife\u2019s one-third. Therefore, Jones received an undivided one-fifteenth interest in the land. Through inheritance and the warranty deeds in 1972, Alexander\u2019s interest was held to be fourteen-fifteenths.\nThe jury specifically found that the Jones family had not acquired title by prescription and returned a verdict in favor of Alexander which awarded her actual damages, aggravated damages, and attorney fees against the B. M. Jones estate.\n1. Appellants appeal only the jury\u2019s award of damages and attorney fees. The trial court ruled that Alexander and the Jones family are tenants in common. There can be no action for trespass between co-tenants. Pullen v. Johnson, 173 Ga. 581, 583 (160 SE 785) (1931); Board of Ed. v. Day, 128 Ga. 156 (9) (57 SE 359) (1907). Exceptions to this general precept exist; however, they are inapplicable here. The applicable statute of limitation for damages flowing from trespass to realty provides: \u201cAll actions for trespass upon or damages to realty shall be brought within four years after the right of action accrues.\u201d Code Ann. \u00a7 3-1001; Harper v. Jones, 103 Ga. App. 40 (118 SE2d 279) (1961). Alexander\u2019s contention of trespass upon or damage to realty was predicated upon the cutting of timber on the property which was at least sanctioned by appellants through the various leases for such purpose. As the record evidence demands a finding that no timber was cut on the property at issue after 1962, Alexander\u2019s claim for actual damages must fail. Alexander\u2019s suit was filed on December 17,1976; therefore, any actual damages to which she could conceivably be entitled would be calculated from December 17,1972 to December 17,1976. See Lankford v. Dockery, 85 Ga. App. 86 (5) (67 SE2d 800) (1951). An action for an accounting to recover rents and profits is the only possible remedy available to Alexander under the facts of this case. See Code Ann. \u00a7 85-1004.\n2. In an action for damages for cutting and carrying away timber, the measure of damages is fixed by Code Ann. \u00a7 105-2013, and appellee Alexander can not recover punitive damages under this section. DeBardelaben v. Coleman, 74 Ga. App. 261 (3) (39 SE2d 589) (1946). The measure of damages for cutting timber is only for actual damages if the trespasser honestly believed that he had title. Yahoola River &c. Mining Co. v. Irby, 40 Ga. 479 (5) (1869). Even if Alexander could have maintained an action for trespass in which she would have shown actual damages as a result of appellants\u2019 acts, she would, under the facts of this case, be precluded from an award of aggravated or exemplary damages. This is especially true where, as here, there exists no record evidence of bad faith or malice or wilful and wanton trespass. Wilson v. Dunaway, 112 Ga. App. 241 (8) (144 SE2d 542) (1965). Further, B. M. Jones entered and held the property under color of title. Nothing appears in the record to show aggravation, either in the act or the intent. See Code Ann. \u00a7 105-2002.\nIn the case sub judice, as the evidence does not support an award of aggravated or even actual damages, and under no applicable statute are attorney fees specifically authorized, the award of attorney fees was not warranted. Cf. Hickman v. Frazier, 128 Ga. App. 552 (197 SE2d 441) (1973). Where, as here, there is a bona fide dispute, without evidence of bad faith, this is also insufficient to support a claim of stubborn litigiousness. Gordon v. Ogden, 154 Ga. App. 641 (2) (269 SE2d 499) (1980).\nDecided July 16, 1982\nRehearing denied July 29, 1982.\nE. A. Simpson, Jr., Gary M. Cooper, for appellants.\nMarson G. Dunaway, Jr., for appellee.\nFor the reasons stated above, the judgment as to the ownership of the property is affirmed; the judgment as to the award of all damages and attorney fees is reversed.\nJudgment affirmed in part; reversed in part.\nDeen, P. J., and Sognier, J., concur.\nThe appellants did not appeal the jury verdict which denied the Jones family title by prescription. Therefore, that issue is not before this court. But see Jordan v. Robinson, 229 Ga. 761 (194 SE2d 452) (1972); 25 Mercer L. Rev. 211, 212 (1974).",
+        "type": "majority",
+        "author": "Pope, Judge."
+      }
+    ],
+    "attorneys": [
+      "E. A. Simpson, Jr., Gary M. Cooper, for appellants.",
+      "Marson G. Dunaway, Jr., for appellee."
+    ],
+    "corrections": "",
+    "head_matter": "63565.\nJONES et al. v. ALEXANDER."
+  },
+  "file_name": "0278-01",
+  "first_page_order": 312,
+  "last_page_order": 314
+}
