@@ -4,6 +4,7 @@ everyheir check-opinions                 release mode: only eras a person has ch
 everyheir check-opinions --development   also run machine-verified eras, marked as such
 everyheir check-opinions --write         also write results/check-opinions-<mode>.json
 everyheir check-opinions --seal          record the held-out replay before the answers exist
+everyheir check-opinions --require-match exit 1 unless every figure a court decided matched
 """
 
 from __future__ import annotations
@@ -93,7 +94,13 @@ def summary_lines(result: cc.Run) -> list[str]:
     return lines
 
 
-def check_opinions(development: bool, write: bool, seal: bool, root: Path = REPO_ROOT) -> int:
+def check_opinions(
+    development: bool,
+    write: bool,
+    seal: bool,
+    root: Path = REPO_ROOT,
+    require_match: bool = False,
+) -> int:
     try:
         result = cc.run(root, development=development)
     except cc.AnswersError as error:
@@ -122,7 +129,14 @@ def check_opinions(development: bool, write: bool, seal: bool, root: Path = REPO
             print(f"not sealed: {error}", file=sys.stderr)
             return 2
         print(f"wrote {path.relative_to(root)}")
-    return 1 if result.load_errors else 0
+    if result.load_errors:
+        return 1
+    if require_match:
+        decided = [f for c in result.families for f in c.figures if f.figure_kind in cc.DECIDED]
+        if not decided or any(f.verdict != "matched" for f in decided):
+            print("not every figure a court decided matched", file=sys.stderr)
+            return 1
+    return 0
 
 
 def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
@@ -134,8 +148,13 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
     check.add_argument("--development", action="store_true", help="also run unchecked eras")
     check.add_argument("--write", action="store_true", help="write results/ for this mode")
     check.add_argument("--seal", action="store_true", help="record the held-out replay")
+    check.add_argument(
+        "--require-match",
+        action="store_true",
+        help="exit 1 unless every figure a court decided matched (a validation gate)",
+    )
     args = parser.parse_args(argv)
-    return check_opinions(args.development, args.write, args.seal, root)
+    return check_opinions(args.development, args.write, args.seal, root, args.require_match)
 
 
 if __name__ == "__main__":

@@ -63,3 +63,11 @@ def test_the_documented_reveal_exits_cleanly(
     captured = capsys.readouterr()
     assert "refused by the loader" not in captured.err
     assert "answers revealed; blind: yes" in captured.out
+
+
+def test_require_match_fails_while_any_decided_figure_is_not_matched(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli.main(["check-opinions", "--require-match"]) == 1
+    assert "not every figure a court decided matched" in capsys.readouterr().err
+    assert cli.main(["check-opinions", "--development", "--require-match"]) == 0

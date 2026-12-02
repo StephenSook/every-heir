@@ -444,3 +444,13 @@ One entry per change: what changed, why, and how it was checked.
   not make main green, a push run missing a job, and a failed job on the push run. Live on
   f1c2e37: `--branch lane/engine-slice1` reports GREEN (exit 0); the default `main` reports
   "no push-event CI run on main" (exit 1). Full local gate exit 0.
+
+### `check-opinions --require-match`, an exit code that can gate a release
+
+- What: `everyheir check-opinions --require-match` exits 1 unless there is at least one
+  figure a court decided and every one of them matched. Without the flag the command still
+  exits 0 on refusals, because a refusal is a result.
+- Why: the Codex review noted that release mode exited 0 while reporting all nine figures
+  refused, so its exit code could not serve as a validation gate.
+- Checked: a test written first failed (unknown flag). Release with the flag exits 1 and says
+  why; development with the flag exits 0 (9 of 9). Full local gate exit 0.
