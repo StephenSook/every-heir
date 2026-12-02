@@ -421,9 +421,11 @@ def test_the_baseline_leaves_out_a_descendant_who_died_with_the_decedent() -> No
     assert baseline_shares(g.settle_baseline("x")) == {"c1": Fraction(1, 2), "k": Fraction(1, 2)}
 
 
-def test_the_baseline_refuses_a_thirty_first_death_in_a_row() -> None:
+def test_the_baseline_refuses_a_line_more_than_thirty_generations_deep() -> None:
     """The baseline splits among every living descendant, so each generation here is born
-    shortly before its parent dies and after its grandparent dies: every estate has one heir."""
+    shortly before its parent dies and after its grandparent dies: every estate has one heir.
+    The baseline gives nothing to a spouse, so its shares move only down CHILD_OF lines, and a
+    share that would pass through a 31st death in a row first meets the descent bound."""
     g = Graph.new(book=BASELINE_BOOK)
     day = [date(2000, 1, 1) + timedelta(days=10 * i) for i in range(32)]
     for i in range(32):
@@ -435,11 +437,11 @@ def test_the_baseline_refuses_a_thirty_first_death_in_a_row() -> None:
         if i:
             g.add_child(f"g{i}", f"g{i - 1}")
     g.add_holding("g0", "home", "home place", 1, 1)
-    for i in range(30):
-        assert isinstance(g.settle_baseline(f"g{i}"), Settlement), i
-    result = g.settle_baseline("g30")
+    result = g.settle_baseline("g0")
     assert isinstance(result, Refusal)
-    assert {r.code for r in result.reasons} == {"chain_too_deep"}
+    assert {r.code for r in result.reasons} == {"descent_too_deep"}
+    for i in range(1, 31):
+        assert isinstance(g.settle_baseline(f"g{i}"), Settlement), i
 
 
 # The sealed gate: only a blind comparison counts, and a seal is verified before it is written.

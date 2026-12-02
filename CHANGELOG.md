@@ -1081,3 +1081,30 @@ One entry per change: what changed, why, and how it was checked.
   column test failed on the missing files. The literal-call scan finds both statements in the
   previous engine.py. The engine's simultaneous-death tests still pass. Results regenerated.
   Full local gate exit 0.
+
+### The CHILD_OF walks follow at most 30 generations, and a deeper family is refused by name
+
+- What: descendants.cypher, baseline_descendants.cypher and guard_add_child.cypher now walk
+  CHILD_OF with {1,30} instead of an unbounded +. New cypher/descent_over_bound.cypher asks
+  whether anyone sits 31 generations below the decedent. Both the legal settle and the
+  baseline settle ask it first and refuse the death as descent_too_deep, so no descendant is
+  ever cut off silently (engine.DESCENT_BOUND = 30). The entry loop check follows 30
+  generations; a longer loop is refused as descent_too_deep when a death in it is settled.
+  docs/family-format.md lists the new refusal.
+- Why: the orchestrator's bound item. Every variable-length walk now has a stated limit and a
+  named refusal past it, as the PASSED_TO walks already did (chain_too_deep).
+- Checked: tests written first (they failed: no bound existed).
+  - A descendant 30 generations down takes half beside a living child.
+  - A 31-generation family is refused as descent_too_deep by settle and by the baseline.
+  - A 30-step loop is still refused at entry.
+  - Every quantified CHILD_OF walk in cypher/ is {1,30} or {31}, in exactly the four files.
+  - Removing the descent check fails two tests, and so does tightening the walk to {1,29}.
+
+  Fixture changes forced by the new bound:
+  - The PASSED_TO-bound tests now marry g1 to g0 instead of making g1 g0's child, so a share
+    still passes through 31 deaths while no one sits more than 30 generations down.
+  - The baseline's 31st-death test becomes a descent test. The baseline gives nothing to a
+    spouse, so its shares move only down CHILD_OF lines and meet the descent bound first;
+    its chain_too_deep check stays in the code but cannot fire.
+
+  Results regenerated. Full local gate exit 0.

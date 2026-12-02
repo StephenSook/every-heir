@@ -48,6 +48,9 @@ def wire_int(value: object) -> int:
 # The holdings reads follow at most this many PASSED_TO steps from a holder. Settle refuses a
 # death that would pass a share through one more, so no read ever cuts a path short.
 CHAIN_BOUND = 30
+# The descendant reads follow at most this many CHILD_OF steps down from a decedent. Settle
+# refuses a death with anyone further down, so no descendant is ever cut off silently.
+DESCENT_BOUND = 30
 
 # The keyless baseline the court check prints beside the engine: the decedent's share split
 # equally among every living descendant, with no spouse share, no per stirpes and no era. It is
@@ -658,6 +661,9 @@ class Graph:
             return refuse(Reason("no_death_date", f"{name} has no recorded date of death"))
         if ctx["settled"]:
             return refuse(Reason("already_settled", f"{name}'s death is already settled"))
+        too_deep_descent = self._descent_too_deep(x, name)
+        if too_deep_descent is not None:
+            return refuse(too_deep_descent)
 
         era_or_reason = self._era_for(ctx)
         if isinstance(era_or_reason, Reason):
@@ -822,6 +828,9 @@ class Graph:
             return refuse("no_death_date", f"{name} has no recorded date of death")
         if ctx["settled"]:
             return refuse("already_settled", f"{name}'s death is already settled")
+        too_deep_descent = self._descent_too_deep(x, name)
+        if too_deep_descent is not None:
+            return Refusal(x, (too_deep_descent,))
         kin = self.query(query("baseline_descendants"), x=x)
         unclear = sorted({r["name"] for r in kin if r["status"] in ("unclear", "birth_unclear")})
         if unclear:
@@ -863,6 +872,16 @@ class Graph:
             ),
             assumptions=(),
             person_checked=False,
+        )
+
+    def _descent_too_deep(self, x: str, name: str) -> Reason | None:
+        """Asked before the descendant reads, which follow DESCENT_BOUND generations."""
+        if not self.query(query("descent_over_bound"), x=x)[0]["over"]:
+            return None
+        return Reason(
+            "descent_too_deep",
+            f"{name} has a descendant more than {DESCENT_BOUND} generations down, more than the"
+            " descendant reads follow",
         )
 
     def _chain_too_deep(self, name: str) -> Reason | None:
