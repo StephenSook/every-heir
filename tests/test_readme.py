@@ -15,7 +15,7 @@ from everyheir import cli, store
 from everyheir.rules import REPO_ROOT
 
 README = REPO_ROOT / "README.md"
-COMMAND = "uv run everyheir check-opinions"
+COMMAND = "bash scripts/judge-demo.sh"
 
 
 def text() -> str:

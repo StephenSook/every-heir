@@ -1713,3 +1713,33 @@ One entry per change: what changed, why, and how it was checked.
   - The warm run took 0.3 s on this Mac. Python ">=3.12" is from pyproject.toml. 2da54fc is
     an ancestor of 0d6fec7, the commit that first added families/held-out-answers.json.
   - No em dash, en dash, curly quote, semicolon or listed AI word in the new prose.
+
+### judge-demo.sh: the quick start runs with uv or, without it, a hash-pinned pip venv
+
+- What: scripts/judge-demo.sh is now the README's JUDGE-QUICK-START command.
+  - With uv it runs `uv run --frozen everyheir check-opinions`.
+  - Without uv it checks for Python 3.12 or later (exit 2 with a reason if not), makes
+    .venv-pip with `python3 -m venv`, installs requirements.txt with `--require-hashes`, then
+    `pip install --no-deps -e .`, and runs `everyheir check-opinions`. Install output goes to
+    stderr. Extra options pass through.
+  - requirements.txt is `uv export --frozen --no-dev --no-emit-project --no-header`: relate-db
+    1.5.0 with the hashes of all six wheels in uv.lock. .venv-pip is gitignored, and is kept
+    apart from uv's .venv because a uv-made venv has no pip.
+  - The README says what each branch does, keeps uv as the fast path, and notes that bash and
+    Python 3.12 or later are needed.
+- Why: judges may not have uv, and the kit's default smoke image has none.
+- Checked:
+  - tests/test_judge_demo.py: requirements.txt equals a fresh export from uv.lock; with uv the
+    script prints the README's expected line; with PATH=/usr/bin:/bin (no uv) and a Python
+    that fails the version check, it exits 2 with the reason, prints nothing on stdout and
+    makes no venv. Two mutants (a stale requirements line, the version check removed) each
+    fail a test.
+  - The kit's clean_clone_smoke.sh ran in its own `--inside` mode on the default
+    python:3.13-bookworm image (digest ee1a30c3...; no uv in it), with this commit's tree
+    cloned at depth 1 from a read-only mount (the repo is private, so its https mode can't
+    clone). "README quick start passed" on linux/arm64 and on linux/amd64 (x86_64). This entry
+    was added to the commit after the smoke ran.
+  - The warm run through the script took 0.3 s on this Mac. test_readme passes with the new
+    command.
+  - Not pinned: pip fetches the build backend (hatchling>=1.25, from pyproject.toml) for the
+    editable install.

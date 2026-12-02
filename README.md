@@ -6,15 +6,15 @@ Work in progress for the Relate by Neo4j Hackathon. Built with Relate 1.5.0.
 
 ## Setup and run
 
-You need Python 3.12 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/). The first `uv run` installs everything from the lockfile, including `relate-db` 1.5.0. There's no key, no account and no Docker.
+You need bash and Python 3.12 or later. [uv](https://docs.astral.sh/uv/getting-started/installation/) is the fast path, but you don't need it. There's no key, no account and no Docker.
 
 ### Keyless quick start, without Docker
 
-In the cloned repo, run this one command. It replays every family's deaths under the Georgia rule in force on each date, then checks the shares against the court's own figures. The first run installs the packages, so it takes longer. After that it takes under a second on my Mac.
+In the cloned repo, run this one command. It replays every family's deaths under the Georgia rule in force on each date, then checks the shares against the court's own figures. If uv is installed, the script runs `uv run --frozen everyheir check-opinions`. If it isn't, the script makes a virtual environment in `.venv-pip` and installs `relate-db` 1.5.0 with pip from `requirements.txt`, which is exported from `uv.lock` with every wheel's hash. The first run installs the packages, so it takes longer. After that it takes under a second on my Mac.
 
 <!-- JUDGE-QUICK-START:START -->
 ```bash
-uv run everyheir check-opinions
+bash scripts/judge-demo.sh
 ```
 <!-- JUDGE-QUICK-START:END -->
 
