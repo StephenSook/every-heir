@@ -11,9 +11,9 @@ from typing import Any
 import pytest
 
 from everyheir import court_check as cc
-from everyheir import sealed
-from everyheir.families import expected_figures, load_family
-from everyheir.modeltest import cases, facts
+from everyheir import refusals, sealed
+from everyheir.families import date_range, expected_figures, load_family
+from everyheir.modeltest import cases, facts, tools
 from everyheir.rules import REPO_ROOT, load_rules
 
 HELD_OUT_CASES = [
@@ -168,3 +168,154 @@ def test_the_leak_scan_finds_a_planted_figure(planted: str) -> None:
     prompt = facts.arm_a_prompt(case, load_rules())
     text = prompt.user.replace("\nPeople:\n", f"\nPeople:\nNote: {planted} of the land.\n", 1)
     assert facts.court_figure_hits(text, [Fraction(1, 6)]) != []
+
+
+def enter(session: tools.Session, raw: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """Enter a family file's facts through the arm B tools, the way a careful model would."""
+    calls: list[tuple[str, dict[str, Any]]] = []
+    for p in raw["people"]:
+        born = date_range(p.get("born"))
+        died = date_range(p.get("died"))
+        calls.append(
+            (
+                "add_person",
+                {
+                    "id": p["id"],
+                    "name": p["name"],
+                    "sex": p.get("sex"),
+                    "born_from": born[0].isoformat() if born else None,
+                    "born_to": born[1].isoformat() if born else None,
+                    "died_from": died[0].isoformat() if died else None,
+                    "died_to": died[1].isoformat() if died else None,
+                    "alive_on": p.get("alive_on"),
+                },
+            )
+        )
+        if p.get("spouse_election"):
+            calls.append(("record_election", {"person": p["id"], "election": p["spouse_election"]}))
+    calls += [
+        ("add_child_link", {"child": c["child"], "parent": c["parent"]}) for c in raw["children"]
+    ]
+    calls += [("add_marriage", {"a": m["a"], "b": m["b"]}) for m in raw["marriages"]]
+    for h in raw["holdings"]:
+        num, den = h["share"]
+        calls.append(
+            (
+                "set_first_owner",
+                {"person": h["person"], "tract": h["tract"], "tract_name": h["tract_name"],
+                 "num": num, "den": den},
+            )
+        )  # fmt: skip
+    calls.append(("settle_all", {"deaths": list(raw["deaths"])}))
+    replies = []
+    for name, arguments in calls:
+        reply = session.call(name, arguments)
+        assert "refused" not in reply or name == "settle_all", (name, reply)
+        replies.append((name, reply))
+    return replies
+
+
+def test_no_case_records_a_death_order_the_tools_cannot_enter() -> None:
+    """Arm B has no tool for deaths whose order cannot be known, so no case may have one."""
+    for case in all_cases():
+        assert not facts.family(case).get("simultaneous_deaths")
+
+
+def test_tool_answers_equal_the_engines_from_the_same_facts() -> None:
+    """Entered through the tools, every family gives the answer the court check computes from
+    its file today: the tools compute from what was entered and look nothing up."""
+    run = {f.id: f for f in cc.run(REPO_ROOT).families}
+    book = load_rules()
+    for case in all_cases():
+        session = tools.Session(book)
+        try:
+            replies = enter(session, facts.family(case))
+            for target in case.targets:
+                replies.append(
+                    ("read_holdings", session.call(
+                        "read_holdings", {"tract": target.tract, "as_of": target.as_of.isoformat()}
+                    ))
+                )  # fmt: skip
+            checks = [f for f in run[case.family].figures if f.figure_kind in cc.DECIDED]
+            reads = [r for n, r in replies if n == "read_holdings"]
+            for target, check, read in zip(case.targets, checks, reads, strict=True):
+                share, codes = session.answer(target)
+                assert (share, codes) == (check.graph, check.codes), target.id
+                if codes and codes != ("owner_estate_unsettled",):
+                    found_codes = dict.fromkeys(r["code"] for r in read["refused"])
+                    assert list(found_codes) == list(codes), target.id
+                else:
+                    shown = {o["owner"]: Fraction(o["share"]) for o in read["owners"]}
+                    total = sum((shown.get(o, Fraction(0)) for o in target.owners), Fraction(0))
+                    assert share is None or total == share, target.id
+            found = figures_of(case)
+            for name, reply in replies:
+                if name != "read_holdings":
+                    assert facts.court_figure_hits(json.dumps(reply), found) == [], name
+        finally:
+            session.close()
+    source = (REPO_ROOT / "src" / "everyheir" / "modeltest" / "tools.py").read_text()
+    for name in ("load_answers", "ANSWERS", "sealed", "truth_share", "accepted_codes", ".court"):
+        assert name not in source, name
+
+
+def test_tools_refuse_with_code_reason_fix() -> None:
+    session = tools.Session(load_rules())
+    try:
+        bad: list[tuple[str, dict[str, Any]]] = [
+            ("add_child_link", {"child": "x", "parent": "y"}),
+            ("add_person", {"id": "a", "name": "A", "sex": "Q", "born_from": None,
+                            "born_to": None, "died_from": None, "died_to": None,
+                            "alive_on": None}),
+            ("add_person", {"id": "a", "name": "A", "sex": None, "born_from": "1900-02-01",
+                            "born_to": "1900-01-01", "died_from": None, "died_to": None,
+                            "alive_on": None}),
+            ("add_person", {"id": "a", "name": "A", "sex": None, "born_from": "1900-13-01",
+                            "born_to": None, "died_from": None, "died_to": None,
+                            "alive_on": None}),
+            ("record_election", {"person": "nobody", "election": "dower"}),
+            ("set_first_owner", {"person": "nobody", "tract": "t", "tract_name": "T",
+                                 "num": 2, "den": 1}),
+            ("read_holdings", {"tract": "t", "as_of": "1920-01-01"}),
+            ("settle_all", {"deaths": ["nobody"]}),
+            ("no_such_tool", {}),
+        ]  # fmt: skip
+        known = {r["code"] for r in refusals.table()} | set(tools.TOOL_CODES)
+        for name, arguments in bad:
+            reply = session.call(name, arguments)
+            assert set(reply) == {"refused"}, (name, reply)
+            for item in reply["refused"]:
+                assert set(item) == {"code", "reason", "fix"}
+                assert item["code"] in known and item["reason"] and item["fix"], item
+    finally:
+        session.close()
+
+
+def test_a_refused_call_can_be_corrected() -> None:
+    """The scripted fix-it case: a child linked before the parent is entered is refused with a
+    code and a fix, and the same call goes through once the parent is entered."""
+    session = tools.Session(load_rules())
+    try:
+        person = {"sex": None, "born_from": None, "born_to": None, "died_from": None,
+                  "died_to": None, "alive_on": None}  # fmt: skip
+        assert session.call("add_person", {"id": "c", "name": "C", **person}) == {"ok": True}
+        first = session.call("add_child_link", {"child": "c", "parent": "p"})
+        assert first["refused"][0]["code"] == "unknown_person"
+        assert session.call("add_person", {"id": "p", "name": "P", **person}) == {"ok": True}
+        assert session.call("add_child_link", {"child": "c", "parent": "p"}) == {"ok": True}
+        assert session.recovered == 1
+    finally:
+        session.close()
+
+
+def test_the_tool_schemas_are_strict() -> None:
+    names = [t["name"] for t in tools.TOOLS]
+    assert names == [
+        "add_person", "add_child_link", "add_marriage", "record_election",
+        "set_first_owner", "settle_all", "read_holdings",
+    ]  # fmt: skip
+    for tool in tools.TOOLS:
+        schema = tool["input_schema"]
+        assert tool["strict"] is True
+        assert schema["additionalProperties"] is False
+        assert sorted(schema["required"]) == sorted(schema["properties"])

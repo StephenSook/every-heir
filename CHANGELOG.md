@@ -1803,3 +1803,26 @@ One entry per change: what changed, why, and how it was checked.
   either arm's prompt for all 6 cases; its positive control plants 1/6 as "1/6", "1 / 6",
   "one-sixth", "one sixth", "0.167" and "16.7%" in a real prompt and finds each. ruff, ruff format,
   mypy clean.
+
+### Model test: arm B's tools, each a call into the engine
+
+- What: `src/everyheir/modeltest/tools.py` gives arm B seven strict tools (add_person,
+  add_child_link, add_marriage, record_election, set_first_owner, settle_all, read_holdings). Each
+  entry is checked on a live graph as it is made. settle_all builds the graph from what was entered
+  and settles the deaths in the order given with the court check's own replay (the first refused
+  death stops every later one). read_holdings reads owners from that graph. Every refusal comes
+  back as {code, reason, fix}: the engine's code and message, and the fix from the refusal table
+  (plus three tool codes: unknown_tool, settle_first, as_of_unclear). The scorer reads each target
+  with the court check's own _share_on on that graph, so the model never states a share. A call
+  refused and then made again successfully is counted as a recovery.
+- Why: plan 6.3 arm B (model plus graph), and EXTRA-MILE 32 (an agent recovering from a fix-it
+  error).
+- Checked: tests written first and seen failing. `test_tool_answers_equal_the_engines_from_the_same_facts`
+  enters all 6 case families through the tools and gets the court check's own answer for every
+  target, read_holdings' reply agrees with it, and no reply but read_holdings holds a court figure
+  (read_holdings shows what the graph computed from the entered facts). tools.py names no answers
+  file, sealed record or truth field. `test_tools_refuse_with_code_reason_fix` (9 bad calls),
+  `test_a_refused_call_can_be_corrected` (child linked before its parent, then fixed: 1 recovery),
+  strict schemas with every property required, and no case has a death order the tools cannot
+  enter. A mutant that let read_holdings skip unsettled deaths failed the answer test. ruff, ruff
+  format, mypy clean.
