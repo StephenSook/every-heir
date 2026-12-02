@@ -2132,3 +2132,21 @@ One entry per change: what changed, why, and how it was checked.
   of bf7b05d and compared with HEAD: all twelve JSON files are the same apart from the digest.
   The store was rewritten because its Rule node for the era carries the new problem, and it
   still reports the ontology's constraints. Logged in docs/CHANGES-AFTER-SEAL.md.
+
+### A CI test that every usable rule node carries its quote, URL, SHA-256 and person check
+
+- What: `tests/test_rule_nodes.py` reads every rule node a share can be settled under (a
+  verified Rule with no gap reason, or a verified SurvivorshipRule) and requires at least one
+  quote, an https URL and a SHA-256 on every quote that equals the hash of the committed copy
+  it names, and a person check on the node. It runs on a fresh graph and on the committed
+  store, and both must list the same nodes. Gap and unverified eras settle nothing, so they're
+  left out by name: ga-1968-gap, ga-1982-unread and ga-before-1863.
+- Why: item 5(f) from the orchestrator. The parts existed one era at a time in
+  `test_rules.py`, and the ontology makes `url` and `sha256` must-exist, but nothing checked
+  every usable node in the graph the clients open, or that each hash matches its file.
+- Checked: four nodes pass today (ga-1863-widow-elects, ga-1969-widow-takes, ga-ocga-53-2-1,
+  ga-ocga-53-10-2) with 24 quotes, all hashing to their files. Eight planted gaps (no quote,
+  no or unset person check, empty or http URL, no hash, a wrong hash, a missing file) each
+  give exactly one problem naming the node, and a graph built from a book with the 1969
+  era's person check taken away fails by name. A mutant that skipped the person check failed
+  three tests. ruff and mypy clean.
