@@ -111,6 +111,9 @@ final class FamilySession: ObservableObject {
         case noTract
         case noDeathDate(String)
         case replayRefused([String])
+        /// An edit or Undo was settling while the worksheet read the store, so its owners and
+        /// its plans could come from two different states. Nothing was shown.
+        case settling
     }
 
     @Published private(set) var stage: Stage = .opening
@@ -122,6 +125,8 @@ final class FamilySession: ObservableObject {
     @Published var selected = 0
     @Published private(set) var report: EditReport?
     @Published private(set) var busy = false
+    /// Raised when an edit or Undo starts, so a read that overlapped one can tell.
+    private var generation = 0
     private(set) var committed: [[Edit.Change]] = []
     private var added = 0
     private var directory: URL?
@@ -178,6 +183,7 @@ final class FamilySession: ObservableObject {
             changes = built
         }
         busy = true
+        generation += 1
         defer { busy = false }
         do {
             let tract = snapshot.tract
@@ -207,6 +213,7 @@ final class FamilySession: ObservableObject {
     func undo() async {
         guard canUndo else { return }
         busy = true
+        generation += 1
         defer { busy = false }
         let keep = Array(committed.dropLast())
         do {
@@ -220,9 +227,13 @@ final class FamilySession: ObservableObject {
 
     func dismissReport() { report = nil }
 
-    /// The worksheet for the selected date.
+    /// The worksheet for the selected date. Its owners come from the store and its lines of
+    /// descent from the snapshot's plans, so both must be one state: it refuses to start while an
+    /// edit or Undo is settling, and throws if one started during the read.
     func worksheet(made: Date = Date()) async throws -> Worksheet? {
+        guard !busy else { throw Failure.settling }
         guard let database, let snapshot, let moment else { return nil }
+        let started = generation
         let tract = snapshot.tract
         let asOf = moment.asOf.description
         let (owners, unclear) = try await database.read { tx in
@@ -232,6 +243,7 @@ final class FamilySession: ObservableObject {
                     .decode(UnclearRow.self)
             )
         }
+        guard !busy, generation == started else { throw Failure.settling }
         return Worksheet.build(
             snapshot: snapshot, owners: owners, unclear: unclear, asOf: moment.asOf, made: made,
             version: version, storeHash: storeHash)

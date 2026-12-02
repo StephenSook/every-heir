@@ -156,6 +156,8 @@ struct WorksheetView: View {
                 .appendingPathComponent("Every Heir worksheet \(made.asOf).pdf")
             try made.pdf().write(to: url, options: .atomic)
             pdf = url
+        } catch FamilySession.Failure.settling {
+            problem = "An edit was still settling. Go back and open the worksheet again."
         } catch {
             problem = "The worksheet could not be made: \(error)"
         }

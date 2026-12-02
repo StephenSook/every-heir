@@ -81,7 +81,7 @@ struct LandView: View {
                 .accessibilityIdentifier("add-relative")
             Button("Worksheet") { reading = true }
                 .buttonStyle(BlockButtonStyle())
-                .disabled(session.snapshot == nil)
+                .disabled(session.snapshot == nil || session.busy)
                 .accessibilityIdentifier("open-worksheet")
         }
         .padding(.horizontal, Space.gutter)
