@@ -1,0 +1,74 @@
+@media print {
+  @page {
+    size: letter portrait;
+    margin: 0.55in;
+  }
+
+  body:has(.worksheet) {
+    display: block;
+    background: white;
+    color: black;
+    font: 10pt / 1.35 system-ui, sans-serif;
+    print-color-adjust: exact;
+  }
+
+  body:has(.worksheet) > .site-header,
+  body:has(.worksheet) > footer,
+  .worksheet .record-action {
+    display: none;
+  }
+
+  body:has(.worksheet) main {
+    padding: 0;
+  }
+
+  .worksheet {
+    width: auto;
+  }
+
+  .worksheet .worksheet-heading {
+    padding-block-start: 0;
+  }
+
+  .worksheet h1 {
+    font-size: 28pt;
+  }
+
+  .worksheet h2 {
+    font-size: 17pt;
+  }
+
+  .worksheet h3 {
+    font-size: 11pt;
+  }
+
+  .worksheet .record-label,
+  .worksheet .record-limit,
+  .worksheet a {
+    color: black;
+  }
+
+  .worksheet .record-table thead {
+    background: #eee;
+  }
+
+  .worksheet blockquote {
+    font-family: system-ui, sans-serif;
+  }
+
+  .worksheet .worksheet-owner {
+    break-before: page;
+    padding-block-start: 0;
+  }
+
+  .worksheet h2,
+  .worksheet h3 {
+    break-after: avoid;
+  }
+
+  .worksheet a::after {
+    content: " (" attr(href) ")";
+    font-size: 8pt;
+    overflow-wrap: anywhere;
+  }
+}

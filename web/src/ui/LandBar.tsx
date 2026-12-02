@@ -4,7 +4,7 @@ import type { Holding } from '../engine/verify';
 import { dateText } from './answer';
 import { layoutLandBar } from './land-layout';
 
-export function LandBar({ rows, asof, names, selected, select, family, path, children, newHeir }: {
+export function LandBar({ rows, asof, names, selected, select, family, path, signatures, children, newHeir }: {
   rows: Holding[];
   asof: string;
   names: ReadonlyMap<string, string>;
@@ -13,6 +13,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, chi
   select: (owner: string, button: HTMLButtonElement) => void;
   family: ComponentChildren;
   path: ComponentChildren;
+  signatures: ComponentChildren;
   children: ComponentChildren;
 }) {
   const strip = useRef<HTMLDivElement>(null);
@@ -58,6 +59,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, chi
     <div class="land-details">
       <div class="land-rail">
         {path}
+        {signatures}
         <ol class="land-owners" role="list" aria-label={`Owners of the tract on ${dateText(asof)}`} data-holdings-asof={asof}
           onKeyDown={(event) => {
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;

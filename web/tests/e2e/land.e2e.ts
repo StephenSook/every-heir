@@ -97,3 +97,18 @@ finally:
   expect(requests.slice(before)).toEqual([]);
   await expectAccessible(page, testInfo);
 });
+
+test('signature_list_shows_its_limit_line', async ({ page }, testInfo) => {
+  await page.goto('./');
+  await expectReady(page);
+  const slider = page.getByRole('slider', { name: 'Year' });
+  await slider.press('Home');
+  await expect(page.locator('[data-holdings-asof]')).toHaveAttribute('data-holdings-asof', `${first - 1}-12-31`);
+  await page.getByText('Whose signature', { exact: true }).click();
+  const signers = page.getByRole('table', { name: "Today's owners" });
+  await expect(signers.locator('tbody tr')).toHaveCount(reed.expected[dates.at(-1)!].length);
+  await expect(signers.getByRole('rowheader', { name: 'J. C. Reed' })).toBeVisible();
+  await expect(signers.getByText('Status today unknown').first()).toBeVisible();
+  await expect(page.getByText('Owners under the facts entered here. A lawyer confirms who must sign.')).toBeVisible();
+  await expectAccessible(page, testInfo);
+});

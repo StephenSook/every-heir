@@ -2,13 +2,18 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { FamilyExport } from '../engine/export-types';
 import type { Refusal, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { AnswerHeadline } from './AnswerHeadline';
+import { CourtCheckTable } from './CourtCheckTable';
 import { DateSlider, type DateTick } from './DateSlider';
 import { EditSheet } from './EditSheet';
 import { FamilyCards } from './FamilyCards';
+import { JudgePage } from './JudgePage';
 import { LandBar } from './LandBar';
 import { LateHeirReplay, lateHeirId } from './LateHeirReplay';
+import { ModelTestTable } from './ModelTestTable';
 import { PathView } from './PathView';
 import { RefusalToast } from './RefusalToast';
+import { SignatureList } from './SignatureList';
+import { Worksheet } from './Worksheet';
 
 type Notice = { id: number; refusal: Refusal; name?: string };
 
@@ -33,13 +38,23 @@ export function Land({ family, initial, send, onRead, onError }: {
   const [comparison, setComparison] = useState<{ before: Snapshot; newHeir?: string }>();
   const [notices, setNotices] = useState<Notice[]>([]);
   const [refusedLog, setRefusedLog] = useState<Notice[]>([]);
+  const [route, setRoute] = useState(() => location.hash);
+  const [signaturesOpen, setSignaturesOpen] = useState(false);
+  const [todayRead, setTodayRead] = useState<{ facts: FamilyExport['facts']; snapshot?: Snapshot }>();
   const opener = useRef<HTMLButtonElement>(null);
   const editOpener = useRef<HTMLButtonElement>(null);
   const editing = useRef(false);
   const nextNotice = useRef(0);
   const wanted = useRef(initial.asof);
   const reading = useRef(false);
+  const people = new Map(facts.people.map((person) => [person.id, person]));
   const names = new Map(facts.people.map(({ id, name }) => [id, name]));
+  const [routePath, query] = route.slice(1).split('?');
+  const params = new URLSearchParams(query);
+  const worksheetToday = routePath === '/worksheet' && params.get('date') === 'today';
+  const needsToday = worksheetToday || signaturesOpen;
+  const today = new Date().toLocaleDateString('sv-SE');
+  const todayResult = todayRead?.facts === facts ? todayRead : undefined;
   const settled = new Set(deaths.filter((death) => death.settled).map(({ person }) => person));
   const dates = facts.people.filter(({ id, died_to }) => died_to && settled.has(id))
     .sort((a, b) => a.died_to!.localeCompare(b.died_to!));
@@ -68,6 +83,7 @@ export function Land({ family, initial, send, onRead, onError }: {
 
   function closePath() {
     setSelected(undefined);
+    if (routePath.startsWith('/owner/')) location.hash = '/';
     requestAnimationFrame(() => opener.current?.focus());
   }
 
@@ -137,10 +153,10 @@ export function Land({ family, initial, send, onRead, onError }: {
     }
   }
 
-  async function choose(nextYear: number) {
+  async function choose(nextYear: number, linkedDate?: string) {
     if (editing.current) return;
     setYear(nextYear);
-    const asof = ticksByYear.get(nextYear)?.asof ?? `${nextYear}-12-31`;
+    const asof = linkedDate ?? ticksByYear.get(nextYear)?.asof ?? `${nextYear}-12-31`;
     wanted.current = asof;
     if (reading.current) return;
     reading.current = true;
@@ -165,6 +181,55 @@ export function Land({ family, initial, send, onRead, onError }: {
       reading.current = false;
     }
   }
+
+  useEffect(() => {
+    function hashChanged() {
+      setRoute(location.hash);
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener('hashchange', hashChanged);
+    return () => window.removeEventListener('hashchange', hashChanged);
+  }, []);
+
+  useEffect(() => {
+    const current = ['#/check', '#/judge'].includes(`#${routePath}`) ? `#${routePath}` : '#/';
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('.land-link')) {
+      if (link.hash === current) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+    setSignaturesOpen(false);
+    const owner = routePath.startsWith('/owner/') ? routePath.slice('/owner/'.length) : undefined;
+    setSelected(owner && family.facts.people.some(({ id }) => id === owner) ? owner : undefined);
+    const date = params.get('asof');
+    const routeYear = Number(date?.slice(0, 4));
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)
+      && new Date(date).toJSON()?.slice(0, 10) === date
+      && routeYear >= ticks[0].year - 1 && routeYear <= ticks.at(-1)!.year + 1) {
+      void choose(routeYear, date);
+    }
+    if (routePath === '/check' || routePath === '/judge' || routePath === '/worksheet') {
+      document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
+    }
+  }, [route]);
+
+  useEffect(() => {
+    if (!needsToday || todayRead?.facts === facts) return;
+    let stale = false;
+    void send({ kind: 'holdings', asof: today }).then((result) => {
+      if (!stale) setTodayRead({ facts, snapshot: result.kind === 'holdings' ? result : undefined });
+    }, () => { if (!stale) setTodayRead({ facts }); });
+    return () => { stale = true; };
+  }, [needsToday, facts, today, send, todayRead]);
+
+  if (routePath === '/judge') return <JudgePage />;
+  if (routePath === '/check') return <article class="record-page">
+    <h1 tabIndex={-1}>Court check</h1>
+    <CourtCheckTable />
+    <ModelTestTable />
+  </article>;
+  if (routePath === '/worksheet') return <Worksheet family={family} people={people}
+    asof={worksheetToday ? today : snapshot.asof} edited={edited}
+    snapshot={worksheetToday ? todayResult?.snapshot : snapshot} failed={!!todayResult && !todayResult.snapshot} />;
 
   const feedback = <>
     {editFailed && <p role="alert">The edit did not replay. Shares stayed the same.</p>}
@@ -197,6 +262,8 @@ export function Land({ family, initial, send, onRead, onError }: {
       newHeir={comparison.newHeir} dismiss={() => setComparison(undefined)} />}
     <LandBar rows={snapshot.rows} asof={snapshot.asof} names={names} newHeir={comparison?.newHeir}
       selected={selected} select={selectOwner}
+      signatures={<SignatureList snapshot={todayResult?.snapshot} people={people} load={setSignaturesOpen}
+        failed={!!todayResult && !todayResult.snapshot} />}
       family={<FamilyCards facts={facts} asof={snapshot.asof} rows={snapshot.rows} newHeir={comparison?.newHeir}
         selected={selected} highlighted={highlighted} choose={selectOwner} />}
       path={selected && <PathView key={selected} owner={selected} names={names} rows={snapshot.rows}

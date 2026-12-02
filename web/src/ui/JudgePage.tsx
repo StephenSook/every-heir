@@ -1,0 +1,62 @@
+import { useState } from 'preact/hooks';
+
+const quickStart = 'bash scripts/judge-demo.sh';
+const cli = 'uv run everyheir holdings --family reed-v-norman --asof 1920-12-31';
+const mcp = 'DO_NOT_TRACK=1 relate serve --mcp stdio --read-only --database data/every-heir.rl';
+
+function Command({ command }: { command: string }) {
+  const [message, setMessage] = useState('Copy');
+  return <div class="judge-command">
+    <code>{command}</code>
+    <button type="button" aria-label={`${message}: ${command}`} onClick={async () => {
+      try {
+        await navigator.clipboard.writeText(command);
+        setMessage('Copied');
+      } catch {
+        setMessage('Copy failed');
+      }
+    }}>{message}</button>
+  </div>;
+}
+
+export function JudgePage() {
+  return <article class="record-page">
+    <p class="case-label">Three-minute walkthrough</p>
+    <h1 tabIndex={-1}>Judge</h1>
+    <ol class="judge-steps">
+      <li>
+        <h2>Watch the land split</h2>
+        <p><a href="#/?asof=1919-12-31">Open the 1919 land</a> and press Next death.</p>
+      </li>
+      <li>
+        <h2>Follow a share</h2>
+        <p><a href="#/owner/jc-reed?asof=1920-12-31">Open J. C. Reed's two paths</a> or <a href="#/worksheet">print the worksheet</a>.</p>
+      </li>
+      <li>
+        <h2>Check the result</h2>
+        <p><a href="#/check">Open the court check</a> or run it from the repo.</p>
+        <Command command={quickStart} />
+      </li>
+    </ol>
+    <details class="record-disclosure">
+      <summary>Relate CLI and MCP</summary>
+      <h2>Read the holdings</h2>
+      <Command command={cli} />
+      <h2>Open the store for an MCP client</h2>
+      <Command command={mcp} />
+    </details>
+    <details class="record-disclosure">
+      <summary>What to inspect</summary>
+      <table class="record-table">
+        <caption>Judging criteria</caption>
+        <tbody>
+          <tr><th scope="row">Relate and connected context</th><td>Step 2 and the commands. Trace a share and read the store.</td></tr>
+          <tr><th scope="row">Functionality and completeness</th><td>Step 1. Replay the deaths in the browser.</td></tr>
+          <tr><th scope="row">Usefulness</th><td>Step 2. Print the shares, rules and missing facts.</td></tr>
+          <tr><th scope="row">Documentation and reproducibility</th><td>Step 3. Check the court figures with the quick start.</td></tr>
+          <tr><th scope="row">Creativity</th><td>Step 2. Follow the rule in force at each death.</td></tr>
+        </tbody>
+      </table>
+    </details>
+  </article>;
+}

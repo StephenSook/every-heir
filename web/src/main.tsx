@@ -57,13 +57,20 @@ async function start() {
     if (!latest || landRoot.querySelector('h1')?.textContent !== answerText(latest.rows)) {
       throw new Error('The built headline did not match replay.');
     }
-    // Finish first-visit precache before announcing a quiet, verified tab.
-    await offlineSetup;
+    // Load the disclosure font before announcing a quiet, verified tab.
+    await Promise.all([offlineSetup, document.fonts.load('600 16px Phudu')]);
     const client = engine;
+    let pending: Promise<unknown> = Promise.resolve();
+    const send: typeof client.send = (request) => {
+      const reply = pending.then(() => client.send(request));
+      pending = reply.catch(() => undefined);
+      return reply;
+    };
     const showVerified = ({ queryMs }: { queryMs: number }) => {
       status.value = { state: 'verified', version: ready.version, queryMs, offline: !navigator.onLine };
     };
-    render(<Land family={family} initial={latest} send={client.send}
+    landRoot.replaceChildren();
+    render(<Land family={family} initial={latest} send={send}
       onRead={showVerified} onError={() => { status.value = { state: 'did-not-verify' }; }} />, landRoot);
     showVerified(latest);
   } catch {
