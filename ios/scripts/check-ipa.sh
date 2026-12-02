@@ -57,6 +57,25 @@ else
   echo "  FAIL cypher/ has $bundled files, the repo $in_repo"; fail=1
 fi
 
+# The fonts and their OFL license texts must be the repo's ios/EveryHeir/Fonts files, byte for
+# byte, and UIAppFonts must name exactly the font files.
+fonts_dir="$repo/ios/EveryHeir/Fonts"
+font_files=0
+for f in "$fonts_dir"/*; do
+  [ -e "$f" ] || break
+  font_files=$((font_files + 1))
+  cmp -s "$f" "$app/$(basename "$f")" \
+    || { echo "  FAIL $(basename "$f") is missing from the app or differs from the repo"; fail=1; }
+done
+want_fonts="$(find "$fonts_dir" -maxdepth 1 \( -name '*.ttf' -o -name '*.otf' \) -exec basename {} \; | sort | paste -sd ' ' -)"
+got_fonts="$(plutil -extract UIAppFonts json -o - "$plist" 2>/dev/null \
+  | python3 -I -c 'import json, sys; print(" ".join(sorted(json.load(sys.stdin))))' 2>/dev/null || echo "<missing>")"
+if [ "$font_files" -ge 4 ] && [ -n "$want_fonts" ] && [ "$got_fonts" = "$want_fonts" ]; then
+  echo "  ok   fonts and licenses: $font_files files, byte for byte; UIAppFonts = $got_fonts"
+else
+  echo "  FAIL fonts: $font_files files in the repo; UIAppFonts = $got_fonts (want $want_fonts)"; fail=1
+fi
+
 if codesign --verify --strict --deep "$app" 2>/dev/null; then
   echo "  ok   signature verifies"
 else

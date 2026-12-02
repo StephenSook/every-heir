@@ -5,8 +5,8 @@
 #
 #   ios/scripts/scan-binary.sh ios/build/archives/EveryHeir-1.0-1.xcarchive
 #
-# Exits 1 if it finds a crypto or TLS library, a network import, or a second Mach-O; prints
-# every count it based that on. Xcode's nm cannot read some of the Rust objects inside
+# Exits 1 if it finds a crypto, TLS or hash library, CryptoKit, a network import, or a second
+# Mach-O, or if StoreCheck (the app's own SHA-256) is missing; prints every count it based that on. Xcode's nm cannot read some of the Rust objects inside
 # librelate_ffi.a (newer LLVM bitcode), so this reads the linked executable and the dSYM's
 # symbol table, which hold what actually shipped.
 set -euo pipefail
@@ -50,7 +50,24 @@ net="$(grep -cE '^_(socket|connect|getaddrinfo|sendto|recvfrom|nw_[a-z_]+|CFStre
 echo "network imports: $net"
 [ "$net" -eq 0 ] || { echo "  FAIL the app imports network calls"; fail=1; }
 echo "required-reason imports: $(grep -E '^_(stat|stat64|fstat|fstat64|fstatat|lstat|lstat64|getattrlist|getattrlistbulk|fgetattrlist|getattrlistat|statfs|statfs64|fstatfs|fstatfs64|statvfs|fstatvfs|mach_absolute_time|mach_continuous_time)$' "$work/undef" | tr '\n' ' ')"
-echo "Rust crates in the executable: $(grep -oE 'index\.crates\.io-[0-9a-f]+/[A-Za-z0-9_-]+-[0-9][0-9.]*[0-9]' "$work/strings" | sed 's#.*/##' | sort -u | tr '\n' ' ')"
+crates="$(grep -oE 'index\.crates\.io-[0-9a-f]+/[A-Za-z0-9_-]+-[0-9][0-9.]*[0-9]' "$work/strings" | sed 's#.*/##' | sort -u || true)"
+echo "Rust crates in the executable: $(echo "$crates" | tr '\n' ' ')"
+hash_crates="$(echo "$crates" | grep -E '^(sha1|sha2|sha3|md-5|md5|blake2|blake3|digest)-[0-9]' | tr '\n' ' ' || true)"
+echo "hash crates: ${hash_crates:-none}"
+[ -z "$hash_crates" ] || { echo "  FAIL a hash crate is linked"; fail=1; }
+
+# The app's one hash: StoreCheck's SHA-256, written out in Swift (ADR 0001, addendum). CryptoKit
+# would put its framework path in a load command, so the executable's strings show it.
+cryptokit="$(grep -ci 'CryptoKit' "$work/strings" || true)"
+echo "CryptoKit in the executable: $cryptokit"
+[ "$cryptokit" -eq 0 ] || { echo "  FAIL CryptoKit is linked or named in the executable"; fail=1; }
+storecheck="$(grep -c 'StoreCheck' "$work/dsym" || true)"
+echo "StoreCheck (the store's SHA-256 in ios/EveryHeirCore): $storecheck dSYM symbols"
+[ "$storecheck" -gt 0 ] || { echo "  FAIL StoreCheck is not in the dSYM; ADR 0001's addendum no longer matches the app"; fail=1; }
+
+# Fonts are data, not code: the Mach-O count above covers that; check-ipa.sh compares the
+# exported files with the repo.
+echo "fonts in the app: $(find "$app" -type f \( -iname '*.ttf' -o -iname '*.otf' \) -exec basename {} \; | sort | tr '\n' ' ')"
 
 [ "$fail" -eq 0 ] || { echo "scan-binary: FAILED" >&2; exit 1; }
-echo "scan-binary: no crypto or TLS library, no network import, one Mach-O"
+echo "scan-binary: no crypto, TLS or hash library, no CryptoKit, no network import, one Mach-O; StoreCheck is the app's one hash"
