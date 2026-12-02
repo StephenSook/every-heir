@@ -1,13 +1,17 @@
 import { signal } from '@preact/signals';
 import { render } from 'preact';
 import { connectWorker } from './engine/client';
+import type { WorkerResponse } from './engine/protocol';
 import { expectedHoldings, holdingsMatch, verifiedAssets } from './engine/verify';
 import { startOffline } from './sw';
 import { EngineCell, type EngineStatus } from './ui/EngineCell';
 import { answerText } from './ui/answer';
+import { Land } from './ui/Land';
 
 const cell = document.getElementById('engine-status');
-if (!cell) throw new Error('The page has no engine status cell.');
+const land = document.getElementById('land');
+if (!cell || !land) throw new Error('The page is missing a required region.');
+const landRoot = land;
 
 const status = signal<EngineStatus>({ state: 'checking' });
 const applyUpdate = signal<(() => void) | undefined>(undefined);
@@ -42,22 +46,26 @@ async function start() {
     if (loaded.kind !== 'loaded' || loaded.familyId !== family.family_id) throw new Error('Family did not load.');
     const replay = await engine.send({ kind: 'replay' });
     if (replay.kind !== 'replayed') throw new Error('The family did not replay.');
-    let queryMs: number | undefined;
-    let headline: string | undefined;
+    let latest: Extract<WorkerResponse, { kind: 'holdings' }> | undefined;
     for (const asof of Object.keys(family.expected).sort()) {
       const result = await engine.send({ kind: 'holdings', asof });
       if (result.kind !== 'holdings' || result.asof !== asof || !holdingsMatch(result.rows, expectedHoldings(family, asof))) {
         throw new Error(`Holdings did not match the export for ${asof}.`);
       }
-      queryMs = result.queryMs;
-      headline = answerText(result.rows);
+      latest = result;
     }
-    if (queryMs === undefined || document.querySelector('main h1')?.textContent !== headline) {
+    if (!latest || landRoot.querySelector('h1')?.textContent !== answerText(latest.rows)) {
       throw new Error('The built headline did not match replay.');
     }
     // Finish first-visit precache before announcing a quiet, verified tab.
     await offlineSetup;
-    status.value = { state: 'verified', version: ready.version, queryMs, offline: !navigator.onLine };
+    const client = engine;
+    const showVerified = ({ queryMs }: { queryMs: number }) => {
+      status.value = { state: 'verified', version: ready.version, queryMs, offline: !navigator.onLine };
+    };
+    render(<Land family={family} initial={latest} read={(asof) => client.send({ kind: 'holdings', asof })}
+      onRead={showVerified} onError={() => { status.value = { state: 'did-not-verify' }; }} />, landRoot);
+    showVerified(latest);
   } catch {
     engine?.close();
     status.value = { state: 'did-not-verify' };

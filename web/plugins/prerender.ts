@@ -21,7 +21,7 @@ export function prerender(sha: string): Plugin {
       const marker = '<!-- land-answer -->';
       if (html.split(marker).length !== 2) throw new Error('Missing or repeated land answer marker.');
       return {
-        html: html.replace(marker, `<p class="case-label">${title}</p>\n      <h1>${headline}</h1>\n      <p class="case-label">As of ${dateText(asof)}</p>`),
+        html: html.replace(marker, `<div class="land-case"><p class="case-label">${title}</p><p class="case-label">As of <time datetime="${asof}">${dateText(asof)}</time></p></div>\n        <h1>${headline}</h1>`),
         tags: [{ tag: 'meta', attrs: { name: 'every-heir-build', content: sha }, injectTo: 'head' }],
       };
     },

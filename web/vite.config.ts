@@ -18,7 +18,8 @@ export default defineConfig(({ command }) => ({
       allow: [
         fileURLToPath(new URL('.', import.meta.url)),
         fileURLToPath(new URL('../cypher/', import.meta.url)),
-        fileURLToPath(new URL('../docs/', import.meta.url)),
+        fileURLToPath(new URL('../docs/refusals.json', import.meta.url)),
+        fileURLToPath(new URL('../rules/georgia.json', import.meta.url)),
       ],
     },
   },
