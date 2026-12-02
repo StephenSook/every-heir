@@ -1147,3 +1147,29 @@ One entry per change: what changed, why, and how it was checked.
   - A Reed store on disk reads the same through the relate CLI.
 
   Results regenerated. Full local gate exit 0.
+
+### Refusal codes as one machine-readable list (contract R3)
+
+- What: docs/refusals.json lists all 38 refusal codes with `code`, `when` (entry, settle or
+  court_check), a plain `reason` and a `fix`, sorted by code, marked "Not legal advice".
+  - The codes are not typed by hand. src/everyheir/refusals.py reads engine.py's source for
+    every code handed to Reason, Refused or refuse, resolving module constants such as
+    OUT_OF_RANGE. It adds each gap era's code from the rule book and the court check's
+    earlier_death_refused, and stops with WordingError if a code has no wording or the
+    wording names a code the engine cannot raise.
+  - scripts/write_refusals.py writes the file; with --check it exits 1 when the file is
+    stale.
+  - The wording sits outside the engine digest, so fixing a sentence after the seal does not
+    change the sealed engine.
+- Why: the orchestrator's R3, so the page and both phones show the same words for every
+  refusal.
+- Checked: tests written first (they failed: no module).
+  - An independent scan of engine.py, plus the gap codes and earlier_death_refused, equals
+    the list's codes (at least 38, including share_arithmetic_out_of_range).
+  - The committed file equals a fresh build, and the writer's --check passes.
+  - Every row has a reason, a fix, a known `when`, and no em or en dash.
+  - A missing or extra wording entry stops the build.
+  - The born_after fix text was corrected after reading the engine: it refuses the whole
+    death, so the text says so.
+
+  Full local gate exit 0.
