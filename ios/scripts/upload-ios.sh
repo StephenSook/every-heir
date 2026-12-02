@@ -9,7 +9,8 @@
 # Before uploading, the IPA must be the build that was archived, scanned and tested: its version
 # and build name the archive (ios/build/archives/EveryHeir-<version>-<build>.xcarchive unless one
 # is given), and its executable's Mach-O UUID must be the archive's. Signing changes the bytes,
-# the UUID it keeps.
+# the UUID it keeps. Then check-ipa.sh runs on this exact file, since a matching executable says
+# nothing about the rest of the bundle (the privacy manifest, the icon, the signature).
 #
 # Maintainer-only release tooling.
 #
@@ -47,6 +48,15 @@ if [ -z "$want_uuid" ] || [ "$got_uuid" != "$want_uuid" ]; then
   exit 1
 fi
 echo "upload-ios: $version ($build), executable UUID $got_uuid, the same as $(basename "$archive")"
+checks="$ios_dir/build/logs/check-ipa-upload-$version-$build.log"
+mkdir -p "$ios_dir/build/logs"
+if "$here/check-ipa.sh" "$ipa" "$version" "$build" > "$checks" 2>&1; then
+  echo "upload-ios: check-ipa.sh passes on this file (log: $checks)"
+else
+  echo "upload-ios: check-ipa.sh fails on this file, nothing uploaded:" >&2
+  grep "FAIL" "$checks" >&2 || tail -3 "$checks" >&2
+  exit 1
+fi
 [ "$check_only" -eq 1 ] && exit 0
 
 issuer="$(security find-generic-password -s asc-issuer-id -w)"
