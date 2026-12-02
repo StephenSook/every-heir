@@ -22,7 +22,9 @@ from everyheir.rules import RuleBook, RuleEra, load_rules
 
 DateRange = tuple[date, date]
 SEXES = frozenset({"F", "M"})
-ELECTIONS = frozenset({"child_part", "dower"})
+# A widow's election where the era requires one: she took a child's part, she took dower, or
+# the record shows she made no election of a child's part. Unknown is None, and refuses.
+ELECTIONS = frozenset({"child_part", "dower", "none"})
 SPOUSE_WITH_DESCENDANTS = "spouse-and-descendants"
 SPOUSE_ALONE = "spouse-alone"
 DESCENDANTS = "children-first-degree"
@@ -151,6 +153,18 @@ def plan_shares(
     return planned
 
 
+def spouse_takes(era: RuleEra, election: str | None, has_lines: bool) -> bool:
+    """Does the surviving spouse take a share of the fee?
+
+    With no descendants the spouse is sole heir. Where the era requires an election, a widow
+    takes a child's part only if she elected one; after dower, or no election, "she has no
+    further interest in the realty" and the fee is the descendants'.
+    """
+    if not has_lines or era.spouse is None or not era.spouse.requires_election:
+        return True
+    return election == "child_part"
+
+
 def sums_to_one(plan: list[PlannedShare]) -> bool:
     return sum((p.share for p in plan), Fraction(0)) == 1
 
@@ -222,6 +236,8 @@ class Graph:
             floor_den=spouse.floor_den if spouse else None,
             requires_election=spouse.requires_election if spouse else None,
             applies_to=spouse.applies_to if spouse else None,
+            unsettled_line_counts=list(spouse.unsettled_line_counts) if spouse else [],
+            gap_code=era.gap_code,
             descendants=era.descendants,
             quotes=[
                 {
@@ -368,7 +384,12 @@ class Graph:
         if reasons:
             return refuse(*reasons)
 
-        plan = plan_shares(era, x, spouse, descendants)
+        children: dict[str, list[Kin]] = {}
+        for kin in descendants:
+            children.setdefault(kin.parent or "", []).append(kin)
+        has_lines = bool(live_lines(x, children))
+        takes = spouse is not None and spouse_takes(era, ctx["election"], has_lines)
+        plan = plan_shares(era, x, spouse if takes else None, descendants)
         if not sums_to_one(plan):
             return refuse(_not_one(name))
         shares = [
@@ -397,6 +418,17 @@ class Graph:
             assumptions.insert(
                 0, f"{spouse.name} is treated as married to {name} at the death, as entered"
             )
+        if spouse is not None and not takes:
+            if ctx["election"] == "dower":
+                assumptions.append(
+                    f"{spouse.name} took dower, so she has no share of the fee; the land is"
+                    " subject to her dower"
+                )
+            else:
+                assumptions.append(
+                    f"the record shows {spouse.name} made no election of a child's part, so she"
+                    " has no share of the fee"
+                )
         return Settlement(
             decedent=x,
             era_id=era.id,
@@ -432,6 +464,8 @@ class Graph:
         if not (found["start"] <= died_from and (end is None or died_to < end)):
             return Reason("era_span", f"the death date range {span} runs outside {found['id']}")
         era = self.book.era(found["id"])
+        if era.gap_code is not None:
+            return Reason(era.gap_code, f"{span} falls in {era.title}: {era.gap_reason}")
         if not era.verified or not found["verified"]:
             problems = "; ".join(era.problems) or "not verified"
             return Reason("unverified_era", f"rule era {era.id} is not verified: {problems}")
@@ -537,19 +571,26 @@ def check_family(
                     f"this rule era covers widows only; {spouse.name} is not recorded as one",
                 )
             )
-        if rule.requires_election and lines:
-            if election is None:
-                reasons.append(
-                    Reason(
-                        "election_unknown",
-                        f"the record does not say whether {spouse.name} took dower or a"
-                        " child's part",
-                    )
+        if rule.requires_election and lines and election is None:
+            reasons.append(
+                Reason(
+                    "election_unknown",
+                    f"the record does not say whether {spouse.name} took dower or a child's part",
                 )
-            elif election == "dower":
-                reasons.append(
-                    Reason("dower_elected", f"{spouse.name} took dower, which is not modeled")
+            )
+        if (
+            lines
+            and len(lines) in rule.unsettled_line_counts
+            and spouse_takes(era, election, bool(lines))
+        ):
+            reasons.append(
+                Reason(
+                    "shares_count_unsettled",
+                    f"{name} left a spouse and exactly {len(lines)} child lines; whether the"
+                    " statute's count of shares includes the spouse is not settled, and the two"
+                    " readings give different shares",
                 )
+            )
     return spouse, reasons
 
 

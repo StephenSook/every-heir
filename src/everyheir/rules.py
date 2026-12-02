@@ -38,6 +38,9 @@ class SpouseRule:
     floor_den: int
     requires_election: bool
     applies_to: str
+    # Child-line counts at which the statute's share count reads two ways (does "the shares"
+    # count the spouse?). The engine refuses these counts until a court settles the reading.
+    unsettled_line_counts: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -64,6 +67,10 @@ class RuleEra:
     problems: tuple[str, ...] = field(default=())
     person_checked: bool = False
     person_problems: tuple[str, ...] = field(default=())
+    # A gap era holds no rule: every death inside it is refused with this code and reason,
+    # because the sources disagree about which rule applies there.
+    gap_code: str | None = None
+    gap_reason: str = ""
 
     def covers(self, died_from: date, died_to: date) -> bool:
         return self.start <= died_from and (self.end is None or died_to < self.end)
@@ -94,7 +101,13 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
     """Check an era against its sources. Returns (verified, problems)."""
     problems: list[str] = []
     quotes: list[dict[str, Any]] = raw.get("quotes") or []
-    if not quotes:
+    gap = raw.get("gap")
+    if gap is not None:
+        if not (gap.get("code") and gap.get("reason")):
+            problems.append("gap: needs a code and a reason")
+        if raw.get("spouse") is not None or raw.get("descendants") is not None:
+            problems.append("gap: a gap era holds no rule")
+    elif not quotes:
         problems.append("no quote from a primary source")
     files = manifest_files(root)
     by_id: dict[str, str] = {}
@@ -124,6 +137,15 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
             if quote_text is None:
                 problems.append(f"{parameter}: names quote {item['quote']}, which the era lacks")
             elif normalise(item["says"]) not in quote_text:
+                problems.append(f"{parameter}: quote {item['quote']} does not say {item['says']!r}")
+        needed = list(PARAMETERS_NEEDING_EVIDENCE)
+        if spouse.get("unsettled_line_counts"):
+            needed.append("spouse.unsettled_line_counts")
+        for parameter in needed[len(PARAMETERS_NEEDING_EVIDENCE) :]:
+            item = evidence.get(parameter)
+            if item is None:
+                problems.append(f"{parameter}: no evidence quote")
+            elif normalise(item["says"]) not in by_id.get(item["quote"], ""):
                 problems.append(f"{parameter}: quote {item['quote']} does not say {item['says']!r}")
         for quote_id, share in SHARE_LINE_QUOTES.items():
             if quote_id not in by_id:
@@ -196,7 +218,9 @@ def _era_from_raw(raw: dict[str, Any], root: Path) -> RuleEra:
             int(den),
             bool(spouse_raw["requires_election"]),
             spouse_raw["applies_to"],
+            tuple(int(n) for n in spouse_raw.get("unsettled_line_counts") or ()),
         )
+    gap = raw.get("gap") or {}
     quotes = []
     for q in raw.get("quotes") or []:
         entry = files.get(q["file"])
@@ -223,6 +247,8 @@ def _era_from_raw(raw: dict[str, Any], root: Path) -> RuleEra:
         problems=tuple(problems),
         person_checked=person_checked,
         person_problems=tuple(person_problems),
+        gap_code=gap.get("code"),
+        gap_reason=gap.get("reason", ""),
     )
 
 

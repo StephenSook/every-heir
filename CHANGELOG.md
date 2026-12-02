@@ -215,3 +215,22 @@ One entry per change: what changed, why, and how it was checked.
   separates ("ab","c") from ("a","bc"); release refuses an unchecked era, development settles it
   and says so. Three mutations (no release gate, no digest comparison, no length prefix) each
   fail tests.
+
+### Widow's election, unsettled share counts and gap eras in the engine
+
+- What: (1) Where an era requires the widow's election, a widow shown to have taken dower, or
+  shown to have made no election of a child's part (new election value `none`), takes no share
+  of the fee; the descendants take it, and the settlement says the land is subject to her dower
+  or that she made no election. An unknown election still refuses (`election_unknown`).
+  (2) An era can list `spouse.unsettled_line_counts`: with a sharing spouse and exactly that
+  many child lines the engine refuses `shares_count_unsettled`, because "unless the shares
+  exceed five" reads two ways there. The list needs its own evidence quote. (3) An era can be a
+  `gap` with a code and a reason and no rule: every death in it is refused by that code.
+- Why: the statute says a widow who takes dower "has no further interest in the realty", and
+  the courts held that without an affirmative election the title vests in the children. The
+  legal lane found a disputed 1968/1969 start date and an unsettled counting rule; both must
+  refuse by name instead of guessing.
+- Checked: 102 passed. New stand-in-era tests for dower, `none`, five lines refused while the
+  widow shares, five lines settled when she does not, and a gap refusal; verification tests
+  for gap eras and the counts' evidence. Four mutations (no count check, widow always takes, no
+  gap refusal, gap without a reason accepted) each fail tests. Full local gate exit 0.

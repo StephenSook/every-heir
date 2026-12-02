@@ -182,3 +182,26 @@ def test_the_quote_digest_length_prefixes_each_part() -> None:
     a = [{"id": "q", "file": "ab", "text": "c"}]
     b = [{"id": "q", "file": "a", "text": "bc"}]
     assert quotes_digest(a, ["q"]) != quotes_digest(b, ["q"])
+
+
+def test_a_gap_era_needs_a_code_and_a_reason_and_holds_no_rule() -> None:
+    gap = {"id": "g", "title": "gap", "from": "1968-04-08", "to": "1969-07-01"}
+    assert verify_era({**gap, "gap": {"code": "c", "reason": "r"}}, REPO_ROOT) == (True, [])
+    verified, problems = verify_era({**gap, "gap": {"code": "c"}}, REPO_ROOT)
+    assert not verified and any("code and a reason" in p for p in problems)
+    raw = {**gap, "gap": {"code": "c", "reason": "r"}, "descendants": "per_stirpes"}
+    verified, problems = verify_era(raw, REPO_ROOT)
+    assert not verified and any("holds no rule" in p for p in problems)
+
+
+def test_unsettled_line_counts_need_their_own_evidence() -> None:
+    raw = current_era_raw()
+    raw["spouse"]["unsettled_line_counts"] = [5]
+    verified, problems = verify_era(raw, REPO_ROOT)
+    assert not verified
+    assert any("spouse.unsettled_line_counts: no evidence" in p for p in problems)
+    raw["evidence"]["spouse.unsettled_line_counts"] = {
+        "quote": "spouse-and-descendants",
+        "says": "shall not be less than a one-third share",
+    }
+    assert verify_era(raw, REPO_ROOT) == (True, [])
