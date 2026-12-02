@@ -880,3 +880,25 @@ One entry per change: what changed, why, and how it was checked.
   results; the same rows come back through the relate CLI; and a guard fails if the engine
   reads a survivorship field the store does not return. Results regenerated. Full local gate
   exit 0.
+
+### Edits after a death has settled (Codex review item 3)
+
+- What: Graph.edit(change) adds a person, a child link or a marriage, or moves a person's
+  dates, after deaths have settled, in one transaction. It clears the derived shares, applies
+  the change through the same guard as entering it (move_dates gets its own guard: every
+  child-parent link and every simultaneous death the person is part of must still hold), and
+  replays every death that was settled before the edit, in date order. It commits only if the
+  guard passes and each of those deaths settles again. Otherwise it rolls back whole and
+  returns the guard's code, or the refused death and its codes. A death that was not settled
+  before the edit is not replayed, stays as it was, and is listed. Outside an edit, facts stay
+  frozen once a death settles. New shared Cypher: deaths, guard_dates, set_dates.
+  vectors/edits.json holds seven hand-worked cases (ten edits) for any client, labelled "Test
+  fixtures, not evidence."
+- Why: Codex review item 3. Without this an edit either was impossible after a settle or, in a
+  client that re-settled by hand, could silently turn a settled death into a refused one.
+- Checked: the tests were written first and failed on the missing EditResult. They run every
+  vector, checking the result, and for a refused edit that every node and edge in the store
+  (derived edges included) is unchanged. Further tests cover an unknown change kind, a
+  simultaneous death made ordered by a date move, and facts staying frozen outside an edit. A
+  mutation that always commits fails 7 of the 12 tests. Results regenerated. Full local gate
+  exit 0.

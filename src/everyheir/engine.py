@@ -110,6 +110,21 @@ class Refusal:
 
 
 @dataclass(frozen=True)
+class EditResult:
+    """What an edit did. When it is not committed, nothing in the store changed: `codes` says
+    why, and `death` names the settled death it would have left unsettled, if that is why.
+    When it is committed, `settlements` holds every death settled before the edit, replayed,
+    and `unsettled` lists the deaths that were not settled before it, left as they were."""
+
+    committed: bool
+    codes: tuple[str, ...] = ()
+    message: str = ""
+    death: str | None = None
+    settlements: tuple[Settlement, ...] = ()
+    unsettled: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class Kin:
     """One spouse or descendant row, as the Cypher reads returned it."""
 
@@ -223,6 +238,28 @@ def _check_range(label: str, value: DateRange | None) -> tuple[date | None, date
     start, end = value
     if start > end:
         raise Refused("bad_date_range", f"{label} range {start} to {end} runs backwards")
+    return start, end
+
+
+def _json_date(value: Any) -> date | None:
+    """An ISO date string from an edit, or None. A malformed one is refused, not raised."""
+    if value is None:
+        return None
+    try:
+        return date.fromisoformat(value)
+    except (TypeError, ValueError) as error:
+        raise Refused("bad_value", f"{value!r} is not an ISO date") from error
+
+
+def _json_range(value: Any) -> DateRange | None:
+    """A [from, to] pair of ISO date strings from an edit, or None."""
+    if value is None:
+        return None
+    if not isinstance(value, list) or len(value) != 2:
+        raise Refused("bad_value", f"a date range is [from, to], not {value!r}")
+    start, end = _json_date(value[0]), _json_date(value[1])
+    if start is None or end is None:
+        raise Refused("bad_value", f"a date range needs both ends, not {value!r}")
     return start, end
 
 
@@ -453,6 +490,140 @@ class Graph:
             tract_name=tract_name,
             num=num,
             den=den,
+        )
+
+    # Editing facts after a death has settled.
+
+    def edit(self, change: dict[str, Any]) -> EditResult:
+        """Apply one fact change after deaths have settled, in one transaction.
+
+        The derived shares are cleared, the change goes through the same guard as entering it,
+        and every death settled before the edit is replayed in date order. The edit commits
+        only if the guard passes and each of those deaths settles again; otherwise it is rolled
+        back whole and the result names why. A death that was not settled before the edit is
+        not replayed and stays as it was.
+
+        `change` is JSON-shaped: {"kind": "add_person" | "add_child" | "add_marriage" |
+        "move_dates", ...}, dates as ISO strings and date ranges as [from, to].
+        """
+        self.db.begin_transaction()
+        try:
+            result = self._edit(change)
+        except BaseException:
+            if self.db.transaction_active():
+                self.db.rollback_transaction()
+            raise
+        if result.committed:
+            self.db.commit_transaction()
+        else:
+            self.db.rollback_transaction()
+        return result
+
+    def _edit(self, change: dict[str, Any]) -> EditResult:
+        before = self.query(query("deaths"))
+        settled = {d["id"] for d in before if d["settled"]}
+        self.query(query("clear_derived"))
+        try:
+            self._apply(change)
+        except Refused as refused:
+            return EditResult(False, (refused.code,), refused.message)
+        after = self.query(query("deaths"))
+        settlements: list[Settlement] = []
+        for death in after:
+            if death["id"] not in settled:
+                continue
+            result = self._settle(death["id"])
+            if isinstance(result, Refusal):
+                codes = tuple(r.code for r in result.reasons)
+                why = "; ".join(f"{r.code}: {r.message}" for r in result.reasons)
+                message = f"the edit would leave {death['name']}'s settled death unsettled: {why}"
+                return EditResult(False, codes, message, death["id"])
+            settlements.append(result)
+        gone = settled - {d["id"] for d in after}
+        if gone:
+            who = ", ".join(sorted(gone))
+            message = f"the edit would remove the settled death of {who}"
+            return EditResult(False, ("no_death_date",), message, sorted(gone)[0])
+        unsettled = tuple(d["id"] for d in after if d["id"] not in settled)
+        return EditResult(True, settlements=tuple(settlements), unsettled=unsettled)
+
+    def _apply(self, change: dict[str, Any]) -> None:
+        kind = change.get("kind")
+        if kind == "add_person":
+            self.add_person(
+                change["id"],
+                change["name"],
+                born=_json_range(change.get("born")),
+                died=_json_range(change.get("died")),
+                alive_on=_json_date(change.get("alive_on")),
+                sex=change.get("sex"),
+                spouse_election=change.get("spouse_election"),
+            )
+        elif kind == "add_child":
+            self.add_child(change["child"], change["parent"])
+        elif kind == "add_marriage":
+            self.add_marriage(change["a"], change["b"])
+        elif kind == "move_dates":
+            self._move_dates(change)
+        else:
+            raise Refused("bad_value", f"unknown change kind {kind!r}")
+
+    def _move_dates(self, change: dict[str, Any]) -> None:
+        """Replace the dates named in `change` (born, died, alive_on); the others stay."""
+        rows = self.query(
+            "MATCH (p:Person {id: $id}) RETURN p.name AS name, p.born_from AS born_from,"
+            " p.born_to AS born_to, p.died_from AS died_from, p.died_to AS died_to,"
+            " p.alive_on AS alive_on",
+            id=change["id"],
+        )
+        if not rows:
+            raise Refused("unknown_person", f"{change['id']!r} has not been entered")
+        row = rows[0]
+        born_from, born_to = (
+            _check_range("birth", _json_range(change["born"]))
+            if "born" in change
+            else (row["born_from"], row["born_to"])
+        )
+        died_from, died_to = (
+            _check_range("death", _json_range(change["died"]))
+            if "died" in change
+            else (row["died_from"], row["died_to"])
+        )
+        alive_on = _json_date(change["alive_on"]) if "alive_on" in change else row["alive_on"]
+        name = row["name"]
+        if born_from is not None and died_to is not None and born_from > died_to:
+            raise Refused("bad_date_range", f"{name} is born after they died")
+        if alive_on is not None and died_to is not None and alive_on > died_to:
+            raise Refused("bad_date_range", f"{name} is recorded alive after their death")
+        guard = self.query(
+            query("guard_dates"), id=change["id"], born_from=born_from, born_to=born_to
+        )[0]
+        if guard["born_before_parent"]:
+            raise Refused(
+                "child_born_before_parent",
+                f"the new dates put a child of {name}, or {name}, born before their parent",
+            )
+        for other in guard["together"]:
+            if died_from is None or died_to is None:
+                raise Refused(
+                    "bad_value", f"{name} died together with {other['id']!r} and needs a date"
+                )
+            mine = (died_from, died_to, alive_on)
+            theirs = (other["died_from"], other["died_to"], other["alive_on"])
+            if deaths_ordered(mine, theirs):
+                raise Refused(
+                    "deaths_ordered",
+                    f"the new dates show which of {name} and {other['id']!r} died first;"
+                    " their deaths are recorded as simultaneous",
+                )
+        self.query(
+            query("set_dates"),
+            id=change["id"],
+            born_from=born_from,
+            born_to=born_to,
+            died_from=died_from,
+            died_to=died_to,
+            alive_on=alive_on,
         )
 
     # Settling a death.

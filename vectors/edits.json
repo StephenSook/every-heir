@@ -1,0 +1,499 @@
+{
+  "note": "Test fixtures, not evidence. Small role-named families that pin how an edit behaves after a death has settled: the edit commits only if its guard passes and every death settled before it still settles after the replay; otherwise nothing changes. A death not settled before the edit stays unsettled and is listed. Expected shares were worked by hand. Every case runs on the release rule book.",
+  "change_kinds": [
+    "add_person",
+    "add_child",
+    "add_marriage",
+    "move_dates"
+  ],
+  "vectors": [
+    {
+      "id": "add-a-child-and-replay",
+      "people": [
+        {
+          "id": "x",
+          "name": "decedent",
+          "born": [
+            "1930-01-01",
+            "1930-12-31"
+          ],
+          "died": [
+            "2010-05-01",
+            "2010-05-01"
+          ],
+          "sex": "M"
+        },
+        {
+          "id": "c1",
+          "name": "child 1",
+          "born": [
+            "1960-01-01",
+            "1960-12-31"
+          ],
+          "alive_on": "2012-01-01"
+        }
+      ],
+      "children": [
+        [
+          "c1",
+          "x"
+        ]
+      ],
+      "marriages": [],
+      "settle": [
+        {
+          "death": "x",
+          "settles": true
+        }
+      ],
+      "edits": [
+        {
+          "change": {
+            "kind": "add_person",
+            "id": "c2",
+            "name": "child 2",
+            "born": [
+              "1962-01-01",
+              "1962-12-31"
+            ],
+            "alive_on": "2012-01-01"
+          },
+          "expect": {
+            "committed": true,
+            "settled": {
+              "x": {
+                "c1": "1/1"
+              }
+            },
+            "unsettled": []
+          }
+        },
+        {
+          "change": {
+            "kind": "add_child",
+            "child": "c2",
+            "parent": "x"
+          },
+          "expect": {
+            "committed": true,
+            "settled": {
+              "x": {
+                "c1": "1/2",
+                "c2": "1/2"
+              }
+            },
+            "unsettled": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "an-edit-that-unsettles-a-settled-death-is-refused",
+      "people": [
+        {
+          "id": "x",
+          "name": "decedent",
+          "born": [
+            "1930-01-01",
+            "1930-12-31"
+          ],
+          "died": [
+            "2010-05-01",
+            "2010-05-01"
+          ],
+          "sex": "M"
+        },
+        {
+          "id": "c1",
+          "name": "child 1",
+          "born": [
+            "1960-01-01",
+            "1960-12-31"
+          ],
+          "alive_on": "2012-01-01"
+        }
+      ],
+      "children": [
+        [
+          "c1",
+          "x"
+        ]
+      ],
+      "marriages": [],
+      "settle": [
+        {
+          "death": "x",
+          "settles": true
+        }
+      ],
+      "edits": [
+        {
+          "change": {
+            "kind": "add_person",
+            "id": "c2",
+            "name": "child 2",
+            "born": [
+              "2010-04-01",
+              "2010-06-30"
+            ],
+            "alive_on": "2012-01-01"
+          },
+          "expect": {
+            "committed": true,
+            "settled": {
+              "x": {
+                "c1": "1/1"
+              }
+            },
+            "unsettled": []
+          }
+        },
+        {
+          "change": {
+            "kind": "add_child",
+            "child": "c2",
+            "parent": "x"
+          },
+          "expect": {
+            "committed": false,
+            "codes": [
+              "birth_unclear"
+            ],
+            "death": "x"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a-death-refused-before-stays-refused-and-does-not-block",
+      "people": [
+        {
+          "id": "x",
+          "name": "decedent",
+          "born": [
+            "1930-01-01",
+            "1930-12-31"
+          ],
+          "died": [
+            "2010-05-01",
+            "2010-05-01"
+          ],
+          "sex": "M"
+        },
+        {
+          "id": "c1",
+          "name": "child 1",
+          "born": [
+            "1960-01-01",
+            "1960-12-31"
+          ],
+          "alive_on": "2012-01-01"
+        },
+        {
+          "id": "y",
+          "name": "relative",
+          "died": [
+            "2011-03-01",
+            "2011-03-01"
+          ]
+        }
+      ],
+      "children": [
+        [
+          "c1",
+          "x"
+        ]
+      ],
+      "marriages": [],
+      "settle": [
+        {
+          "death": "x",
+          "settles": true
+        },
+        {
+          "death": "y",
+          "settles": false
+        }
+      ],
+      "edits": [
+        {
+          "change": {
+            "kind": "add_person",
+            "id": "c2",
+            "name": "child 2",
+            "born": [
+              "1962-01-01",
+              "1962-12-31"
+            ],
+            "alive_on": "2012-01-01"
+          },
+          "expect": {
+            "committed": true,
+            "settled": {
+              "x": {
+                "c1": "1/1"
+              }
+            },
+            "unsettled": [
+              "y"
+            ]
+          }
+        },
+        {
+          "change": {
+            "kind": "add_child",
+            "child": "c2",
+            "parent": "x"
+          },
+          "expect": {
+            "committed": true,
+            "settled": {
+              "x": {
+                "c1": "1/2",
+                "c2": "1/2"
+              }
+            },
+            "unsettled": [
+              "y"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "moving-a-death-into-the-disputed-1968-window-is-refused",
+      "people": [
+        {
+          "id": "x",
+          "name": "decedent",
+          "born": [
+            "1930-01-01",
+            "1930-12-31"
+          ],
+          "died": [
+            "2010-05-01",
+            "2010-05-01"
+          ],
+          "sex": "M"
+        },
+        {
+          "id": "c1",
+          "name": "child 1",
+          "born": [
+            "1960-01-01",
+            "1960-12-31"
+          ],
+          "alive_on": "2012-01-01"
+        }
+      ],
+      "children": [
+        [
+          "c1",
+          "x"
+        ]
+      ],
+      "marriages": [],
+      "settle": [
+        {
+          "death": "x",
+          "settles": true
+        }
+      ],
+      "edits": [
+        {
+          "change": {
+            "kind": "move_dates",
+            "id": "x",
+            "died": [
+              "1968-09-01",
+              "1968-09-01"
+            ]
+          },
+          "expect": {
+            "committed": false,
+            "codes": [
+              "rule_date_disputed"
+            ],
+            "death": "x"
+          }
+        }
+      ]
+    },
+    {
+      "id": "moving-a-death-within-its-era-replays",
+      "people": [
+        {
+          "id": "x",
+          "name": "decedent",
+          "born": [
+            "1930-01-01",
+            "1930-12-31"
+          ],
+          "died": [
+            "2010-05-01",
+            "2010-05-01"
+          ],
+          "sex": "M"
+        },
+        {
+          "id": "c1",
+          "name": "child 1",
+          "born": [
+            "1960-01-01",
+            "1960-12-31"
+          ],
+          "alive_on": "2012-01-01"
+        }
+      ],
+      "children": [
+        [
+          "c1",
+          "x"
+        ]
+      ],
+      "marriages": [],
+      "settle": [
+        {
+          "death": "x",
+          "settles": true
+        }
+      ],
+      "edits": [
+        {
+          "change": {
+            "kind": "move_dates",
+            "id": "x",
+            "died": [
+              "2009-03-01",
+              "2009-03-31"
+            ]
+          },
+          "expect": {
+            "committed": true,
+            "settled": {
+              "x": {
+                "c1": "1/1"
+              }
+            },
+            "unsettled": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "a-guard-failure-changes-nothing",
+      "people": [
+        {
+          "id": "x",
+          "name": "decedent",
+          "born": [
+            "1930-01-01",
+            "1930-12-31"
+          ],
+          "died": [
+            "2010-05-01",
+            "2010-05-01"
+          ],
+          "sex": "M"
+        },
+        {
+          "id": "c1",
+          "name": "child 1",
+          "born": [
+            "1960-01-01",
+            "1960-12-31"
+          ],
+          "alive_on": "2012-01-01"
+        }
+      ],
+      "children": [
+        [
+          "c1",
+          "x"
+        ]
+      ],
+      "marriages": [],
+      "settle": [
+        {
+          "death": "x",
+          "settles": true
+        }
+      ],
+      "edits": [
+        {
+          "change": {
+            "kind": "add_child",
+            "child": "x",
+            "parent": "c1"
+          },
+          "expect": {
+            "committed": false,
+            "codes": [
+              "cycle"
+            ],
+            "death": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "moving-a-birth-that-breaks-a-link-is-refused",
+      "people": [
+        {
+          "id": "x",
+          "name": "decedent",
+          "born": [
+            "1930-01-01",
+            "1930-12-31"
+          ],
+          "died": [
+            "2010-05-01",
+            "2010-05-01"
+          ],
+          "sex": "M"
+        },
+        {
+          "id": "c1",
+          "name": "child 1",
+          "born": [
+            "1960-01-01",
+            "1960-12-31"
+          ],
+          "alive_on": "2012-01-01"
+        }
+      ],
+      "children": [
+        [
+          "c1",
+          "x"
+        ]
+      ],
+      "marriages": [],
+      "settle": [
+        {
+          "death": "x",
+          "settles": true
+        }
+      ],
+      "edits": [
+        {
+          "change": {
+            "kind": "move_dates",
+            "id": "x",
+            "born": [
+              "1965-01-01",
+              "1965-12-31"
+            ]
+          },
+          "expect": {
+            "committed": false,
+            "codes": [
+              "child_born_before_parent"
+            ],
+            "death": null
+          }
+        }
+      ]
+    }
+  ]
+}
