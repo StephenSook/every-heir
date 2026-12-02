@@ -281,7 +281,7 @@ final class FamilySessionTests: XCTestCase {
         let order: (CitedQuoteRow, CitedQuoteRow) -> Bool = { ($0.era, $0.id) < ($1.era, $1.id) }
         XCTAssertFalse(export.quotes.isEmpty)
         XCTAssertEqual(snapshot.quotes.sorted(by: order), export.quotes.sorted(by: order))
-        // The two texts differ for at least one quote, so "Exact words in the source" is shown.
+        // The two texts differ for at least one quote, so "Text as scanned" is shown.
         XCTAssertTrue(export.quotes.contains { $0.reading_text != $0.text })
 
         let ids = Dictionary(grouping: export.facts.people, by: \.name).mapValues { $0.map(\.id) }

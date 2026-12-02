@@ -212,10 +212,17 @@ the `paths` column for every owner on every date, and a planted control (no plan
 Each step quotes the law the way the engine's export does. `quotes_cited` reads, for every
 (era, quote id) a planned share cites, the store's `cite`, `text`, `reading_text` and `url`.
 The worksheet shows `reading_text` (the engine joins the scan's line-break hyphens; the app
-changes neither text), then the `cite`, verbatim, as a link to the source, and keeps the
-source's exact words behind "Exact words in the source". The PDF prints the reading text and
-"Source: <cite>, <url>". A test checks that the store's rows equal the export's `quotes` list
-and that every step shows one of them; with the lookup emptied, it fails.
+changes neither text), then the `cite`, verbatim, as a link to the source, and keeps `text`
+behind "Text as scanned". That is the scan's text layer kept verbatim, which the rules file
+records as differing from the checked page wording in small ways (case, line-break hyphens), so
+the app does not call it the exact words. The PDF prints the reading text and
+"Source: <cite>, <url>". A test checks that the store's rows equal the export's `quotes` list,
+and finds each step's expected quote from the export alone (the giver's death, its era, the
+quote id of the share to that heir); an emptied lookup and a swap of quotes each fail it.
+
+The worksheet reads owners from the store and lines from the snapshot, so it is never built
+across an edit: the button is disabled while an edit or Undo runs, `worksheet()` refuses to
+start then, and throws if one starts during its read.
 
 Fractions are said in words to VoiceOver ("five eighths"). The type is Phudu (headlines) and
 Geist Mono (labels and figures), both OFL, from google/fonts at `f509719` and `48177d4`, shipped

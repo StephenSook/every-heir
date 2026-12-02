@@ -120,7 +120,7 @@ struct WorksheetView: View {
                         .foregroundStyle(Palette.quiet)
                         .textSelection(.enabled)
                 } label: {
-                    Text("Exact words in the source").font(Typeface.mono(12)).foregroundStyle(Palette.ink)
+                    Text("Text as scanned").font(Typeface.mono(12)).foregroundStyle(Palette.ink)
                 }
                 .tint(Palette.ink)
                 .accessibilityIdentifier("exact-words")
