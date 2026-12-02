@@ -160,3 +160,9 @@ def test_reed_replays_to_the_heirs_claims_and_the_courts_total_in_development() 
     got = {h.owner: Fraction(h.num, h.den) for h in held.owners}
     for figure in fam.expected_figures(raw["expected"]):
         assert sum((got[o] for o in figure.owners), Fraction(0)) == figure.share, figure
+
+
+def test_a_holding_whose_person_is_not_a_string_is_a_problem_not_a_crash() -> None:
+    raw = reed()
+    raw["holdings"][0]["person"] = ["jj-reed"]
+    assert any("holdings[0].person" in p for p in problems(raw))

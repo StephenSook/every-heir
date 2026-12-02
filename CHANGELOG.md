@@ -479,3 +479,13 @@ One entry per change: what changed, why, and how it was checked.
   re-pinned source file still person-checked, and a check with no rule digest (unknown argument).
   They pass now, and the machine check still passes in the first two, which is the point.
   The recorder run on a scratch copy wrote the same digest. Full local gate exit 0.
+
+### A person id that is not a string is a problem, not a crash
+
+- What: the family loader's person lookup now reports any id that is not a string as "not in
+  people". Before, a list in a holding's, child link's, marriage's or death's person field
+  raised `TypeError: unhashable type: 'list'` instead of reporting a problem.
+- Why: found while writing the duplicate-holding check for Codex review item 2. A family file is
+  supposed to be refused with every problem listed, never to crash the loader.
+- Checked: a test written first raised the TypeError. It now reports `holdings[0].person`. Full
+  local gate exit 0.

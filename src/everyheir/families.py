@@ -242,7 +242,7 @@ def check_family(raw: Any, root: Path = REPO_ROOT, filename: str | None = None) 
                 quoted(quote, f"{label}.{fact}")
 
     def known(pid: Any, label: str) -> bool:
-        if pid not in people:
+        if not isinstance(pid, str) or pid not in people:
             problems.append(f"{label}: {pid!r} is not in people")
             return False
         return True
