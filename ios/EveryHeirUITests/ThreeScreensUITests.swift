@@ -61,6 +61,8 @@ final class ThreeScreensUITests: XCTestCase {
         app.buttons["add-button"].tap()
         XCTAssertTrue(element("stop-card").waitForExistence(timeout: 30))
         XCTAssertFalse(app.buttons["undo-button"].exists)
+        // The number pad has no return key: Add puts it away, so it does not cover the card.
+        XCTAssertEqual(app.keyboards.count, 0, "the keyboard is still up over the stop card")
         app.buttons["close-sheet"].tap()
         XCTAssertTrue(app.staticTexts["headline"].waitForExistence(timeout: 10))
         XCTAssertEqual(try ownerCount(), before)
