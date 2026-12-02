@@ -6,6 +6,11 @@
 #   ios/scripts/build-ios.sh test     build and run the unit tests
 #   ios/scripts/build-ios.sh test -only-testing:EveryHeirTests/ContractSpikeTests
 #                                     extra arguments go to xcodebuild
+#
+# The contract tests open the store in TEST_RUNNER_EVERYHEIR_FIXTURE_DIR. Unset, it is
+# ios/build/fixtures, built by ios/scripts/build_fixture_store.py; the test action checks that
+# folder against ios/EveryHeirCore/Tests/Vectors/fixture-store.sha256 first and stops if it
+# differs.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,6 +32,12 @@ args=(
 )
 case "$action" in
   build) xcodebuild_clean "${args[@]}" "$@" build ;;
-  test) xcodebuild_clean "${args[@]}" -collect-test-diagnostics never "$@" test ;;
+  test)
+    if [ -z "${TEST_RUNNER_EVERYHEIR_FIXTURE_DIR:-}" ]; then
+      export TEST_RUNNER_EVERYHEIR_FIXTURE_DIR="$ios_dir/build/fixtures"
+      (cd "$ios_dir/.." && uv run --frozen python ios/scripts/build_fixture_store.py \
+        "$TEST_RUNNER_EVERYHEIR_FIXTURE_DIR" --check)
+    fi
+    xcodebuild_clean "${args[@]}" -collect-test-diagnostics never "$@" test ;;
   *) echo "build-ios: unknown action $action (build or test)" >&2; exit 2 ;;
 esac

@@ -53,6 +53,28 @@ dropping `--check`):
     uv run python ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py \
         ios/EveryHeirCore/Tests/Vectors/core-vectors.json --check
 
+## The app's tests and their store
+
+`ios/scripts/build-ios.sh test` runs the app's tests on the Simulator. The contract tests open
+a real Relate store that the Python engine wrote and settled from the committed court family.
+`ios/scripts/build_fixture_store.py` builds it with the engine's public API only (it runs no
+Cypher of its own) into `ios/build/fixtures`:
+
+- `court.rl`: the family entered and its deaths settled in order.
+- `court-ontology.rl`: the same store with `preview: [ontology]` stored in the file.
+- `court.json`: the settlements and holdings the engine reports for that store.
+
+The files' SHA-256 values are recorded in `ios/EveryHeirCore/Tests/Vectors/fixture-store.sha256`.
+Relate names a store's node segments with random ids, so a rebuilt `court.rl` hashes
+differently while `court.json` stays the same. `--check` therefore checks that the folder
+holds exactly the recorded files, then builds again in a temporary folder and checks that the
+engine still writes the recorded `court.json`. The test action runs that check first and stops
+if it fails.
+
+    uv run python ios/scripts/build_fixture_store.py ios/build/fixtures --record   # new store
+    uv run python ios/scripts/build_fixture_store.py ios/build/fixtures --check
+    ios/scripts/build-ios.sh test
+
 ## iPhone builds in App Store Connect
 
 | Version | Build | Uploaded | State | How to check |
