@@ -1288,3 +1288,24 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: the command exited 0 with nothing on stderr. The development summary is unchanged
   at 9 of 9 decided figures matched. Held-out figures stay sealed (0 of 0). Full test suite
   passes (356).
+
+### Held-out answers revealed and compared, blind
+
+- What: families/held-out-answers.json, copied from the sealing agent after the sealed record
+  (2da54fc) was on GitHub, and results/check-opinions-release.json from
+  `everyheir check-opinions --write` in release mode. The engine digest was printed just
+  before the run: 552ba1d7...589962. All eight held-out families compare as blind.
+- Result, as printed:
+  - held-out set: 8 families; figures a court decided: 3 of 7 matched, 0 mismatched,
+    4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the
+    equal split matched 1 of 7
+  - families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17;
+    left open by the court 0
+  - The refusal counts are per code, not per figure: one figure carries both
+    spouse_not_covered and election_unknown.
+- Why: the held-out court test. The predictions were committed before the answers existed in
+  the repo. Nothing is tuned after this; any later rule or engine change makes a labelled
+  rerun, not a blind result.
+- Checked: the answers file's SHA-256 equals the committed bf201ce37e99... before use (and cmp
+  equals the source). The run exited 0 with nothing on stderr, and every held-out family
+  printed "answers revealed; blind".
