@@ -1,7 +1,8 @@
 // One rule era and its verbatim quotes. $verified was computed from the quotes when the rules
 // loaded; nothing sets it by hand.
 CREATE (r:Rule {id: $id, title: $title, start: $start, end_before: $end_before,
-                verified: $verified, problems: $problems, spouse_mode: $spouse_mode,
+                verified: $verified, problems: $problems,
+                person_checked: $person_checked, spouse_mode: $spouse_mode,
                 floor_num: $floor_num, floor_den: $floor_den,
                 requires_election: $requires_election, applies_to: $applies_to,
                 descendants: $descendants})

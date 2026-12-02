@@ -30,6 +30,7 @@ STAND_IN = RuleEra(
     descendants="per_stirpes",
     quotes=(),
     verified=True,
+    person_checked=True,
 )
 BOOK = RuleBook(eras=(STAND_IN,), sha256="stand-in")
 DIED = (date(1920, 3, 1), date(1920, 3, 1))

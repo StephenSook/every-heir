@@ -20,7 +20,10 @@
       "to_reason": "The Code text checked here is release 85, dated 2022.07. A death on or after 2022-07-01 may fall under a later amendment that has not been read, so it is refused.",
       "spouse": {
         "mode": "share_with_child_lines",
-        "floor": [1, 3],
+        "floor": [
+          1,
+          3
+        ],
         "requires_election": false,
         "applies_to": "either"
       },
@@ -63,13 +66,60 @@
         }
       ],
       "evidence": {
-        "from": {"quote": "effective-date", "says": "shall be effective on January 1, 1998"},
-        "spouse.floor": {"quote": "spouse-and-descendants", "says": "shall not be less than a one-third share"},
-        "spouse.mode": {"quote": "spouse-and-descendants", "says": "the spouse shall share equally with the children"},
-        "spouse.requires_election": {"quote": "spouse-and-descendants", "says": "the spouse shall share equally"},
-        "spouse.applies_to": {"quote": "spouse-alone", "says": "survived by a spouse"},
-        "descendants": {"quote": "children-first-degree", "says": "taking, per stirpes, the share that child would have taken if in life"}
-      }
+        "from": {
+          "quote": "effective-date",
+          "says": "shall be effective on January 1, 1998"
+        },
+        "spouse.floor": {
+          "quote": "spouse-and-descendants",
+          "says": "shall not be less than a one-third share"
+        },
+        "spouse.mode": {
+          "quote": "spouse-and-descendants",
+          "says": "the spouse shall share equally with the children"
+        },
+        "spouse.requires_election": {
+          "quote": "spouse-and-descendants",
+          "says": "the spouse shall share equally"
+        },
+        "spouse.applies_to": {
+          "quote": "spouse-alone",
+          "says": "survived by a spouse"
+        },
+        "descendants": {
+          "quote": "children-first-degree",
+          "says": "taking, per stirpes, the share that child would have taken if in life"
+        }
+      },
+      "person_checks": [
+        {
+          "checked_by": "Claude orchestrator (delegated by Stephen)",
+          "delegation_words": "Do this yourself. Have confidence in yourself.",
+          "checked_at": "2026-12-02",
+          "method": "Independent verbatim cross-check of each quote's wording against a second copy of the Code (FindLaw, current as of March 28, 2024), not the committed release-85 file the machine check uses. Quotes 1 to 4 matched exactly. The first effective-date quote was found to be an editor's note and was replaced with O.C.G.A. 53-1-1(b), whose wording matched. FindLaw prints a straight apostrophe where the committed source prints a curly one. Changes after March 28, 2024 are not verified.",
+          "quotes": [
+            "spouse-and-descendants",
+            "spouse-alone",
+            "children-first-degree",
+            "after-born-children",
+            "effective-date"
+          ],
+          "quotes_sha256": "68e2b3efacc87ad15845ea469b9ede9c8a1cbc278b6f8ee74f3ed99ca409a50f"
+        },
+        {
+          "checked_by": "Stephen Sookra",
+          "words": "oh i also read them and they were good",
+          "checked_at": "2026-12-02",
+          "method": "Read the quotes himself, as relayed by the orchestrator session. Covers the four 53-2-1 quotes only, not the replacement effective-date quote.",
+          "quotes": [
+            "spouse-and-descendants",
+            "spouse-alone",
+            "children-first-degree",
+            "after-born-children"
+          ],
+          "quotes_sha256": "9b37fa87581e15533a06f54f4028e46a8d3f6ab77356cd5eca1f547affe42e04"
+        }
+      ]
     }
   ]
 }

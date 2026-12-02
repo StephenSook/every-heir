@@ -191,3 +191,27 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: `tests/test_rules.py` 15 passed. The new tests quote the chapter's editor's note into
   the era and see it go unverified, and check that every source file names a valid span. Full
   local gate exit 0.
+
+### Person checks on a rule era, and a release path that needs them
+
+- What: an era can carry `person_checks`. Each one names who checked, when, how, the words
+  behind it (the checker's own, or the delegating person's), which quotes it covers, and a
+  SHA-256 of those quotes' id, file and text (each part length-prefixed). An era is
+  person-checked only when every quote is covered by a check whose digest still matches. The
+  engine's default (release) mode refuses an era that is not person-checked
+  (`not_person_checked`). `Graph.new(development=True)` runs a machine-verified era anyway, and
+  every settlement now says whether its era was person-checked. `scripts/record_person_check.py`
+  records a check.
+- Recorded for `ga-ocga-53-2-1`, words verbatim as relayed by the orchestrator session:
+  (1) "Claude orchestrator (delegated by Stephen)", delegation words "Do this yourself. Have
+  confidence in yourself.", an independent cross-check of all five quotes against a second copy
+  of the Code; (2) "Stephen Sookra", words "oh i also read them and they were good", covering
+  the four 53-2-1 quotes and not the replacement start-date quote. The rules were re-frozen with
+  that reason.
+- Why: a machine can prove a quote is in the file. It cannot prove the quote is the right
+  sentence for the rule it supports, and agents have fabricated before.
+- Checked: 96 passed. New tests: the current era is person-checked; an uncovered quote, a
+  digest from other text, or a check missing its date each leave the era unchecked; the digest
+  separates ("ab","c") from ("a","bc"); release refuses an unchecked era, development settles it
+  and says so. Three mutations (no release gate, no digest comparison, no length prefix) each
+  fail tests.

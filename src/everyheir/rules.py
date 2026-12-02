@@ -62,6 +62,8 @@ class RuleEra:
     quotes: tuple[Quote, ...]
     verified: bool
     problems: tuple[str, ...] = field(default=())
+    person_checked: bool = False
+    person_problems: tuple[str, ...] = field(default=())
 
     def covers(self, died_from: date, died_to: date) -> bool:
         return self.start <= died_from and (self.end is None or died_to < self.end)
@@ -129,8 +131,60 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
     return (not problems, problems)
 
 
+PERSON_CHECK_FIELDS = ("checked_by", "checked_at", "method", "quotes", "quotes_sha256")
+
+
+def quotes_digest(quotes: list[dict[str, Any]], ids: list[str]) -> str:
+    """SHA-256 over the listed quotes' id, file and text, each part length-prefixed."""
+    by_id = {q["id"]: q for q in quotes}
+    digest = hashlib.sha256()
+    for quote_id in ids:
+        quote = by_id[quote_id]
+        for part in (quote["id"], quote["file"], quote["text"]):
+            data = part.encode("utf-8")
+            digest.update(f"{len(data)}:".encode())
+            digest.update(data)
+    return digest.hexdigest()
+
+
+def check_people(raw: dict[str, Any]) -> tuple[bool, list[str]]:
+    """Has a person checked every quote of this era, against the text it carries now?
+
+    A check names who, when, how, in whose words, which quotes, and the digest of those quotes
+    at the time. A check whose digest no longer matches does not count, so editing a quote
+    after it was checked takes the era off the release path until it is checked again.
+    """
+    quotes: list[dict[str, Any]] = raw.get("quotes") or []
+    if not quotes:
+        return False, ["no quotes to check"]
+    known = {q["id"] for q in quotes}
+    problems: list[str] = []
+    covered: set[str] = set()
+    for number, check in enumerate(raw.get("person_checks") or [], start=1):
+        who = check.get("checked_by", f"check {number}")
+        missing = [f for f in PERSON_CHECK_FIELDS if not check.get(f)]
+        if not (check.get("words") or check.get("delegation_words")):
+            missing.append("words")
+        if missing:
+            problems.append(f"person check by {who} lacks {', '.join(missing)}")
+            continue
+        unknown = [q for q in check["quotes"] if q not in known]
+        if unknown:
+            problems.append(f"person check by {who} names unknown quotes {unknown}")
+            continue
+        if quotes_digest(quotes, check["quotes"]) != check["quotes_sha256"]:
+            problems.append(f"person check by {who}: the quotes changed since it was recorded")
+            continue
+        covered.update(check["quotes"])
+    uncovered = sorted(known - covered)
+    if uncovered:
+        problems.append(f"no person has checked quotes {uncovered}")
+    return not problems, problems
+
+
 def _era_from_raw(raw: dict[str, Any], root: Path) -> RuleEra:
     verified, problems = verify_era(raw, root)
+    person_checked, person_problems = check_people(raw)
     files = manifest_files(root)
     spouse_raw = raw.get("spouse")
     spouse = None
@@ -167,6 +221,8 @@ def _era_from_raw(raw: dict[str, Any], root: Path) -> RuleEra:
         quotes=tuple(quotes),
         verified=verified,
         problems=tuple(problems),
+        person_checked=person_checked,
+        person_problems=tuple(person_problems),
     )
 
 

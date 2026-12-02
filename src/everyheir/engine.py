@@ -61,6 +61,7 @@ class Settlement:
     era_title: str
     shares: tuple[Share, ...]
     assumptions: tuple[str, ...]
+    person_checked: bool
 
 
 @dataclass(frozen=True)
@@ -166,16 +167,24 @@ def _check_range(label: str, value: DateRange | None) -> tuple[date | None, date
 class Graph:
     """A family and its land in one Relate 1.5.0 database."""
 
-    def __init__(self, db: Any, book: RuleBook) -> None:
+    def __init__(self, db: Any, book: RuleBook, development: bool = False) -> None:
         self.db = db
         self.book = book
+        # Release (the default) settles only under eras a person has checked. Development also
+        # runs machine-verified eras, and every settlement says it was not person-checked.
+        self.development = development
 
     @classmethod
-    def new(cls, book: RuleBook | None = None, path: str | Path | None = None) -> Graph:
+    def new(
+        cls,
+        book: RuleBook | None = None,
+        path: str | Path | None = None,
+        development: bool = False,
+    ) -> Graph:
         db = relate.Database(str(path) if path is not None else ":memory:")
         for statement in statements("schema"):
             db.execute(statement)
-        graph = cls(db, book if book is not None else load_rules())
+        graph = cls(db, book if book is not None else load_rules(), development)
         for era in graph.book.eras:
             graph._load_era(era)
         return graph
@@ -207,6 +216,7 @@ class Graph:
             end_before=era.end,
             verified=era.verified,
             problems=list(era.problems),
+            person_checked=era.person_checked,
             spouse_mode=spouse.mode if spouse else None,
             floor_num=spouse.floor_num if spouse else None,
             floor_den=spouse.floor_den if spouse else None,
@@ -404,6 +414,7 @@ class Graph:
                 for p in plan
             ),
             assumptions=tuple(assumptions),
+            person_checked=era.person_checked,
         )
 
     def _era_for(self, ctx: dict[str, Any]) -> RuleEra | Reason:
@@ -424,6 +435,11 @@ class Graph:
         if not era.verified or not found["verified"]:
             problems = "; ".join(era.problems) or "not verified"
             return Reason("unverified_era", f"rule era {era.id} is not verified: {problems}")
+        if not era.person_checked and not self.development:
+            problems = "; ".join(era.person_problems) or "not person-checked"
+            return Reason(
+                "not_person_checked", f"rule era {era.id} is not checked by a person: {problems}"
+            )
         return era
 
     # Reading ownership.

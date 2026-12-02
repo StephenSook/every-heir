@@ -1,14 +1,19 @@
 {
   "file": "rules/georgia.json",
-  "sha256": "fb842f23e9565128538dd214bd03cf65760d46fd76a4a721c00bc9ca8600b056",
+  "sha256": "46f0f1d594570f975b88e1f5e7a473b3b453349fbc19a1514491ad226d0b78a1",
   "frozen_on": "2026-12-02",
-  "reason": "effective-date quote replaced: the old one was an editor's note in the Code file, not statute text; it now quotes O.C.G.A. 53-1-1(b). Added the subsection cite to each quote.",
+  "reason": "recorded two person checks on the 53-2-1 era: the orchestrator's delegated cross-check of all five quotes, and Stephen's own read of the four 53-2-1 quotes",
   "note": "Families encoded under this hash, after this freeze, count as held out. Change the rules, then re-freeze deliberately: every earlier family stops counting as held out.",
   "history": [
     {
       "sha256": "482dc9c5d7a860ebb3520a3429eb2667604c6468c114320cf49b87c670ab94fb",
       "frozen_on": "2026-12-02",
       "reason": "first freeze: the 53-2-1 era quoted from Code release 85"
+    },
+    {
+      "sha256": "fb842f23e9565128538dd214bd03cf65760d46fd76a4a721c00bc9ca8600b056",
+      "frozen_on": "2026-12-02",
+      "reason": "effective-date quote replaced: the old one was an editor's note in the Code file, not statute text; it now quotes O.C.G.A. 53-1-1(b). Added the subsection cite to each quote."
     }
   ]
 }

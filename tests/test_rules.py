@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 from everyheir.quotes import manifest_files
-from everyheir.rules import REPO_ROOT, load_rules, verify_era
+from everyheir.rules import REPO_ROOT, check_people, load_rules, quotes_digest, verify_era
 
 RULES_FILE = REPO_ROOT / "rules" / "georgia.json"
 
@@ -139,3 +139,46 @@ def test_every_source_file_says_whether_it_is_statute_annotation_or_opinion() ->
     assert {f.span for f in files.values()} <= {"statute", "annotation", "opinion"}
     assert files["sources/ocga/r85/53-2-1.txt"].span == "statute"
     assert files["sources/ocga/r85/title53-chapter2-notes.txt"].span == "annotation"
+
+
+def test_the_current_era_is_person_checked_on_every_quote() -> None:
+    era = load_rules().era("ga-ocga-53-2-1")
+    assert era.person_checked, era.person_problems
+
+
+def test_an_era_with_no_quotes_is_not_person_checked() -> None:
+    assert not load_rules().era("ga-before-1998").person_checked
+
+
+def test_a_quote_no_check_covers_leaves_the_era_unchecked() -> None:
+    raw = current_era_raw()
+    for check in raw["person_checks"]:
+        if "effective-date" in check["quotes"]:
+            check["quotes"].remove("effective-date")
+    checked, problems = check_people(raw)
+    assert not checked
+    assert any("effective-date" in p for p in problems)
+
+
+def test_a_check_recorded_against_other_quote_text_does_not_count() -> None:
+    raw = current_era_raw()
+    for check in raw["person_checks"]:
+        check["quotes_sha256"] = "0" * 64
+    checked, problems = check_people(raw)
+    assert not checked
+    assert any("changed since" in p for p in problems)
+
+
+def test_a_check_without_who_or_when_does_not_count() -> None:
+    raw = current_era_raw()
+    for check in raw["person_checks"]:
+        del check["checked_at"]
+    checked, problems = check_people(raw)
+    assert not checked
+    assert any("checked_at" in p for p in problems)
+
+
+def test_the_quote_digest_length_prefixes_each_part() -> None:
+    a = [{"id": "q", "file": "ab", "text": "c"}]
+    b = [{"id": "q", "file": "a", "text": "bc"}]
+    assert quotes_digest(a, ["q"]) != quotes_digest(b, ["q"])

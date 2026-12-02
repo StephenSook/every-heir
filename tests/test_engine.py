@@ -11,12 +11,14 @@ a deceased child take that child's share per stirpes.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from fractions import Fraction
 
 import pytest
 
 from everyheir.engine import Graph, Refusal, Refused, Settlement
+from everyheir.rules import RuleBook, load_rules
 
 DIED = (date(2010, 5, 1), date(2010, 5, 1))
 BEFORE = (date(2001, 3, 1), date(2001, 3, 1))
@@ -359,3 +361,33 @@ def test_descendants_of_a_surviving_child_do_not_matter() -> None:
     g.add_person("g2", "grandchild born later", born=(date(2012, 1, 1), date(2012, 1, 1)))
     g.add_child("g2", "c1")
     assert shares(g.settle("x")) == {"c1": Fraction(1, 2), "c2": Fraction(1, 2)}
+
+
+def unchecked_book() -> RuleBook:
+    book = load_rules()
+    eras = tuple(replace(e, person_checked=False) for e in book.eras)
+    return replace(book, eras=eras)
+
+
+def test_the_release_path_refuses_an_era_no_person_has_checked() -> None:
+    g = Graph.new(book=unchecked_book())
+    g.add_person("x", "decedent", died=DIED)
+    g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
+    g.add_child("c1", "x")
+    assert codes(g.settle("x")) == {"not_person_checked"}
+
+
+def test_development_runs_an_unchecked_era_and_says_so() -> None:
+    g = Graph.new(book=unchecked_book(), development=True)
+    g.add_person("x", "decedent", died=DIED)
+    g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
+    g.add_child("c1", "x")
+    result = g.settle("x")
+    assert isinstance(result, Settlement)
+    assert result.person_checked is False
+
+
+def test_a_release_settlement_under_a_checked_era_says_so() -> None:
+    result = family(spouse=True, children=1).settle("x")
+    assert isinstance(result, Settlement)
+    assert result.person_checked is True
