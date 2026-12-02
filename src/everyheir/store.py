@@ -8,8 +8,8 @@ CLI, MCP, the phones) enforces the same schema with no environment variable.
 
 A Relate 1.5.0 .rl is not byte-reproducible: node segment names are random, so two builds of
 the same store differ in bytes. MANIFEST.sha256 pins the committed file as built. A rebuild
-check compares what the store holds (node and relationship counts, labels, types) and the
-exports, never the .rl hash.
+check compares what the store holds (its nodes, relationships, constraints and in-band
+ontology) and the exports, never the .rl hash.
 """
 
 from __future__ import annotations
@@ -120,6 +120,29 @@ def content(path: Path) -> list[str]:
     return sorted(json.dumps(r, sort_keys=True, ensure_ascii=False) for r in rows)
 
 
+def constraints(path: Path) -> list[str]:
+    """Every constraint a store holds, name and definition, as sorted JSON lines (the row's
+    internal id left out)."""
+    db = relate.Database(str(path), read_only=True)
+    try:
+        rows = db.execute(query("store_constraints")).data
+    finally:
+        db.close()
+    return sorted(
+        json.dumps({k: v for k, v in r.items() if k != "id"}, sort_keys=True) for r in rows
+    )
+
+
+def ontology(path: Path) -> str:
+    """The ontology a store carries in-band, as db.ontology.get() returns it."""
+    db = relate.Database(str(path), read_only=True)
+    try:
+        text: str = db.execute(query("store_ontology")).data[0]["ontology"]
+    finally:
+        db.close()
+    return text
+
+
 def holdings(path: Path, doc: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     """The owners a store returns at each of the export's as-of dates, in the export's rows."""
     graph = Graph.open(path)
@@ -153,7 +176,8 @@ def problems(
     book: RuleBook | None = None,
 ) -> list[str]:
     """Why a store is not current: its owners at an as-of date differ from the export's, or,
-    given the family and the rules, it holds other nodes or relationships than a rebuild."""
+    given the family and the rules, it holds other nodes, relationships, constraints or
+    ontology than a rebuild from ontology/every-heir.yaml."""
     if not path.is_file():
         return ["data/every-heir.rl is missing"]
     found = [
@@ -164,8 +188,13 @@ def problems(
     if raw is not None and book is not None:
         with tempfile.TemporaryDirectory() as tmp:
             build_folder(raw, book, Path(tmp) / "store")
-            if content(Path(tmp) / "store") != content(path):
+            fresh = Path(tmp) / "store"
+            if content(fresh) != content(path):
                 found.append("data/every-heir.rl holds other nodes or relationships than a rebuild")
+            if constraints(fresh) != constraints(path):
+                found.append("data/every-heir.rl holds other constraints than a rebuild")
+            if ontology(fresh) != ontology(path):
+                found.append("data/every-heir.rl holds another ontology than a rebuild")
     return found
 
 

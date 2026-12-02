@@ -2089,3 +2089,26 @@ One entry per change: what changed, why, and how it was checked.
   workflow, treated every workflow as run on push, or ignored a committed e2e.yml each failed a
   test. Run live on 67c6eb4 it gives the same GREEN as before. Full suite 541 passed. ruff, mypy
   clean.
+
+### The store check compares constraints and the ontology, and the store is rebuilt with 100
+
+- What: `scripts/build_store.py --check` (through `store.problems`) now also compares the
+  committed store's constraints, name and definition, and its in-band ontology
+  (`db.ontology.get()`) with a fresh rebuild from `ontology/every-heir.yaml`. Either
+  difference marks the store stale, so a plain build rewrites it. The two reads live in
+  `cypher/store_constraints.cypher` and `cypher/store_ontology.cypher`. `data/every-heir.rl`
+  is rebuilt and `data/MANIFEST.sha256` re-pins it. The store now reports 100 constraints,
+  where the one from 7aad540 reported 96.
+- Why: 7aad540 added Quote's `cite` and `reading_text` to the ontology after the store had
+  been rebuilt for that change. The store's data had both fields, so the old check, which only
+  compared nodes, relationships and owners, called it current and the build kept it, with the
+  old ontology inside. The orchestrator measured the same gap independently.
+- Checked: a new test builds the store under the ontology minus those two fields, confirms
+  its nodes and relationships equal the committed store's and it holds four constraints
+  fewer, and requires the check to name the constraint and ontology differences and the
+  build to rewrite it. It ran red before the change. Mutants that skipped either comparison
+  each failed it. The test of the store's constraint count now reads the count from a fresh
+  graph instead of a literal 96. `--check` passes on the rebuilt store. The engine digest
+  changed (the new Cypher files), so the results, exports and vectors were regenerated and
+  compared with HEAD: all twelve JSON files are the same apart from the digest. Logged in
+  docs/CHANGES-AFTER-SEAL.md. Full suite, ruff and mypy clean.
