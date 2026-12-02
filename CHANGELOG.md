@@ -180,3 +180,14 @@ One entry per change: what changed, why, and how it was checked.
   rewrote the extracts; `tests/test_fetch_sources.py` 5 passed (catchline dropped, History cut,
   a missing or repeated anchor fails, a missing or repeated cut marker fails); the era still
   verifies; full local gate exit 0.
+
+### An annotation can never count as statute text
+
+- What: every file in `sources/manifest.json` now names its span: `statute`, `annotation` (an
+  editor's note or a Code Commission comment) or `opinion`. A rule era's quote must come from a
+  `statute` span or the era is unverified. The manifest loader refuses an unknown span.
+- Why: the Code file prints editor's notes beside the law, and one of them had been quoted as
+  if it were the law.
+- Checked: `tests/test_rules.py` 15 passed. The new tests quote the chapter's editor's note into
+  the era and see it go unverified, and check that every source file names a valid span. Full
+  local gate exit 0.

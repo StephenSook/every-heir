@@ -100,6 +100,8 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
         entry = files.get(quote["file"])
         if entry is not None and entry.kind not in RULE_SOURCE_KINDS:
             problems.append(f"quote {quote['id']}: {entry.kind} is not a primary source for a rule")
+        if entry is not None and entry.span != "statute":
+            problems.append(f"quote {quote['id']}: {entry.path} is {entry.span}, not statute text")
         for problem in check_quote(root, quote["file"], quote["source"], quote["text"]):
             problems.append(f"quote {quote['id']}: {problem}")
         by_id[quote["id"]] = normalise(quote["text"])

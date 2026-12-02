@@ -17,13 +17,15 @@
           "to_id": "t53c01a01s53-1-1-comment.3",
           "after_heading": true,
           "cut_before": "History.",
-          "sha256": "8fb93d551cea36289587bed86ea6119eee373bfa95621cffaf49ad07c9eb9bc4"
+          "sha256": "8fb93d551cea36289587bed86ea6119eee373bfa95621cffaf49ad07c9eb9bc4",
+          "span": "statute"
         },
         {
           "path": "sources/ocga/r85/title53-chapter2-notes.txt",
           "from_id": "t53c02",
           "to_id": "t53c02a01",
-          "sha256": "ee44d35b386c194de46f214039be2b18230197f178c4a21cd3852d2c88b81688"
+          "sha256": "ee44d35b386c194de46f214039be2b18230197f178c4a21cd3852d2c88b81688",
+          "span": "annotation"
         },
         {
           "path": "sources/ocga/r85/53-2-1.txt",
@@ -31,13 +33,15 @@
           "to_id": "t53c02a01s53-2-1-comment.35",
           "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
           "after_heading": true,
-          "cut_before": "History."
+          "cut_before": "History.",
+          "span": "statute"
         },
         {
           "path": "sources/ocga/r85/53-2-1-comment.txt",
           "from_id": "t53c02a01s53-2-1-comment.35",
           "to_id": "t53c02a01s53-2-1-judicialdecisions.36",
-          "sha256": "04daf401f8531b4c706a1735e8d6cbc32a703d0756f6dc93aba13afeb8d230cf"
+          "sha256": "04daf401f8531b4c706a1735e8d6cbc32a703d0756f6dc93aba13afeb8d230cf",
+          "span": "annotation"
         }
       ],
       "sha256": "d9080f49e192b1b73f7ca2d4fd20ba2910ff8918a3db619222a1570ecadd2e2a",
@@ -53,7 +57,8 @@
       "store": "whole",
       "path": "sources/cap/ga-157-183-reed-v-norman.json",
       "sha256": "bd77f1f1c9580b58a5d0816f7ca18d739ca5adbd687f8453dc3e79910e35b8c6",
-      "bytes": 18302
+      "bytes": 18302,
+      "span": "opinion"
     }
   ]
 }

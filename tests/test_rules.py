@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from everyheir.quotes import manifest_files
 from everyheir.rules import REPO_ROOT, load_rules, verify_era
 
 RULES_FILE = REPO_ROOT / "rules" / "georgia.json"
@@ -114,3 +115,27 @@ def test_a_death_date_range_across_an_era_boundary_is_covered_by_no_single_era()
     book = load_rules()
     assert book.covering(date(1997, 6, 1), date(1998, 6, 1)) == []
     assert len(book.overlapping(date(1997, 6, 1), date(1998, 6, 1))) == 2
+
+
+def test_an_annotation_can_never_count_as_statute_text() -> None:
+    """The Code file prints editor's notes beside the law. Quoting one must unverify the era."""
+    raw = current_era_raw()
+    raw["quotes"].append(
+        {
+            "id": "editors-note",
+            "source": "ocga-r85-title53",
+            "file": "sources/ocga/r85/title53-chapter2-notes.txt",
+            "text": "This chapter was effective January 1, 1998",
+        }
+    )
+    verified, problems = verify_era(raw, REPO_ROOT)
+    assert not verified
+    assert any("editors-note" in p and "annotation" in p for p in problems)
+
+
+def test_every_source_file_says_whether_it_is_statute_annotation_or_opinion() -> None:
+    files = manifest_files(REPO_ROOT)
+    assert files
+    assert {f.span for f in files.values()} <= {"statute", "annotation", "opinion"}
+    assert files["sources/ocga/r85/53-2-1.txt"].span == "statute"
+    assert files["sources/ocga/r85/title53-chapter2-notes.txt"].span == "annotation"

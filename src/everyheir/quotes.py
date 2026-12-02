@@ -28,6 +28,9 @@ def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+SPANS = frozenset({"statute", "annotation", "opinion"})
+
+
 @dataclass(frozen=True)
 class SourceFile:
     source_id: str
@@ -35,6 +38,7 @@ class SourceFile:
     url: str
     path: str
     sha256: str
+    span: str
 
 
 def manifest_files(root: Path) -> dict[str, SourceFile]:
@@ -43,11 +47,15 @@ def manifest_files(root: Path) -> dict[str, SourceFile]:
     files: dict[str, SourceFile] = {}
     for source in data["sources"]:
         if source["store"] == "whole":
-            entries = [(source["path"], source["sha256"])]
+            entries = [(source["path"], source["sha256"], source["span"])]
         else:
-            entries = [(e["path"], e["sha256"]) for e in source["extracts"]]
-        for path, digest in entries:
-            files[path] = SourceFile(source["id"], source["kind"], source["url"], path, digest)
+            entries = [(e["path"], e["sha256"], e["span"]) for e in source["extracts"]]
+        for path, digest, span in entries:
+            if span not in SPANS:
+                raise ValueError(f"{path}: span {span!r} is not one of {sorted(SPANS)}")
+            files[path] = SourceFile(
+                source["id"], source["kind"], source["url"], path, digest, span
+            )
     return files
 
 
