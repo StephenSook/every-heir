@@ -504,7 +504,7 @@ class Graph:
             return refuse("no_death_date", f"{name} has no recorded date of death")
         if ctx["settled"]:
             return refuse("already_settled", f"{name}'s death is already settled")
-        kin = self.query(query("descendants"), x=x)
+        kin = self.query(query("baseline_descendants"), x=x)
         unclear = sorted({r["name"] for r in kin if r["status"] in ("unclear", "birth_unclear")})
         if unclear:
             who = ", ".join(unclear)

@@ -292,3 +292,13 @@ def test_holdings_after_a_refused_replay_are_marked_provisional() -> None:
     assert record["holdings_provisional"] is True
     settled = cc.family_json(cc.check_family(reed(), load_rules(), development=True))
     assert settled["holdings_provisional"] is False
+
+
+def test_the_baseline_counts_a_living_grandchild_whose_parent_is_living() -> None:
+    g = Graph.new(book=BASELINE_BOOK)
+    g.add_person("x", "decedent", died=DIED)
+    g.add_person("c", "living child", alive_on=ALIVE)
+    g.add_person("k", "living grandchild", alive_on=ALIVE)
+    g.add_child("c", "x")
+    g.add_child("k", "c")
+    assert baseline_shares(g.settle_baseline("x")) == {"c": Fraction(1, 2), "k": Fraction(1, 2)}

@@ -409,3 +409,15 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: three tests written first and failing (matched instead of refused, the duplicate
   owner accepted, no provisional field). They pass now. The release results show
   `holdings_provisional: true`, the development results `false`. Full local gate exit 0.
+
+### The equal-split baseline counts every living descendant
+
+- What: the baseline now reads `cypher/baseline_descendants.cypher`, which walks every
+  descendant once, through living people too. Before, it reused the legal read, which only
+  descends through people who died first, so a living grandchild under a living parent got
+  nothing.
+- Why: Codex review item 10. The baseline's own stated rule is an equal split among every
+  living descendant.
+- Checked: a test written first failed (the living child got 1/1). It now gets 1/2, and the
+  grandchild 1/2. The person-reached-two-ways test still gives one share. Reed's baseline count
+  is unchanged (0 of 9). Full local gate exit 0.
