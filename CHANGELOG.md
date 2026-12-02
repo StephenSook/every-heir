@@ -60,3 +60,10 @@ One entry per change: what changed, why, and how it was checked.
   share go out with no statute line beside it.
 - Checked: `tests/test_rules.py` 13 passed; the new test removes each of the three quotes in turn
   and sees the era go unverified.
+
+### Wrap a long test decorator line
+
+- What: `ruff format` on `tests/test_rules.py`.
+- Why: the previous commit (08977c3) was pushed with one line over 100 characters, so its lint and
+  format checks fail. This commit fixes it forward.
+- Checked: full local CI mirror on a clean worktree of this commit exits 0 before the push.

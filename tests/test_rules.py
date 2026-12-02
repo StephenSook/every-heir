@@ -67,7 +67,9 @@ def test_a_parameter_with_no_evidence_unverifies_the_era() -> None:
     assert any("spouse.floor" in p and "no evidence" in p for p in problems)
 
 
-@pytest.mark.parametrize("line", ["spouse-and-descendants", "spouse-alone", "children-first-degree"])
+@pytest.mark.parametrize(
+    "line", ["spouse-and-descendants", "spouse-alone", "children-first-degree"]
+)
 def test_an_era_must_quote_the_line_behind_each_kind_of_share(line: str) -> None:
     raw = current_era_raw()
     raw["quotes"] = [q for q in raw["quotes"] if q["id"] != line]
