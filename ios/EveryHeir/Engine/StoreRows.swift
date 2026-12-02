@@ -51,6 +51,8 @@ struct DeathContextRow: Decodable, Sendable {
         let requires_election: Bool?
         let applies_to: String?
         let unsettled_line_counts: [Int]?
+        /// The rule's quoted words: a share's `quote` names one of these by id.
+        let quotes: [QuoteRow]
 
         func era() throws -> Era {
             var spouse: SpouseRule?
@@ -84,6 +86,13 @@ struct DeathContextRow: Decodable, Sendable {
             id: id, name: name, diedFrom: died_from?.civil, diedTo: died_to?.civil,
             election: election, settled: settled, eras: try eras.map { try $0.era() })
     }
+}
+
+/// One quote of a rule era, as `death_context` returns it.
+struct QuoteRow: Decodable, Equatable, Sendable {
+    let id: String
+    let text: String
+    let url: String
 }
 
 /// A `spouses` row.
@@ -216,4 +225,46 @@ struct DatesGuardRow: Decodable, Sendable {
                 Edit.Together(id: $0.id, diedFrom: $0.died_from.civil, diedTo: $0.died_to.civil, aliveOn: $0.alive_on?.civil)
             })
     }
+}
+
+// MARK: - The screens' reads
+
+/// A `tract_holders` row: who held the tract before any death passed it on.
+struct TractHolderRow: Decodable, Equatable, Sendable {
+    let person: String
+    let num: String
+    let den: String
+}
+
+/// A `holdings_unclear` row: a person whose death range straddles the date, so the date cannot
+/// say whether the share has passed on.
+struct UnclearRow: Decodable, Equatable, Sendable {
+    let id: String
+    let name: String
+}
+
+/// The `family` row: the people and the parent links, read from the store.
+struct FamilyRow: Decodable, Sendable {
+    struct PersonRow: Decodable, Equatable, Sendable {
+        let id: String
+        let name: String
+        let born_from: StoreDate?
+        let died_from: StoreDate?
+        let died_to: StoreDate?
+        let alive_on: StoreDate?
+
+        static func == (a: PersonRow, b: PersonRow) -> Bool {
+            a.id == b.id && a.name == b.name && a.born_from?.civil == b.born_from?.civil
+                && a.died_from?.civil == b.died_from?.civil && a.died_to?.civil == b.died_to?.civil
+                && a.alive_on?.civil == b.alive_on?.civil
+        }
+    }
+
+    struct LinkRow: Decodable, Equatable, Sendable {
+        let child: String
+        let parent: String
+    }
+
+    let people: [PersonRow]
+    let children: [LinkRow]
 }

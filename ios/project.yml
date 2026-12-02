@@ -38,6 +38,10 @@ targets:
         buildPhase: resources
       - path: ../data/MANIFEST.sha256
         buildPhase: resources
+      # The refusal codes with their reason and fix, written by scripts/write_refusals.py.
+      # The page and the phones show the same words for the same code.
+      - path: ../docs/refusals.json
+        buildPhase: resources
     dependencies:
       - package: Relate
         product: Relate
