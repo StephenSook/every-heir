@@ -1,6 +1,7 @@
 import ruleSource from '../../../rules/georgia.json?raw';
 import type georgia from '../../../rules/georgia.json';
 import manifest from '../../../sources/manifest.json';
+import release from './rule-checks.json';
 import { parseExactJson } from './rational';
 import { sha256Hex } from './verify';
 
@@ -21,14 +22,23 @@ export function ruleCitation(era: string, quote: string): string {
   return cite;
 }
 
-export function ruleParameters(id: string, personChecked: boolean) {
+type RuleCheck = { verified: boolean; person_checked: boolean };
+const releaseChecks: Readonly<Record<string, RuleCheck>> = release.checks;
+
+function quoteParameters(id: string, quote: { id: string; source: string; file: string; text: string }) {
+  const file = sourceFiles.get(quote.file);
+  if (file?.source !== quote.source || !file.sha256) throw new Error(`No source for ${id}/${quote.id}.`);
+  return { id: quote.id, key: `${id}/${quote.id}`, text: quote.text,
+    url: file.url, sha256: file.sha256, file: quote.file };
+}
+
+export function ruleParameters(id: string, check: RuleCheck) {
   const era = eras.get(id);
   if (!era) throw new Error(`No rule for ${id}.`);
   const { spouse } = era;
   return {
     id, title: era.title, start: era.from, end_before: era.to,
-    // The release engine settles a death only after both rule and person checks pass.
-    verified: personChecked, person_checked: personChecked,
+    ...check,
     problems: [], person_problems: [],
     spouse_mode: spouse?.mode ?? null,
     floor_num: spouse ? BigInt(spouse.floor[0]) : null,
@@ -38,11 +48,19 @@ export function ruleParameters(id: string, personChecked: boolean) {
     unsettled_line_counts: (spouse?.unsettled_line_counts ?? []).map((n) => BigInt(n)),
     gap_code: era.gap?.code ?? null, gap_reason: era.gap?.reason ?? '',
     descendants: era.descendants,
-    quotes: era.quotes.map((quote) => {
-      const file = sourceFiles.get(quote.file);
-      if (file?.source !== quote.source || !file.sha256) throw new Error(`No source for ${id}/${quote.id}.`);
-      return { id: quote.id, key: `${id}/${quote.id}`, text: quote.text,
-        url: file.url, sha256: file.sha256, file: quote.file };
+    quotes: era.quotes.map((quote) => quoteParameters(id, quote)),
+  };
+}
+
+export function editRuleParameters(rulesHash: string) {
+  if (rulesHash !== release.rules_sha256) throw new Error('The edit rule checks do not match this rule book.');
+  return {
+    eras: book.eras.map(({ id }) => ruleParameters(id, releaseChecks[id])),
+    survivorship: book.survivorship.map(({ id, title, from, to, rule, evidence, quotes }) => {
+      const quote = quotes.find(({ id }) => id === evidence.rule.quote);
+      if (!quote) throw new Error(`No quote for ${id}.`);
+      return { id, title, start: from, end_before: to, rule, cite: quote.cite,
+        ...releaseChecks[id], problems: [], person_problems: [], quote: quoteParameters(id, quote) };
     }),
   };
 }

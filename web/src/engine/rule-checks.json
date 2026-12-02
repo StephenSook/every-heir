@@ -1,0 +1,33 @@
+{
+  "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
+  "checks": {
+    "ga-before-1863": {
+      "verified": false,
+      "person_checked": false
+    },
+    "ga-1863-widow-elects": {
+      "verified": true,
+      "person_checked": true
+    },
+    "ga-1968-gap": {
+      "verified": true,
+      "person_checked": false
+    },
+    "ga-1969-widow-takes": {
+      "verified": true,
+      "person_checked": true
+    },
+    "ga-1982-unread": {
+      "verified": false,
+      "person_checked": false
+    },
+    "ga-ocga-53-2-1": {
+      "verified": true,
+      "person_checked": true
+    },
+    "ga-ocga-53-10-2": {
+      "verified": true,
+      "person_checked": true
+    }
+  }
+}
