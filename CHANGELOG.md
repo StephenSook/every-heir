@@ -2280,3 +2280,99 @@ One entry per change: what changed, why, and how it was checked.
   engine, and a "this commit" row that isn't the newest. Four mutants each failed a test: the
   "didn't change the engine" check removed, any pending row covering every commit, the
   "newest row only" check removed, and the resolver returning HEAD.
+
+### Pin the engine on 32 edge cases, settled and refused
+
+- What: `tests/test_edge_cases.py` builds role-named families (test fixtures, not evidence) at
+  the engine's edges. Nine settle to an answer the rule quotes fix, each under its named era
+  and citing quote ids of that era: the 53-2-1 one-third floor with three and four children,
+  the first day of 53-2-1 and the last day of release 85, the first day the widow takes with
+  no election (1969-07-01), the first day of the 1863 Code, a 1940 widow who elected a child's
+  part and one who took dower (the children take the fee), and six children where the widow
+  takes 1/5 under either count. Twenty are refused with a pinned code because the quotes don't
+  settle them: one heir through two lines, after-born children, exactly five child lines,
+  the disputed April 1968 to June 1969 window, the day before the 1863 Code, the 1982 to 1997
+  window (unread wording), the day after release 85, every child predeceased with no spouse,
+  an unknown election, a death range across April 8, 1968, two surviving spouses, a surviving
+  husband before 1998, and no spouse or descendant. Three tests follow two deaths each:
+  simultaneous deaths under 53-10-2, a spouse who dies one day later (she survives, and her
+  third passes on), and a child who dies after the parent (title vested at the death).
+- Why: an outside list of edge cases, run against the engine, to find any case where it gives
+  a fraction the quotes don't support. It found none: every case either gives the quoted
+  answer or refuses. Some cases the engine can't see at all (a child born outside marriage, an
+  adoption, a slayer, a divorce, a later deed) are reported to the orchestrator, not tested,
+  because the family has no field for them.
+- Checked: 32 pass. Four engine mutants each failed tests here: the spouse floor removed (4
+  failed), a 5-day survival margin for spouses (1), a death on an era's first day sent to the
+  era before (5), and a 60-day survival margin for children (1).
+
+### Say what the engine can't see: child links, deeds, and a client question before each link
+
+- What: settle now states one assumption for each child link a share passes through: "<child>
+  is treated as a birth child able to inherit from <parent>: not adopted out, not born outside
+  the marriage without proof, not the parent's killer, as entered". A child who died first
+  with no issue carries no share and gets no line. `Holdings` gains `assumptions`, and every
+  holdings read carries "no sale or gift by an heir is recorded, and deeds are not read", which
+  the `holdings` command prints under each tract. `docs/refusals.json` gains
+  `inheritance_unconfirmed` (when: entry), a code the client raises, never the engine.
+  `docs/family-format.md` makes the client step required on the from-empty path: before every
+  `add_child`, ask "Is <child> a birth child able to inherit from <parent>: not adopted out,
+  not born outside the marriage without proof, not the parent's killer?", and refuse with
+  `inheritance_unconfirmed` unless the answer is yes. The minimum-facts list gains that yes as
+  its fifth fact. The README's Limits now name a year's support and deeds. No family file
+  changed, so the sealed digests didn't move. The seal log names 3f896f5 and adds this row.
+- Why: the edge-case sweep found facts with no field in a family (an adoption, a birth outside
+  the marriage, a parent's killer, a later deed, a year's support) that change who inherits
+  with no refusal and no warning. Court families follow their opinions, but a person filling in
+  the "Start your own family" form doesn't. The orchestrator approved both halves: say the
+  assumption in every result, and ask before every link.
+- Checked: `tests/test_inheritance_assumptions.py` ran red first (no `DEEDS_NOT_READ`). It
+  checks the exact link lines for a family with a spouse, a living child, a predeceased child
+  with a grandchild and a predeceased child with no issue (links in heir order, the marriage
+  line still first, no line for the child with no issue), the deeds line on every holdings
+  read and once per tract in the command, the new code in the committed list with when
+  "entry", that the engine never raises it and no court result names it, the question in the
+  required step, and year's support in Limits. Four mutants each failed a test: links stop at
+  the first parent, no deeds line on a read, no deeds line printed, and the code taken out of
+  the required step. The engine digest changed, so results, exports and vectors were
+  regenerated: all equal HEAD apart from the digest, both stores kept their content, and
+  `docs/refusals.json` differs only by the new row.
+
+### Say that the eligibility question over-refuses a mother link
+
+- What: `docs/family-format.md` (in the required step) and the README Limits now say that the
+  eligibility question also refuses a child born outside the marriage who's linked to the
+  mother, though Georgia lets that child inherit from the mother, and that this rule's text
+  isn't encoded yet. No code changed.
+- Why: the question asks "not born outside the marriage without proof" for every parent. For a
+  mother link that refuses more than the law does. It never gives a wrong fraction, so the
+  orchestrator kept the over-refusal and asked for it to be stated.
+- Checked: `test_the_mother_link_over_refusal_is_stated_in_both_docs` ran red first, then
+  passed. Changing the README line made it fail.
+
+### Put the README on the organizers' template, with a claims check
+
+- What: the README follows the template's headings in order: a first screen with the pitch,
+  "Georgia only. A worksheet to bring to a lawyer, not legal advice.", a three-step judge
+  itinerary that uses only commands that work today, and what's different. Then `## Use case`,
+  `## How it uses Relate` (mode, why this mode, what the graph models, and `### Relate
+  primitives` with a table and a CLAIMS block), `## Setup and run` (unchanged quick start),
+  `## Where the data lives` (store path, inspect and rebuild commands, a sources table with
+  licenses, then the existing Ask the store yourself and Rebuild the data text), `### Where
+  this comes from`, `### Related work`, `### Limits` and `### License`. The pitch no longer
+  promises a split you can watch or whose signature a piece needs, since neither exists yet.
+  `scripts/claims_grep.py` is the submission kit's script, copied in with type annotations
+  and its logic unchanged. Five template sections wait for their surface: AI use and earlier
+  work, What changed porting to Relate, Run the page without the host, Browser support and
+  Phone apps.
+- Why: the plan's D9 deliverable. Every primitive the README names has to be found in the
+  application code, not only in docs or tests.
+- Checked: four new tests in `tests/test_readme.py`. Run on the previous README, all four
+  failed. On the new one: the `##` headings are exactly the template's, every template heading
+  that's present is in order and only the five held ones are missing, the first screen says
+  "not legal advice", `claims_grep.py` finds all 18 literals in `src/` or `cypher/` and its
+  self-test passes, and the table's first column names exactly the CLAIMS literals. Four
+  mutants each failed a test: two sections swapped, a claim with no code behind it, a claim
+  dropped from the block, and the legal line moved off the first screen. Every link in Where
+  this comes from and Related work was fetched, and each line was checked against the page.
+  196 lines. No dashes, semicolons or curly quotes in the prose.

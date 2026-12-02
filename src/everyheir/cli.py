@@ -294,6 +294,7 @@ def _owner_lines(graph: Graph, raw: dict[str, Any], as_of: date) -> tuple[list[s
                 row += "  (died by this date; the estate is not settled in this family file)"
             lines.append(row)
         lines.append(f"  total {_frac(held.total)}")
+        lines += [f"  assumed: {a}" for a in held.assumptions]
     return lines, ""
 
 
