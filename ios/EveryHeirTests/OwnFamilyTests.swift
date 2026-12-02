@@ -431,6 +431,34 @@ final class OwnFamilyTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path), [], "a refused copy stayed")
     }
 
+    /// The launch replay of the court family holds every other action until its family is shown:
+    /// a family worked out during it would be replaced by the court family while still labelled
+    /// as the entered one.
+    func testAFamilyCannotBeStartedWhileTheCourtFamilyOpens() async throws {
+        let (court, courtRoot) = session()
+        defer { try? FileManager.default.removeItem(at: courtRoot) }
+        await court.open()
+        let courtTract = try XCTUnwrap(court.snapshot?.tractName)
+
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        var during: FamilySession.OwnResult?? = .none
+        session.afterOpenReplayForTests = { [self] in
+            during = .some(await session.startOwn(fromEmpty(), eras: []))
+        }
+        await session.open()
+        XCTAssertEqual(during, .some(nil), "a family was worked out while the court family opened")
+        XCTAssertFalse(session.isOwn)
+        XCTAssertEqual(session.snapshot?.tractName, courtTract)
+        XCTAssertEqual(session.stage, .ready(.verified))
+        XCTAssertFalse(session.busy)
+
+        // Once the court family is shown, the same family works out.
+        let after = await session.startOwn(fromEmpty(), eras: [])
+        XCTAssertEqual(after, .shown)
+        XCTAssertTrue(session.isOwn)
+    }
+
     func testALinkNotAnsweredYesStopsWithTheWebsWords() async throws {
         let (session, root) = session()
         defer { try? FileManager.default.removeItem(at: root) }

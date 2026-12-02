@@ -151,6 +151,9 @@ final class FamilySession: ObservableObject {
         var failNextRefreshForTests = false
         /// Tests only: make the next Undo fail, as a store error during its replay would.
         var failNextUndoForTests = false
+        /// Tests only: runs when the launch replay is done and before its family is shown, as a
+        /// person's tap during a slow launch would.
+        var afterOpenReplayForTests: (() async -> Void)?
     #endif
 
     init(workRoot: URL? = nil, pdfRoot: URL? = nil, legacyPDFRoot: URL? = nil) {
@@ -207,12 +210,21 @@ final class FamilySession: ObservableObject {
         return moments[selected]
     }
 
+    /// Opens the court family at launch. It holds the session busy like every other action, so
+    /// nothing else (a family worked out on the form) can be shown and then replaced by it.
     func open() async {
-        guard stage == .opening else { return }
+        guard stage == .opening, !busy else { return }
+        busy = true
+        generation += 1
+        defer { busy = false }
         do {
             try? FileManager.default.removeItem(at: workRoot)
             clearPDFs()
-            adopt(try await Self.open(replaying: [], workRoot: workRoot))
+            let opened = try await Self.open(replaying: [], workRoot: workRoot)
+            #if DEBUG
+                await afterOpenReplayForTests?()
+            #endif
+            adopt(opened)
         } catch {
             stage = .failed(String(describing: error))
         }
