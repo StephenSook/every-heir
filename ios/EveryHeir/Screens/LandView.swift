@@ -8,6 +8,7 @@ struct LandView: View {
     @State private var adding = false
     @State private var reading = false
     @State private var about = false
+    @State private var owning = false
 
     var body: some View {
         NavigationStack {
@@ -41,7 +42,14 @@ struct LandView: View {
                             .font(Typeface.body(14, relativeTo: .footnote))
                             .foregroundStyle(Palette.quiet)
                             .accessibilityIdentifier("limit-line")
+                        if session.isOwn {
+                            Text(Worksheet.deeds)
+                                .font(Typeface.body(14, relativeTo: .footnote))
+                                .foregroundStyle(Palette.quiet)
+                                .accessibilityIdentifier("deeds-line")
+                        }
                     }
+                    familyActions
                 }
                 .padding(Space.gutter)
             }
@@ -51,6 +59,7 @@ struct LandView: View {
             .navigationDestination(isPresented: $reading) { WorksheetView() }
             .sheet(isPresented: $adding) { AddRelativeSheet() }
             .sheet(isPresented: $about) { AboutSheet() }
+            .sheet(isPresented: $owning) { OwnFamilySheet() }
         }
     }
 
@@ -84,12 +93,31 @@ struct LandView: View {
         }
     }
 
+    /// The web's family actions: start your own family from the court family, or from an
+    /// entered family start another one or go back to the court family.
+    private var familyActions: some View {
+        VStack(spacing: Space.s3) {
+            Button(session.isOwn ? "Start another family" : "Start your own family") { owning = true }
+                .buttonStyle(EdgeButtonStyle())
+                .disabled(session.busy)
+                .accessibilityIdentifier("start-own-family")
+            if session.isOwn {
+                Button("Back to court family") { Task { await session.backToCourt() } }
+                    .buttonStyle(EdgeButtonStyle())
+                    .disabled(session.busy)
+                    .accessibilityIdentifier("back-to-court")
+            }
+        }
+    }
+
     private var actions: some View {
         HStack(spacing: Space.s3) {
-            Button("Add a relative") { adding = true }
-                .buttonStyle(BlockButtonStyle(fill: Palette.ink))
-                .disabled(!session.canEdit)
-                .accessibilityIdentifier("add-relative")
+            if !session.isOwn {
+                Button("Add a relative") { adding = true }
+                    .buttonStyle(BlockButtonStyle(fill: Palette.ink))
+                    .disabled(!session.canEdit)
+                    .accessibilityIdentifier("add-relative")
+            }
             Button("Worksheet") { reading = true }
                 .buttonStyle(BlockButtonStyle())
                 .disabled(session.snapshot == nil || session.busy)

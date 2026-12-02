@@ -1,0 +1,293 @@
+import EveryHeirCore
+import SwiftUI
+
+/// "Start your own family": the web's own-family form on the phone. The same sections, fields,
+/// choices and words, in the same order, in one scrolling form. Nothing is entered until
+/// "Work out shares", and then only into a fresh copy of the rules-only store.
+struct OwnFamilySheet: View {
+    @EnvironmentObject private var session: FamilySession
+    @Environment(\.dismiss) private var dismiss
+    @State private var entry = OwnFamilyEntry()
+    @State private var card: StopCard?
+    @State private var message = ""
+    @FocusState private var typing: Bool
+
+    private static let feedback = "own-feedback"
+
+    static let privacy = "Your facts stay on this phone unless you print, save or share the worksheet."
+
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { scroller in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Space.s4) {
+                        Text("Start your own family")
+                            .font(Typeface.display(TypeSize.d2, relativeTo: .title1))
+                            .foregroundStyle(Palette.ink)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(Self.privacy).font(Typeface.body()).foregroundStyle(Palette.quiet)
+                        Group {
+                            land
+                            heirs
+                            marriages.disabled(entry.heirs.isEmpty)
+                            links.disabled(entry.heirs.isEmpty)
+                            if entry.electionNeeded(eras: session.electionEras) { election }
+                        }
+                        .disabled(session.busy)
+                        if let card {
+                            StopCardView(card: card, heading: "Shares stopped", keptLine: false)
+                                .id(Self.feedback)
+                            Button("Dismiss") { self.card = nil }
+                                .buttonStyle(EdgeButtonStyle())
+                                .accessibilityIdentifier("dismiss-stop")
+                        }
+                        if !message.isEmpty {
+                            Text(message)
+                                .font(Typeface.body())
+                                .foregroundStyle(Palette.stop)
+                                .id(Self.feedback)
+                                .accessibilityIdentifier("own-message")
+                        }
+                        actions
+                    }
+                    .padding(Space.gutter)
+                }
+                // The card or line appears under the fields, often below the fold: bring it into view.
+                .onChange(of: card) { now in
+                    if now != nil { withAnimation { scroller.scrollTo(Self.feedback, anchor: .center) } }
+                }
+                .onChange(of: message) { now in
+                    if !now.isEmpty { withAnimation { scroller.scrollTo(Self.feedback, anchor: .center) } }
+                }
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Palette.paper.ignoresSafeArea())
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { typing = false }
+                        .font(Typeface.mono(TypeSize.label))
+                        .foregroundStyle(Palette.ink)
+                }
+            }
+        }
+        .interactiveDismissDisabled(session.busy)
+    }
+
+    // MARK: - Sections, in the web's order
+
+    private var land: some View {
+        section("Land and first holder") {
+            text("First holder", "own-holder", Binding(get: { entry.holder }, set: { entry.rename(OwnFamilyEntry.holderID, to: $0) }))
+            text("Tract name", "own-tract", $entry.tract)
+            text("First holder share", "own-share", $entry.share, placeholder: "1/1", keyboard: .numbersAndPunctuation)
+            text(
+                "Date of death or range", "own-death", $entry.death, placeholder: "YYYY-MM-DD or two dates",
+                keyboard: .numbersAndPunctuation)
+        }
+    }
+
+    private var heirs: some View {
+        section("Heirs") {
+            ForEach(Array(entry.heirs.enumerated()), id: \.element.id) { index, heir in
+                row("Heir \(index + 1)") {
+                    text(
+                        "Name or role", "heir-\(index + 1)-name",
+                        Binding(get: { heir.name }, set: { entry.rename(heir.id, to: $0) }))
+                    choice(
+                        "Survival evidence", "heir-\(index + 1)-evidence",
+                        Binding(
+                            get: { heir.evidence?.rawValue ?? "" },
+                            set: { value in
+                                update(heir.id) { $0.evidence = OwnFamilyEntry.Evidence(rawValue: value) }
+                            }),
+                        [("", "Choose evidence"), ("alive", "Known alive on"), ("died", "Died on")])
+                    text(
+                        "Evidence date", "heir-\(index + 1)-day",
+                        Binding(get: { heir.day }, set: { value in update(heir.id) { $0.day = value } }),
+                        placeholder: "YYYY-MM-DD", keyboard: .numbersAndPunctuation)
+                    Button("Remove heir") { entry.removeHeir(heir.id) }
+                        .buttonStyle(EdgeButtonStyle())
+                        .accessibilityIdentifier("heir-\(index + 1)-remove")
+                }
+            }
+            Button("Add an heir") { entry.addHeir() }
+                .buttonStyle(EdgeButtonStyle())
+                .accessibilityIdentifier("add-heir")
+        }
+    }
+
+    private var marriages: some View {
+        section("Marriage links") {
+            ForEach(Array(entry.marriages.enumerated()), id: \.element.id) { index, marriage in
+                row("Marriage \(index + 1)") {
+                    choice(
+                        "Surviving spouse", "marriage-\(index + 1)-spouse",
+                        Binding(get: { marriage.spouse }, set: { entry.marry(marriage.id, spouse: $0) }),
+                        [("", "Choose a person")] + people(includeHolder: false))
+                    choice(
+                        "Spouse's sex", "marriage-\(index + 1)-sex",
+                        Binding(
+                            get: { marriage.sex },
+                            set: { value in
+                                if let i = entry.marriages.firstIndex(where: { $0.id == marriage.id }) {
+                                    entry.marriages[i].sex = value
+                                }
+                            }),
+                        [("", "Choose sex"), ("F", "Female"), ("M", "Male")])
+                    Button("Remove marriage") { entry.removeMarriage(marriage.id) }
+                        .buttonStyle(EdgeButtonStyle())
+                        .accessibilityIdentifier("marriage-\(index + 1)-remove")
+                }
+            }
+            Button("Add a marriage") { entry.addMarriage() }
+                .buttonStyle(EdgeButtonStyle())
+                .accessibilityIdentifier("add-marriage")
+        }
+    }
+
+    private var links: some View {
+        section("Child links") {
+            ForEach(Array(entry.children.enumerated()), id: \.element.id) { index, link in
+                row("Child link \(index + 1)") {
+                    choice(
+                        "Child", "link-\(index + 1)-child",
+                        Binding(get: { link.child }, set: { entry.relink(link.id, child: $0) }),
+                        [("", "Choose a person")] + people(includeHolder: false))
+                    choice(
+                        "Parent", "link-\(index + 1)-parent",
+                        Binding(get: { link.parent }, set: { entry.relink(link.id, parent: $0) }),
+                        [("", "Choose a person")] + people(includeHolder: true))
+                    if !link.child.isEmpty, !link.parent.isEmpty {
+                        choice(
+                            entry.question(link), "link-\(index + 1)-eligible",
+                            Binding(
+                                get: { link.eligible.map { $0 ? "yes" : "no" } ?? "" },
+                                set: { entry.answer(link.id, eligible: $0.isEmpty ? nil : $0 == "yes") }),
+                            [("", "Choose yes or no"), ("yes", "Yes"), ("no", "No")], plainLabel: true)
+                    }
+                    Button("Remove child link") { entry.removeChildLink(link.id) }
+                        .buttonStyle(EdgeButtonStyle())
+                        .accessibilityIdentifier("link-\(index + 1)-remove")
+                }
+            }
+            Button("Add a child link") { entry.addChildLink() }
+                .buttonStyle(EdgeButtonStyle())
+                .accessibilityIdentifier("add-link")
+        }
+    }
+
+    private var election: some View {
+        section("Election") {
+            choice(
+                "Widow's election", "own-election", $entry.election,
+                [("", "Unknown"), ("child_part", "Child's part"), ("dower", "Dower"), ("none", "No election of a child's part")])
+        }
+    }
+
+    private var actions: some View {
+        VStack(spacing: Space.s3) {
+            Button(session.busy ? "Working out shares" : "Work out shares") { workOut() }
+                .buttonStyle(BlockButtonStyle(fill: Palette.ink))
+                .disabled(session.busy || !entry.complete)
+                .accessibilityIdentifier("work-out-shares")
+            Button("Back to court family") {
+                Task {
+                    if session.isOwn { await session.backToCourt() }
+                    dismiss()
+                }
+            }
+            .buttonStyle(EdgeButtonStyle())
+            .disabled(session.busy)
+            .accessibilityIdentifier("own-back-to-court")
+        }
+    }
+
+    private func workOut() {
+        typing = false
+        card = nil
+        message = ""
+        Task {
+            switch await session.startOwn(entry, eras: session.electionEras) {
+            case .shown?: dismiss()
+            case .refused(let stop)?: card = stop
+            case .message(let text)?: message = text
+            case nil: break
+            }
+        }
+    }
+
+    // MARK: - Pieces
+
+    private func people(includeHolder: Bool) -> [(String, String)] {
+        entry.options(includeHolder: includeHolder).map { ($0.id, $0.label) }
+    }
+
+    private func update(_ id: String, _ change: (inout OwnFamilyEntry.Heir) -> Void) {
+        guard let i = entry.heirs.firstIndex(where: { $0.id == id }) else { return }
+        change(&entry.heirs[i])
+    }
+
+    private func section<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: Space.s3) {
+            Text(title).font(Typeface.body()).bold().foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            content()
+        }
+    }
+
+    private func row<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: Space.s3) {
+            MicroLabel(text: title)
+            content()
+        }
+        .padding(Space.s3)
+        .overlay(Rectangle().stroke(Palette.rule, lineWidth: 1))
+    }
+
+    private func text(
+        _ label: String, _ id: String, _ value: Binding<String>, placeholder: String = "",
+        keyboard: UIKeyboardType = .default
+    ) -> some View {
+        labelled(label) {
+            TextField(placeholder, text: value)
+                .keyboardType(keyboard)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .focused($typing)
+                .accessibilityLabel(label)
+                .accessibilityIdentifier(id)
+        }
+    }
+
+    private func choice(
+        _ label: String, _ id: String, _ value: Binding<String>, _ options: [(String, String)], plainLabel: Bool = false
+    ) -> some View {
+        labelled(label, plain: plainLabel) {
+            Picker(label, selection: value) {
+                ForEach(options, id: \.0) { Text($0.1).tag($0.0) }
+            }
+            .pickerStyle(.menu)
+            .tint(Palette.ink)
+            .accessibilityIdentifier(id)
+        }
+    }
+
+    private func labelled<Content: View>(_ label: String, plain: Bool = false, @ViewBuilder _ content: () -> Content)
+        -> some View
+    {
+        VStack(alignment: .leading, spacing: Space.s1) {
+            if plain {
+                Text(label).font(Typeface.body()).foregroundStyle(Palette.ink)
+            } else {
+                MicroLabel(text: label)
+            }
+            content()
+                .font(Typeface.body())
+                .foregroundStyle(Palette.ink)
+                .padding(.horizontal, Space.s3)
+                .frame(maxWidth: .infinity, minHeight: Space.target, alignment: .leading)
+                .background(Palette.paper)
+                .overlay(Rectangle().stroke(Palette.rule, lineWidth: 1))
+        }
+    }
+}

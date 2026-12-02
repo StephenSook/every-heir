@@ -128,6 +128,11 @@ final class FamilySession: ObservableObject {
     /// The child links of a family the person entered, while it is the family shown; nil for the
     /// court family. The worksheet words them under each share they pass through.
     @Published private(set) var ownLinks: [Settle.ChildLink]?
+    /// The rule eras that need the widow's election, which the own-family form asks about. The
+    /// web reads them with a statement of its own; the phones will read the shared
+    /// election_eras statement once the engine ships it. Until then this is empty, so the
+    /// phones never ask the election question.
+    private(set) var electionEras: [OwnFamilyEntry.ElectionEra] = []
     /// Raised when an edit or Undo starts, so a read that overlapped one can tell.
     private var generation = 0
     private(set) var committed: [[Edit.Change]] = []

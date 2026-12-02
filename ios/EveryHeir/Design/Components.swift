@@ -90,9 +90,16 @@ struct StopMark: View {
 /// A refusal: the code, the reason, the fix. Nothing was written.
 struct StopCardView: View {
     let card: StopCard
+    /// The own-family form's heading, as the web's: "Shares stopped".
+    var heading: String?
+    /// The edit sheet's closing line. The own-family form, like the web's, has none.
+    var keptLine = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s2) {
+            if let heading {
+                Text(heading).font(Typeface.body()).bold().foregroundStyle(Palette.stop)
+            }
             HStack(spacing: Space.s2) {
                 StopMark()
                 Text(card.code).font(Typeface.mono(TypeSize.label)).foregroundStyle(Palette.stop)
@@ -104,9 +111,11 @@ struct StopCardView: View {
             if card.detail != card.reason {
                 Text(card.detail).font(Typeface.body(13, relativeTo: .footnote)).foregroundStyle(Palette.quiet)
             }
-            Text("Nothing was saved. The last good result stays.")
-                .font(Typeface.body(14, relativeTo: .footnote))
-                .foregroundStyle(Palette.quiet)
+            if keptLine {
+                Text("Nothing was saved. The last good result stays.")
+                    .font(Typeface.body(14, relativeTo: .footnote))
+                    .foregroundStyle(Palette.quiet)
+            }
         }
         .padding(Space.s3)
         .frame(maxWidth: .infinity, alignment: .leading)
