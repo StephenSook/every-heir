@@ -3,7 +3,6 @@ package com.stephensookra.everyheir
 import android.graphics.Bitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONObject
@@ -61,10 +60,10 @@ class OwnFamilyScreenTest {
         ).assertExists()
         capture("own-form-filled")
 
-        // No: shares stop before anything is entered. With the keyboard closed the form fills the
-        // sheet, so the card lands under the fold unless the form brings it into view.
+        // No: shares stop before anything is entered. Choosing from a menu closed the keyboard,
+        // so the form fills the sheet and the card lands under the fold unless the form brings it
+        // into view.
         choose("link-1-eligible", "no")
-        Espresso.closeSoftKeyboard()
         click("work-out-shares")
         waitForTag("stop-card")
         // The card shows under the fields: the form scrolls all of it into view.

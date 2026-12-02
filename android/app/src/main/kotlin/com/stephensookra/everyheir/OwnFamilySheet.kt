@@ -238,12 +238,18 @@ private fun Choice(
     plainLabel: Boolean = false, change: (String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         if (plainLabel) Text(label) else MicroLabel(label)
         Box {
             val shown = options.firstOrNull { it.first == value }?.second ?: options.first().second
+            // Opening a menu ends typing, so the keyboard does not hide the menu or the form.
             Action(
-                shown, { open = true },
+                shown,
+                {
+                    focus.clearFocus()
+                    open = true
+                },
                 Modifier.fillMaxWidth().testTag(tag).semantics { contentDescription = "$label, $shown" }, enabled = enabled,
             )
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
