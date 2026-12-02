@@ -142,11 +142,14 @@ class StoreRunner(assets: AssetManager) {
                 null
             }
             is Edit.Change.AddMarriage -> {
-                Edit.checkMarriage(change.a, change.b) {
+                val pair = mapOf("a" to change.a, "b" to change.b)
+                Edit.checkMarriage(change.a, change.b, countPeople = {
                     val row = queries.run(conn, "count_people", mapOf("ids" to listOf(change.a, change.b))).single()
                     Math.toIntExact(row.integer("n"))
-                }?.let { return it }
-                queries.run(conn, "add_marriage", mapOf("a" to change.a, "b" to change.b))
+                }, marriedInLine = {
+                    queries.run(conn, "guard_add_marriage", pair).single().flag("married_in_line")
+                })?.let { return it }
+                queries.run(conn, "add_marriage", pair)
                 null
             }
             is Edit.Change.Move -> {

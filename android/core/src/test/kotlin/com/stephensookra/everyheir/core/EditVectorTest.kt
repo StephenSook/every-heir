@@ -41,6 +41,14 @@ class EditVectorTest {
         }
 
         fun read(name: String): JsonNode = next("read", name)
+        fun marriedInLine(a: String, b: String): Boolean {
+            val guard = read("guard_add_marriage")
+            val params = guard.required("params")
+            assertEquals(a, params.text("a"))
+            assertEquals(b, params.text("b"))
+            return guard.fieldsOf("rows").single().flag("married_in_line")
+        }
+
         fun deaths(): List<Edit.DeathRow> = read("deaths").fieldsOf("rows").map {
             Edit.DeathRow(it.text("id"), it.text("name"), it.flag("settled"))
         }
@@ -58,13 +66,16 @@ class EditVectorTest {
             ?: Edit.duplicatePerson(change.person.id).takeIf { codes == listOf(it.code) }
         is Edit.Change.AddChild -> {
             val guard = reads.read("guard_add_child").fieldsOf("rows").firstOrNull()?.let {
-                Edit.ChildGuard(it.flag("cycle"), it.flag("born_before_parent"), it.flag("already_linked"))
+                Edit.ChildGuard(
+                    it.flag("cycle"), it.flag("born_before_parent"), it.flag("already_linked"),
+                    it.flag("married_in_line"),
+                )
             }
             Edit.checkChild(change.child, change.parent, guard)
         }
-        is Edit.Change.AddMarriage -> Edit.checkMarriage(change.a, change.b) {
+        is Edit.Change.AddMarriage -> Edit.checkMarriage(change.a, change.b, countPeople = {
             reads.read("count_people").fieldsOf("rows").single().integer("n").toInt()
-        }
+        }, marriedInLine = { reads.marriedInLine(change.a, change.b) })
         is Edit.Change.Move -> {
             val got = Edit.moveDates(change.dates, read = {
                 reads.read("person_dates").fieldsOf("rows").firstOrNull()?.let {

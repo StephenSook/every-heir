@@ -77,7 +77,9 @@ internal fun Row.datesGuard() = Edit.DatesGuard(
     },
 )
 
-internal fun Row.childGuard() = Edit.ChildGuard(flag("cycle"), flag("born_before_parent"), flag("already_linked"))
+internal fun Row.childGuard() = Edit.ChildGuard(
+    flag("cycle"), flag("born_before_parent"), flag("already_linked"), flag("married_in_line"),
+)
 
 internal fun Edit.Person.params(): Map<String, Any?> = mapOf(
     "id" to id, "name" to name, "born_from" to born?.from?.toString(), "born_to" to born?.to?.toString(),
