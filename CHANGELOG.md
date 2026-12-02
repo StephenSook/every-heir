@@ -1365,3 +1365,11 @@ One entry per change: what changed, why, and how it was checked.
   - write_refusals.py --check passes, and the full test suite passes (360).
   - The engine digest is 552ba1d7...589962 before and after. refusals.py is outside it, and
     the results files did not change.
+
+### jsonschema in the dev tools
+
+- What: jsonschema and types-jsonschema added to the dev dependency group (uv.lock updated).
+- Why: the export's format is a JSON Schema (data/export/schema.json) that the page builds its
+  types from, and the export tests validate every committed export against it.
+- Checked: `uv add --dev` resolved and installed jsonschema 4.26.0. mypy is strict and clean
+  with the stubs. Nothing on the runtime dependency list changed (relate-db==1.5.0 only).
