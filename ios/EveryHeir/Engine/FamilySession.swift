@@ -493,6 +493,17 @@ final class FamilySession: ObservableObject {
                 try? FileManager.default.removeItem(at: directory)
                 return .refused(reasons)
             case .ok(let plan):
+                // The owners are read before the family can be shown, as the engine reads them
+                // after settling: a share that does not fit 64 bits stops it here, and the family
+                // shown before stays.
+                do {
+                    _ = try await database.read { tx in
+                        try StoreHoldings.owners(of: OwnFamilyEntry.tractID, asOf: calls.asOf, in: tx)
+                    }
+                } catch StoreHoldings.Failure.outOfRange(let tract, let asOf) {
+                    try? FileManager.default.removeItem(at: directory)
+                    return .refused([Reason(Settle.outOfRange, "a share of \(tract) on \(asOf) does not fit in 64 bits")])
+                }
                 let snapshot = try await Self.read(database, plans: [plan])
                 return .ok(
                     Opened(

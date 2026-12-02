@@ -195,6 +195,18 @@ internal class FamilyStore(
         val snapshot = db.connect().use { conn ->
             read(conn, EngineVersion.read(conn, assets), digest, listOf(plan), canUndo = false)
         }
+        // The owners are read before the family can be shown, as the engine reads them after
+        // settling: a share that does not fit 64 bits stops it here, and the family shown before
+        // stays.
+        for (land in snapshot.days) {
+            when (val failure = land.readFailure) {
+                is OwnerReadFailure.OutOfRange -> return OwnAttempt.Refused(
+                    stop(Reason(Settle.outOfRange, "a share of ${OwnFamilyEntry.tractId} on ${land.day} does not fit in 64 bits")),
+                )
+                is OwnerReadFailure.Other -> throw failure.error
+                null -> Unit
+            }
+        }
         return OwnAttempt.Shown(snapshot.copy(ownLinks = calls.links))
     }
 

@@ -91,6 +91,29 @@ class OwnFamilyTest {
         return e.relink(e.children[0].id, child = e.heirs[1].id, parent = OwnFamilyEntry.holderId).answer(e.children[0].id, true)
     }
 
+    /**
+     * A holder who died 2010-05-01 holding 1/9223372036854775807, and two children who outlived
+     * them. The Python engine settles it into halves, then raises ShareRangeError reading the
+     * tract's owners: each child's 1/18446744073709551614 does not fit 64 bits.
+     */
+    private fun pastSixtyFourBits(): OwnFamilyEntry {
+        var e = OwnFamilyEntry(holder = "a first holder", tract = "the home place", share = "1/9223372036854775807", death = "2010-05-01")
+        for (name in listOf("child 1", "child 2")) {
+            e = e.addHeir()
+            val id = e.heirs.last().id
+            e = e.rename(id, name).heir(id) { it.copy(evidence = Evidence.Alive, day = "2015-01-01") }
+            e = e.addChildLink()
+            e = e.relink(e.children.last().id, child = id, parent = OwnFamilyEntry.holderId).answer(e.children.last().id, true)
+        }
+        return e
+    }
+
+    /** Every file under the store's folder, with a hash of its bytes. */
+    private fun files(): Map<String, String> = root.walkTopDown().filter { it.isFile }.associate { file ->
+        file.relativeTo(root).path to java.security.MessageDigest.getInstance("SHA-256").digest(file.readBytes())
+            .joinToString("") { "%02x".format(it) }
+    }
+
     private fun shares(attempt: FamilyStore.OwnAttempt?): Map<String, String> {
         val snapshot = (attempt as? FamilyStore.OwnAttempt.Shown)?.snapshot ?: throw AssertionError("not shown: $attempt")
         return snapshot.days.single().holdings.associate { it.owner.name to "${it.owner.num}/${it.owner.den}" }
@@ -289,6 +312,24 @@ class OwnFamilyTest {
         assertEquals(RefusalCopy.load(app.assets).getValue("married_in_line").reason, refused.stop.reason)
         assertTrue(refused.stop.fix.isNotEmpty())
         assertEquals("the refused copy stayed", 1, root.listFiles().orEmpty().size)
+    }
+
+    /**
+     * Shares that settle but whose owners do not fit 64 bits stop with
+     * share_arithmetic_out_of_range, and the family shown before stays exactly as it was: its
+     * working copy is untouched and the refused copy is gone.
+     */
+    @Test
+    fun ownersPastSixtyFourBitsStopAndKeepTheFamilyShown() {
+        store.open()
+        assertTrue(store.startOwn(fromEmpty(), emptyList()) is FamilyStore.OwnAttempt.Shown)
+        val kept = files()
+        assertTrue("no working copy", kept.isNotEmpty())
+        val refused = store.startOwn(pastSixtyFourBits(), emptyList()) as? FamilyStore.OwnAttempt.Refused
+            ?: return fail("not refused")
+        assertEquals("share_arithmetic_out_of_range", refused.stop.code)
+        assertEquals(RefusalCopy.load(app.assets).getValue("share_arithmetic_out_of_range").reason, refused.stop.reason)
+        assertEquals("the family shown changed", kept, files())
     }
 
     @Test

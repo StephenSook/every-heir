@@ -105,6 +105,27 @@ final class OwnFamilyTests: XCTestCase {
         return e
     }
 
+    /// A holder who died 2010-05-01 holding 1/9223372036854775807, and two children who outlived
+    /// them. The Python engine settles it into halves, then raises ShareRangeError reading the
+    /// tract's owners: each child's 1/18446744073709551614 does not fit 64 bits.
+    private func pastSixtyFourBits() -> OwnFamilyEntry {
+        var e = OwnFamilyEntry()
+        e.holder = "a first holder"
+        e.tract = "the home place"
+        e.share = "1/9223372036854775807"
+        e.death = "2010-05-01"
+        for name in ["child 1", "child 2"] {
+            e.addHeir()
+            e.rename(e.heirs.last!.id, to: name)
+            e.heirs[e.heirs.count - 1].evidence = .alive
+            e.heirs[e.heirs.count - 1].day = "2015-01-01"
+            e.addChildLink()
+            e.relink(e.children.last!.id, child: e.heirs.last!.id, parent: OwnFamilyEntry.holderID)
+            e.answer(e.children.last!.id, eligible: true)
+        }
+        return e
+    }
+
     private func shares(_ session: FamilySession) async throws -> [String: String] {
         let db = try XCTUnwrap(session.database)
         let rows = try await db.read { tx in try StoreHoldings.owners(of: "tract", asOf: "1950-05-01", in: tx) }
@@ -354,6 +375,41 @@ final class OwnFamilyTests: XCTestCase {
         XCTAssertFalse(session.isOwn)
         XCTAssertEqual(session.snapshot?.tract, tract)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path).count, 1, "the refused copy stayed")
+    }
+
+    /// Shares that settle but whose owners do not fit 64 bits stop with
+    /// share_arithmetic_out_of_range, and the family shown before stays exactly as it was.
+    func testOwnersPastSixtyFourBitsStopAndKeepTheFamilyShown() async throws {
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        await session.open()
+        let first = await session.startOwn(fromEmpty(), eras: [])
+        XCTAssertEqual(first, .shown)
+        let tract = try XCTUnwrap(session.snapshot?.tractName)
+        let plans = try XCTUnwrap(session.snapshot?.plans.map(\.eraID))
+        let links = session.ownLinks
+        let owners = try await ownersByName(session)
+        let kept = try FileManager.default.contentsOfDirectory(atPath: root.path).sorted()
+
+        guard case .refused(let card)? = await session.startOwn(pastSixtyFourBits(), eras: []) else {
+            return XCTFail("not refused")
+        }
+        XCTAssertEqual(card.code, "share_arithmetic_out_of_range")
+        XCTAssertEqual(card.reason, session.refusals?.entry("share_arithmetic_out_of_range")?.reason)
+        XCTAssertTrue(session.isOwn)
+        XCTAssertEqual(session.snapshot?.tractName, tract)
+        XCTAssertEqual(session.snapshot?.plans.map(\.eraID), plans)
+        XCTAssertEqual(session.ownLinks, links)
+        let after = try await ownersByName(session)
+        XCTAssertEqual(after, owners)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path).sorted(), kept, "the refused copy stayed")
+    }
+
+    private func ownersByName(_ session: FamilySession) async throws -> [String: String] {
+        let db = try XCTUnwrap(session.database)
+        let asOf = try XCTUnwrap(session.moment).asOf.description
+        let rows = try await db.read { tx in try StoreHoldings.owners(of: "tract", asOf: asOf, in: tx) }
+        return Dictionary(uniqueKeysWithValues: rows.map { ($0.name, "\($0.num)/\($0.den)") })
     }
 
     func testALinkNotAnsweredYesStopsWithTheWebsWords() async throws {
