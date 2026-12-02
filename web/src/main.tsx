@@ -29,7 +29,7 @@ try {
       window.addEventListener('online', showReady);
       window.addEventListener('offline', showReady);
     } else if (data.kind === 'refused') status.value = data.reason;
-    else status.value = 'Engine did not start';
+    else if (data.kind === 'fatal') status.value = 'Engine did not start';
   };
   worker.onerror = () => { status.value = 'Engine did not start'; };
   worker.postMessage({ kind: 'init' } satisfies WorkerRequest);

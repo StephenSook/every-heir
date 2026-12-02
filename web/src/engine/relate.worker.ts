@@ -1,9 +1,12 @@
 import init, { RelateDb } from '@relate/relate-wasm';
 import wasmUrl from '@relate/relate-wasm/relate_bg.wasm?url';
 import { isWasmTrap } from '@relate/relate-wasm/trap.js';
+import type { FamilyExport } from './export-types';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 import { loadCypher } from './queries';
 import { parseExactJson } from './rational';
+import { Replay, ReplayRefusal } from './replay';
+import { parseExport } from './verify';
 
 const worker = self as unknown as DedicatedWorkerGlobalScope;
 
@@ -43,6 +46,10 @@ function reportFailure(error: unknown): WorkerResponse {
     return { kind: 'fatal', message: 'The engine stopped. Reload to start it again.' };
   }
   const message = error instanceof Error ? error.message : String(error);
+  if (error instanceof ReplayRefusal) {
+    return { kind: 'refused', code: error.codes[0], reason: message, fix: '',
+      detail: { message, death: error.death, codes: error.codes } };
+  }
   if (message.includes('integer out of range')) {
     return {
       kind: 'refused',
@@ -56,8 +63,53 @@ function reportFailure(error: unknown): WorkerResponse {
 }
 
 let startup: Promise<WorkerResponse> | undefined;
-worker.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
-  if (data.kind !== 'init') return;
+let candidate: FamilyExport | undefined;
+let current: Replay | undefined;
+let fatal = false;
+
+async function respond(data: WorkerRequest): Promise<WorkerResponse> {
   startup ??= start().catch(reportFailure);
-  worker.postMessage(await startup);
+  const ready = await startup;
+  if (ready.kind !== 'ready' || data.kind === 'init') return ready;
+  if (fatal) return { kind: 'fatal', message: 'The engine stopped. Reload to start it again.' };
+
+  if (data.kind === 'load_family') {
+    candidate = undefined;
+    candidate = parseExport(data.export);
+    return { kind: 'loaded', familyId: candidate.family_id };
+  }
+  if (data.kind === 'replay') {
+    const family = candidate ?? current?.family;
+    if (!family) throw new Error('Load a family before replaying it.');
+    candidate = undefined;
+    const prior = current?.family.family_id === family.family_id ? current.family : undefined;
+    const mustSettle = new Set(prior?.deaths.filter(({ settled }) => settled).map(({ person }) => person));
+    let next: Replay;
+    try {
+      next = new Replay(family, mustSettle);
+    } catch (error) {
+      if (prior && error instanceof ReplayRefusal) {
+        const restored = new Replay(prior);
+        current?.close();
+        current = restored;
+      }
+      throw error;
+    }
+    current?.close();
+    current = next;
+    return { kind: 'replayed', deaths: family.deaths.map(({ person, settled, codes }) => ({ person, settled, codes })) };
+  }
+  if (!current) throw new Error('Replay a family before reading its holdings.');
+  const before = performance.now();
+  const holdings = current.holdings(data.asof);
+  return { kind: 'holdings', asof: data.asof, ...holdings, queryMs: performance.now() - before };
+}
+
+worker.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
+  try {
+    worker.postMessage(await respond(data));
+  } catch (error) {
+    if (isWasmTrap(error)) fatal = true;
+    worker.postMessage(reportFailure(error));
+  }
 };

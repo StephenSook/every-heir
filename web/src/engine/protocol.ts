@@ -1,12 +1,21 @@
-export type WorkerRequest = { kind: 'init' };
+import type { Holding } from './verify';
+
+export type WorkerRequest =
+  | { kind: 'init' }
+  | { kind: 'load_family'; export: string }
+  | { kind: 'replay' }
+  | { kind: 'holdings'; asof: string };
 
 export type WorkerResponse =
   | { kind: 'ready'; version: string; initMs: number }
+  | { kind: 'loaded'; familyId: string }
+  | { kind: 'replayed'; deaths: { person: string; settled: boolean; codes: string[] }[] }
+  | { kind: 'holdings'; asof: string; rows: Holding[]; unclear: string[]; queryMs: number }
   | {
       kind: 'refused';
-      code: 'share_arithmetic_out_of_range';
+      code: string;
       reason: string;
       fix: string;
-      detail: { message: string };
+      detail: { message: string; death?: string; codes?: string[] };
     }
   | { kind: 'fatal'; message: string };
