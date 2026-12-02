@@ -936,8 +936,9 @@ def test_a_smoke_with_any_failed_run_exits_non_zero(
 
 
 def test_check_needs_no_key(
-    keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
+    keyless.setattr(records, "RECORDS", str(tmp_path / "records"))
     code, out = model_test(capsys, "--check")
     assert code == 0, out
     assert "No model-test run is recorded yet." in out
@@ -974,10 +975,11 @@ def test_a_full_run_writes_records_and_prints_the_headline(
 
 
 def test_the_cli_routes_model_test(
-    keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     from everyheir import cli
 
+    keyless.setattr(records, "RECORDS", str(tmp_path / "records"))
     assert cli.main(["model-test", "--check"]) == 0
     assert "No model-test run is recorded yet." in capsys.readouterr().out
 
@@ -1427,7 +1429,10 @@ def test_each_record_names_the_registration_it_ran_under(tmp_path: Path) -> None
     assert records.registered_record_problems("x", runs, doc, "c" * 40, hashes)
 
 
-def test_check_validates_the_hash_table_with_no_records(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_check_validates_the_hash_table_with_no_records(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(records, "RECORDS", str(tmp_path / "records"))
     monkeypatch.setattr(records, "table_problems", lambda root: ["the table is stale"])
     problems, lines = records.check(REPO_ROOT, cases.case_list(REPO_ROOT), load_rules())
     assert "No model-test run is recorded yet." in lines

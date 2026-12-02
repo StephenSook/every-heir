@@ -3017,3 +3017,13 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: no held-out case has been sent to a model, and eval/ has no records yet. The cases,
   arms, prompts, scoring, model, settings, ceilings and hash table are unchanged, and
   `model-test --check` passes with this commit as the registration commit.
+
+### Test the model test's "no records yet" path on an empty folder, not the repo
+
+- What: three tests in tests/test_modeltest_offline.py point `records.RECORDS` at an empty temp
+  folder before running `--check`, instead of reading the repo's eval/records.
+- Why: they asserted "No model-test run is recorded yet." against the real repo, so the first real
+  record would turn them red with nothing wrong. They test the no-records path, and now they do
+  that whatever the repo holds.
+- Checked: with the pilot's records in the working tree, all three failed before this change and
+  pass after it. The full suite is green.
