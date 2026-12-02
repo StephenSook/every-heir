@@ -48,15 +48,45 @@ def html_to_text(fragment: str) -> str:
     return re.sub(r"\s+", " ", html.unescape(text)).strip() + "\n"
 
 
-def slice_by_ids(document: str, start_id: str, end_id: str) -> str:
-    start = document.find(f'id="{start_id}"')
-    end = document.find(f'id="{end_id}"', start + 1)
-    if start < 0 or end < 0:
-        raise ValueError(f"anchor not found: {start_id} -> {end_id}")
-    # Back up to the opening "<" of the tag that carries the start id.
-    start = document.rfind("<", 0, start)
+def unique_index(document: str, needle: str, label: str) -> int:
+    """Where `needle` occurs. It must occur exactly once: zero and two are both failures."""
+    count = document.count(needle)
+    if count != 1:
+        raise ValueError(f"{label} {needle!r} occurs {count} times, expected exactly once")
+    return document.index(needle)
+
+
+def slice_by_ids(document: str, start_id: str, end_id: str, after_heading: bool = False) -> str:
+    """The HTML from the start anchor's tag up to the end anchor's tag.
+
+    With after_heading, start right after the heading that carries the start id, so the
+    section's catchline is left out (catchlines are an editor's label, not the law).
+    """
+    start = unique_index(document, f'id="{start_id}"', "anchor")
+    end = unique_index(document, f'id="{end_id}"', "anchor")
+    if end <= start:
+        raise ValueError(f"anchor {end_id} comes before {start_id}")
+    if after_heading:
+        closing = re.compile(r"</h[1-6]>").search(document, start, end)
+        if closing is None:
+            raise ValueError(f"no heading closes between {start_id} and {end_id}")
+        start = closing.end()
+    else:
+        start = document.rfind("<", 0, start)
     end = document.rfind("<", 0, end)
     return document[start:end]
+
+
+def extract_text(document: str, spec: dict[str, Any]) -> str:
+    """The text of one committed extract, as described by its manifest entry."""
+    fragment = slice_by_ids(
+        document, spec["from_id"], spec["to_id"], bool(spec.get("after_heading", False))
+    )
+    text = html_to_text(fragment)
+    marker = spec.get("cut_before")
+    if marker:
+        text = text[: unique_index(text, marker, "cut marker")].rstrip() + "\n"
+    return text
 
 
 def check_kind(source: dict[str, Any], body: bytes) -> None:
@@ -94,7 +124,7 @@ def process(source: dict[str, Any], write: bool) -> list[str]:
     else:
         document = body.decode("utf-8")
         for extract in source["extracts"]:
-            text = html_to_text(slice_by_ids(document, extract["from_id"], extract["to_id"]))
+            text = extract_text(document, extract)
             path = REPO / extract["path"]
             extract_digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
             if extract.get("sha256") and extract["sha256"] != extract_digest:

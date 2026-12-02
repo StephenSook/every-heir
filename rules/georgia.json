@@ -30,35 +30,40 @@
           "id": "spouse-and-descendants",
           "source": "ocga-r85-title53",
           "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(1)",
           "text": "If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child’s share, per stirpes; provided, however, that the spouse’s portion shall not be less than a one-third share;"
         },
         {
           "id": "spouse-alone",
           "source": "ocga-r85-title53",
           "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(1)",
           "text": "Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir."
         },
         {
           "id": "children-first-degree",
           "source": "ocga-r85-title53",
           "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(3)",
           "text": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;"
         },
         {
           "id": "after-born-children",
           "source": "ocga-r85-title53",
           "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(b)(1)",
           "text": "Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;"
         },
         {
           "id": "effective-date",
           "source": "ocga-r85-title53",
-          "file": "sources/ocga/r85/title53-chapter2-notes.txt",
-          "text": "This chapter was effective January 1, 1998, to the extent that no vested rights of title, year’s support, succession, or inheritance are impaired"
+          "file": "sources/ocga/r85/53-1-1.txt",
+          "cite": "O.C.G.A. 53-1-1(b)",
+          "text": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired."
         }
       ],
       "evidence": {
-        "from": {"quote": "effective-date", "says": "effective January 1, 1998"},
+        "from": {"quote": "effective-date", "says": "shall be effective on January 1, 1998"},
         "spouse.floor": {"quote": "spouse-and-descendants", "says": "shall not be less than a one-third share"},
         "spouse.mode": {"quote": "spouse-and-descendants", "says": "the spouse shall share equally with the children"},
         "spouse.requires_election": {"quote": "spouse-and-descendants", "says": "the spouse shall share equally"},

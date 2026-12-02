@@ -1,6 +1,14 @@
 {
   "file": "rules/georgia.json",
-  "sha256": "482dc9c5d7a860ebb3520a3429eb2667604c6468c114320cf49b87c670ab94fb",
+  "sha256": "fb842f23e9565128538dd214bd03cf65760d46fd76a4a721c00bc9ca8600b056",
   "frozen_on": "2026-12-02",
-  "note": "Families encoded under this hash, after this freeze, count as held out. Change the rules, then re-freeze deliberately: every earlier family stops counting as held out."
+  "reason": "effective-date quote replaced: the old one was an editor's note in the Code file, not statute text; it now quotes O.C.G.A. 53-1-1(b). Added the subsection cite to each quote.",
+  "note": "Families encoded under this hash, after this freeze, count as held out. Change the rules, then re-freeze deliberately: every earlier family stops counting as held out.",
+  "history": [
+    {
+      "sha256": "482dc9c5d7a860ebb3520a3429eb2667604c6468c114320cf49b87c670ab94fb",
+      "frozen_on": "2026-12-02",
+      "reason": "first freeze: the 53-2-1 era quoted from Code release 85"
+    }
+  ]
 }

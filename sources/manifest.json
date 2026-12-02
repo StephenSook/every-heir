@@ -12,6 +12,14 @@
       "store": "extracts",
       "extracts": [
         {
+          "path": "sources/ocga/r85/53-1-1.txt",
+          "from_id": "t53c01a01s53-1-1",
+          "to_id": "t53c01a01s53-1-1-comment.3",
+          "after_heading": true,
+          "cut_before": "History.",
+          "sha256": "8fb93d551cea36289587bed86ea6119eee373bfa95621cffaf49ad07c9eb9bc4"
+        },
+        {
           "path": "sources/ocga/r85/title53-chapter2-notes.txt",
           "from_id": "t53c02",
           "to_id": "t53c02a01",
@@ -21,7 +29,9 @@
           "path": "sources/ocga/r85/53-2-1.txt",
           "from_id": "t53c02a01s53-2-1",
           "to_id": "t53c02a01s53-2-1-comment.35",
-          "sha256": "7d11a6709a0386781c4746c94a7c3f708fe17ee025a016f441cfe3dcc550e606"
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "after_heading": true,
+          "cut_before": "History."
         },
         {
           "path": "sources/ocga/r85/53-2-1-comment.txt",

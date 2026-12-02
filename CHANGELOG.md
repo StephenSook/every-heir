@@ -161,3 +161,22 @@ One entry per change: what changed, why, and how it was checked.
   that drifted.
 - Checked: 4 passed; three planted violations (an unlisted read, a stale not-built entry, an
   unused key) each fail.
+
+### Quote the start date from the statute itself, O.C.G.A. 53-1-1(b)
+
+- What: the `effective-date` quote of the 53-2-1 era now comes from a new statute-only extract,
+  `sources/ocga/r85/53-1-1.txt`, and reads "Except as otherwise provided by law, the provisions
+  contained in this chapter and Chapters 2 through 11 of this title shall be effective on
+  January 1, 1998; ...". Each quote also carries its subsection cite. The extractor now requires
+  every anchor and every cut marker to occur exactly once, can start after a section's heading
+  (a catchline is an editor's label, not the law) and can stop before "History.". The 53-2-1
+  extract was re-cut that way. `scripts/freeze_rules.py "reason"` re-freezes the rules hash and
+  keeps the earlier freeze and its reason on record; the rules were re-frozen with it.
+- Why: an independent cross-check against a second copy of the Code found the old quote was an
+  editor's note printed in the Code file ("This chapter was effective January 1, 1998, to the
+  extent that ..."), not statute text. The other four quotes matched 53-2-1(c)(1), (c)(1), (c)(3)
+  and (b)(1) exactly.
+- Checked: `fetch_sources.py` re-downloaded the origin (bytes unchanged, SHA-256 d9080f49...) and
+  rewrote the extracts; `tests/test_fetch_sources.py` 5 passed (catchline dropped, History cut,
+  a missing or repeated anchor fails, a missing or repeated cut marker fails); the era still
+  verifies; full local gate exit 0.
