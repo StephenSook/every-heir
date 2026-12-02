@@ -38,8 +38,16 @@ test('the waiting service worker takes over only after Update ready is pressed',
   // Test fixture: serve two distinct revisions of the real generated worker.
   // Its fetch, waiting, and update handlers remain unmodified.
   let revision = 1;
+  let installWaiting = false;
+  let releaseInstall!: () => void;
+  const finishInstall = new Promise<void>((resolve) => { releaseInstall = resolve; });
   const server = createServer((request, response) => {
     const { pathname } = new URL(request.url ?? '/', 'http://127.0.0.1');
+    if (pathname === '/test-fixture-install') {
+      installWaiting = true;
+      void finishInstall.then(() => response.writeHead(200, { 'Cache-Control': 'no-store' }).end());
+      return;
+    }
     const path = pathname === '/' ? '/index.html' : pathname;
     const bytes = assets.get(path);
     if (!bytes) return response.writeHead(404).end();
@@ -48,7 +56,8 @@ test('the waiting service worker takes over only after Update ready is pressed',
       response.write(bytes);
       response.end(`\nself.addEventListener('message', event => {
         if (event.data?.type === 'TEST_FIXTURE_VERSION') event.ports[0].postMessage(${revision});
-      });`);
+      });
+      ${revision === 2 ? "self.addEventListener('install', event => event.waitUntil(fetch('/test-fixture-install')));" : ''}`);
       return;
     }
     response.end(bytes);
@@ -61,23 +70,30 @@ test('the waiting service worker takes over only after Update ready is pressed',
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('The fixture has no TCP address.');
     await page.goto(`http://127.0.0.1:${address.port}/`);
-    await expectReady(page);
+    await test.step('First version boots', () => expectReady(page));
     await expect.poll(() => controllerVersion(page)).toBe(1);
     const update = page.getByRole('button', { name: 'Update ready' });
     await expect(update).toHaveCount(0);
 
     revision = 2;
     await page.evaluate(async () => (await navigator.serviceWorker.ready).update().then(() => undefined));
+    await expect.poll(() => installWaiting).toBe(true);
+    await page.reload();
+    await test.step('An update still installing cannot block the active app', () => expectReady(page));
+    expect(await controllerVersion(page)).toBe(1);
+    await expect(update).toHaveCount(0);
+    releaseInstall();
     await expect(update).toBeVisible();
     expect(await controllerVersion(page)).toBe(1);
     const reload = page.waitForEvent('load');
     await update.click();
     await reload;
-    await expectReady(page);
+    await test.step('The accepted version reloads and verifies', () => expectReady(page));
     await expect.poll(() => controllerVersion(page)).toBe(2);
     await expect(update).toHaveCount(0);
     await expectAccessible(page, testInfo);
   } finally {
+    releaseInstall();
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
