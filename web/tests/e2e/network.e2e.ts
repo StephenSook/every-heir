@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, expect, firefox, test, webkit, type BrowserContext, type Page, type Request } from '@playwright/test';
 import { addChild, landRows } from './edit-fixture';
+import { fillOwnFamily } from './own-family-fixture';
 import { expectAccessible, expectReady } from './privacy';
 
 test('no_request_after_ready', async ({ context, page }, testInfo) => {
@@ -107,18 +108,70 @@ async function checkTypedFamily(context: BrowserContext, page: Page) {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('8 owners');
 }
 
-test('typed_family_not_in_url_or_storage', async ({ browserName, baseURL, viewport }) => {
+async function withRealStorage({ browserName, baseURL, viewport }: {
+  browserName: 'chromium' | 'webkit' | 'firefox'; baseURL: string | undefined; viewport: { width: number; height: number } | null;
+}, check: (context: BrowserContext, page: Page) => Promise<void>) {
   // WebKit refuses origin-private file access in a private context. Use a fresh disk profile
   // so every storage API in this check can actually hold data in each browser.
   const profile = await mkdtemp(join(tmpdir(), 'every-heir-privacy-'));
   try {
     const context = await { chromium, webkit, firefox }[browserName].launchPersistentContext(profile, { baseURL, viewport });
     try {
-      await checkTypedFamily(context, context.pages()[0] ?? await context.newPage());
+      await check(context, context.pages()[0] ?? await context.newPage());
     } finally {
       await context.close();
     }
   } finally {
     await rm(profile, { recursive: true, force: true });
   }
+}
+
+test('typed_family_not_in_url_or_storage', async ({ browserName, baseURL, viewport }) => {
+  await withRealStorage({ browserName, baseURL, viewport }, checkTypedFamily);
+});
+
+test('private entry and worksheet make no requests or storage changes', async ({ browserName, baseURL, viewport }) => {
+  await withRealStorage({ browserName, baseURL, viewport }, async (context, page) => {
+    const requests: Request[] = [];
+    context.on('request', (request) => requests.push(request));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('./');
+    await expectReady(page);
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+    const before = await storedState(page);
+    const cookies = await context.cookies();
+    const atReady = requests.length;
+    expect(atReady).toBeGreaterThan(0);
+    expect(before.cache.length).toBeGreaterThan(0);
+    expect(before.databases).toEqual([]);
+    expect(before.files).toEqual([]);
+
+    const marker = 'privacy-1a2b3c';
+    const { name, eligibility } = await fillOwnFamily(page, ` ${marker}`);
+    await eligibility.selectOption('no');
+    await page.getByRole('button', { name: 'Work out shares' }).click();
+    await expect(page.getByRole('alert')).toContainText('inheritance_unconfirmed');
+    await eligibility.selectOption('yes');
+    await page.getByRole('button', { name: 'Work out shares' }).click();
+    await expect(landRows(page).getByText(name('Child'))).toBeVisible();
+    await page.locator('.land-owners').getByRole('button', { name: /Child/ }).click();
+    await expect(page.getByRole('dialog', { name: name('Child') })).toBeVisible();
+    expect(new URL(page.url()).hash).toBe('#/');
+    await page.getByRole('button', { name: 'Close path' }).click();
+    await page.getByRole('button', { name: 'Open worksheet' }).click();
+    await expect(page.getByRole('row', { name: /Child.*1\/2/ })).toBeVisible();
+    expect(new URL(page.url()).hash).toBe('#/worksheet');
+    expect(new URL(page.url()).search).toBe('');
+    expect(page.url()).not.toContain(marker);
+    expect(await storedState(page)).toEqual(before);
+    expect(await context.cookies()).toEqual(cookies);
+    expect(requests.slice(atReady).map((request) => [request.method(), request.url(), request.postData()])).toEqual([]);
+
+    await page.reload();
+    await expectReady(page);
+    await expect(page.getByText(name('Child'), { exact: true })).toHaveCount(0);
+    await expect(page.getByText(name('Home tract'), { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Worksheet' })).toBeVisible();
+    await expect(page.getByRole('row', { name: /J\. C\. Reed/ })).toBeVisible();
+  });
 });

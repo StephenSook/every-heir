@@ -1,4 +1,5 @@
 import store from '../evidence/store.json';
+import { childLineAssumptions } from '../engine/child-eligibility';
 import type { FamilyExport, Person } from '../engine/export-types';
 import type { Snapshot } from '../engine/protocol';
 import type { Share } from '../engine/rational';
@@ -19,21 +20,24 @@ function decimal({ num, den }: Share) {
   return `${remainder ? '~' : ''}${whole}${digits ? `.${digits}` : ''}`;
 }
 
-export function Worksheet({ family, people, asof, snapshot, failed, edited }: {
-  family: FamilyExport;
+export function Worksheet({ family, people, asof, snapshot, failed, edited, ownStore }: {
+  family: Pick<FamilyExport, 'title' | 'relate_version' | 'facts'>;
   people: ReadonlyMap<string, Person>;
   asof: string;
   snapshot?: Snapshot;
   failed: boolean;
   edited: boolean;
+  ownStore?: string;
 }) {
   const rows = snapshot?.rows ?? [];
+  const names = new Map(Array.from(people, ([id, { name }]) => [id, name]));
   return <article class="record-page worksheet" data-worksheet>
     <header class="worksheet-heading">
       <p class="case-label">{family.title}{edited && ' · Edited family'}</p>
       <h1 tabIndex={-1}>Worksheet</h1>
       <p>As of <time dateTime={asof}>{dateText(asof)}</time></p>
-      <p class="record-label">Relate {family.relate_version} · Source store SHA-256 <code>{store.sha256}</code></p>
+      <p class="record-label">Relate {family.relate_version} · Source store SHA-256 <code>{ownStore ?? store.sha256}</code></p>
+      {ownStore && <p class="own-tract">{family.facts.tracts[0].name}</p>}
       <p>Information, not legal advice. Bring this worksheet to a lawyer.</p>
       {snapshot && <ActionBlock class="record-action" onClick={() => window.print()}>Print worksheet</ActionBlock>}
     </header>
@@ -50,6 +54,7 @@ export function Worksheet({ family, people, asof, snapshot, failed, edited }: {
           </tr>)}</tbody>
         </table>
         <p class="record-limit">{signatureLimit}</p>
+        {ownStore && <p class="record-limit">No sale or gift by an heir is recorded, and deeds are not read.</p>}
         {rows.map((row) => {
           const lines = snapshot.paths.find(({ owner, tract }) => owner === row.owner && tract === row.tract)?.lines ?? [];
           const { missing } = ownerStatus(row, people.get(row.owner), snapshot);
@@ -59,10 +64,11 @@ export function Worksheet({ family, people, asof, snapshot, failed, edited }: {
             {lines.map(({ start, initial, steps, product }, index) => <div data-worksheet-line key={index}>
               <h3>Path {index + 1} · {product.num}/{product.den}</h3>
               <p>{people.get(start)?.name ?? start} · {initial.num}/{initial.den}</p>
-              {steps.length ? <ol>{steps.map(({ to, share, statute }) => <li key={to}>
+              {steps.length ? <ol>{steps.map(({ from, to, share, statute }) => <li key={to}>
                 <p>{people.get(to)?.name ?? to} · {share.num}/{share.den}</p>
                 <StatuteQuote statute={statute} />
-              </li>)}</ol> : <p>Original holding from the court record.</p>}
+                {ownStore && childLineAssumptions(from, to, family.facts.child_of, names).map((line) => <p key={line}>{line}</p>)}
+              </li>)}</ol> : <p>{ownStore ? 'Original holding entered for this family.' : 'Original holding from the court record.'}</p>}
             </div>)}
             <p><strong>Facts still missing.</strong> {missing || 'No missing fact recorded for this date.'}</p>
           </section>;

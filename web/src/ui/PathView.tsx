@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import holdingsCypher from '../../../cypher/holdings.cypher?raw';
+import { childLineAssumptions } from '../engine/child-eligibility';
 import type { FamilyExport } from '../engine/export-types';
 import { holdingsParameters } from '../engine/holdings-parameters';
 import type { HoldingPaths } from '../engine/paths';
@@ -11,7 +12,7 @@ function fraction({ num, den }: Share) {
   return `${num}/${den}`;
 }
 
-export function PathView({ owner, asof, tracts, names, rows, paths, close }: {
+export function PathView({ owner, asof, tracts, names, rows, paths, close, childLinks }: {
   owner: string;
   asof: string;
   tracts: FamilyExport['facts']['tracts'];
@@ -19,6 +20,7 @@ export function PathView({ owner, asof, tracts, names, rows, paths, close }: {
   rows: Holding[];
   paths: HoldingPaths[];
   close: () => void;
+  childLinks?: FamilyExport['facts']['child_of'];
 }) {
   const name = names.get(owner) ?? owner;
   const dialog = useRef<HTMLDialogElement>(null);
@@ -60,11 +62,12 @@ export function PathView({ owner, asof, tracts, names, rows, paths, close }: {
         {lines.map(({ start, initial, steps, product }, i) => <section class="path-line" key={i}>
           <h3>Line {i + 1}</h3>
           <p class="path-origin">{names.get(start) ?? start} <strong>{fraction(initial)}</strong></p>
-          {steps.length === 0 ? <p class="path-original">Original holding from the court record.</p>
+          {steps.length === 0 ? <p class="path-original">{childLinks ? 'Original holding entered for this family.' : 'Original holding from the court record.'}</p>
             : <ol role="list" aria-label={`Line ${i + 1} transfers`}>
               {steps.map(({ from, to, share, statute }) => <li key={to} data-path-step data-from={from} data-to={to}>
                 <p class="path-step">{names.get(to) ?? to} <strong>{fraction(share)}</strong></p>
                 <RuleBesideShare statute={statute} />
+                {childLinks && childLineAssumptions(from, to, childLinks, names).map((line) => <p key={line}>{line}</p>)}
               </li>)}
             </ol>}
           <p class="path-product">Line share <strong data-line-product>{fraction(product)}</strong></p>

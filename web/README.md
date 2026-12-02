@@ -39,6 +39,8 @@ After a store change, regenerate `web/src/evidence/store.json` with
 The web build uses `@relate/relate` to open the MANIFEST-checked `data/rules-only.rl`
 read-only. It bundles the ontology, rules and quotes for the browser worker.
 Relate WASM opens a fresh in-memory copy for each new family.
+On Land, use **Start your own family** to enter facts and work out shares.
+The form, shares, and worksheet stay in this tab until you print or save the worksheet.
 
 Workbox 7.4.1 brings in the deprecated build-time dependency `glob` 11.1.0. The lockfile keeps the warning and omits its upstream contact address to pass the repo's leak guard.
 

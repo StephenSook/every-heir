@@ -38,12 +38,15 @@ function peopleOnPaths(paths: Snapshot['paths'], owners: string[]) {
   return people;
 }
 
-export function Land({ family, initial, send, onRead, onError }: {
-  family: FamilyExport;
+export function Land({ family, initial, send, onRead, onError, hidden, startOwn, privateFamily }: {
+  family: Pick<FamilyExport, 'title' | 'facts' | 'deaths' | 'relate_version'>;
   initial: Snapshot;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   onRead: (snapshot: Snapshot) => void;
   onError: () => void;
+  hidden: boolean;
+  startOwn: () => void;
+  privateFamily?: { sha256: string; openCourt: () => void };
 }) {
   const [snapshot, setSnapshot] = useState(initial);
   const [failed, setFailed] = useState(false);
@@ -64,7 +67,7 @@ export function Land({ family, initial, send, onRead, onError }: {
   const [notices, setNotices] = useState<Notice[]>([]);
   const [refusedLog, setRefusedLog] = useState<Notice[]>([]);
   const [replayMode, setReplayMode] = useState<'starting' | 'playing'>();
-  const { hash: route, path: routePath, params, view } = useRoute();
+  const { hash: route, path: routePath, params, view } = useRoute(!hidden);
   const [todayRead, setTodayRead] = useState<{ facts: FamilyExport['facts']; snapshot?: Snapshot }>();
   const opener = useRef<HTMLButtonElement>(null);
   const restorePathFocus = useRef(false);
@@ -121,13 +124,13 @@ export function Land({ family, initial, send, onRead, onError }: {
 
   const newestNotice = notices[0]?.id;
   useEffect(() => {
-    if (editOpen || newestNotice === undefined) return;
+    if (hidden || editOpen || newestNotice === undefined) return;
     function dismissOnEscape(event: KeyboardEvent) {
       if (event.key === 'Escape' && !document.querySelector('dialog:modal')) dismissNotice(newestNotice!);
     }
     document.addEventListener('keydown', dismissOnEscape);
     return () => document.removeEventListener('keydown', dismissOnEscape);
-  }, [editOpen, newestNotice]);
+  }, [hidden, editOpen, newestNotice]);
 
   function closeEdit() {
     setEditOpen(false);
@@ -212,7 +215,7 @@ export function Land({ family, initial, send, onRead, onError }: {
 
   useEffect(() => {
     if (!replayMode) return;
-    if (view !== '/' || failed || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (hidden || view !== '/' || failed || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setReplayMode(undefined);
       return;
     }
@@ -227,10 +230,12 @@ export function Land({ family, initial, send, onRead, onError }: {
     }
     const timer = window.setTimeout(() => { void choose(year + 1); }, 145);
     return () => window.clearTimeout(timer);
-  }, [replayMode, view, failed, crossing, year, firstYear, lastYear]);
+  }, [hidden, replayMode, view, failed, crossing, year, firstYear, lastYear]);
 
   useEffect(() => {
     setCrossing(undefined);
+    if (hidden) return;
+    if (privateFamily) { setSelected(undefined); return; }
     const owner = routePath.startsWith('/owner/') ? routePath.slice('/owner/'.length) : undefined;
     setSelected(owner && family.facts.people.some(({ id }) => id === owner) ? owner : undefined);
     const date = params.get('asof');
@@ -243,13 +248,15 @@ export function Land({ family, initial, send, onRead, onError }: {
   }, [route]);
 
   useEffect(() => {
-    if (!worksheetToday || todayRead?.facts === facts) return;
+    if (hidden || !worksheetToday || todayRead?.facts === facts) return;
     let stale = false;
     void send({ kind: 'holdings', asof: today }).then((result) => {
       if (!stale) setTodayRead({ facts, snapshot: result.kind === 'holdings' ? result : undefined });
     }, () => { if (!stale) setTodayRead({ facts }); });
     return () => { stale = true; };
-  }, [worksheetToday, facts, today, send, todayRead]);
+  }, [hidden, worksheetToday, facts, today, send, todayRead]);
+
+  if (hidden) return null;
 
   const menu = createPortal(<CommandMenu family={{ label: family.title, run: () => {
       goTo('#/');
@@ -258,12 +265,12 @@ export function Land({ family, initial, send, onRead, onError }: {
       void choose(lastYear, ticks.at(-1)!.asof);
     } }} actions={[
       { label: 'Land', run: () => goTo('#/') },
-      { label: 'Edit family', run: () => {
+      ...(!privateFamily ? [{ label: 'Edit family', run: () => {
         goTo('#/');
         setReplayMode(undefined);
         setSelected(undefined);
         setEditOpen(true);
-      } },
+      } }] : []),
       { label: 'Court check', run: () => goTo('#/check') },
       { label: 'Print worksheet', run: () => goTo('#/worksheet') },
       { label: 'Judge path', run: () => goTo('#/judge') },
@@ -277,6 +284,7 @@ export function Land({ family, initial, send, onRead, onError }: {
     <ModelTestTable />
   </article></>;
   if (routePath === '/worksheet') return <>{menu}<Worksheet family={family} people={people}
+    ownStore={privateFamily?.sha256}
     asof={worksheetToday ? today : snapshot.asof} edited={edited}
     snapshot={worksheetToday ? todayResult?.snapshot : snapshot} failed={!!todayResult && !todayResult.snapshot} /></>;
 
@@ -290,6 +298,7 @@ export function Land({ family, initial, send, onRead, onError }: {
   return <>
     {menu}
     <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={snapshot.asof} rows={snapshot.rows} />
+    {privateFamily && <p class="own-tract">{facts.tracts[0].name}</p>}
     <div class="edit-actions">
       <ActionBlock onClick={() => {
         if (replayMode) {
@@ -299,14 +308,19 @@ export function Land({ family, initial, send, onRead, onError }: {
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setReplayMode('starting');
         void choose(firstYear);
       }}>{replayMode ? 'Pause replay' : `Replay from ${firstYear}`}</ActionBlock>
-      <ActionBlock ref={editOpener} onClick={() => { setReplayMode(undefined); setEditOpen(true); }}>Edit family</ActionBlock>
+      {privateFamily ? <>
+        <ActionBlock onClick={() => { setSelected(undefined); goTo('#/worksheet'); }}>Open worksheet</ActionBlock>
+        <button type="button" onClick={privateFamily.openCourt}>Back to court family</button>
+      </> : <ActionBlock ref={editOpener} onClick={() => { setReplayMode(undefined); setEditOpen(true); }}>Edit family</ActionBlock>}
+      <ActionBlock onClick={startOwn}>{privateFamily ? 'Start another family' : 'Start your own family'}</ActionBlock>
+      {!privateFamily &&
       <button type="button" class="late-heir-action" aria-disabled={busy || hasLateHeir} onClick={() => {
         if (hasLateHeir) return;
         void change({ kind: 'edit', changes: [
           { kind: 'add_person', id: lateHeirId, name: 'Late heir (example)', born: ['1890-01-01', '1890-01-01'], alive_on: '1923-01-27' },
           { kind: 'add_child', child: lateHeirId, parent: 'rachel-norman-reed' },
         ] });
-      }}>{busy && !editOpen ? 'Replaying' : hasLateHeir ? 'Late heir added' : 'Add a late heir'}</button>
+      }}>{busy && !editOpen ? 'Replaying' : hasLateHeir ? 'Late heir added' : 'Add a late heir'}</button>}
       {undo && <button type="button" aria-disabled={busy}
         onClick={() => { void change({ kind: 'undo', asof: undo.asof }); }}>Undo edit</button>}
     </div>
@@ -325,13 +339,14 @@ export function Land({ family, initial, send, onRead, onError }: {
       family={<FamilyCards facts={facts} asof={snapshot.asof} rows={snapshot.rows} newHeir={comparison?.newHeir}
         selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} choose={selectOwner} />}
       path={selected && <PathView key={selected} owner={selected} asof={snapshot.asof} tracts={facts.tracts}
-        names={names} rows={snapshot.rows}
+        names={names} rows={snapshot.rows} childLinks={privateFamily ? facts.child_of : undefined}
         paths={snapshot.paths} close={closePath} />}>
       <DateSlider ticks={ticks} asof={snapshot.asof} choose={(year) => {
         setReplayMode(undefined);
         void choose(year);
       }} />
     </LandBar>
+    {privateFamily && <p class="asof-note">No sale or gift by an heir is recorded, and deeds are not read.</p>}
     {refusedLog.length > 0 && <details class="refused-log">
       <summary>Refused edits ({refusedLog.length})</summary>
       <ol>{refusedLog.map(({ id, name, refusal }) => <li key={id}>

@@ -6,7 +6,7 @@ import { expectedHoldings, holdingsMatch, verifiedAssets } from './engine/verify
 import { startOffline } from './sw';
 import { EngineCell, type EngineStatus } from './ui/EngineCell';
 import { answerText } from './ui/answer';
-import { Land } from './ui/Land';
+import { FamilyEntry } from './ui/FamilyEntry';
 import { HonestLoader, type LoaderSteps } from './ui/HonestLoader';
 import { startHeaderNavigation } from './ui/router';
 
@@ -109,7 +109,7 @@ async function start() {
       status.value = { state: 'verified', version: ready.version, queryMs, offline: !navigator.onLine };
     };
     landRoot.replaceChildren();
-    render(<Land family={family} initial={latest} send={send}
+    render(<FamilyEntry family={family} initial={latest} send={send}
       onRead={showVerified} onError={() => { status.value = { state: 'did-not-verify' }; }} />, landRoot);
     showVerified(latest);
     updateLoader({}, true);

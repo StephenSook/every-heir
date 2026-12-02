@@ -23,7 +23,7 @@ export function startHeaderNavigation() {
   window.addEventListener('hashchange', sync);
 }
 
-export function useRoute() {
+export function useRoute(manageView = true) {
   const [hash, setHash] = useState(() => location.hash);
   const [path, query] = hash.slice(1).split('?');
   const view = routeView(path);
@@ -31,14 +31,14 @@ export function useRoute() {
   useLayoutEffect(() => {
     const sync = () => {
       setHash(location.hash);
-      window.scrollTo(0, 0);
+      if (manageView) window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
-  }, []);
+  }, [manageView]);
 
   useLayoutEffect(() => {
-    if (!hash || new URLSearchParams(query).get('section') === 'under-the-hood') return;
+    if (!manageView || !hash || new URLSearchParams(query).get('section') === 'under-the-hood') return;
     const main = document.querySelector<HTMLElement>('#land');
     main?.querySelector('h1')?.focus({ preventScroll: true });
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

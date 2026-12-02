@@ -1,0 +1,232 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { childEligibility } from '../engine/child-eligibility';
+import type { ElectionEra, OwnStep } from '../engine/own-family';
+import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
+import { ActionBlock } from './ActionBlock';
+import { RefusalToast } from './RefusalToast';
+import './own-family.css';
+
+const holderId = 'first-holder';
+const tractId = 'tract';
+type Heir = { id: string; name: string; evidence: '' | 'alive' | 'died'; day: string };
+type Marriage = { id: string; spouse: string; sex: '' | 'F' | 'M' };
+type ChildLink = { id: string; child: string; parent: string; eligible: '' | 'yes' | 'no' };
+
+function deathSpan(value: string): [string, string] | undefined {
+  const match = /^(\d{4}-\d{2}-\d{2})(?:\s+to\s+(\d{4}-\d{2}-\d{2}))?$/.exec(value.trim());
+  return match ? [match[1], match[2] ?? match[1]] : undefined;
+}
+
+function survives(heir: Heir, death: string) { return heir.day > death; }
+
+function survivesInChildLine(heirs: Heir[], links: ChildLink[], death: string) {
+  const seen = new Set([holderId]);
+  const find = (parent: string): boolean => links.some((link) => {
+    if (link.parent !== parent || seen.has(link.child)) return false;
+    seen.add(link.child);
+    const child = heirs.find(({ id }) => id === link.child);
+    return !!child && (survives(child, death) || (child.evidence === 'died' && child.day < death && find(child.id)));
+  });
+  return find(holderId);
+}
+
+export function OwnFamilyForm({ send, show, cancel }: {
+  send: (request: WorkerRequest) => Promise<WorkerResponse>;
+  show: (reply: Extract<WorkerResponse, { kind: 'own_view' }>) => void;
+  cancel: () => void;
+}) {
+  const [holder, setHolder] = useState('');
+  const [death, setDeath] = useState('');
+  const [heirs, setHeirs] = useState<Heir[]>([]);
+  const [marriages, setMarriages] = useState<Marriage[]>([]);
+  const [children, setChildren] = useState<ChildLink[]>([]);
+  const [refusal, setRefusal] = useState<Refusal>();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [electionEras, setElectionEras] = useState<ElectionEra[]>();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => { heading.current?.focus(); }, []);
+  useEffect(() => {
+    let active = true;
+    void send({ kind: 'own_begin' }).then((result) => {
+      if (!active) return;
+      if (result.kind === 'own_started') setElectionEras(result.electionEras);
+      else setError('The rules could not load. Reload to try again.');
+    }, () => { if (active) setError('The rules could not load. Reload to try again.'); });
+    return () => { active = false; };
+  }, [send]);
+
+  const people = [{ id: holderId, name: holder.trim() }, ...heirs];
+  const dates = deathSpan(death);
+  const electionNeeded = !!dates && electionEras?.some(({ start, end }) => start <= dates[0] && (!end || dates[1] < end))
+    && marriages.some(({ spouse, sex }) => sex === 'F' && heirs.some((heir) => heir.id === spouse && survives(heir, dates[1])))
+    && survivesInChildLine(heirs, children, dates[1]);
+
+  const options = (includeHolder: boolean) => people.slice(includeHolder ? 0 : 1).filter(({ name }) => name.trim())
+    .map(({ id, name }, i, list) => <option value={id} key={id}>{name.trim()}
+      {list.filter((other) => other.name.trim() === name.trim()).length > 1 && ` (${i + 1})`}</option>);
+
+  function changeLink(id: string, change: Partial<ChildLink>) {
+    setChildren(children.map((link) => link.id === id ? { ...link, eligible: '', ...change } : link));
+  }
+
+  function clearConsent(person: string) {
+    setChildren((links) => links.map((link) => link.child === person || link.parent === person
+      ? { ...link, eligible: '' } : link));
+  }
+
+  async function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+    event.preventDefault();
+    if (busy || !electionEras) return;
+    setRefusal(undefined);
+    setError('');
+    const form = new FormData(event.currentTarget);
+    const tract = String(form.get('tract') ?? '').trim();
+    const share = /^(\d+)\s*\/\s*(\d+)$/.exec(String(form.get('share') ?? '').trim());
+    if (!holder.trim() || !tract || heirs.some(({ name }) => !name.trim())) {
+      setError('Enter a name or role for each person and a name for the tract.');
+      return;
+    }
+    if (!dates) { setError('Enter the death date as YYYY-MM-DD, or join two dates with "to".'); return; }
+    if (!share) { setError('Enter the share as a fraction, such as 1/1.'); return; }
+    if (children.some(({ eligible }) => eligible !== 'yes')) {
+      const { code, reason, fix } = childEligibility;
+      setRefusal({ kind: 'refused', code, reason, fix, reasons: [{ code, reason, fix }],
+        detail: { message: reason, death: null, codes: [code] } });
+      return;
+    }
+
+    setBusy(true);
+    try {
+      if ((await send({ kind: 'own_begin' })).kind !== 'own_started') throw new Error('Start failed.');
+      const steps: OwnStep[] = [
+        { call: 'add_person', args: { id: holderId, died: dates, name: holder.trim(),
+          spouse_election: electionNeeded ? String(form.get('election') ?? '') || null : null } },
+        { call: 'add_holding', args: { person: holderId, tract: tractId, tract_name: tract,
+          num: BigInt(share[1]), den: BigInt(share[2]) } },
+        ...heirs.map(({ id, name, evidence, day }): OwnStep => ({ call: 'add_person', args: { id, name: name.trim(),
+          sex: marriages.find(({ spouse }) => spouse === id)?.sex || null,
+          ...(evidence === 'alive' ? { alive_on: day } : { died: [day, day] }),
+        } })),
+        ...marriages.map(({ spouse }): OwnStep => ({ call: 'add_marriage', args: { a: holderId, b: spouse } })),
+        ...children.map(({ child, parent }): OwnStep => ({ call: 'add_child', args: { child, parent } })),
+        { call: 'settle', args: { decedent: holderId } },
+        { call: 'holdings', args: { tract: tractId, as_of: dates[1] } },
+      ];
+      for (const step of steps) {
+        const reply = await send({ kind: 'own_call', step, ...(step.call === 'add_child' ? { eligible: 'yes' } : {}) });
+        if (reply.kind !== 'own_step') throw new Error('Entry failed.');
+        if (reply.refusal) { setRefusal(reply.refusal); return; }
+        if ('refused' in reply.outcome || 'refused_codes' in reply.outcome) throw new Error('Entry stopped.');
+      }
+      const result = await send({ kind: 'own_view', asof: dates[1] });
+      if (result.kind !== 'own_view') throw new Error('View failed.');
+      show(result);
+    } catch {
+      setError('The family could not be worked out. Your entered facts are still here.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <article class="own-family">
+    <h1 ref={heading} tabIndex={-1}>Start your own family</h1>
+    <p>Your facts stay in this tab unless you print or save the worksheet.</p>
+    <form autoComplete="off" onSubmit={(event) => { void submit(event); }}>
+      <fieldset disabled={busy}>
+        <legend>Land and first holder</legend>
+        <div class="own-fields">
+          <label>First holder <input value={holder} required maxLength={100}
+            onInput={(event) => { setHolder(event.currentTarget.value); clearConsent(holderId); }} /></label>
+          <label>Tract name <input name="tract" required maxLength={100} /></label>
+          <label>First holder share <input name="share" required maxLength={45} placeholder="1/1" /></label>
+          <label>Date of death or range <input value={death} required maxLength={24} placeholder="YYYY-MM-DD or two dates"
+            onInput={(event) => setDeath(event.currentTarget.value)} /></label>
+        </div>
+      </fieldset>
+      <fieldset disabled={busy}>
+        <legend>Heirs</legend>
+        {heirs.map((heir, index) => {
+          const update = (change: Partial<Heir>) => setHeirs(heirs.map((entry) => entry.id === heir.id ? { ...entry, ...change } : entry));
+          return <fieldset class="own-row" key={heir.id}>
+            <legend>Heir {index + 1}</legend>
+            <div class="own-fields">
+              <label>Name or role <input required maxLength={100} value={heir.name}
+                onInput={(event) => { update({ name: event.currentTarget.value }); clearConsent(heir.id); }} /></label>
+              <label>Survival evidence <select required value={heir.evidence}
+                onChange={(event) => update({ evidence: event.currentTarget.value as Heir['evidence'] })}>
+                <option value="">Choose evidence</option><option value="alive">Known alive on</option><option value="died">Died on</option>
+              </select></label>
+              <label>Evidence date <input type="date" required value={heir.day} min="0001-01-01" max="9999-12-31"
+                onInput={(event) => update({ day: event.currentTarget.value })} /></label>
+            </div>
+            <button type="button" onClick={() => {
+              setHeirs(heirs.filter(({ id }) => id !== heir.id));
+              setMarriages(marriages.filter(({ spouse }) => spouse !== heir.id));
+              setChildren(children.filter(({ child, parent }) => child !== heir.id && parent !== heir.id));
+            }}>Remove heir</button>
+          </fieldset>;
+        })}
+        <button type="button" onClick={() => setHeirs([...heirs, { id: crypto.randomUUID(), name: '', evidence: '', day: '' }])}>Add an heir</button>
+      </fieldset>
+      <fieldset disabled={busy || !heirs.length}>
+        <legend>Marriage links</legend>
+        {marriages.map((entry, index) => {
+          const update = (change: Partial<Marriage>) => setMarriages(marriages.map((row) => row.id === entry.id ? { ...row, ...change } : row));
+          return <fieldset class="own-row" key={entry.id}>
+            <legend>Marriage {index + 1}</legend>
+            <div class="own-fields">
+              <label>Surviving spouse <select required value={entry.spouse}
+                onChange={(event) => update({ spouse: event.currentTarget.value, sex: '' })}>
+                <option value="">Choose a person</option>{options(false)}
+              </select></label>
+              <label>Spouse's sex <select required value={entry.sex}
+                onChange={(event) => update({ sex: event.currentTarget.value as Marriage['sex'] })}>
+                <option value="">Choose sex</option><option value="F">Female</option><option value="M">Male</option>
+              </select></label>
+            </div>
+            <button type="button" onClick={() => setMarriages(marriages.filter(({ id }) => id !== entry.id))}>Remove marriage</button>
+          </fieldset>;
+        })}
+        <button type="button" onClick={() => setMarriages([...marriages, { id: crypto.randomUUID(), spouse: '', sex: '' }])}>Add a marriage</button>
+      </fieldset>
+      <fieldset disabled={busy || !heirs.length}>
+        <legend>Child links</legend>
+        {children.map((link, index) => <fieldset class="own-row" key={link.id}>
+          <legend>Child link {index + 1}</legend>
+          <div class="own-fields">
+            <label>Child <select required value={link.child}
+              onChange={(event) => changeLink(link.id, { child: event.currentTarget.value })}>
+              <option value="">Choose a person</option>{options(false)}
+            </select></label>
+            <label>Parent <select required value={link.parent}
+              onChange={(event) => changeLink(link.id, { parent: event.currentTarget.value })}>
+              <option value="">Choose a person</option>{options(true)}
+            </select></label>
+          </div>
+          {link.child && link.parent && <label class="own-eligibility">{childEligibility.question(
+            people.find(({ id }) => id === link.child)?.name.trim() ?? 'this child',
+            people.find(({ id }) => id === link.parent)?.name.trim() ?? 'this parent',
+          )}<select value={link.eligible} onChange={(event) => changeLink(link.id, { eligible: event.currentTarget.value as ChildLink['eligible'] })}>
+              <option value="">Choose yes or no</option><option value="yes">Yes</option><option value="no">No</option>
+            </select></label>}
+          <button type="button" onClick={() => setChildren(children.filter(({ id }) => id !== link.id))}>Remove child link</button>
+        </fieldset>)}
+        <button type="button" onClick={() => setChildren([...children, { id: crypto.randomUUID(), child: '', parent: '', eligible: '' }])}>Add a child link</button>
+      </fieldset>
+      {electionNeeded && <fieldset disabled={busy}>
+        <legend>Election</legend>
+        <label>Widow's election <select name="election">
+          <option value="">Unknown</option><option value="child_part">Child's part</option><option value="dower">Dower</option>
+          <option value="none">No election of a child's part</option>
+        </select></label>
+      </fieldset>}
+      {refusal && <RefusalToast refusal={refusal} heading="Shares stopped" dismiss={() => setRefusal(undefined)} />}
+      {error && <p role="alert">{error}</p>}
+      <div class="own-actions">
+        <ActionBlock type="submit" disabled={busy || !electionEras}>{busy ? 'Working out shares' : 'Work out shares'}</ActionBlock>
+        <button type="button" disabled={busy} onClick={cancel}>Back to court family</button>
+      </div>
+    </form>
+  </article>;
+}
