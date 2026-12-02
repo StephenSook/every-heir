@@ -1,0 +1,319 @@
+{
+  "app_id": "6841860270",
+  "bundle_id": "com.stephensookra.everyheir",
+  "locale": "en-US",
+  "name": "Every Heir",
+  "subtitle": {
+    "text": "A worksheet for heirs' land",
+    "evidence": [{"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "A worksheet to bring to a lawyer."}]
+  },
+  "promotional_text": [
+    {
+      "text": "See who owns a family's land after each death, under Georgia law.",
+      "evidence": [
+        {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "after \\(moment.name) died"},
+        {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It covers Georgia law only."}
+      ]
+    },
+    {
+      "text": "Add a relative the record left out, and every share settles again on your phone.",
+      "evidence": [
+        {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Every death settles again."},
+        {"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""}
+      ]
+    }
+  ],
+  "description": [
+    [
+      {
+        "text": "See who owns a family's land after each death, under Georgia law, and how each share got there.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "after \\(moment.name) died"},
+          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "passed \\(share) to \\(to) under \\(rule)."},
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It covers Georgia law only."}
+        ]
+      },
+      {
+        "text": "When someone dies without a will, the law splits their land among the heirs.",
+        "evidence": [
+          {"file": "data/export/reed-v-norman.json", "has": "rules/georgia.json"},
+          {"file": "data/export/reed-v-norman.json", "has": "Children stand in the first degree from the intestate"}
+        ]
+      },
+      {
+        "text": "When an heir dies, their share splits again.",
+        "evidence": [{"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "walk(share.heir, path + [step])"}]
+      }
+    ],
+    [
+      {
+        "text": "It opens on a real family from a 1924 Georgia court case, Reed v. Norman.",
+        "evidence": [
+          {"file": "families/reed-v-norman.json", "has": "Reed v. Norman, 157 Ga. 183 (1924)"},
+          {"file": "ios/EveryHeirUITests/ThreeScreensUITests.swift", "has": "data/export/reed-v-norman.json"}
+        ]
+      },
+      {
+        "text": "By the end of 1920, the land had 8 owners, and the smallest share was 1/40.",
+        "evidence": [
+          {"court_headline": {"as_of": "1920-12-31", "owners": 8, "smallest": "1/40"}},
+          {"file": "ios/EveryHeirUITests/ThreeScreensUITests.swift", "has": "func testLaunchShowsTheCourtFamilysHeadline()"}
+        ]
+      }
+    ],
+    [
+      {
+        "text": "Add a relative the record left out, and every death settles again under the law of its own date.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Every death settles again."},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "The rule eras the death's dates fall in"}
+        ]
+      },
+      {
+        "text": "You see who got smaller and who's new, and Undo puts it all back.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "who got smaller, and who is new"},
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(\"Undo\")"},
+          {"file": "ios/EveryHeirTests/FamilySessionTests.swift", "has": "func testThePresetChildCommitsAndUndoRestoresTheStore()"}
+        ]
+      },
+      {
+        "text": "If a fact can't settle, the app says why and nothing is saved.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Design/Components.swift", "has": "Nothing was saved. The last good result stays."},
+          {"file": "ios/EveryHeirTests/FamilySessionTests.swift", "has": "func testABreakItEditIsRefusedAndChangesNothing()"}
+        ]
+      }
+    ],
+    [
+      {
+        "text": "The worksheet lists each owner and their share as a fraction.",
+        "evidence": [{"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Text(owner.share)"}]
+      },
+      {
+        "text": "Each step shows the words of the law, with a link to the source.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Link(step.cite, destination: url)"},
+          {"file": "ios/EveryHeirTests/FamilySessionTests.swift", "has": "func testTheWorksheetQuotesAreTheExportsQuotes()"}
+        ]
+      },
+      {
+        "text": "Share it or print it as a PDF.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "accessibilityIdentifier(\"share-pdf\")"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "accessibilityIdentifier(\"print-pdf\")"}
+        ]
+      }
+    ],
+    [
+      {
+        "text": "Everything runs on your phone, with no account and no sign-in.",
+        "evidence": [
+          {"absent": "\\b(ASAuthorization\\w*|AuthenticationServices|SignInWithApple\\w*|URLSession|URLRequest|NWConnection)\\b", "in": "ios/EveryHeir"},
+          {"file": "ios/scripts/scan-binary.sh", "has": "FAIL the app imports network calls"}
+        ]
+      },
+      {
+        "text": "It works with no internet connection.",
+        "evidence": [
+          {"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""},
+          {"file": "ios/scripts/scan-binary.sh", "has": "FAIL the app imports network calls"}
+        ]
+      },
+      {
+        "text": "What you add is cleared the next time the app opens.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "try? FileManager.default.removeItem(at: workRoot)"},
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "is cleared the next time the app opens"}
+        ]
+      }
+    ],
+    [
+      {
+        "text": "Georgia law only.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It covers Georgia law only."},
+          {"file": "data/export/reed-v-norman.json", "has": "rules/georgia.json"}
+        ]
+      },
+      {
+        "text": "A worksheet to bring to a lawyer.",
+        "evidence": [{"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "A worksheet to bring to a lawyer. Not legal advice."}]
+      },
+      {
+        "text": "Not legal advice.",
+        "evidence": [{"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "A worksheet to bring to a lawyer. Not legal advice."}]
+      }
+    ]
+  ],
+  "keywords": "heirs property,inheritance,family land,estate,intestate,probate,Georgia,land,title,lawyer,genealogy",
+  "support_url": "https://every-heir-privacy.vercel.app/support",
+  "privacy_policy_url": "https://every-heir-privacy.vercel.app/privacy",
+  "marketing_url": null,
+  "primary_category": "REFERENCE",
+  "secondary_category": "UTILITIES",
+  "copyright": "2026 Stephen Sookra",
+  "price": "Free",
+  "app_privacy": "Data Not Collected",
+  "review_notes": [
+    [
+      {
+        "text": "Every Heir needs no account and no sign-in.",
+        "evidence": [{"absent": "\\b(ASAuthorization\\w*|AuthenticationServices|SignInWithApple\\w*)\\b", "in": "ios/EveryHeir"}]
+      },
+      {
+        "text": "It has no network code, so it works the same in airplane mode.",
+        "evidence": [
+          {"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""},
+          {"file": "ios/scripts/scan-binary.sh", "has": "FAIL the app imports network calls"}
+        ]
+      }
+    ],
+    [
+      {
+        "text": "The family the app opens on comes from a published 1924 Georgia court opinion, Reed v. Norman, 157 Ga. 183.",
+        "evidence": [{"file": "families/reed-v-norman.json", "has": "Reed v. Norman, 157 Ga. 183 (1924)"}]
+      },
+      {
+        "text": "The people in it are named in that opinion, and every one of them was born by 1923.",
+        "evidence": [{"court_people_by": "1923-01-27"}]
+      },
+      {
+        "text": "A relative someone adds stays on the phone and is cleared the next time the app opens.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "try? FileManager.default.removeItem(at: workRoot)"},
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "is cleared the next time the app opens"}
+        ]
+      },
+      {
+        "text": "It leaves the phone only if they share or print the worksheet.",
+        "evidence": [
+          {"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "accessibilityIdentifier(\"share-pdf\")"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "accessibilityIdentifier(\"print-pdf\")"}
+        ]
+      }
+    ],
+    [
+      {
+        "text": "On guideline 5.1.1(viii): the app collects no data and sends nothing anywhere.",
+        "evidence": [
+          {"file": "ios/EveryHeir/PrivacyInfo.xcprivacy", "has": "<key>NSPrivacyCollectedDataTypes</key>"},
+          {"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""}
+        ]
+      },
+      {
+        "text": "The only names it ships come from that public court record, about people of the early 1900s.",
+        "evidence": [{"court_people_by": "1923-01-27"}]
+      }
+    ],
+    [
+      {
+        "text": "It is not legal advice.",
+        "evidence": [{"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "A worksheet to bring to a lawyer. Not legal advice."}]
+      },
+      {
+        "text": "Every worksheet says \"A worksheet to bring to a lawyer. Not legal advice.\" and the app covers Georgia law only.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "A worksheet to bring to a lawyer. Not legal advice."},
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It covers Georgia law only."}
+        ]
+      }
+    ],
+    [
+      {
+        "text": "The \"About\" button on the first screen says the same and links the privacy policy.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button(\"About\")"},
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "Link(\"Privacy policy\", destination: Self.privacyPolicy)"},
+          {"file": "ios/EveryHeirUITests/ThreeScreensUITests.swift", "has": "func testTheAboutSheetSaysGeorgiaAndLinksThePrivacyPolicy()"}
+        ]
+      }
+    ],
+    [
+      {
+        "text": "To see the main feature in three steps:",
+        "evidence": []
+      }
+    ],
+    [
+      {
+        "text": "1. Open the app and wait for the line that ends \"VERIFIED ON THIS PHONE\".",
+        "evidence": [{"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "VERIFIED ON THIS PHONE"}]
+      }
+    ],
+    [
+      {
+        "text": "2. Tap \"Add a relative\", then \"A child nobody listed\", then \"Add\".",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button(\"Add a relative\")"},
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(\"A child nobody listed\")"},
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "session.busy ? \"Settling\" : \"Add\""}
+        ]
+      },
+      {
+        "text": "Every death settles again, and the list shows who got smaller and who is new.",
+        "evidence": [{"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "who got smaller, and who is new"}]
+      },
+      {
+        "text": "\"Undo\" puts it back.",
+        "evidence": [{"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(\"Undo\")"}]
+      }
+    ],
+    [
+      {
+        "text": "3. Tap \"Close\", then \"Worksheet\".",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(\"Close\")"},
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button(\"Worksheet\")"}
+        ]
+      },
+      {
+        "text": "It lists each owner and share, the words of the law for each step with a link to the source, and \"Share\" and \"Print\" for a PDF.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Link(step.cite, destination: url)"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Text(\"Share\")"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Button(\"Print\")"}
+        ]
+      }
+    ],
+    [
+      {
+        "text": "To see a refusal: in \"Add a relative\", tap \"A child nobody listed\", type 1920 under Born, and tap \"Add\".",
+        "evidence": [
+          {"file": "ios/EveryHeirUITests/ThreeScreensUITests.swift", "has": "born.typeText(\"1920\")"},
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "accessibilityIdentifier(\"field-born\")"}
+        ]
+      },
+      {
+        "text": "That child would be born in the year their parent died, so the app shows a stop card with the reason, and nothing is saved.",
+        "evidence": [
+          {"file": "ios/EveryHeirUITests/ThreeScreensUITests.swift", "has": "A child born in the year the parent died"},
+          {"file": "ios/EveryHeir/Design/Components.swift", "has": "Nothing was saved. The last good result stays."}
+        ]
+      }
+    ]
+  ],
+  "screenshots": [
+    {
+      "file": "ios/app-store/screenshots/1-land.png",
+      "label": "See who owns the land",
+      "evidence": [{"file": "ios/EveryHeir/Screens/LandView.swift", "has": "accessibilityIdentifier(\"headline\")"}]
+    },
+    {
+      "file": "ios/app-store/screenshots/2-add-a-relative.png",
+      "label": "Add a relative. Every death settles again.",
+      "evidence": [{"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Every death settles again."}]
+    },
+    {
+      "file": "ios/app-store/screenshots/3-stop-card.png",
+      "label": "If it can't settle, nothing is saved",
+      "evidence": [{"file": "ios/EveryHeir/Design/Components.swift", "has": "Nothing was saved. The last good result stays."}]
+    },
+    {
+      "file": "ios/app-store/screenshots/4-worksheet.png",
+      "label": "A worksheet to bring to a lawyer",
+      "evidence": [{"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "A worksheet to bring to a lawyer."}]
+    }
+  ]
+}

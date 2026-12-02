@@ -1,0 +1,123 @@
+# XcodeGen spec for the iPhone app. The .xcodeproj is generated from this file
+# (ios/scripts/build-ios.sh runs `xcodegen generate`) and is not committed.
+name: EveryHeir
+options:
+  bundleIdPrefix: com.stephensookra
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+settings:
+  base:
+    DEVELOPMENT_TEAM: Y8XVCMLQCZ
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "6"
+packages:
+  # The official Relate Swift package, resolved by URL at the exact release.
+  Relate:
+    url: https://github.com/relatedb/relate
+    exactVersion: 1.5.0
+  # The settle and edit logic ported from the engine, with its own tests (swift test).
+  EveryHeirCore:
+    path: EveryHeirCore
+targets:
+  EveryHeir:
+    type: application
+    platform: iOS
+    sources:
+      - path: EveryHeir
+      # The engine's shared statements, copied into the app byte for byte as
+      # the folder cypher/. The app runs no Cypher that is not in this folder.
+      - path: ../cypher
+        type: folder
+        buildPhase: resources
+      # The committed store and the manifest that pins its SHA-256. The app checks the
+      # store against the manifest before it opens it.
+      - path: ../data/every-heir.rl
+        buildPhase: resources
+      - path: ../data/MANIFEST.sha256
+        buildPhase: resources
+      # The refusal codes with their reason and fix, written by scripts/write_refusals.py.
+      # The page and the phones show the same words for the same code.
+      - path: ../docs/refusals.json
+        buildPhase: resources
+    dependencies:
+      - package: Relate
+        product: Relate
+      - package: EveryHeirCore
+        product: EveryHeirCore
+    info:
+      path: EveryHeir/Info.plist
+      properties:
+        CFBundleDisplayName: Every Heir
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        # Phudu and Geist Mono, OFL; their licenses ship beside them in Fonts/.
+        UIAppFonts: [Phudu-Variable.ttf, GeistMono-Variable.ttf]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.stephensookra.everyheir
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+  EveryHeirTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: EveryHeirTests
+      # The engine's export of each committed family: the figures the tests compare with.
+      - path: ../data/export
+        type: folder
+        buildPhase: resources
+      # The engine's seeded test families (test data, not evidence) and its edit vectors.
+      - path: ../vectors
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - target: EveryHeir
+      - package: Relate
+        product: Relate
+      - package: EveryHeirCore
+        product: EveryHeirCore
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.stephensookra.everyheir.tests
+        CODE_SIGN_STYLE: Automatic
+  EveryHeirUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: EveryHeirUITests
+      # The engine's export of the court family: the owner count and smallest share the
+      # launch test expects come from here, not from the test's own arithmetic.
+      - path: ../data/export/reed-v-norman.json
+        buildPhase: resources
+    dependencies:
+      - target: EveryHeir
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.stephensookra.everyheir.uitests
+        CODE_SIGN_STYLE: Automatic
+        TEST_TARGET_NAME: EveryHeir
+schemes:
+  EveryHeir:
+    build:
+      targets:
+        EveryHeir: all
+        EveryHeirTests: [test]
+        EveryHeirUITests: [test]
+    test:
+      targets: [EveryHeirTests, EveryHeirUITests]
+      # No automatic screen capture in UI tests. Under Xcode 27.2, testmanagerd crashed in
+      # ScreenRecordingProvider.stopScreenRecording while tearing down a UI test (twice in two
+      # full runs), which fails the test as "Lost connection to testmanagerd". The tests assert
+      # on the screen's elements and need no recording.
+      captureScreenshotsAutomatically: false
+      preferredScreenCaptureFormat: screenshots

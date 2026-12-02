@@ -25,12 +25,17 @@ checks the production build on a plain Python server at the root and under
 
 The preview and Vercel use the response policy from `vercel.json`. On a plain
 static host, the HTML meta policy protects the page. The engine worker needs
-the response header for the same protection. The offline check covers the
-current page, fonts, and Relate startup. The edit tests check that a typed
-family stays in the tab's memory and editing sends no requests.
+the response header for the same protection. After an offline reload the
+checks open Land, Path, Edit, Check, Worksheet, and Judge, with local fonts.
+In each browser the privacy check plants a control in browser storage, then
+checks that entering, refusing, navigating, and printing a private family
+sends no requests and leaves no new browser storage.
 
 The browser checks edit guards and replays the previously settled deaths in a
 separate Relate graph. It keeps its current graph until the edit succeeds.
+Run `npm run bench:edit` to check the 100 ms median budget for a warm
+60-person replay on the test laptop. CI checks the same edit and reports its
+runtime on the runner.
 After a rule change, refresh the browser's release checks with
 `python3 -I web/scripts/generate-rule-checks.py` from the repo root.
 After a store change, regenerate `web/src/evidence/store.json` with
@@ -43,6 +48,23 @@ On Land, use **Start your own family** to enter facts and work out shares.
 The form, shares, and worksheet stay in this tab until you print or save the worksheet.
 
 Workbox 7.4.1 brings in the deprecated build-time dependency `glob` 11.1.0. The lockfile keeps the warning and omits its upstream contact address to pass the repo's leak guard.
+
+## Capture the protected site
+
+Run from the repo root with the Vercel CLI signed in and Playwright browsers installed.
+
+```sh
+capture=$(mktemp -d)
+node web/scripts/stills.mjs --origin https://every-heir.vercel.app/ --out "$capture/stills"
+python3 -I web/scripts/snapshot_surfaces.py --origin https://every-heir.vercel.app/ --out "$capture/surfaces"
+```
+
+The stills script saves 28 PNGs per browser. The snapshot checks that the served
+HTML and build receipt agree on the commit, and saves the README from that
+commit. At submission, pass both `--devpost-json` and `--video-json`.
+The Devpost file includes `text`, `answers`, `tagline`, `tags`, and
+`gallery` entries with `url` and `caption` in display order. The video
+file includes `id` and integer `duration_seconds`.
 
 ## Web claims
 

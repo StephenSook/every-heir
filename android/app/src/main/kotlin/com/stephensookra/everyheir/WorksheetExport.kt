@@ -1,0 +1,246 @@
+package com.stephensookra.everyheir
+
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Rect
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.print.PageRange
+import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
+import android.print.PrintDocumentInfo
+import android.print.PrintManager
+import android.text.Layout
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.style.MetricAffectingSpan
+import androidx.core.content.FileProvider
+import com.stephensookra.everyheir.core.CivilDate
+import com.stephensookra.everyheir.engine.FamilySnapshot
+import com.stephensookra.everyheir.engine.Land
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
+import java.io.OutputStream
+import java.time.ZoneOffset
+
+internal fun worksheetDate(): String = CivilDate.now(ZoneOffset.UTC).toString()
+
+internal fun worksheetText(snapshot: FamilySnapshot, land: Land, made: String = worksheetDate()): String = buildString {
+    appendLine("EVERY HEIR WORKSHEET")
+    appendLine(snapshot.tract)
+    appendLine("As of ${land.day}")
+    appendLine()
+    appendLine("OWNERS")
+    for (holding in land.holdings) {
+        appendLine("${holding.owner.name}: ${holding.share} (${holding.share.spoken()})")
+        if (holding.owner.diedUnsettled) appendLine("  $diedStatus")
+        for ((index, path) in holding.paths.withIndex()) {
+            appendLine("  Line ${index + 1} of ${holding.paths.size}")
+            for (transfer in path.transfers) {
+                appendLine("    ${transfer.passage(transfer.share.toString())}")
+                val quote = transfer.statute.quote
+                appendLine("      \"${quote.readingText}\"")
+                appendLine("      ${quote.cite}")
+            }
+        }
+    }
+    appendLine()
+    appendLine("FACTS STILL MISSING")
+    for (line in land.missing.ifEmpty { listOf(nothingMissing) }) appendLine(line)
+    appendLine()
+    appendLine(limitLine)
+    appendLine("Made $made on Relate ${snapshot.version}")
+    appendLine("Store SHA-256 ${snapshot.storeHash}")
+    appendLine()
+    append(legalFooter)
+}
+
+private const val letterWidth = 612
+private const val letterHeight = 792
+private const val letterMargin = 54
+
+private class WorksheetPages(
+    context: Context, text: String,
+    private val bounds: Rect = Rect(letterMargin, letterMargin, letterWidth - letterMargin, letterHeight - letterMargin),
+) {
+    private val layout = paginate(context, text)
+    private val pages = buildList {
+        var first = 0
+        for (line in 0 until layout.lineCount) {
+            if (layout.getLineBottom(line) - layout.getLineTop(first) > bounds.height() && line > first) {
+                add(first until line)
+                first = line
+            }
+        }
+        add(first until layout.lineCount)
+    }
+    val count: Int get() = pages.size
+
+    private fun paginate(context: Context, text: String): StaticLayout {
+        val typeset = SpannableString(text)
+        val phudu = WorksheetFace(context.resources.getFont(R.font.phudu_bold), 18f)
+        val geist = WorksheetFace(context.resources.getFont(R.font.geist_mono_medium), 9f)
+        var start = 0
+        for (line in text.lineSequence()) {
+            val end = start + line.length
+            val face = when {
+                start == 0 -> phudu
+                line == "OWNERS" || line == "FACTS STILL MISSING" || line.trimStart().startsWith("Source:") ||
+                    line.startsWith("Store SHA-256") -> geist
+                else -> null
+            }
+            if (face != null) typeset.setSpan(face.copy(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            start = end + 1
+        }
+        val body = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            textSize = 10f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        }
+        return StaticLayout.Builder.obtain(typeset, 0, typeset.length, body, bounds.width())
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).setLineSpacing(2f, 1f).build()
+    }
+
+    fun draw(page: PdfDocument.Page, index: Int) {
+        val canvas = page.canvas
+        val lines = pages[index]
+        val top = layout.getLineTop(lines.first)
+        canvas.save()
+        canvas.clipRect(bounds.left, bounds.top, bounds.right, bounds.top + layout.getLineBottom(lines.last) - top)
+        canvas.translate(bounds.left.toFloat(), (bounds.top - top).toFloat())
+        layout.draw(canvas)
+        canvas.restore()
+    }
+}
+
+private data class WorksheetFace(val face: Typeface, val size: Float) : MetricAffectingSpan() {
+    override fun updateDrawState(paint: TextPaint) = updateMeasureState(paint)
+    override fun updateMeasureState(paint: TextPaint) {
+        paint.typeface = face
+        paint.textSize = size
+    }
+}
+
+/** Share and the Android print service receive this same fixed Letter document. */
+internal class WorksheetPdf(context: Context, text: String) {
+    private val pages by lazy { WorksheetPages(context, text) }
+    val pageCount: Int get() = pages.count
+    private val allPages by lazy { (0 until pageCount).toList() }
+    private val fullDocument by lazy {
+        ByteArrayOutputStream().apply { drawTo(this, allPages) }.toByteArray()
+    }
+
+    fun writeTo(output: OutputStream, selectedPages: List<Int> = allPages) {
+        if (selectedPages == allPages) output.write(fullDocument) else drawTo(output, selectedPages)
+    }
+
+    private fun drawTo(output: OutputStream, selectedPages: List<Int>) {
+        val pdf = PdfDocument()
+        try {
+            for (index in selectedPages) {
+                val page = pdf.startPage(PdfDocument.PageInfo.Builder(letterWidth, letterHeight, index + 1).create())
+                pages.draw(page, index)
+                pdf.finishPage(page)
+            }
+            pdf.writeTo(output)
+        } finally {
+            pdf.close()
+        }
+    }
+}
+
+private fun worksheetCache(context: Context) = context.cacheDir.resolve("worksheets")
+
+internal fun clearCachedWorksheets(context: Context) {
+    val folder = worksheetCache(context)
+    if (!folder.exists()) return
+    val files = checkNotNull(folder.listFiles { file ->
+        file.isFile && file.extension.equals("pdf", ignoreCase = true)
+    }) { "The worksheet cache could not be read." }
+    for (file in files) {
+        check(file.delete() || !file.exists()) { "A cached worksheet could not be cleared." }
+    }
+}
+
+internal fun shareWorksheet(context: Context, pdf: WorksheetPdf): Boolean = try {
+    val folder = worksheetCache(context).apply { mkdirs() }
+    val file = File.createTempFile("Every-Heir-", ".pdf", folder)
+    file.outputStream().use { pdf.writeTo(it) }
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.worksheets", file)
+    val share = Intent(Intent.ACTION_SEND).apply {
+        type = "application/pdf"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        clipData = ClipData.newRawUri("Every Heir worksheet", uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(share, "Share worksheet"))
+    true
+} catch (_: IOException) {
+    false
+} catch (_: android.content.ActivityNotFoundException) {
+    false
+}
+
+internal fun printWorksheet(context: Context, pdf: WorksheetPdf): Boolean {
+    val manager = context.getSystemService(PrintManager::class.java) ?: return false
+    return try {
+        manager.print(
+            "Every Heir worksheet", WorksheetPrintAdapter(pdf),
+            PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.NA_LETTER).build(),
+        )
+        true
+    } catch (_: IllegalStateException) {
+        false
+    }
+}
+
+private class WorksheetPrintAdapter(private val pdf: WorksheetPdf) : PrintDocumentAdapter() {
+    override fun onLayout(
+        oldAttributes: PrintAttributes, newAttributes: PrintAttributes, cancellationSignal: CancellationSignal,
+        callback: LayoutResultCallback, extras: Bundle,
+    ) {
+        if (cancellationSignal.isCanceled) {
+            callback.onLayoutCancelled()
+            return
+        }
+        val info = PrintDocumentInfo.Builder("Every-Heir.pdf")
+            .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(pdf.pageCount).build()
+        callback.onLayoutFinished(info, oldAttributes != newAttributes)
+    }
+
+    override fun onWrite(
+        ranges: Array<out PageRange>, destination: ParcelFileDescriptor,
+        cancellationSignal: CancellationSignal, callback: WriteResultCallback,
+    ) {
+        try {
+            val selected = ParcelFileDescriptor.AutoCloseOutputStream(destination).use { output ->
+                if (cancellationSignal.isCanceled) {
+                    callback.onWriteCancelled()
+                    return
+                }
+                val indices = (0 until pdf.pageCount).filter { index -> ranges.any { index in it.start..it.end } }
+                if (indices.isEmpty()) {
+                    callback.onWriteFailed("No worksheet pages were selected.")
+                    return
+                }
+                pdf.writeTo(output, indices)
+                indices
+            }
+            if (cancellationSignal.isCanceled) {
+                callback.onWriteCancelled()
+            } else {
+                callback.onWriteFinished(selected.map { PageRange(it, it) }.toTypedArray())
+            }
+        } catch (_: IOException) {
+            callback.onWriteFailed("Could not write the worksheet.")
+        }
+    }
+}

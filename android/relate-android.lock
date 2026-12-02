@@ -1,0 +1,50 @@
+# The Relate Android library this app builds on.
+#
+# relate-android 1.5.1 is not released and is not on Maven Central. The v1.5.0
+# release has no Android build. This AAR is built from the commit that merged
+# the official Android library (relatedb/relate PR #1108), with the upstream
+# repository's own scripts. It reads stores written by Relate 1.5.0.
+#
+# The AAR is not committed (20.5 MB). scripts/fetch-relate-aar.sh copies it and
+# its POM into android/local-maven/ (ignored by git) and refuses any file whose
+# SHA-256 differs from the values below.
+#
+# Key = value lines are read by scripts/fetch-relate-aar.sh. Do not reorder them.
+
+group=ai.relatedb
+artifact=relate-android
+version=1.5.1
+coordinate=ai.relatedb:relate-android:1.5.1
+source_repo=https://github.com/relatedb/relate
+source_commit=567c79367b47c22fe0f706a25dbabed9d6cb4d69
+aar_file=relate-android-1.5.1.aar
+aar_bytes=20551800
+aar_sha256=a045cdc3e0f790807e3336f9a712c794d6cfed8ab4aa2509183db3dbf39db3f7
+pom_file=relate-android-1.5.1.pom
+pom_bytes=1575
+pom_sha256=3d8d863778b9c6f56ce6a85fd3a6ca632df0a1d7688d231842df3d4a7a47e357
+abis=arm64-v8a,x86_64
+license=Apache-2.0
+transitive=net.java.dev.jna:jna:5.19.1@aar (Apache-2.0 OR LGPL-2.1-or-later); com.fasterxml.jackson.core:jackson-databind:2.23.0 (Apache-2.0)
+
+# How the AAR was built (macOS, Apple silicon, 2026-12-02), in a checkout of
+# source_repo at source_commit:
+#
+#   Toolchain: Rust 1.99.1 (the repo's rust-toolchain.toml) with targets
+#   aarch64-linux-android and x86_64-linux-android; Android NDK 28.2.13676358;
+#   cargo-ndk 4.1.2 (cargo install cargo-ndk --version 4.1.2 --locked);
+#   Maven 3.10.2 on JDK 21.
+#
+#   1. bash scripts/build-android.sh aarch64-linux-android
+#      bash scripts/build-android.sh x86_64-linux-android
+#      Copy each stripped librelate_ffi.so to natives/arm64-v8a/ and natives/x86_64/.
+#   2. mkdir -p stub && : > stub/librelate_ffi.so && : > stub/librelate_ffi.dylib
+#      (the upstream workflow runs on Linux and stubs only the .so; on macOS the
+#      Maven enforcer also wants the .dylib stub)
+#   3. mvn -B -q -f clients/java/pom.xml -Drelate.ffi.dir="$PWD/stub" -DskipTests \
+#        package test-compile \
+#        org.apache.maven.plugins:maven-source-plugin:3.4.0:jar-no-fork \
+#        org.apache.maven.plugins:maven-javadoc-plugin:3.12.0:jar -Ddoclint=none
+#   4. bash scripts/android-aar.sh assemble --natives natives --out aar
+#
+# Whether a second build gives the same bytes is not verified.

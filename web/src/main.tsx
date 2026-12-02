@@ -108,6 +108,7 @@ async function start() {
     const showVerified = ({ queryMs }: { queryMs: number }) => {
       status.value = { state: 'verified', version: ready.version, queryMs, offline: !navigator.onLine };
     };
+    landRoot.removeAttribute('data-prerendered');
     landRoot.replaceChildren();
     render(<FamilyEntry family={family} initial={latest} send={send}
       onRead={showVerified} onError={() => { status.value = { state: 'did-not-verify' }; }} />, landRoot);

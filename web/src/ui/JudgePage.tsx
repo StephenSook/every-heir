@@ -41,6 +41,11 @@ export function JudgePage({ revealHood }: { revealHood: boolean }) {
       </li>
     </ol>
     <details class="record-disclosure">
+      <summary>Install for offline use</summary>
+      <p>On iPhone, open Safari, tap Share, then tap Add to Home Screen.</p>
+      <p>On Android, open Chrome and choose Install app from the menu when it appears.</p>
+    </details>
+    <details class="record-disclosure">
       <summary>Relate CLI and MCP</summary>
       <h2>Read the holdings</h2>
       <Command command={cli} />

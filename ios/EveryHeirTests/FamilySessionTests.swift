@@ -1,0 +1,430 @@
+import CoreGraphics
+import EveryHeirCore
+import Foundation
+import Relate
+import UIKit
+import XCTest
+
+@testable import EveryHeir
+
+/// The session behind the three screens: the first-launch check, the preset edit, a refused
+/// edit, Undo, and the worksheet. The figures come from the engine's export of the court family.
+@MainActor
+final class FamilySessionTests: XCTestCase {
+    private func opened() async throws -> FamilySession {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("session-\(UUID().uuidString)")
+        let session = FamilySession(workRoot: root)
+        await session.open()
+        return session
+    }
+
+    private func owners(_ session: FamilySession, at moment: Moment) async throws -> [OwnerRow] {
+        let db = try XCTUnwrap(session.database)
+        let tract = try XCTUnwrap(session.snapshot?.tract)
+        let asOf = moment.asOf.description
+        return try await db.read { tx in try StoreHoldings.owners(of: tract, asOf: asOf, in: tx) }
+    }
+
+    private func lines(_ rows: [OwnerRow]) -> [String] {
+        rows.map { "\($0.owner) \($0.num)/\($0.den) paths=\($0.paths) died=\($0.died_unsettled)" }.sorted()
+    }
+
+    private func lines(_ rows: [Export.Row], tract: String) -> [String] {
+        rows.filter { $0.tract == tract }
+            .map { "\($0.owner) \($0.num)/\($0.den) paths=\($0.paths) died=\($0.died_unsettled)" }.sorted()
+    }
+
+    private func preset(_ session: FamilySession, born: String = "") throws -> Relative {
+        let snapshot = try XCTUnwrap(session.snapshot)
+        return Relative(
+            name: "a child nobody listed", parent: try XCTUnwrap(snapshot.moments.last).id, bornYear: born,
+            aliveOn: try XCTUnwrap(snapshot.recordDate).description)
+    }
+
+    func testTheShippedStoreVerifiesOnThisPhone() async throws {
+        let session = try await opened()
+        XCTAssertEqual(session.stage, .ready(.verified))
+        XCTAssertEqual(session.engineLine, "RELATE 1.5.0 / VERIFIED ON THIS PHONE")
+        XCTAssertTrue(session.canEdit)
+
+        let manifest = try String(
+            contentsOf: try XCTUnwrap(Bundle.main.url(forResource: "MANIFEST", withExtension: "sha256")), encoding: .utf8)
+        XCTAssertEqual(session.storeHash.count, 64)
+        XCTAssertTrue(manifest.contains(session.storeHash))
+
+        let export = try Export.load("reed-v-norman")
+        let snapshot = try XCTUnwrap(session.snapshot)
+        XCTAssertEqual(snapshot.moments.map(\.id), export.deaths.filter(\.settled).map(\.person))
+        XCTAssertEqual(snapshot.moments.map(\.asOf.description).sorted(), export.expected.keys.sorted())
+        XCTAssertEqual(session.selected, snapshot.moments.count - 1)
+        for moment in snapshot.moments {
+            let got = try await owners(session, at: moment)
+            let want = try XCTUnwrap(export.expected[moment.asOf.description])
+            XCTAssertEqual(lines(got), lines(want, tract: snapshot.tract), moment.asOf.description)
+        }
+    }
+
+    /// The comparison behind "VERIFIED ON THIS PHONE" refuses one changed figure, a refused
+    /// death and an empty comparison.
+    func testTheVerdictNeedsEveryFigureToMatch() {
+        let row = OwnerRow(owner: "a", name: "A", num: "1", den: "2", paths: 1, died_unsettled: false)
+        let moved = OwnerRow(owner: "a", name: "A", num: "1", den: "3", paths: 1, died_unsettled: false)
+        let expected = ["1900-12-31": [row]]
+        XCTAssertEqual(FamilySession.verdict(expected: expected, got: expected, refused: nil), .verified)
+        XCTAssertNotEqual(
+            FamilySession.verdict(expected: expected, got: ["1900-12-31": [moved]], refused: nil), .verified)
+        XCTAssertNotEqual(FamilySession.verdict(expected: expected, got: [:], refused: nil), .verified)
+        XCTAssertNotEqual(FamilySession.verdict(expected: expected, got: expected, refused: "x: era_span"), .verified)
+        XCTAssertNotEqual(FamilySession.verdict(expected: [:], got: [:], refused: nil), .verified)
+    }
+
+    func testThePresetChildCommitsAndUndoRestoresTheStore() async throws {
+        let session = try await opened()
+        let last = try XCTUnwrap(session.snapshot?.moments.last)
+        let before = try await owners(session, at: last)
+        let people = try XCTUnwrap(session.snapshot?.people)
+
+        await session.add(try preset(session))
+        guard case .added(let change)? = session.report else { return XCTFail("\(String(describing: session.report))") }
+        XCTAssertEqual(change.before, before)
+        XCTAssertNotEqual(change.after.count, before.count)
+        XCTAssertTrue(change.after.contains { $0.owner == "added-1" })
+        let now = try await owners(session, at: last)
+        XCTAssertEqual(change.after, now)
+        let total = try change.after.map { try Rational(wireNum: $0.num, wireDen: $0.den) }.sum()
+        XCTAssertEqual(total, .one)
+        XCTAssertEqual(session.committed.count, 1)
+        XCTAssertTrue(session.canUndo)
+
+        await session.undo()
+        XCTAssertNil(session.report)
+        XCTAssertEqual(session.committed.count, 0)
+        XCTAssertEqual(session.stage, .ready(.verified))
+        let undone = try await owners(session, at: last)
+        XCTAssertEqual(undone, before)
+        XCTAssertEqual(session.snapshot?.people, people)
+    }
+
+    /// Undo takes back only the last edit: the earlier one is replayed onto the fresh copy.
+    func testUndoKeepsTheEarlierEdits() async throws {
+        let session = try await opened()
+        let last = try XCTUnwrap(session.snapshot?.moments.last)
+        await session.add(try preset(session))
+        let afterFirst = try await owners(session, at: last)
+        var second = try preset(session)
+        second.name = "a second child nobody listed"
+        await session.add(second)
+        guard case .added? = session.report else { return XCTFail("\(String(describing: session.report))") }
+        XCTAssertEqual(session.committed.count, 2)
+
+        await session.undo()
+        XCTAssertEqual(session.committed.count, 1)
+        let kept = try await owners(session, at: last)
+        XCTAssertEqual(kept, afterFirst)
+        let ids = Set(try XCTUnwrap(session.snapshot).people.map(\.id))
+        XCTAssertTrue(ids.contains("added-1"))
+        XCTAssertFalse(ids.contains("added-2"))
+    }
+
+    /// A read that fails after an edit commits: the store may hold the edit and the snapshot
+    /// does not, so the session shows neither. No snapshot, a failed stage, and no worksheet.
+    func testAFailedRefreshAfterACommitShowsNothing() async throws {
+        let session = try await opened()
+        // A first edit leaves its change list up, as the Add sheet shows it.
+        await session.add(try preset(session))
+        guard case .added? = session.report else { return XCTFail("\(String(describing: session.report))") }
+        var second = try preset(session)
+        second.name = "a second child nobody listed"
+        session.failNextRefreshForTests = true
+        await session.add(second)
+        // The second edit committed, and then its refresh failed: the switch fired after the
+        // commit was recorded.
+        XCTAssertFalse(session.failNextRefreshForTests, "the refresh failure never fired")
+        XCTAssertEqual(session.committed.count, 2)
+        guard case .failed = session.stage else { return XCTFail("\(session.stage)") }
+        XCTAssertNil(session.snapshot)
+        XCTAssertNil(session.report, "the first edit's change list is still shown")
+        XCTAssertFalse(session.busy)
+        let made = try await session.worksheet()
+        XCTAssertNil(made)
+    }
+
+    /// A failed Undo shows nothing either: not the edit's change list, not the owners, no
+    /// worksheet.
+    func testAFailedUndoShowsNothing() async throws {
+        let session = try await opened()
+        await session.add(try preset(session))
+        guard case .added? = session.report else { return XCTFail("\(String(describing: session.report))") }
+        session.failNextUndoForTests = true
+        await session.undo()
+        XCTAssertFalse(session.failNextUndoForTests, "the Undo failure never fired")
+        guard case .failed = session.stage else { return XCTFail("\(session.stage)") }
+        XCTAssertNil(session.snapshot)
+        XCTAssertNil(session.report, "the edit's change list is still shown after a failed Undo")
+        XCTAssertFalse(session.busy)
+        let made = try await session.worksheet()
+        XCTAssertNil(made)
+    }
+
+    /// Launch clears the worksheet PDFs with the working copy, as the About sheet says.
+    func testLaunchClearsTheWorksheetPDFs() async throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("pdfs-\(UUID().uuidString)")
+        let work = base.appendingPathComponent("working")
+        let pdfs = base.appendingPathComponent("worksheets")
+        let legacy = base.appendingPathComponent("tmp")
+        try FileManager.default.createDirectory(at: legacy, withIntermediateDirectories: true)
+        let first = FamilySession(workRoot: work, pdfRoot: pdfs, legacyPDFRoot: legacy)
+        await first.open()
+        let made = try await first.worksheet()
+        let sheet = try XCTUnwrap(made)
+        // The same call the Worksheet screen makes.
+        let url = try first.writePDF(sheet)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+        XCTAssertTrue(url.path.hasPrefix(pdfs.path))
+        // A PDF an earlier build wrote straight into the temporary directory, and a file that
+        // is not a worksheet.
+        let old = legacy.appendingPathComponent("\(FamilySession.pdfPrefix)\(sheet.asOf).pdf")
+        let other = legacy.appendingPathComponent("keep.txt")
+        try Data("old".utf8).write(to: old)
+        try Data("keep".utf8).write(to: other)
+
+        let next = FamilySession(workRoot: work, pdfRoot: pdfs, legacyPDFRoot: legacy)
+        await next.open()
+        XCTAssertEqual(next.stage, .ready(.verified))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path), "a worksheet PDF survived launch")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: old.path), "an earlier build's PDF survived launch")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: other.path), "launch removed a file that is not a worksheet")
+    }
+
+    /// The worksheet reads its owners from the store and its lines from the snapshot, so it must
+    /// not mix two states. While an edit is settling it refuses; when an edit starts during its
+    /// read it throws; once the edit is published, the added child has a line for every path.
+    func testTheWorksheetNeverMixesAnEditInProgress() async throws {
+        let session = try await opened()
+        let relative = try preset(session)
+
+        // An edit already settling: the worksheet refuses to start.
+        let first = Task { await session.add(relative) }
+        for _ in 0..<10_000 where !session.busy { await Task.yield() }
+        XCTAssertTrue(session.busy, "the edit never started")
+        do {
+            _ = try await session.worksheet()
+            XCTFail("a worksheet was made while an edit was settling")
+        } catch {
+            XCTAssertEqual(error as? FamilySession.Failure, .settling)
+        }
+        await first.value
+
+        // An edit that starts and finishes while the worksheet's read waits: busy is false again,
+        // so only the generation check can throw, and the read is thrown away.
+        var second = relative
+        second.name = "a second child nobody listed"
+        do {
+            _ = try await session.worksheet(afterRead: { await session.add(second) })
+            XCTFail("a worksheet was made across an edit")
+        } catch {
+            XCTAssertEqual(error as? FamilySession.Failure, .settling)
+        }
+        guard case .added? = session.report else { return XCTFail("the second edit did not commit") }
+        XCTAssertFalse(session.busy)
+
+        // Settled: every owner, the added children included, has a line for each path.
+        let last = try XCTUnwrap(session.snapshot?.moments.last)
+        let made = try await session.worksheet()
+        let sheetNow = try XCTUnwrap(made)
+        let rows = try await owners(session, at: last)
+        XCTAssertTrue(rows.contains { $0.owner == "added-2" })
+        for (owner, row) in zip(sheetNow.owners, rows) {
+            XCTAssertEqual(owner.lines.count, row.paths, owner.id)
+        }
+    }
+
+    /// A child born in the year its parent died: the birth range overlaps the death, so the
+    /// parent's settled death no longer settles. The Python engine refuses the same edit with
+    /// birth_unclear (Graph.edit on families/reed-v-norman.json, add_person born 1920 then
+    /// add_child to rachel-norman-reed).
+    func testABreakItEditIsRefusedAndChangesNothing() async throws {
+        let session = try await opened()
+        let last = try XCTUnwrap(session.snapshot?.moments.last)
+        let before = try await owners(session, at: last)
+        let snapshot = session.snapshot
+
+        await session.add(try preset(session, born: "1920"))
+        guard case .refused(let card)? = session.report else { return XCTFail("\(String(describing: session.report))") }
+        XCTAssertEqual(card.code, "birth_unclear")
+        XCTAssertFalse(card.reason.isEmpty)
+        XCTAssertFalse(card.fix.isEmpty)
+        let stayed = try await owners(session, at: last)
+        XCTAssertEqual(stayed, before)
+        XCTAssertEqual(session.snapshot, snapshot)
+        XCTAssertTrue(session.committed.isEmpty)
+        XCTAssertFalse(session.canUndo)
+    }
+
+    func testAYearOrDateTheCoreCannotReadIsRefusedFirst() throws {
+        func code(_ r: Relative) -> String? {
+            if case .refused(let reasons) = FamilySession.changes(for: r, id: "added-1") { return reasons.first?.code }
+            return nil
+        }
+        XCTAssertEqual(code(Relative(name: "x", parent: "p", bornYear: "19x0", aliveOn: "")), "bad_value")
+        XCTAssertEqual(code(Relative(name: "x", parent: "p", bornYear: "", aliveOn: "1923-13-01")), "bad_value")
+        XCTAssertEqual(code(Relative(name: "  ", parent: "p", bornYear: "", aliveOn: "")), "bad_value")
+        guard case .ok(let changes) = FamilySession.changes(
+            for: Relative(name: "x", parent: "p", bornYear: "1905", aliveOn: "1923-01-27"), id: "added-1")
+        else { return XCTFail("refused a readable form") }
+        let born = Edit.DateRange(
+            from: try XCTUnwrap(CivilDate(iso: "1905-01-01")), to: try XCTUnwrap(CivilDate(iso: "1905-12-31")))
+        XCTAssertEqual(
+            changes,
+            [
+                .addPerson(Edit.Person(id: "added-1", name: "x", born: born, aliveOn: CivilDate(iso: "1923-01-27"))),
+                .addChild(child: "added-1", parent: "p"),
+            ])
+    }
+
+    /// Every owner's lines of descent, built from the engine's plans, number the paths the
+    /// `holdings` statement counted, on every date; every step names its rule and quote.
+    func testTheWorksheetLinesAgreeWithTheHoldingsPaths() async throws {
+        let session = try await opened()
+        let snapshot = try XCTUnwrap(session.snapshot)
+        for (i, moment) in snapshot.moments.enumerated() {
+            session.selected = i
+            let made = try await session.worksheet()
+            let sheet = try XCTUnwrap(made)
+            let rows = try await owners(session, at: moment)
+            XCTAssertEqual(sheet.owners.map(\.id), rows.map(\.owner))
+            for (owner, row) in zip(sheet.owners, rows) {
+                XCTAssertEqual(owner.share, "\(row.num)/\(row.den)")
+                XCTAssertEqual(owner.lines.count, row.paths, owner.id)
+                for step in owner.lines.joined() {
+                    XCTAssertFalse(step.rule.isEmpty)
+                    XCTAssertTrue(snapshot.people.contains { $0.name == step.to }, step.to)
+                    XCTAssertFalse(step.readingText.isEmpty, "\(owner.id) \(step.from)")
+                    XCTAssertFalse(step.cite.isEmpty, "\(owner.id) \(step.from)")
+                    XCTAssertTrue(step.source.hasPrefix("https://"), step.source)
+                }
+                XCTAssertTrue(sheet.text.contains(owner.name))
+            }
+            XCTAssertTrue(sheet.text.contains(Worksheet.legal))
+            XCTAssertTrue(sheet.text.contains(session.storeHash))
+            XCTAssertTrue(sheet.text.contains(moment.asOf.description))
+        }
+
+        // Planted control: without the plans, a line count for an heir cannot match its paths.
+        let bare = Snapshot(
+            tract: snapshot.tract, tractName: snapshot.tractName, holders: snapshot.holders,
+            moments: snapshot.moments, people: snapshot.people, children: snapshot.children, plans: [],
+            quotes: [])
+        let last = try XCTUnwrap(snapshot.moments.last)
+        let lastOwners = try await owners(session, at: last)
+        let heir = try XCTUnwrap(lastOwners.first { $0.paths > 0 })
+        XCTAssertNotEqual(Worksheet.lines(to: heir.owner, in: bare, asOf: last.asOf).count, heir.paths)
+    }
+
+    /// The parts of a family's export the quote test reads: its people, each settled death's era
+    /// and shares (heir and quote id), and the display fields of every quote a share cites.
+    private struct QuoteExport: Decodable {
+        struct Facts: Decodable { let people: [Person] }
+        struct Person: Decodable { let id: String; let name: String }
+        struct Death: Decodable { let person: String; let era: String?; let shares: [Share] }
+        struct Share: Decodable { let heir: String; let quote_id: String }
+        let facts: Facts
+        let deaths: [Death]
+        let quotes: [CitedQuoteRow]
+    }
+
+    private func exportQuotes(_ id: String) throws -> QuoteExport {
+        let folder = try XCTUnwrap(Bundle(for: FamilySessionTests.self).url(forResource: "export", withExtension: nil))
+        let url = folder.appendingPathComponent("\(id).json")
+        return try JSONDecoder().decode(QuoteExport.self, from: Data(contentsOf: url))
+    }
+
+    /// The worksheet quotes the law as the engine's export does: the reading text, the cite as
+    /// the link's label, and the scan text kept for one tap. The store's quotes_cited rows equal
+    /// the export's quotes list. Each step's expected quote is found from the export alone: the
+    /// death of the person the step names as giver, that death's era, and the quote id of the
+    /// share it gave the step's heir. Two steps with swapped quotes fail here.
+    func testTheWorksheetQuotesAreTheExportsQuotes() async throws {
+        let session = try await opened()
+        let snapshot = try XCTUnwrap(session.snapshot)
+        let export = try exportQuotes("reed-v-norman")
+        let order: (CitedQuoteRow, CitedQuoteRow) -> Bool = { ($0.era, $0.id) < ($1.era, $1.id) }
+        XCTAssertFalse(export.quotes.isEmpty)
+        XCTAssertEqual(snapshot.quotes.sorted(by: order), export.quotes.sorted(by: order))
+        // The two texts differ for at least one quote, so "Text as scanned" is shown.
+        XCTAssertTrue(export.quotes.contains { $0.reading_text != $0.text })
+
+        let ids = Dictionary(grouping: export.facts.people, by: \.name).mapValues { $0.map(\.id) }
+        func id(_ name: String) throws -> String {
+            let found = try XCTUnwrap(ids[name], name)
+            XCTAssertEqual(found.count, 1, "two people are named \(name)")
+            return found[0]
+        }
+        var steps = 0
+        for i in snapshot.moments.indices {
+            session.selected = i
+            let made = try await session.worksheet()
+            let sheet = try XCTUnwrap(made)
+            for step in sheet.owners.flatMap({ $0.lines.joined() }) {
+                let giver = try id(step.from)
+                let heir = try id(step.to)
+                let death = try XCTUnwrap(export.deaths.first { $0.person == giver }, giver)
+                let era = try XCTUnwrap(death.era, giver)
+                let share = try XCTUnwrap(death.shares.first { $0.heir == heir }, "\(giver) to \(heir)")
+                let row = try XCTUnwrap(export.quotes.first { $0.era == era && $0.id == share.quote_id }, share.quote_id)
+                XCTAssertEqual(step.cite, row.cite, "\(giver) to \(heir)")
+                XCTAssertEqual(step.readingText, row.reading_text, "\(giver) to \(heir)")
+                XCTAssertEqual(step.exactText, row.text, "\(giver) to \(heir)")
+                XCTAssertEqual(step.source, row.url, "\(giver) to \(heir)")
+                XCTAssertTrue(sheet.text.contains(row.cite))
+                steps += 1
+            }
+        }
+        XCTAssertGreaterThan(steps, 0)
+    }
+
+    func testTheWorksheetPrintsAsAPaginatedPDF() async throws {
+        let session = try await opened()
+        let made = try await session.worksheet()
+        let sheet = try XCTUnwrap(made)
+        let data = sheet.pdf()
+        XCTAssertEqual(String(decoding: data.prefix(5), as: UTF8.self), "%PDF-")
+        let provider = try XCTUnwrap(CGDataProvider(data: data as CFData))
+        let document = try XCTUnwrap(CGPDFDocument(provider))
+        XCTAssertGreaterThanOrEqual(document.numberOfPages, 1)
+    }
+
+    func testTheFontsShipAndRegister() {
+        XCTAssertNotNil(UIFont(name: Typeface.displayName, size: 12))
+        XCTAssertNotNil(UIFont(name: Typeface.monoName, size: 12))
+        XCTAssertTrue(Typeface.uiFont(Typeface.displayName, size: 40, weight: 700).fontName.hasPrefix("Phudu"))
+        XCTAssertTrue(Typeface.uiFont(Typeface.monoName, size: 12, weight: 500).fontName.hasPrefix("GeistMono"))
+        for license in ["Phudu-OFL", "GeistMono-OFL"] {
+            XCTAssertNotNil(Bundle.main.url(forResource: license, withExtension: "txt"), license)
+        }
+    }
+
+    func testFractionsAreSaidInWords() {
+        XCTAssertEqual(FractionWords.say(num: "5", den: "8"), "five eighths")
+        XCTAssertEqual(FractionWords.say(num: "1", den: "40"), "one fortieth")
+        XCTAssertEqual(FractionWords.say(num: "1", den: "2"), "one half")
+        XCTAssertEqual(FractionWords.say(num: "3", den: "5"), "three fifths")
+        XCTAssertEqual(FractionWords.say(num: "1", den: "21"), "one twenty-first")
+        XCTAssertEqual(FractionWords.say(num: "1", den: "1"), "one")
+    }
+
+    /// The stop card's words are the repo's docs/refusals.json, byte for byte, and every code
+    /// the engine's vectors use has an entry.
+    func testTheBundledRefusalsAreTheRepoFile() throws {
+        let repo = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("docs/refusals.json")
+        let bundled = try XCTUnwrap(Bundle.main.url(forResource: "refusals", withExtension: "json"))
+        XCTAssertEqual(try Data(contentsOf: bundled), try Data(contentsOf: repo))
+        let refusals = try Refusals.load()
+        let used = Set(try Export.seeded().vectors.flatMap { $0.deaths.flatMap(\.codes) })
+        XCTAssertFalse(used.isEmpty)
+        for code in used { XCTAssertNotNil(refusals.entry(code), code) }
+        XCTAssertNotNil(refusals.entry("share_arithmetic_out_of_range"))
+    }
+}

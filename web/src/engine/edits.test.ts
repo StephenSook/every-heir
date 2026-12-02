@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
+import { measureEdit } from '../../tests/fixtures/measure-edit';
 import type { FamilyExport } from './export-types';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 import { parseExport } from './verify';
@@ -87,6 +88,10 @@ test('every_edit_matches_the_engine_vectors', async () => {
       }
     }
   });
+}, 15000);
+
+test('a warm edit settles and lists every share in a 60-person family', async () => {
+  expect(await measureEdit()).toBeGreaterThan(0);
 }, 15000);
 
 test('marriage_and_parent_edits_refuse_a_marriage_in_one_line', async () => {
