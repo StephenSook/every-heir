@@ -1373,3 +1373,30 @@ One entry per change: what changed, why, and how it was checked.
   types from, and the export tests validate every committed export against it.
 - Checked: `uv add --dev` resolved and installed jsonschema 4.26.0. mypy is strict and clean
   with the stubs. Nothing on the runtime dependency list changed (relate-db==1.5.0 only).
+
+### One export per family, with its schema (E8, part 1)
+
+- What: src/everyheir/export.py, scripts/build_store.py, data/export/schema.json and nine
+  exports in data/export/, one per family file.
+  - Each export holds the family's facts as the store reads them back (family.cypher and
+    tract_holders.cypher). It also holds each death in replay order (settled, era, person
+    check, codes, and shares with their quote ids), plus every tract's owners at the end of
+    each settled death's date range: the same timeline the court check seals.
+  - Numbers are digit strings. The mode is release.
+  - It names relate_version, rules_sha256 and engine_sha256, and not the store's hash: a
+    Relate .rl is not byte-reproducible, and the export is.
+  - `build_store.py --check` rebuilds in a temporary folder and compares the export bytes.
+  - test_cypher_files.py: `family` is no longer a client-only read, because the export calls
+    it.
+- Why: E8. The page's worker replays an export and the phones read it for their first-launch
+  check, so the fixture is what the Python producer wrote, never a hand-built shape.
+- Checked: tests written first (they failed: no module).
+  - The schema is valid draft 2020-12 and every committed export matches it. It refuses an
+    extra key (store_sha256) and a number written as an integer.
+  - Each committed export equals a fresh build, and two builds give the same bytes.
+  - Facts counts equal the store's and the family file's.
+  - Expected owners and as-of dates equal the release court check's timeline for all nine
+    families, and each death's outcome equals the court check's.
+  - Reed ends with J. C. Reed at 5/8 and the Normans at 1/8 each.
+  - A planted wrong share made three tests and `--check` fail; restored.
+  - The engine digest is 552ba1d7...589962 before and after; no engine or Cypher file changed.
