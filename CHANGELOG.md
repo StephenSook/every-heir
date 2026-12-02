@@ -1426,3 +1426,30 @@ One entry per change: what changed, why, and how it was checked.
   - Every manifest hash matches its file.
   - A planted wrong store hash in the manifest failed two tests and `--check`; restored.
   - The engine digest is 552ba1d7...589962 before and after.
+
+### The store check compares content, and a build keeps a current store
+
+- What: store.py gains `content` (every node and relationship as sorted JSON lines),
+  `holdings` (the owners the store returns at each of the export's as-of dates), `problems`
+  and `stage_if_stale`.
+  - `build_store.py --check` now compares the committed store's owners at every as-of date with
+    the fresh Reed export, and every node and relationship with a rebuilt folder store. It
+    used to compare node and relationship counts only. It prints "store is current".
+  - A plain build rewrites data/every-heir.rl only when that check fails, staged in the
+    temporary folder with everything else, so a build that changes nothing in the store keeps
+    its bytes and the hash MANIFEST.sha256 pins.
+  - The two comparison reads are inline in store.py, not in cypher/, because every file there
+    is part of the sealed engine digest.
+- Why: counts miss a changed share or a changed name. Rewriting the .rl on every build would
+  change its hash (its bytes are not reproducible) whenever any other committed file changed,
+  so the page and the phones would see a new store with nothing new in it.
+- Checked: tests written first (three failed: no function).
+  - A store built from Reed with the land held at 1/2 has the same counts as the committed one
+    and is reported stale by its owners.
+  - A rebuild with one person renamed is reported stale by content alone.
+  - The committed store is current, staging writes nothing for it, and a missing store is
+    staged and then current.
+  - `build_store.py` run on the committed tree printed "kept the current data/every-heir.rl";
+    the store's SHA-256 stayed a1d7d325...a6e76 and nothing under data/ changed.
+  - scripts/ci_local.sh exit 0.
+  - Engine digest unchanged.
