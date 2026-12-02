@@ -234,3 +234,24 @@ One entry per change: what changed, why, and how it was checked.
   widow shares, five lines settled when she does not, and a gap refusal; verification tests
   for gap eras and the counts' evidence. Four mutations (no count check, widow always takes, no
   gap refusal, gap without a reason accepted) each fail tests. Full local gate exit 0.
+
+### Family file format, its loader, and Reed v. Norman as the first family
+
+- What: `docs/family-format.md` defines a family file: people, child and marriage links, land
+  held, the deaths to settle, and (development families only) the court's figures with who
+  produced each one (`court`, `claim_upheld`, `claim`, `narrative`, `left_open`).
+  `src/everyheir/families.py` loads it and refuses the whole file on any problem: an unknown
+  key, a fact without a quote, a quote not found word for word in the committed opinion, a real
+  name for anyone the record does not place as born by 1905 or dead by 1945, a held-out family
+  that carries figures or says it was seen, deaths out of order, or a link to someone not
+  entered. `families/reed-v-norman.json` encodes Reed v. Norman (1924) from its CAP opinion:
+  J. J. Reed's land, Rachel Norman Reed's child's-part election as the jury found it, her
+  death in 1920, and the heirs' 1/8, 1/8, 5 x 1/40 and 5/8 claims (upheld) plus the court's own
+  3/8 total.
+- Why: the check-opinions harness and the held-out agent both need one checked format, and a
+  quoted fact can be traced to the line of the opinion it came from.
+- Checked: `tests/test_families.py` 18 passed: every committed family loads, nine planted faults
+  are each caught, shares must be proper fractions, Reed enters into a Relate graph holding the
+  whole tract, Reed's figures add up (singles to 1, plaintiffs to the court's 3/8), and the
+  format page names every key and value the loader accepts. A planted wrong quote and a planted
+  real name were each refused before the tests were written. Full local gate exit 0.

@@ -1,0 +1,142 @@
+"""Family files load only when every fact is quoted from the opinion and every rule holds."""
+
+from __future__ import annotations
+
+import copy
+import json
+import re
+from datetime import date
+from fractions import Fraction
+from typing import Any
+
+import pytest
+
+from everyheir import families as fam
+from everyheir.engine import ELECTIONS
+from everyheir.rules import REPO_ROOT, load_rules
+
+REED = REPO_ROOT / "families" / "reed-v-norman.json"
+
+
+def reed() -> dict[str, Any]:
+    raw: dict[str, Any] = json.loads(REED.read_text(encoding="utf-8"))
+    return raw
+
+
+def problems(raw: dict[str, Any]) -> list[str]:
+    return fam.check_family(raw, REPO_ROOT, f"{raw['id']}.json")
+
+
+def test_every_committed_family_loads() -> None:
+    paths = fam.family_paths()
+    assert paths, "no family files found"
+    for path in paths:
+        fam.load_family(path)
+
+
+def person(raw: dict[str, Any], pid: str) -> dict[str, Any]:
+    return next(p for p in raw["people"] if p["id"] == pid)
+
+
+def test_a_quote_that_is_not_in_the_opinion_fails() -> None:
+    raw = reed()
+    raw["children"][0]["quote"] = "He left surviving him only his widow and three sons."
+    assert any("not found verbatim" in p for p in problems(raw))
+
+
+def test_a_real_name_needs_a_long_dead_record() -> None:
+    raw = reed()
+    person(raw, "dj-norman")["named"] = True
+    assert any("dj-norman.named" in p for p in problems(raw))
+
+
+def test_a_fact_without_a_quote_fails() -> None:
+    raw = reed()
+    del person(raw, "jc-reed")["evidence"]["born"]
+    assert any("jc-reed.born: needs at least one quote" in p for p in problems(raw))
+
+
+def test_unknown_keys_fail_so_a_typo_cannot_drop_a_fact() -> None:
+    raw = reed()
+    person(raw, "jc-reed")["alive_onn"] = "1923-01-27"
+    assert any("unknown keys ['alive_onn']" in p for p in problems(raw))
+
+
+def test_a_held_out_family_carries_no_figures_and_was_not_seen() -> None:
+    raw = reed()
+    raw["set"] = "held-out"
+    found = problems(raw)
+    assert any("a held-out family carries no figures" in p for p in found)
+    assert any("must not have been seen" in p for p in found)
+
+
+def test_deaths_must_run_earliest_first() -> None:
+    raw = reed()
+    raw["deaths"].reverse()
+    assert any("listed before an earlier death" in p for p in problems(raw))
+
+
+def test_links_must_name_entered_people() -> None:
+    raw = reed()
+    raw["children"][0]["parent"] = "nobody"
+    assert any("'nobody' is not in people" in p for p in problems(raw))
+
+
+def test_an_unknown_election_value_fails() -> None:
+    raw = reed()
+    person(raw, "rachel-norman-reed")["spouse_election"] = "probably"
+    assert any("spouse_election" in p for p in problems(raw))
+
+
+def test_a_left_open_figure_names_a_death_and_no_share() -> None:
+    raw = reed()
+    raw["expected"].append(
+        {"figure_kind": "left_open", "share": [1, 2], "quote": raw["expected"][0]["quote"]}
+    )
+    found = problems(raw)
+    assert any("left_open figure names a death" in p for p in found)
+    assert any("no share or owners" in p for p in found)
+
+
+def test_the_family_enters_into_a_graph_holding_the_whole_tract() -> None:
+    graph = fam.build_graph(reed(), load_rules(), development=True)
+    held = graph.holdings("reed-premises", date(1897, 1, 1))
+    assert [(h.owner, Fraction(h.num, h.den)) for h in held.owners] == [("jj-reed", Fraction(1))]
+
+
+def test_the_expected_figures_of_reed_add_up() -> None:
+    figures = fam.expected_figures(reed()["expected"])
+    singles = [f for f in figures if len(f.owners) == 1]
+    total = sum((f.share for f in singles if f.share is not None), Fraction(0))
+    assert total == 1
+    court = next(f for f in figures if f.figure_kind == "court")
+    plaintiffs = [f.share for f in singles if f.owners[0] != "jc-reed" and f.share is not None]
+    assert court.share == sum(plaintiffs, Fraction(0)) == Fraction(3, 8)
+
+
+def test_the_format_page_names_every_key_and_value_the_loader_accepts() -> None:
+    page = (REPO_ROOT / "docs" / "family-format.md").read_text(encoding="utf-8")
+    named = set(re.findall(r"`([a-z0-9_]+)`", page))
+    everything = (
+        fam.FAMILY_KEYS
+        | fam.OPINION_KEYS
+        | fam.PERSON_KEYS
+        | fam.CHILD_KEYS
+        | fam.MARRIAGE_KEYS
+        | fam.HOLDING_KEYS
+        | fam.EXPECTED_KEYS
+        | fam.FIGURE_KINDS
+        | set(fam.EVIDENCED_FACTS)
+        | ELECTIONS
+        | {s.replace("-", "_") for s in fam.SETS}
+    )
+    missing = sorted(everything - named - {"held_out"})
+    assert not missing, f"docs/family-format.md does not name {missing}"
+    assert "`held-out`" in page
+
+
+@pytest.mark.parametrize("bad", [[0, 1], [3, 2], [1], ["1", "2"], [True, 1]])
+def test_shares_must_be_proper_fractions(bad: list[Any]) -> None:
+    raw = copy.deepcopy(reed())
+    raw["holdings"][0]["share"] = bad
+    assert any("holdings[0].share" in p for p in problems(raw))

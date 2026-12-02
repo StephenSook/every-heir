@@ -1,0 +1,156 @@
+# Family file format
+
+A family file holds one court opinion's family: the people, how they are related, when they
+died, what the widow elected, and which land they held. The engine replays each death under the
+Georgia rule in force that day. `check-opinions` then compares the result with the court's
+figures.
+
+One file per opinion, at `families/<id>.json`. `src/everyheir/families.py` checks every rule
+below when a file loads. If one check fails, the whole file is refused. A test keeps this page
+and the loader's key lists in step.
+
+## The opinion must be in the repo first
+
+Every fact quotes the opinion word for word. Before you write the family file:
+
+1. Add the opinion to `sources/manifest.json` as a whole source. Copy the entry for
+   `cap-ga-157-183` (Reed v. Norman) and change `id`, `title`, `url` (the Caselaw Access
+   Project static JSON, `https://static.case.law/...json`) and `path`
+   (`sources/cap/<reporter>-<volume>-<page>-<short-name>.json`). Keep `"kind": "court-opinion"`,
+   `"store": "whole"`, `"span": "opinion"`, `"content_check": "json-casebody"` and the
+   `license` line, and leave out `sha256` and `bytes`.
+2. Run `uv run python -I scripts/fetch_sources.py`. It downloads the file, checks that it is a
+   court opinion, and records its SHA-256 and size.
+
+A quote matches when it appears in the opinion's text (head matter plus opinions) with only
+whitespace changed. Copy scan errors as they are, for example "J. 0. Reed" for "J. C. Reed".
+Do not fix them, do not join pieces with "...", and do not paraphrase. A quote that is not in
+the text fails the load.
+
+## Top level
+
+| Key | Meaning |
+|---|---|
+| `id` | Lowercase words joined by hyphens. Must match the file name: `reed-v-norman` is `families/reed-v-norman.json`. |
+| `title` | The case, for people: `Reed v. Norman (Ga. 1924)`. |
+| `set` | `development` or `held-out`. |
+| `seen_before_freeze` | `true` if the builder saw this case's figures before the rules froze. A held-out family must say `false`. |
+| `rules_sha256_at_encoding` | SHA-256 of `rules/georgia.json` when you wrote the file (`shasum -a 256 rules/georgia.json`). |
+| `encoded_by` | Who wrote the file, by role: `builder session`, `held-out agent`. |
+| `opinion` | An object: `source` is the opinion's id in `sources/manifest.json`; `cite` is its citation. |
+| `people` | List of people. See below. |
+| `children` | Rows with `child`, `parent` (person ids) and `quote`: one row per parent and child link. |
+| `marriages` | Rows with `a`, `b` (person ids) and `quote`: marriages that could leave a surviving spouse. |
+| `holdings` | Rows with `person`, `tract`, `tract_name`, `share` and `quote`: land held before the first death. `share` is `[numerator, denominator]`, `[1, 1]` for the whole tract. `tract` is an id; `tract_name` is how the opinion names the land. |
+| `deaths` | Person ids whose estates are settled, earliest death first. List only estates that held the land. |
+| `expected` | The court's figures. Development families only. A held-out family has no `expected` key: its figures stay sealed (see the end of this page). |
+| `note` | Optional. Anything a reader needs, in plain words. |
+
+Every row in `people`, `children`, `marriages`, `holdings` and `expected` may also carry a
+`note`. Unknown keys fail the load, so a typo cannot drop a fact.
+
+## People
+
+| Key | Meaning |
+|---|---|
+| `id` | Lowercase words joined by hyphens, unique in the file. |
+| `name` | The real name, or a role such as `a son of Rachel Norman Reed by her first marriage`. |
+| `named` | `true` for a real name, `false` for a role. |
+| `sex` | `F`, `M` or `null`. Give it for every spouse: some eras cover widows only. |
+| `born` | `[from, to]` dates, or `null` when the record does not say. |
+| `born_by` | A date by which the record shows the person was born, or `null`. Used only for the naming rule. |
+| `died` | `[from, to]` dates, or `null` when the person did not die in the record. |
+| `alive_on` | A date the record shows the person alive, or `null`. Say how the record shows it in `note`. |
+| `spouse_election` | For a widow whose husband's death is settled: `child_part`, `dower`, `none` or `null`. |
+| `evidence` | Quotes for each fact given, as `{"fact": ["quote", ...]}`. |
+
+**Real names.** A real name is allowed only when the record places the person's birth on or
+before 1905-12-31 (`born` or `born_by`) or their death on or before 1945-12-31. Anyone else
+gets a role (`named: false`), so no one who could still be alive is named. For a person
+entered by role, pick quotes that do not contain their name.
+
+**Evidence.** Each of `sex`, `born`, `born_by`, `died`, `alive_on` and `spouse_election` that is
+not `null` needs at least one quote under `evidence`, keyed by the fact's name. One quote may
+support several facts.
+
+## Dates
+
+- Write every date as `YYYY-MM-DD`.
+- A range `[from, to]` includes both ends. When the opinion gives only a year, use the whole
+  year: "died in 1920" is `["1920-01-01", "1920-12-31"]`. "1898 or 1899" is
+  `["1898-01-01", "1899-12-31"]`. Do not narrow a range past what the text says.
+- Survival: the engine counts a person as surviving a death only when the record places them
+  alive more than 120 hours (5 days) after the latest possible date of that death, by their
+  `died` start or their `alive_on`. If the ranges overlap, the death is refused as
+  `survivorship_unclear`. Give an `alive_on` that the record supports, such as the date of
+  the judgment in a suit where the person is a living party, and say so in `note`.
+- A child whose birth is not recorded is treated as born before the death, and the result
+  says so. A child born after a death is refused (`posthumous_child`, `born_after`). A birth
+  range that overlaps the death is refused (`birth_unclear`).
+
+## The widow's election
+
+Before July 1, 1969, a widow chose between a child's part of her husband's estate and dower.
+The engine needs the record's answer:
+
+| Value | When |
+|---|---|
+| `child_part` | The record shows she elected a child's part (a filing, a declaration, or a jury finding). |
+| `dower` | The record shows she took dower. She has no share of the fee. |
+| `none` | The record shows she made no election of a child's part. She has no share of the fee. |
+| `null` | The record does not say. The death is refused as `election_unknown`. |
+
+Never fill in `child_part` because it seems likely. An unknown election must stay `null`.
+
+## Expected figures (development families)
+
+Each row is one figure the opinion states.
+
+| Key | Meaning |
+|---|---|
+| `tract` | The tract id from `holdings`. |
+| `as_of` | The date the figure describes, after the deaths it depends on. |
+| `owners` | Person ids. With more than one owner, `share` is their total. |
+| `share` | `[numerator, denominator]`. |
+| `figure_kind` | Who produced the figure. See below. |
+| `quote` | The sentence that states the figure, word for word. |
+| `death` | Only for `left_open`: the death whose shares the court could not fix. |
+
+| `figure_kind` | Meaning |
+|---|---|
+| `court` | The court's own figure, in its decision or in an instruction it upheld. |
+| `claim_upheld` | A party claimed it, and the judgment for that party was affirmed. |
+| `claim` | A party claimed it. The court did not decide it. |
+| `narrative` | The court's statement of the facts, not a decision. |
+| `left_open` | The court said it could not fix the shares. Give `death`, no `owners` or `share`. |
+
+## What the engine refuses
+
+A refusal is a result, not an error: the engine never guesses. These codes can appear in
+`check-opinions` output for a family:
+
+- `no_death_date`, `no_era`, `era_span` (the death range crosses a rule change),
+  `unverified_era`, `not_person_checked`, and the name of a gap era's code, such as
+  `rule_date_disputed`.
+- `survivorship_unclear`, `two_spouses`, `two_lines_of_descent`, `posthumous_child`,
+  `born_after`, `birth_unclear`.
+- `no_heirs_in_scope` (no spouse or descendant survived: other relatives are not modeled),
+  `all_children_predeceased`.
+- `spouse_not_covered` (for example a widower in an era whose rule covers widows only),
+  `election_unknown`, `shares_count_unsettled` (the era lists the number of child lines at
+  which its "unless the shares exceed" rule reads two ways, and the widow shares),
+  `shares_do_not_sum`.
+
+## Held-out families
+
+A held-out family is written by someone the builder never talks to about the case.
+
+1. Write the family file with facts only: `"set": "held-out"`, `"seen_before_freeze": false`,
+   and no `expected` key.
+2. Put the figures in one answers file outside this repository:
+   `{"families": {"<family id>": [<expected rows, in the format above>]}}`.
+3. Give the builder only the answers file's SHA-256. The builder commits it to
+   `families/held-out-answers.sha256` before running `check-opinions`.
+4. After `check-opinions` prints its results and they are committed, the answers file is added
+   to the repository. A test confirms its SHA-256 matches the hash committed earlier, then the
+   figures are compared.
