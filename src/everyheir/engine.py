@@ -89,6 +89,25 @@ class PlannedShare:
     quote_id: str
 
 
+@dataclass(frozen=True)
+class Holding:
+    owner: str
+    name: str
+    num: int
+    den: int
+    paths: int
+    died_unsettled: bool
+
+
+@dataclass(frozen=True)
+class Holdings:
+    tract: str
+    as_of: date
+    owners: tuple[Holding, ...]
+    unclear: tuple[str, ...]
+    total: Fraction
+
+
 def live_lines(parent: str, children: dict[str, list[Kin]]) -> list[Kin]:
     """Children of `parent` who survived, or who died first but left a surviving line."""
     return [
@@ -269,6 +288,20 @@ class Graph:
             raise Refused("unknown_person", f"{a!r} or {b!r} has not been entered")
         self.query(query("add_marriage"), a=a, b=b)
 
+    def add_holding(self, person: str, tract: str, tract_name: str, num: int, den: int) -> None:
+        if not 0 < num <= den:
+            raise Refused(
+                "bad_value", f"a holding must be a fraction above 0 and at most 1, not {num}/{den}"
+            )
+        self.query(
+            query("add_holding"),
+            person=person,
+            tract=tract,
+            tract_name=tract_name,
+            num=num,
+            den=den,
+        )
+
     # Settling a death.
 
     def settle(self, decedent: str) -> Settlement | Refusal:
@@ -392,6 +425,24 @@ class Graph:
             problems = "; ".join(era.problems) or "not verified"
             return Reason("unverified_era", f"rule era {era.id} is not verified: {problems}")
         return era
+
+    # Reading ownership.
+
+    def holdings(self, tract: str, as_of: date) -> Holdings:
+        rows = self.query(query("holdings"), tract=tract, as_of=as_of)
+        owners = tuple(
+            Holding(r["owner"], r["name"], r["num"], r["den"], r["paths"], r["died_unsettled"])
+            for r in rows
+        )
+        unclear = tuple(
+            r["name"] for r in self.query(query("holdings_unclear"), tract=tract, as_of=as_of)
+        )
+        total = sum((Fraction(h.num, h.den) for h in owners), Fraction(0))
+        parts = self.query(query("held_total"), tract=tract)[0]["parts"]
+        held = sum((Fraction(n, d) for n, d in parts), Fraction(0))
+        if total != held:
+            raise RuntimeError(f"holdings of {tract} add up to {total}, but {held} was held")
+        return Holdings(tract, as_of, owners, unclear, total)
 
 
 def _not_one(name: str) -> Reason:

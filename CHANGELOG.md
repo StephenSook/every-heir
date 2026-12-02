@@ -95,3 +95,14 @@ One entry per change: what changed, why, and how it was checked.
   re-sum after the write, no predeceased filter on descendants, no 120-hour margin for spouses,
   no born-after check, no cycle guard) each turn at least one test red. Two of them survived the
   first round; the tests that kill them were added.
+
+### Who owns the land on a given day
+
+- What: `Graph.add_holding` and `Graph.holdings(tract, as_of)`, with `cypher/holdings.cypher`.
+  It follows `PASSED_TO` from each original holder through every death certainly over by the
+  date, multiplies the fractions along each path, and adds up paths that end at the same person.
+  A person whose death date range contains the date is listed as unclear, an owner who died
+  with no settlement is flagged, and the total must equal what was originally held or it raises.
+- Why: the point of replaying the deaths in order is the answer on a given day.
+- Checked: `tests/test_holdings.py` 5 passed: before any death, after the first, after the
+  second, a date inside a death range, and an unsettled death. Full suite 60 passed.
