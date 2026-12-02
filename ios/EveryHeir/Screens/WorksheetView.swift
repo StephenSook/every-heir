@@ -152,9 +152,7 @@ struct WorksheetView: View {
         do {
             guard let made = try await session.worksheet() else { return }
             sheet = made
-            let url = try session.pdfURL(for: made)
-            try made.pdf().write(to: url, options: .atomic)
-            pdf = url
+            pdf = try session.writePDF(made)
         } catch FamilySession.Failure.settling {
             problem = "An edit was still settling. Go back and open the worksheet again."
         } catch {

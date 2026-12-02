@@ -154,19 +154,29 @@ final class FamilySessionTests: XCTestCase {
         let base = FileManager.default.temporaryDirectory.appendingPathComponent("pdfs-\(UUID().uuidString)")
         let work = base.appendingPathComponent("working")
         let pdfs = base.appendingPathComponent("worksheets")
-        let first = FamilySession(workRoot: work, pdfRoot: pdfs)
+        let legacy = base.appendingPathComponent("tmp")
+        try FileManager.default.createDirectory(at: legacy, withIntermediateDirectories: true)
+        let first = FamilySession(workRoot: work, pdfRoot: pdfs, legacyPDFRoot: legacy)
         await first.open()
         let made = try await first.worksheet()
         let sheet = try XCTUnwrap(made)
-        let url = try first.pdfURL(for: sheet)
-        try sheet.pdf().write(to: url)
+        // The same call the Worksheet screen makes.
+        let url = try first.writePDF(sheet)
         XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
         XCTAssertTrue(url.path.hasPrefix(pdfs.path))
+        // A PDF an earlier build wrote straight into the temporary directory, and a file that
+        // is not a worksheet.
+        let old = legacy.appendingPathComponent("\(FamilySession.pdfPrefix)\(sheet.asOf).pdf")
+        let other = legacy.appendingPathComponent("keep.txt")
+        try Data("old".utf8).write(to: old)
+        try Data("keep".utf8).write(to: other)
 
-        let next = FamilySession(workRoot: work, pdfRoot: pdfs)
+        let next = FamilySession(workRoot: work, pdfRoot: pdfs, legacyPDFRoot: legacy)
         await next.open()
         XCTAssertEqual(next.stage, .ready(.verified))
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.path), "a worksheet PDF survived launch")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: old.path), "an earlier build's PDF survived launch")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: other.path), "launch removed a file that is not a worksheet")
     }
 
     /// The worksheet reads its owners from the store and its lines from the snapshot, so it must

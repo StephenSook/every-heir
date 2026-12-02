@@ -134,26 +134,45 @@ final class FamilySession: ObservableObject {
     /// Where worksheet PDFs are written. Cleared at every launch with the working copy, so what a
     /// person added is gone from the phone unless they shared or printed it.
     let pdfRoot: URL
+    /// Where builds before 5 wrote the worksheet PDF, straight into the temporary directory.
+    /// Launch removes those files too.
+    let legacyPDFRoot: URL
     let refusals: Refusals?
     #if DEBUG
         /// Tests only: make the next read after a committed edit fail, as a store error would.
         var failNextRefreshForTests = false
     #endif
 
-    init(workRoot: URL? = nil, pdfRoot: URL? = nil) {
+    init(workRoot: URL? = nil, pdfRoot: URL? = nil, legacyPDFRoot: URL? = nil) {
         self.workRoot =
             workRoot
             ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("working", isDirectory: true)
         self.pdfRoot =
             pdfRoot ?? FileManager.default.temporaryDirectory.appendingPathComponent("worksheets", isDirectory: true)
+        self.legacyPDFRoot = legacyPDFRoot ?? FileManager.default.temporaryDirectory
         refusals = try? Refusals.load()
     }
 
-    /// The file a worksheet's PDF is written to, under `pdfRoot`.
-    func pdfURL(for sheet: Worksheet) throws -> URL {
+    static let pdfPrefix = "Every Heir worksheet "
+
+    /// Writes a worksheet's PDF under `pdfRoot`, the one place the Worksheet screen writes it,
+    /// and returns its file.
+    func writePDF(_ sheet: Worksheet) throws -> URL {
         try FileManager.default.createDirectory(at: pdfRoot, withIntermediateDirectories: true)
-        return pdfRoot.appendingPathComponent("Every Heir worksheet \(sheet.asOf).pdf")
+        let url = pdfRoot.appendingPathComponent("\(Self.pdfPrefix)\(sheet.asOf).pdf")
+        try sheet.pdf().write(to: url, options: .atomic)
+        return url
+    }
+
+    /// Removes every worksheet PDF: the `pdfRoot` folder, and any an earlier build left in the
+    /// temporary directory.
+    private func clearPDFs() {
+        try? FileManager.default.removeItem(at: pdfRoot)
+        let left = (try? FileManager.default.contentsOfDirectory(at: legacyPDFRoot, includingPropertiesForKeys: nil)) ?? []
+        for file in left where file.lastPathComponent.hasPrefix(Self.pdfPrefix) && file.pathExtension == "pdf" {
+            try? FileManager.default.removeItem(at: file)
+        }
     }
 
     var verified: Bool { stage == .ready(.verified) }
@@ -179,7 +198,7 @@ final class FamilySession: ObservableObject {
         guard stage == .opening else { return }
         do {
             try? FileManager.default.removeItem(at: workRoot)
-            try? FileManager.default.removeItem(at: pdfRoot)
+            clearPDFs()
             adopt(try await Self.open(replaying: [], workRoot: workRoot))
         } catch {
             stage = .failed(String(describing: error))
