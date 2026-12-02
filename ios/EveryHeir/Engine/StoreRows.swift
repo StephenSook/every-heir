@@ -154,3 +154,66 @@ struct OwnerRow: Decodable, Equatable, Sendable {
     let paths: Int
     let died_unsettled: Bool
 }
+
+// MARK: - The edit path's reads
+
+/// A `deaths` row: every person with a date of death, in date order.
+struct DeathListRow: Decodable, Sendable {
+    let id: String
+    let name: String
+    let settled: Bool
+
+    var row: Edit.DeathRow { Edit.DeathRow(id: id, name: name, settled: settled) }
+}
+
+/// The `guard_add_child` row.
+struct ChildGuardRow: Decodable, Sendable {
+    let cycle: Bool
+    let born_before_parent: Bool
+    let already_linked: Bool
+
+    var check: Edit.ChildGuard {
+        Edit.ChildGuard(cycle: cycle, bornBeforeParent: born_before_parent, alreadyLinked: already_linked)
+    }
+}
+
+/// The `count_people` row.
+struct CountRow: Decodable, Sendable {
+    let n: Int
+}
+
+/// The `person_dates` row.
+struct PersonDatesRow: Decodable, Sendable {
+    let name: String
+    let born_from: StoreDate?
+    let born_to: StoreDate?
+    let died_from: StoreDate?
+    let died_to: StoreDate?
+    let alive_on: StoreDate?
+
+    var dates: Edit.PersonDates {
+        Edit.PersonDates(
+            name: name, bornFrom: born_from?.civil, bornTo: born_to?.civil, diedFrom: died_from?.civil,
+            diedTo: died_to?.civil, aliveOn: alive_on?.civil)
+    }
+}
+
+/// The `guard_dates` row.
+struct DatesGuardRow: Decodable, Sendable {
+    struct Other: Decodable, Sendable {
+        let id: String
+        let died_from: StoreDate
+        let died_to: StoreDate
+        let alive_on: StoreDate?
+    }
+    let born_before_parent: Bool
+    let together: [Other]
+
+    var check: Edit.DatesGuard {
+        Edit.DatesGuard(
+            bornBeforeParent: born_before_parent,
+            together: together.map {
+                Edit.Together(id: $0.id, diedFrom: $0.died_from.civil, diedTo: $0.died_to.civil, aliveOn: $0.alive_on?.civil)
+            })
+    }
+}
