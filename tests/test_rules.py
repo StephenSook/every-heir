@@ -397,9 +397,14 @@ def test_no_simultaneous_death_rule_covers_a_death_before_1998() -> None:
     assert load_rules().survivorship_covering(date(1975, 1, 1), date(1975, 1, 1)) == []
 
 
-def test_the_simultaneous_death_rule_awaits_a_person_check() -> None:
+def test_the_simultaneous_death_rule_is_person_checked() -> None:
     (rule,) = load_rules().survivorship_covering(date(2010, 5, 1), date(2010, 5, 1))
-    assert not rule.person_checked
+    assert rule.person_checked, rule.person_problems
+    raw = survivorship_raw()
+    assert {q for c in raw["person_checks"] for q in c["quotes"]} == {
+        q["id"] for q in raw["quotes"]
+    }
+    assert "not verified" in raw["note"] and "2024-03-28" in raw["note"]
 
 
 def test_a_survivorship_rule_its_quote_does_not_state_is_unverified() -> None:

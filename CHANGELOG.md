@@ -748,3 +748,19 @@ One entry per change: what changed, why, and how it was checked.
   example of an unchecked era and failed once the check was recorded; they now take the check
   away themselves (a rule book or a copied rules file without it), and a new test says Reed
   matches on release. Full local gate exit 0.
+
+### Person check recorded on O.C.G.A. 53-10-2
+
+- What: scripts/record_person_check.py now finds survivorship rules as well as eras. A
+  delegated check covers both quotes of ga-ocga-53-10-2 (the 53-10-2 text and the 53-1-1(b)
+  start date), with the orchestrator's words verbatim ("Orchestrator cross-check 2026-12-02:
+  the 53-10-2 extract matches FindLaw's O.C.G.A. 53-10-2 (current as of 2024-03-28) word for
+  word after whitespace collapse; the start date rests on the 53-1-1(b) quote already checked.
+  Delegated check, not read by Stephen.") and Stephen's delegation words verbatim. The rule's
+  note now says amendments after 2024-03-28 are not verified. Rules re-frozen.
+- Why: the orchestrator's cross-check of 53-10-2 matched (report CROSSCHECK-53-10-2, kept
+  outside the repo).
+- Checked: tests written first: the rule is person-checked on both quotes with the limit in
+  its note, and a recorded simultaneous death from 1998 settles on the release path. Both
+  failed before the check. The release refusal test now removes the check itself. Full local
+  gate exit 0.

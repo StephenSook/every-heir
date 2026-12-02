@@ -1,5 +1,6 @@
 """Record that a person checked some of a rule era's quotes, bound to the quotes' current text
 and to the era's executable values (rule_digest), so a later edit to either voids the check.
+A survivorship rule (rules/georgia.json "survivorship") is checked the same way, by its id.
 
 The words field holds the checker's own words, verbatim. A delegated check also holds, verbatim,
 the words of the person who delegated it. Nothing here is inferred.
@@ -39,9 +40,10 @@ def main() -> int:
     if not (args.words or args.delegation_words):
         parser.error("give --words or --delegation-words")
     data = json.loads(RULES.read_text(encoding="utf-8"))
-    era = next((e for e in data["eras"] if e["id"] == args.era), None)
+    rules = [*data["eras"], *data.get("survivorship", [])]
+    era = next((e for e in rules if e["id"] == args.era), None)
     if era is None:
-        parser.error(f"no era {args.era}")
+        parser.error(f"no era or survivorship rule {args.era}")
     ids = [q.strip() for q in args.quotes.split(",") if q.strip()]
     check: dict[str, object] = {"checked_by": args.by}
     if args.words:

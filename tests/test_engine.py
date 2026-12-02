@@ -513,9 +513,11 @@ def test_a_tract_cannot_be_held_more_than_once_over() -> None:
 SAME_DAY_1975 = (date(1975, 3, 1), date(1975, 3, 1))
 
 
-def simultaneous_family(development: bool, died: DateRange = DIED) -> Graph:
+def simultaneous_family(
+    development: bool, died: DateRange = DIED, book: RuleBook | None = None
+) -> Graph:
     """x and child c2 die together with no evidence of order; c2 leaves g; c1 survives."""
-    g = Graph.new(development=development)
+    g = Graph.new(book=book, development=development)
     g.add_person("x", "decedent", died=died, sex="M")
     g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
     g.add_child("c1", "x")
@@ -538,7 +540,16 @@ def test_a_simultaneous_death_from_1998_treats_the_other_as_dying_first() -> Non
 
 
 def test_a_simultaneous_death_rule_no_person_has_checked_is_refused_on_release() -> None:
-    assert codes(simultaneous_family(development=False).settle("x")) == {"not_person_checked"}
+    book = load_rules()
+    unchecked = tuple(replace(r, person_checked=False) for r in book.survivorship)
+    g = simultaneous_family(development=False, book=replace(book, survivorship=unchecked))
+    assert codes(g.settle("x")) == {"not_person_checked"}
+
+
+def test_a_simultaneous_death_from_1998_settles_on_release_once_checked() -> None:
+    result = simultaneous_family(development=False).settle("x")
+    assert shares(result) == {"c1": Fraction(1, 2), "g": Fraction(1, 2)}
+    assert isinstance(result, Settlement) and result.person_checked
 
 
 def test_a_simultaneous_death_before_1998_is_refused_by_name() -> None:

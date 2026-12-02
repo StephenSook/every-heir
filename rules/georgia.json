@@ -442,7 +442,7 @@
       "from": "1998-01-01",
       "to": null,
       "rule": "each_as_if_survived",
-      "note": "Applies only when the family file records the opinion's evidence that the order of two deaths cannot be known. Each person's property then passes as if that person survived the other. No older simultaneous-death rule has been read, so such a pair of deaths before 1998 is refused.",
+      "note": "Applies only when the family file records the opinion's evidence that the order of two deaths cannot be known. Each person's property then passes as if that person survived the other. No older simultaneous-death rule has been read, so such a pair of deaths before 1998 is refused. The quote is checked against a copy current as of 2024-03-28; amendments after that date are not verified.",
       "quotes": [
         {
           "id": "simultaneous-death",
@@ -469,7 +469,21 @@
           "says": "the property of each individual shall be disposed of as if that individual had survived"
         }
       },
-      "person_checks": []
+      "person_checks": [
+        {
+          "checked_by": "Claude orchestrator (delegated by Stephen)",
+          "words": "Orchestrator cross-check 2026-12-02: the 53-10-2 extract matches FindLaw's O.C.G.A. 53-10-2 (current as of 2024-03-28) word for word after whitespace collapse; the start date rests on the 53-1-1(b) quote already checked. Delegated check, not read by Stephen.",
+          "delegation_words": "Do this yourself. Have confidence in yourself.",
+          "checked_at": "2026-12-02",
+          "method": "Independent second-copy verbatim cross-check (report CROSSCHECK-53-10-2, 2026-12-02, kept outside the repo): FindLaw's copy of O.C.G.A. 53-10-2, current as of March 28, 2024, 51 words each, identical after whitespace collapse. The start-date quote, O.C.G.A. 53-1-1(b), is the same text already cross-checked for era ga-ocga-53-2-1. Amendments after March 28, 2024 are not verified.",
+          "quotes": [
+            "simultaneous-death",
+            "effective-date"
+          ],
+          "quotes_sha256": "9d4ee54c3f855b784b9196277073c0399fd8a4f21e44f25f103ac27a3422b8af",
+          "rule_sha256": "256c237bea2ac508cccb8bde2f6994962498dc7bc7eab47dfb1366f9aaac43a7"
+        }
+      ]
     }
   ]
 }
