@@ -16,12 +16,16 @@ test('print_css_has_every_owner_and_statute_line', async ({ page, browserName },
   await expect(table.locator('tbody tr')).toHaveCount(owners.length);
   for (const { owner, num, den, paths } of owners) {
     const row = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: names.get(owner), exact: true }) });
-    await expect(row.getByText(`${num}/${den}`, { exact: true })).toBeVisible();
+    const fraction = row.getByText(`${num}/${den}`, { exact: true });
+    await expect(fraction).toBeVisible();
+    await expect(fraction).toHaveCSS('white-space', 'nowrap');
     const details = page.locator(`[data-worksheet-owner="${owner}"]`);
     await expect(details.locator('[data-worksheet-line]')).toHaveCount(Number(paths));
     await expect(details.locator('blockquote').first()).toBeVisible();
   }
-  await expect(table.getByText('0.625', { exact: true })).toBeVisible();
+  const decimal = table.getByText('0.625', { exact: true });
+  await expect(decimal).toBeVisible();
+  await expect(decimal).toHaveCSS('white-space', 'nowrap');
   await expectAccessible(page, testInfo);
   await page.emulateMedia({ media: 'print' });
   await expect(page.getByRole('banner')).toBeHidden();

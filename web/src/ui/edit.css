@@ -169,7 +169,7 @@ button[aria-disabled="true"] {
 
 .replay-outline-strip { display: grid; height: 22px; border: 1px solid var(--rule); }
 .replay-outline-strip span + span { border-inline-start: 1px solid var(--rule); }
-.replay-change + .land-strip { margin-block-start: var(--s-1); }
+.replay-change + .land-stage { margin-block-start: var(--s-1); }
 .family button[data-new-heir] { background: var(--lime); animation: reveal-heir var(--t-move) var(--ease-soft) both; }
 .land-strip > span[data-new-heir] { background: var(--lime); }
 

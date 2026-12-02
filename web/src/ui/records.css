@@ -114,8 +114,18 @@
 }
 
 .worksheet-shares td,
+.signature-table td:nth-child(2),
 .court-case td:not(:first-child) {
   font-family: var(--mono);
+}
+
+.worksheet-shares :is(th, td):not(:first-child),
+.signature-table :is(th, td):nth-child(2) {
+  white-space: nowrap;
+}
+
+.signature-table td:last-child {
+  overflow-wrap: normal;
 }
 
 .record-table td small {
@@ -196,6 +206,10 @@ body:has(.worksheet) > footer {
   background: var(--soft);
 }
 
+.court-ledger h2 {
+  font: 500 clamp(1rem, 2.2vw, 1.375rem) / 1.35 var(--mono);
+}
+
 .court-ledger p {
   margin-block: var(--s-2) 0;
   color: var(--quiet);
@@ -204,6 +218,18 @@ body:has(.worksheet) > footer {
 .court-case {
   padding-inline: var(--s-2);
 }
+
+.court-figures {
+  table-layout: fixed;
+}
+
+.court-figures thead th {
+  overflow-wrap: normal;
+}
+
+.court-figures thead th:nth-child(2) { width: 16%; }
+.court-figures thead th:nth-child(3) { width: 24%; }
+.court-figures thead th:nth-child(4) { width: 21%; }
 
 .model-test {
   margin-block-start: var(--s-5);

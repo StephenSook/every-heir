@@ -108,6 +108,7 @@ test('signature_list_shows_its_limit_line', async ({ page, viewport }, testInfo)
   const signers = page.getByRole('table', { name: "Today's owners" });
   await expect(signers.locator('tbody tr')).toHaveCount(reed.expected[dates.at(-1)!].length);
   await expect(signers.getByRole('rowheader', { name: 'J. C. Reed' })).toBeVisible();
+  await expect(signers.getByText('1/40', { exact: true }).first()).toHaveCSS('white-space', 'nowrap');
   await expect(signers.getByText('Status today unknown').first()).toBeVisible();
   await expect(page.getByText('Owners under the facts entered here. A lawyer confirms who must sign.')).toBeVisible();
   await expectAccessible(page, testInfo);

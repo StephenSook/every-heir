@@ -19,7 +19,7 @@ export function CourtCheckTable() {
       {evidence.cases.map(({ cite, url, verdict, figures }) => <section class="court-case" key={cite}>
         <h2><a href={url} target="_blank" rel="noreferrer">{cite}</a></h2>
         <p class="record-label">{verdict === 'mismatched' ? 'Differs' : verdict}</p>
-        {figures.length > 0 && <table class="record-table">
+        {figures.length > 0 && <table class="record-table court-figures">
           <caption>Figures from {cite}</caption>
           <thead><tr><th scope="col">Figure</th><th scope="col">Court</th><th scope="col">Engine</th><th scope="col">Equal split</th></tr></thead>
           <tbody>{figures.map((figure, index) => <tr key={index}>
