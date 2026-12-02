@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
+import { sizedFacts } from '../../tests/fixtures/sized-family';
 import type { FamilyExport } from './export-types';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 import { parseExport } from './verify';
@@ -86,6 +87,45 @@ test('every_edit_matches_the_engine_vectors', async () => {
         expect(deaths.filter(({ settled }) => !settled), label).toEqual(family.deaths.filter(({ settled }) => !settled));
       }
     }
+  });
+}, 15000);
+
+test('a warm edit replays a 60-person family in at most 100 ms at the median', async () => {
+  const family: FamilyExport = {
+    ...release, family_id: 'test-60-person-edit', set: 'test-vector',
+    note: 'Test fixture, not evidence.', facts: sizedFacts(59), expected: {},
+    deaths: [{
+      person: 'p0', settled: true, era: 'ga-ocga-53-2-1', person_checked: true, codes: [],
+      shares: Array.from({ length: 8 }, (_, index) =>
+        ({ heir: `p${index + 1}`, num: '1', den: '8', quote_id: 'children-first-degree' })),
+    }],
+  };
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });
+    expect(await send({ kind: 'load_family', export: JSON.stringify(family) })).toMatchObject({ kind: 'loaded' });
+    expect(await send({ kind: 'replay' })).toEqual({ kind: 'replayed', deaths: family.deaths });
+    const edit: WorkerRequest = { kind: 'edit', asof, changes: [
+      { kind: 'add_person', id: 'late-child', name: 'Late child', born: ['1960-01-01', '1960-01-01'], alive_on: '2025-01-01' },
+      { kind: 'add_child', child: 'late-child', parent: 'p0' },
+    ] };
+    // Warm the worker with the same edit before measuring round trips.
+    expect(await send(edit)).toMatchObject({ kind: 'edited' });
+    expect(await send({ kind: 'undo', asof })).toMatchObject({ kind: 'undone' });
+    const samples = [];
+    for (let index = 0; index < 5; index++) {
+      const start = performance.now();
+      const result = await send(edit);
+      samples.push(performance.now() - start);
+      expect(result.kind).toBe('edited');
+      if (result.kind !== 'edited') throw new Error('The measured edit did not settle.');
+      expect(result.facts.people).toHaveLength(60);
+      expect(result.snapshot.rows).toHaveLength(9);
+      expect(result.snapshot.rows.map(({ num, den }) => [num, den])).toEqual(Array.from({ length: 9 }, () => [1n, 9n]));
+      expect(await send({ kind: 'undo', asof })).toMatchObject({ kind: 'undone' });
+    }
+    samples.sort((a, b) => a - b);
+    console.log(`60-person edit: median ${samples[2].toFixed(1)} ms, max ${samples[4].toFixed(1)} ms`);
+    expect(samples[2]).toBeLessThanOrEqual(100);
   });
 }, 15000);
 

@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- Item 19e links the verified engine cell to Under the hood, adds the menu's slash shortcut and expanded state, names missing signature facts, and adds phone install steps. The static wordmark and share card use the page's own font and a production still. The tests check worker update approval, 60-person replay time, and connected layouts through 300 people.
 - Item 19d saves 28 production stills per browser and a versioned snapshot of the served HTML, build receipt, and README. The capture ran through the Vercel CLI on the protected deployment in Chromium and WebKit.
 - Item 19b checks the offline routes and edit from each browser and both static hosts. The private-family check prints and visits the routes while recording requests and storage. A route re-read fixes a stale screen when moving from a private worksheet to the public court check.
 - Item 19a gates the built app at 300,000 bytes without WASM and reports the engine's raw and gzip sizes. The guard rejects an oversized fixture and a missing engine. A cold Playwright context times navigation through visible verification in all three browsers.
