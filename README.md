@@ -185,6 +185,12 @@ A `.rl` file isn't byte-for-byte reproducible. Relate 1.5.0 names a store's node
 
 `uv run python -m everyheir.vectors` writes `vectors/random.json`: 500 made-up families from a fixed seed, in the same format as the exports, with the engine's own results. Each one is labelled as test data, not evidence. Add `--check` to compare without writing.
 
+### Phone apps
+
+The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0. Build 6, uploaded on December 2, 2026, is in App Review, set for manual release. The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108. Its signed APK goes on the repo's v1.0.0 release on December 10.
+
+The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a Galaxy A16. Neither app makes a network call. A guard fails on any networking API in either app's code, and the Android release check fails on any APK that asks for the INTERNET permission. The full record is in [docs/mobile.md](docs/mobile.md) and [docs/mobile-test.md](docs/mobile-test.md).
+
 ### Where this comes from
 
 Every Heir builds on the relate-ideas item [Family Tree, But With the Awkward Parts](https://github.com/jexp/relate-ideas/blob/main/Project/family-tree-but-with-the-awkward-parts.md). It asks one more thing of each path: how much land it carried, under the law in force on the day each person died.

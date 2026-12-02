@@ -107,7 +107,6 @@ HELD = {
     "### What changed porting to Relate",
     "### Run the page without the host",
     "### Browser support",
-    "### Phone apps",
 }
 
 

@@ -6,6 +6,7 @@ literal in the README's CLAIMS block has a row."""
 from __future__ import annotations
 
 import importlib.util
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -189,3 +190,17 @@ def test_the_repos_own_ledger_passes_and_covers_the_readme() -> None:
     claims = cg.read_claims(ROOT / "README.md")
     proofs = {r["proof"] for r in rows if r["status"] == "WIRED" and r["surface"] == "README.md"}
     assert set(claims) <= proofs
+
+
+def test_every_phone_apps_sentence_is_a_wired_readme_claim() -> None:
+    """The README's phone section states only ledger facts, apart from the line naming where
+    the full record is."""
+    cg = load_claims_grep()
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("\n### Phone apps\n", 1)[1].split("\n### ", 1)[0]
+    rows = cg.parse_ledger((ROOT / "claims" / "claims.yml").read_text(encoding="utf-8"))
+    says = {r["says"] for r in rows if r["status"] == "WIRED" and r["surface"] == "README.md"}
+    sentences = [s for s in re.split(r"(?<=\.)\s+", " ".join(section.split())) if s]
+    assert len(sentences) >= 6
+    loose = [s for s in sentences if s not in says and not s.startswith("The full record is in ")]
+    assert not loose

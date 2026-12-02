@@ -2876,3 +2876,18 @@ One entry per change: what changed, why, and how it was checked.
   tests open, every repo link and anchor resolves, every command is one the README runs in its
   tests, the expected line is the README's, the criteria are the rules' five in order with
   their points, and there are no dashes or semicolons outside code. The claims grep exits 0.
+
+### Add the README's phone apps section, each sentence a ledger row
+
+- What: the README's held `### Phone apps` section, in its template slot. It names the iPhone
+  app (SwiftUI, Relate Swift package 1.5.0, build 6 in App Review with manual release), the
+  Android app (Kotlin, the Relate Android library 1.5.1 built from the relatedb/relate commit that
+  merged PR #1108, its signed APK on the v1.0.0 release on December 10), the three phones they
+  ran on, and that neither makes a network call, with the guard and the release check behind
+  that. Sixteen claims.yml rows prove its seven sentences from docs/mobile.md,
+  docs/mobile-test.md, the iOS and Android build files and their guard and release scripts.
+  `### Phone apps` is no longer a held heading.
+- Why: plan step 5, the phone facts the orchestrator set, from docs/mobile.md and
+  docs/mobile-test.md.
+- Checked: the heading test and a new test that every sentence in the section is a WIRED README
+  row ran red first. A planted unledgered sentence fails the new test. The claims grep exits 0.

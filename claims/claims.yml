@@ -372,3 +372,115 @@
   proof: "DOC = REPO_ROOT / \"docs\" / \"JUDGES.md\""
   in: ["tests/test_judges.py"]
   status: WIRED
+- id: phone-ios-swiftui
+  surface: "README.md"
+  says: "The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0."
+  technology: "SwiftUI"
+  proof: "import SwiftUI"
+  in: ["ios/EveryHeir/App/EveryHeirApp.swift"]
+  status: WIRED
+- id: phone-ios-relate-pin
+  surface: "README.md"
+  says: "The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0."
+  technology: "Relate Swift package 1.5.0"
+  proof: "exactVersion: 1.5.0"
+  in: ["ios/project.yml"]
+  status: WIRED
+- id: phone-ios-build6-uploaded
+  surface: "README.md"
+  says: "Build 6, uploaded on December 2, 2026, is in App Review, set for manual release."
+  technology: "App Store Connect"
+  proof: "| 1.0 | 6 | 2026-12-02"
+  in: ["docs/mobile.md"]
+  status: WIRED
+- id: phone-ios-app-review
+  surface: "README.md"
+  says: "Build 6, uploaded on December 2, 2026, is in App Review, set for manual release."
+  technology: "App Review"
+  proof: "Build 6, the one in App Review"
+  in: ["docs/mobile.md"]
+  status: WIRED
+- id: phone-ios-manual-release
+  surface: "README.md"
+  says: "Build 6, uploaded on December 2, 2026, is in App Review, set for manual release."
+  technology: "App Store Connect"
+  proof: "\"releaseType\": \"MANUAL\""
+  in: ["ios/scripts/asc_version.py"]
+  status: WIRED
+- id: phone-android-kotlin
+  surface: "README.md"
+  says: "The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108."
+  technology: "Kotlin"
+  proof: "org.jetbrains.kotlin"
+  in: ["android/app/build.gradle.kts"]
+  status: WIRED
+- id: phone-android-relate-aar
+  surface: "README.md"
+  says: "The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108."
+  technology: "relate-android AAR 1.5.1"
+  proof: "relate-android 1.5.1 is not released"
+  in: ["android/relate-android.lock"]
+  status: WIRED
+- id: phone-android-pr-1108
+  surface: "README.md"
+  says: "The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108."
+  technology: "relate-android AAR 1.5.1"
+  proof: "relatedb/relate PR #1108"
+  in: ["android/relate-android.lock"]
+  status: WIRED
+- id: phone-android-version
+  surface: "README.md"
+  says: "Its signed APK goes on the repo's v1.0.0 release on December 10."
+  technology: "Android release"
+  proof: "versionName = \"1.0.0\""
+  in: ["android/app/build.gradle.kts"]
+  status: WIRED
+- id: phone-android-signed
+  surface: "README.md"
+  says: "Its signed APK goes on the repo's v1.0.0 release on December 10."
+  technology: "Android release"
+  proof: "apksigner\" verify"
+  in: ["android/scripts/release-android.sh"]
+  status: WIRED
+- id: phone-ios-device
+  surface: "README.md"
+  says: "The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a Galaxy A16."
+  technology: "real-phone run"
+  proof: "6 of 6 tests passed on Stephen's iPhone 17 Pro"
+  in: ["docs/mobile-test.md"]
+  status: WIRED
+- id: phone-android-devices
+  surface: "README.md"
+  says: "The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a Galaxy A16."
+  technology: "real-phone run"
+  proof: "31 of 31 on the Pixel 10 and 31 of 31 on the Galaxy A16"
+  in: ["docs/mobile-test.md"]
+  status: WIRED
+- id: phone-no-network-guard
+  surface: "README.md"
+  says: "Neither app makes a network call."
+  technology: "no-network guard"
+  proof: "\"network\": (NETWORK, [\"ios/EveryHeir\", \"android/app/src/main\"]"
+  in: ["ios/scripts/guards.py"]
+  status: WIRED
+- id: phone-network-guard-runs
+  surface: "README.md"
+  says: "A guard fails on any networking API in either app's code, and the Android release check fails on any APK that asks for the INTERNET permission."
+  technology: "no-network guard"
+  proof: "check guard-network python3 -I ios/scripts/guards.py network"
+  in: ["ios/scripts/ci-local-ios.sh"]
+  status: WIRED
+- id: phone-apk-internet
+  surface: "README.md"
+  says: "A guard fails on any networking API in either app's code, and the Android release check fails on any APK that asks for the INTERNET permission."
+  technology: "Android release"
+  proof: "check apk-permissions \"$here/check-apk.sh\" \"$apk\""
+  in: ["android/scripts/release-android.sh"]
+  status: WIRED
+- id: phone-apk-internet-fails
+  surface: "README.md"
+  says: "A guard fails on any networking API in either app's code, and the Android release check fails on any APK that asks for the INTERNET permission."
+  technology: "Android release"
+  proof: "FAIL: the APK requests android.permission.INTERNET"
+  in: ["android/scripts/check-apk.sh"]
+  status: WIRED
