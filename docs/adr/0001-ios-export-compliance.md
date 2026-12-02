@@ -48,3 +48,13 @@ fail: the same archive with `rustls-0.23.20` appended to the executable fails it
   links rustls, ring, aws-lc, OpenSSL or an HTTP stack into the app, or if the app itself
   starts to use CryptoKit, CommonCrypto encryption or the network. Encryption shipped outside
   the operating system would make the French exclusion and the export answer a new decision.
+
+## Addendum, 2026-12-02: the app computes one SHA-256
+
+Before it opens the bundled store, the app checks the file's SHA-256 against the one
+`data/MANIFEST.sha256` pins (`StoreCheck` in `ios/EveryHeirCore`). The hash is written out in
+Swift, so the app imports no hashing library: no CryptoKit, and no `CC_SHA*`, which the scan
+fails on. It proves the file is the store the engine committed. It encrypts nothing, keeps
+nothing secret and authenticates no one, so the answer above stays `false` and the scan rules
+are unchanged. Its tests compare it with Python's `hashlib` on 204 inputs (every length from 0
+to 200 bytes, the two FIPS 180-4 examples and one million "a" bytes) and on the committed store.
