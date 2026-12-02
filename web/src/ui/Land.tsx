@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { createPortal } from 'preact/compat';
 import type { FamilyExport } from '../engine/export-types';
 import type { Refusal, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import type { LandCrossing } from '../motion/land-motion';
+import { ActionBlock } from './ActionBlock';
 import { AnswerHeadline } from './AnswerHeadline';
+import { CommandMenu } from './CommandMenu';
 import { CourtCheckTable } from './CourtCheckTable';
 import { DateSlider, type DateTick } from './DateSlider';
 import { EditSheet } from './EditSheet';
@@ -14,6 +17,8 @@ import { ModelTestTable } from './ModelTestTable';
 import { PathView } from './PathView';
 import { RefusalToast } from './RefusalToast';
 import { SignatureList } from './SignatureList';
+import { UnderTheHood } from './UnderTheHood';
+import { goTo, useRoute } from './router';
 import { Worksheet } from './Worksheet';
 
 type Notice = { id: number; refusal: Refusal; name?: string };
@@ -58,9 +63,11 @@ export function Land({ family, initial, send, onRead, onError }: {
   }, []);
   const [notices, setNotices] = useState<Notice[]>([]);
   const [refusedLog, setRefusedLog] = useState<Notice[]>([]);
-  const [route, setRoute] = useState(() => location.hash);
+  const [replayMode, setReplayMode] = useState<'starting' | 'playing'>();
+  const { hash: route, path: routePath, params, view } = useRoute();
   const [todayRead, setTodayRead] = useState<{ facts: FamilyExport['facts']; snapshot?: Snapshot }>();
   const opener = useRef<HTMLButtonElement>(null);
+  const restorePathFocus = useRef(false);
   const editOpener = useRef<HTMLButtonElement>(null);
   const editing = useRef(false);
   const nextNotice = useRef(0);
@@ -68,8 +75,6 @@ export function Land({ family, initial, send, onRead, onError }: {
   const reading = useRef(false);
   const people = new Map(facts.people.map((person) => [person.id, person]));
   const names = new Map(facts.people.map(({ id, name }) => [id, name]));
-  const [routePath, query] = route.slice(1).split('?');
-  const params = new URLSearchParams(query);
   const worksheetToday = routePath === '/worksheet' && params.get('date') === 'today';
   const today = new Date().toLocaleDateString('sv-SE');
   const todayResult = todayRead?.facts === facts ? todayRead : undefined;
@@ -84,16 +89,26 @@ export function Land({ family, initial, send, onRead, onError }: {
     ticksByYear.set(year, { year, asof, deaths: [...(previous?.deaths ?? []), name] });
   }
   const ticks = [...ticksByYear.values()];
+  const year = Number(snapshot.asof.slice(0, 4));
+  const firstYear = ticks[0].year - 1;
+  const lastYear = ticks.at(-1)!.year;
   const highlighted = peopleOnPaths(snapshot.paths, selected ? [selected] : []);
   const replayHighlighted = peopleOnPaths(snapshot.paths, joining);
 
   function closePath() {
+    restorePathFocus.current = true;
     setSelected(undefined);
-    if (routePath.startsWith('/owner/')) location.hash = '/';
-    requestAnimationFrame(() => opener.current?.focus());
+    if (routePath.startsWith('/owner/')) goTo('#/');
   }
 
+  useLayoutEffect(() => {
+    if (selected || !restorePathFocus.current) return;
+    restorePathFocus.current = false;
+    opener.current?.focus();
+  }, [selected]);
+
   function selectOwner(owner: string, button: HTMLButtonElement) {
+    setReplayMode(undefined);
     setCrossing(undefined);
     if (owner === selected) return closePath();
     opener.current = button;
@@ -108,7 +123,7 @@ export function Land({ family, initial, send, onRead, onError }: {
   useEffect(() => {
     if (editOpen || newestNotice === undefined) return;
     function dismissOnEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') dismissNotice(newestNotice!);
+      if (event.key === 'Escape' && !document.querySelector('dialog:modal')) dismissNotice(newestNotice!);
     }
     document.addEventListener('keydown', dismissOnEscape);
     return () => document.removeEventListener('keydown', dismissOnEscape);
@@ -121,6 +136,7 @@ export function Land({ family, initial, send, onRead, onError }: {
 
   async function change(request: Extract<WorkerRequest, { kind: 'edit' | 'undo' }>) {
     if (reading.current || editing.current) return;
+    setReplayMode(undefined);
     setCrossing(undefined);
     editing.current = true;
     setBusy(true);
@@ -195,17 +211,27 @@ export function Land({ family, initial, send, onRead, onError }: {
   }
 
   useEffect(() => {
-    function hashChanged() {
-      setCrossing(undefined);
-      setRoute(location.hash);
-      window.scrollTo(0, 0);
+    if (!replayMode) return;
+    if (view !== '/' || failed || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setReplayMode(undefined);
+      return;
     }
-    window.addEventListener('hashchange', hashChanged);
-    return () => window.removeEventListener('hashchange', hashChanged);
-  }, []);
+    if (replayMode === 'starting') {
+      if (year === firstYear) setReplayMode('playing');
+      return;
+    }
+    if (crossing) return;
+    if (year >= lastYear) {
+      setReplayMode(undefined);
+      return;
+    }
+    const timer = window.setTimeout(() => { void choose(year + 1); }, 145);
+    return () => window.clearTimeout(timer);
+  }, [replayMode, view, failed, crossing, year, firstYear, lastYear]);
 
   useEffect(() => {
-    const current = ['#/check', '#/judge'].includes(`#${routePath}`) ? `#${routePath}` : '#/';
+    setCrossing(undefined);
+    const current = view === '/worksheet' ? '#/' : `#${view}`;
     for (const link of document.querySelectorAll<HTMLAnchorElement>('.land-link')) {
       if (link.hash === current) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
@@ -219,9 +245,6 @@ export function Land({ family, initial, send, onRead, onError }: {
       && routeYear >= ticks[0].year - 1 && routeYear <= ticks.at(-1)!.year + 1) {
       void choose(routeYear, date);
     }
-    if (routePath === '/check' || routePath === '/judge' || routePath === '/worksheet') {
-      document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
-    }
   }, [route]);
 
   useEffect(() => {
@@ -233,15 +256,34 @@ export function Land({ family, initial, send, onRead, onError }: {
     return () => { stale = true; };
   }, [worksheetToday, facts, today, send, todayRead]);
 
-  if (routePath === '/judge') return <JudgePage />;
-  if (routePath === '/check') return <article class="record-page">
+  const menu = createPortal(<CommandMenu family={{ label: family.title, run: () => {
+      goTo('#/');
+      setSelected(undefined);
+      setReplayMode(undefined);
+      void choose(lastYear, ticks.at(-1)!.asof);
+    } }} actions={[
+      { label: 'Land', run: () => goTo('#/') },
+      { label: 'Edit family', run: () => {
+        goTo('#/');
+        setReplayMode(undefined);
+        setSelected(undefined);
+        setEditOpen(true);
+      } },
+      { label: 'Court check', run: () => goTo('#/check') },
+      { label: 'Print worksheet', run: () => goTo('#/worksheet') },
+      { label: 'Judge path', run: () => goTo('#/judge') },
+      { label: 'Under the hood', run: () => goTo('#/judge?section=under-the-hood') },
+    ]} />, document.querySelector('#command-menu')!);
+
+  if (routePath === '/judge') return <>{menu}<JudgePage revealHood={params.get('section') === 'under-the-hood'} /></>;
+  if (routePath === '/check') return <>{menu}<article class="record-page">
     <h1 tabIndex={-1}>Court check</h1>
     <CourtCheckTable />
     <ModelTestTable />
-  </article>;
-  if (routePath === '/worksheet') return <Worksheet family={family} people={people}
+  </article></>;
+  if (routePath === '/worksheet') return <>{menu}<Worksheet family={family} people={people}
     asof={worksheetToday ? today : snapshot.asof} edited={edited}
-    snapshot={worksheetToday ? todayResult?.snapshot : snapshot} failed={!!todayResult && !todayResult.snapshot} />;
+    snapshot={worksheetToday ? todayResult?.snapshot : snapshot} failed={!!todayResult && !todayResult.snapshot} /></>;
 
   const feedback = <>
     {editFailed && <p role="alert">The edit did not replay. Shares stayed the same.</p>}
@@ -251,9 +293,18 @@ export function Land({ family, initial, send, onRead, onError }: {
   const hasLateHeir = names.has(lateHeirId);
 
   return <>
+    {menu}
     <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={snapshot.asof} rows={snapshot.rows} />
     <div class="edit-actions">
-      <button type="button" ref={editOpener} onClick={() => setEditOpen(true)}>Edit family</button>
+      <ActionBlock onClick={() => {
+        if (replayMode) {
+          setReplayMode(undefined);
+          return;
+        }
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setReplayMode('starting');
+        void choose(firstYear);
+      }}>{replayMode ? 'Pause replay' : `Replay from ${firstYear}`}</ActionBlock>
+      <ActionBlock ref={editOpener} onClick={() => { setReplayMode(undefined); setEditOpen(true); }}>Edit family</ActionBlock>
       <button type="button" class="late-heir-action" aria-disabled={busy || hasLateHeir} onClick={() => {
         if (hasLateHeir) return;
         void change({ kind: 'edit', changes: [
@@ -281,7 +332,10 @@ export function Land({ family, initial, send, onRead, onError }: {
       path={selected && <PathView key={selected} owner={selected} asof={snapshot.asof} tracts={facts.tracts}
         names={names} rows={snapshot.rows}
         paths={snapshot.paths} close={closePath} />}>
-      <DateSlider ticks={ticks} asof={snapshot.asof} choose={(year) => { void choose(year); }} />
+      <DateSlider ticks={ticks} asof={snapshot.asof} choose={(year) => {
+        setReplayMode(undefined);
+        void choose(year);
+      }} />
     </LandBar>
     {refusedLog.length > 0 && <details class="refused-log">
       <summary>Refused edits ({refusedLog.length})</summary>
@@ -290,5 +344,6 @@ export function Land({ family, initial, send, onRead, onError }: {
         {refusal.detail.codes.join(', ')}
       </li>)}</ol>
     </details>}
+    <UnderTheHood />
   </>;
 }

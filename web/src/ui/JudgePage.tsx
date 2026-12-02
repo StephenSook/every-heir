@@ -1,4 +1,6 @@
 import { useState } from 'preact/hooks';
+import { ActionBlock } from './ActionBlock';
+import { UnderTheHood } from './UnderTheHood';
 
 const quickStart = 'bash scripts/judge-demo.sh';
 const cli = 'uv run everyheir holdings --family reed-v-norman --asof 1920-12-31';
@@ -8,18 +10,18 @@ function Command({ command }: { command: string }) {
   const [message, setMessage] = useState('Copy');
   return <div class="judge-command">
     <code>{command}</code>
-    <button type="button" aria-label={`${message}: ${command}`} onClick={async () => {
+    <ActionBlock aria-label={`${message}: ${command}`} onClick={async () => {
       try {
         await navigator.clipboard.writeText(command);
         setMessage('Copied');
       } catch {
         setMessage('Copy failed');
       }
-    }}>{message}</button>
+    }}>{message}</ActionBlock>
   </div>;
 }
 
-export function JudgePage() {
+export function JudgePage({ revealHood }: { revealHood: boolean }) {
   return <article class="record-page">
     <p class="case-label">Three-minute walkthrough</p>
     <h1 tabIndex={-1}>Judge</h1>
@@ -58,5 +60,6 @@ export function JudgePage() {
         </tbody>
       </table>
     </details>
+    <UnderTheHood reveal={revealHood} />
   </article>;
 }

@@ -1,0 +1,62 @@
+import { expect, test } from '@playwright/test';
+import { expectAccessible, expectReady } from './privacy';
+
+test('focus_trap_esc_return', async ({ page }, testInfo) => {
+  await page.goto('./');
+  await expectReady(page);
+  const trigger = page.getByRole('button', { name: 'Menu', exact: true });
+  await trigger.focus();
+  await trigger.press('Enter');
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  const search = menu.getByRole('searchbox', { name: 'Find an action' });
+  const close = menu.getByRole('button', { name: 'Close menu' });
+  const last = menu.getByRole('button', { name: 'Under the hood' });
+  await expect(search).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(last).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  await search.fill('court');
+  await expect(menu.getByRole('button', { name: 'Court check' })).toBeVisible();
+  await expect(last).toHaveCount(0);
+  await search.press('ArrowDown');
+  await expect(menu.getByRole('button', { name: 'Court check' })).toBeFocused();
+  await expectAccessible(page, testInfo);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+
+  await trigger.press('Enter');
+  await search.fill('court');
+  await search.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+
+  await trigger.press('Enter');
+  await menu.getByRole('button', { name: 'Court check' }).click();
+  await expect(page.getByRole('heading', { name: 'Court check', level: 1 })).toBeFocused();
+  await expect(menu).toBeHidden();
+  await page.goBack();
+  await expect(page.locator('[data-holdings-asof]')).toBeVisible();
+});
+
+test('replay_starts_at_the_first_year_and_can_finish', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const answer = page.locator('[data-holdings-asof]');
+  await expect(answer).toHaveAttribute('data-holdings-asof', '1920-12-31');
+  const replay = page.getByRole('button', { name: 'Replay from 1898' });
+  await replay.click();
+  await expect(page.getByRole('button', { name: 'Pause replay' })).toBeVisible();
+  await expect(answer).toHaveAttribute('data-holdings-asof', '1898-12-31');
+  await expect(replay).toBeVisible({ timeout: 8000 });
+  await expect(answer).toHaveAttribute('data-holdings-asof', '1920-12-31');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await replay.click();
+  await expect(answer).toHaveAttribute('data-holdings-asof', '1898-12-31');
+  await expect(replay).toBeVisible();
+  await expect(page.locator('.land-motion[data-phase]')).toHaveCount(0);
+});

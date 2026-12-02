@@ -22,7 +22,7 @@ export type Refusal = {
 };
 
 export type WorkerResponse =
-  | { kind: 'ready'; version: string; initMs: number }
+  | { kind: 'ready'; version: string; initMs: number; wasmBytes?: number }
   | { kind: 'loaded'; familyId: string }
   | { kind: 'replayed'; deaths: FamilyExport['deaths'] }
   | Snapshot

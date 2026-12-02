@@ -16,10 +16,12 @@ const wordingByCode = new Map(refusalText.refusals.map(({ code, reason, fix }) =
 
 async function start(wasm?: ArrayBuffer): Promise<WorkerResponse> {
   const before = performance.now();
+  const wasmBytes = wasm?.byteLength;
   const url = new URL(wasmUrl, import.meta.url);
   await init({ module_or_path: wasm ?? url });
   const initMs = performance.now() - before;
-  return { kind: 'ready', version: readRelateVersion(loadCypher('engine_version')), initMs };
+  return { kind: 'ready', version: readRelateVersion(loadCypher('engine_version')), initMs,
+    ...(wasmBytes === undefined ? {} : { wasmBytes }) };
 }
 
 function reportFailure(error: unknown): WorkerResponse {

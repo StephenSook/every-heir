@@ -35,3 +35,12 @@ After a rule change, refresh the browser's release checks with
 `python3 -I web/scripts/generate-rule-checks.py` from the repo root.
 
 Workbox 7.4.1 brings in the deprecated build-time dependency `glob` 11.1.0. The lockfile keeps the warning and omits its upstream contact address to pass the repo's leak guard.
+
+## Web claims
+
+<!-- WEB-CLAIMS:START -->
+- **Embedded WASM.** Relate replays the family in a worker in this tab. The worker imports `@relate/relate-wasm`.
+- **Shared cypher/ files.** The web worker and the CLI use the same holdings query. See `cypher/holdings.cypher`.
+- **Ontology: 96 constraints.** The native engine applies 96 constraints when it builds the store. See `cypher/ontology_apply.cypher`.
+- **Sealed court check.** The sealed record holds the engine answers from before the court answers were added. See `results/held-out-sealed.json`.
+<!-- WEB-CLAIMS:END -->

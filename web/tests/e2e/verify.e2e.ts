@@ -21,7 +21,7 @@ test('static_html_has_headline', async ({ browser, baseURL, viewport }, testInfo
     await page.goto('./');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(headline);
     await expect(page.getByText(reed.title)).toBeVisible();
-    await expect(page.getByRole('status')).toHaveText('Checking in this tab');
+    await expect(page.locator('#engine-status').getByRole('status')).toHaveText('Checking in this tab');
     await page.screenshot({ path: testInfo.outputPath('prerender.png') });
   } finally {
     await context.close();
@@ -32,7 +32,7 @@ test('engine_cell_reads_verified', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('./');
-  await expect(page.getByRole('status')).toContainText(`Relate ${reed.relate_version} · Verified in this tab`);
+  await expect(page.locator('#engine-status').getByRole('status')).toContainText(`Relate ${reed.relate_version} · Verified in this tab`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(headline);
   expect(errors).toEqual([]);
   await expectAccessible(page, testInfo);
@@ -46,7 +46,7 @@ test('tampered_export_reads_did_not_verify', async ({ page }, testInfo) => {
     await route.fulfill({ contentType: 'application/json', body: `${source} ` });
   });
   await page.goto('./');
-  await expect(page.getByRole('status')).toHaveText('Did not verify');
+  await expect(page.locator('#engine-status').getByRole('status')).toHaveText('Did not verify');
   expect(hits).toBeGreaterThan(0);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(headline);
   await expectAccessible(page, testInfo);
@@ -63,7 +63,7 @@ test('tampered_engine_reads_did_not_verify', async ({ page }, testInfo) => {
     await route.fulfill({ response, body: bytes });
   });
   await page.goto('./');
-  await expect(page.getByRole('status')).toHaveText('Did not verify');
+  await expect(page.locator('#engine-status').getByRole('status')).toHaveText('Did not verify');
   expect(hits).toBeGreaterThan(0);
   await expectAccessible(page, testInfo);
 });
@@ -117,6 +117,6 @@ test('every_family_replays_in_this_browser', async ({ page }, testInfo) => {
       snapshots: Object.keys(family.expected).map((asof) => [asof, expectedHoldings(family, asof)]),
     });
   }
-  await expect(page.getByRole('status')).toContainText('Verified in this tab');
+  await expect(page.locator('#engine-status').getByRole('status')).toContainText('Verified in this tab');
   await expectAccessible(page, testInfo);
 });

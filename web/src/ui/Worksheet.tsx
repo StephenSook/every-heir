@@ -3,6 +3,7 @@ import type { FamilyExport, Person } from '../engine/export-types';
 import type { Snapshot } from '../engine/protocol';
 import type { Share } from '../engine/rational';
 import { dateText } from './answer';
+import { ActionBlock } from './ActionBlock';
 import { ownerStatus, signatureLimit } from './SignatureList';
 
 const storeHash = manifest.split('\n').find((line) => line.endsWith('  data/every-heir.rl'))?.split(' ')[0];
@@ -35,7 +36,7 @@ export function Worksheet({ family, people, asof, snapshot, failed, edited }: {
       <p>As of <time dateTime={asof}>{dateText(asof)}</time></p>
       <p class="record-label">Relate {family.relate_version} · Source store SHA-256 <code>{storeHash}</code></p>
       <p>Information, not legal advice. Bring this worksheet to a lawyer.</p>
-      {snapshot && <button type="button" class="record-action" onClick={() => window.print()}>Print worksheet</button>}
+      {snapshot && <ActionBlock class="record-action" onClick={() => window.print()}>Print worksheet</ActionBlock>}
     </header>
     {!snapshot ? <p>{failed ? 'The shares could not be read.' : 'Reading shares'}</p>
       : rows.length === 0 ? <p>No recorded owners.</p>

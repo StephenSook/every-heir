@@ -20,7 +20,7 @@ export function AnswerHeadline({ title, asof, rows }: { title: string; asof: str
       <p class="case-label">{title}</p>
       <p class="case-label">As of <time dateTime={asof}>{dateText(asof)}</time></p>
     </div>
-    <h1>{answer}</h1>
+    <h1 tabIndex={-1}>{answer}</h1>
     <p class="visually-hidden" aria-live="polite">{announced}</p>
   </>;
 }
