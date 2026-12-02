@@ -278,6 +278,17 @@ capture, is in `docs/mobile-test.md`.
 
     ios/scripts/ci-local-ios.sh
 
+`android/scripts/ci-local-android.sh` is the same for the Android app, with its output in
+`android/build/ci-local/`. It runs the same four guards, the AAR fetch control
+(`test-fetch-relate-aar.sh`), the core and edit vector `--check` runs, the Kotlin core's JVM
+tests, a debug build, `check-apk.sh` (no `android.permission.INTERNET` in the merged
+manifest), the instrumented tests on a running emulator (the store parity tests and the
+screens), and the repo's CI steps. The emulator's serial goes in `ANDROID_SERIAL`, so a phone
+plugged in at the same time is never the target. `--no-emu` skips the emulator run. It stops
+the Gradle daemons at the end.
+
+    android/scripts/ci-local-android.sh
+
 ## iPhone builds in App Store Connect
 
 | Version | Build | Uploaded | State | How to check |
