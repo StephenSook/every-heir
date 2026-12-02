@@ -1,0 +1,192 @@
+"""The sealed blind result is recomputed every time from results/held-out-sealed.json and the
+revealed answers, and refused when the sealed record is not the one committed at the seal."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from collections import Counter
+from dataclasses import replace
+from datetime import timedelta
+from fractions import Fraction
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from everyheir import cli, sealed
+from everyheir import court_check as cc
+from everyheir.families import Expected, family_paths, load_family
+from everyheir.rules import REPO_ROOT, load_rules
+
+REVEAL_COMMIT = "0d6fec7"
+
+
+def git_json(ref: str, path: str) -> dict[str, Any]:
+    run = subprocess.run(
+        ["git", "show", f"{ref}:{path}"], cwd=REPO_ROOT, capture_output=True, text=True
+    )
+    assert run.returncode == 0, run.stderr
+    data: dict[str, Any] = json.loads(run.stdout)
+    return data
+
+
+def figure_rows(families: list[dict[str, Any]]) -> dict[str, list[tuple[Any, ...]]]:
+    keys = ("figure_kind", "tract", "as_of", "owners", "court", "graph", "verdict", "codes")
+    return {
+        f["id"]: [tuple(str(fig[k]) for k in keys) for fig in f["figures"]]
+        for f in families
+        if f["set"] == "held-out"
+    }
+
+
+def recomputed_rows(result: sealed.Result) -> dict[str, list[tuple[Any, ...]]]:
+    return figure_rows([cc.family_json(f) for f in result.families])
+
+
+def test_the_pin_is_the_record_at_the_seal_commit() -> None:
+    run = subprocess.run(
+        ["git", "rev-parse", f"{sealed.PIN.commit}:{sealed.PIN.path}"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert run.stdout.strip() == sealed.PIN.blob
+    assert sealed.record_problems(REPO_ROOT, sealed.PIN) == ([], "its git blob")
+
+
+def test_every_figure_equals_the_reveal_and_the_graph() -> None:
+    """Answered from the sealed predictions alone, each held-out figure gets the same share,
+    verdict and codes the reveal got from the engine's graph at 0d6fec7, and the same the
+    current engine gets."""
+    result = sealed.recompute(REPO_ROOT)
+    mine = recomputed_rows(result)
+    reveal = figure_rows(git_json(REVEAL_COMMIT, "results/check-opinions-release.json")["families"])
+    now = figure_rows(
+        json.loads((REPO_ROOT / "results/check-opinions-release.json").read_text())["families"]
+    )
+    assert len(mine) == 8 and sum(len(v) for v in mine.values()) == 24
+    assert mine == reveal == now
+
+
+def test_the_sealed_tally_equals_the_reveal_summary() -> None:
+    summary = sealed.recompute(REPO_ROOT).summary
+    at_reveal = git_json(REVEAL_COMMIT, "results/check-opinions-release.json")["summary"]
+    held = at_reveal["held-out"]
+    for key in (
+        "families",
+        "families_matched",
+        "families_refused",
+        "families_without_decided_figures",
+        "decided_total",
+        "decided_matched",
+        "decided_mismatched",
+        "decided_refused",
+        "other_figures",
+        "refused_codes",
+    ):
+        assert getattr(summary, key) == held[key], key
+    assert (summary.decided_matched, summary.decided_total) == (3, 7)
+
+
+def test_both_blocks_print_numbers_equal_to_a_recomputation(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli.main(["check-opinions"]) == 0
+    out = capsys.readouterr().out
+    s = sealed.recompute(REPO_ROOT).summary
+    assert (
+        "Sealed blind result (engine 552ba1d7, commit 2da54fc): "
+        f"{s.decided_matched} of {s.decided_total} court-decided figures matched, "
+        f"{s.decided_mismatched} mismatched, {s.decided_refused} refused\n"
+    ) in out
+    reruns = [
+        replace(c, blind=None)
+        for c in cc.run(REPO_ROOT).families
+        if c.set == "held-out" and c.blind is False
+    ]
+    r = cc.summarize(reruns, "held-out")
+    assert (
+        f"Rerun with the current engine (not blind): {r.families} families; figures a court"
+        f" decided: {r.decided_matched} of {r.decided_total} matched,"
+        f" {r.decided_mismatched} mismatched, {r.decided_refused} refused"
+    ) in out
+    assert out.index("Sealed blind result") < out.index("Rerun with the current engine")
+    assert "held-out set: 0 families" not in out
+
+
+def repo_copy(tmp_path: Path) -> Path:
+    for folder in ("rules", "sources", "cypher", "families", "results"):
+        shutil.copytree(REPO_ROOT / folder, tmp_path / folder)
+    return tmp_path
+
+
+def test_a_planted_edit_to_the_sealed_record_stops_the_command(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = repo_copy(tmp_path)
+    assert sealed.record_problems(root, sealed.PIN) == ([], "the pinned blob id")
+    assert cli.check_opinions(False, False, False, root=root, pin=sealed.PIN) == 0
+    capsys.readouterr()
+    path = root / sealed.PIN.path
+    path.write_bytes(path.read_bytes().replace(b"true", b"false", 1))
+    assert sealed.record_problems(root, sealed.PIN)[0] == ["sealed record changed since 2da54fc"]
+    assert cli.check_opinions(False, False, False, root=root, pin=sealed.PIN) == 1
+    captured = capsys.readouterr()
+    assert "sealed record changed since 2da54fc" in captured.out + captured.err
+    assert "Sealed blind result" not in captured.out
+
+
+def test_a_one_byte_edit_is_caught_even_when_the_json_is_equal(tmp_path: Path) -> None:
+    root = repo_copy(tmp_path)
+    path = root / sealed.PIN.path
+    path.write_bytes(path.read_bytes() + b"\n")
+    assert sealed.record_problems(root, sealed.PIN)[0] == ["sealed record changed since 2da54fc"]
+
+
+def test_the_record_answers_any_date_the_way_the_graph_does() -> None:
+    """Around every death's date range, for every owner and for all owners together, a share
+    answered from a family's sealed-format record equals court_check's answer from the graph."""
+    book = load_rules()
+    seen: Counter[str] = Counter()
+    families = [load_family(path) for path in family_paths(REPO_ROOT)]
+    # With only the first death listed, an owner who died later keeps an unsettled estate.
+    families += [{**raw, "deaths": raw["deaths"][:1]} for raw in families if len(raw["deaths"]) > 1]
+    for raw in families:
+        graph, deaths = cc.replay(raw, book, False)
+        record = cc.family_json(cc.check_family(raw, book))
+        died = cc._death_ranges(raw)
+        days = {d + timedelta(days=k) for span in died.values() for d in span for k in (-1, 0, 1)}
+        people = sorted(p["id"] for p in raw["people"])
+        for tract in sorted({h["tract"] for h in raw["holdings"]}):
+            for as_of in sorted(days):
+                for owners in [(p,) for p in people] + [tuple(people)]:
+                    figure = Expected(tract, as_of, owners, Fraction(1), None, "court", "")
+                    want = cc._share_on(graph, deaths, died, figure)
+                    assert sealed.share_from_record(raw, record, figure) == want, (
+                        raw["id"],
+                        as_of,
+                        owners,
+                    )
+                    seen[want[1][0] if want[1] else "share"] += 1
+        graph.close()
+    for path_taken in ("share", "as_of_unclear", "owner_estate_unsettled"):
+        assert seen[path_taken] > 0, seen
+
+
+def test_the_sealed_block_reads_the_same_without_git_history(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The submission kit's smoke test runs the quick start in a depth-1 clone, where the seal
+    commit is missing and the record is checked against the pinned blob id. The printed blocks
+    must be the same there as in a full clone, or the README's expected text stops matching."""
+    assert cli.main(["check-opinions"]) == 0
+    full = capsys.readouterr().out
+    root = repo_copy(tmp_path)
+    assert sealed.record_problems(root, sealed.PIN) == ([], "the pinned blob id")
+    assert cli.check_opinions(False, False, False, root=root, pin=sealed.PIN) == 0
+    shallow = capsys.readouterr().out
+    start = "Sealed blind result"
+    assert shallow[shallow.index(start) :] == full[full.index(start) :]
+    assert f"committed at 2da54fc (git blob {sealed.PIN.blob[:12]})" in full

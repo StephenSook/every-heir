@@ -4,7 +4,85 @@ Families who inherited land with no will add each relative and watch the land sp
 
 Work in progress for the Relate by Neo4j Hackathon. Built with Relate 1.5.0.
 
-## Run with Docker
+## Setup and run
+
+You need bash and Python 3.12 or later. [uv](https://docs.astral.sh/uv/getting-started/installation/) is the fast path, but you don't need it. There's no key, no account and no Docker.
+
+### Keyless quick start, without Docker
+
+In the cloned repo, run this one command. It replays every family's deaths under the Georgia rule in force on each date, then checks the shares against the court's own figures. If uv is installed, the script runs `uv run --frozen everyheir check-opinions`. If it isn't, the script makes a virtual environment in `.venv-pip` and installs `relate-db` 1.5.0 with pip from `requirements.txt`, which is exported from `uv.lock` with every wheel's hash. The first run installs the packages, so it takes longer. After that it takes under a second on my Mac.
+
+<!-- JUDGE-QUICK-START:START -->
+```bash
+bash scripts/judge-demo.sh
+```
+<!-- JUDGE-QUICK-START:END -->
+
+Expected output
+
+<!-- JUDGE-EXPECTED:START -->
+```text
+Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused
+```
+<!-- JUDGE-EXPECTED:END -->
+
+The last lines it prints:
+
+```text
+development set: 1 family; figures a court decided: 9 of 9 matched, 0 mismatched, 0 refused; the equal split matched 0 of 9
+  families matched 1, mismatched 0, refused 0, with no decided figure 0; other figures 0; left open by the court 0
+Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused
+  refused figures by reason: survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1
+  families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
+  recomputed from results/held-out-sealed.json and families/held-out-answers.json; the record is byte for byte the file committed at 2da54fc (git blob edb0e8639bc4)
+Rerun with the current engine (not blind): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7
+  families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
+  not blind: the engine changed since sealing
+```
+
+The first line is Reed v. Norman, the case the rules were built on. Every figure the court decided matches.
+
+The sealed block is the blind test. Eight court cases were held out. Their facts were encoded and the engine's predictions were committed in `2da54fc`, and only after that were the court's answers added to the repo. The command recomputes this block from that sealed file on every run, and it stops if the file isn't byte for byte the one committed in `2da54fc`. Of the 7 figures a court decided, 3 matched, none came out wrong, and 4 were refused. A refusal means the engine gives no number and names the reason, like a record that doesn't show who died first. One refused figure has two reasons, so the reasons add up to 5.
+
+The rerun block replays the same eight cases with today's engine. The engine changed after the seal, and every change is listed in `docs/CHANGES-AFTER-SEAL.md`, so this run isn't blind. Its numbers are the same.
+
+### Ask the store yourself
+
+`data/every-heir.rl` is the committed Relate store for Reed v. Norman, with every death settled. Each line runs on it or on the same family:
+
+```bash
+uv run everyheir holdings --family reed-v-norman --asof 1920-12-31
+uv run python scripts/store_opens.py data/every-heir.rl
+DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --max-rows 0 --param tract=reed-premises --param 'as_of="1920-12-31"' "$(cat cypher/holdings.cypher)"
+```
+
+- `holdings` replays one family and prints who owns each tract on that date, with the statute line and source behind every share. Any family id in `families/` works.
+- `store_opens.py` opens the committed store read-only with no `RELATE_PREVIEW` set. It checks the file's SHA-256 against `data/MANIFEST.sha256` and checks that its owners on both dates equal `data/export/reed-v-norman.json`.
+- The `relate` line needs the relate CLI 1.5.0. It runs the engine's own holdings query on the store, read-only, and prints one JSON row per owner. J. C. Reed's row:
+
+```text
+{"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
+```
+
+He holds 5/8 by two paths: half of J. J. Reed's estate, and a quarter of Rachel Norman Reed's half.
+
+To point your own agent at the store, add this to your MCP client's config. It needs the relate CLI 1.5.0 and starts `relate serve` over stdio. Start the client from the repo root, or give `--database` the store's absolute path. The server has two tools, `read_cypher` and `get_schema`. `read_cypher` refuses any statement that writes, and the server opens the store read-only.
+
+```json
+{
+  "mcpServers": {
+    "every-heir": {
+      "command": "relate",
+      "args": ["serve", "--mcp", "stdio", "--read-only", "--database", "data/every-heir.rl"],
+      "env": {"DO_NOT_TRACK": "1"}
+    }
+  }
+}
+```
+
+Ask it for `read_cypher` with the text of `cypher/holdings.cypher` as the statement and `{"tract": "reed-premises", "as_of": "1920-12-31"}` as the parameters, and you get the same eight rows as the `relate` line.
+
+### Run with Docker
 
 ```sh
 EVERY_HEIR_BUILD_SHA="$(git rev-parse HEAD)" docker compose up --build
