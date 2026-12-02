@@ -2,6 +2,15 @@
 
 ## 2026-12-02
 
+### Show statute citations and verbatim excerpts
+
+- Read the engine's quote fields by rule era and quote ID. Worksheet and Share paths show
+  the reading text with a linked citation. Tap Verbatim to see the source text from the store.
+- The shared and printed worksheet shows the reading text and citation without the raw URL.
+  The build checks the bundled store against the engine's SHA-256 manifest.
+- Verified the quote flow on API 36 and compared quote fields across all nine exports and
+  all 500 seeded vectors.
+
 ### Match the iOS N5 phone screens
 
 - Land shows the selected death, exact shares, and the working copy's verification status.

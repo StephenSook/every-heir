@@ -20,7 +20,8 @@ internal data class DeathMoment(val id: String, val name: String, val from: Civi
         get() = if (from == null || from.year == day.year) "${day.year}" else "${from.year} to ${day.year}"
 }
 
-internal data class Statute(val title: String, val line: String, val source: String, val cite: String)
+internal data class Statute(val title: String, val quote: StatuteQuote)
+internal data class StatuteQuote(val readingText: String, val cite: String, val text: String, val url: String)
 internal data class Transfer(
     val death: DeathMoment, val to: String, val share: Rational, val statute: Statute,
 ) {
@@ -243,18 +244,22 @@ internal class FamilyStore(
         val names = people.associate { it.id to it.name }
         val moments = deaths.associateBy { it.id }
         val holders = queries.run(conn, "tract_holders", mapOf("tract" to tract.id))
+        val cited = plans.flatMap { plan ->
+            plan.shares.map { mapOf("era" to plan.eraId, "quote" to it.quote) }
+        }.distinct()
+        val quotes = queries.run(conn, "quotes_cited", mapOf("cited" to cited)).associate { row ->
+            (row.text("era") to row.text("id")) to
+                StatuteQuote(row.text("reading_text"), row.text("cite"), row.text("text"), row.text("url"))
+        }
+        check(quotes.size == cited.size) { "A share's quote is missing from the store." }
         val transfers = plans.associate { plan ->
             val death = moments.getValue(plan.decedent)
             val context = queries.run(conn, "death_context", mapOf("x" to death.id)).single()
             val era = context.nested("eras").single { it.text("id") == plan.eraId }
-            val quotes = era.nested("quotes").associateBy { it.text("id") }
             death.id to plan.shares.map { share ->
-                val quote = quotes.getValue(share.quote)
-                val source = quote.text("url")
                 Transfer(
                     death, names.getValue(share.heir), share.share,
-                    Statute(era.text("title"), quote["reading_text"] as? String ?: quote.text("text"),
-                        source, quote["cite"] as? String ?: source),
+                    Statute(era.text("title"), quotes.getValue(plan.eraId to share.quote)),
                 ) to share.heir
             }
         }

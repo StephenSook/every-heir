@@ -4,12 +4,14 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -17,6 +19,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -50,6 +54,7 @@ import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.Holding
 import com.stephensookra.everyheir.engine.Land
 import com.stephensookra.everyheir.engine.OwnerReadFailure
+import com.stephensookra.everyheir.engine.StatuteQuote
 import java.math.BigDecimal
 import java.math.MathContext
 
@@ -62,17 +67,24 @@ internal const val nothingMissing = "None under the facts entered here."
 internal fun EveryHeir(model: FamilyViewModel) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var reading by rememberSaveable { mutableStateOf(false) }
+    var pathOwner by rememberSaveable { mutableStateOf<String?>(null) }
     val snapshot = model.snapshot
     val land = snapshot?.days?.getOrNull(model.selected)
-    BackHandler(reading) { reading = false }
+    val holding = land?.holdings?.firstOrNull { it.owner.id == pathOwner }
+    BackHandler(reading || holding != null) {
+        reading = false
+        pathOwner = null
+    }
     Column(Modifier.fillMaxSize().background(Palette.paper).safeDrawingPadding()) {
         if (reading && snapshot != null && land != null) {
             WorksheetScreen(snapshot, land) { reading = false }
+        } else if (holding != null) {
+            SharePathsScreen(holding) { pathOwner = null }
         } else {
             LandScreen(snapshot, land, model, {
                 model.clearReport()
                 adding = true
-            }, { reading = true })
+            }, { reading = true }, { pathOwner = it })
         }
     }
     if (adding && snapshot != null) AddRelativeSheet(snapshot, model) { adding = false }
@@ -81,6 +93,7 @@ internal fun EveryHeir(model: FamilyViewModel) {
 @Composable
 private fun LandScreen(
     snapshot: FamilySnapshot?, land: Land?, model: FamilyViewModel, family: () -> Unit, worksheet: () -> Unit,
+    sharePaths: (String) -> Unit,
 ) {
     Column {
         Column(
@@ -107,7 +120,7 @@ private fun LandScreen(
                         Modifier.testTag("as-of"),
                     )
                 }
-                OwnersPanel(land)
+                OwnersPanel(land, sharePaths)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Action("Previous death", { model.step(-1) }, Modifier.weight(1f).testTag("previous-death"),
                         enabled = model.selected > 0)
@@ -142,7 +155,7 @@ private fun EngineCell(snapshot: FamilySnapshot?, failure: String?) {
 }
 
 @Composable
-private fun OwnersPanel(land: Land) {
+private fun OwnersPanel(land: Land, sharePaths: (String) -> Unit) {
     when (val failure = land.readFailure) {
         is OwnerReadFailure.OutOfRange -> {
             StopCard(failure.stop)
@@ -178,7 +191,7 @@ private fun OwnersPanel(land: Land) {
     }
     LandBar(owners)
     Column(Modifier.testTag("owner-list")) {
-        for (holding in owners) OwnerRow(holding)
+        for (holding in owners) OwnerRow(holding) { sharePaths(holding.owner.id) }
     }
 }
 
@@ -202,9 +215,10 @@ private fun LandBar(owners: List<Holding>) {
 }
 
 @Composable
-private fun OwnerRow(holding: Holding) {
+private fun OwnerRow(holding: Holding, sharePaths: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("owner-${holding.owner.id}")
+            .clickable(role = Role.Button, onClickLabel = "Show share paths", onClick = sharePaths)
             .clearAndSetSemantics {
                 contentDescription = buildString {
                     append("${holding.owner.name}, ${holding.share.spoken()}")
@@ -219,6 +233,7 @@ private fun OwnerRow(holding: Holding) {
             if (holding.owner.diedUnsettled) Text(diedStatus, color = Palette.stop, fontSize = 13.sp)
         }
         Label(holding.share.toString(), color = Palette.ink, size = 15)
+        Text("›", color = Palette.quiet)
     }
     HorizontalDivider(thickness = 0.5.dp, color = Palette.rule)
 }
@@ -387,13 +402,7 @@ private fun WorksheetScreen(snapshot: FamilySnapshot, land: Land, back: () -> Un
     var exportError by rememberSaveable { mutableStateOf(false) }
     val pdf = remember(context, snapshot, land, made) { WorksheetPdf(context, worksheetText(snapshot, land, made)) }
     Column {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Action("Back", back)
-            Text("Worksheet", fontWeight = FontWeight.Bold)
-        }
+        DocumentHeader("Worksheet", back)
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -410,7 +419,7 @@ private fun WorksheetScreen(snapshot: FamilySnapshot, land: Land, back: () -> Un
                     Text("As of ${land.day}")
                 }
                 MicroLabel("Owners")
-                for (holding in land.holdings) WorksheetOwner(holding)
+                for (holding in land.holdings) HoldingPaths(holding, "sheet-owner-${holding.owner.id}")
                 MicroLabel("Facts still missing")
                 for (line in land.missing.ifEmpty { listOf(nothingMissing) }) Text(line)
                 LimitLine()
@@ -432,9 +441,30 @@ private fun WorksheetScreen(snapshot: FamilySnapshot, land: Land, back: () -> Un
 }
 
 @Composable
-private fun WorksheetOwner(holding: Holding) {
+private fun SharePathsScreen(holding: Holding, back: () -> Unit) {
+    Column {
+        DocumentHeader("Share paths", back)
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            HoldingPaths(holding, "share-paths")
+        }
+    }
+}
+
+@Composable
+private fun DocumentHeader(title: String, back: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Action("Back", back)
+        Text(title, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun HoldingPaths(holding: Holding, tag: String) {
     Column(
-        Modifier.fillMaxWidth().testTag("sheet-owner-${holding.owner.id}").border(1.dp, Palette.rule).padding(12.dp),
+        Modifier.fillMaxWidth().testTag(tag).border(1.dp, Palette.rule).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -450,21 +480,41 @@ private fun WorksheetOwner(holding: Holding) {
                     Text(transfer.passage(transfer.share.toString()), Modifier.clearAndSetSemantics {
                         contentDescription = transfer.passage(transfer.share.spoken())
                     }, fontSize = 14.sp)
-                    if (transfer.statute.line.isNotEmpty()) {
-                        Text("\"${transfer.statute.line}\"", color = Palette.quiet, fontSize = 13.sp, fontStyle = FontStyle.Italic)
-                    }
-                    if (transfer.statute.source.isNotEmpty()) {
-                        val link = buildAnnotatedString {
-                            withLink(LinkAnnotation.Url(transfer.statute.source,
-                                TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline)))) {
-                                append(transfer.statute.cite)
-                            }
-                        }
-                        Text(link, color = Palette.quiet, style = mono.copy(fontSize = 11.sp))
-                    }
+                    QuoteExcerpt(transfer.statute.quote)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun QuoteExcerpt(quote: StatuteQuote) {
+    var showVerbatim by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.testTag("quote-excerpt"), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text("\"${quote.readingText}\"", color = Palette.quiet, fontSize = 13.sp, fontStyle = FontStyle.Italic)
+        Row(
+            Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val citation = buildAnnotatedString {
+                withLink(LinkAnnotation.Url(quote.url, TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline)))) {
+                    append(quote.cite)
+                }
+            }
+            Text(citation, Modifier.weight(1f), color = Palette.green, style = mono)
+            TextButton(onClick = { showVerbatim = true }) { Text("Verbatim") }
+        }
+    }
+    if (showVerbatim) {
+        AlertDialog(
+            onDismissRequest = { showVerbatim = false },
+            containerColor = Palette.paper,
+            title = { Text(quote.cite) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) { Text(quote.text) }
+            },
+            confirmButton = { TextButton(onClick = { showVerbatim = false }) { Text("Close") } },
+        )
     }
 }
 

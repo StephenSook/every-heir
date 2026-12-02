@@ -75,9 +75,18 @@ val bundleCypher = tasks.register<CopyIntoAssets>("bundleCypher") {
     folder.set("cypher")
 }
 
+val engineStore = rootDir.resolve("../data/every-heir.rl")
+val engineManifest = rootDir.resolve("../data/MANIFEST.sha256")
 val bundleStore = tasks.register<CopyIntoAssets>("bundleStore") {
-    files.from(rootDir.resolve("../data/every-heir.rl"), rootDir.resolve("../data/MANIFEST.sha256"))
+    files.from(engineStore, engineManifest)
     folder.set("data")
+    doFirst {
+        val path = "  data/every-heir.rl"
+        val pinned = engineManifest.readLines().single { it.endsWith(path) }.removeSuffix(path)
+        val actual = MessageDigest.getInstance("SHA-256").digest(engineStore.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        check(actual == pinned) { "data/every-heir.rl has SHA-256 $actual, but MANIFEST.sha256 pins $pinned" }
+    }
 }
 
 val bundleRefusals = tasks.register<CopyIntoAssets>("bundleRefusals") {

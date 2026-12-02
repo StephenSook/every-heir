@@ -46,8 +46,9 @@ internal fun worksheetText(snapshot: FamilySnapshot, land: Land, made: String = 
             appendLine("  Line ${index + 1} of ${holding.paths.size}")
             for (transfer in path.transfers) {
                 appendLine("    ${transfer.passage(transfer.share.toString())}")
-                if (transfer.statute.line.isNotEmpty()) appendLine("      \"${transfer.statute.line}\"")
-                if (transfer.statute.source.isNotEmpty()) appendLine("      Source: ${transfer.statute.source}")
+                val quote = transfer.statute.quote
+                appendLine("      \"${quote.readingText}\"")
+                appendLine("      ${quote.cite}")
             }
         }
     }

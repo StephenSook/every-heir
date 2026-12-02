@@ -83,6 +83,15 @@ class StoreParityTest {
                 val expected = export.getJSONObject("expected")
                 val actual = linkedMapOf<String, List<Holding>>()
                 db.connect().use { conn ->
+                    val cited = got.flatMap { death ->
+                        death.shares.map { mapOf("era" to checkNotNull(death.era), "quote" to it.quote) }
+                    }.distinct()
+                    val fields = listOf("era", "id", "cite", "text", "reading_text", "url")
+                    val expectedQuotes = export.objects("quotes").map { quote -> fields.map(quote::text) }
+                    assertEquals("$id: unique quote keys", cited.size, expectedQuotes.size)
+                    val actualQuotes = queries.run(conn, "quotes_cited", mapOf("cited" to cited))
+                        .map { quote -> fields.map(quote::text) }
+                    assertEquals("$id: quotes", expectedQuotes, actualQuotes)
                     for (death in got.takeWhile { it.settled }) {
                         val day = requireNotNull(days.getValue(death.id))
                         actual[day.toString()] = tracts.flatMap { tract ->

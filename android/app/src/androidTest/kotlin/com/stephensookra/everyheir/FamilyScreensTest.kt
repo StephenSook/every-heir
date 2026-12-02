@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -31,11 +32,11 @@ class FamilyScreensTest {
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val target = instrumentation.targetContext
-    private val holdings by lazy {
-        val court = instrumentation.context.assets.open("export/reed-v-norman.json").bufferedReader()
+    private val court by lazy {
+        instrumentation.context.assets.open("export/reed-v-norman.json").bufferedReader()
             .use { JSONObject(it.readText()) }
-        court.getJSONObject("expected")
     }
+    private val holdings by lazy { court.getJSONObject("expected") }
     private val lastDeath by lazy { holdings.keys().asSequence().max() }
     private val owners by lazy { ownersOn(lastDeath) }
     private val version by lazy { InstrumentationRegistry.getArguments().getString("relateLockVersion") }
@@ -135,6 +136,58 @@ class FamilyScreensTest {
     }
 
     @Test
+    fun worksheetShowsReadingTextCitationAndVerbatim() {
+        click("open-worksheet")
+        assertQuoteOn("sheet-owner-jc-reed")
+        capture("worksheet-quotes")
+    }
+
+    @Test
+    fun ownerOpensSharePathsWithTheSameQuote() {
+        click("owner-jc-reed")
+        assertQuoteOn("share-paths")
+    }
+
+    private fun assertQuoteOn(container: String) {
+        val quote = childrenQuote()
+        val reading = quote.getString("reading_text")
+        val verbatim = quote.getString("text")
+        val cite = quote.getString("cite")
+        val url = quote.getString("url")
+        check(reading != verbatim)
+        val excerptText = hasText("\"$reading\"")
+        val inside = hasAnyAncestor(hasTestTag(container)) and
+            hasAnyAncestor(hasTestTag("quote-excerpt") and hasAnyDescendant(excerptText))
+        val excerpt = ui.onAllNodes(inside and excerptText, useUnmergedTree = true).onFirst()
+        reveal(excerpt).assertIsDisplayed()
+        val citation = SemanticsMatcher("citation label and link destination") { node ->
+            node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.any { line ->
+                val destination = line.getLinkAnnotations(0, line.length).singleOrNull()?.item as? LinkAnnotation.Url
+                line.text == cite && destination?.url == url
+            }
+        }
+        ui.onAllNodes(inside and citation, useUnmergedTree = true).onFirst().assertExists()
+        ui.onAllNodesWithText(url, substring = true, useUnmergedTree = true).assertCountEquals(0)
+        ui.onAllNodesWithText(verbatim, substring = true, useUnmergedTree = true).assertCountEquals(0)
+        val button = ui.onAllNodes(inside and hasText("Verbatim") and hasClickAction()).onFirst()
+        reveal(button).performClick()
+        ui.waitUntil(timeoutMillis = 5_000) { ui.onNodeWithText("Close").isDisplayed() }
+        ui.onNodeWithText(verbatim, useUnmergedTree = true).assertIsDisplayed()
+        ui.onNodeWithText("Close").performClick()
+        ui.onNodeWithText(verbatim).assertDoesNotExist()
+    }
+
+    private fun childrenQuote(): JSONObject {
+        val death = court.getJSONArray("deaths").getJSONObject(0)
+        val shares = death.getJSONArray("shares")
+        val share = List(shares.length(), shares::getJSONObject).single { it.getString("heir") == "jc-reed" }
+        val quotes = court.getJSONArray("quotes")
+        return List(quotes.length(), quotes::getJSONObject).single {
+            it.getString("era") == death.getString("era") && it.getString("id") == share.getString("quote_id")
+        }
+    }
+
+    @Test
     fun worksheetHoldsTheLegalLineAndEveryHoldingsPath() {
         click("open-worksheet")
         waitForTag("legal-line")
@@ -167,7 +220,12 @@ class FamilyScreensTest {
             }
             val file = File.createTempFile("worksheet-test-", ".pdf", target.cacheDir)
             try {
-                val worksheet = WorksheetPdf(target, worksheetText(snapshot, land))
+                val text = worksheetText(snapshot, land)
+                val quote = childrenQuote()
+                assertTrue(text.contains(quote.getString("reading_text")))
+                assertTrue(text.contains(quote.getString("cite")))
+                assertTrue(quote.getString("url") !in text)
+                val worksheet = WorksheetPdf(target, text)
                 file.outputStream().use { worksheet.writeTo(it) }
                 val allPages = (0 until worksheet.pageCount).toList()
                 val printCopy = ByteArrayOutputStream().apply { worksheet.writeTo(this, allPages) }
