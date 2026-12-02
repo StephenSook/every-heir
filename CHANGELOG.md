@@ -2150,3 +2150,17 @@ One entry per change: what changed, why, and how it was checked.
   give exactly one problem naming the node, and a graph built from a book with the 1969
   era's person check taken away fails by name. A mutant that skipped the person check failed
   three tests. ruff and mypy clean.
+
+### unverified_era's screen words cover an era whose wording hasn't been read
+
+- What: the `unverified_era` row in `docs/refusals.json` now reads "This rule isn't verified
+  yet. Its quotes don't check against their source, or its statute wording hasn't been read."
+  The fix line is unchanged. Arm A's model-test prompts list the refusal codes with these
+  words, so the six `eval/prompts/*.A.txt` files were rewritten from the code too.
+- Why: the old words ("This rule's quotes do not check against their source.") were wrong for
+  ga-1982-unread, which has no quotes at all. The orchestrator gave the new wording.
+- Checked: the wording test pins the new reason and fix, and ran red first. The only changed
+  line in `docs/refusals.json` and in each prompt is that reason. `refusals.py` isn't part of
+  the engine digest, so no result, export or vector changed. No model-test record exists yet
+  and `eval/PREREG.md` isn't committed, so the prompts can still change. Full suite, ruff and
+  mypy clean.

@@ -294,7 +294,7 @@
       "when": [
         "settle"
       ],
-      "reason": "This rule's quotes do not check against their source.",
+      "reason": "This rule isn't verified yet. Its quotes don't check against their source, or its statute wording hasn't been read.",
       "fix": "Nothing you can add changes this. The rule has to check first."
     },
     {

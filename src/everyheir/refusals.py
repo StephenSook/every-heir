@@ -175,7 +175,8 @@ WORDING: dict[str, tuple[str, str]] = {
         "Add the person first.",
     ),
     "unverified_era": (
-        "This rule's quotes do not check against their source.",
+        "This rule isn't verified yet. Its quotes don't check against their source, or its"
+        " statute wording hasn't been read.",
         NO_FAMILY_FIX + " The rule has to check first.",
     ),
     "unverified_survivorship_rule": (
