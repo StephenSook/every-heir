@@ -185,7 +185,7 @@ def test_the_repos_own_ledger_passes_and_covers_the_readme() -> None:
     rows = cg.parse_ledger((ROOT / "claims" / "claims.yml").read_text(encoding="utf-8"))
     assert len(rows) >= 25
     surfaces = {r["surface"] for r in rows}
-    assert "README.md" in surfaces
+    assert {"README.md", "docs/JUDGES.md"} <= surfaces
     claims = cg.read_claims(ROOT / "README.md")
     proofs = {r["proof"] for r in rows if r["status"] == "WIRED" and r["surface"] == "README.md"}
     assert set(claims) <= proofs

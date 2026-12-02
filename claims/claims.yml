@@ -274,3 +274,101 @@
   proof: "OUTPUT = \"docs/law.md\""
   in: ["src/everyheir/law.py"]
   status: WIRED
+- id: judges-no-key
+  surface: "docs/JUDGES.md"
+  says: "You don't need a key or an account."
+  technology: "keyless quick start"
+  proof: "def test_the_quick_start_is_one_keyless_command"
+  in: ["tests/test_readme.py"]
+  status: WIRED
+- id: judges-engine-in-browser
+  surface: "docs/JUDGES.md"
+  says: "The page runs the engine in your browser"
+  technology: "@relate/relate-wasm 1.5.0"
+  proof: "\"@relate/relate-wasm\": \"1.5.0\""
+  in: ["web/package.json"]
+  status: WIRED
+- id: judges-land-1919
+  surface: "docs/JUDGES.md"
+  says: "[the land on December 31, 1919](https://every-heir.vercel.app/#/?asof=1919-12-31)"
+  technology: "page route"
+  proof: "'#/?asof=1919-12-31'"
+  in: ["web/tests/e2e/judge.e2e.ts"]
+  status: WIRED
+- id: judges-reed-paths
+  surface: "docs/JUDGES.md"
+  says: "[J. C. Reed's two paths](https://every-heir.vercel.app/#/owner/jc-reed?asof=1920-12-31)"
+  technology: "page route"
+  proof: "'#/owner/jc-reed?asof=1920-12-31'"
+  in: ["web/tests/e2e/judge.e2e.ts"]
+  status: WIRED
+- id: judges-reed-five-eighths
+  surface: "docs/JUDGES.md"
+  says: "He holds 5/8 of the land"
+  technology: "holdings read"
+  proof: "assert shares[\"jc-reed\"] == Fraction(5, 8)"
+  in: ["tests/test_export.py"]
+  status: WIRED
+- id: judges-worksheet
+  surface: "docs/JUDGES.md"
+  says: "It prints each owner's share, the path behind it and the facts still missing."
+  technology: "printable worksheet"
+  proof: "Facts still missing."
+  in: ["web/src/ui/Worksheet.tsx"]
+  status: WIRED
+- id: judges-worksheet-route
+  surface: "docs/JUDGES.md"
+  says: "[the worksheet](https://every-heir.vercel.app/#/worksheet)"
+  technology: "page route"
+  proof: "'#/worksheet'"
+  in: ["web/tests/e2e/judge.e2e.ts"]
+  status: WIRED
+- id: judges-python
+  surface: "docs/JUDGES.md"
+  says: "You need bash and Python 3.12 or later."
+  technology: "Python 3.12"
+  proof: "requires-python = \">=3.12\""
+  in: ["pyproject.toml"]
+  status: WIRED
+- id: judges-quick-start
+  surface: "docs/JUDGES.md"
+  says: "bash scripts/judge-demo.sh"
+  technology: "keyless quick start"
+  proof: "uv run --frozen everyheir check-opinions"
+  in: ["scripts/judge-demo.sh"]
+  status: WIRED
+- id: judges-sealed
+  surface: "docs/JUDGES.md"
+  says: "the engine's predictions were committed in `2da54fc`"
+  technology: "sealed held-out court check"
+  proof: "Pin(\"2da54fc\""
+  in: ["src/everyheir/sealed.py"]
+  status: WIRED
+- id: judges-check-page
+  surface: "docs/JUDGES.md"
+  says: "shows the sealed check and the exact output of `everyheir check-opinions`"
+  technology: "court check page"
+  proof: "Exact output of everyheir check-opinions"
+  in: ["web/src/ui/CourtCheckTable.tsx"]
+  status: WIRED
+- id: judges-check-route
+  surface: "docs/JUDGES.md"
+  says: "[court check page](https://every-heir.vercel.app/#/check)"
+  technology: "page route"
+  proof: "'#/check'"
+  in: ["web/tests/e2e/judge.e2e.ts"]
+  status: WIRED
+- id: judges-relate-cli
+  surface: "docs/JUDGES.md"
+  says: "The `relate` line needs the relate CLI 1.5.0."
+  technology: "relate CLI 1.5.0"
+  proof: "PIN = \"1.5.0\""
+  in: ["scripts/relate_version_assert.py"]
+  status: WIRED
+- id: judges-page-link
+  surface: "README.md"
+  says: "[docs/JUDGES.md](docs/JUDGES.md) has the same walk with links into the page, and where each judging criterion is answered."
+  technology: "judge itinerary"
+  proof: "DOC = REPO_ROOT / \"docs\" / \"JUDGES.md\""
+  in: ["tests/test_judges.py"]
+  status: WIRED

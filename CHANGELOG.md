@@ -2863,3 +2863,16 @@ One entry per change: what changed, why, and how it was checked.
   per era, each row's words matching that era's spouse rule, notes without research references,
   refusal codes that exist, "Georgia only" and "not legal advice", and no dashes or semicolons
   in the page's own words. Seven mutants each failed a test.
+
+### Add docs/JUDGES.md, the three-minute judge itinerary
+
+- What: `docs/JUDGES.md` walks a judge through three steps: watch the land split on the page,
+  run the keyless quick start from a fresh clone, and ask the committed store with the CLI or
+  the `relate` line. Then a table of where each of the Official Rules' five criteria is
+  answered. Page links go to https://every-heir.vercel.app, and the README's itinerary links
+  the doc. Thirteen claims.yml rows cover its claims, and one more covers the README link.
+- Why: plan step 5 (the judge's door, with deep links).
+- Checked: ten tests ran red first (no doc). Every page link is a route the page's own e2e
+  tests open, every repo link and anchor resolves, every command is one the README runs in its
+  tests, the expected line is the README's, the criteria are the rules' five in order with
+  their points, and there are no dashes or semicolons outside code. The claims grep exits 0.

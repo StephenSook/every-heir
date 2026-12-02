@@ -10,6 +10,8 @@ Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era 
 2. [Ask the store yourself](#ask-the-store-yourself). One read-only `relate` line on `data/every-heir.rl` shows J. C. Reed holding 5/8 of the land by two paths.
 3. Point your own agent at the same store with the [MCP config](#ask-the-store-yourself), or replay any family on any date with `uv run everyheir holdings`.
 
+[docs/JUDGES.md](docs/JUDGES.md) has the same walk with links into the page, and where each judging criterion is answered.
+
 The shares aren't typed in. Each death is replayed under the Georgia rule in force that day, and the result is checked against court cases. For eight of them, the engine's predictions were committed before the court's answers were added to the repo.
 
 ## Use case
