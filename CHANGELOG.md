@@ -794,3 +794,20 @@ One entry per change: what changed, why, and how it was checked.
   failed first and passes now, plus a test that a 1975 death settles on release. Two tests
   that used this era as their unchecked example now take the check away themselves. Full
   local gate exit 0.
+
+### Georgia's default effective-date rule and the dower act's approval line, as sources
+
+- What: three new extracts from the Digital Library of Georgia text layer of the official
+  session laws, from the two volumes already pinned in the manifest: Ga. L. 1968, pp.
+  1364-1365, Act No. 1170, Section 1 (an Act with no effective date that is approved January 1
+  to June 30 takes effect July 1); Ga. L. 1969, pp. 7-8, Act No. 1, Section 1 as restated
+  (the same rule, in force in March 1969); and the approval line of the 1969 dower act, Ga. L.
+  1969, p. 124 ("Approved March 26, 1969."), stored as an annotation span the way the 1968
+  act's approval line is. No era quotes them yet.
+- Why: the orchestrator approved dating the 1969 era's start from this statute instead of
+  from the court opinion alone.
+- Checked: each extract was cut with the fetch script's own marker slicing from a copy of
+  the volume whose SHA-256 equals the manifest's pinned origin hash, so the bytes match what
+  the fetch script writes. Each file's hash equals its manifest entry. The two Section 1 texts
+  match the 1982-1997 lane's verified passages word for word, including the 1969 text layer's
+  "without out his approval". Full local gate exit 0.
