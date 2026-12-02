@@ -2548,3 +2548,17 @@ One entry per change: what changed, why, and how it was checked.
   The other reads the smoke's batch time, spend, slowest run, costliest run and tool turns from
   its committed record and finds each in the PREREG. Changing one hash, the batch time or the
   costliest figure in the file each failed a test. No em dashes, en dashes or semicolons.
+
+### Restore the full pitch now that the page is on main
+
+- What: the README's first sentence is the full pitch again: "Families who inherited land with
+  no will add each relative and watch the land split: who owns a piece today, how small each
+  piece is, and whose signature it needs." The next sentence names Every Heir instead of "It".
+- Why: the page that keeps those promises merged to main in 4dc1af7, so the sentence is true
+  of the repo now. The README pass had held it back until then.
+- Checked: `test_the_pitch_opens_the_readme_and_each_part_is_on_the_page` ran red first. It
+  ties each part to the page code: the edit sheet's "Add a person" tab and the own-family
+  form's add_person call, the land bar sized by `layoutLandBar` beside the date slider, and
+  `SignatureList` with its "Whose signature" label, passed into the land bar. Removing the
+  signature list from the land bar, or renaming both of its labels, fails the test. The
+  first clause passes the first-clause check.
