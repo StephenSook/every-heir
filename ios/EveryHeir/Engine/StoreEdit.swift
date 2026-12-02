@@ -8,6 +8,10 @@ import Relate
 /// was settled before. The edit commits only if the change passes its guard and each of those
 /// deaths still settles; otherwise the transaction is rolled back whole and nothing changes. The
 /// core (`Edit`) makes every decision; this file runs the bundled statements around it.
+///
+/// One edit may carry several changes (a new person, then their link to a parent): each change's
+/// guard and write run in order, the first refusal stops the edit, and the deaths replay once,
+/// after the last change.
 enum StoreEdit {
     struct Outcome: Equatable, Sendable {
         let result: Edit.Result
@@ -17,9 +21,13 @@ enum StoreEdit {
     }
 
     static func edit(_ change: Edit.Change, on db: Database, development: Bool = false) async throws -> Outcome {
+        try await edit([change], on: db, development: development)
+    }
+
+    static func edit(_ changes: [Edit.Change], on db: Database, development: Bool = false) async throws -> Outcome {
         do {
             return try await db.write { tx in
-                let outcome = try edit(change, in: tx, development: development)
+                let outcome = try edit(changes, in: tx, development: development)
                 guard outcome.result.committed else { throw RolledBack(outcome: outcome) }
                 return outcome
             }
@@ -30,11 +38,15 @@ enum StoreEdit {
 
     /// The edit inside a transaction the caller owns. When the result is not committed the
     /// caller must roll back: the shares were already cleared.
-    static func edit(_ change: Edit.Change, in tx: Relate.Transaction, development: Bool = false) throws -> Outcome {
+    static func edit(_ changes: [Edit.Change], in tx: Relate.Transaction, development: Bool = false) throws
+        -> Outcome
+    {
         let before = try deaths(tx)
         try tx.run(statement("clear_derived"))
-        if let reason = try apply(change, tx) {
-            return Outcome(result: .refused(reason), settled: [])
+        for change in changes {
+            if let reason = try apply(change, tx) {
+                return Outcome(result: .refused(reason), settled: [])
+            }
         }
         let after = try deaths(tx)
         var plans: [Plan] = []
