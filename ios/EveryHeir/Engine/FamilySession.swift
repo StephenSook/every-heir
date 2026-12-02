@@ -290,8 +290,10 @@ final class FamilySession: ObservableObject {
                     .decode(UnclearRow.self)
             )
         }
-        // Tests run an edit here, while the read's results wait, to prove the check below.
-        await afterRead?()
+        #if DEBUG
+            // Tests run an edit here, while the read's results wait, to prove the check below.
+            await afterRead?()
+        #endif
         guard !busy, generation == started else { throw Failure.settling }
         return Worksheet.build(
             snapshot: snapshot, owners: owners, unclear: unclear, asOf: moment.asOf, made: made,
