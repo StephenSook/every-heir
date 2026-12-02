@@ -125,6 +125,14 @@ final class FamilySession: ObservableObject {
     @Published var selected = 0
     @Published private(set) var report: EditReport?
     @Published private(set) var busy = false
+    /// The child links of a family the person entered, while it is the family shown; nil for the
+    /// court family. The worksheet words them under each share they pass through.
+    @Published private(set) var ownLinks: [Settle.ChildLink]?
+    /// The rule eras that need the widow's election, which the own-family form asks about, read
+    /// with the shared election_eras statement from the rules-only store when the form opens. Nil
+    /// until read: as on the web, shares are not worked out before.
+    @Published private(set) var electionEras: [OwnFamilyEntry.ElectionEra]?
+    @Published private(set) var electionErasFailed = false
     /// Raised when an edit or Undo starts, so a read that overlapped one can tell.
     private var generation = 0
     private(set) var committed: [[Edit.Change]] = []
@@ -143,6 +151,9 @@ final class FamilySession: ObservableObject {
         var failNextRefreshForTests = false
         /// Tests only: make the next Undo fail, as a store error during its replay would.
         var failNextUndoForTests = false
+        /// Tests only: runs when the launch replay is done and before its family is shown, as a
+        /// person's tap during a slow launch would.
+        var afterOpenReplayForTests: (() async -> Void)?
     #endif
 
     init(workRoot: URL? = nil, pdfRoot: URL? = nil, legacyPDFRoot: URL? = nil) {
@@ -178,13 +189,16 @@ final class FamilySession: ObservableObject {
     }
 
     var verified: Bool { stage == .ready(.verified) }
-    var canEdit: Bool { verified && !busy }
-    var canUndo: Bool { verified && !busy && !committed.isEmpty }
+    var isOwn: Bool { ownLinks != nil }
+    /// Edits are for the court family. An entered family is started again instead, as on the web.
+    var canEdit: Bool { verified && !busy && !isOwn }
+    var canUndo: Bool { verified && !busy && !isOwn && !committed.isEmpty }
 
     /// The engine cell's text.
     var engineLine: String {
         switch stage {
         case .opening: "RELATE / CHECKING THIS COPY"
+        case .ready(.verified) where isOwn: "RELATE \(version) / RULES VERIFIED ON THIS PHONE"
         case .ready(.verified): "RELATE \(version) / VERIFIED ON THIS PHONE"
         case .ready(.notVerified): "RELATE \(version) / THIS COPY DID NOT VERIFY"
         case .failed: "RELATE / THE STORE DID NOT OPEN"
@@ -196,12 +210,21 @@ final class FamilySession: ObservableObject {
         return moments[selected]
     }
 
+    /// Opens the court family at launch. It holds the session busy like every other action, so
+    /// nothing else (a family worked out on the form) can be shown and then replaced by it.
     func open() async {
-        guard stage == .opening else { return }
+        guard stage == .opening, !busy else { return }
+        busy = true
+        generation += 1
+        defer { busy = false }
         do {
             try? FileManager.default.removeItem(at: workRoot)
             clearPDFs()
-            adopt(try await Self.open(replaying: [], workRoot: workRoot))
+            let opened = try await Self.open(replaying: [], workRoot: workRoot)
+            #if DEBUG
+                await afterOpenReplayForTests?()
+            #endif
+            adopt(opened)
         } catch {
             stage = .failed(String(describing: error))
         }
@@ -282,6 +305,89 @@ final class FamilySession: ObservableObject {
 
     func dismissReport() { report = nil }
 
+    /// What "Work out shares" did.
+    enum OwnResult: Equatable {
+        /// The entered family is now the family shown.
+        case shown
+        /// Shares stopped: nothing was entered, and the family shown stays.
+        case refused(StopCard)
+        /// A field is wrong, or the family could not be worked out; the entered facts stay.
+        case message(String)
+    }
+
+    /// Works out the shares of a family the person entered, as the web's own-family form does: a
+    /// fresh copy of the rules-only store, checked by hash, then every call in the form's order,
+    /// the first holder's death settled, and the owners read. On success it becomes the family
+    /// shown. Nil when the form is not complete or a call is already running.
+    func startOwn(_ entry: OwnFamilyEntry, eras: [OwnFamilyEntry.ElectionEra]) async -> OwnResult? {
+        guard !busy else { return nil }
+        let calls: OwnFamilyEntry.Calls
+        switch entry.check(electionEras: eras) {
+        case .incomplete: return nil
+        case .message(let text): return .message(text)
+        case .refused(let code):
+            return .refused(StopCard(code: code, detail: refusals?.entry(code)?.reason ?? code, refusals: refusals))
+        case .ready(let ready): calls = ready
+        }
+        busy = true
+        generation += 1
+        defer { busy = false }
+        do {
+            switch try await Self.openOwn(calls, workRoot: workRoot) {
+            case .refused(let reasons):
+                let first = reasons[0]
+                return .refused(StopCard(code: first.code, detail: first.message, refusals: refusals))
+            case .ok(let opened):
+                adopt(opened)
+                ownLinks = calls.links
+                committed = []
+                report = nil
+                return .shown
+            }
+        } catch {
+            return .message(OwnFamilyEntry.failedMessage)
+        }
+    }
+
+    /// Reads the election eras once, for the own-family form.
+    func readElectionEras() async {
+        guard electionEras == nil else { return }
+        electionErasFailed = false
+        do {
+            electionEras = try await Self.electionEras()
+        } catch {
+            electionErasFailed = true
+        }
+    }
+
+    /// The rule eras that need the widow's election, from the shipped rules-only store, checked
+    /// by hash and opened read-only.
+    nonisolated static func electionEras() async throws -> [OwnFamilyEntry.ElectionEra] {
+        let database = try Database(readOnlyPath: try BundledStore.verifiedURL(.rulesOnly).path)
+        return try await database.read { tx in
+            try tx.run(BundledCypher.statement(named: "election_eras")).decode(ElectionEraRow.self)
+                .map { OwnFamilyEntry.ElectionEra(start: $0.start, end: $0.end) }
+        }
+    }
+
+    /// Shows the court family again, checked from the shipped store as at launch.
+    func backToCourt() async {
+        guard !busy else { return }
+        busy = true
+        generation += 1
+        defer { busy = false }
+        do {
+            adopt(try await Self.open(replaying: [], workRoot: workRoot))
+            ownLinks = nil
+            committed = []
+            report = nil
+        } catch {
+            snapshot = nil
+            report = nil
+            stage = .failed(String(describing: error))
+        }
+    }
+
     /// The worksheet for the selected date. Its owners come from the store and its lines of
     /// descent from the snapshot's plans, so both must be one state: it refuses to start while an
     /// edit or Undo is settling, and throws if one started during the read.
@@ -305,7 +411,7 @@ final class FamilySession: ObservableObject {
         guard !busy, generation == started else { throw Failure.settling }
         return Worksheet.build(
             snapshot: snapshot, owners: owners, unclear: unclear, asOf: moment.asOf, made: made,
-            version: version, storeHash: storeHash)
+            version: version, storeHash: storeHash, ownLinks: ownLinks)
     }
 
     private func adopt(_ opened: Opened) {
@@ -368,6 +474,62 @@ final class FamilySession: ObservableObject {
         return Opened(
             database: database, directory: directory, version: version, storeHash: storeHash, verdict: verdict,
             snapshot: snapshot)
+    }
+
+    /// A family the person entered, on a fresh copy of the rules-only store: the copy is checked
+    /// by its own manifest line, then each call runs in one transaction (StoreEntry), then the
+    /// first holder's death settles. The first refusal stops it and the copy is removed.
+    enum OwnRun: Sendable {
+        case ok(Opened)
+        case refused([Reason])
+    }
+
+    nonisolated static func openOwn(_ calls: OwnFamilyEntry.Calls, workRoot: URL) async throws -> OwnRun {
+        let url = try BundledStore.verifiedURL(.rulesOnly)
+        let storeHash = StoreCheck.sha256Hex([UInt8](try Data(contentsOf: url)))
+        let directory = workRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        do {
+            let copy = directory.appendingPathComponent("own-family.rl")
+            try FileManager.default.copyItem(at: url, to: copy)
+            let database = try Database(path: copy.path)
+            let version = try await EngineVersion.read(from: database)
+            for call in calls.entries {
+                if let reason = try await StoreEntry.enter(call, on: database) {
+                    try? FileManager.default.removeItem(at: directory)
+                    return .refused([reason])
+                }
+            }
+            if let code = calls.stop {
+                try? FileManager.default.removeItem(at: directory)
+                return .refused([Reason(code, "an heir's evidence date is not a real day")])
+            }
+            switch try await StoreSettle.settle(calls.decedent, on: database) {
+            case .refused(let reasons):
+                try? FileManager.default.removeItem(at: directory)
+                return .refused(reasons)
+            case .ok(let plan):
+                // The owners are read before the family can be shown, as the engine reads them
+                // after settling: a share that does not fit 64 bits stops it here, and the family
+                // shown before stays.
+                do {
+                    _ = try await database.read { tx in
+                        try StoreHoldings.owners(of: OwnFamilyEntry.tractID, asOf: calls.asOf, in: tx)
+                    }
+                } catch StoreHoldings.Failure.outOfRange(let tract, let asOf) {
+                    try? FileManager.default.removeItem(at: directory)
+                    return .refused([Reason(Settle.outOfRange, "a share of \(tract) on \(asOf) does not fit in 64 bits")])
+                }
+                let snapshot = try await Self.read(database, plans: [plan])
+                return .ok(
+                    Opened(
+                        database: database, directory: directory, version: version, storeHash: storeHash,
+                        verdict: .verified, snapshot: snapshot))
+            }
+        } catch {
+            try? FileManager.default.removeItem(at: directory)
+            throw error
+        }
     }
 
     /// The first-launch comparison. Verified only when every death settled again and the owners

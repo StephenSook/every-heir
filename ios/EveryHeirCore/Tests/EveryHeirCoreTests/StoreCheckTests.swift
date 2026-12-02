@@ -84,4 +84,21 @@ final class StoreCheckTests: XCTestCase {
                 StoreCheck.verify(store, manifest: bad)?.message, "the store's manifest could not be read")
         }
     }
+
+    /// The rules-only store a person starts their own family from verifies against its own
+    /// manifest line, and the two stores never pass for each other.
+    func testTheRulesOnlyStoreVerifiesByItsOwnLine() throws {
+        let (store, manifest) = try committed()
+        let rulesOnly = [UInt8](try Data(contentsOf: Self.repo.appendingPathComponent(StoreCheck.rulesOnlyPath)))
+        XCTAssertEqual(StoreCheck.rulesOnlyPath, "data/rules-only.rl")
+        XCTAssertNil(StoreCheck.verify(rulesOnly, manifest: manifest, path: StoreCheck.rulesOnlyPath))
+        XCTAssertEqual(
+            StoreCheck.verify(store, manifest: manifest, path: StoreCheck.rulesOnlyPath)?.code, "store_not_verified")
+        XCTAssertEqual(StoreCheck.verify(rulesOnly, manifest: manifest)?.code, "store_not_verified")
+        let without = manifest.split(separator: "\n").filter { !$0.hasSuffix("  \(StoreCheck.rulesOnlyPath)") }
+        XCTAssertEqual(
+            StoreCheck.verify(rulesOnly, manifest: without.joined(separator: "\n"), path: StoreCheck.rulesOnlyPath)?
+                .message,
+            "the manifest does not name \(StoreCheck.rulesOnlyPath)")
+    }
 }

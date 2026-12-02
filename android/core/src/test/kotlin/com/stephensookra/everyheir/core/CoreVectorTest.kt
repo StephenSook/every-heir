@@ -99,6 +99,62 @@ class CoreVectorTest {
         println("Core parity: ${families.size} families, $deaths death cases")
     }
 
+    /**
+     * The sentences the worksheet shows beside each share of a family a person entered (the
+     * web's childLineAssumptions): each share's line is Python's line for that heir, link for
+     * link (the generator checked it against the engine's own link sentences), and the links on
+     * every share's line, each once, give the engine's child-link assumptions word for word. Two
+     * people can share a name, so the links are compared by id.
+     */
+    @Test
+    fun childLineSentencesAreTheEngines() {
+        var withLinks = 0
+        var deep = 0
+        for (family in vectors.fieldsOf("deaths")) {
+            for (fixture in family.fieldsOf("deaths")) {
+                if (!fixture.hasNonNull("settled") || !fixture.hasNonNull("descendants")) continue
+                val decedent = fixture.text("decedent")
+                val kin = fixture.fieldsOf("descendants")
+                val links = kin.mapNotNull { row -> row.optionalText("parent")?.let { Settle.ChildLink(row.text("id"), it) } }
+                val names = kin.associate { it.text("id") to it.text("name") } +
+                    (decedent to fixture.required("context").text("name"))
+                val line = mutableListOf<Settle.ChildLink>()
+                for (share in fixture.required("settled").fieldsOf("shares")) {
+                    val heir = share.text("heir")
+                    val label = "${family.text("family")}/$decedent/$heir"
+                    val python = share.fieldsOf("line").map { Settle.ChildLink(it.text("child"), it.text("parent")) }
+                    assertEquals(label, python, Settle.childLinks(decedent, heir, links))
+                    assertEquals(
+                        label,
+                        python.map { Settle.linkAssumption(names.getValue(it.child), names.getValue(it.parent)) },
+                        Settle.childLine(decedent, heir, links, names),
+                    )
+                    python.filterTo(line) { it !in line }
+                    if (python.size >= 2) deep++
+                }
+                val lines = line.map { Settle.linkAssumption(names.getValue(it.child), names.getValue(it.parent)) }
+                val engine = fixture.required("settled").strings("assumptions")
+                    .filter { " is treated as a birth child able to inherit from " in it }
+                assertEquals("${family.text("family")}/$decedent", engine.sorted(), lines.sorted())
+                if (engine.isNotEmpty()) withLinks++
+            }
+        }
+        assertTrue("few settled deaths pass through a child link", withLinks > 5)
+        assertTrue("few shares pass through two links or more", deep > 100)
+    }
+
+    @Test
+    fun childLineReadsFromTheDecedentDown() {
+        val links = listOf(Settle.ChildLink("c2", "x"), Settle.ChildLink("g1", "c2"))
+        val names = mapOf("x" to "decedent", "c2" to "child 2", "g1" to "grandchild 1")
+        assertEquals(
+            listOf(Settle.linkAssumption("child 2", "decedent"), Settle.linkAssumption("grandchild 1", "child 2")),
+            Settle.childLine("x", "g1", links, names),
+        )
+        assertEquals(emptyList<String>(), Settle.childLine("x", "s", links, names))
+        assertEquals(emptyList<String>(), Settle.childLine("x", "x", links, names))
+    }
+
     @Test
     fun committedPlansMatchExports() {
         // rules-only.json is the rules-only store's export: the rules and no family.

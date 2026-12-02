@@ -211,6 +211,13 @@ struct CountRow: Decodable, Sendable {
     let n: Int
 }
 
+/// An `election_eras` row: a rule era that needs the widow's election, its dates as text. `end`
+/// is nil for an era still in force.
+struct ElectionEraRow: Decodable, Sendable {
+    let start: String
+    let end: String?
+}
+
 /// The `person_dates` row.
 struct PersonDatesRow: Decodable, Sendable {
     let name: String

@@ -1,6 +1,7 @@
-/// The check the app runs before it opens the bundled store: the file's SHA-256 must equal the
-/// one data/MANIFEST.sha256 pins for data/every-heir.rl. It proves the file is the store the
-/// engine built and committed. It encrypts nothing.
+/// The check the app runs before it opens a bundled store: the file's SHA-256 must equal the
+/// one data/MANIFEST.sha256 pins for its path (data/every-heir.rl, or data/rules-only.rl for a
+/// family a person enters). It proves the file is the store the engine built and committed. It
+/// encrypts nothing.
 ///
 /// SHA-256 (FIPS 180-4) is written out here so the app imports no hashing or crypto library:
 /// the export-compliance scan (ios/scripts/scan-binary.sh) fails on a CommonCrypto hashing
@@ -9,6 +10,10 @@
 public enum StoreCheck {
     /// The path the manifest names the bundled store by.
     public static let storePath = "data/every-heir.rl"
+
+    /// The path the manifest names the rules-only store by: the rules and no family, the store a
+    /// person's own family is entered into.
+    public static let rulesOnlyPath = "data/rules-only.rl"
 
     /// The manifest's lines as path to SHA-256, in the `sha256sum` format the engine writes
     /// (64 lowercase hex digits, two spaces, the path). Nil if any non-empty line is not in it,
@@ -25,13 +30,13 @@ public enum StoreCheck {
         return out
     }
 
-    /// Nil when the bytes are the store the manifest pins; otherwise why they are not.
-    public static func verify(_ bytes: [UInt8], manifest text: String) -> Reason? {
+    /// Nil when the bytes are the store the manifest pins for `path`; otherwise why they are not.
+    public static func verify(_ bytes: [UInt8], manifest text: String, path: String = storePath) -> Reason? {
         guard let pinned = manifest(text) else {
             return Reason("store_not_verified", "the store's manifest could not be read")
         }
-        guard let want = pinned[storePath] else {
-            return Reason("store_not_verified", "the manifest does not name \(storePath)")
+        guard let want = pinned[path] else {
+            return Reason("store_not_verified", "the manifest does not name \(path)")
         }
         let got = sha256Hex(bytes)
         guard got == want else {

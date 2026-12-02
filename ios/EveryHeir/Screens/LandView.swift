@@ -8,6 +8,7 @@ struct LandView: View {
     @State private var adding = false
     @State private var reading = false
     @State private var about = false
+    @State private var owning = false
 
     var body: some View {
         NavigationStack {
@@ -41,7 +42,14 @@ struct LandView: View {
                             .font(Typeface.body(14, relativeTo: .footnote))
                             .foregroundStyle(Palette.quiet)
                             .accessibilityIdentifier("limit-line")
+                        if session.isOwn {
+                            Text(Worksheet.deeds)
+                                .font(Typeface.body(14, relativeTo: .footnote))
+                                .foregroundStyle(Palette.quiet)
+                                .accessibilityIdentifier("deeds-line")
+                        }
                     }
+                    familyActions
                 }
                 .padding(Space.gutter)
             }
@@ -51,6 +59,7 @@ struct LandView: View {
             .navigationDestination(isPresented: $reading) { WorksheetView() }
             .sheet(isPresented: $adding) { AddRelativeSheet() }
             .sheet(isPresented: $about) { AboutSheet() }
+            .sheet(isPresented: $owning) { OwnFamilySheet() }
         }
     }
 
@@ -84,12 +93,31 @@ struct LandView: View {
         }
     }
 
+    /// The web's family actions: start your own family from the court family, or from an
+    /// entered family start another one or go back to the court family.
+    private var familyActions: some View {
+        VStack(spacing: Space.s3) {
+            Button(session.isOwn ? "Start another family" : "Start your own family") { owning = true }
+                .buttonStyle(EdgeButtonStyle())
+                .disabled(session.busy)
+                .accessibilityIdentifier("start-own-family")
+            if session.isOwn {
+                Button("Back to court family") { Task { await session.backToCourt() } }
+                    .buttonStyle(EdgeButtonStyle())
+                    .disabled(session.busy)
+                    .accessibilityIdentifier("back-to-court")
+            }
+        }
+    }
+
     private var actions: some View {
         HStack(spacing: Space.s3) {
-            Button("Add a relative") { adding = true }
-                .buttonStyle(BlockButtonStyle(fill: Palette.ink))
-                .disabled(!session.canEdit)
-                .accessibilityIdentifier("add-relative")
+            if !session.isOwn {
+                Button("Add a relative") { adding = true }
+                    .buttonStyle(BlockButtonStyle(fill: Palette.ink))
+                    .disabled(!session.canEdit)
+                    .accessibilityIdentifier("add-relative")
+            }
             Button("Worksheet") { reading = true }
                 .buttonStyle(BlockButtonStyle())
                 .disabled(session.snapshot == nil || session.busy)
@@ -112,21 +140,44 @@ struct OwnersPanel: View {
             try BundledCypher.statement(named: "holdings", ["tract": .string(tract), "as_of": .string(asOf)]))
     }
 
+    /// What the panel shows for where its query stands. A changed query (another date, or
+    /// another family's store) keeps the rows it read last while its first read runs, so loading
+    /// comes before the rows: the family shown before must never lend its owners to this one.
+    enum Shown: Equatable {
+        case failed
+        case loading
+        case none
+        case rows
+    }
+
+    static func shown(_ state: LiveQueryState, rows: Int) -> Shown {
+        if state.error != nil { return .failed }
+        if state.isLoading { return .loading }
+        return rows == 0 ? .none : .rows
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s4) {
-            if let error = $owners.error {
-                if let card = Self.outOfRange(error) {
-                    StopCardView(card: card)
-                } else {
-                    Text("The owners could not be read: \(String(describing: error))")
-                        .font(Typeface.body())
-                        .foregroundStyle(Palette.stop)
+            switch Self.shown($owners, rows: owners.count) {
+            case .failed:
+                if let error = $owners.error {
+                    if let card = Self.outOfRange(error) {
+                        StopCardView(card: card)
+                    } else {
+                        Text("The owners could not be read: \(String(describing: error))")
+                            .font(Typeface.body())
+                            .foregroundStyle(Palette.stop)
+                    }
                 }
-            } else if owners.isEmpty {
-                Text($owners.isLoading ? "Reading the store" : "No owners on this date")
+            case .loading:
+                Text("Reading the store")
                     .font(Typeface.body())
                     .foregroundStyle(Palette.quiet)
-            } else {
+            case .none:
+                Text("No owners on this date")
+                    .font(Typeface.body())
+                    .foregroundStyle(Palette.quiet)
+            case .rows:
                 headline
                 LandBar(owners: ordered)
                 list

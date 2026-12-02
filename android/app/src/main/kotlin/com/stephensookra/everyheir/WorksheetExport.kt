@@ -31,6 +31,9 @@ import java.io.IOException
 import java.io.OutputStream
 import java.time.ZoneOffset
 
+/** An entered family's worksheet and land screen say what the app does not read. */
+internal const val deedsLine = "No sale or gift by an heir is recorded, and deeds are not read."
+
 internal fun worksheetDate(): String = CivilDate.now(ZoneOffset.UTC).toString()
 
 internal fun worksheetText(snapshot: FamilySnapshot, land: Land, made: String = worksheetDate()): String = buildString {
@@ -49,6 +52,7 @@ internal fun worksheetText(snapshot: FamilySnapshot, land: Land, made: String = 
                 val quote = transfer.statute.quote
                 appendLine("      \"${quote.readingText}\"")
                 appendLine("      ${quote.cite}")
+                for (line in snapshot.assumptions(transfer)) appendLine("      $line")
             }
         }
     }
@@ -57,6 +61,7 @@ internal fun worksheetText(snapshot: FamilySnapshot, land: Land, made: String = 
     for (line in land.missing.ifEmpty { listOf(nothingMissing) }) appendLine(line)
     appendLine()
     appendLine(limitLine)
+    if (snapshot.own) appendLine(deedsLine)
     appendLine("Made $made on Relate ${snapshot.version}")
     appendLine("Store SHA-256 ${snapshot.storeHash}")
     appendLine()

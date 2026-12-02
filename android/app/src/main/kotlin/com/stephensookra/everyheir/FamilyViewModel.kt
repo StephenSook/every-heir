@@ -13,6 +13,7 @@ import com.stephensookra.everyheir.engine.FamilySnapshot
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.Holding
 import com.stephensookra.everyheir.engine.Land
+import com.stephensookra.everyheir.engine.OwnFamilyEntry
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -46,9 +47,22 @@ internal class FamilyViewModel(
         private set
     var worksheetError by mutableStateOf(false)
         private set
+    /** The own-family form's facts, kept here so they outlive a rotation and a failed attempt. */
+    var ownDraft by mutableStateOf(OwnFamilyEntry())
+
+    /**
+     * The rule eras that need the widow's election, read from the rules-only store when the form
+     * opens. Null until read: as on the web, shares are not worked out before.
+     */
+    var electionEras by mutableStateOf<List<OwnFamilyEntry.ElectionEra>?>(null)
+        private set
+    var electionErasFailed by mutableStateOf(false)
+        private set
+    private var readingEras = false
 
     val verified: Boolean get() = snapshot?.let { it.verificationFailure == null } == true && failure == null
-    val canEdit: Boolean get() = verified && !busy && snapshot?.days?.isNotEmpty() == true
+    val own: Boolean get() = snapshot?.own == true
+    val canEdit: Boolean get() = verified && !busy && !own && snapshot?.days?.isNotEmpty() == true
     val canOpenWorksheet: Boolean
         get() = !busy && !worksheetPending && failure == null &&
             snapshot?.days?.getOrNull(selected)?.let { it.readFailure == null } == true
@@ -87,6 +101,42 @@ internal class FamilyViewModel(
 
     fun undo() {
         if (canEdit && snapshot?.canUndo == true) run(store::undo, ::show)
+    }
+
+    /**
+     * "Work out shares" on the own-family form. [done] gets what happened; it is not called when
+     * the form is not complete or a call is running. A failure keeps the family shown and the
+     * facts entered.
+     */
+    fun startOwn(entry: OwnFamilyEntry, done: (FamilyStore.OwnAttempt) -> Unit) {
+        val eras = electionEras
+        if (busy || failure != null || !entry.complete || eras == null) return
+        busy = true
+        editGeneration++
+        worksheet = null
+        worksheetError = false
+        onWorker({ store.startOwn(entry, eras) }) { result ->
+            busy = false
+            val attempt = result.getOrElse { FamilyStore.OwnAttempt.Message(OwnFamilyEntry.failedMessage) } ?: return@onWorker
+            if (attempt is FamilyStore.OwnAttempt.Shown) show(attempt.snapshot)
+            done(attempt)
+        }
+    }
+
+    /** Reads the election eras once, for the own-family form. */
+    fun readElectionEras() {
+        if (electionEras != null || readingEras) return
+        readingEras = true
+        electionErasFailed = false
+        onWorker(store::electionEras) { result ->
+            readingEras = false
+            result.fold({ electionEras = it }, onFailure = { electionErasFailed = true })
+        }
+    }
+
+    /** Shows the court family again. */
+    fun backToCourt() {
+        if (own) run(store::backToCourt, ::show)
     }
 
     fun requestWorksheet() {
