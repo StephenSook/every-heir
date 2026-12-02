@@ -2377,6 +2377,56 @@ One entry per change: what changed, why, and how it was checked.
   this comes from and Related work was fetched, and each line was checked against the page.
   196 lines. No dashes, semicolons or curly quotes in the prose.
 
+### Run the page's checks in CI as a second job
+
+- What: `.github/workflows/ci.yml` gains a `web` job beside `checks`, as the web lane wrote it:
+  ubuntu-24.04, Node 22.14.0 through a commit-pinned `actions/setup-node`, then `npm --prefix
+  web ci`, lint, typecheck, unit tests and build. `scripts/ci_local.sh` runs the same five
+  commands after the Python steps and before gitleaks, so the local gate still mirrors CI in
+  order. Where Node can't run, `CI_LOCAL_SKIP_WEB=1` makes each web step print NOT RUN instead
+  of running, and the summary says CI's web job is their only check. Only steps named web*
+  can be skipped, and only with that exact value. `scripts/main_green.py` already takes its
+  floor from the jobs in ci.yml, so a commit's verdict now needs both jobs' check-runs and a
+  push run holding both jobs, each a success. Its tests read the real workflow's jobs as
+  checks and web.
+- Why: CI ran only the Python job, so a web regression never failed CI.
+- Checked: the new tests in `tests/test_ci_config.py` and `tests/test_main_green.py` ran red
+  first. They check that ci.yml has exactly the checks and web jobs, that the web job pins
+  Node 22.14.0 and runs its five commands in order, that the local gate runs CI's commands in
+  CI's order, that a web step is skipped only with CI_LOCAL_SKIP_WEB=1 and prints NOT RUN
+  while a non-web step never is, and that the real CI is green only with both jobs (one job's
+  record fails on the floor of 2 and on the missing web job). Five mutants each failed a test:
+  the skip widened to every step, a web step dropped from the gate or from ci.yml, Node left
+  unpinned, and the floor no longer counting jobs. Node is blocked in my workspace, so the web
+  commands weren't run here. The web job's first run on GitHub is their first run.
+
+### Judge each commit by the workflows it was committed with
+
+- What: `scripts/main_green.py` reads ci.yml and e2e.yml as committed at the SHA it judges,
+  through `git ls-tree` and `git show <sha>:.github/workflows/<file>`, instead of from the
+  working tree. A SHA git can't read and a commit with no ci.yml both raise an error, never an
+  empty list of workflows. `workflows()` still reads a folder, for the tests.
+- Why: the floor comes from the jobs in ci.yml. Judged from a tree that had gained the web
+  job, the commit before it read "1 CI check-runs, floor is 2" and "no job web" though its
+  own CI had one job and it passed. A newer tree judging an older commit, or the other way
+  round, got the wrong floor.
+- Checked: new tests in `tests/test_main_green.py` ran red first. They cover:
+  - a throwaway repo where the older commit has one job and the newer one two, judged from
+    the newer tree, with the older commit green on one check-run and the newer one failing
+    on "floor is 2";
+  - an unreadable SHA, a commit with no workflows folder and a commit with only e2e.yml,
+    each raising;
+  - this repo's own commit before the web job reading as one job, and the one that added it
+    as two;
+  - `main()` end to end with GitHub faked, passing the older commit and failing the newer
+    one from the same tree.
+
+  Five mutants each failed a test: reading HEAD instead of the SHA, an unreadable SHA
+  returning no workflows, a missing ci.yml not raising, the error text changed, and `main()`
+  calling `workflows()` again. A sixth survived: a guard on a failed `git show` that
+  `workflow_info` already covers. I removed that guard. The tests need the full history,
+  which CI's checkout fetches (`fetch-depth: 0`).
+
 ### Export the rules-only store as JSON, so no build step opens a .rl file
 
 - What: `scripts/build_store.py` now also writes `data/export/rules-only.json`. It uses the
