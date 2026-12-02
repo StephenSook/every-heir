@@ -67,6 +67,19 @@ def test_a_parameter_with_no_evidence_unverifies_the_era() -> None:
     assert any("spouse.floor" in p and "no evidence" in p for p in problems)
 
 
+@pytest.mark.parametrize("line", ["spouse-and-descendants", "spouse-alone", "children-first-degree"])
+def test_an_era_must_quote_the_line_behind_each_kind_of_share(line: str) -> None:
+    raw = current_era_raw()
+    raw["quotes"] = [q for q in raw["quotes"] if q["id"] != line]
+    for item in raw["evidence"].values():
+        if item["quote"] == line:
+            item["quote"] = "effective-date"
+            item["says"] = "effective January 1, 1998"
+    verified, problems = verify_era(raw, REPO_ROOT)
+    assert not verified
+    assert any(line in p and "share" in p for p in problems)
+
+
 def test_an_edited_source_file_unverifies_the_era(tmp_path: Path) -> None:
     for folder in ("rules", "sources"):
         shutil.copytree(REPO_ROOT / folder, tmp_path / folder)

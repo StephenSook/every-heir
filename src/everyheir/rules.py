@@ -23,6 +23,12 @@ PARAMETERS_NEEDING_EVIDENCE = (
     "spouse.applies_to",
     "descendants",
 )
+# Every share the engine writes cites one of these quotes, so a usable era must carry all three.
+SHARE_LINE_QUOTES = {
+    "spouse-and-descendants": "the spouse's share when descendants survive",
+    "spouse-alone": "the spouse's share when no descendant survives",
+    "children-first-degree": "the descendants' shares",
+}
 
 
 @dataclass(frozen=True)
@@ -115,6 +121,9 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
                 problems.append(f"{parameter}: names quote {item['quote']}, which the era lacks")
             elif normalise(item["says"]) not in quote_text:
                 problems.append(f"{parameter}: quote {item['quote']} does not say {item['says']!r}")
+        for quote_id, share in SHARE_LINE_QUOTES.items():
+            if quote_id not in by_id:
+                problems.append(f"no quote {quote_id} for {share}")
     return (not problems, problems)
 
 

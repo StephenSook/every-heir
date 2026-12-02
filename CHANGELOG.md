@@ -51,3 +51,12 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: `tests/test_rules.py` 10 passed, including the controls: a quote edited from
   "one-third" to "one-fourth" is not found; a parameter its quote does not state, or with no
   evidence, unverifies the era; an edited source file fails its SHA-256 check.
+
+### Each era must quote the line behind every kind of share
+
+- What: `verify_era` now also requires three quote ids in every era that has a spouse rule:
+  `spouse-and-descendants`, `spouse-alone` and `children-first-degree`.
+- Why: the engine cites one of these on every share it writes. An era missing one would let a
+  share go out with no statute line beside it.
+- Checked: `tests/test_rules.py` 13 passed; the new test removes each of the three quotes in turn
+  and sees the era go unverified.
