@@ -4,6 +4,15 @@ Families who inherited land with no will add each relative and watch the land sp
 
 Work in progress for the Relate by Neo4j Hackathon. Built with Relate 1.5.0.
 
+## Run with Docker
+
+```sh
+EVERY_HEIR_BUILD_SHA="$(git rev-parse HEAD)" docker compose up --build
+```
+
+Compose prints the court check results, then serves the page at
+http://127.0.0.1:8080/. The commit SHA goes into the page's build receipt.
+
 ## Rebuild the data
 
 The committed data is built from the family files, the Georgia rules and the engine. `data/every-heir.rl` holds Reed v. Norman with every death settled, and `data/export/` holds one export per family.

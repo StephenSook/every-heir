@@ -5,9 +5,16 @@ COPY web/package.json web/package-lock.json ./
 RUN npm ci
 
 COPY cypher/ /app/cypher/
-COPY web/index.html web/tsconfig.json web/vercel.json web/vite.config.ts ./
+COPY data/export/ /app/data/export/
+COPY docs/refusals.json /app/docs/
+COPY rules/georgia.json /app/rules/
+COPY sources/manifest.json /app/sources/
+COPY vercel.json /app/
+COPY web/index.html web/tsconfig.json web/vite.config.ts ./
+COPY web/plugins/ ./plugins/
 COPY web/public/ ./public/
 COPY web/src/ ./src/
+ARG EVERY_HEIR_BUILD_SHA
 RUN npm run build
 
 FROM python:3.13-bookworm
@@ -21,6 +28,7 @@ RUN uv sync --frozen --no-dev --no-install-project --no-managed-python
 COPY src/ ./src/
 COPY cypher/ ./cypher/
 COPY families/ ./families/
+COPY ontology/ ./ontology/
 COPY rules/ ./rules/
 COPY sources/ ./sources/
 COPY results/ ./results/

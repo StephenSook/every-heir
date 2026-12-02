@@ -22,7 +22,8 @@ function readExports() {
 }
 
 export function buildSha(): string {
-  const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const sha = process.env.EVERY_HEIR_BUILD_SHA
+    ?? execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error('The build must have a full Git commit SHA.');
   return sha;
 }

@@ -3,6 +3,8 @@ services:
     image: every-heir:local
     build:
       context: .
+      args:
+        EVERY_HEIR_BUILD_SHA: ${EVERY_HEIR_BUILD_SHA:?Set EVERY_HEIR_BUILD_SHA to the full Git commit SHA as shown in the README}
     ports:
       - "127.0.0.1:8080:8080"
     healthcheck:
