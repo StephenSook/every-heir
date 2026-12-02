@@ -1426,3 +1426,70 @@ One entry per change: what changed, why, and how it was checked.
   - Every manifest hash matches its file.
   - A planted wrong store hash in the manifest failed two tests and `--check`; restored.
   - The engine digest is 552ba1d7...589962 before and after.
+
+### The store check compares content, and a build keeps a current store
+
+- What: store.py gains `content` (every node and relationship as sorted JSON lines),
+  `holdings` (the owners the store returns at each of the export's as-of dates), `problems`
+  and `stage_if_stale`.
+  - `build_store.py --check` now compares the committed store's owners at every as-of date with
+    the fresh Reed export, and every node and relationship with a rebuilt folder store. It
+    used to compare node and relationship counts only. It prints "store is current".
+  - A plain build rewrites data/every-heir.rl only when that check fails, staged in the
+    temporary folder with everything else, so a build that changes nothing in the store keeps
+    its bytes and the hash MANIFEST.sha256 pins.
+  - The two comparison reads are inline in store.py, not in cypher/, because every file there
+    is part of the sealed engine digest.
+- Why: counts miss a changed share or a changed name. Rewriting the .rl on every build would
+  change its hash (its bytes are not reproducible) whenever any other committed file changed,
+  so the page and the phones would see a new store with nothing new in it.
+- Checked: tests written first (three failed: no function).
+  - A store built from Reed with the land held at 1/2 has the same counts as the committed one
+    and is reported stale by its owners.
+  - A rebuild with one person renamed is reported stale by content alone.
+  - The committed store is current, staging writes nothing for it, and a missing store is
+    staged and then current.
+  - `build_store.py` run on the committed tree printed "kept the current data/every-heir.rl";
+    the store's SHA-256 stayed a1d7d325...a6e76 and nothing under data/ changed.
+  - scripts/ci_local.sh exit 0.
+  - Engine digest unchanged.
+
+### Split the export writer so test vectors can share it
+
+- What: export.build now checks the family file and hands off to a new export.document, which
+  enters the family, settles its deaths in release mode and writes the export. A caller that
+  has checked its family another way (the test vectors) uses document directly.
+- Why: the vectors must come from the very code that writes data/export, not a copy of it, so
+  the page and the phones test against one format.
+- Checked: no change in output. `build_store.py` rewrote all nine exports byte for byte the
+  same and kept the store. The export tests pass. Engine digest unchanged.
+
+### Seeded test vectors in the export format (E8, part 3)
+
+- What: src/everyheir/vectors.py, vectors/random.json (500 vectors, seed 20261204),
+  tests/test_vectors.py, "test-vector" added to the schema's `set` values, the manifest's
+  schema line, and a README paragraph.
+  - Each vector is a made-up family named by role: one tract held whole by one person, a
+    spouse in about two of three, up to five children (most also the spouse's), and
+    grandchildren.
+  - Death dates come from the rule book's own era spans, weighted to the person-checked eras.
+    Some heirs die later, so a vector can replay several deaths. A few dates are year ranges
+    overlapping a death.
+  - The expected values are export.document's output in release mode, the same code that
+    writes data/export.
+  - `python -m everyheir.vectors --check` compares without writing.
+- Why: E8 and plan 9.3. The page's worker and both phones replay these and must agree with
+  the Python engine, on far more shapes than the nine court families. The file name keeps the
+  existing vectors/ folder (vectors/edits.json was there first).
+- Checked: tests written first (they failed: no module).
+  - The same seed gives the same bytes, and another seed other bytes. The committed file
+    equals a fresh build.
+  - Every vector matches the export schema and is labelled test data with role names only.
+  - Every settled death's shares and every as-of date's owners add up to 1.
+  - Coverage: 518 settled deaths across all three checked eras (261, 152, 105), 307 vectors
+    with owners, 142 replaying two or more deaths, and ten refusal codes, including
+    survivorship_unclear 45, election_unknown 44 and earlier_death_refused 172.
+  - Planted errors failed the tests and `--check`: a real-looking name, a changed held share,
+    and a changed expected share. The file was restored byte for byte.
+  - `build_store.py` kept the store; only the manifest's schema line changed.
+  - Engine digest unchanged.

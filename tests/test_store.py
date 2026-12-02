@@ -11,6 +11,7 @@ import subprocess
 import sys
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import pytest
 import relate
@@ -125,4 +126,52 @@ def test_the_build_check_passes_on_the_committed_data() -> None:
         timeout=300,
     )
     assert run.returncode == 0, run.stdout + run.stderr
-    assert "store counts match" in run.stdout and "manifest is current" in run.stdout
+    assert "store is current" in run.stdout and "manifest is current" in run.stdout
+
+
+def reed_export() -> dict[str, Any]:
+    doc: dict[str, Any] = json.loads(
+        (REPO_ROOT / "data/export/reed-v-norman.json").read_text(encoding="utf-8")
+    )
+    return doc
+
+
+def test_the_committed_store_is_current_by_content() -> None:
+    assert store.problems(STORE, reed_export()) == []
+
+
+def test_a_store_with_the_same_counts_but_other_shares_is_stale(tmp_path: Path) -> None:
+    """Counts alone miss a changed share: the check also compares the holdings the store
+    returns at every as-of date with the export."""
+    raw = json.loads(json.dumps(REED))
+    raw["holdings"][0]["share"] = [1, 2]
+    stale = tmp_path / "stale.rl"
+    store.build(raw, load_rules(), stale)
+    assert store.counts(stale) == store.counts(STORE)
+    found = store.problems(stale, reed_export())
+    assert found and all("holds" in line for line in found), found
+    assert store.problems(tmp_path / "missing.rl", reed_export()) == [
+        "data/every-heir.rl is missing"
+    ]
+
+
+def test_a_build_keeps_a_current_store_and_its_hash(tmp_path: Path) -> None:
+    before = sha256(STORE)
+    stage = tmp_path / "stage"
+    stage.mkdir()
+    assert store.stage_if_stale(STORE, REED, load_rules(), reed_export(), stage) is None
+    assert sha256(STORE) == before and not any(stage.iterdir())
+    staged = store.stage_if_stale(
+        tmp_path / "every-heir.rl", REED, load_rules(), reed_export(), stage
+    )
+    assert staged == stage / "every-heir.rl"
+    assert store.problems(staged, reed_export(), REED, load_rules()) == []
+
+
+def test_a_rebuild_with_other_content_is_found_even_with_equal_owners(tmp_path: Path) -> None:
+    """The node and relationship comparison catches what the owners do not: here a person's
+    name, which no holding row carries."""
+    raw = json.loads(json.dumps(REED))
+    raw["people"][0]["name"] = raw["people"][0]["name"] + " (renamed)"
+    found = store.problems(STORE, reed_export(), raw, load_rules())
+    assert found == ["data/every-heir.rl holds other nodes or relationships than a rebuild"]

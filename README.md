@@ -17,6 +17,8 @@ Writing the store needs the relate CLI 1.5.0, because the store is copied into o
 
 The `.rl` file isn't byte-for-byte reproducible. Relate 1.5.0 names the store's node segments at random, so two builds of the same family give different bytes. So the check compares the exports byte for byte and compares what the store holds (node and relationship counts, labels and types). It never compares the `.rl` hash. `data/MANIFEST.sha256` pins the committed `.rl` as it was built, along with every file in `data/export/` and the rules file.
 
+`uv run python -m everyheir.vectors` writes `vectors/random.json`: 500 made-up families from a fixed seed, in the same format as the exports, with the engine's own results. Each one is labelled as test data, not evidence. Add `--check` to compare without writing.
+
 ## Limits
 
 - A family file's facts are not machine-bound to their quotes; the court check and the sealed digests catch edits.

@@ -9,15 +9,17 @@ Everything is built in a temporary folder first and moved into place only when e
 built, so a failed build leaves the committed files as they were. Writing the store needs the
 relate CLI 1.5.0 (`relate clone`); the check does not.
 
-The check compares the exports byte for byte and what a rebuilt store holds (node and
-relationship counts, labels and types). It never compares the .rl's bytes: Relate 1.5.0 names
-node segments at random, so two builds of the same store differ in bytes. The manifest pins
-the committed .rl as built, and the check confirms every listed hash.
+The check compares the exports byte for byte, the owners the committed store returns at every
+as-of date with the bundled family's export, and every node and relationship it holds with a
+rebuild. It never compares the .rl's bytes: Relate 1.5.0 names node segments at random, so two
+builds of the same store differ in bytes. So a build rewrites the store only when its content
+is not current, and the manifest, which pins the committed .rl as built, changes only then.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import sys
 import tempfile
@@ -62,14 +64,10 @@ def check_exports(fresh: list[Path]) -> list[str]:
     return problems
 
 
-def check_store(tmp: Path) -> list[str]:
-    if not store.STORE.is_file():
-        return ["data/every-heir.rl is missing"]
-    store.build_folder(bundled(), load_rules(), tmp / "store")
-    fresh, committed = store.counts(tmp / "store"), store.counts(store.STORE)
-    if fresh != committed:
-        return [f"data/every-heir.rl holds {committed}, a rebuild holds {fresh}"]
-    return []
+def bundled_export(fresh: list[Path]) -> dict[str, Any]:
+    path = next(p for p in fresh if p.name == f"{store.BUNDLED}.json")
+    doc: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return doc
 
 
 def check_manifest() -> list[str]:
@@ -91,8 +89,8 @@ def main() -> int:
         if args.check:
             problems = check_exports(fresh)
             print("data/export is current" if not problems else "data/export is stale")
-            found = check_store(tmp)
-            print("store counts match" if not found else "store counts differ")
+            found = store.problems(store.STORE, bundled_export(fresh), bundled(), load_rules())
+            print("store is current" if not found else "store is stale")
             problems += found
             found = check_manifest()
             print("manifest is current" if not found else "manifest is stale")
@@ -102,18 +100,21 @@ def main() -> int:
             if problems:
                 print("run scripts/build_store.py")
             return 1 if problems else 0
-        built = tmp / "every-heir.rl"
-        store.build(bundled(), load_rules(), built)
+        staged = store.stage_if_stale(
+            store.STORE, bundled(), load_rules(), bundled_export(fresh), tmp
+        )
         EXPORT_DIR.mkdir(parents=True, exist_ok=True)
         for committed in EXPORT_DIR.glob("*.json"):
             if committed.name not in KEEP:
                 committed.unlink()
         for path in fresh:
             shutil.move(path, EXPORT_DIR / path.name)
-        store.STORE.unlink(missing_ok=True)
-        shutil.move(built, store.STORE)
+        if staged is not None:
+            store.STORE.unlink(missing_ok=True)
+            shutil.move(staged, store.STORE)
     store.MANIFEST.write_text(store.render_manifest(REPO_ROOT), encoding="utf-8")
-    print(f"wrote {len(fresh)} exports, data/every-heir.rl and data/MANIFEST.sha256")
+    kept = "rewrote" if staged is not None else "kept the current"
+    print(f"wrote {len(fresh)} exports and data/MANIFEST.sha256, {kept} data/every-heir.rl")
     return 0
 
 
