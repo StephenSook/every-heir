@@ -1,0 +1,195 @@
+{
+  "id": "roach-v-roach",
+  "title": "Roach v. Roach (Ga. 2009)",
+  "set": "held-out",
+  "seen_before_freeze": false,
+  "rules_sha256_at_encoding": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
+  "encoded_by": "held-out agent",
+  "opinion": {
+    "source": "cap-ga-285-389",
+    "cite": "Roach v. Roach, 285 Ga. 389 (2009)"
+  },
+  "people": [
+    {
+      "id": "roach-decedent",
+      "name": "a son of Joseph S. Roach, Sr. (the 1998 decedent)",
+      "named": false,
+      "sex": "M",
+      "born": null,
+      "born_by": null,
+      "died": [
+        "1998-09-13",
+        "1998-09-13"
+      ],
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "who later died intestate himself on September 13, 1998."
+        ],
+        "died": [
+          "who later died intestate himself on September 13, 1998."
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. AMBIGUOUS DATE: the opinion gives this death as September 13, 1998, but also says a December 1993 deed named him as 'deceased' and that his six children deeded the land to themselves as his heirs at law on November 29, 1994. Entered as the opinion dates it. No wife appears in the record."
+    },
+    {
+      "id": "roach-child-1",
+      "name": "his son who signed the December 1993 deed",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "2004-08-23",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "have appealed from this finding",
+          "On August 23, 2004,"
+        ]
+      },
+      "note": "His children appealed from the finding made after the petition of August 23, 2004; entered as alive on that date."
+    },
+    {
+      "id": "roach-child-2",
+      "name": "a child of the 1998 decedent (not named, 2 of 6)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "2004-08-23",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "have appealed from this finding",
+          "On August 23, 2004,"
+        ]
+      },
+      "note": "His children appealed from the finding made after the petition of August 23, 2004; entered as alive on that date."
+    },
+    {
+      "id": "roach-child-3",
+      "name": "a child of the 1998 decedent (not named, 3 of 6)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "2004-08-23",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "have appealed from this finding",
+          "On August 23, 2004,"
+        ]
+      },
+      "note": "His children appealed from the finding made after the petition of August 23, 2004; entered as alive on that date."
+    },
+    {
+      "id": "roach-child-4",
+      "name": "a child of the 1998 decedent (not named, 4 of 6)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "2004-08-23",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "have appealed from this finding",
+          "On August 23, 2004,"
+        ]
+      },
+      "note": "His children appealed from the finding made after the petition of August 23, 2004; entered as alive on that date."
+    },
+    {
+      "id": "roach-child-5",
+      "name": "a child of the 1998 decedent (not named, 5 of 6)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "2004-08-23",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "have appealed from this finding",
+          "On August 23, 2004,"
+        ]
+      },
+      "note": "His children appealed from the finding made after the petition of August 23, 2004; entered as alive on that date."
+    },
+    {
+      "id": "roach-child-6",
+      "name": "a child of the 1998 decedent (not named, 6 of 6)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "2004-08-23",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "have appealed from this finding",
+          "On August 23, 2004,"
+        ]
+      },
+      "note": "His children appealed from the finding made after the petition of August 23, 2004; entered as alive on that date."
+    }
+  ],
+  "children": [
+    {
+      "child": "roach-child-1",
+      "parent": "roach-decedent",
+      "quote": "in which they, as the heirs at law of their father, deeded the property to themselves"
+    },
+    {
+      "child": "roach-child-2",
+      "parent": "roach-decedent",
+      "quote": "in which they, as the heirs at law of their father, deeded the property to themselves"
+    },
+    {
+      "child": "roach-child-3",
+      "parent": "roach-decedent",
+      "quote": "in which they, as the heirs at law of their father, deeded the property to themselves"
+    },
+    {
+      "child": "roach-child-4",
+      "parent": "roach-decedent",
+      "quote": "in which they, as the heirs at law of their father, deeded the property to themselves"
+    },
+    {
+      "child": "roach-child-5",
+      "parent": "roach-decedent",
+      "quote": "in which they, as the heirs at law of their father, deeded the property to themselves"
+    },
+    {
+      "child": "roach-child-6",
+      "parent": "roach-decedent",
+      "quote": "in which they, as the heirs at law of their father, deeded the property to themselves"
+    }
+  ],
+  "marriages": [],
+  "holdings": [
+    {
+      "person": "roach-decedent",
+      "tract": "floyd-county-tract",
+      "tract_name": "a 76.57-acre tract in Land Lot 174 (the disputed 3.3 acres lie within it)",
+      "share": [
+        1,
+        1
+      ],
+      "quote": "issued an administrator’s deed conveying a 76.57-acre tract of the property to",
+      "note": "Conveyed to him on May 7, 1968 by his brother as administrator of their father's estate."
+    }
+  ],
+  "deaths": [
+    "roach-decedent"
+  ],
+  "note": "AMBIGUOUS: the opinion's death date for the decedent conflicts with deeds it says his heirs made in 1993 and 1994. The father's own 1942 death is not entered: the administrator's deed vested this tract in the son."
+}

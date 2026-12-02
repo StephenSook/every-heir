@@ -1248,3 +1248,4 @@ One entry per change: what changed, why, and how it was checked.
   - Hughes v. Heard, 215 Ga. 156 (1959)
   - Jones v. Alexander, 163 Ga. App. 278 (1982)
   - Payton v. Johnson, 228 Ga. 810 (1972)
+  - Roach v. Roach, 285 Ga. 389 (2009)
