@@ -1,8 +1,68 @@
 # Every Heir
 
-Families who inherited land with no will add each relative and watch the land split: who owns a piece today, how small each piece is, and whose signature it needs.
+Families who inherited land with no will add each relative, and Every Heir works out who owns what share of the land today. It replays each death under the Georgia rule in force that day, and every share shows the statute line and source behind it.
 
-Work in progress for the Relate by Neo4j Hackathon. Built with Relate 1.5.0.
+Georgia only. A worksheet to bring to a lawyer, not legal advice.
+
+**Judge itinerary**
+
+1. From a fresh clone, run `bash scripts/judge-demo.sh` (the [quick start](#keyless-quick-start-without-docker)). For every court case in the repo it prints the court's share, the engine's share and an equal split's share for each heir, then the totals.
+2. [Ask the store yourself](#ask-the-store-yourself). One read-only `relate` line on `data/every-heir.rl` shows J. C. Reed holding 5/8 of the land by two paths.
+3. Point your own agent at the same store with the [MCP config](#ask-the-store-yourself), or replay any family on any date with `uv run everyheir holdings`.
+
+The shares aren't typed in. Each death is replayed under the Georgia rule in force that day, and the result is checked against court cases. For eight of them, the engine's predictions were committed before the court's answers were added to the repo.
+
+## Use case
+
+Heirs' property is land passed down with no will. Each time an owner dies, their share splits among the heirs the law names on that date. After a few generations it's hard to say who owns what, and a sale, a loan or a clear title needs that answer.
+
+Every Heir holds the family as a graph: who's whose child, who married whom, who died when, and who first held the land. It settles each death in date order under the Georgia rule in force that day and passes the share down each line. Then it answers who owns each tract on any date, as exact fractions, with the statute line and source behind every share. When the record can't settle a death, like when nobody knows who died first, it refuses and names the reason instead of guessing.
+
+## How it uses Relate
+
+- Mode: single file.
+- Why this mode: One family store is small, a judge can open it with one command, and it's committed so the result can be checked without running the build.
+- What the graph models: `Person` nodes linked by `CHILD_OF`, `MARRIED` and `DIED_WITH` (no evidence of who died first), `HELD` from an original holder to a `Tract`, and `PASSED_TO` from each person who died to each heir, with the share as a fraction and the rule and quote behind it. Each settled death points at its `Rule` era with `SETTLED_UNDER`, and each rule points at the statute lines it rests on with `QUOTES`. What every node and relationship means is in [ontology/every-heir.yaml](ontology/every-heir.yaml), and the store keeps that ontology inside the `.rl` file.
+
+It's pinned to Relate 1.5.0: the `relate-db` Python package runs the engine, and the `relate` CLI writes the stores.
+
+### Relate primitives
+
+| Primitive | Where | What it does |
+| --- | --- | --- |
+| `relate.Database`, `read_only=True` | [store.py](src/everyheir/store.py), [engine.py](src/everyheir/engine.py) | Opens a store in the Python process. The committed store opens read-only. |
+| `begin_transaction`, `commit_transaction`, `rollback_transaction` | [engine.py](src/everyheir/engine.py) | Each death settles all or nothing. An edit to a family replays every settled death, or it rolls back whole. |
+| `db.ontology.set`, `db.ontology.apply()` | [ontology_set.cypher](cypher/ontology_set.cypher), [ontology_apply.cypher](cypher/ontology_apply.cypher) | Loads the ontology into the store and turns it into the graph type and its constraints. |
+| `EXISTS { MATCH ANY SHORTEST (p)-[:CHILD_OF]->{1,30}(c) }` | [guard_add_child.cypher](cypher/guard_add_child.cypher) | Refuses a child link that would make someone their own ancestor. |
+| `EXISTS { MATCH ANY SHORTEST (a)-[:CHILD_OF]->{1,30}(b) }` | [guard_add_marriage.cypher](cypher/guard_add_marriage.cypher) | Refuses a marriage inside one line, which would let one person inherit twice from one death. |
+| `(x)<-[:CHILD_OF]-{1,30}(d:Person)`, `all(k IN nodes(p)[1..-1]` | [descendants.cypher](cypher/descendants.cypher) | Finds every descendant who could take a share through people who died first, so a grandchild steps into a dead parent's place. |
+| `(g)-[:PASSED_TO]->{0,30}(o:Person)`, `relationships(p)`, `date($as_of)` | [holdings.cypher](cypher/holdings.cypher) | Follows each share from the first holder through every death by a date, multiplies the fractions along each path, and adds up the paths that end at the same person. |
+| `db.ontology.get`, `SHOW CONSTRAINTS` | [store_ontology.cypher](cypher/store_ontology.cypher), [store_constraints.cypher](cypher/store_constraints.cypher) | The store check reads what a store holds and compares it with a rebuild. |
+| `CALL dbms.components()` | [engine_version.cypher](cypher/engine_version.cypher) | Reads the Relate version from the engine itself. |
+| `[cli, "clone", str(folder), str(dest)]` | [store.py](src/everyheir/store.py) | Copies a built store into one `.rl` file with `relate clone`. |
+
+`python3 scripts/claims_grep.py` checks that every literal below is in the application code, not only in docs or tests.
+
+<!-- CLAIMS:START -->
+- `relate.Database`
+- `read_only=True`
+- `begin_transaction`
+- `commit_transaction`
+- `rollback_transaction`
+- `db.ontology.set`
+- `db.ontology.apply()`
+- `EXISTS { MATCH ANY SHORTEST (p)-[:CHILD_OF]->{1,30}(c) }`
+- `EXISTS { MATCH ANY SHORTEST (a)-[:CHILD_OF]->{1,30}(b) }`
+- `(x)<-[:CHILD_OF]-{1,30}(d:Person)`
+- `all(k IN nodes(p)[1..-1]`
+- `(g)-[:PASSED_TO]->{0,30}(o:Person)`
+- `relationships(p)`
+- `date($as_of)`
+- `db.ontology.get`
+- `SHOW CONSTRAINTS`
+- `CALL dbms.components()`
+- `[cli, "clone", str(folder), str(dest)]`
+<!-- CLAIMS:END -->
 
 ## Setup and run
 
@@ -46,6 +106,21 @@ The sealed block is the blind test. Eight court cases were held out. Their facts
 
 The rerun block replays the same eight cases with today's engine. The engine changed after the seal, and every change is listed in `docs/CHANGES-AFTER-SEAL.md`, so this run isn't blind. Its numbers are the same.
 
+## Where the data lives
+
+- The committed store is `data/every-heir.rl`, one Relate 1.5.0 file holding Reed v. Norman with every death settled. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family.
+- Inspect it with `uv run python scripts/store_opens.py data/every-heir.rl`, or with the lines in [Ask the store yourself](#ask-the-store-yourself).
+- Rebuild it with `uv run python scripts/build_store.py`, as in [Rebuild the data](#rebuild-the-data).
+
+| Source | Version or date | License | Use in the graph |
+| --- | --- | --- | --- |
+| Georgia Supreme Court and Court of Appeals opinions, [Caselaw Access Project](https://case.law) bulk JSON | the year in each case's citation | CC0 1.0 | The families in `families/`: people, child links, marriages, deaths and holdings, each fact with a quote from the opinion, plus the court's own figures for the check |
+| [Official Code of Georgia Annotated, Title 53](https://unicourt.github.io/cic-code-ga/), release 85, from Public.Resource.Org via `unicourt/cic-code-ga` | 2022 | CC0 1.0 | `Quote` nodes for the current Code's rule |
+| Earlier Codes of Georgia, scans on the [Internet Archive](https://archive.org) | printed 1861, 1867, 1873 and 1933 | Public domain (government edicts) | `Quote` nodes for earlier rule eras |
+| Georgia Laws (session laws), [Digital Library of Georgia](https://dlg.usg.edu) text layer | 1968 and 1969 | Government edicts | `Quote` nodes for when the rule changed |
+
+Every source's URL, SHA-256 and the lines read from it are in `sources/manifest.json`.
+
 ### Ask the store yourself
 
 `data/every-heir.rl` is the committed Relate store for Reed v. Norman, with every death settled. Each line runs on it or on the same family:
@@ -82,7 +157,7 @@ To point your own agent at the store, add this to your MCP client's config. It n
 
 Ask it for `read_cypher` with the text of `cypher/holdings.cypher` as the statement and `{"tract": "reed-premises", "as_of": "1920-12-31"}` as the parameters, and you get the same eight rows as the `relate` line.
 
-## Rebuild the data
+### Rebuild the data
 
 The committed data is built from the family files, the Georgia rules and the engine. `data/every-heir.rl` holds Reed v. Norman with every death settled, and `data/export/` holds one export per family. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family. It's where you start your own family: copy it, open the copy for writing, and make the calls in [docs/family-format.md](docs/family-format.md#start-your-own-family-from-the-rules-only-store) in order.
 
@@ -99,10 +174,23 @@ A `.rl` file isn't byte-for-byte reproducible. Relate 1.5.0 names a store's node
 
 `uv run python -m everyheir.vectors` writes `vectors/random.json`: 500 made-up families from a fixed seed, in the same format as the exports, with the engine's own results. Each one is labelled as test data, not evidence. Add `--check` to compare without writing.
 
-## Limits
+### Where this comes from
 
-- A family file's facts are not machine-bound to their quotes; the court check and the sealed digests catch edits.
-- Adoption is not modeled; every child link is treated as a birth child.
+Every Heir builds on the relate-ideas item [Family Tree, But With the Awkward Parts](https://github.com/jexp/relate-ideas/blob/main/Project/family-tree-but-with-the-awkward-parts.md). It asks one more thing of each path: how much land it carried, under the law in force on the day each person died.
+
+### Related work
+
+- [Heirmap](https://github.com/lobojoel2003/Heirmap) is an open-source tool that applies the intestacy statute in force on each date of death and shows each heir's share. It models five states, Georgia included.
+- Neo4j's blog described working out heirs and their shares on a graph for Kale Yazılım's citizen records, in [2016](https://neo4j.com/blog/cypher-and-gql/graph-database-specialized-etl/) and [2017](https://neo4j.com/blog/government/graph-specialized-etl-citizens-graph/).
+
+### Limits
+
+- A family file's facts aren't machine-bound to their quotes. The court check and the sealed digests catch edits.
+- Adoption isn't modeled. Every child link is treated as a birth child, and a family you enter yourself answers [one question](docs/family-format.md#before-each-child-link-required) before each link.
 - The eligibility question also refuses a child born outside the marriage who's linked to the mother, though Georgia lets that child inherit from the mother. That rule's text isn't encoded yet.
 - A year's support isn't modeled. If one was set apart from a tract, that land left the estate, but the engine still splits it among the heirs. Deeds aren't read either, so a sale or gift by an heir after a death doesn't change who the engine says owns the land.
 - The descendant and holdings reads follow every path through the family, one row per path. A real family stays small (a test settles all 121 deaths of a six-generation family in under 5 seconds), but a made-up graph full of repeated cousin marriages can grow exponentially.
+
+### License
+
+The code is under the [Apache License 2.0](LICENSE). Each source's license is in the table in [Where the data lives](#where-the-data-lives).

@@ -2349,3 +2349,30 @@ One entry per change: what changed, why, and how it was checked.
   orchestrator kept the over-refusal and asked for it to be stated.
 - Checked: `test_the_mother_link_over_refusal_is_stated_in_both_docs` ran red first, then
   passed. Changing the README line made it fail.
+
+### Put the README on the organizers' template, with a claims check
+
+- What: the README follows the template's headings in order: a first screen with the pitch,
+  "Georgia only. A worksheet to bring to a lawyer, not legal advice.", a three-step judge
+  itinerary that uses only commands that work today, and what's different. Then `## Use case`,
+  `## How it uses Relate` (mode, why this mode, what the graph models, and `### Relate
+  primitives` with a table and a CLAIMS block), `## Setup and run` (unchanged quick start),
+  `## Where the data lives` (store path, inspect and rebuild commands, a sources table with
+  licenses, then the existing Ask the store yourself and Rebuild the data text), `### Where
+  this comes from`, `### Related work`, `### Limits` and `### License`. The pitch no longer
+  promises a split you can watch or whose signature a piece needs, since neither exists yet.
+  `scripts/claims_grep.py` is the submission kit's script, copied in with type annotations
+  and its logic unchanged. Five template sections wait for their surface: AI use and earlier
+  work, What changed porting to Relate, Run the page without the host, Browser support and
+  Phone apps.
+- Why: the plan's D9 deliverable. Every primitive the README names has to be found in the
+  application code, not only in docs or tests.
+- Checked: four new tests in `tests/test_readme.py`. Run on the previous README, all four
+  failed. On the new one: the `##` headings are exactly the template's, every template heading
+  that's present is in order and only the five held ones are missing, the first screen says
+  "not legal advice", `claims_grep.py` finds all 18 literals in `src/` or `cypher/` and its
+  self-test passes, and the table's first column names exactly the CLAIMS literals. Four
+  mutants each failed a test: two sections swapped, a claim with no code behind it, a claim
+  dropped from the block, and the legal line moved off the first screen. Every link in Where
+  this comes from and Related work was fetched, and each line was checked against the page.
+  196 lines. No dashes, semicolons or curly quotes in the prose.
