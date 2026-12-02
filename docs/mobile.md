@@ -316,6 +316,10 @@ id of a key in `~/.appstoreconnect/private_keys`:
   four screenshots in the 6.9-inch slot (`APP_IPHONE_67`), each read back COMPLETE; the review
   contact, copied from the TestFlight one and never printed; a free price; every territory; and
   the build. Each step is read back. It creates no review submission. `survey` only reads.
+- `device-test-ios.sh <key> <udid> <test id> ...` runs chosen tests on a registered, paired
+  iPhone with development signing (`-allowProvisioningUpdates`). It installs the Debug app and
+  the UI-test runner, so afterwards uninstall both and reinstall the Ad Hoc build with
+  `adhoc-ios.sh`.
 - Run `scan-binary.sh` on every archive before uploading it: the export-compliance answer
   rests on its result (`docs/adr/0001-ios-export-compliance.md`).
 - `check-ipa.sh` (run by `archive-ios.sh`) reads the exported file: bundle id, version,
