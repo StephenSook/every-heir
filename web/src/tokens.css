@@ -1,0 +1,65 @@
+:root {
+  /* color: facts measured from the reference, plus four of our own (marked) */
+  --paper: #f4f3eb;            /* page */
+  --ink: #0f1513;              /* text and hairlines: 16.59:1 on paper (MEASURED) */
+  --lime: #68f12b;             /* the one loud color: fills only, never text on paper (1.33:1) */
+  --green: #245535;            /* brand text on paper: 7.78:1 */
+  --forest: #236c3c;           /* big blocks; paper text on it 5.75:1 */
+  --slate: #2c3a38;            /* nav cell, action blocks; paper text on it 10.66:1 */
+  --panel: #1b2625;            /* dark panels; paper text 13.97:1, lime 10.52:1 */
+  --soft: #e7e9db;             /* ours: quiet fill for cards in a dead branch; ink on it 15.02:1 */
+  --quiet: #4f5754;            /* ours: quiet text on paper 6.68:1, on soft 6.05:1 */
+  --quiet-on-panel: #b9c1bc;   /* ours: quiet text on panel 8.45:1 */
+  --rule: #6f7a73;             /* ours: control borders that must be seen, 4.01:1 on paper */
+  --hair: #adb5a8;             /* decoration only (1.9:1): never the only edge of a control */
+  --stop: #8a3b12;             /* ours: refusal mark, 6.95:1 on paper; always with an icon and words */
+
+  /* one scale unit on a 1440 frame; a 390 frame on phones */
+  --u: calc(100cqw / 1440);
+  --bar: clamp(56px, calc(60 * var(--u)), 72px);   /* header height */
+
+  /* type */
+  --display: 'Phudu', 'Arial Narrow', sans-serif;  /* 500, 600, 700; OFL */
+  --mono: 'Geist Mono', ui-monospace, monospace;   /* 500; OFL */
+  --fs-micro: 12px;                                /* mono labels; never smaller */
+  --fs-label: 15px;                                /* nav cells, buttons */
+  --fs-body: 16px;                                 /* sentence-case reading text, line-height 1.45 */
+  --fs-d1: clamp(40px, calc(80 * var(--u)), 104px);/* answer headline */
+  --fs-d2: clamp(30px, calc(60 * var(--u)), 80px);
+  --fs-d3: clamp(24px, calc(36 * var(--u)), 48px);
+  --lh-display: 0.8;
+  --ls-display: -0.04em;
+  --ls-label: -0.02em;
+
+  /* space: the reference steps */
+  --s-1: 3px; --s-2: 6px; --s-3: 12px; --s-4: 18px; --s-5: 24px; --s-6: 30px; --s-7: 36px; --s-8: 60px;
+  --gutter: clamp(16px, calc(24 * var(--u)), 32px);
+
+  /* shape */
+  --radius: 0;                 /* everything */
+  --radius-pill: 999px;        /* pills only */
+  --edge: 1px solid var(--ink);
+  --focus: 2px solid var(--ink);          /* on dark surfaces the ring is lime */
+  --focus-offset: 3px;
+  --tap: 44px;                 /* smallest touch target */
+
+  /* layers */
+  --z-sticky: 10; --z-sheet: 20; --z-menu: 30; --z-header: 40; --z-toast: 50;
+
+  /* motion: curves are the reference's measured values; durations are ours where shorter */
+  --ease-main: cubic-bezier(0.625, 0.05, 0, 1);
+  --ease-curtain: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-wipe: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-pop: cubic-bezier(0.3, 1.4, 0.5, 1);
+  --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-expo-inout: cubic-bezier(0.87, 0, 0.13, 1);
+  --t-micro: 150ms; --t-fast: 250ms; --t-wipe: 450ms; --t-move: 600ms; --t-curtain: 650ms; --t-view: 900ms;
+  --dither-cell: 4px;          /* screen-locked Bayer cell */
+}
+@media (max-width: 899px) {
+  :root { --u: calc(100vw / 390); --bar: 64px; --fs-d1: clamp(36px, calc(44 * var(--u)), 56px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-micro: 0ms; --t-fast: 0ms; --t-wipe: 0ms; --t-move: 0ms; --t-curtain: 0ms; --t-view: 0ms; }
+}
