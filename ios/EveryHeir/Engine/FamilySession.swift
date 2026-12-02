@@ -227,8 +227,9 @@ final class FamilySession: ObservableObject {
             report = .added(EditReport.Change(name: relative.name, before: before, after: after))
         } catch {
             // The store may hold a committed edit the snapshot does not show, so nothing is
-            // shown from either: no owners, no worksheet.
+            // shown from either: no owners, no worksheet, no change list.
             self.snapshot = nil
+            report = nil
             stage = .failed(String(describing: error))
         }
     }
@@ -247,6 +248,7 @@ final class FamilySession: ObservableObject {
             report = nil
         } catch {
             self.snapshot = nil
+            report = nil
             stage = .failed(String(describing: error))
         }
     }

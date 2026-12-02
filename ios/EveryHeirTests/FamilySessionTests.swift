@@ -130,10 +130,20 @@ final class FamilySessionTests: XCTestCase {
     /// does not, so the session shows neither. No snapshot, a failed stage, and no worksheet.
     func testAFailedRefreshAfterACommitShowsNothing() async throws {
         let session = try await opened()
-        session.failNextRefreshForTests = true
+        // A first edit leaves its change list up, as the Add sheet shows it.
         await session.add(try preset(session))
+        guard case .added? = session.report else { return XCTFail("\(String(describing: session.report))") }
+        var second = try preset(session)
+        second.name = "a second child nobody listed"
+        session.failNextRefreshForTests = true
+        await session.add(second)
+        // The second edit committed, and then its refresh failed: the switch fired after the
+        // commit was recorded.
+        XCTAssertFalse(session.failNextRefreshForTests, "the refresh failure never fired")
+        XCTAssertEqual(session.committed.count, 2)
         guard case .failed = session.stage else { return XCTFail("\(session.stage)") }
         XCTAssertNil(session.snapshot)
+        XCTAssertNil(session.report, "the first edit's change list is still shown")
         XCTAssertFalse(session.busy)
         let made = try await session.worksheet()
         XCTAssertNil(made)
