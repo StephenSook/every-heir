@@ -1860,3 +1860,32 @@ def test_a_court_figure_stated_beside_a_refusal_code_is_counted() -> None:
     other = {**mixed, "num": court.numerator + court.denominator}
     plain = run_one(case, "A", Fake([text_reply({"answers": [other]})]))
     assert plain.scored[0]["court_figure"] is False
+
+
+def test_a_corrected_call_counts_when_its_arguments_change() -> None:
+    """Review finding 12: add_person with died_from 1971-02-30 was refused, the same person
+    with a real date went in, and recovered stayed 0. A success for another entity after a
+    refusal is not a correction."""
+    blank = {"sex": None, "born_from": None, "born_to": None, "died_from": None,
+             "died_to": None, "alive_on": None}  # fmt: skip
+    session = tools.Session(load_rules())
+    try:
+        bad = {"id": "p1", "name": "Person 1", **blank, "died_from": "1971-02-30",
+               "died_to": "1971-03-01"}  # fmt: skip
+        assert "refused" in session.call("add_person", bad)
+        assert session.call("add_person", {**bad, "id": "p2"}).get("refused")
+        assert session.call("add_person", {"id": "p3", "name": "Person 3", **blank}) == {"ok": True}
+        assert session.recovered == 0
+        fixed = {**bad, "died_from": "1971-02-28"}
+        assert session.call("add_person", fixed) == {"ok": True}
+        assert session.recovered == 1
+        assert session.call("add_person", {**bad, "id": "p2", "died_from": "1971-02-27"}) == {
+            "ok": True
+        }
+        assert session.recovered == 2
+        link = {"child": "p2", "parent": "p9"}
+        assert "refused" in session.call("add_child_link", link)
+        assert session.call("add_child_link", {"child": "p2", "parent": "p1"}) == {"ok": True}
+        assert session.recovered == 2
+    finally:
+        session.close()

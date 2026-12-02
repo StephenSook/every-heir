@@ -2737,3 +2737,14 @@ One entry per change: what changed, why, and how it was checked.
   schema. The parser dropped 1/6, so the count of court figures stated missed it.
 - Checked: one test ran red first on Codex's Bell reply. Six mutants each failed a test, after
   one survivor led to checking that `--check` rebuilds the same `stated` shares.
+
+### Count a refused tool call as corrected when the same entity goes in, whatever changed
+
+- What: arm B's `recovered` count now matches a refused call to a later success by tool and
+  entity (`tools.entity_key`): the person's id, the child and parent, the two spouses in either
+  order, the decedent, the person and tract, the settling, or the tract and date read. A
+  success for another entity is not a correction.
+- Why: Codex review finding 12. A person refused for the date 1971-02-30 and then entered with a
+  real date left `recovered` at 0, since it matched only identical arguments.
+- Checked: one test ran red first on Codex's case, with controls for a success on another
+  person and on another link. Three mutants each failed a test.

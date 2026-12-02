@@ -24,6 +24,29 @@ from everyheir.rules import RuleBook
 # The largest integer Relate holds (64 bits, signed).
 LARGEST = 2**63 - 1
 
+# What each tool's call is about, so a refused call fixed with other arguments still counts as
+# corrected: the person, the link, the marriage, the decedent, the holding, the settling, or
+# the reading.
+ENTITY: dict[str, tuple[str, ...]] = {
+    "add_person": ("id",),
+    "add_child_link": ("child", "parent"),
+    "add_marriage": ("a", "b"),
+    "record_election": ("decedent",),
+    "set_first_owner": ("person", "tract"),
+    "settle_all": (),
+    "read_holdings": ("tract", "as_of"),
+}
+
+
+def entity_key(name: str, arguments: Any) -> str:
+    """One call's tool and entity. A marriage is the same whichever spouse comes first."""
+    fields = ENTITY.get(name)
+    if fields is None or not isinstance(arguments, dict):
+        return json.dumps([name, arguments], sort_keys=True, default=str)
+    values = [str(arguments.get(f)) for f in fields]
+    return json.dumps([name, sorted(values) if name == "add_marriage" else values])
+
+
 # Codes the tools give that the engine does not, with a reason and a fix each.
 TOOL_CODES: dict[str, tuple[str, str]] = {
     "unknown_tool": ("There is no tool by that name.", "Use one of the tools listed."),
@@ -190,7 +213,7 @@ class Session:
 
     def call(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         """Run one tool call and return its JSON reply."""
-        key = json.dumps([name, arguments], sort_keys=True)
+        key = entity_key(name, arguments)
         handler = getattr(self, f"_{name}", None) if name in {t["name"] for t in TOOLS} else None
         try:
             if handler is None:
