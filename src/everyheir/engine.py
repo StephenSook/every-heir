@@ -279,6 +279,7 @@ class Graph:
             verified=era.verified,
             problems=list(era.problems),
             person_checked=era.person_checked,
+            person_problems=list(era.person_problems),
             spouse_mode=spouse.mode if spouse else None,
             floor_num=spouse.floor_num if spouse else None,
             floor_den=spouse.floor_den if spouse else None,
@@ -286,6 +287,7 @@ class Graph:
             applies_to=spouse.applies_to if spouse else None,
             unsettled_line_counts=list(spouse.unsettled_line_counts) if spouse else [],
             gap_code=era.gap_code,
+            gap_reason=era.gap_reason,
             descendants=era.descendants,
             quotes=[
                 {

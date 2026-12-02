@@ -846,3 +846,19 @@ One entry per change: what changed, why, and how it was checked.
   quotes and the era verifies; the person check covers every quote and holds the
   orchestrator's words. Both failed before the change. The two tests about court-basis starts
   now set that basis themselves. Results regenerated. Full local gate exit 0.
+
+### death_context returns every rule-era field the settle reads (R4, part 1)
+
+- What: the store now holds each era's person_problems and gap_reason, and
+  cypher/death_context.cypher returns all seventeen era fields the engine reads (adding
+  person_checked, person_problems, gap_code, gap_reason and unsettled_line_counts to the twelve
+  it returned) plus the era's quotes (id, text, URL, SHA-256, file).
+- Why: mobile lane request R4. A client that reads only the store must see the same era the
+  engine settles under; before this, the engine read several of these fields from the Python
+  rule book, which a store-only client does not have.
+- Checked: a test written first (it failed on the missing quotes) compares death_context's era
+  with the rule book field by field for a death in every committed era. A guard scans
+  engine.py for every era, spouse-rule and quote attribute it reads and fails if any is missing
+  from death_context (with floors so it cannot pass vacuously). A third test reads
+  death_context through the relate CLI for every era and through the MCP server for two, and
+  requires the same rows as the Python read. Results regenerated. Full local gate exit 0.
