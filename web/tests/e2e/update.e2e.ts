@@ -107,10 +107,14 @@ test('a returning tab keeps one verified build until Update ready is pressed', a
     await expect(update).toHaveCount(0);
     releaseInstall();
     await expect(update).toBeVisible();
-    await page.goto(new URL('index.html?source=test', page.url()).href);
-    await test.step('A waiting update leaves the first build verified', () => expectVerifiedBuild(page, firstSha));
-    await expect(update).toBeVisible();
-    expect(await controllerVersion(page)).toBe(1);
+    for (const path of ['/index.html?source=test', '/?', '/index.html?', '/?#/judge']) {
+      await test.step(`A waiting update leaves the first build verified at ${path}`, async () => {
+        await page.goto(new URL(path, page.url()).href);
+        await expectVerifiedBuild(page, firstSha);
+        await expect(update).toBeVisible();
+        expect(await controllerVersion(page)).toBe(1);
+      });
+    }
     const reload = page.waitForEvent('load');
     await update.click();
     await reload;

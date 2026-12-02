@@ -63,8 +63,8 @@ export default defineConfig(({ command }) => ({
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,wasm,woff,woff2,json,png,rl,svg,webmanifest}'],
         // Serve the shell from the same precache as its receipt and assets.
-        // A scope root or index.html with a query still opens that build.
-        navigateFallback: null,
+        // Navigation misses, including bare queries, use that cached shell too.
+        navigateFallback: 'index.html',
         directoryIndex: 'index.html',
         ignoreURLParametersMatching: [/.*/],
       },
