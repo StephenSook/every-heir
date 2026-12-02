@@ -2562,3 +2562,18 @@ One entry per change: what changed, why, and how it was checked.
   `SignatureList` with its "Whose signature" label, passed into the land bar. Removing the
   signature list from the land bar, or renaming both of its labels, fails the test. The
   first clause passes the first-clause check.
+
+### Count the Relate capability families the judged path uses
+
+- What: `scripts/relate_footprint.py` greps the judged path (src/, cypher/, ontology/,
+  web/src/, scripts/judge-demo.sh, and the README's command lines only) for each of the 24
+  capability families in plan 7.2, by the call or statement that uses it, and prints each hit
+  as file:line. `--min N` exits 1 below N families. A walk that reads no files fails. Tests
+  never count, and a store counts only if the .rl file it names is committed.
+- Why: the midpoint audit (plan 11.6) needs the count by grep, not by memory, and the
+  write-up names each family with its file.
+- Checked: three tests in `tests/test_guards.py` ran red first: a planted `CREATE VECTOR
+  INDEX` counts, while a test file, a `VECTOR_NOTE` constant and README prose don't; an
+  untracked store doesn't count and a tracked one does; a walk of no files fails; and this
+  repo meets its own count. Four mutants each failed a test. On this repo it finds 11 of 24
+  over 129 files: families 1 to 7, 12, 13, 15 and 19, the plan's core set.
