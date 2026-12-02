@@ -13,6 +13,7 @@ import copy
 import hashlib
 import json
 import shutil
+from dataclasses import replace
 from datetime import date, timedelta
 from fractions import Fraction
 from pathlib import Path
@@ -22,7 +23,7 @@ import pytest
 
 from everyheir import court_check as cc
 from everyheir.engine import BASELINE_BOOK, Graph, Refusal, Settlement
-from everyheir.rules import REPO_ROOT, load_rules
+from everyheir.rules import REPO_ROOT, RuleBook, load_rules
 
 REED = REPO_ROOT / "families" / "reed-v-norman.json"
 DIED = (date(1920, 3, 1), date(1920, 3, 1))
@@ -105,8 +106,25 @@ def test_reed_equal_split_gives_the_whole_tract_to_the_one_son_of_the_husband() 
     assert total.baseline == 0
 
 
-def test_reed_is_refused_on_release_while_no_person_has_checked_its_era() -> None:
+def unchecked(book: RuleBook, era_id: str = "ga-1863-widow-elects") -> RuleBook:
+    """The rule book with one era's person check taken away, for tests of the release gate."""
+    eras = tuple(
+        replace(e, person_checked=False, person_problems=("no person check, for this test",))
+        if e.id == era_id
+        else e
+        for e in book.eras
+    )
+    return replace(book, eras=eras)
+
+
+def test_reed_matches_on_release_now_a_person_has_checked_its_era() -> None:
     check = cc.check_family(reed(), load_rules(), development=False)
+    assert all(d.settled for d in check.deaths)
+    assert check.verdict == "matched"
+
+
+def test_reed_is_refused_on_release_while_no_person_has_checked_its_era() -> None:
+    check = cc.check_family(reed(), unchecked(load_rules()), development=False)
     assert check.deaths[0].codes == ("not_person_checked",)
     assert all(f.verdict == "refused" for f in check.figures)
     assert check.verdict == "refused"
@@ -132,7 +150,7 @@ def test_a_left_open_figure_counts_apart_and_records_what_the_engine_did() -> No
             "quote": raw["expected"][0]["quote"],
         }
     )
-    check = cc.check_family(raw, load_rules(), development=False)
+    check = cc.check_family(raw, unchecked(load_rules()), development=False)
     left = check.figures[-1]
     assert left.verdict == "left_open"
     assert left.codes == ("not_person_checked",)
@@ -288,7 +306,7 @@ def test_a_figure_that_lists_an_owner_twice_is_refused_by_the_loader() -> None:
 
 
 def test_holdings_after_a_refused_replay_are_marked_provisional() -> None:
-    check = cc.check_family(reed(), load_rules(), development=False)
+    check = cc.check_family(reed(), unchecked(load_rules()), development=False)
     record = cc.family_json(check)
     assert record["holdings_provisional"] is True
     settled = cc.family_json(cc.check_family(reed(), load_rules(), development=True))

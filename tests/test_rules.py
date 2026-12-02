@@ -223,12 +223,12 @@ def era_raw(era_id: str) -> dict[str, Any]:
     return copy.deepcopy(next(e for e in raw_eras() if e["id"] == era_id))
 
 
-def test_the_pre_1998_eras_verify_and_await_a_person_check() -> None:
+def test_the_pre_1998_eras_verify_and_only_the_1863_era_is_person_checked() -> None:
     book = load_rules()
     for era_id in ("ga-1863-widow-elects", "ga-1968-gap", "ga-1969-widow-takes"):
         era = book.era(era_id)
         assert era.verified, (era_id, era.problems)
-        assert not era.person_checked
+        assert era.person_checked == (era_id == "ga-1863-widow-elects"), era_id
     widow = book.era("ga-1863-widow-elects")
     assert widow.spouse is not None
     assert widow.spouse.requires_election and widow.spouse.unsettled_line_counts == (5,)
@@ -433,3 +433,11 @@ def test_the_1863_era_starts_on_code_section_2_in_two_editions() -> None:
     era = load_rules().era("ga-1863-widow-elects")
     assert era.verified, era.problems
     assert era.start == date(1863, 1, 1)
+
+
+def test_the_1863_era_is_person_checked_on_every_quote() -> None:
+    era = load_rules().era("ga-1863-widow-elects")
+    assert era.person_checked, era.person_problems
+    raw = era_raw("ga-1863-widow-elects")
+    checked = {q for c in raw["person_checks"] for q in c["quotes"]}
+    assert checked == {q["id"] for q in raw["quotes"]}

@@ -1,5 +1,5 @@
 {
-  "rules_sha256": "2c38e52b41010ae702c120bad34a112e70c2979ff2e607b599f39d03c5e17e0e",
+  "rules_sha256": "e29c4b88caf59bd5607fc1fedbec9d75113585a77d48b6dfd81d167325964914",
   "engine_sha256": "c99fc35470f1fe93a49de547ca12be8a3815ef3633c3772deb55f7b270d18981",
   "development": true,
   "answers_sha256": null,
@@ -35,14 +35,14 @@
           "person": "jj-reed",
           "settled": true,
           "era": "ga-1863-widow-elects",
-          "person_checked": false,
+          "person_checked": true,
           "codes": []
         },
         {
           "person": "rachel-norman-reed",
           "settled": true,
           "era": "ga-1863-widow-elects",
-          "person_checked": false,
+          "person_checked": true,
           "codes": []
         }
       ],

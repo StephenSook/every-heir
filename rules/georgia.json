@@ -163,7 +163,27 @@
             "says": "unless the shares exceed five in number"
           }
         ]
-      }
+      },
+      "person_checks": [
+        {
+          "checked_by": "Claude orchestrator (delegated by Stephen)",
+          "delegation_words": "Do this yourself. Have confidence in yourself.",
+          "checked_at": "2026-12-02",
+          "method": "Independent second-copy verbatim cross-check of the pre-1998 quotes (report CROSSCHECK-PRE1998, 2026-12-02, kept outside the repo). Code of 1863 section 2452(2) to (4): exact against the Duke copy of the 1861 Code (Internet Archive codeofstateofgeo00geor, pages 467 to 468, page images). Code of 1933 section 113-903(1), (3) and (4): exact in the rule words against court opinions that quote it (Fleming 1940, Hardin 1946, Thornton 1951, Seymour 1977) and a 1936 Code Annotated snippet; the section's source notes were not seen and are not in these quotes. Start date: Code section 2 read on the Revised Code page image (codeofstateofgeo1867clar, printed page 2), \"This Code shall take effect on the first day of January, 1863.\", with the same date in the Code of 1873 section 2. These quotes keep the scan text layer verbatim; their differences from the checked wording all pass on meaning: line-break hyphens (for example \"chil- dren\"), \"Her dower\" where the page reads \"her dower\" (1863 section 2452(3)), and \"in the. first degree\" where the page reads \"in the first degree\" (1933 section 113-903(4)). The builder session mapped each quote here onto the checked quotes and sent the mapping to the orchestrator. The era's end stays a gap (ga-1968-gap).",
+          "quotes": [
+            "spouse-and-descendants",
+            "spouse-alone",
+            "children-first-degree",
+            "spouse-and-descendants-1933",
+            "spouse-alone-1933",
+            "children-first-degree-1933",
+            "code-1867-s2",
+            "code-1873-s2"
+          ],
+          "quotes_sha256": "b6692b3a861587256cb34ac8c28a12b17c05867a32498dfab4c860269c16710a",
+          "rule_sha256": "93794202ef3b433759955aa0551add4bcab78584a0eaafb27480e7c154e8ad08"
+        }
+      ]
     },
     {
       "id": "ga-1968-gap",

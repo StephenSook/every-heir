@@ -727,3 +727,24 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: the new test (era quotes and evidence name the two section 2 quotes, no note, era
   verified, start 1863-01-01) failed first and passes now. The three moved tests pass on the
   old and new data. Reed still matches 9 of 9. Full local gate exit 0.
+
+### Person check recorded on the 1863 era; the release path now settles Reed
+
+- What: a delegated person check covers all eight quotes of ga-1863-widow-elects, bound to
+  their text and to the era's rule values. Checked by the orchestrator session under
+  Stephen's delegation, his words verbatim ("Do this yourself. Have confidence in
+  yourself."). Method: an independent second copy of each quote (report CROSSCHECK-PRE1998,
+  kept outside the repo): the Duke copy of the 1861 Code for section 2452(2) to (4), court
+  opinions quoting the 1933 Code section 113-903(1), (3) and (4), and the Revised Code page
+  image for section 2. The check note lists every difference between these verbatim text-layer
+  quotes and the checked wording (line-break hyphens, "Her" for "her", "the." for "the"), all
+  meaning-neutral. Rules re-frozen. The 1968 gap and 1969 eras still await a check.
+- Why: cross-check fix 4. The report rates W1, D1 and C1 release-ready once the section 2
+  fix is in (d5a1c23). This era's quotes all map to quotes the report passed.
+- Checked: a test that the era is person-checked on every quote failed first and passes now.
+  The older test that every pre-1998 era awaits a check now says only the 1863 era is
+  checked. The release run now matches Reed's 9 decided figures out of 9; before it refused
+  all of them as not person-checked. Five tests had used Reed on the release path as their
+  example of an unchecked era and failed once the check was recorded; they now take the check
+  away themselves (a rule book or a copied rules file without it), and a new test says Reed
+  matches on release. Full local gate exit 0.
