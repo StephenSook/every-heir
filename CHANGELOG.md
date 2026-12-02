@@ -960,3 +960,216 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: the checker already behaved this way, so the tests passed when written. A mutation
   that lowercases the normaliser fails one test, and one that repairs "ease" to "case" fails
   two. Full local gate exit 0.
+
+### The headline names the reasons for every refusal (item 5d)
+
+- What: the court-check summary counts, for the figures a court decided that were refused,
+  how many each refusal code stopped, and prints them in the headline: "0 of 9 matched, 0
+  mismatched, 9 refused (not_person_checked: 9)". With no refusal the headline is unchanged. A
+  figure stopped because an earlier death was refused counts under that death's own codes,
+  not under earlier_death_refused. The results JSON carries the counts as refused_codes.
+- Why: deep-dive item 5(d): a refusal is an outcome, so the headline says why, not only how
+  many.
+- Checked: tests written first: the release run with an unchecked era prints the reasons, and
+  the summary and JSON count {"not_person_checked": 9}. Both failed before the change. The
+  first draft also counted earlier_death_refused 9 times, which the JSON test caught. A third
+  test pins that a run with no refusal prints no reasons. Results regenerated. Full local gate
+  exit 0.
+
+### The 1969 era records the completed amendment search, and the rules are re-frozen
+
+- What: ga-1969-widow-takes's note now ends "Amendment search completed 2026-12-02: no act
+  1969-07-01 to 1982-10-31 changes the spouse share (AMEND-1969-1982, kept outside the
+  repo)." The recorded check words, which say the search had not been done when the check
+  was recorded, are unchanged. The rules are re-frozen at b0593d53b97e.
+- Why: the orchestrator's legal lane finished the search of all 30 session-law volumes
+  1969 to 1982. Two acts amend Code 113-903 by name (Ga. L. 1971, p. 403; Ga. L. 1972,
+  p. 880); neither touches a spouse paragraph, and no act names 113-902.
+- Checked: a test written first (it failed) requires the note to end with that sentence,
+  the check words to equal the recorded words, and the era to stay person-checked. The note
+  is outside the rule digest (UNBOUND_ERA_FIELDS), so no person check moved. Results
+  regenerated. Full local gate exit 0.
+
+### Adoption is stated as a limit
+
+- What: README Limits gains "Adoption is not modeled; every child link is treated as a birth
+  child." docs/family-format.md says the same and tells an encoder not to encode a family
+  whose opinion says a child was adopted, since Georgia counted adopted children as children
+  only from 1969-07-01 (Ga. L. 1969, p. 927).
+- Why: the amendment search found that act. A child link carries only child, parent, quote
+  and note, so a family file cannot mark an adoption, and the engine would count an adopted
+  child before 1969-07-01 as a child.
+- Checked: grep finds no adoption field or code anywhere in src/ or cypher/, and the loader's
+  CHILD_KEYS are child, parent, quote and note. Full local gate exit 0.
+
+### Family dates can be a day, month, year, range or event bound (item 5a)
+
+- What: `born` and `died` in a family file now take:
+  - a date at the precision the opinion gives (`"1920-05-03"`, `"1920-05"`, `"1920"`),
+    covering all of it;
+  - a `[from, to]` pair at any of those precisions, from the first day of `from` to the last
+    day of `to`;
+  - `{"after": ..., "before": ...}` for a death or birth placed only before or after an event
+    the opinion dates. Both bounds leave out the event's own date, and a missing side is open
+    (0001-01-01 or 9999-12-31).
+
+  The loader, build_graph and the court check share one parser (families.date_range). A
+  death range that crosses the start of a rule era is refused as `era_span`: this is the
+  DATE_SPANS_ERAS refusal, and it already existed, so the code keeps its name. A one-sided
+  bound is refused as `era_span` or `no_era`. docs/family-format.md describes every form.
+- Why: deep-dive item 5(a). Opinions date deaths as "in 1920", "1898 or 1899" or "before the
+  suit was filed", and the format took only full-day pairs.
+- Checked: tests written first, 13 failing before the change.
+  - Nine forms parse to the expected first and last days.
+  - Ten malformed values are loader problems.
+  - Reed written with short dates ("1898" to "1899", "1920", "1902", "1883-03") builds the
+    same people and settles each death identically.
+  - "1969", after 1920, and before 1924-03-01 are each refused as era_span.
+  - A named person whose death has no upper bound fails the long-dead name rule.
+  - The format page must name `after` and `before`.
+
+  Results regenerated. Full local gate exit 0.
+
+### The edit path's three reads move into Cypher files (contract R5)
+
+- What: three reads the engine sent as inline strings are now shared files, called through
+  query(...):
+  - cypher/person_dates.cypher ($id; returns name, born_from, born_to, died_from, died_to,
+    alive_on), used by move_dates;
+  - cypher/count_people.cypher ($ids; returns n), used by add_marriage's existence check;
+  - cypher/settled_count.cypher (returns n), used by the facts-frozen check.
+
+  New tests/test_cypher_files.py checks three things:
+  - every file under cypher/ is called by name from the engine, except the two
+    client-only reads (engine_version, survivorship_rule), which tests exercise;
+  - every name the engine calls has a file;
+  - the engine sends no inline Cypher outside add_simultaneous_death, whose read and write
+    stay inline and are named as the one exception.
+- Why: the mobile lane copies the bundled Cypher byte for byte, and inline reads could not
+  be copied.
+- Checked: tests written first.
+  - The column test failed on the missing files.
+  - The inline guard found _check_open, add_marriage and _move_dates before the change.
+  - After it, the files return the named columns for a known person, [] for an unknown id,
+    n = 2 for two known ids of three, and a settled count of 0 that rises after a settle.
+
+  Results regenerated. Full local gate exit 0.
+
+### death_context returns eras and quotes in a fixed order (contract R5)
+
+- What: death_context.cypher orders the eras a death range touches by start, and each era's
+  quotes by id (ORDER BY inside the COLLECT subquery, which relate-db 1.5.0 accepts).
+- Why: the mobile lane found the quotes arriving in a different order from the rule book.
+  Any output that ever depended on that order would differ between clients.
+- Checked: a test written first requires each era's quote ids in ascending order, both as
+  Python reads them and through the relate CLI, for every era (at least 3 eras have more than
+  one quote). It failed on the old file at ga-1863-widow-elects. A second test pins era start
+  order for a death range touching all six eras; it also passed on the old file, because the
+  store happened to return that order, so it is a guard rather than a proof. Results
+  regenerated. Full local gate exit 0.
+
+### Every Cypher statement the engine runs lives in cypher/
+
+- What: add_simultaneous_death's read and write move into cypher/death_dates.cypher (`$ids`;
+  returns id, died_from, died_to, alive_on) and cypher/add_simultaneous_death.cypher (`$a`,
+  `$b`; creates DIED_WITH). tests/test_cypher_files.py now allows no inline Cypher at all:
+  - no engine method may hand self.query anything but query(<file>);
+  - no call anywhere under src/ may hand .query or .execute a string literal.
+- Why: the orchestrator approved moving the last inline statements, so every client (Python,
+  the relate CLI, MCP, the page and both phones) runs statements from one source.
+- Checked: tests written first. The tightened guard failed on add_simultaneous_death, and the
+  column test failed on the missing files. The literal-call scan finds both statements in the
+  previous engine.py. The engine's simultaneous-death tests still pass. Results regenerated.
+  Full local gate exit 0.
+
+### The CHILD_OF walks follow at most 30 generations, and a deeper family is refused by name
+
+- What: descendants.cypher, baseline_descendants.cypher and guard_add_child.cypher now walk
+  CHILD_OF with {1,30} instead of an unbounded +. New cypher/descent_over_bound.cypher asks
+  whether anyone sits 31 generations below the decedent. Both the legal settle and the
+  baseline settle ask it first and refuse the death as descent_too_deep, so no descendant is
+  ever cut off silently (engine.DESCENT_BOUND = 30). The entry loop check follows 30
+  generations; a longer loop is refused as descent_too_deep when a death in it is settled.
+  docs/family-format.md lists the new refusal.
+- Why: the orchestrator's bound item. Every variable-length walk now has a stated limit and a
+  named refusal past it, as the PASSED_TO walks already did (chain_too_deep).
+- Checked: tests written first (they failed: no bound existed).
+  - A descendant 30 generations down takes half beside a living child.
+  - A 31-generation family is refused as descent_too_deep by settle and by the baseline.
+  - A 30-step loop is still refused at entry.
+  - Every quantified CHILD_OF walk in cypher/ is {1,30} or {31}, in exactly the four files.
+  - Removing the descent check fails two tests, and so does tightening the walk to {1,29}.
+
+  Fixture changes forced by the new bound:
+  - The PASSED_TO-bound tests now marry g1 to g0 instead of making g1 g0's child, so a share
+    still passes through 31 deaths while no one sits more than 30 generations down.
+  - The baseline's 31st-death test becomes a descent test. The baseline gives nothing to a
+    spouse, so its shares move only down CHILD_OF lines and meet the descent bound first;
+    its chain_too_deep check stays in the code but cannot fire.
+
+  Results regenerated. Full local gate exit 0.
+
+### A six-generation family settles within a stated time, and the path count is a stated limit
+
+- What:
+  - tests/test_scale.py builds x and five generations below, three children each. Every
+    generation dies a few years after its parent, and the fifth is alive. The test settles
+    all 121 deaths in order and reads the holdings: 243 owners at 1/243 each, all within 5
+    seconds. It measured about 0.3 seconds locally.
+  - README Limits says the descendant and holdings reads follow every path, one row per path:
+    a real family stays small, while a made-up graph of repeated cousin marriages can grow
+    exponentially.
+- Why: the orchestrator's path-explosion item: one docs line and one timing test on a
+  real-sized family.
+- Checked: the test passed when written, since it pins current behaviour. A positive control
+  with the bound set to 0.01 seconds fails it. The README's path claim matches the comments in
+  descendants.cypher ("One row per path") and holdings.cypher ("add up the paths"). Full local
+  gate exit 0.
+
+### One shared read of a family's people and links (contract R2)
+
+- What: cypher/family.cypher returns one row with four lists, each in a fixed order:
+  - people by id, each with id, name, sex, born_from, born_to, died_from, died_to, alive_on
+    and spouse_election;
+  - child links by parent, then child;
+  - marriages by first person, then second;
+  - simultaneous deaths by first person, then second.
+
+  It takes no parameters. It is the read every client shows for the parent picker and the
+  worksheet. build_graph can now write a family to a store on disk (`path=`).
+  test_cypher_files.py lists family as a client read.
+- Why: the orchestrator's R2: one source of truth for the people and links a page or phone
+  lists.
+- Checked: tests written first (they failed: no file, no path option).
+  - Reed's read equals its family file: 11 people with every date as the loader parses it,
+    every child link and marriage, and no simultaneous pairs.
+  - A simultaneous pair appears as written.
+  - A Reed store on disk reads the same through the relate CLI.
+
+  Results regenerated. Full local gate exit 0.
+
+### Refusal codes as one machine-readable list (contract R3)
+
+- What: docs/refusals.json lists all 38 refusal codes with `code`, `when` (entry, settle or
+  court_check), a plain `reason` and a `fix`, sorted by code, marked "Not legal advice".
+  - The codes are not typed by hand. src/everyheir/refusals.py reads engine.py's source for
+    every code handed to Reason, Refused or refuse, resolving module constants such as
+    OUT_OF_RANGE. It adds each gap era's code from the rule book and the court check's
+    earlier_death_refused, and stops with WordingError if a code has no wording or the
+    wording names a code the engine cannot raise.
+  - scripts/write_refusals.py writes the file; with --check it exits 1 when the file is
+    stale.
+  - The wording sits outside the engine digest, so fixing a sentence after the seal does not
+    change the sealed engine.
+- Why: the orchestrator's R3, so the page and both phones show the same words for every
+  refusal.
+- Checked: tests written first (they failed: no module).
+  - An independent scan of engine.py, plus the gap codes and earlier_death_refused, equals
+    the list's codes (at least 38, including share_arithmetic_out_of_range).
+  - The committed file equals a fresh build, and the writer's --check passes.
+  - Every row has a reason, a fix, a known `when`, and no em or en dash.
+  - A missing or extra wording entry stops the build.
+  - The born_after fix text was corrected after reading the engine: it refuses the whole
+    death, so the text says so.
+
+  Full local gate exit 0.

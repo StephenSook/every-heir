@@ -48,6 +48,9 @@ def wire_int(value: object) -> int:
 # The holdings reads follow at most this many PASSED_TO steps from a holder. Settle refuses a
 # death that would pass a share through one more, so no read ever cuts a path short.
 CHAIN_BOUND = 30
+# The descendant reads follow at most this many CHILD_OF steps down from a decedent. Settle
+# refuses a death with anyone further down, so no descendant is ever cut off silently.
+DESCENT_BOUND = 30
 
 # The keyless baseline the court check prints beside the engine: the decedent's share split
 # equally among every living descendant, with no spouse share, no per stirpes and no era. It is
@@ -371,7 +374,7 @@ class Graph:
         """Facts are frozen once any death is settled. A late-found heir changes every share
         that passed through the death, so the edit belongs in a new graph that replays every
         death from the start, never on top of shares already written."""
-        if self.query("MATCH ()-[s:SETTLED_UNDER]->() RETURN count(s) AS n")[0]["n"]:
+        if self.query(query("settled_count"))[0]["n"]:
             raise Refused(
                 "facts_frozen",
                 "a death is already settled; enter the change in a new graph and replay",
@@ -435,7 +438,7 @@ class Graph:
         self._check_open()
         if a == b:
             raise Refused("bad_value", "a person cannot marry themselves")
-        found = self.query("MATCH (p:Person) WHERE p.id IN $ids RETURN count(p) AS n", ids=[a, b])
+        found = self.query(query("count_people"), ids=[a, b])
         if found[0]["n"] != 2:
             raise Refused("unknown_person", f"{a!r} or {b!r} has not been entered")
         self.query(query("add_marriage"), a=a, b=b)
@@ -446,25 +449,19 @@ class Graph:
         self._check_open()
         if a == b:
             raise Refused("bad_value", "a death cannot be simultaneous with itself")
-        rows = self.query(
-            "MATCH (p:Person) WHERE p.id IN $ids "
-            "RETURN p.id AS id, p.died_from AS f, p.died_to AS t, p.alive_on AS alive",
-            ids=[a, b],
-        )
+        rows = self.query(query("death_dates"), ids=[a, b])
         if len(rows) != 2:
             raise Refused("unknown_person", f"{a!r} or {b!r} has not been entered")
-        if any(r["f"] is None for r in rows):
+        if any(r["died_from"] is None for r in rows):
             raise Refused("bad_value", f"{a!r} and {b!r} both need a recorded date of death")
-        first, second = ((r["f"], r["t"], r["alive"]) for r in rows)
+        first, second = ((r["died_from"], r["died_to"], r["alive_on"]) for r in rows)
         if deaths_ordered(first, second):
             raise Refused(
                 "deaths_ordered",
                 f"the dates show which of {a!r} and {b!r} died first; a simultaneous death"
                 " needs dates that cannot",
             )
-        self.query(
-            "MATCH (p:Person {id: $a}), (q:Person {id: $b}) CREATE (p)-[:DIED_WITH]->(q)", a=a, b=b
-        )
+        self.query(query("add_simultaneous_death"), a=a, b=b)
 
     def add_holding(self, person: str, tract: str, tract_name: str, num: int, den: int) -> None:
         self._check_open()
@@ -570,12 +567,7 @@ class Graph:
 
     def _move_dates(self, change: dict[str, Any]) -> None:
         """Replace the dates named in `change` (born, died, alive_on); the others stay."""
-        rows = self.query(
-            "MATCH (p:Person {id: $id}) RETURN p.name AS name, p.born_from AS born_from,"
-            " p.born_to AS born_to, p.died_from AS died_from, p.died_to AS died_to,"
-            " p.alive_on AS alive_on",
-            id=change["id"],
-        )
+        rows = self.query(query("person_dates"), id=change["id"])
         if not rows:
             raise Refused("unknown_person", f"{change['id']!r} has not been entered")
         row = rows[0]
@@ -669,6 +661,9 @@ class Graph:
             return refuse(Reason("no_death_date", f"{name} has no recorded date of death"))
         if ctx["settled"]:
             return refuse(Reason("already_settled", f"{name}'s death is already settled"))
+        too_deep_descent = self._descent_too_deep(x, name)
+        if too_deep_descent is not None:
+            return refuse(too_deep_descent)
 
         era_or_reason = self._era_for(ctx)
         if isinstance(era_or_reason, Reason):
@@ -833,6 +828,9 @@ class Graph:
             return refuse("no_death_date", f"{name} has no recorded date of death")
         if ctx["settled"]:
             return refuse("already_settled", f"{name}'s death is already settled")
+        too_deep_descent = self._descent_too_deep(x, name)
+        if too_deep_descent is not None:
+            return Refusal(x, (too_deep_descent,))
         kin = self.query(query("baseline_descendants"), x=x)
         unclear = sorted({r["name"] for r in kin if r["status"] in ("unclear", "birth_unclear")})
         if unclear:
@@ -874,6 +872,16 @@ class Graph:
             ),
             assumptions=(),
             person_checked=False,
+        )
+
+    def _descent_too_deep(self, x: str, name: str) -> Reason | None:
+        """Asked before the descendant reads, which follow DESCENT_BOUND generations."""
+        if not self.query(query("descent_over_bound"), x=x)[0]["over"]:
+            return None
+        return Reason(
+            "descent_too_deep",
+            f"{name} has a descendant more than {DESCENT_BOUND} generations down, more than the"
+            " descendant reads follow",
         )
 
     def _chain_too_deep(self, name: str) -> Reason | None:

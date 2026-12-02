@@ -76,10 +76,21 @@ support several facts.
 
 ## Dates
 
-- Write every date as `YYYY-MM-DD`.
-- A range `[from, to]` includes both ends. When the opinion gives only a year, use the whole
-  year: "died in 1920" is `["1920-01-01", "1920-12-31"]`. "1898 or 1899" is
+- `born` and `died` take a date at the precision the opinion gives, and cover all of it:
+  `"1920-05-03"` is that day, `"1920-05"` is May 1920, `"1920"` is the whole year.
+- A range `[from, to]` includes both ends and runs from the first day of `from` to the last
+  day of `to`: "1898 or 1899" is `["1898", "1899"]`, the same as
   `["1898-01-01", "1899-12-31"]`. Do not narrow a range past what the text says.
+- When the opinion places a death or birth only before or after an event it dates, write
+  `{"after": "<date>"}`, `{"before": "<date>"}` or both (the keys `after` and `before`), and
+  quote the event in `evidence`. Both bounds leave out the event's own date: `{"before": "1924-03-01"}` ends on 1924-02-29,
+  and `{"after": "1920"}` starts on 1921-01-01. A missing side is open (stored as 0001-01-01
+  or 9999-12-31), so a death bounded on one side is refused: its range crosses rule eras
+  (`era_span`) or reaches past them (`no_era`). A real name needs a birth by 1905 or a death
+  by 1945 in the record, and a death with no `before` bound counts as neither.
+- `born_by` and `alive_on` are single days, written `YYYY-MM-DD`.
+- A death whose range crosses the start of a new rule era is refused as `era_span`: the
+  engine does not guess which era's rule applies.
 - Survival: the engine counts a person as surviving a death only when the record places them
   alive, or dead, on a day after the latest possible date of that death, by their `died` start
   or their `alive_on` (either one is enough, so an `alive_on` narrows a broad `died` range).
@@ -95,6 +106,9 @@ support several facts.
   older simultaneous-death rule has been read, so before 1998 the death is refused as
   `simultaneous_death_rule_unread`. The loader refuses a pair whose dates already show which
   person died first.
+- Adoption is not modeled: every child link is treated as a birth child. Georgia counted
+  adopted children as children only from 1969-07-01 (Ga. L. 1969, p. 927), so do not encode
+  a family whose opinion says a child was adopted.
 - A child whose birth is not recorded is treated as born before the death, and the result
   says so. A child born after a death is refused (`posthumous_child`, `born_after`). A birth
   range that overlaps the death is refused (`birth_unclear`).
@@ -149,6 +163,9 @@ A refusal is a result, not an error: the engine never guesses. These codes can a
   `born_after`, `birth_unclear`.
 - `simultaneous_death_rule_unread` (a simultaneous death before 1998), and
   `unverified_survivorship_rule`.
+- `descent_too_deep`: someone in the family sits more than 30 generations below the
+  decedent. The descendant reads follow 30 generations, so the engine refuses the death rather
+  than leave a descendant out.
 - `chain_too_deep`: settling the death would pass a share through more than 30 deaths in a
   row from its first holder. The holdings reads follow 30 steps, so the engine refuses the
   death rather than let a read cut a path short.

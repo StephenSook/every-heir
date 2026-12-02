@@ -1,0 +1,254 @@
+"""Every refusal code the engine can raise, with one plain reason and one fix each.
+
+The codes come from engine.py itself: table() reads the source for every code handed to
+Reason, Refused or refuse, adds each gap era's code from the rule book and the court check's
+earlier_death_refused, and joins them to the wording below. It stops if a code has no wording
+or the wording names a code the engine cannot raise. scripts/write_refusals.py writes the
+result to docs/refusals.json, which the page and both phones read.
+
+The wording lives here, outside the engine digest, so fixing a sentence does not change the
+engine the held-out run was sealed against.
+"""
+
+from __future__ import annotations
+
+import ast
+import json
+from pathlib import Path
+from typing import Any
+
+from everyheir import engine
+from everyheir.rules import REPO_ROOT, RuleBook, load_rules
+
+OUTPUT = "docs/refusals.json"
+NO_FAMILY_FIX = "Nothing in the family file changes this."
+
+# code -> (reason, fix)
+WORDING: dict[str, tuple[str, str]] = {
+    "all_children_predeceased": (
+        "Every child died before this person and no spouse survived. The rule for that case,"
+        " where the nearest relatives take, is not built yet.",
+        NO_FAMILY_FIX + " The engine stops here instead of guessing.",
+    ),
+    "already_linked": (
+        "This child is already linked to this parent.",
+        "Enter each child link once.",
+    ),
+    "already_settled": (
+        "This death is already settled; its shares are written.",
+        "Nothing to do. To change a fact, make it as an edit, which replays every settled death.",
+    ),
+    "bad_date_range": (
+        "A date range ends before it starts.",
+        "Put the earlier date first.",
+    ),
+    "bad_value": (
+        "A value is not in the form the engine takes.",
+        "Check the field against docs/family-format.md.",
+    ),
+    "birth_unclear": (
+        "A descendant's birth dates overlap the death, so the record does not show whether they"
+        " were born before it.",
+        "Narrow the birth dates if the record supports it. The engine will not guess.",
+    ),
+    "born_after": (
+        "A grandchild or later descendant was born after this person died. That case is not"
+        " built yet, so the engine does not settle this death.",
+        "Check the birth date.",
+    ),
+    "chain_too_deep": (
+        "A share would pass through more than 30 deaths in a row, more than the engine follows.",
+        NO_FAMILY_FIX + " The engine stops rather than cut a share's path short.",
+    ),
+    "child_born_before_parent": (
+        "The child's birth dates end before the parent's begin.",
+        "Check both birth dates.",
+    ),
+    "cycle": (
+        "This link would make a person their own ancestor.",
+        "Check which person is the parent.",
+    ),
+    "deaths_ordered": (
+        "The dates already show who died first, so the two deaths are not simultaneous.",
+        "Remove the simultaneous-death entry, or check the death dates.",
+    ),
+    "descent_too_deep": (
+        "Someone sits more than 30 generations below this person, more than the engine follows.",
+        NO_FAMILY_FIX + " The engine stops rather than leave someone out.",
+    ),
+    "duplicate_holding": (
+        "This person already holds this tract.",
+        "Enter each holding once.",
+    ),
+    "duplicate_person": (
+        "A person with this id is already entered.",
+        "Use a new id, or edit the person already entered.",
+    ),
+    "earlier_death_refused": (
+        "An earlier death in this family was refused, so this one was not replayed.",
+        "Fix the earlier death first.",
+    ),
+    "election_unknown": (
+        "The record does not say whether the widow took dower or a child's part, and this"
+        " era's rule depends on that choice.",
+        "Add the widow's election if the record states it.",
+    ),
+    "era_span": (
+        "The death dates cross the start of a new rule, so the engine cannot tell which rule"
+        " applies.",
+        "Narrow the death dates if the record supports it.",
+    ),
+    "facts_frozen": (
+        "A death is already settled, so facts cannot be added directly.",
+        "Make the change as an edit, which replays every settled death.",
+    ),
+    "no_death_date": (
+        "This person has no recorded date of death.",
+        "Add a death date or range from the record.",
+    ),
+    "no_era": (
+        "No rule has been entered for a death on these dates.",
+        NO_FAMILY_FIX + " This period is not covered yet.",
+    ),
+    "no_heirs_in_scope": (
+        "No spouse or descendant survived. Other relatives, such as parents and siblings, are"
+        " not covered yet.",
+        NO_FAMILY_FIX + " This case is not built yet.",
+    ),
+    "no_living_descendants": (
+        "No descendant is shown living, so the equal-split comparison has no one to split among.",
+        "Add an alive_on date for a living descendant if the record shows one.",
+    ),
+    "not_person_checked": (
+        "A person has not checked this rule's quotes yet, so results do not use it.",
+        NO_FAMILY_FIX + " A person has to check the rule first.",
+    ),
+    "posthumous_child": (
+        "A child was born after this person died. Children born after a death are not built yet.",
+        NO_FAMILY_FIX + " This case is not built yet.",
+    ),
+    "share_arithmetic_out_of_range": (
+        "A share's numbers grew too large to work out exactly.",
+        NO_FAMILY_FIX + " The engine stops rather than round.",
+    ),
+    "share_out_of_bounds": (
+        "A worked-out share is not above 0 and at most 1, so the rule's values cannot be right.",
+        NO_FAMILY_FIX + " The rule needs fixing.",
+    ),
+    "shares_count_unsettled": (
+        "The law is not settled on whether the spouse counts as one of the shares here, and the"
+        " two readings give different shares.",
+        NO_FAMILY_FIX + " The engine will not pick a reading.",
+    ),
+    "shares_do_not_sum": (
+        "The shares for this death do not add up to exactly 1.",
+        NO_FAMILY_FIX + " This is the engine checking its own work.",
+    ),
+    "simultaneous_death_rule_unread": (
+        "No evidence shows who died first, and no rule for deaths in that order has been read"
+        " for this date.",
+        NO_FAMILY_FIX + " A rule for this period has to be read first.",
+    ),
+    "spouse_not_covered": (
+        "This era's rule covers widows only, and this spouse is not recorded as one.",
+        "Check the spouse's sex in the record.",
+    ),
+    "survivorship_unclear": (
+        "The record does not show whether someone outlived the person who died.",
+        "Add a date that places them alive, or dead, after the death, if the record shows one.",
+    ),
+    "tract_over_one": (
+        "This tract would be held as more than one whole.",
+        "Check the shares entered for this tract.",
+    ),
+    "two_lines_of_descent": (
+        "Someone descends from this person by more than one line. That case is not built yet.",
+        NO_FAMILY_FIX + " This case is not built yet.",
+    ),
+    "two_spouses": (
+        "More than one spouse survived. That case is not built yet.",
+        "Check the marriages in the record.",
+    ),
+    "unknown_person": (
+        "A link names someone who has not been entered.",
+        "Add the person first.",
+    ),
+    "unverified_era": (
+        "This rule's quotes do not check against their source.",
+        NO_FAMILY_FIX + " The rule has to check first.",
+    ),
+    "unverified_survivorship_rule": (
+        "This survivorship rule's quote does not check against its source.",
+        NO_FAMILY_FIX + " The rule has to check first.",
+    ),
+}
+GAP_FIX = NO_FAMILY_FIX + " The engine does not settle deaths in this period."
+
+
+class WordingError(ValueError):
+    """The wording and the codes the engine can raise do not match."""
+
+
+def engine_codes() -> dict[str, set[str]]:
+    """Each code engine.py can raise, with when: entry (Refused) or settle (Reason, refuse)."""
+    source = Path(engine.__file__).read_text(encoding="utf-8")
+    found: dict[str, set[str]] = {}
+    for call in ast.walk(ast.parse(source)):
+        if not (isinstance(call, ast.Call) and call.args):
+            continue
+        fn = getattr(call.func, "id", getattr(call.func, "attr", ""))
+        if fn not in ("Reason", "Refused", "refuse"):
+            continue
+        arg = call.args[0]
+        code: Any = None
+        if isinstance(arg, ast.Constant):
+            code = arg.value
+        elif isinstance(arg, ast.Name):
+            code = getattr(engine, arg.id, None)
+        if isinstance(code, str):
+            found.setdefault(code, set()).add("entry" if fn == "Refused" else "settle")
+    return found
+
+
+def table(
+    wording: dict[str, tuple[str, str]] | None = None, book: RuleBook | None = None
+) -> list[dict[str, Any]]:
+    wording = WORDING if wording is None else wording
+    book = load_rules() if book is None else book
+    when = engine_codes()
+    when["earlier_death_refused"] = {"court_check"}
+    gaps = {e.gap_code: e.gap_reason or "" for e in book.eras if e.gap_code}
+    missing = sorted(set(when) - set(wording))
+    unknown = sorted(set(wording) - set(when))
+    if missing or unknown:
+        raise WordingError(f"codes with no wording: {missing}; wording for no code: {unknown}")
+    rows = [
+        {"code": code, "when": sorted(when[code]), "reason": reason, "fix": fix}
+        for code, (reason, fix) in wording.items()
+    ]
+    rows += [
+        {
+            "code": code,
+            "when": ["settle"],
+            "reason": f"The date this rule started is disputed: {reason}.",
+            "fix": GAP_FIX,
+        }
+        for code, reason in gaps.items()
+        if code not in wording
+    ]
+    return sorted(rows, key=lambda r: r["code"])
+
+
+def document(root: Path = REPO_ROOT) -> dict[str, Any]:
+    return {
+        "note": (
+            "Generated by scripts/write_refusals.py from the codes in src/everyheir/engine.py,"
+            " the gap eras in rules/georgia.json and the wording in src/everyheir/refusals.py."
+            " Not legal advice."
+        ),
+        "refusals": table(book=load_rules(root)),
+    }
+
+
+def render(root: Path = REPO_ROOT) -> str:
+    return json.dumps(document(root), indent=2, ensure_ascii=False) + "\n"

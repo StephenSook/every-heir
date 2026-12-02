@@ -599,7 +599,9 @@ def test_a_simultaneous_death_needs_dates_that_show_no_order() -> None:
 
 
 def passing_chain(people: int) -> Graph:
-    """g0 holds the home place; each g(i) dies leaving one child, g(i+1), who survives them."""
+    """g0 holds the home place and dies leaving their spouse g1; from then on each g(i) dies
+    leaving one child, g(i+1), who survives them. The first step is a marriage so the share
+    can pass through 31 deaths while no one sits more than 30 generations below anyone."""
     g = Graph.new(development=True)
     for i in range(people):
         day = date(2000, 1, 1) + timedelta(days=10 * i)
@@ -607,7 +609,9 @@ def passing_chain(people: int) -> Graph:
             g.add_person(f"g{i}", f"generation {i}", died=(day, day))
         else:
             g.add_person(f"g{i}", f"generation {i}", alive_on=date(2020, 1, 1))
-        if i:
+        if i == 1:
+            g.add_marriage("g0", "g1")
+        elif i:
             g.add_child(f"g{i}", f"g{i - 1}")
     g.add_holding("g0", "home", "home place", 1, 1)
     return g

@@ -75,6 +75,10 @@ def family_lines(check: cc.FamilyCheck) -> list[str]:
     return lines
 
 
+def _reasons(codes: dict[str, int]) -> str:
+    return " (" + ", ".join(f"{c}: {n}" for c, n in codes.items()) + ")" if codes else ""
+
+
 def summary_lines(result: cc.Run) -> list[str]:
     lines = []
     for set_name in ("development", "held-out"):
@@ -86,7 +90,8 @@ def summary_lines(result: cc.Run) -> list[str]:
             f"{set_name} set: {s.families} {'family' if s.families == 1 else 'families'}; "
             "figures a court decided: "
             f"{s.decided_matched} of {s.decided_total} matched, {s.decided_mismatched} "
-            f"mismatched, {s.decided_refused} refused; the equal split matched "
+            f"mismatched, {s.decided_refused} refused{_reasons(s.refused_codes)}; the equal"
+            " split matched "
             f"{s.baseline_matched} of {s.decided_total}"
         )
         lines.append(

@@ -1,6 +1,6 @@
 {
-  "rules_sha256": "b737e902d198b2a3e6d5f8163ffa48f99a8ce73a1a1c888461d94880719e70e7",
-  "engine_sha256": "e06dae95f8fcde1a1b33ab63069cf302713452a08a33e8aa42a40028a96c0f3b",
+  "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
+  "engine_sha256": "551042332e9d6d42ca9c90182c6f0feaf322f4f210313c13f9745db3169fc7de",
   "development": true,
   "answers_sha256": null,
   "summary": {
@@ -18,7 +18,8 @@
       "baseline_matched": 0,
       "other_figures": 0,
       "left_open": 0,
-      "not_blind": 0
+      "not_blind": 0,
+      "refused_codes": {}
     }
   },
   "families": [

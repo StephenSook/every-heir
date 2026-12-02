@@ -211,7 +211,7 @@ DATE_PARAMETERS = frozenset(
 OTHER_PARAMETERS = frozenset(
     {
         "a", "applies_to", "b", "child", "cite", "den", "descendants", "floor_den", "floor_num",
-        "gap_code", "gap_reason", "id", "name", "num", "parent", "person", "person_checked",
+        "gap_code", "gap_reason", "id", "ids", "name", "num", "parent", "person", "person_checked",
         "person_problems", "problems",
         "quote", "quotes", "requires_election", "rule", "sex", "shares", "spouse_election",
         "spouse_mode", "title", "tract", "tract_name", "unsettled_line_counts", "verified", "x",
