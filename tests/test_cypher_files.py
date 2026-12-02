@@ -4,20 +4,33 @@ engine, each name the engine calls has a file, and the engine sends no Cypher of
 from __future__ import annotations
 
 import ast
+import json
 import re
 from datetime import date
 from pathlib import Path
+from typing import Any
 
-from everyheir import engine
-from everyheir.cypher import query
+import relate
+
+from everyheir import engine, export
+from everyheir.cypher import PREVIEW, query
 from everyheir.engine import Graph
-from everyheir.rules import REPO_ROOT
+from everyheir.rules import REPO_ROOT, load_rules
 
 SRC = REPO_ROOT / "src" / "everyheir"
 FILES = {p.stem for p in (REPO_ROOT / "cypher").glob("*.cypher")}
-# Reads that clients run and the engine does not; each is tested against the engine's own read.
-# family is not here: the export (src/everyheir/export.py) reads it too.
-CLIENT_READS = {"engine_version", "survivorship_rule"}
+# Statements that clients run and the engine does not. Each is tested here on a real store:
+# the reads against the engine's own read or the rules, the edit on an entered person, and the
+# store load by rebuilding data/export/rules-only.json. family is not here: the export
+# (src/everyheir/export.py) reads it too.
+CLIENT_ONLY = {
+    "clear_spouse_election",
+    "election_eras",
+    "engine_version",
+    "load_store_nodes",
+    "load_store_relationships",
+    "survivorship_rule",
+}
 
 
 def called_names() -> set[str]:
@@ -30,10 +43,10 @@ def called_names() -> set[str]:
 def test_every_cypher_file_is_called_by_name_and_every_name_has_a_file() -> None:
     called = called_names()
     assert len(FILES) >= 20 and called
-    assert FILES - called == CLIENT_READS, "files no code calls"
+    assert FILES - called == CLIENT_ONLY, "files no code calls"
     assert called - FILES == set(), "names with no file"
     tests = "".join(p.read_text() for p in (REPO_ROOT / "tests").glob("test_*.py"))
-    for name in CLIENT_READS:
+    for name in CLIENT_ONLY:
         assert f'query("{name}")' in tests or f'"{name}"' in tests, name
 
 
@@ -132,3 +145,79 @@ def test_the_edit_path_reads_return_the_columns_clients_rely_on() -> None:
     assert g.query(query("settled_count")) == [{"n": 0}]
     g.settle("x")
     assert g.query(query("settled_count"))[0]["n"] > 0
+
+
+RULES_ONLY = REPO_ROOT / "data" / "rules-only.rl"
+RULES_ONLY_EXPORT = REPO_ROOT / "data" / "export" / "rules-only.json"
+
+
+def test_the_election_eras_read_gives_every_era_that_needs_a_widows_election() -> None:
+    book = load_rules()
+    graph = Graph.open(RULES_ONLY, book)
+    try:
+        rows = graph.query(query("election_eras"))
+    finally:
+        graph.close()
+    expected = [
+        {"start": e.start.isoformat(), "end": e.end.isoformat() if e.end else None}
+        for e in sorted(book.eras, key=lambda e: e.start)
+        if e.spouse is not None and e.spouse.requires_election
+    ]
+    assert expected and rows == expected
+
+
+def people(g: Graph) -> list[dict[str, Any]]:
+    rows = [r for r in g.query(query("store_nodes")) if "Person" in r["labels"]]
+    return sorted((dict(r["props"]) for r in rows), key=lambda p: str(p["id"]))
+
+
+def test_the_clear_election_write_forgets_only_that_persons_election() -> None:
+    g = Graph.new(development=True)
+    died = (date(1950, 1, 1), date(1950, 1, 1))
+    g.add_person("x", "decedent", died=died, sex="M", spouse_election="dower")
+    g.add_person("y", "other", died=died, sex="M", spouse_election="dower")
+    before = people(g)
+    assert [p["spouse_election"] for p in before] == ["dower", "dower"]
+    g.query(query("clear_spouse_election"), id="x")
+    g.query(query("clear_spouse_election"), id="nobody")
+    forgotten = {k: v for k, v in before[0].items() if k != "spouse_election"}
+    assert people(g) == [forgotten, before[1]]
+
+
+def _pairs(dates: dict[str, str]) -> list[dict[str, str]]:
+    return [{"key": key, "value": value} for key, value in dates.items()]
+
+
+def test_the_store_load_rebuilds_the_rules_only_export_in_an_empty_store() -> None:
+    """The page and the phones open their own copy of the rules by loading the export's store
+    section into an empty store: the same statements, read back, give the same content."""
+    seed = json.loads(RULES_ONLY_EXPORT.read_text(encoding="utf-8"))["store"]
+    assert seed["nodes"] and seed["relationships"]
+    assert any(n["dates"] for n in seed["nodes"])
+    nodes = [{**n, "dates": _pairs(n["dates"])} for n in seed["nodes"]]
+    links = [{**r, "dates": _pairs(r["dates"])} for r in seed["relationships"]]
+    graph = Graph(relate.Database(":memory:", preview=PREVIEW), load_rules())
+    try:
+        graph.query(query("ontology_set"), ontology=seed["ontology"])
+        graph.query(query("ontology_apply"))
+        graph.query(query("load_store_nodes"), nodes=nodes)
+        graph.query(query("load_store_relationships"), relationships=links)
+        assert export.graph_content(graph) == seed
+    finally:
+        graph.close()
+
+
+def test_the_store_load_writes_a_relationship_date_back_as_a_date() -> None:
+    """No relationship in the rules-only store has a date, so this one is planted in a store
+    with no ontology."""
+    graph = Graph(relate.Database(":memory:"), load_rules())
+    try:
+        nodes = [{"labels": ["Thing"], "properties": {"id": i}, "dates": []} for i in ("a", "b")]
+        graph.query(query("load_store_nodes"), nodes=nodes)
+        row: dict[str, Any] = {"type": "LINKED", "start": "a", "end": "b", "properties": {"n": 1}}
+        row["dates"] = _pairs({"on": "1911-09-07"})
+        graph.query(query("load_store_relationships"), relationships=[row])
+        found = graph.query("MATCH (:Thing {id: 'a'})-[r:LINKED]->(:Thing {id: 'b'}) RETURN r")
+        assert [dict(f["r"]) for f in found] == [{"n": 1, "on": date(1911, 9, 7)}]
+    finally:
+        graph.close()

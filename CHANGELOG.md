@@ -2803,3 +2803,21 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: two tests ran red first: the figures test, now run for both smokes, and a new test
   that no arm B run in the second smoke lost credit to the fact check. Both read the committed
   record. No held-out case was sent to a model. Spend so far: $0.51 of the $75 cap.
+
+### Move the page's four inline Cypher statements into cypher/
+
+- What: `cypher/clear_spouse_election.cypher`, `cypher/election_eras.cypher`,
+  `cypher/load_store_nodes.cypher` and `cypher/load_store_relationships.cypher` hold the four
+  statements the page wrote inline in `web/src` (the forget-election edit, the election-era read
+  and the two statements that load the rules-only export's store). `election_eras` now orders
+  by start date. `tests/test_cypher_files.py` lists them as client-only statements and runs each
+  on a real store. `tests/test_wire_parity.py` places their new parameters, `nodes`
+  and `relationships`, with the non-date ones: their dates are written through `date()` per row. The engine digest changes: court-check results, exports, the manifest and the
+  vectors are regenerated with only the digest different, and CHANGES-AFTER-SEAL has the row.
+- Why: plan item 7 says every client runs one shared Cypher source, and the page held four
+  statements of its own. Python has no path that runs any of them, so no Python code changes.
+- Checked: three tests ran red first (no file) and now pass: the eras read equals the rules'
+  election eras on data/rules-only.rl, the edit forgets only that person's election, and loading
+  rules-only.json's store section into an empty store reads back the same content. A fourth
+  plants a relationship date, which the rules-only store has none of. Nine mutants each failed
+  a test.
