@@ -424,4 +424,17 @@ final class CoreVectorTests: XCTestCase {
             XCTAssertEqual(error as? Rational.Failure, .zeroDenominator)
         }
     }
+
+    /// The drawing ratio: exact for small shares, finite for parts far past a Double's range,
+    /// and 0 for a negative part.
+    func testTheDrawingRatioStaysFinite() throws {
+        XCTAssertEqual(try Rational(5, 8).ratio, 0.625)
+        XCTAssertEqual(try Rational(1, 40).ratio, 0.025)
+        let huge = BigInt(1) << 2000
+        // 2^2000 + 1 and 3 * 2^2000 share no factor, so the parts stay past a Double's range.
+        let r = try Rational(huge + 1, huge * 3)
+        XCTAssertGreaterThan(r.den.bitWidth, 2000)
+        XCTAssertEqual(r.ratio, 1.0 / 3.0, accuracy: 1e-12)
+        XCTAssertEqual(try Rational(-1, 2).ratio, 0)
+    }
 }
