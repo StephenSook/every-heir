@@ -211,9 +211,28 @@ def test_an_heir_who_died_the_same_day_is_refused() -> None:
     assert codes(g.settle("x")) == {"survivorship_unclear"}
 
 
-def test_an_heir_who_died_within_120_hours_is_refused() -> None:
+def test_an_heir_who_died_two_days_later_survived_the_decedent() -> None:
+    """Georgia has no 120-hour survival rule between two deaths (that clause in 53-2-1 is a
+    posthumous child surviving birth). A death on a later day than the decedent's is survival."""
     g = family(spouse=False, children=1)
-    g.add_person("c2", "child 2", died=(date(2010, 5, 4), date(2010, 5, 4)))
+    g.add_person("c2", "child 2", died=(date(2010, 5, 3), date(2010, 5, 3)))
+    g.add_child("c2", "x")
+    assert shares(g.settle("x")) == {"c1": Fraction(1, 2), "c2": Fraction(1, 2)}
+
+
+def test_a_proof_of_life_narrows_a_broad_death_range() -> None:
+    """Died some time in 2010, but alive on June 1: so after the May 1 death."""
+    g = family(spouse=False, children=1)
+    g.add_person(
+        "c2", "child 2", died=(date(2010, 1, 1), date(2010, 12, 31)), alive_on=date(2010, 6, 1)
+    )
+    g.add_child("c2", "x")
+    assert shares(g.settle("x")) == {"c1": Fraction(1, 2), "c2": Fraction(1, 2)}
+
+
+def test_alive_on_the_same_day_as_the_death_does_not_show_survival() -> None:
+    g = family(spouse=False, children=1)
+    g.add_person("c2", "child 2", alive_on=date(2010, 5, 1))
     g.add_child("c2", "x")
     assert codes(g.settle("x")) == {"survivorship_unclear"}
 
@@ -363,9 +382,25 @@ def test_a_bad_sum_found_after_the_write_rolls_the_write_back(
     assert g.query("MATCH ()-[e:SETTLED_UNDER]->() RETURN count(e) AS n")[0]["n"] == 0
 
 
-def test_a_spouse_who_died_within_120_hours_is_refused() -> None:
+def test_a_spouse_who_died_two_days_later_survived_the_decedent() -> None:
     g = family(spouse=False, children=1)
     g.add_person("s", "spouse", died=(date(2010, 5, 3), date(2010, 5, 3)), sex="F")
+    g.add_marriage("x", "s")
+    assert shares(g.settle("x")) == {"s": Fraction(1, 2), "c1": Fraction(1, 2)}
+
+
+def test_a_spouse_whose_broad_death_range_is_narrowed_by_proof_of_life_survived() -> None:
+    g = family(spouse=False, children=1)
+    g.add_person(
+        "s", "spouse", died=(date(2010, 1, 1), date(2010, 12, 31)), alive_on=date(2010, 6, 1)
+    )
+    g.add_marriage("x", "s")
+    assert shares(g.settle("x")) == {"s": Fraction(1, 2), "c1": Fraction(1, 2)}
+
+
+def test_a_spouse_who_died_the_same_day_is_refused() -> None:
+    g = family(spouse=False, children=1)
+    g.add_person("s", "spouse", died=DIED, sex="F")
     g.add_marriage("x", "s")
     assert codes(g.settle("x")) == {"survivorship_unclear"}
 

@@ -80,9 +80,11 @@ support several facts.
   year: "died in 1920" is `["1920-01-01", "1920-12-31"]`. "1898 or 1899" is
   `["1898-01-01", "1899-12-31"]`. Do not narrow a range past what the text says.
 - Survival: the engine counts a person as surviving a death only when the record places them
-  alive more than 120 hours (5 days) after the latest possible date of that death, by their
-  `died` start or their `alive_on`. If the ranges overlap, the death is refused as
-  `survivorship_unclear`. Give an `alive_on` that the record supports, such as the date of
+  alive, or dead, on a day after the latest possible date of that death, by their `died` start
+  or their `alive_on` (either one is enough, so an `alive_on` narrows a broad `died` range).
+  There is no margin: Georgia's 120-hour clause (O.C.G.A. 53-2-1(a)(1)) is about a child born
+  after the death surviving birth, not one death after another. If the dates overlap or fall
+  on the same day, the death is refused as `survivorship_unclear`. Give an `alive_on` that the record supports, such as the date of
   the judgment in a suit where the person is a living party, and say so in `note`.
 - A child whose birth is not recorded is treated as born before the death, and the result
   says so. A child born after a death is refused (`posthumous_child`, `born_after`). A birth

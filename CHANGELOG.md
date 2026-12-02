@@ -566,3 +566,19 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: four tests written first and failing (the caption verified; the slicer ignored inner
   markers). They pass now. Every era that verified before still verifies, and Reed still matches
   9 of 9 in development. Full local gate exit 0.
+
+### Survival has no 120-hour margin, and a proof of life narrows a death range
+
+- What: the descendant, spouse and equal-split queries count a person as surviving a death when
+  the record shows them alive, or dead, on a day after the decedent's last possible death day,
+  by `died` start or `alive_on`, either one. The 5-day margin is gone, and `alive_on` now
+  counts even when a broad `died` range is also recorded. Same day or overlapping dates are
+  still refused as `survivorship_unclear`, whose reason no longer mentions 120 hours.
+  docs/family-format.md says the same.
+- Why: Codex review item 9 and the orchestrator's survival fix. The only 120-hour clause in the
+  pinned Code (53-2-1(a)(1)) is a child born after the death surviving birth. A child who died
+  two days after the parent was refused, and a proof of life was ignored beside a death range.
+- Checked: four tests written first and failing (child two days later; child with a 2010 death
+  range alive on June 1; the same two for a spouse). They pass now. Same-day and same-day
+  proof-of-life cases still refuse. The two tests asserting the 5-day window are replaced by
+  these. Reed still matches 9 of 9 in development. Full local gate exit 0.

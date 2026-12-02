@@ -755,5 +755,6 @@ def check_family(
 def _unclear(who: str, decedent: str) -> Reason:
     return Reason(
         "survivorship_unclear",
-        f"the record does not show whether {who} survived {decedent} by more than 120 hours",
+        f"the record does not show whether {who} outlived {decedent}: no date places them alive,"
+        f" or dead, on a day after {decedent}'s last possible death day",
     )
