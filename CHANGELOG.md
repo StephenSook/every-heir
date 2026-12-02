@@ -1320,3 +1320,15 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: exit 0, nothing on stderr. The development set is unchanged at 9 of 9 decided
   figures matched. The held-out line reads 0 families, with "8 rerun, not blind, kept out of
   these counts; the sealed record stands".
+
+### The require-match test after the reveal
+
+- What: test_require_match_fails_while_any_decided_figure_is_not_matched now runs its
+  release-versus-development check on a copy holding Reed v. Norman alone. Its last line asserts
+  the true post-reveal answer: `everyheir check-opinions --require-match` on the repo exits 1
+  with "not every figure a court decided matched".
+- Why: the test assumed Reed's were the only decided figures. After the reveal, 4 held-out
+  figures a court decided are refused, so exit 1 is the honest result. No engine, rule or CLI
+  code changed; nothing in CI runs --require-match.
+- Checked: the clean-worktree gate on the reveal commits failed on this one test and pushed
+  nothing. The changed test passes, and the full suite passes (356).
