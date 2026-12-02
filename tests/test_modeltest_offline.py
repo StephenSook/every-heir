@@ -1162,9 +1162,11 @@ def test_the_prereg_pins_every_registered_file_by_hash() -> None:
     assert table == rows
 
 
-def test_the_prereg_states_the_smoke_runs_measured_figures() -> None:
-    """The ceilings rest on the smoke run, so its figures are read from its committed record."""
-    folder = REPO_ROOT / "eval" / "smoke" / "2026-12-02"
+@pytest.mark.parametrize("label", ["2026-12-02", "2026-12-02-r2"])
+def test_the_prereg_states_the_smoke_runs_measured_figures(label: str) -> None:
+    """The ceilings rest on the smoke runs, so their figures are read from their committed
+    records. The second ran on the runner after the review's fixes."""
+    folder = REPO_ROOT / "eval" / "smoke" / label
     runs = json.loads((folder / "runs.json").read_text(encoding="utf-8"))
     doc = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
     assert all(r["status"] == "scored" for r in runs) and len(runs) == 6
@@ -1180,6 +1182,20 @@ def test_the_prereg_states_the_smoke_runs_measured_figures() -> None:
         f"{turns} tool turns",
     ):
         assert figure in prereg, figure
+
+
+def test_the_second_smoke_found_every_arm_b_entry_as_given() -> None:
+    """The fact check must pass a model that enters the facts it was given: on the smoke after
+    the fixes, no arm B run lost credit to it."""
+    runs = json.loads(
+        (REPO_ROOT / "eval" / "smoke" / "2026-12-02-r2" / "runs.json").read_text(encoding="utf-8")
+    )
+    arm_b = [r for r in runs if r["arm"] == "B"]
+    assert len(arm_b) == 3
+    assert all(r["fact_differences"] == [] for r in arm_b)
+    assert all(s["outcome"] != "facts_not_as_recorded" for r in arm_b for s in r["scored"])
+    prereg = " ".join((REPO_ROOT / records.PREREG).read_text(encoding="utf-8").split())
+    assert "Every arm B run's entered facts matched the facts it was given." in prereg
 
 
 def run_b(case: cases.Case, calls: list[tuple[str, dict[str, Any]]]) -> runner.Run:

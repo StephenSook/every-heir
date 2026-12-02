@@ -88,6 +88,12 @@ All of these are in `eval/config.json`, which the runner is checked against.
   smoke's 7,158 to 7,615. Scaled by that per arm, one run of every case in both arms came to
   about $0.64. With aliases (see the changes below), the system prompt plus the first message is
   4,074 to 8,840 characters for these cases and 3,933 to 7,416 for the smoke's.
+- Smoke again, Wed Dec 2, on the runner after the changes below, at 2cb13e5:
+  `--label 2026-12-02-r2`, same command. Its record is `eval/smoke/2026-12-02-r2`, labelled a
+  test fixture, not evidence. All 6 runs were scored, with no infrastructure errors, in 67 s for
+  $0.25. Every arm B run's entered facts matched the facts it was given. Arm A runs took 3 to
+  5 s and 3,134 to 3,320 input tokens. Arm B runs took 17 to 19 s and 4 tool turns each. The
+  slowest run took 19 s and the costliest cost $0.069, inside every ceiling.
 - Pilot: R = 1 per case per arm, Thu Dec 3, after this file is committed and pushed:
   `uv run --extra model-test everyheir model-test --runs 1 --max-usd 10`.
 - Full run: R = 5 per case per arm, Fri Dec 4:
@@ -185,8 +191,8 @@ and why:
     other arguments.
 
 The prompts changed with item 3 and the scoring with item 9, so the hash table below is
-regenerated. No ceiling's number changed. The smoke is run again on the changed runner before the
-pilot.
+regenerated. No ceiling's number changed. The smoke ran again on the changed runner before the
+pilot (see Runs).
 
 ## Hashes
 

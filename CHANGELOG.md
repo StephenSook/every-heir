@@ -2790,3 +2790,16 @@ One entry per change: what changed, why, and how it was checked.
   the registration is pinned again with the reasons beside it.
 - Checked: the hash table equals the files (`--check` and the suite), and no held-out keyed call
   has been made.
+
+### Record the second smoke, on the runner after the review's fixes
+
+- What: `eval/smoke/2026-12-02-r2` is the smoke run again at 2cb13e5 with the sanctioned
+  command and a $5 cap. `eval/PREREG.md` states its measured figures beside the first smoke's:
+  6 of 6 runs scored, no infrastructure errors, 67 s, $0.25, slowest run 19 s, costliest $0.069,
+  4 tool turns per arm B run, and every arm B run's entered facts matched the facts it was given.
+- Why: the runner changed in ways the smoke exercises (aliases, per-attempt reservations, the
+  fact check, redaction and the write scan), so the orchestrator asked for the smoke again
+  before the pilot.
+- Checked: two tests ran red first: the figures test, now run for both smokes, and a new test
+  that no arm B run in the second smoke lost credit to the fact check. Both read the committed
+  record. No held-out case was sent to a model. Spend so far: $0.51 of the $75 cap.
