@@ -80,6 +80,19 @@ final class ThreeScreensUITests: XCTestCase {
         XCTAssertTrue(element("cite-link").waitForExistence(timeout: 10))
     }
 
+    func testTheAboutSheetSaysGeorgiaAndLinksThePrivacyPolicy() throws {
+        waitUntilVerified()
+        app.buttons["open-about"].tap()
+        let georgia = element("about-georgia")
+        XCTAssertTrue(georgia.waitForExistence(timeout: 10))
+        XCTAssertTrue(georgia.label.contains("Georgia law only"), georgia.label)
+        XCTAssertTrue(element("about-cleared").label.contains("cleared the next time the app opens"))
+        XCTAssertTrue(element("about-legal").label.contains("Not legal advice"))
+        XCTAssertTrue(element("privacy-link").exists)
+        app.buttons["close-about"].tap()
+        XCTAssertTrue(app.staticTexts["headline"].waitForExistence(timeout: 10))
+    }
+
     // MARK: - Helpers
 
     private func waitUntilVerified() {
