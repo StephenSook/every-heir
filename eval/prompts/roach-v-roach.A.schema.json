@@ -1,0 +1,80 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "answers": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "den": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "num": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "refusal_code": {
+            "enum": [
+              "all_children_predeceased",
+              "already_settled",
+              "as_of_unclear",
+              "birth_unclear",
+              "born_after",
+              "chain_too_deep",
+              "descent_too_deep",
+              "earlier_death_refused",
+              "election_unknown",
+              "era_span",
+              "no_death_date",
+              "no_era",
+              "no_heirs_in_scope",
+              "no_living_descendants",
+              "not_person_checked",
+              "owner_estate_unsettled",
+              "posthumous_child",
+              "rule_date_disputed",
+              "share_arithmetic_out_of_range",
+              "share_out_of_bounds",
+              "shares_count_unsettled",
+              "shares_do_not_sum",
+              "simultaneous_death_rule_unread",
+              "spouse_not_covered",
+              "survivorship_unclear",
+              "two_lines_of_descent",
+              "two_spouses",
+              "unverified_era",
+              "unverified_survivorship_rule",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target_id": {
+            "enum": [
+              "t1"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "num",
+          "den",
+          "refusal_code"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "answers"
+  ],
+  "type": "object"
+}

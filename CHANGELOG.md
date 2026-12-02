@@ -1875,3 +1875,26 @@ One entry per change: what changed, why, and how it was checked.
   classification on the SDK's own error types (429 and 4xx are not retried). Mutants that dropped
   the budget check, one retry, the turn cap or the model check each failed a test. Full suite 485
   passed. ruff, ruff format, mypy clean.
+
+### Model test: records, the summary, and a keyless check of both
+
+- What: `src/everyheir/modeltest/records.py` writes each batch to
+  `eval/records/<label>/runs.json` (one record per run) and `summary.json` (per block, per arm, per
+  run: matched of the targets the facts decide, refused with an accepted reason of the ones they
+  do not, other, and the recorded "stated the court's figure where the recorded facts don't
+  decide"; plus right-in-runs per target, infra errors, safety refusals, recoveries, p50 and
+  slowest seconds, dollars and tokens). Held-out and development (Reed) are separate blocks, never
+  added. `check` needs no key: it re-scores every recorded answer against `eval/scoring.json` and
+  compares the result with summary.json, compares every record's prompt hash with the committed
+  prompt file, and checks by git ancestry that the last change to `eval/prompts/`,
+  `eval/scoring.json` or `eval/PREREG.md` came before the first commit that adds a record.
+  `eval/prompts/` now holds the exact prompt each case sends per arm, arm A's answer schema per
+  case, and arm B's tools.
+- Why: plan 6.3's output and its machine-checked order (the same idea as gate condition C2).
+- Checked: tests ran red against a missing module, then green:
+  `test_check_fails_when_records_predate_prereg` builds throwaway repos (records first, a prompt
+  changed after the records, no pre-registration at all, and the right order, which passes); the
+  committed prompt files equal what the code sends; the summary of a fake two-run batch has 3 of 3,
+  4 of 4 and 0 other in run 1 and 0, 0, 7 in run 2, Reed's 9 of 9 in its own block, and the
+  re-scored records equal it. Mutants that dropped the ancestry check or counted every answer as
+  right each failed a test. ruff, ruff format, mypy clean.

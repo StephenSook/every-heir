@@ -5,9 +5,11 @@ Every test here runs offline. A keyed run is never made from the test suite."""
 from __future__ import annotations
 
 import json
+import subprocess
 from collections.abc import Callable
 from datetime import date
 from fractions import Fraction
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -15,7 +17,7 @@ import pytest
 from everyheir import court_check as cc
 from everyheir import refusals, sealed
 from everyheir.families import date_range, expected_figures, load_family
-from everyheir.modeltest import cases, client, facts, runner, scoring, tools
+from everyheir.modeltest import cases, client, facts, records, runner, scoring, tools
 from everyheir.rules import REPO_ROOT, load_rules
 
 HELD_OUT_CASES = [
@@ -615,3 +617,111 @@ def test_only_timeouts_and_server_errors_are_retried(monkeypatch: pytest.MonkeyP
     monkeypatch.setenv("ANTHROPIC_API_KEY", "placeholder-not-a-key")
     made = client.make_client()
     assert made.max_retries == 0
+
+
+def git(root: Path, *args: str) -> str:
+    run = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=True)
+    return run.stdout.strip()
+
+
+def throwaway(tmp_path: Path) -> Path:
+    root = tmp_path / "repo"
+    root.mkdir(parents=True)
+    git(root, "init", "-q")
+    git(root, "config", "user.email", "test@example.invalid")
+    git(root, "config", "user.name", "test")
+    return root
+
+
+def commit(root: Path, files: dict[str, str], message: str) -> None:
+    for name, text in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text)
+    git(root, "add", *files)
+    git(root, "commit", "-q", "-m", message)
+
+
+PREREG_FILES = {
+    "eval/PREREG.md": "prereg\n",
+    "eval/scoring.json": "{}\n",
+    "eval/prompts/x.A.txt": "prompt\n",
+}
+
+
+def test_check_fails_when_records_predate_prereg(tmp_path: Path) -> None:
+    wrong = throwaway(tmp_path / "wrong")
+    commit(wrong, {"eval/records/2026-12-05/runs.json": "[]\n"}, "records first")
+    commit(wrong, PREREG_FILES, "prereg after")
+    problems = records.order_problems(wrong)
+    assert problems and "before" in problems[0]
+
+    edited = throwaway(tmp_path / "edited")
+    commit(edited, PREREG_FILES, "prereg")
+    commit(edited, {"eval/records/2026-12-05/runs.json": "[]\n"}, "records")
+    commit(edited, {"eval/prompts/x.A.txt": "changed\n"}, "prompt changed after the run")
+    assert records.order_problems(edited)
+
+    right = throwaway(tmp_path / "right")
+    commit(right, PREREG_FILES, "prereg")
+    commit(right, {"eval/records/2026-12-05/runs.json": "[]\n"}, "records")
+    assert records.order_problems(right) == []
+
+    none = throwaway(tmp_path / "none")
+    commit(none, {"eval/records/2026-12-05/runs.json": "[]\n"}, "records, no prereg")
+    assert records.order_problems(none)
+
+
+def test_the_committed_prompts_are_the_ones_the_code_sends() -> None:
+    assert records.prompt_files(REPO_ROOT, load_rules()) == {
+        path.relative_to(REPO_ROOT).as_posix(): path.read_text(encoding="utf-8")
+        for path in sorted((REPO_ROOT / records.PROMPTS).iterdir())
+    }
+
+
+def fake_batch(found: list[cases.Case]) -> runner.Batch:
+    """Arm A answers every target with the truth in run 1 and with nothing in run 2."""
+
+    def answer(body: dict[str, Any]) -> Any:
+        case = next(
+            c
+            for c in found
+            if body["system"]
+            and facts.shared_text(c, load_rules()) in body["messages"][0]["content"]
+        )
+        first = not any(r for r in seen if r == case.family)
+        seen.append(case.family)
+        rows = []
+        for n, t in enumerate(case.targets, start=1):
+            share = t.truth_share
+            rows.append(
+                {
+                    "target_id": f"t{n}",
+                    "num": share.numerator if share is not None and first else None,
+                    "den": share.denominator if share is not None and first else None,
+                    "refusal_code": (t.accepted_codes[0] if share is None and first else None),
+                }
+            )
+        return text_reply({"answers": rows if first else []})
+
+    seen: list[str] = []
+    return runner.run_batch(found, 2, load_rules(), Fake(answer), 75, retryable, arms=("A",))
+
+
+def test_the_summary_is_recomputed_from_the_records(tmp_path: Path) -> None:
+    listed = cases.case_list(REPO_ROOT)
+    batch = fake_batch([*listed.held_out, *listed.development])
+    doc = records.summary(batch.runs, listed, batch)
+    arm = doc["held_out"]["A"]
+    assert [r["matched"] for r in arm["per_run"]] == [3, 0]
+    assert [r["refused_accepted"] for r in arm["per_run"]] == [4, 0]
+    assert [r["other"] for r in arm["per_run"]] == [0, 7]
+    assert len(arm["right_in_runs"]) == 7 and set(arm["right_in_runs"].values()) == {1}
+    assert arm["runs"] == 10 and arm["infra_errors"] == 0
+    assert arm["headline"][0].startswith("3 of 3 court figures the facts decide: matched")
+    assert doc["development"]["A"]["per_run"][0]["matched"] == 9
+    again = records.recompute([records.run_json(r) for r in batch.runs], listed)
+    assert again == {k: doc[k] for k in ("held_out", "development")}
+    out = records.write(tmp_path, "2026-12-05", batch, listed)
+    runs = json.loads((out / "runs.json").read_text())
+    assert len(runs) == len(batch.runs) and runs[0]["model"] == runner.MODEL
+    assert json.loads((out / "summary.json").read_text())["held_out"] == doc["held_out"]

@@ -1,0 +1,217 @@
+[
+  {
+    "description": "Enter one person from the facts. Call this for every person before linking them. Give a date range as its first and last day: for an exact date give the same day twice. Give null for anything not recorded.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "alive_on": {
+          "description": "YYYY-MM-DD, or null if not recorded",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "born_from": {
+          "description": "YYYY-MM-DD, or null if not recorded",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "born_to": {
+          "description": "YYYY-MM-DD, or null if not recorded",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "died_from": {
+          "description": "YYYY-MM-DD, or null if not recorded",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "died_to": {
+          "description": "YYYY-MM-DD, or null if not recorded",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "sex": {
+          "enum": [
+            "F",
+            "M",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "sex",
+        "born_from",
+        "born_to",
+        "died_from",
+        "died_to",
+        "alive_on"
+      ],
+      "type": "object"
+    },
+    "name": "add_person",
+    "strict": true
+  },
+  {
+    "description": "Record that one entered person is a child of another entered person.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "child": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "child",
+        "parent"
+      ],
+      "type": "object"
+    },
+    "name": "add_child_link",
+    "strict": true
+  },
+  {
+    "description": "Record that two entered people were married.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "type": "object"
+    },
+    "name": "add_marriage",
+    "strict": true
+  },
+  {
+    "description": "Record a widow's election, when the facts give one.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "election": {
+          "enum": [
+            "child_part",
+            "dower",
+            "none"
+          ],
+          "type": "string"
+        },
+        "person": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "person",
+        "election"
+      ],
+      "type": "object"
+    },
+    "name": "record_election",
+    "strict": true
+  },
+  {
+    "description": "Record that an entered person held a share of a tract before any of the deaths, as num/den.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "den": {
+          "type": "integer"
+        },
+        "num": {
+          "type": "integer"
+        },
+        "person": {
+          "type": "string"
+        },
+        "tract": {
+          "type": "string"
+        },
+        "tract_name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "person",
+        "tract",
+        "tract_name",
+        "num",
+        "den"
+      ],
+      "type": "object"
+    },
+    "name": "set_first_owner",
+    "strict": true
+  },
+  {
+    "description": "Call once, after every fact is entered. Settles the deaths in the order given, which is the order the facts list them. After this, no fact can be entered.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "deaths": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "deaths"
+      ],
+      "type": "object"
+    },
+    "name": "settle_all",
+    "strict": true
+  },
+  {
+    "description": "After settle_all: who held what share of a tract on a date.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "type": "string"
+        },
+        "tract": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tract",
+        "as_of"
+      ],
+      "type": "object"
+    },
+    "name": "read_holdings",
+    "strict": true
+  }
+]

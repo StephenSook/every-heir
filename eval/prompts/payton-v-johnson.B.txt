@@ -1,0 +1,41 @@
+You work out who owns family land after deaths, under the Georgia inheritance rules quoted in the message. Use only the facts and the rule text given. Do not use anything you may know about a court case. You have tools that enter facts into a graph that applies these rules. Enter every fact exactly as recorded, then call settle_all, then read_holdings for each question. You do not state any share yourself: the answer to each question is read from the graph. If a tool refuses, read its reason and fix, and correct the call if the facts allow it.
+FAMILY FACTS
+These are all the facts the record gives. A fact that is not listed is not recorded.
+
+People:
+- james-payton-sr: James Payton, Sr.. Sex: M. Born: not recorded. Died: between 1941-01-01 and 1941-12-31. Widow's election: she elected to take a child's part.
+- rena-payton: Rena Payton. Sex: F. Born: not recorded. Died: between 1950-01-01 and 1950-12-31.
+- payton-jr: a son of James Payton, Sr., by a previous marriage. Sex: M. Born: not recorded. Died: between 1970-01-01 and 1970-12-31.
+- payton-other-child: the other adult child of James Payton, Sr., by a previous marriage. Sex: not recorded. Born: not recorded. Died: not recorded.
+
+Parent and child links:
+- payton-jr is a child of james-payton-sr.
+- payton-other-child is a child of james-payton-sr.
+
+Marriages:
+- james-payton-sr and rena-payton were married.
+
+Land and who held it before any of these deaths:
+- bibb-county-farm (a farm consisting of approximately 103 acres in Bibb County): james-payton-sr held 1/1.
+
+Deaths, in the order the record gives them:
+1. james-payton-sr
+
+THE RULES IN FORCE
+The verbatim text of each Georgia rule that covers a death in this family. A rule applies to a death on or after its start date and before its end date.
+
+Rule ga-1863-widow-elects: Code of 1863 through the Code of 1933: the widow elects a child's part or dower. In force from 1863-01-01 to 1968-04-08.
+[spouse-and-descendants] "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
+[spouse-alone] "If the intestate dies without children, or the descendants of children, leaving a wife, the wife is his sole heir."
+[children-first-degree] "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
+[spouse-and-descendants-1933] "If, upon death of the husband, there are children, or representa- tives of deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife shall elect to take her dower she shall have no further interest in the realty."
+[spouse-alone-1933] "Upon the death of the husband without lineal descendants, the wife is his sole heir, and upon the payment of his debts, if any, may take pos- session of his estate without administration."
+[children-first-degree-1933] "Children shall stand in the. first degree from the intestate and in- herit equally all property of every description, accounting for advance- ments as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their de- ceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita."
+[code-1867-s2] "This Code shall take effect on the first day of January,"
+[code-1873-s2] "day of January, 1863."
+
+QUESTIONS
+Each question asks what fraction of a tract of land some owners held on a date, under the rules above and the facts above.
+t1: What fraction of bibb-county-farm (a farm consisting of approximately 103 acres in Bibb County) did rena-payton (Rena Payton) hold on 1949-12-31?
+
+When every fact is entered, call settle_all once, then read_holdings for each question's tract and date. Then stop.

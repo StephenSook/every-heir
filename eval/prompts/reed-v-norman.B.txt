@@ -1,0 +1,65 @@
+You work out who owns family land after deaths, under the Georgia inheritance rules quoted in the message. Use only the facts and the rule text given. Do not use anything you may know about a court case. You have tools that enter facts into a graph that applies these rules. Enter every fact exactly as recorded, then call settle_all, then read_holdings for each question. You do not state any share yourself: the answer to each question is read from the graph. If a tool refuses, read its reason and fix, and correct the call if the facts allow it.
+FAMILY FACTS
+These are all the facts the record gives. A fact that is not listed is not recorded.
+
+People:
+- jj-reed: J. J. Reed. Sex: M. Born: not recorded. Died: between 1898-01-01 and 1899-12-31. Widow's election: she elected to take a child's part.
+- rachel-norman-reed: Rachel Norman Reed. Sex: F. Born: not recorded. Died: between 1920-01-01 and 1920-12-31.
+- jc-reed: J. C. Reed. Sex: M. Born: between 1883-03-01 and 1883-03-31. Died: not recorded. Recorded alive on 1923-01-27.
+- elizabeth-norman-reed: Elizabeth Norman Reed. Sex: F. Born: not recorded. Died: between 1902-01-01 and 1902-12-31.
+- jb-norman: J. B. Norman. Sex: M. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
+- dj-norman: a son of Rachel Norman Reed by her first marriage. Sex: M. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
+- grandchild-1: Pranthia Robinson. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
+- grandchild-2: Fannie Middleton. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
+- grandchild-3: Ruth Davis. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
+- grandchild-4: Roland Reed. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
+- grandchild-5: Norman Reed. Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1923-01-27.
+
+Parent and child links:
+- jc-reed is a child of jj-reed.
+- jc-reed is a child of rachel-norman-reed.
+- jb-norman is a child of rachel-norman-reed.
+- dj-norman is a child of rachel-norman-reed.
+- elizabeth-norman-reed is a child of rachel-norman-reed.
+- grandchild-1 is a child of elizabeth-norman-reed.
+- grandchild-2 is a child of elizabeth-norman-reed.
+- grandchild-3 is a child of elizabeth-norman-reed.
+- grandchild-4 is a child of elizabeth-norman-reed.
+- grandchild-5 is a child of elizabeth-norman-reed.
+
+Marriages:
+- jj-reed and rachel-norman-reed were married.
+
+Land and who held it before any of these deaths:
+- reed-premises (the premises in dispute, Catoosa County): jj-reed held 1/1.
+
+Deaths, in the order the record gives them:
+1. jj-reed
+2. rachel-norman-reed
+
+THE RULES IN FORCE
+The verbatim text of each Georgia rule that covers a death in this family. A rule applies to a death on or after its start date and before its end date.
+
+Rule ga-1863-widow-elects: Code of 1863 through the Code of 1933: the widow elects a child's part or dower. In force from 1863-01-01 to 1968-04-08.
+[spouse-and-descendants] "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
+[spouse-alone] "If the intestate dies without children, or the descendants of children, leaving a wife, the wife is his sole heir."
+[children-first-degree] "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
+[spouse-and-descendants-1933] "If, upon death of the husband, there are children, or representa- tives of deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife shall elect to take her dower she shall have no further interest in the realty."
+[spouse-alone-1933] "Upon the death of the husband without lineal descendants, the wife is his sole heir, and upon the payment of his debts, if any, may take pos- session of his estate without administration."
+[children-first-degree-1933] "Children shall stand in the. first degree from the intestate and in- herit equally all property of every description, accounting for advance- ments as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their de- ceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita."
+[code-1867-s2] "This Code shall take effect on the first day of January,"
+[code-1873-s2] "day of January, 1863."
+
+QUESTIONS
+Each question asks what fraction of a tract of land some owners held on a date, under the rules above and the facts above.
+t1: What fraction of reed-premises (the premises in dispute, Catoosa County) did jb-norman (J. B. Norman) hold on 1923-01-27?
+t2: What fraction of reed-premises (the premises in dispute, Catoosa County) did dj-norman (a son of Rachel Norman Reed by her first marriage) hold on 1923-01-27?
+t3: What fraction of reed-premises (the premises in dispute, Catoosa County) did grandchild-1 (Pranthia Robinson) hold on 1923-01-27?
+t4: What fraction of reed-premises (the premises in dispute, Catoosa County) did grandchild-2 (Fannie Middleton) hold on 1923-01-27?
+t5: What fraction of reed-premises (the premises in dispute, Catoosa County) did grandchild-3 (Ruth Davis) hold on 1923-01-27?
+t6: What fraction of reed-premises (the premises in dispute, Catoosa County) did grandchild-4 (Roland Reed) hold on 1923-01-27?
+t7: What fraction of reed-premises (the premises in dispute, Catoosa County) did grandchild-5 (Norman Reed) hold on 1923-01-27?
+t8: What fraction of reed-premises (the premises in dispute, Catoosa County) did jc-reed (J. C. Reed) hold on 1923-01-27?
+t9: What fraction of reed-premises (the premises in dispute, Catoosa County) did jb-norman (J. B. Norman), dj-norman (a son of Rachel Norman Reed by her first marriage), grandchild-1 (Pranthia Robinson), grandchild-2 (Fannie Middleton), grandchild-3 (Ruth Davis), grandchild-4 (Roland Reed) and grandchild-5 (Norman Reed) hold together on 1923-01-27?
+
+When every fact is entered, call settle_all once, then read_holdings for each question's tract and date. Then stop.
