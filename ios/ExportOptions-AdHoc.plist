@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Export an archive for Ad Hoc: the same binary as the App Store Connect upload, signed
+	     for the team's registered phones (ios/scripts/adhoc-ios.sh). -->
+	<key>method</key>
+	<string>release-testing</string>
+	<key>destination</key>
+	<string>export</string>
+	<key>teamID</key>
+	<string>Y8XVCMLQCZ</string>
+	<key>signingStyle</key>
+	<string>automatic</string>
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
+	<key>compileBitcode</key>
+	<false/>
+	<key>thinning</key>
+	<string>&lt;none&gt;</string>
+</dict>
+</plist>

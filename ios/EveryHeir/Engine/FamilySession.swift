@@ -1,0 +1,477 @@
+import EveryHeirCore
+import Foundation
+import Relate
+import SwiftUI
+
+/// A settled death and the date its owners are read on: the end of the death's date range,
+/// the date the engine's expected values use.
+struct Moment: Equatable, Sendable, Identifiable {
+    let id: String
+    let name: String
+    let diedFrom: CivilDate?
+    let asOf: CivilDate
+    /// The rule eras the death's dates fall in, with their quotes. The plan names the one used.
+    let eras: [EraInfo]
+
+    /// The death's year, or its range of years: "1920", "1898 to 1899".
+    var died: String {
+        guard let from = diedFrom, from.year != asOf.year else { return String(asOf.year) }
+        return "\(from.year) to \(asOf.year)"
+    }
+}
+
+struct EraInfo: Equatable, Sendable {
+    let id: String
+    let title: String
+    let quotes: [QuoteRow]
+}
+
+/// What the screens read from the working copy after the last commit.
+struct Snapshot: Equatable, Sendable {
+    let tract: String
+    let tractName: String
+    let holders: [TractHolderRow]
+    /// The settled deaths, in the order they settle.
+    let moments: [Moment]
+    let people: [FamilyRow.PersonRow]
+    let children: [FamilyRow.LinkRow]
+    /// The engine's plan for each settled death, from the last replay.
+    let plans: [Plan]
+    /// Every quote a planned share cites, from `quotes_cited`.
+    let quotes: [CitedQuoteRow]
+
+    /// The quote a share cites: its plan's era and the share's quote id, as the export joins them.
+    func quote(era: String, id: String) -> CitedQuoteRow? { quotes.first { $0.era == era && $0.id == id } }
+
+    /// The date of the record: the latest day anyone is known to be alive.
+    var recordDate: CivilDate? { people.compactMap { $0.alive_on?.civil }.max() }
+
+    func name(_ id: String) -> String { people.first { $0.id == id }?.name ?? id }
+}
+
+/// The result of the first-launch check: the working copy, settled again on this phone, reads
+/// the same owners as the shipped store at every settled death's date, or it does not.
+enum Verdict: Equatable, Sendable {
+    case verified
+    case notVerified(String)
+}
+
+/// One relative to add from the short form: a child of someone already in the family.
+struct Relative: Equatable, Sendable {
+    var name: String
+    var parent: String
+    /// A year such as "1905", or empty when the birth is not known.
+    var bornYear: String
+    /// A date such as "1923-01-27", or empty.
+    var aliveOn: String
+}
+
+/// What the last edit did, for the sheet.
+enum EditReport: Equatable, Sendable {
+    case added(Change)
+    case refused(StopCard)
+
+    struct Change: Equatable, Sendable {
+        let name: String
+        let before: [OwnerRow]
+        let after: [OwnerRow]
+    }
+}
+
+/// A refusal as the stop card shows it: the code, the reason, the fix.
+struct StopCard: Equatable, Sendable {
+    let code: String
+    let reason: String
+    let fix: String
+    /// The engine's own sentence for this refusal.
+    let detail: String
+
+    init(code: String, detail: String, refusals: Refusals?) {
+        let entry = refusals?.entry(code)
+        self.code = code
+        self.reason = entry?.reason ?? detail
+        self.fix = entry?.fix ?? ""
+        self.detail = detail
+    }
+}
+
+/// The app's one family: the bundled store, checked by hash, opened read-only for reference,
+/// copied, cleared of its derived edges and settled again on this phone, then compared. Edits
+/// run on the working copy, each in one write transaction (StoreEdit). Undo rebuilds the
+/// working copy from the shipped store and replays every committed edit but the last.
+@MainActor
+final class FamilySession: ObservableObject {
+    enum Stage: Equatable {
+        case opening
+        case ready(Verdict)
+        case failed(String)
+    }
+
+    enum Failure: Error, Equatable {
+        case noTract
+        case noDeathDate(String)
+        case replayRefused([String])
+        /// An edit or Undo was settling while the worksheet read the store, so its owners and
+        /// its plans could come from two different states. Nothing was shown.
+        case settling
+    }
+
+    @Published private(set) var stage: Stage = .opening
+    @Published private(set) var version = ""
+    @Published private(set) var storeHash = ""
+    @Published private(set) var database: Database?
+    @Published private(set) var snapshot: Snapshot?
+    /// Which settled death's date the land screen shows.
+    @Published var selected = 0
+    @Published private(set) var report: EditReport?
+    @Published private(set) var busy = false
+    /// Raised when an edit or Undo starts, so a read that overlapped one can tell.
+    private var generation = 0
+    private(set) var committed: [[Edit.Change]] = []
+    private var added = 0
+    private var directory: URL?
+    private let workRoot: URL
+    /// Where worksheet PDFs are written. Cleared at every launch with the working copy, so what a
+    /// person added is gone from the phone unless they shared or printed it.
+    let pdfRoot: URL
+    /// Where builds before 5 wrote the worksheet PDF, straight into the temporary directory.
+    /// Launch removes those files too.
+    let legacyPDFRoot: URL
+    let refusals: Refusals?
+    #if DEBUG
+        /// Tests only: make the next read after a committed edit fail, as a store error would.
+        var failNextRefreshForTests = false
+        /// Tests only: make the next Undo fail, as a store error during its replay would.
+        var failNextUndoForTests = false
+    #endif
+
+    init(workRoot: URL? = nil, pdfRoot: URL? = nil, legacyPDFRoot: URL? = nil) {
+        self.workRoot =
+            workRoot
+            ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("working", isDirectory: true)
+        self.pdfRoot =
+            pdfRoot ?? FileManager.default.temporaryDirectory.appendingPathComponent("worksheets", isDirectory: true)
+        self.legacyPDFRoot = legacyPDFRoot ?? FileManager.default.temporaryDirectory
+        refusals = try? Refusals.load()
+    }
+
+    static let pdfPrefix = "Every Heir worksheet "
+
+    /// Writes a worksheet's PDF under `pdfRoot`, the one place the Worksheet screen writes it,
+    /// and returns its file.
+    func writePDF(_ sheet: Worksheet) throws -> URL {
+        try FileManager.default.createDirectory(at: pdfRoot, withIntermediateDirectories: true)
+        let url = pdfRoot.appendingPathComponent("\(Self.pdfPrefix)\(sheet.asOf).pdf")
+        try sheet.pdf().write(to: url, options: .atomic)
+        return url
+    }
+
+    /// Removes every worksheet PDF: the `pdfRoot` folder, and any an earlier build left in the
+    /// temporary directory.
+    private func clearPDFs() {
+        try? FileManager.default.removeItem(at: pdfRoot)
+        let left = (try? FileManager.default.contentsOfDirectory(at: legacyPDFRoot, includingPropertiesForKeys: nil)) ?? []
+        for file in left where file.lastPathComponent.hasPrefix(Self.pdfPrefix) && file.pathExtension == "pdf" {
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
+
+    var verified: Bool { stage == .ready(.verified) }
+    var canEdit: Bool { verified && !busy }
+    var canUndo: Bool { verified && !busy && !committed.isEmpty }
+
+    /// The engine cell's text.
+    var engineLine: String {
+        switch stage {
+        case .opening: "RELATE / CHECKING THIS COPY"
+        case .ready(.verified): "RELATE \(version) / VERIFIED ON THIS PHONE"
+        case .ready(.notVerified): "RELATE \(version) / THIS COPY DID NOT VERIFY"
+        case .failed: "RELATE / THE STORE DID NOT OPEN"
+        }
+    }
+
+    var moment: Moment? {
+        guard let moments = snapshot?.moments, moments.indices.contains(selected) else { return nil }
+        return moments[selected]
+    }
+
+    func open() async {
+        guard stage == .opening else { return }
+        do {
+            try? FileManager.default.removeItem(at: workRoot)
+            clearPDFs()
+            adopt(try await Self.open(replaying: [], workRoot: workRoot))
+        } catch {
+            stage = .failed(String(describing: error))
+        }
+    }
+
+    /// Adds one child to the family in one transaction. On a refusal nothing is written and the
+    /// last good result stays.
+    func add(_ relative: Relative) async {
+        guard canEdit, let database, let snapshot, let last = snapshot.moments.last else { return }
+        let changes: [Edit.Change]
+        switch Self.changes(for: relative, id: "added-\(added + 1)") {
+        case .refused(let reasons):
+            report = .refused(StopCard(code: reasons[0].code, detail: reasons[0].message, refusals: refusals))
+            return
+        case .ok(let built):
+            changes = built
+        }
+        busy = true
+        generation += 1
+        defer { busy = false }
+        do {
+            let tract = snapshot.tract
+            let asOf = last.asOf.description
+            let before = try await database.read { tx in try StoreHoldings.owners(of: tract, asOf: asOf, in: tx) }
+            let outcome = try await StoreEdit.edit(changes, on: database)
+            guard outcome.result.committed else {
+                let code = outcome.result.codes.first ?? "bad_value"
+                report = .refused(StopCard(code: code, detail: outcome.result.message, refusals: refusals))
+                return
+            }
+            added += 1
+            committed.append(changes)
+            #if DEBUG
+                if failNextRefreshForTests {
+                    failNextRefreshForTests = false
+                    throw Failure.noTract
+                }
+            #endif
+            let next = try await Self.read(database, plans: outcome.settled)
+            let newAsOf = (next.moments.last?.asOf ?? last.asOf).description
+            let after = try await database.read { tx in try StoreHoldings.owners(of: tract, asOf: newAsOf, in: tx) }
+            self.snapshot = next
+            selected = max(0, next.moments.count - 1)
+            report = .added(EditReport.Change(name: relative.name, before: before, after: after))
+        } catch {
+            // The store may hold a committed edit the snapshot does not show, so nothing is
+            // shown from either: no owners, no worksheet, no change list.
+            self.snapshot = nil
+            report = nil
+            stage = .failed(String(describing: error))
+        }
+    }
+
+    /// Takes back the last committed edit: a fresh working copy, checked again, with every
+    /// committed edit but the last replayed on it.
+    func undo() async {
+        guard canUndo else { return }
+        busy = true
+        generation += 1
+        defer { busy = false }
+        let keep = Array(committed.dropLast())
+        do {
+            #if DEBUG
+                if failNextUndoForTests {
+                    failNextUndoForTests = false
+                    throw Failure.noTract
+                }
+            #endif
+            adopt(try await Self.open(replaying: keep, workRoot: workRoot))
+            committed = keep
+            report = nil
+        } catch {
+            self.snapshot = nil
+            report = nil
+            stage = .failed(String(describing: error))
+        }
+    }
+
+    func dismissReport() { report = nil }
+
+    /// The worksheet for the selected date. Its owners come from the store and its lines of
+    /// descent from the snapshot's plans, so both must be one state: it refuses to start while an
+    /// edit or Undo is settling, and throws if one started during the read.
+    func worksheet(made: Date = Date(), afterRead: (() async -> Void)? = nil) async throws -> Worksheet? {
+        guard !busy else { throw Failure.settling }
+        guard case .ready = stage, let database, let snapshot, let moment else { return nil }
+        let started = generation
+        let tract = snapshot.tract
+        let asOf = moment.asOf.description
+        let (owners, unclear) = try await database.read { tx in
+            (
+                try StoreHoldings.owners(of: tract, asOf: asOf, in: tx),
+                try tx.run(BundledCypher.statement(named: "holdings_unclear", ["tract": .string(tract), "as_of": .string(asOf)]))
+                    .decode(UnclearRow.self)
+            )
+        }
+        #if DEBUG
+            // Tests run an edit here, while the read's results wait, to prove the check below.
+            await afterRead?()
+        #endif
+        guard !busy, generation == started else { throw Failure.settling }
+        return Worksheet.build(
+            snapshot: snapshot, owners: owners, unclear: unclear, asOf: moment.asOf, made: made,
+            version: version, storeHash: storeHash)
+    }
+
+    private func adopt(_ opened: Opened) {
+        let old = directory
+        database = opened.database
+        directory = opened.directory
+        snapshot = opened.snapshot
+        version = opened.version
+        storeHash = opened.storeHash
+        selected = max(0, opened.snapshot.moments.count - 1)
+        stage = .ready(opened.verdict)
+        if let old, old != opened.directory { try? FileManager.default.removeItem(at: old) }
+    }
+
+    // MARK: - The work off the main actor
+
+    struct Opened: Sendable {
+        let database: Database
+        let directory: URL
+        let version: String
+        let storeHash: String
+        let verdict: Verdict
+        let snapshot: Snapshot
+    }
+
+    /// The first-launch check, then the given edits replayed in order.
+    nonisolated static func open(replaying edits: [[Edit.Change]], workRoot: URL) async throws -> Opened {
+        let url = try BundledStore.verifiedURL()
+        let storeHash = StoreCheck.sha256Hex([UInt8](try Data(contentsOf: url)))
+
+        let reference = try Database(readOnlyPath: url.path)
+        let version = try await EngineVersion.read(from: reference)
+        let layout = try await reference.read { tx in try Self.shape(tx) }
+        let expected = try await reference.read { tx in try Self.owners(tx, tract: layout.tract, on: layout.moments) }
+
+        let directory = workRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let copy = directory.appendingPathComponent("every-heir.rl")
+        try FileManager.default.copyItem(at: url, to: copy)
+        let database = try Database(path: copy.path)
+
+        try await database.write { tx in _ = try tx.run(BundledCypher.statement(named: "clear_derived")) }
+        var plans: [Plan] = []
+        var refused: String?
+        for death in try await StoreSettle.replay(layout.moments.map(\.id), on: database) {
+            switch death.outcome {
+            case .ok(let plan): plans.append(plan)
+            case .refused(let reasons): refused = refused ?? "\(death.person): \(reasons.first?.code ?? "refused")"
+            }
+        }
+        let got = try await database.read { tx in try Self.owners(tx, tract: layout.tract, on: layout.moments) }
+        let verdict = Self.verdict(expected: expected, got: got, refused: refused)
+
+        for changes in edits {
+            let outcome = try await StoreEdit.edit(changes, on: database)
+            guard outcome.result.committed else { throw Failure.replayRefused(outcome.result.codes) }
+            plans = outcome.settled
+        }
+        let snapshot = try await Self.read(database, plans: plans)
+        return Opened(
+            database: database, directory: directory, version: version, storeHash: storeHash, verdict: verdict,
+            snapshot: snapshot)
+    }
+
+    /// The first-launch comparison. Verified only when every death settled again and the owners
+    /// read back equal the shipped store's at every date, and there was at least one date to
+    /// compare: an empty comparison proves nothing.
+    nonisolated static func verdict(expected: [String: [OwnerRow]], got: [String: [OwnerRow]], refused: String?)
+        -> Verdict
+    {
+        if let refused { return .notVerified("a death did not settle again (\(refused))") }
+        if expected.isEmpty { return .notVerified("the store holds no settled death to check") }
+        if got != expected { return .notVerified("the owners read back differ from the shipped store's") }
+        return .verified
+    }
+
+    /// The owners at every settled death's date, keyed by the date.
+    nonisolated static func owners(_ tx: Relate.Transaction, tract: String, on moments: [Moment]) throws
+        -> [String: [OwnerRow]]
+    {
+        var out: [String: [OwnerRow]] = [:]
+        for m in moments {
+            out[m.asOf.description] = try StoreHoldings.owners(of: tract, asOf: m.asOf.description, in: tx)
+        }
+        return out
+    }
+
+    struct Shape: Sendable {
+        let tract: String
+        let tractName: String
+        let moments: [Moment]
+    }
+
+    /// The tract and the settled deaths, in settle order, with their dates and eras.
+    nonisolated static func shape(_ tx: Relate.Transaction) throws -> Shape {
+        var tracts: [(id: String, name: String)] = []
+        for record in try tx.run(BundledCypher.statement(named: "store_nodes")).records {
+            guard let labels = record["labels"]?.listValue, labels.contains(.string("Tract")),
+                let props = record["props"]?.mapValue, let id = props["id"]?.stringValue
+            else { continue }
+            tracts.append((id, props["name"]?.stringValue ?? id))
+        }
+        guard let tract = tracts.sorted(by: { $0.id < $1.id }).first else { throw Failure.noTract }
+
+        var moments: [Moment] = []
+        for death in try tx.run(BundledCypher.statement(named: "deaths")).decode(DeathListRow.self) where death.settled {
+            guard
+                let row = try tx.run(BundledCypher.statement(named: "death_context", ["x": .string(death.id)]))
+                    .decode(DeathContextRow.self).first,
+                let asOf = row.died_to?.civil
+            else { throw Failure.noDeathDate(death.id) }
+            moments.append(
+                Moment(
+                    id: row.id, name: row.name, diedFrom: row.died_from?.civil, asOf: asOf,
+                    eras: row.eras.map { EraInfo(id: $0.id, title: $0.title, quotes: $0.quotes) }))
+        }
+        return Shape(tract: tract.id, tractName: tract.name, moments: moments)
+    }
+
+    /// Everything the screens read, from the working copy as it now stands.
+    nonisolated static func read(_ database: Database, plans: [Plan]) async throws -> Snapshot {
+        try await database.read { tx in
+            let layout = try Self.shape(tx)
+            let holders = try tx.run(BundledCypher.statement(named: "tract_holders", ["tract": .string(layout.tract)]))
+                .decode(TractHolderRow.self)
+            guard let family = try tx.run(BundledCypher.statement(named: "family")).decode(FamilyRow.self).first else {
+                throw StoreSettle.Failure.noRow("family")
+            }
+            let pairs = Set(plans.flatMap { plan in plan.shares.map { [plan.eraID, $0.quote] } })
+            let cited: [CypherValue] = pairs.sorted { $0.lexicographicallyPrecedes($1) }.map { pair in
+                .map(["era": .string(pair[0]), "quote": .string(pair[1])])
+            }
+            let quotes = try tx.run(BundledCypher.statement(named: "quotes_cited", ["cited": .list(cited)]))
+                .decode(CitedQuoteRow.self)
+            return Snapshot(
+                tract: layout.tract, tractName: layout.tractName, holders: holders, moments: layout.moments,
+                people: family.people, children: family.children, plans: plans, quotes: quotes)
+        }
+    }
+
+    /// The form's changes: the new person, then their link to the parent. A year or date the
+    /// core cannot read is refused before anything runs.
+    nonisolated static func changes(for relative: Relative, id: String) -> Outcome<[Edit.Change]> {
+        let name = relative.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else {
+            return .refused([Reason("bad_value", "the new relative needs a name or a role")])
+        }
+        var born: Edit.DateRange?
+        let year = relative.bornYear.trimmingCharacters(in: .whitespaces)
+        if !year.isEmpty {
+            guard year.count == 4, let y = Int(year), let from = CivilDate(year: y, month: 1, day: 1),
+                let to = CivilDate(year: y, month: 12, day: 31)
+            else { return .refused([Reason("bad_value", "born must be a year, such as 1905")]) }
+            born = Edit.DateRange(from: from, to: to)
+        }
+        var aliveOn: CivilDate?
+        let alive = relative.aliveOn.trimmingCharacters(in: .whitespaces)
+        if !alive.isEmpty {
+            guard let day = CivilDate(iso: alive) else {
+                return .refused([Reason("bad_value", "alive on must be a date, such as 1923-01-27")])
+            }
+            aliveOn = day
+        }
+        return .ok([
+            .addPerson(Edit.Person(id: id, name: name, born: born, aliveOn: aliveOn)),
+            .addChild(child: id, parent: relative.parent),
+        ])
+    }
+}

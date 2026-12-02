@@ -1,0 +1,311 @@
+package com.stephensookra.everyheir.core
+
+/** The decisions before and after reading the family, in the engine's order. */
+object Settle {
+    const val descentBound = 30
+    const val chainBound = 30
+    const val spouseWithDescendants = "spouse-and-descendants"
+    const val spouseAlone = "spouse-alone"
+    const val descendantsQuote = "children-first-degree"
+    const val outOfRange = "share_arithmetic_out_of_range"
+
+    fun era(ctx: DeathContext, development: Boolean, descentOverBound: () -> Boolean): Outcome<Era> {
+        val from = ctx.diedFrom
+        val to = ctx.diedTo
+        if (from == null || to == null) return noDeathDate(ctx.name)
+        if (ctx.settled) return refuse("already_settled", "${ctx.name}'s death is already settled")
+        if (descentOverBound()) return Outcome.Refused(listOf(descentTooDeep(ctx.name)))
+        val span = span(from, to)
+        val found = ctx.eras.firstOrNull()
+            ?: return refuse("no_era", "no rule era has been entered for a death on $span")
+        if (ctx.eras.size > 1) {
+            val ids = codePointSorted(ctx.eras.map { it.id }).joinToString(", ")
+            return refuse("era_span", "the death date range $span crosses rule eras ($ids)")
+        }
+        if (found.start > from || (found.endBefore != null && to >= found.endBefore)) {
+            return refuse("era_span", "the death date range $span runs outside ${found.id}")
+        }
+        found.gapCode?.let { return refuse(it, "$span falls in ${found.title}: ${found.gapReason}") }
+        if (!found.verified) {
+            val problems = joinedOr(found.problems, "not verified")
+            return refuse("unverified_era", "rule era ${found.id} is not verified: $problems")
+        }
+        if (!found.personChecked && !development) {
+            val problems = joinedOr(found.personProblems, "not person-checked")
+            return refuse("not_person_checked", "rule era ${found.id} is not checked by a person: $problems")
+        }
+        return Outcome.Ok(found)
+    }
+
+    fun plan(
+        ctx: DeathContext,
+        era: Era,
+        spouseRows: List<Kin>,
+        descendantRows: List<Kin>,
+        rules: List<SurvivorshipRule>,
+        development: Boolean,
+    ): Outcome<Plan> {
+        val from = ctx.diedFrom
+        val to = ctx.diedTo
+        val name = ctx.name
+        if (from == null || to == null) return noDeathDate(name)
+
+        // Keep the first position of each id and the last row for that id, like the engine.
+        val together = (spouseRows + descendantRows).filter { it.status == "simultaneous" }.associateBy { it.id }
+        val survivorship = if (together.isEmpty()) null else when (
+            val outcome = survivorshipRule(name, from, to, together.values.map { it.name }, rules, development)
+        ) {
+            is Outcome.Refused -> return outcome
+            is Outcome.Ok -> outcome.value
+        }
+        fun mark(rows: List<Kin>): List<Kin> =
+            rows.map { if (it.id in together) it.copy(status = "predeceased") else it }
+
+        val spouses = mark(spouseRows)
+        val descendants = mark(descendantRows)
+        val (spouse, reasons) = checkFamily(era, name, ctx.election, spouses, descendants, ctx.id)
+        if (reasons.isNotEmpty()) return Outcome.Refused(reasons)
+
+        val hasLines = liveLines(ctx.id, childrenByParent(descendants)).isNotEmpty()
+        val takes = spouse != null && spouseTakes(era, ctx.election, hasLines)
+        val planned = planShares(era, ctx.id, spouse.takeIf { takes }, descendants)
+        if (planned.fold(Rational.zero) { sum, part -> sum + part.share } != Rational.one) {
+            return Outcome.Refused(listOf(notOne(name)))
+        }
+        if (planned.any { it.share <= Rational.zero || it.share > Rational.one }) {
+            return refuse(
+                "share_out_of_bounds",
+                "a share in $name's estate is not above 0 and at most 1, so the era's rule values cannot be right",
+            )
+        }
+        if (planned.any { !it.share.fitsInt64 }) return Outcome.Refused(listOf(outOfRangeReason(name)))
+
+        val names = (spouses + descendants).associate { it.id to it.name }
+        val unrecorded = descendants.filter { it.birthUnrecorded }.map { it.id }.toSet()
+        // Every child link a share passes through, each once, in the order the plan reaches them.
+        // As Python's dict, the last row per id wins and a null parent stays a key; an empty or
+        // null parent means the decedent, as Python's `or x` reads it.
+        val parentOf = HashMap<String, String?>()
+        for (kin in descendants) parentOf[kin.id] = kin.parent
+        val linked = mutableListOf<Pair<String, String>>()
+        for (part in planned) {
+            var at = part.heir
+            while (parentOf.containsKey(at) && at != ctx.id) {
+                val link = at to (parentOf[at]?.takeIf { it.isNotEmpty() } ?: ctx.id)
+                if (link !in linked) linked.add(link)
+                at = link.second
+            }
+        }
+        val assumptions = buildList {
+            if (spouse != null) add("${spouse.name} is treated as married to $name at the death, as entered")
+            for (part in planned.filter { it.heir in unrecorded }) {
+                add("${names.getValue(part.heir)}'s birth date is not recorded; treated as born before $name died")
+            }
+            for ((child, parent) in linked) add(linkAssumption(names.getValue(child), names[parent] ?: name))
+            if (survivorship != null) {
+                for (kin in together.values) {
+                    add(
+                        "no evidence shows whether ${kin.name} or $name died first, so under" +
+                            " ${survivorship.cite} ${kin.name} is treated as dying before $name in $name's estate:" +
+                            " \"${survivorship.quoteText}\" (${survivorship.quoteUrl})",
+                    )
+                }
+            }
+            if (spouse != null && !takes) {
+                add(
+                    if (ctx.election == "dower") {
+                        "${spouse.name} took dower, so she has no share of the fee; the land is subject to her dower"
+                    } else {
+                        "the record shows ${spouse.name} made no election of a child's part, so she has no share of the fee"
+                    },
+                )
+            }
+        }
+        return Outcome.Ok(Plan(ctx.id, era.id, planned, assumptions, era.personChecked && survivorship?.personChecked != false))
+    }
+
+    /**
+     * The engine's `link_assumption`: what a settled share assumes about one child link. The
+     * family has no field for adoption, birth outside the marriage or a killer, so it is stated.
+     */
+    fun linkAssumption(child: String, parent: String): String =
+        "$child is treated as a birth child able to inherit from $parent: not adopted out," +
+            " not born outside the marriage without proof, not the parent's killer, as entered"
+
+    private fun survivorshipRule(
+        name: String,
+        from: CivilDate,
+        to: CivilDate,
+        others: List<String>,
+        rules: List<SurvivorshipRule>,
+        development: Boolean,
+    ): Outcome<SurvivorshipRule> {
+        val who = codePointSorted(others).joinToString(", ")
+        val rule = rules.singleOrNull { it.covers(from, to) }
+            ?: return refuse(
+                "simultaneous_death_rule_unread",
+                "no evidence shows whether $who or $name died first, and no single" +
+                    " simultaneous-death rule has been read for a death on ${span(from, to)}",
+            )
+        if (!rule.verified) {
+            return refuse(
+                "unverified_survivorship_rule",
+                "rule ${rule.id} is not verified: ${joinedOr(rule.problems, "not verified")}",
+            )
+        }
+        if (!rule.personChecked && !development) {
+            val problems = joinedOr(rule.personProblems, "not person-checked")
+            return refuse("not_person_checked", "rule ${rule.id} is not checked by a person: $problems")
+        }
+        return Outcome.Ok(rule)
+    }
+
+    fun checkFamily(
+        era: Era,
+        name: String,
+        election: String?,
+        spouses: List<Kin>,
+        descendants: List<Kin>,
+        decedent: String,
+    ): Pair<Kin?, List<Reason>> {
+        val reasons = spouses.filter { it.status == "unclear" }.map { unclear(it.name, name) }.toMutableList()
+        val surviving = spouses.filter { it.status == "survives" }
+        if (surviving.size > 1) {
+            val who = surviving.joinToString(", ") { it.name }
+            reasons += Reason("two_spouses", "more than one spouse survived $name: $who")
+        }
+
+        val byId = descendants.groupBy { it.id }
+        for (id in codePointSorted(byId.keys)) {
+            val rows = byId.getValue(id)
+            if (rows.size > 1) {
+                reasons += Reason("two_lines_of_descent", "${rows.first().name} descends from $name by ${rows.size} lines")
+            }
+        }
+        for (kin in descendants) {
+            when (kin.status) {
+                "born_after" -> reasons += if (kin.depth == 1) {
+                    Reason("posthumous_child", "${kin.name} was born after $name died; not modeled")
+                } else {
+                    Reason("born_after", "${kin.name} was born after $name died")
+                }
+                "birth_unclear" -> reasons += Reason("birth_unclear", "${kin.name}'s birth date range overlaps $name's death")
+                "unclear" -> reasons += unclear(kin.name, name)
+            }
+        }
+        if (reasons.isNotEmpty()) return null to reasons
+
+        val spouse = surviving.firstOrNull()
+        val children = childrenByParent(descendants)
+        val lines = liveLines(decedent, children)
+        if (spouse == null && lines.isEmpty()) {
+            reasons += Reason("no_heirs_in_scope", "no spouse or descendant survived $name; other relatives are not covered")
+        } else if (spouse == null && children[decedent].orEmpty().none { it.status == "survives" }) {
+            reasons += Reason(
+                "all_children_predeceased",
+                "every child of $name died first and no spouse survived; the statute's" +
+                    " nearest-degree rule for that case is not modeled",
+            )
+        }
+        val rule = era.spouse
+        if (spouse != null && rule != null) {
+            if (rule.appliesTo == "widow" && spouse.sex != "F") {
+                reasons += Reason("spouse_not_covered", "this rule era covers widows only; ${spouse.name} is not recorded as one")
+            }
+            if (rule.requiresElection && lines.isNotEmpty() && election == null) {
+                reasons += Reason("election_unknown", "the record does not say whether ${spouse.name} took dower or a child's part")
+            }
+            if (lines.isNotEmpty() && lines.size in rule.unsettledLineCounts && spouseTakes(era, election, true)) {
+                reasons += Reason(
+                    "shares_count_unsettled",
+                    "$name left a spouse and exactly ${lines.size} child lines; whether the" +
+                        " statute's count of shares includes the spouse is not settled, and the two readings give different shares",
+                )
+            }
+        }
+        return spouse to reasons
+    }
+
+    fun spouseTakes(era: Era, election: String?, hasLines: Boolean): Boolean =
+        !hasLines || era.spouse?.requiresElection != true || election == "child_part"
+
+    fun planShares(era: Era, decedent: String, spouse: Kin?, descendants: List<Kin>): List<PlannedShare> {
+        val children = childrenByParent(descendants)
+        val lines = liveLines(decedent, children)
+        val planned = mutableListOf<PlannedShare>()
+        var rest = Rational.one
+        if (spouse != null) {
+            if (lines.isEmpty()) return listOf(PlannedShare(spouse.id, Rational.one, spouseAlone))
+            val rule = requireNotNull(era.spouse) { "era ${era.id} has no spouse rule" }
+            require(rule.floorDen != 0L) { "era ${era.id} has an invalid spouse floor" }
+            val share = maxOf(Rational.reciprocal(lines.size + 1), Rational.of(rule.floorNum, rule.floorDen))
+            planned += PlannedShare(spouse.id, share, spouseWithDescendants)
+            rest -= share
+        }
+
+        fun give(parent: String, amount: Rational) {
+            val heirs = liveLines(parent, children)
+            for (kin in heirs) {
+                val part = amount.dividedBy(heirs.size)
+                if (kin.status == "survives") planned += PlannedShare(kin.id, part, descendantsQuote)
+                else give(kin.id, part)
+            }
+        }
+        give(decedent, rest)
+        return planned
+    }
+
+    fun liveLines(parent: String, children: Map<String, List<Kin>>): List<Kin> =
+        children[parent].orEmpty().filter {
+            it.status == "survives" || (it.status == "predeceased" && liveLines(it.id, children).isNotEmpty())
+        }
+
+    private fun childrenByParent(descendants: List<Kin>): Map<String, List<Kin>> =
+        descendants.groupBy { it.parent.orEmpty() }
+
+    fun descentTooDeep(name: String) = Reason(
+        "descent_too_deep",
+        "$name has a descendant more than $descentBound generations down, more than the descendant reads follow",
+    )
+
+    fun chainTooDeep(name: String) = Reason(
+        "chain_too_deep",
+        "settling $name's estate would pass a share through more than $chainBound" +
+            " deaths in a row from its first holder, more than the holdings reads follow",
+    )
+
+    fun outOfRangeReason(name: String) =
+        Reason(outOfRange, "a share in $name's estate is too small to write exactly in 64-bit integers")
+
+    fun sumIsOne(num: String, den: String): Boolean {
+        val n = Rational.wireInteger(num)
+        val d = Rational.wireInteger(den)
+        return n == Rational.one.num && d == Rational.one.den
+    }
+
+    fun earlierDeathRefused(blocked: String) =
+        Reason("earlier_death_refused", "not replayed: the death of $blocked was refused first")
+
+    fun notOne(name: String) = Reason("shares_do_not_sum", "the shares for $name's death do not add up to exactly 1")
+
+    private fun noDeathDate(name: String) = refuse("no_death_date", "$name has no recorded date of death")
+
+    private fun unclear(who: String, decedent: String) = Reason(
+        "survivorship_unclear",
+        "the record does not show whether $who outlived $decedent: no date places them alive," +
+            " or dead, on a day after $decedent's last possible death day",
+    )
+
+    private fun span(from: CivilDate, to: CivilDate) = if (from == to) "$from" else "$from to $to"
+    private fun joinedOr(items: List<String>, fallback: String) = if (items.isEmpty()) fallback else items.joinToString("; ")
+
+    internal fun codePointSorted(items: Collection<String>): List<String> = items.sortedWith { left, right ->
+        val a = left.codePoints().iterator()
+        val b = right.codePoints().iterator()
+        while (a.hasNext() && b.hasNext()) {
+            val order = a.nextInt().compareTo(b.nextInt())
+            if (order != 0) return@sortedWith order
+        }
+        a.hasNext().compareTo(b.hasNext())
+    }
+}

@@ -1,0 +1,19 @@
+Every Heir needs no account and no sign-in. It has no network code, so it works the same in airplane mode.
+
+The family the app opens on comes from a published 1924 Georgia court opinion, Reed v. Norman, 157 Ga. 183. The people in it are named in that opinion, and every one of them was born by 1923. A relative someone adds stays on the phone and is cleared the next time the app opens. It leaves the phone only if they share or print the worksheet.
+
+On guideline 5.1.1(viii): the app collects no data and sends nothing anywhere. The only names it ships come from that public court record, about people of the early 1900s.
+
+It is not legal advice. Every worksheet says "A worksheet to bring to a lawyer. Not legal advice." and the app covers Georgia law only.
+
+The "About" button on the first screen says the same and links the privacy policy.
+
+To see the main feature in three steps:
+
+1. Open the app and wait for the line that ends "VERIFIED ON THIS PHONE".
+
+2. Tap "Add a relative", then "A child nobody listed", then "Add". Every death settles again, and the list shows who got smaller and who is new. "Undo" puts it back.
+
+3. Tap "Close", then "Worksheet". It lists each owner and share, the words of the law for each step with a link to the source, and "Share" and "Print" for a PDF.
+
+To see a refusal: in "Add a relative", tap "A child nobody listed", type 1920 under Born, and tap "Add". That child would be born in the year their parent died, so the app shows a stop card with the reason, and nothing is saved.

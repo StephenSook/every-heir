@@ -1,0 +1,209 @@
+package com.stephensookra.everyheir.engine
+
+import ai.relatedb.Database
+import ai.relatedb.RelateException
+import android.content.res.AssetManager
+import com.stephensookra.everyheir.core.*
+
+/** Runs the Kotlin decisions against the verified working store. */
+class StoreRunner(assets: AssetManager) {
+    private val queries = StoreQueries(assets)
+
+    data class Death(val person: String, val outcome: Outcome<Plan>)
+    data class EditOutcome(val result: Edit.Result, val settled: List<Plan>)
+    data class Owner(val id: String, val name: String, val num: String, val den: String, val paths: Long, val diedUnsettled: Boolean)
+    class HoldingsOutOfRange(val tract: String, val asOf: CivilDate, cause: Throwable) :
+        IllegalStateException(Settle.outOfRange, cause)
+
+    fun settle(db: Database, person: String, development: Boolean = false): Outcome<Plan> =
+        db.connect().use { conn -> transact(conn, { it is Outcome.Ok }) { settleIn(conn, person, development) } }
+
+    /** First-launch replay follows the export's order and stops settling at the first refusal. */
+    fun replay(db: Database, people: List<String>, development: Boolean = false): List<Death> =
+        db.connect().use { conn ->
+            var blocked: String? = null
+            people.map { person ->
+                val outcome = blocked?.let { Outcome.Refused(listOf(Settle.earlierDeathRefused(it))) }
+                    ?: transact(conn, { it is Outcome.Ok }) { settleIn(conn, person, development) }
+                if (outcome is Outcome.Refused && blocked == null) blocked = person
+                Death(person, outcome)
+            }
+        }
+
+    /** A refusal rolls back every fact and derived share written during this edit. */
+    fun edit(db: Database, change: Edit.Change, development: Boolean = false): EditOutcome =
+        edit(db, listOf(change), development)
+
+    fun edit(
+        db: Database,
+        changes: List<Edit.Change>,
+        development: Boolean = false,
+        validate: (Database.Connection, List<Plan>) -> Unit = { _, _ -> },
+    ): EditOutcome =
+        db.connect().use { conn ->
+            require(changes.isNotEmpty())
+            transact(conn, { it.result.committed }) {
+                val before = deaths(conn)
+                queries.run(conn, "clear_derived")
+                for (change in changes) {
+                    val failure = apply(conn, change)
+                    if (failure != null) return@transact EditOutcome(Edit.Result.refused(failure), emptyList())
+                }
+                val after = deaths(conn)
+                val plans = mutableListOf<Plan>()
+                val result = Edit.replay(before, after) { death ->
+                    when (val outcome = settleIn(conn, death.id, development)) {
+                        is Outcome.Refused -> outcome.reasons
+                        is Outcome.Ok -> {
+                            plans += outcome.value
+                            null
+                        }
+                    }
+                }
+                if (result.committed) validate(conn, plans)
+                EditOutcome(result, if (result.committed) plans else emptyList())
+            }
+        }
+
+    fun owners(conn: Database.Connection, tract: String, asOf: CivilDate): List<Owner> {
+        val rows = try {
+            queries.run(conn, "holdings", mapOf("tract" to tract, "as_of" to asOf.toString()))
+        } catch (error: RelateException) {
+            if (!error.isOutOfRange()) throw error
+            throw HoldingsOutOfRange(tract, asOf, error)
+        }
+        return rows.map { row ->
+            Owner(
+                row.text("owner"), row.text("name"), Rational.wireText(row.text("num")),
+                Rational.wireText(row.text("den")), row.integer("paths"), row.flag("died_unsettled"),
+            )
+        }
+    }
+
+    private fun settleIn(conn: Database.Connection, person: String, development: Boolean): Outcome<Plan> {
+        val who = mapOf("x" to person)
+        val context = queries.run(conn, "death_context", who).single().deathContext()
+        val era = when (val outcome = Settle.era(context, development) {
+            queries.run(conn, "descent_over_bound", who).single().flag("over")
+        }) {
+            is Outcome.Refused -> return outcome
+            is Outcome.Ok -> outcome.value
+        }
+        val spouses = queries.run(conn, "spouses", who).map { it.spouse() }
+        val descendants = queries.run(conn, "descendants", who).map { it.descendant() }
+        val rules = if ((spouses + descendants).any { it.status == "simultaneous" }) {
+            queries.run(
+                conn, "survivorship_rule",
+                mapOf("died_from" to context.diedFrom.toString(), "died_to" to context.diedTo.toString()),
+            ).map { it.survivorship() }
+        } else emptyList()
+        val plan = when (val outcome = Settle.plan(context, era, spouses, descendants, rules, development)) {
+            is Outcome.Refused -> return outcome
+            is Outcome.Ok -> outcome.value
+        }
+        val shares = plan.shares.map { part ->
+            val (num, den) = part.share.int64Parts
+                ?: return Outcome.Refused(listOf(Settle.outOfRangeReason(context.name)))
+            mapOf("heir" to part.heir, "num" to num, "den" to den, "quote" to part.quote)
+        }
+        val total = try {
+            queries.run(conn, "write_shares", mapOf("x" to person, "rule" to era.id, "shares" to shares))
+            queries.run(conn, "sum_shares", who).singleOrNull()
+        } catch (error: RelateException) {
+            if (!error.isOutOfRange()) throw error
+            return Outcome.Refused(listOf(Settle.outOfRangeReason(context.name)))
+        }
+        if (total == null || !Settle.sumIsOne(total.text("num"), total.text("den"))) {
+            return Outcome.Refused(listOf(Settle.notOne(context.name)))
+        }
+        if (queries.run(conn, "chain_over_bound").single().flag("over")) {
+            return Outcome.Refused(listOf(Settle.chainTooDeep(context.name)))
+        }
+        return Outcome.Ok(plan)
+    }
+
+    private fun apply(conn: Database.Connection, change: Edit.Change): Reason? {
+        return when (change) {
+            is Edit.Change.AddPerson -> {
+                Edit.checkPerson(change.person)?.let { return it }
+                try {
+                    queries.run(conn, "add_person", change.person.params())
+                    null
+                } catch (error: RelateException) {
+                    if (!error.code.endsWith(".ConstraintValidationFailed")) throw error
+                    Edit.duplicatePerson(change.person.id)
+                }
+            }
+            is Edit.Change.AddChild -> {
+                val link = mapOf("child" to change.child, "parent" to change.parent)
+                val row = queries.run(conn, "guard_add_child", link).singleOrNull()?.childGuard()
+                Edit.checkChild(change.child, change.parent, row)?.let { return it }
+                queries.run(conn, "add_child", link)
+                null
+            }
+            is Edit.Change.AddMarriage -> {
+                val pair = mapOf("a" to change.a, "b" to change.b)
+                Edit.checkMarriage(change.a, change.b, countPeople = {
+                    val row = queries.run(conn, "count_people", mapOf("ids" to listOf(change.a, change.b))).single()
+                    Math.toIntExact(row.integer("n"))
+                }, marriedInLine = {
+                    queries.run(conn, "guard_add_marriage", pair).single().flag("married_in_line")
+                })?.let { return it }
+                queries.run(conn, "add_marriage", pair)
+                null
+            }
+            is Edit.Change.Move -> {
+                val id = change.dates.id
+                when (val outcome = Edit.moveDates(change.dates, read = {
+                    queries.run(conn, "person_dates", mapOf("id" to id)).singleOrNull()?.personDates()
+                }, guardDates = { from, to ->
+                    queries.run(
+                        conn, "guard_dates",
+                        mapOf("id" to id, "born_from" to from?.toString(), "born_to" to to?.toString()),
+                    ).single().datesGuard()
+                })) {
+                    is Outcome.Refused -> outcome.reasons.single()
+                    is Outcome.Ok -> {
+                        val d = outcome.value
+                        queries.run(
+                            conn, "set_dates",
+                            mapOf(
+                                "id" to id, "born_from" to d.bornFrom?.toString(), "born_to" to d.bornTo?.toString(),
+                                "died_from" to d.diedFrom?.toString(), "died_to" to d.diedTo?.toString(),
+                                "alive_on" to d.aliveOn?.toString(),
+                            ),
+                        )
+                        null
+                    }
+                }
+            }
+            is Edit.Change.Unknown -> Edit.unknownKind(change.kind)
+        }
+    }
+
+    private fun deaths(conn: Database.Connection): List<Edit.DeathRow> =
+        queries.run(conn, "deaths").map { it.deathRow() }
+
+    private fun RelateException.isOutOfRange(): Boolean = message.orEmpty().contains("integer out of range")
+}
+
+internal fun <T> transact(conn: Database.Connection, commit: (T) -> Boolean, work: () -> T): T {
+    conn.begin()
+    val result = try {
+        val value = work()
+        if (commit(value)) {
+            conn.commit()
+            return value
+        }
+        value
+    } catch (error: Throwable) {
+        try {
+            conn.rollback()
+        } catch (rollback: Throwable) {
+            error.addSuppressed(rollback)
+        }
+        throw error
+    }
+    conn.rollback()
+    return result
+}
