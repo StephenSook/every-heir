@@ -1,0 +1,101 @@
+"""A rule era is usable only when its own quotes prove it, every time the rules load."""
+
+from __future__ import annotations
+
+import copy
+import json
+import shutil
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from everyheir.rules import REPO_ROOT, load_rules, verify_era
+
+RULES_FILE = REPO_ROOT / "rules" / "georgia.json"
+
+
+def raw_eras() -> list[dict[str, Any]]:
+    data: dict[str, Any] = json.loads(RULES_FILE.read_text(encoding="utf-8"))
+    eras: list[dict[str, Any]] = data["eras"]
+    return eras
+
+
+def current_era_raw() -> dict[str, Any]:
+    return copy.deepcopy(next(e for e in raw_eras() if e["id"] == "ga-ocga-53-2-1"))
+
+
+def test_current_georgia_statute_is_verified_from_its_quotes() -> None:
+    book = load_rules()
+    era = book.era("ga-ocga-53-2-1")
+    assert era.verified, era.problems
+    assert era.problems == ()
+    assert era.spouse is not None
+    assert (era.spouse.floor_num, era.spouse.floor_den) == (1, 3)
+    assert era.start == date(1998, 1, 1)
+    assert era.end == date(2022, 7, 1)
+
+
+def test_era_with_no_quotes_is_refused_as_unverified() -> None:
+    era = load_rules().era("ga-before-1998")
+    assert not era.verified
+    assert any("no quote" in p for p in era.problems)
+
+
+def test_a_quote_missing_from_its_source_unverifies_the_era() -> None:
+    raw = current_era_raw()
+    raw["quotes"][0]["text"] = raw["quotes"][0]["text"].replace("one-third", "one-fourth")
+    verified, problems = verify_era(raw, REPO_ROOT)
+    assert not verified
+    assert any("spouse-and-descendants" in p and "not found" in p for p in problems)
+
+
+def test_a_parameter_the_quote_does_not_state_unverifies_the_era() -> None:
+    raw = current_era_raw()
+    raw["evidence"]["spouse.floor"]["says"] = "shall not be less than a one-fourth share"
+    verified, problems = verify_era(raw, REPO_ROOT)
+    assert not verified
+    assert any("spouse.floor" in p for p in problems)
+
+
+def test_a_parameter_with_no_evidence_unverifies_the_era() -> None:
+    raw = current_era_raw()
+    del raw["evidence"]["spouse.floor"]
+    verified, problems = verify_era(raw, REPO_ROOT)
+    assert not verified
+    assert any("spouse.floor" in p and "no evidence" in p for p in problems)
+
+
+def test_an_edited_source_file_unverifies_the_era(tmp_path: Path) -> None:
+    for folder in ("rules", "sources"):
+        shutil.copytree(REPO_ROOT / folder, tmp_path / folder)
+    extract = tmp_path / "sources" / "ocga" / "r85" / "53-2-1.txt"
+    extract.write_text(extract.read_text(encoding="utf-8") + " extra words\n", encoding="utf-8")
+    era = load_rules(tmp_path).era("ga-ocga-53-2-1")
+    assert not era.verified
+    assert any("sha256" in p for p in era.problems)
+
+
+def test_rules_file_matches_its_frozen_hash() -> None:
+    book = load_rules()
+    frozen = json.loads((REPO_ROOT / "rules" / "frozen.json").read_text(encoding="utf-8"))
+    assert book.sha256 == frozen["sha256"], "rules changed since the freeze; re-freeze deliberately"
+
+
+@pytest.mark.parametrize(
+    ("died_from", "died_to", "expected"),
+    [
+        (date(2010, 5, 1), date(2010, 5, 1), "ga-ocga-53-2-1"),
+        (date(1975, 1, 1), date(1975, 12, 31), "ga-before-1998"),
+    ],
+)
+def test_era_lookup_by_death_date(died_from: date, died_to: date, expected: str) -> None:
+    eras = load_rules().covering(died_from, died_to)
+    assert [e.id for e in eras] == [expected]
+
+
+def test_a_death_date_range_across_an_era_boundary_is_covered_by_no_single_era() -> None:
+    book = load_rules()
+    assert book.covering(date(1997, 6, 1), date(1998, 6, 1)) == []
+    assert len(book.overlapping(date(1997, 6, 1), date(1998, 6, 1))) == 2

@@ -1,0 +1,6 @@
+{
+  "file": "rules/georgia.json",
+  "sha256": "482dc9c5d7a860ebb3520a3429eb2667604c6468c114320cf49b87c670ab94fb",
+  "frozen_on": "2026-12-02",
+  "note": "Families encoded under this hash, after this freeze, count as held out. Change the rules, then re-freeze deliberately: every earlier family stops counting as held out."
+}

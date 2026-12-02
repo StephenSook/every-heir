@@ -29,3 +29,25 @@ One entry per change: what changed, why, and how it was checked.
   something if the bytes it is checked against are pinned. Committing the small public-domain
   extracts lets CI grep every quote itself.
 - Checked: `fetch_sources.py` exit 0; `fetch_sources.py --check` re-downloads and reports no drift.
+
+### Rule eras that prove themselves from their quotes, and a frozen rules hash
+
+- What: `rules/georgia.json` holds two eras. `ga-ocga-53-2-1` (deaths from 1998-01-01 to
+  2022-07-01) carries five verbatim quotes from the committed statute extracts, and every
+  parameter the engine uses (start date, spouse mode, the one-third floor, no election, who counts
+  as a spouse, per stirpes) names the quote that states it. `ga-before-1998` has no quotes yet, so
+  it is unverified and every death in it will be refused. `src/everyheir/quotes.py` finds a quote
+  verbatim (whitespace collapsed, nothing else forgiven) after checking the source file's SHA-256
+  against the manifest. `src/everyheir/rules.py` computes each era's verified flag from those
+  checks every time the rules load; there is no hand-set flag. `rules/frozen.json` records the
+  rules hash; a test fails if the rules change without a deliberate re-freeze.
+- Why: the council found the prototype marked a rule era verified only for one test. Here an era
+  cannot be verified unless its own quotes are in a primary source. A court opinion cannot verify a
+  rule, only a statute or session law can.
+- Reused earlier code: the normalise-then-find shape of `quotes.py` follows my Curtail project's
+  `scripts/verify_backtest_quotes.py`.
+- The 2022-07-01 end date is a limit of what was read (Code release 85, dated 2022.07), not a
+  change in the law. Later deaths are refused until a later release is checked.
+- Checked: `tests/test_rules.py` 10 passed, including the controls: a quote edited from
+  "one-third" to "one-fourth" is not found; a parameter its quote does not state, or with no
+  evidence, unverifies the era; an edited source file fails its SHA-256 check.

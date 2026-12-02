@@ -1,0 +1,70 @@
+{
+  "jurisdiction": "Georgia",
+  "note": "Each era is the intestacy rule for deaths inside [from, to). An era is usable only if every quote is found verbatim in its committed primary source and every parameter is stated in one of those quotes. That check runs every time the rules load; there is no hand-set verified flag.",
+  "eras": [
+    {
+      "id": "ga-before-1998",
+      "title": "Georgia intestacy rules before the Revised Probate Code of 1998",
+      "from": "1700-01-01",
+      "to": "1998-01-01",
+      "note": "Not yet verified from primary text. Deaths in this range are refused until each older era is quoted from the Code or session law in force on the date of death.",
+      "spouse": null,
+      "quotes": [],
+      "evidence": {}
+    },
+    {
+      "id": "ga-ocga-53-2-1",
+      "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+      "from": "1998-01-01",
+      "to": "2022-07-01",
+      "to_reason": "The Code text checked here is release 85, dated 2022.07. A death on or after 2022-07-01 may fall under a later amendment that has not been read, so it is refused.",
+      "spouse": {
+        "mode": "share_with_child_lines",
+        "floor": [1, 3],
+        "requires_election": false,
+        "applies_to": "either"
+      },
+      "descendants": "per_stirpes",
+      "quotes": [
+        {
+          "id": "spouse-and-descendants",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "text": "If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child’s share, per stirpes; provided, however, that the spouse’s portion shall not be less than a one-third share;"
+        },
+        {
+          "id": "spouse-alone",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "text": "Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir."
+        },
+        {
+          "id": "children-first-degree",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "text": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;"
+        },
+        {
+          "id": "after-born-children",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "text": "Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;"
+        },
+        {
+          "id": "effective-date",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/title53-chapter2-notes.txt",
+          "text": "This chapter was effective January 1, 1998, to the extent that no vested rights of title, year’s support, succession, or inheritance are impaired"
+        }
+      ],
+      "evidence": {
+        "from": {"quote": "effective-date", "says": "effective January 1, 1998"},
+        "spouse.floor": {"quote": "spouse-and-descendants", "says": "shall not be less than a one-third share"},
+        "spouse.mode": {"quote": "spouse-and-descendants", "says": "the spouse shall share equally with the children"},
+        "spouse.requires_election": {"quote": "spouse-and-descendants", "says": "the spouse shall share equally"},
+        "spouse.applies_to": {"quote": "spouse-alone", "says": "survived by a spouse"},
+        "descendants": {"quote": "children-first-degree", "says": "taking, per stirpes, the share that child would have taken if in life"}
+      }
+    }
+  ]
+}
