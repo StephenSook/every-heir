@@ -1,36 +1,21 @@
 package com.stephensookra.everyheir
 
-import android.app.Activity
-import android.graphics.Typeface
 import android.os.Bundle
-import android.widget.LinearLayout
-import android.widget.TextView
-import com.stephensookra.everyheir.engine.EngineVersion
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 
-/** The first shell: the app name and the engine cell. The Land screen replaces it. */
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
+    private val family by viewModels<FamilyViewModel>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val engineCell = TextView(this).apply {
-            typeface = Typeface.MONOSPACE
-            textSize = 14f
-            text = "Opening the engine"
-            contentDescription = "engine-cell"
-        }
-        val title = TextView(this).apply {
-            text = "Every Heir"
-            textSize = 32f
-            setTypeface(typeface, Typeface.BOLD)
-        }
-        setContentView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 160, 48, 48)
-            addView(title)
-            addView(engineCell)
-        })
-        Thread {
-            val line = EngineVersion.line(assets)
-            runOnUiThread { engineCell.text = line }
-        }.start()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.BLACK),
+            navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.BLACK),
+        )
+        setContent { EveryHeirTheme { EveryHeir(family) } }
     }
 }

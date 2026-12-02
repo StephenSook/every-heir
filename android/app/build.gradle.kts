@@ -4,6 +4,7 @@ import org.gradle.process.ExecOperations
 
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 val relateLockVersion: String =
@@ -34,6 +35,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    buildFeatures { compose = true }
 
     packaging {
         // The engine's native library is stored uncompressed and page-aligned in the APK.
@@ -184,7 +187,12 @@ androidComponents {
 dependencies {
     implementation(project(":core"))
     implementation("ai.relatedb:relate-android:$relateLockVersion")
+    implementation(platform("androidx.compose:compose-bom:2025.08.00"))
+    implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("androidx.compose.material3:material3")
 
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation(platform("androidx.compose:compose-bom:2025.08.00"))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
 }
