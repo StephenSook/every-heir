@@ -1,4 +1,6 @@
-"""The committed store, data/every-heir.rl, and data/MANIFEST.sha256 that pins it.
+"""The committed stores, data/every-heir.rl and data/rules-only.rl, and data/MANIFEST.sha256
+that pins them. data/rules-only.rl holds the ontology and every rule and quote node and no
+family: a client copies it, opens the copy for writing, and enters its own family.
 
 The store holds the bundled family (Reed v. Norman), settled in release mode, with its rule
 eras, quotes and the ontology. It is built as a folder store by Graph.new, which applies the
@@ -33,6 +35,7 @@ from everyheir.families import build_graph
 from everyheir.rules import REPO_ROOT, RuleBook
 
 STORE = REPO_ROOT / "data" / "every-heir.rl"
+RULES_ONLY = REPO_ROOT / "data" / "rules-only.rl"
 MANIFEST = REPO_ROOT / "data" / "MANIFEST.sha256"
 BUNDLED = "reed-v-norman"
 RELATE_CLI_VERSION = "Relate v1.5.0"
@@ -63,24 +66,50 @@ def relate_cli() -> str:
     return path
 
 
-def build(raw: dict[str, Any], book: RuleBook, dest: Path) -> list[dict[str, Any]]:
-    """Write the family's settled store to dest, one .rl file."""
+def build_rules_folder(book: RuleBook, path: Path) -> None:
+    """A new folder store holding the ontology and every rule and quote node, and no family."""
+    graph = Graph.new(book=book, path=path)
+    try:
+        graph.flush()
+    finally:
+        graph.close()
+
+
+def _clone(folder: Path, dest: Path, cli: str) -> None:
+    run = subprocess.run(
+        [cli, "clone", str(folder), str(dest)],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "DO_NOT_TRACK": "1"},
+        timeout=120,
+    )
+    if run.returncode != 0:
+        raise StoreError(f"relate clone failed: {run.stderr.strip()}")
+
+
+def _new_rl(dest: Path) -> str:
     if dest.suffix != ".rl" or dest.exists():
         raise StoreError(f"{dest} must be a new path ending in .rl")
-    cli = relate_cli()
+    return relate_cli()
+
+
+def build(raw: dict[str, Any], book: RuleBook, dest: Path) -> list[dict[str, Any]]:
+    """Write the family's settled store to dest, one .rl file."""
+    cli = _new_rl(dest)
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp) / "store"
         deaths = build_folder(raw, book, folder)
-        run = subprocess.run(
-            [cli, "clone", str(folder), str(dest)],
-            capture_output=True,
-            text=True,
-            env={**os.environ, "DO_NOT_TRACK": "1"},
-            timeout=120,
-        )
-        if run.returncode != 0:
-            raise StoreError(f"relate clone failed: {run.stderr.strip()}")
+        _clone(folder, dest, cli)
     return deaths
+
+
+def build_rules_only(book: RuleBook, dest: Path) -> None:
+    """Write the rules-only store to dest, one .rl file: the start of a client's own family."""
+    cli = _new_rl(dest)
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp) / "store"
+        build_rules_folder(book, folder)
+        _clone(folder, dest, cli)
 
 
 def counts(path: Path) -> dict[str, Any]:
@@ -188,14 +217,39 @@ def problems(
     if raw is not None and book is not None:
         with tempfile.TemporaryDirectory() as tmp:
             build_folder(raw, book, Path(tmp) / "store")
-            fresh = Path(tmp) / "store"
-            if content(fresh) != content(path):
-                found.append("data/every-heir.rl holds other nodes or relationships than a rebuild")
-            if constraints(fresh) != constraints(path):
-                found.append("data/every-heir.rl holds other constraints than a rebuild")
-            if ontology(fresh) != ontology(path):
-                found.append("data/every-heir.rl holds another ontology than a rebuild")
+            found += _differences(Path(tmp) / "store", path, "data/every-heir.rl")
     return found
+
+
+def _differences(fresh: Path, path: Path, name: str) -> list[str]:
+    """How a store differs from a fresh build of it, in what it holds."""
+    found = []
+    if content(fresh) != content(path):
+        found.append(f"{name} holds other nodes or relationships than a rebuild")
+    if constraints(fresh) != constraints(path):
+        found.append(f"{name} holds other constraints than a rebuild")
+    if ontology(fresh) != ontology(path):
+        found.append(f"{name} holds another ontology than a rebuild")
+    return found
+
+
+def rules_only_problems(path: Path, book: RuleBook) -> list[str]:
+    """Why the rules-only store is not current: it holds other nodes, relationships,
+    constraints or ontology than a rebuild from the rules and ontology/every-heir.yaml."""
+    if not path.is_file():
+        return ["data/rules-only.rl is missing"]
+    with tempfile.TemporaryDirectory() as tmp:
+        build_rules_folder(book, Path(tmp) / "store")
+        return _differences(Path(tmp) / "store", path, "data/rules-only.rl")
+
+
+def stage_rules_only_if_stale(path: Path, book: RuleBook, stage: Path) -> Path | None:
+    """Build a new rules-only store into `stage` only when the one at `path` is not current."""
+    if not rules_only_problems(path, book):
+        return None
+    built = stage / path.name
+    build_rules_only(book, built)
+    return built
 
 
 def stage_if_stale(
@@ -213,7 +267,8 @@ def stage_if_stale(
 
 def manifest_paths(root: Path = REPO_ROOT) -> list[Path]:
     exports = sorted((root / "data" / "export").glob("*.json"))
-    return [root / "data" / "every-heir.rl", *exports, root / "rules" / "georgia.json"]
+    stores = [root / "data" / "every-heir.rl", root / "data" / "rules-only.rl"]
+    return [*stores, *exports, root / "rules" / "georgia.json"]
 
 
 def render_manifest(root: Path = REPO_ROOT) -> str:

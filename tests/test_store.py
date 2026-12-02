@@ -115,7 +115,7 @@ def test_the_manifest_pins_every_committed_data_file() -> None:
     for line in lines:
         digest, path = line.split("  ", 1)
         listed[path] = digest
-    want = {"data/every-heir.rl", "rules/georgia.json"}
+    want = {"data/every-heir.rl", "data/rules-only.rl", "rules/georgia.json"}
     want |= {
         p.relative_to(REPO_ROOT).as_posix() for p in (REPO_ROOT / "data/export").glob("*.json")
     }

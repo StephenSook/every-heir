@@ -2220,3 +2220,41 @@ One entry per change: what changed, why, and how it was checked.
   found nothing else. The property tests pass with and without `CI=true`. The engine digest
   changed, so results, exports and vectors were regenerated: all equal HEAD apart from the
   digest, and the store kept its content. Logged in docs/CHANGES-AFTER-SEAL.md.
+
+### Add the rules-only store a client starts its own family from
+
+- What: `data/rules-only.rl` holds the ontology, every rule era, the survivorship rule and every
+  quote, and no family. `scripts/build_store.py` builds it beside `data/every-heir.rl`,
+  `data/MANIFEST.sha256` pins it, and `--check` compares what it holds with a rebuild: every
+  node and relationship, every constraint, and its ontology. `Graph.open(path, writable=True)`
+  opens a copy for writing (the default stays read-only). `vectors/from-empty.json`, labelled
+  "test fixture, not evidence", enters a role-named family one call at a time into a copy of
+  the store: the decedent and his death, the first holder and tract, a spouse, a living child,
+  a predeceased child and her child, then a marriage between the decedent and his child that
+  the engine refuses with `married_in_line`, leaving the store as it was. Then the owners before
+  the death, the settlement and the owners after. `uv run python -m everyheir.fromempty` writes
+  it, and `--check` compares. `docs/family-format.md` gains "Start your own family from the
+  rules-only store": the minimum facts settle needs (first holder, tract and share, the
+  decedent's death date or range, each heir's survival evidence), then the call order, with the
+  Cypher files each call runs and the codes it can refuse with. The README names the store and
+  the vector, and its description of the store check now matches the code.
+- Why: R5. The phones and the web page need a store with the rules and no family, the calls to
+  make in order, and a pinned example of making them from empty. The web page's "Start your own
+  family" form follows the minimum-facts list, one field per fact.
+- Checked: `tests/test_rules_only.py` ran red first (no module). It checks the store holds
+  exactly the book's rules, survivorship rules and quotes and no other label, that its
+  constraint count equals a fresh graph's, that the committed store is current, that a store
+  built under an older ontology is reported stale on constraints and ontology, that the
+  manifest pins it and equals what the build writes, that `Graph.open` refuses a write unless
+  asked and leaves the file's bytes unchanged, that the vector is labelled and role-named with
+  one refused step, that it replays on a copy of the committed store with every expect equal,
+  and that the committed vector equals a fresh build. Another test reads `engine.py` with `ast`
+  and requires the call-order table's Cypher files and refusal codes to equal what each call
+  actually runs and raises. A positive control makes a call write and then refuse, and the
+  replay records it as changed, so the "unchanged" check can fail. Six mutants each failed a
+  test: `Graph.open` always read-only, the constraint comparison removed, a refused step
+  recorded as ok, a refused step always recorded as unchanged, the store dropped from the
+  manifest, and `married_in_line` dropped from the doc table. The settlement is the hand value
+  under 53-2-1: 1/3 each to the spouse, the living child and the predeceased child's child. The
+  engine digest changed, so results, exports and vectors were regenerated: all equal HEAD apart
+  from the digest, and the Reed store kept its content. Logged in docs/CHANGES-AFTER-SEAL.md.
