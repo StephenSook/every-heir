@@ -1567,3 +1567,42 @@ One entry per change: what changed, why, and how it was checked.
     named.
   - Dropping the 074f217 row from the real doc failed the test; restored.
   - CI checks out full history (fetch-depth: 0), so the git log works there.
+
+### check-opinions prints the sealed blind result, recomputed, beside the labelled rerun
+
+- What: src/everyheir/sealed.py and two labelled blocks in check-opinions' held-out summary.
+  - "Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures
+    matched, 0 mismatched, 4 refused". It is recomputed every run from
+    results/held-out-sealed.json and families/held-out-answers.json; no stored tally is read.
+    Each figure is answered from the sealed predictions with court_check._share_on's steps (a
+    death not settled by then stops it with its codes, a date inside a death's range is
+    unclear, an owner who died with an unsettled estate stops it, otherwise the owners'
+    shares add up). Verdicts, family verdicts and totals come from court_check's own
+    _verdict, family_verdict and summarize.
+  - "Rerun with the current engine (not blind)": court_check.summarize over the reruns, with
+    their reasons. The old zero-count "held-out set: 0 families" line prints only when blind
+    families exist.
+  - Before recomputing, the sealed record's git blob id must equal its blob at 2da54fc
+    (edb0e863...). Without git history it is checked against that id, pinned. Otherwise the
+    command prints "sealed record changed since 2da54fc" and exits 1.
+  - The pin applies to this repository's root only, so tests on copied roots keep their own
+    sealed records.
+  - Outside the engine digest (cli.py, sealed.py), which stays 566c6ec0...56b09a.
+- Why: after the post-seal engine changes every held-out family is a labelled rerun, and the
+  summary counted none, so the keyless command no longer showed the blind result. The
+  orchestrator asked for both blocks, the recomputation, and the seal-commit check.
+- Checked: tests written first (they failed: no module).
+  - All 24 held-out figures answered from the sealed record equal the reveal's graph answers
+    at 0d6fec7 and the current release results: share, verdict and codes.
+  - The sealed totals equal the reveal's summary.
+  - Both printed blocks equal recomputations.
+  - Across all nine families plus first-death-only variants, at the day before, first day,
+    last day and day after every death's range, for every owner and all owners together, the
+    record's answer equals _share_on on the graph. This covers shares, unsettled-death codes,
+    as_of_unclear and owner_estate_unsettled. The share-range code path is not reached by any
+    family.
+  - Four mutants (dropped codes, dropped sealed states, dropped unclear, dropped estate check)
+    each failed a test.
+  - A planted edit (one "true" made "false") and an appended newline each stop the command
+    with the message and exit 1.
+  - The pin equals git's blob at 2da54fc. --development exits 0. scripts/ci_local.sh exit 0.

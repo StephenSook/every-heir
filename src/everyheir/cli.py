@@ -14,10 +14,12 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Sequence
+from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
 
 from everyheir import court_check as cc
+from everyheir import sealed
 from everyheir.rules import REPO_ROOT
 
 
@@ -79,32 +81,84 @@ def _reasons(codes: dict[str, int]) -> str:
     return " (" + ", ".join(f"{c}: {n}" for c, n in codes.items()) + ")" if codes else ""
 
 
-def summary_lines(result: cc.Run) -> list[str]:
+def _tally(s: cc.Summary) -> str:
+    return (
+        f"figures a court decided: {s.decided_matched} of {s.decided_total} matched,"
+        f" {s.decided_mismatched} mismatched, {s.decided_refused} refused"
+        f"{_reasons(s.refused_codes)}; the equal split matched {s.baseline_matched} of"
+        f" {s.decided_total}"
+    )
+
+
+def _families(s: cc.Summary) -> str:
+    return (
+        f"  families matched {s.families_matched}, mismatched {s.families_mismatched}, "
+        f"refused {s.families_refused}, with no decided figure "
+        f"{s.families_without_decided_figures}; other figures {s.other_figures}; "
+        f"left open by the court {s.left_open}"
+    )
+
+
+def _count(n: int) -> str:
+    return f"{n} {'family' if n == 1 else 'families'}"
+
+
+def sealed_lines(found: sealed.Result, pin: sealed.Pin, source: str) -> list[str]:
+    s = found.summary
+    lines = [
+        f"Sealed blind result (engine {found.engine_sha256[:8]}, commit {pin.commit}): "
+        f"{s.decided_matched} of {s.decided_total} court-decided figures matched,"
+        f" {s.decided_mismatched} mismatched, {s.decided_refused} refused"
+    ]
+    if s.refused_codes:
+        reasons = ", ".join(f"{c}: {n}" for c, n in s.refused_codes.items())
+        lines.append(f"  refused figures by reason: {reasons}")
+    lines.append(_families(s))
+    lines.append(
+        f"  recomputed from {cc.SEALED_RECORD} and {cc.ANSWERS}; the record is the file"
+        f" committed at {pin.commit} (checked against {source})"
+    )
+    return lines
+
+
+def summary_lines(
+    result: cc.Run, found: sealed.Result | None = None, pin: sealed.Pin | None = None,
+    source: str = "",
+) -> list[str]:  # fmt: skip
     lines = []
     for set_name in ("development", "held-out"):
         s = cc.summarize(result.families, set_name)
-        if not s.families and not s.not_blind:
-            lines.append(f"{set_name} set: no families yet")
-            continue
-        lines.append(
-            f"{set_name} set: {s.families} {'family' if s.families == 1 else 'families'}; "
-            "figures a court decided: "
-            f"{s.decided_matched} of {s.decided_total} matched, {s.decided_mismatched} "
-            f"mismatched, {s.decided_refused} refused{_reasons(s.refused_codes)}; the equal"
-            " split matched "
-            f"{s.baseline_matched} of {s.decided_total}"
-        )
-        lines.append(
-            f"  families matched {s.families_matched}, mismatched {s.families_mismatched}, "
-            f"refused {s.families_refused}, with no decided figure "
-            f"{s.families_without_decided_figures}; other figures {s.other_figures}; "
-            f"left open by the court {s.left_open}"
-        )
-        if s.not_blind:
+        reruns = [
+            replace(c, blind=None)
+            for c in result.families
+            if c.set == set_name and c.blind is False
+        ]
+        shown = False
+        if set_name == "held-out" and found is not None and pin is not None:
+            lines += sealed_lines(found, pin, source)
+            shown = True
+        if s.families:
+            lines.append(f"{set_name} set: {_count(s.families)}; {_tally(s)}")
+            lines.append(_families(s))
+            shown = True
+        if reruns:
+            r = cc.summarize(reruns, set_name)
             lines.append(
-                f"  {s.not_blind} rerun, not blind, kept out of these counts; the sealed record"
-                " stands"
+                f"Rerun with the current engine (not blind): {_count(r.families)}; {_tally(r)}"
             )
+            lines.append(_families(r))
+            why = sorted(
+                {
+                    reason
+                    for c in result.families
+                    if c.blind is False and c.set == set_name
+                    for reason in c.not_blind_because
+                }
+            )
+            lines.append(f"  not blind: {'; '.join(why)}")
+            shown = True
+        if not shown:
+            lines.append(f"{set_name} set: no families yet")
     return lines
 
 
@@ -115,8 +169,18 @@ def check_opinions(
     root: Path = REPO_ROOT,
     require_match: bool = False,
     engine: str | None = None,
+    pin: sealed.Pin | None = None,
 ) -> int:
+    found: sealed.Result | None = None
+    source = ""
     try:
+        if pin is not None and (root / cc.ANSWERS).exists():
+            problems, source = sealed.record_problems(root, pin)
+            if problems:
+                for problem in problems:
+                    print(problem, file=sys.stderr)
+                return 1
+            found = sealed.recompute(root)
         result = cc.run(root, development=development)
     except cc.AnswersError as error:
         print(f"held-out answers refused: {error}", file=sys.stderr)
@@ -141,7 +205,7 @@ def check_opinions(
         print()
         print("\n".join(family_lines(check)))
     print()
-    print("\n".join(summary_lines(result)))
+    print("\n".join(summary_lines(result, found, pin, source)))
     for refused in result.load_errors:
         print(f"family file refused by the loader: {refused}", file=sys.stderr)
     if write:
@@ -180,8 +244,10 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
         help="exit 1 unless every figure a court decided matched (a validation gate)",
     )
     args = parser.parse_args(argv)
+    # The seal pin names this repository's own sealed record, so it applies to its root only.
+    pin = sealed.PIN if root == REPO_ROOT else None
     return check_opinions(
-        args.development, args.write, args.seal, root, args.require_match, args.engine
+        args.development, args.write, args.seal, root, args.require_match, args.engine, pin
     )
 
 
