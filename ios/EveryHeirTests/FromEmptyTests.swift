@@ -1,0 +1,216 @@
+import EveryHeirCore
+import Foundation
+import Relate
+import XCTest
+
+@testable import EveryHeir
+
+/// vectors/from-empty.json, run by the phone as a person starts their own family: a copy of the
+/// shipped rules-only store opened for writing, then the engine's calls one at a time in the
+/// vector's order (`StoreEntry` for the entry calls, `StoreSettle` and `StoreHoldings` for the
+/// rest). Every step's result equals the Python engine's. The refused step leaves every node and
+/// relationship as it was, and every accepted entry call changes them, so the unchanged check
+/// can fail.
+final class FromEmptyTests: XCTestCase {
+    private struct Vector: Decodable {
+        let note: String
+        let label: String
+        let store: String
+        let mode: String
+        let relate_version: String
+        let steps: [Step]
+    }
+
+    private struct Step: Decodable {
+        let call: String
+        let args: Args
+        let expect: Expect
+    }
+
+    private struct Args: Decodable {
+        var id: String?
+        var name: String?
+        var born: [String]?
+        var died: [String]?
+        var alive_on: String?
+        var sex: String?
+        var spouse_election: String?
+        var person: String?
+        var tract: String?
+        var tract_name: String?
+        var num: Int?
+        var den: Int?
+        var a: String?
+        var b: String?
+        var child: String?
+        var parent: String?
+        var as_of: String?
+        var decedent: String?
+    }
+
+    private struct Expect: Decodable {
+        var ok: Bool?
+        var refused: String?
+        var unchanged: Bool?
+        var owners: [String: String]?
+        var era: String?
+        var shares: [String: String]?
+    }
+
+    private final class Marker {}
+
+    private func vector() throws -> Vector {
+        let url = try XCTUnwrap(
+            Bundle(for: Marker.self).url(forResource: "vectors", withExtension: nil), "no vectors folder"
+        ).appendingPathComponent("from-empty.json")
+        return try JSONDecoder().decode(Vector.self, from: Data(contentsOf: url))
+    }
+
+    /// A copy of the shipped rules-only store, opened for writing.
+    private func rulesOnlyCopy() throws -> Database {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("from-empty-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let copy = dir.appendingPathComponent("own-family.rl")
+        try FileManager.default.copyItem(at: try BundledStore.verifiedURL(.rulesOnly), to: copy)
+        return try Database(path: copy.path)
+    }
+
+    /// Every node and relationship the store holds, read with the store-comparison statements.
+    private func state(_ db: Database) async throws -> [Record] {
+        try await db.read { tx in
+            try tx.run(BundledCypher.statement(named: "store_nodes")).records
+                + tx.run(BundledCypher.statement(named: "store_relationships")).records
+        }
+    }
+
+    private static func day(_ text: String?) throws -> CivilDate? {
+        guard let text else { return nil }
+        guard let day = CivilDate(iso: text) else { throw CocoaError(.coderInvalidValue) }
+        return day
+    }
+
+    private static func range(_ pair: [String]?) throws -> Edit.DateRange? {
+        guard let pair else { return nil }
+        guard pair.count == 2, let from = try day(pair[0]), let to = try day(pair[1]) else {
+            throw CocoaError(.coderInvalidValue)
+        }
+        return Edit.DateRange(from: from, to: to)
+    }
+
+    private func call(_ step: Step) throws -> StoreEntry.Call? {
+        let a = step.args
+        switch step.call {
+        case "add_person":
+            return .person(
+                Edit.Person(
+                    id: try XCTUnwrap(a.id), name: try XCTUnwrap(a.name), born: try Self.range(a.born),
+                    died: try Self.range(a.died), aliveOn: try Self.day(a.alive_on), sex: a.sex,
+                    spouseElection: a.spouse_election))
+        case "add_holding":
+            return .holding(
+                Edit.Holding(
+                    person: try XCTUnwrap(a.person), tract: try XCTUnwrap(a.tract),
+                    tractName: try XCTUnwrap(a.tract_name), num: String(try XCTUnwrap(a.num)),
+                    den: String(try XCTUnwrap(a.den))))
+        case "add_marriage":
+            return .marriage(a: try XCTUnwrap(a.a), b: try XCTUnwrap(a.b))
+        case "add_child":
+            return .child(child: try XCTUnwrap(a.child), parent: try XCTUnwrap(a.parent))
+        default:
+            return nil
+        }
+    }
+
+    func testTheRulesOnlyStoreIsShippedAndVerified() throws {
+        let url = try BundledStore.verifiedURL(.rulesOnly)
+        XCTAssertEqual(url.lastPathComponent, "rules-only.rl")
+        XCTAssertNotEqual(url, try BundledStore.verifiedURL(.court))
+    }
+
+    func testEveryFromEmptyStepMatchesTheEngine() async throws {
+        let vector = try vector()
+        XCTAssertEqual(vector.label, "test fixture, not evidence")
+        XCTAssertEqual(vector.store, StoreCheck.rulesOnlyPath)
+        XCTAssertEqual(vector.mode, "release")
+        XCTAssertEqual(vector.relate_version, "1.5.0")
+
+        let db = try rulesOnlyCopy()
+        let empty = try await state(db)
+        XCTAssertFalse(empty.isEmpty, "the rules-only store holds the rules")
+        XCTAssertFalse(
+            empty.contains { ($0["labels"]?.listValue ?? []).contains(.string("Person")) }, "it holds no person")
+
+        var counts: [String: Int] = [:]
+        for (index, step) in vector.steps.enumerated() {
+            let label = "step \(index) \(step.call)"
+            counts[step.call, default: 0] += 1
+            if let entry = try call(step) {
+                let before = try await state(db)
+                let reason = try await StoreEntry.enter(entry, on: db)
+                let after = try await state(db)
+                if let code = step.expect.refused {
+                    XCTAssertEqual(reason?.code, code, label)
+                    XCTAssertEqual(step.expect.unchanged, true, label)
+                    XCTAssertEqual(after, before, "\(label): a refused call changed the store")
+                } else {
+                    XCTAssertEqual(step.expect.ok, true, label)
+                    XCTAssertNil(reason, "\(label): \(reason?.message ?? "")")
+                    XCTAssertNotEqual(after, before, "\(label): an accepted call wrote nothing")
+                }
+                continue
+            }
+            switch step.call {
+            case "settle":
+                let outcome = try await StoreSettle.settle(try XCTUnwrap(step.args.decedent), on: db)
+                guard case .ok(let plan) = outcome else { return XCTFail("\(label): \(outcome)") }
+                XCTAssertEqual(plan.eraID, step.expect.era, label)
+                XCTAssertEqual(
+                    Dictionary(uniqueKeysWithValues: plan.shares.map { ($0.heir, $0.share.description) }),
+                    step.expect.shares, label)
+            case "holdings":
+                let tract = try XCTUnwrap(step.args.tract)
+                let asOf = try XCTUnwrap(step.args.as_of)
+                let owners = try await db.read { tx in try StoreHoldings.owners(of: tract, asOf: asOf, in: tx) }
+                XCTAssertEqual(
+                    Dictionary(uniqueKeysWithValues: owners.map { ($0.owner, "\($0.num)/\($0.den)") }),
+                    step.expect.owners, label)
+            default:
+                XCTFail("\(label): a call the test does not know")
+            }
+        }
+        XCTAssertEqual(vector.steps.count, 14)
+        XCTAssertEqual(
+            counts,
+            ["add_person": 5, "add_holding": 1, "add_marriage": 2, "add_child": 3, "holdings": 2, "settle": 1])
+    }
+
+    /// After a death settles, the store's facts are frozen: every entry call is refused with
+    /// facts_frozen and writes nothing.
+    func testEntryAfterASettledDeathIsRefused() async throws {
+        let vector = try vector()
+        let db = try rulesOnlyCopy()
+        for step in vector.steps.prefix(10) {
+            let entry = try XCTUnwrap(try call(step))
+            let reason = try await StoreEntry.enter(entry, on: db)
+            XCTAssertNil(reason, "\(step.call): \(reason?.message ?? "")")
+        }
+        guard case .ok = try await StoreSettle.settle("x", on: db) else { return XCTFail("x did not settle") }
+        let before = try await state(db)
+        let late: [StoreEntry.Call] = [
+            .person(Edit.Person(id: "c3", name: "child 3", aliveOn: CivilDate(iso: "2015-01-01"))),
+            .child(child: "g1", parent: "c1"),
+            .marriage(a: "c1", b: "g1"),
+            .holding(Edit.Holding(person: "s", tract: "other", tractName: "the other place", num: "1", den: "2")),
+        ]
+        for entry in late {
+            let reason = try await StoreEntry.enter(entry, on: db)
+            XCTAssertEqual(reason?.code, "facts_frozen", "\(entry)")
+            XCTAssertEqual(
+                reason?.message, "a death is already settled; enter the change in a new graph and replay")
+        }
+        let after = try await state(db)
+        XCTAssertEqual(after, before)
+    }
+}
