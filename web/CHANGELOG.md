@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- The desktop share path scrolls inside its panel. The holdings-query test now passes its target-size audit in every browser.
 - Item 19e links the verified engine cell to Under the hood, adds the menu's slash shortcut and expanded state, names missing signature facts, and adds phone install steps. The static wordmark and share card use the page's own font and a production still. The tests check worker update approval, 60-person replay time, and connected layouts through 300 people.
 - Item 19d saves 28 production stills per browser and a versioned snapshot of the served HTML, build receipt, and README. The capture ran through the Vercel CLI on the protected deployment in Chromium and WebKit.
 - Item 19b checks the offline routes and edit from each browser and both static hosts. The private-family check prints and visits the routes while recording requests and storage. A route re-read fixes a stale screen when moving from a private worksheet to the public court check.

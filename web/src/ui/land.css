@@ -231,6 +231,15 @@
 .path-rule pre { white-space: pre-wrap; }
 .path-sum { padding: var(--s-3); background: var(--lime); }
 
+@media (min-width: 900px) {
+  .path-view {
+    max-height: calc(100dvh - var(--bar) - var(--s-5));
+    overflow: auto;
+    scroll-margin-block-start: var(--s-3);
+    scroll-padding-block: var(--s-4);
+  }
+}
+
 @media (max-width: 899px) {
   :root { --phone-strip: 56px; }
   html:has(.land-stage) { scroll-padding-top: calc(var(--bar) + var(--phone-strip) + var(--s-2)); }
