@@ -230,4 +230,13 @@ def _smoke(root: Path, book: RuleBook, args: argparse.Namespace) -> int:
             f" tokens {tokens}; right {right} of {total}; infra errors"
             f" {sum(r.status != 'scored' for r in mine)}"
         )
+    failed = [r for r in batch.runs if r.status != "scored"]
+    if failed or batch.not_made:
+        for error in sorted({str(r.error) for r in failed}):
+            print(f"  {error}")
+        print(
+            f"{len(failed) + len(batch.not_made)} of {len(found) * 2} runs got no usable reply:"
+            " this smoke is not usable to set the ceilings."
+        )
+        return 1
     return 0

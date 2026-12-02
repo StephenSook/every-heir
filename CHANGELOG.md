@@ -2471,3 +2471,15 @@ One entry per change: what changed, why, and how it was checked.
   uses an error shaped like the SDK's (status code plus message), so it runs without the
   model-test extra, and covers a 400, a 1,000-character message and an error with no status.
   Mutants that drop the message, drop the status or drop the cut each failed it.
+
+### Fail the smoke run when any run gets no usable reply
+
+- What: `everyheir model-test --smoke` lists each distinct run error and exits 1 when any run
+  ended as an infrastructure error or wasn't made, saying the smoke is not usable to set the
+  ceilings. A smoke where every run was scored still exits 0.
+- Why: the first smoke run exited 0 with six refused calls, 0 tokens and $0.00, so the exit
+  code read as a measurement that never happened.
+- Checked: `test_a_smoke_with_any_failed_run_exits_non_zero` ran red first (it exited 0). A
+  fake client refuses every call with a 400, and the test expects exit 1, "infra errors 3",
+  the API's message and the not-usable line. The existing smoke test still passes with exit 0
+  when every run is scored. Mutants that skip the check, or check only runs not made, failed it.

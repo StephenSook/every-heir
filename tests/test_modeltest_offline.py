@@ -878,6 +878,21 @@ def test_the_smoke_runs_role_named_test_families_only(
     assert "seconds per run" in out and "batch time" in out
 
 
+def test_a_smoke_with_any_failed_run_exits_non_zero(
+    keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """Ceilings can't be set from runs that never got a reply, so the smoke says so and fails."""
+    root = throwaway(tmp_path)
+    commit(root, {"README.md": "x\n"}, "one")
+    keyless.setenv("ANTHROPIC_API_KEY", "placeholder-not-a-key")
+    keyless.setattr(client, "make_client", lambda: Fake(lambda _: Rejected(400, LOW)))
+    code, out = model_test(capsys, "--smoke", "--max-usd", "5", "--label", "t", root=root)
+    assert code == 1, out
+    assert "infra errors 3" in out
+    assert "the API call failed: Rejected 400: Error code: 400" in out
+    assert "not usable to set the ceilings" in out
+
+
 def test_check_needs_no_key(
     keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
