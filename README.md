@@ -68,7 +68,7 @@ It's pinned to Relate 1.5.0: the `relate-db` Python package runs the engine, and
 
 ## Setup and run
 
-You need bash and Python 3.12 or later. [uv](https://docs.astral.sh/uv/getting-started/installation/) is the fast path, but you don't need it. There's no key, no account and no Docker.
+You need bash and Python 3.12 or later. [uv](https://docs.astral.sh/uv/getting-started/installation/) is the fast path, but you don't need it. You don't need a key, an account or Docker.
 
 ### Docker Compose
 

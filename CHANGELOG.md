@@ -2929,3 +2929,11 @@ One entry per change: what changed, why, and how it was checked.
   short of 1 wasn't tested directly, so there's a new unit test. client-02 (`api_key=None`)
   was dropped as equivalent, because the Anthropic client reads ANTHROPIC_API_KEY itself when
   the key is None. runner-11 now uses the selection that kills it.
+
+### Say Docker is optional in the README's setup line
+
+- What: "There's no key, no account and no Docker." is now "You don't need a key, an account
+  or Docker." The old line sat right above the Docker Compose section and read as if there
+  were no Docker path.
+- Why: README clarity, found while writing the clean-clone gate.
+- Checked: the README tests and the claims grep pass. No ledger row quoted the old line.
