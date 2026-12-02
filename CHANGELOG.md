@@ -1259,3 +1259,22 @@ One entry per change: what changed, why, and how it was checked.
   file matches its listed digest. The answers file can only be revealed against this hash.
 - Checked: both files equal the sealing agent's files (cmp). The digest list equals the list
   in the sealing agent's message. The answers hash is bf201ce37e99, unchanged.
+
+### The sealed held-out replay
+
+- What: results/held-out-sealed.json and the refreshed results/check-opinions-release.json, both
+  from one release-mode run of
+  `everyheir check-opinions --seal --write --engine 552ba1d7edfc...`.
+  - The record names rules b0593d53b97e, engine 552ba1d7edfc and answers hash bf201ce37e99.
+  - It holds the eight held-out families, each with its file SHA-256 and every predicted
+    death and holding.
+  - Of the nine held-out deaths, 3 settle and 6 are refused, each with its refusal code.
+- Why: the predictions are fixed in git before the answers file is revealed, so the comparison
+  that follows is blind.
+- Checked:
+  - The seal gate passed (exit 0, nothing on stderr). That gate requires all of these:
+    no answers file present, the answers hash committed, release mode, no load errors,
+    the engine digest equal to the one given, the rules equal to rules/frozen.json, every
+    held-out file equal to its listed digest, and every family encoded under the frozen rules.
+  - The loader and a release-mode graph build accepted all eight files first.
+  - The engine digest was printed just before the run: 552ba1d7...589962.
