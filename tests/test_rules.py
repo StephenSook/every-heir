@@ -52,6 +52,17 @@ def test_era_with_no_quotes_is_refused_as_unverified() -> None:
     assert any("no quote" in p for p in era.problems)
 
 
+def test_the_1982_era_names_the_wording_that_has_not_been_read() -> None:
+    # The bridge from the 1933 Code to the 1982 O.C.G.A. is not supported (O.C.G.A. 1-1-2 keeps
+    # an exception open), so the refusal names the gap instead of a missing quote.
+    book = load_rules()
+    era = book.era("ga-1982-unread")
+    assert not era.verified
+    assert era.problems == ("the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read",)
+    # Positive control: another era with no quotes keeps the general problem.
+    assert book.era("ga-before-1863").problems == ("no quote from a primary source",)
+
+
 def test_a_quote_missing_from_its_source_unverifies_the_era() -> None:
     raw = current_era_raw()
     raw["quotes"][0]["text"] = raw["quotes"][0]["text"].replace("one-third", "one-fourth")

@@ -2112,3 +2112,23 @@ One entry per change: what changed, why, and how it was checked.
   changed (the new Cypher files), so the results, exports and vectors were regenerated and
   compared with HEAD: all twelve JSON files are the same apart from the digest. Logged in
   docs/CHANGES-AFTER-SEAL.md. Full suite, ruff and mypy clean.
+
+### The 1982 era's refusal names the wording that hasn't been read
+
+- What: a death from November 1982 to 1997 is still refused as `unverified_era`, and the reason
+  now reads "rule era ga-1982-unread is not verified: the 1982 O.C.G.A. wording of
+  53-4-2(1)-(2) has not been read", where it used to say "no quote from a primary source". The
+  text is set in `rules.py` (`UNREAD`, keyed by era id), not in `rules/georgia.json`, so the
+  frozen rules file, its hash and its person checks don't change. Any other era with no quotes
+  keeps the old problem.
+- Why: the orchestrator's 1982 bridge check found the 1933 Code can't be carried into the 1982
+  O.C.G.A., because O.C.G.A. 1-1-2 keeps an exception open, so the refusal should name the gap
+  rather than read like a missing citation.
+- Checked: two tests ran red, then green: the era's problem is exactly that sentence while
+  `ga-before-1863` keeps "no quote from a primary source" as a positive control, and
+  `holdings --family gigger-v-white --asof 1989-06-30` prints it in both modes. A mutant that
+  gave every quote-less era the 1982 sentence failed the control. The engine digest changed
+  (rules.py is part of it), so the results, exports, store and vectors were regenerated on top
+  of bf7b05d and compared with HEAD: all twelve JSON files are the same apart from the digest.
+  The store was rewritten because its Rule node for the era carries the new problem, and it
+  still reports the ontology's constraints. Logged in docs/CHANGES-AFTER-SEAL.md.
