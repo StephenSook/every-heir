@@ -192,6 +192,34 @@ refused, exit 6
 - The second line lists each death the store settled and the rule era it was settled under.
 - The third line tries to rename J. C. Reed. The same statement works on a copy opened for writing, but a read-only open refuses it with exit code 6 (`WriteOnReadOnlyAccessDatabase`), and the store file stays byte for byte the same.
 
+### Seed a store from CSV
+
+`data/csv/` holds each court family as plain CSV files that `relate import` reads: people and tracts as nodes, and who held the land, each share passed at a death, parents and marriages as relationships. These lines build a new store from Reed v. Norman in a temp folder and ask it who owns the land at the end of 1920, with the same holdings query the engine uses.
+
+```bash
+csv=data/csv/reed-v-norman
+store="$(mktemp -d "${TMPDIR:-/tmp}/every-heir.XXXXXX")/reed.rl"
+DO_NOT_TRACK=1 relate import --database "$store" --nodes Person=$csv/people.csv --nodes Tract=$csv/tracts.csv --relationships HELD=$csv/held.csv --relationships PASSED_TO=$csv/passed_to.csv --relationships CHILD_OF=$csv/child_of.csv --relationships MARRIED=$csv/married.csv > /dev/null
+DO_NOT_TRACK=1 relate --database "$store" --read-only --mode jsonl --param tract=reed-premises --param 'as_of="1920-12-31"' "$(cat cypher/holdings.cypher)"
+```
+
+They print:
+
+```text
+{"owner":"dj-norman","name":"a son of Rachel Norman Reed by her first marriage","num":"1","den":"8","paths":1,"died_unsettled":false}
+{"owner":"grandchild-1","name":"Pranthia Robinson","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"grandchild-2","name":"Fannie Middleton","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"grandchild-3","name":"Ruth Davis","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"grandchild-4","name":"Roland Reed","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"grandchild-5","name":"Norman Reed","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"jb-norman","name":"J. B. Norman","num":"1","den":"8","paths":1,"died_unsettled":false}
+{"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
+```
+
+- Shares import as whole-number numerators and denominators, and death dates as dates, so the fractions stay exact.
+- A test imports every court family this way and checks its owners against the engine's on the day before each death, the last day each death could have happened, and each date the export records.
+- `python3 scripts/write_csv.py` writes the files from `data/export`, and `--check` fails if they've drifted.
+
 ### Rebuild the data
 
 The committed data is built from the family files, the Georgia rules and the engine. `data/every-heir.rl` holds Reed v. Norman with every death settled, and `data/export/` holds one export per family, plus `rules-only.json`. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family. It's where you start your own family: copy it, open the copy for writing, and make the calls in [docs/family-format.md](docs/family-format.md#start-your-own-family-from-the-rules-only-store) in order. `data/export/rules-only.json` holds the same content as JSON, so a client can build its empty graph without opening a `.rl` file.

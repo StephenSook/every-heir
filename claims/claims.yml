@@ -519,3 +519,31 @@
   proof: "assert \"\".join(out) == shown"
   in: ["tests/test_relate_cli_block.py"]
   status: WIRED
+- id: csv-seed-block
+  surface: "README.md"
+  says: "These lines build a new store from Reed v. Norman in a temp folder and ask it who owns the land at the end of 1920, with the same holdings query the engine uses."
+  technology: "relate import"
+  proof: "def test_the_readme_block_runs_as_printed"
+  in: ["tests/test_csv_import.py"]
+  status: WIRED
+- id: csv-exact-fractions
+  surface: "README.md"
+  says: "Shares import as whole-number numerators and denominators, and death dates as dates, so the fractions stay exact."
+  technology: "relate import typed CSV headers"
+  proof: "\"num:int\""
+  in: ["scripts/write_csv.py"]
+  status: WIRED
+- id: csv-every-family-vs-engine
+  surface: "README.md"
+  says: "A test imports every court family this way and checks its owners against the engine's on the day before each death, the last day each death could have happened, and each date the export records."
+  technology: "relate import"
+  proof: "def test_an_imported_family_owns_what_the_engine_says"
+  in: ["tests/test_csv_import.py"]
+  status: WIRED
+- id: csv-check-drift
+  surface: "README.md"
+  says: "`--check` fails if they've drifted."
+  technology: "relate import"
+  proof: "def test_check_fails_on_a_changed_file"
+  in: ["tests/test_csv_import.py"]
+  status: WIRED

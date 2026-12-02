@@ -2984,3 +2984,26 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: with the plain-shell env the test failed locally the same way CI did, then passed
   after the fix. The block also prints exactly what the README shows from `env -i` with only
   PATH and HOME. The full suite ran with `CLAUDECODE` and `AI_AGENT` unset.
+
+### Add data/csv and a "Seed a store from CSV" README block, checked against the engine
+
+- What: `scripts/write_csv.py` writes `data/csv/<family>/` for each of the 9 court families from
+  `data/export`: people.csv and tracts.csv as nodes, and held.csv, passed_to.csv (one row per
+  share of a settled death), child_of.csv and married.csv as relationships. A file is written
+  only when it has rows, since `relate import` refuses one with only a header. `--check` fails
+  on any drift. The README's new block builds a store from Reed v. Norman with `relate import`
+  in a temp folder and runs `cypher/holdings.cypher` on it. Four claims.yml rows.
+- Why: the GraphAcademy course's CSV import step, on our own data. I used `relate import`, not
+  LOAD CSV + MERGE, because its typed headers (`num:int`, `died_to:date`) carry exact fractions
+  and real dates. The tests below show they arrive the same as the engine's values.
+- Checked: the tests ran red first (no script, no files). For each family, the test builds the
+  engine's own store with `store.build_folder` and compares owners with the imported store's.
+  It compares on the day before each death, the last day each death could have happened, and
+  every date the export records, and the engine's answers on the export's dates must equal the
+  export's. Reed v. Norman's people, tract and four relationship types (HELD, PASSED_TO,
+  CHILD_OF, MARRIED) equal the committed store's, property for property. A planted 1/5 for
+  dj-norman's 1/4 moved his 1920 share from 1/8 to 1/10, so the comparison can fail. The README
+  block runs as printed, its store lands under TMPDIR, and `git status --ignored` is the same
+  before and after. The committed store, the exports, the rules hash and the engine digest
+  didn't change. The tests run relate with a plain-shell env, and the full suite ran with
+  `CLAUDECODE` and `AI_AGENT` unset, as in CI.
