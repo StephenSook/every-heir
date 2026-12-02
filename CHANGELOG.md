@@ -1029,3 +1029,28 @@ One entry per change: what changed, why, and how it was checked.
   - The format page must name `after` and `before`.
 
   Results regenerated. Full local gate exit 0.
+
+### The edit path's three reads move into Cypher files (contract R5)
+
+- What: three reads the engine sent as inline strings are now shared files, called through
+  query(...):
+  - cypher/person_dates.cypher ($id; returns name, born_from, born_to, died_from, died_to,
+    alive_on), used by move_dates;
+  - cypher/count_people.cypher ($ids; returns n), used by add_marriage's existence check;
+  - cypher/settled_count.cypher (returns n), used by the facts-frozen check.
+
+  New tests/test_cypher_files.py checks three things:
+  - every file under cypher/ is called by name from the engine, except the two
+    client-only reads (engine_version, survivorship_rule), which tests exercise;
+  - every name the engine calls has a file;
+  - the engine sends no inline Cypher outside add_simultaneous_death, whose read and write
+    stay inline and are named as the one exception.
+- Why: the mobile lane copies the bundled Cypher byte for byte, and inline reads could not
+  be copied.
+- Checked: tests written first.
+  - The column test failed on the missing files.
+  - The inline guard found _check_open, add_marriage and _move_dates before the change.
+  - After it, the files return the named columns for a known person, [] for an unknown id,
+    n = 2 for two known ids of three, and a settled count of 0 that rises after a settle.
+
+  Results regenerated. Full local gate exit 0.

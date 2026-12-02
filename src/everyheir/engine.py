@@ -371,7 +371,7 @@ class Graph:
         """Facts are frozen once any death is settled. A late-found heir changes every share
         that passed through the death, so the edit belongs in a new graph that replays every
         death from the start, never on top of shares already written."""
-        if self.query("MATCH ()-[s:SETTLED_UNDER]->() RETURN count(s) AS n")[0]["n"]:
+        if self.query(query("settled_count"))[0]["n"]:
             raise Refused(
                 "facts_frozen",
                 "a death is already settled; enter the change in a new graph and replay",
@@ -435,7 +435,7 @@ class Graph:
         self._check_open()
         if a == b:
             raise Refused("bad_value", "a person cannot marry themselves")
-        found = self.query("MATCH (p:Person) WHERE p.id IN $ids RETURN count(p) AS n", ids=[a, b])
+        found = self.query(query("count_people"), ids=[a, b])
         if found[0]["n"] != 2:
             raise Refused("unknown_person", f"{a!r} or {b!r} has not been entered")
         self.query(query("add_marriage"), a=a, b=b)
@@ -570,12 +570,7 @@ class Graph:
 
     def _move_dates(self, change: dict[str, Any]) -> None:
         """Replace the dates named in `change` (born, died, alive_on); the others stay."""
-        rows = self.query(
-            "MATCH (p:Person {id: $id}) RETURN p.name AS name, p.born_from AS born_from,"
-            " p.born_to AS born_to, p.died_from AS died_from, p.died_to AS died_to,"
-            " p.alive_on AS alive_on",
-            id=change["id"],
-        )
+        rows = self.query(query("person_dates"), id=change["id"])
         if not rows:
             raise Refused("unknown_person", f"{change['id']!r} has not been entered")
         row = rows[0]
