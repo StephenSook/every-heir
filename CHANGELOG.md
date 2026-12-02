@@ -1246,3 +1246,4 @@ One entry per change: what changed, why, and how it was checked.
   - Frady v. Irvin, 245 Ga. 307 (1980)
   - Gigger v. White, 277 Ga. 68 (2003)
   - Hughes v. Heard, 215 Ga. 156 (1959)
+  - Jones v. Alexander, 163 Ga. App. 278 (1982)
