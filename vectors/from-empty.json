@@ -1,0 +1,178 @@
+{
+  "note": "Test fixture, not evidence. A role-named family, not a real one, entered one call at a time into a copy of data/rules-only.rl opened for writing. Each step's expect is the Python engine's own output in release mode.",
+  "label": "test fixture, not evidence",
+  "store": "data/rules-only.rl",
+  "mode": "release",
+  "relate_version": "1.5.0",
+  "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
+  "engine_sha256": "be441049d93d3b91a0473bb5e1758f653f5fb09d0928c2e98abf2f76dba10da2",
+  "steps": [
+    {
+      "call": "add_person",
+      "args": {
+        "id": "x",
+        "name": "decedent",
+        "died": [
+          "2010-05-01",
+          "2010-05-01"
+        ],
+        "sex": "M"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": "add_holding",
+      "args": {
+        "person": "x",
+        "tract": "home",
+        "tract_name": "the home place",
+        "num": 1,
+        "den": 1
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": "add_person",
+      "args": {
+        "id": "s",
+        "name": "spouse",
+        "alive_on": "2015-01-01",
+        "sex": "F"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": "add_marriage",
+      "args": {
+        "a": "x",
+        "b": "s"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": "add_person",
+      "args": {
+        "id": "c1",
+        "name": "child 1",
+        "alive_on": "2015-01-01"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": "add_child",
+      "args": {
+        "child": "c1",
+        "parent": "x"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": "add_person",
+      "args": {
+        "id": "c2",
+        "name": "child 2",
+        "died": [
+          "2004-02-01",
+          "2004-02-01"
+        ]
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": "add_child",
+      "args": {
+        "child": "c2",
+        "parent": "x"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": "add_person",
+      "args": {
+        "id": "g1",
+        "name": "grandchild 1",
+        "alive_on": "2015-01-01"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": "add_child",
+      "args": {
+        "child": "g1",
+        "parent": "c2"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": "add_marriage",
+      "args": {
+        "a": "x",
+        "b": "c1"
+      },
+      "expect": {
+        "refused": "married_in_line",
+        "unchanged": true
+      }
+    },
+    {
+      "call": "holdings",
+      "args": {
+        "tract": "home",
+        "as_of": "2009-01-01"
+      },
+      "expect": {
+        "owners": {
+          "x": "1/1"
+        }
+      }
+    },
+    {
+      "call": "settle",
+      "args": {
+        "decedent": "x"
+      },
+      "expect": {
+        "era": "ga-ocga-53-2-1",
+        "shares": {
+          "c1": "1/3",
+          "g1": "1/3",
+          "s": "1/3"
+        }
+      }
+    },
+    {
+      "call": "holdings",
+      "args": {
+        "tract": "home",
+        "as_of": "2015-01-01"
+      },
+      "expect": {
+        "owners": {
+          "c1": "1/3",
+          "g1": "1/3",
+          "s": "1/3"
+        }
+      }
+    }
+  ]
+}

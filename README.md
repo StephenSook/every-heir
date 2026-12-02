@@ -93,16 +93,18 @@ http://127.0.0.1:8080/. The commit SHA goes into the page's build receipt.
 
 ## Rebuild the data
 
-The committed data is built from the family files, the Georgia rules and the engine. `data/every-heir.rl` holds Reed v. Norman with every death settled, and `data/export/` holds one export per family.
+The committed data is built from the family files, the Georgia rules and the engine. `data/every-heir.rl` holds Reed v. Norman with every death settled, and `data/export/` holds one export per family. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family. It's where you start your own family: copy it, open the copy for writing, and make the calls in [docs/family-format.md](docs/family-format.md#start-your-own-family-from-the-rules-only-store) in order.
 
 ```
-uv run python scripts/build_store.py          # writes data/every-heir.rl, data/export/*.json and data/MANIFEST.sha256
+uv run python scripts/build_store.py          # writes data/every-heir.rl, data/rules-only.rl, data/export/*.json and data/MANIFEST.sha256
 uv run python scripts/build_store.py --check  # writes nothing and exits 1 if anything is stale
 ```
 
-Writing the store needs the relate CLI 1.5.0, because the store is copied into one `.rl` file with `relate clone`. The check doesn't need it.
+Writing a store needs the relate CLI 1.5.0, because each store is copied into one `.rl` file with `relate clone`. The check doesn't need it.
 
-The `.rl` file isn't byte-for-byte reproducible. Relate 1.5.0 names the store's node segments at random, so two builds of the same family give different bytes. So the check compares the exports byte for byte and compares what the store holds (node and relationship counts, labels and types). It never compares the `.rl` hash. `data/MANIFEST.sha256` pins the committed `.rl` as it was built, along with every file in `data/export/` and the rules file.
+A `.rl` file isn't byte-for-byte reproducible. Relate 1.5.0 names a store's node segments at random, so two builds of the same store give different bytes. So the check compares the exports byte for byte, and for each store compares what it holds with a rebuild: every node and relationship, every constraint, and its ontology. It never compares a `.rl` hash. `data/MANIFEST.sha256` pins both committed `.rl` files as they were built, along with every file in `data/export/` and the rules file.
+
+`uv run python -m everyheir.fromempty` writes `vectors/from-empty.json`: a family with role names only, entered one call at a time into a copy of `data/rules-only.rl`, with what each call gives, one call the engine refuses, the settlement and the owners on two dates. It's a test fixture, not evidence. Add `--check` to compare without writing.
 
 `uv run python -m everyheir.vectors` writes `vectors/random.json`: 500 made-up families from a fixed seed, in the same format as the exports, with the engine's own results. Each one is labelled as test data, not evidence. Add `--check` to compare without writing.
 
