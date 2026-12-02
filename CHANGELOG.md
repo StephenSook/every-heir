@@ -1242,3 +1242,4 @@ One entry per change: what changed, why, and how it was checked.
   its file name, its set is held-out, and its rules_sha256_at_encoding equals the frozen rules
   hash b0593d53b97e. The committed blob was re-hashed after each commit.
   - Bell v. Carter, 138 Ga. 530 (1912)
+  - Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)
