@@ -324,6 +324,8 @@ def check_expected(
         for owner in owners:
             if owner not in people:
                 problems.append(f"{label}.owners: {owner!r} is not in people")
+        for owner in sorted({o for o in owners if owners.count(o) > 1}, key=str):
+            problems.append(f"{label}.owners: {owner!r} is listed more than once")
     _fraction(figure.get("share"), f"{label}.share", problems)
     return problems
 

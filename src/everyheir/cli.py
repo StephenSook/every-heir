@@ -39,9 +39,11 @@ def family_lines(check: cc.FamilyCheck) -> list[str]:
     lines += [_death_line(d, width) for d in check.deaths]
     if check.answers in ("sealed", "no committed hash"):
         lines.append(f"  figures: {check.answers}")
+        note = " (provisional: an estate in the chain is not settled)"
         for tract, owners in check.holdings.items():
             shares = ", ".join(f"{o} {_frac(s)}" for o, s in owners)
-            lines.append(f"  {tract} after the last death: {shares}")
+            flag = note if check.holdings_provisional else ""
+            lines.append(f"  {tract} after the last death: {shares}{flag}")
         return lines
     if check.blind is not None:
         lines.append(f"  answers revealed; blind: {'yes' if check.blind else 'NO'}")

@@ -257,3 +257,38 @@ def test_a_figure_dated_inside_a_death_date_range_is_refused_as_unclear() -> Non
     (only,) = check.figures
     assert only.verdict == "refused"
     assert only.codes == ("as_of_unclear",)
+
+
+def test_a_figure_is_refused_while_an_owner_of_its_tract_has_an_unsettled_estate() -> None:
+    raw = reed()
+    raw["deaths"] = ["jj-reed"]
+    figure = {
+        "tract": "reed-premises",
+        "as_of": "1923-01-27",
+        "owners": ["jc-reed"],
+        "share": [1, 2],
+        "figure_kind": "court",
+        "quote": raw["expected"][0]["quote"],
+    }
+    check = cc.check_family(raw, load_rules(), development=True, figures=[figure])
+    (only,) = check.figures
+    assert only.verdict == "refused"
+    assert only.codes == ("owner_estate_unsettled",)
+
+
+def test_a_figure_that_lists_an_owner_twice_is_refused_by_the_loader() -> None:
+    from everyheir import families as fam
+
+    raw = reed()
+    jc = next(f for f in raw["expected"] if f["owners"] == ["jc-reed"])
+    jc["owners"] = ["jc-reed", "jc-reed"]
+    found = fam.check_family(raw, REPO_ROOT, "reed-v-norman.json")
+    assert any("jc-reed" in p and "more than once" in p for p in found)
+
+
+def test_holdings_after_a_refused_replay_are_marked_provisional() -> None:
+    check = cc.check_family(reed(), load_rules(), development=False)
+    record = cc.family_json(check)
+    assert record["holdings_provisional"] is True
+    settled = cc.family_json(cc.check_family(reed(), load_rules(), development=True))
+    assert settled["holdings_provisional"] is False

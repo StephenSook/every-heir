@@ -107,6 +107,7 @@ class FamilyCheck:
     deaths: tuple[DeathOutcome, ...]
     baseline_deaths: tuple[DeathOutcome, ...]
     holdings: dict[str, tuple[tuple[str, Fraction], ...]]
+    holdings_provisional: bool
     figures: tuple[FigureCheck, ...]
     verdict: str
     answers: str
@@ -224,6 +225,8 @@ def _share_on(
         return None, (ShareRangeError.code,)
     if held.unclear:
         return None, ("as_of_unclear",)
+    if any(h.died_unsettled for h in held.owners):
+        return None, ("owner_estate_unsettled",)
     got = {h.owner: Fraction(h.num, h.den) for h in held.owners}
     return sum((got.get(o, Fraction(0)) for o in figure.owners), Fraction(0)), ()
 
@@ -300,18 +303,19 @@ def family_verdict(figures: tuple[FigureCheck, ...]) -> str:
 
 def _final_holdings(
     raw: dict[str, Any], graph: Graph
-) -> dict[str, tuple[tuple[str, Fraction], ...]]:
-    """Each tract's owners after the last listed death: the replay a sealed record keeps."""
+) -> tuple[dict[str, tuple[tuple[str, Fraction], ...]], bool]:
+    """Each tract's owners after the last listed death, and whether that is provisional: an
+    owner on that date is dead with an estate the replay did not settle."""
     died = _death_ranges(raw)
     ends = [died[p][1] for p in raw["deaths"] if p in died]
     if not ends:
-        return {}
+        return {}, False
     as_of = max(ends)
     tracts = sorted({h["tract"] for h in raw["holdings"]})
-    return {
-        t: tuple((h.owner, Fraction(h.num, h.den)) for h in graph.holdings(t, as_of).owners)
-        for t in tracts
-    }
+    held = {t: graph.holdings(t, as_of) for t in tracts}
+    provisional = any(h.died_unsettled for t in tracts for h in held[t].owners)
+    owners = {t: tuple((h.owner, Fraction(h.num, h.den)) for h in held[t].owners) for t in tracts}
+    return owners, provisional
 
 
 def check_family(
@@ -326,7 +330,8 @@ def check_family(
     base_graph, base_deaths = replay(raw, book, development, baseline=True)
     rows = (raw.get("expected") or []) if figures is None else figures
     checks = check_figures(raw, expected_figures(rows), graph, deaths, base_graph, base_deaths)
-    holdings = _final_holdings(raw, graph)
+    holdings, provisional = _final_holdings(raw, graph)
+    provisional = provisional or not all(d.settled for d in deaths)
     graph.close()
     base_graph.close()
     return FamilyCheck(
@@ -338,6 +343,7 @@ def check_family(
         deaths=deaths,
         baseline_deaths=base_deaths,
         holdings=holdings,
+        holdings_provisional=provisional,
         figures=checks,
         verdict=family_verdict(checks),
         answers=answers,
@@ -498,6 +504,7 @@ def family_json(check: FamilyCheck) -> dict[str, Any]:
         "blind": check.blind,
         "deaths": [_death_json(d) for d in check.deaths],
         "baseline_deaths": [_death_json(d) for d in check.baseline_deaths],
+        "holdings_provisional": check.holdings_provisional,
         "holdings_after_last_death": {
             tract: [[owner, _fraction(share)] for owner, share in owners]
             for tract, owners in check.holdings.items()

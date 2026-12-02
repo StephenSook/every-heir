@@ -395,3 +395,17 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: written first and failing: the reveal test now asserts no load errors, and a new
   CLI test runs seal and then reveal on a temporary root and expects exit 0 with "blind: yes".
   The sealing-refused test moved to a temporary root. Full local gate exit 0.
+
+### A figure is not matched while an estate in its tract is unsettled
+
+- What: the court check refuses a figure as `owner_estate_unsettled` when an owner of the tract
+  on that date is dead and their estate was not replayed. The loader refuses an expected
+  figure that lists an owner twice. Each family's `holdings_after_last_death` now carries
+  `holdings_provisional`, true when a death was refused or an owner's estate is unsettled. The
+  CLI marks those holdings provisional.
+- Why: Codex review item 6. Leaving Rachel Norman Reed's death out of the replay let a
+  J. C. Reed 1/2 figure read as matched while her estate still held the other half. The
+  release report listed `jj-reed` at 1/1 after refusing both deaths, with no warning.
+- Checked: three tests written first and failing (matched instead of refused, the duplicate
+  owner accepted, no provisional field). They pass now. The release results show
+  `holdings_provisional: true`, the development results `false`. Full local gate exit 0.
