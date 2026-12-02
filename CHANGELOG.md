@@ -902,3 +902,35 @@ One entry per change: what changed, why, and how it was checked.
   simultaneous death made ordered by a date move, and facts staying frozen outside an edit. A
   mutation that always commits fails 7 of the 12 tests. Results regenerated. Full local gate
   exit 0.
+
+### The sealed gate: verify the seal, count only blind comparisons (Codex review item 1)
+
+- What: `check-opinions --seal --engine <sha256>` now verifies the seal before it writes
+  anything. It refuses unless all of these hold:
+  - the mode is release;
+  - every held-out family file matches its digest in the new
+    families/held-out-families.sha256, and that list names no other file;
+  - the rules are the frozen rules in rules/frozen.json, and every family was encoded under
+    them;
+  - the engine digest is the one the operator names;
+  - the answers hash is committed and no answers file is present.
+
+  It then writes the predictions to results/held-out-sealed.json and says to commit it before
+  the answers are added. After the reveal, a held-out family counts toward the held-out
+  numbers only if its comparison is blind. Otherwise it prints as "rerun, not blind", the JSON
+  carries a blind_label, it stays out of the held-out counts, and the summary says how many
+  were kept out. Development families stay in their own block, and the sealed record still
+  cannot be rewritten once answers exist. docs/family-format.md describes the new steps.
+- Why: Codex review item 1. Before this, the held-out summary counted a revealed family
+  whether or not its comparison was blind, and sealing checked only the answers hash.
+- Checked: tests written first, all failing before the change.
+  - A copy of the engine code changed after sealing gives blind false, the reason "the engine
+    changed since sealing", and held-out counts of zero with one not blind.
+  - A blind held-out family counts 9 of 9 while the development block stays separate.
+  - The gate passes when everything matches and names each mismatch: development mode,
+    missing digest list, missing or wrong engine digest, an edited family file, other encoding
+    rules, rules other than the frozen rules.
+  - The CLI writes nothing when the gate refuses, labels a rerun, and refuses to reseal.
+
+  The documented reveal now runs the full gate in release mode. Results regenerated. Full
+  local gate exit 0.

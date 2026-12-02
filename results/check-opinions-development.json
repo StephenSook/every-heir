@@ -1,6 +1,6 @@
 {
   "rules_sha256": "b737e902d198b2a3e6d5f8163ffa48f99a8ce73a1a1c888461d94880719e70e7",
-  "engine_sha256": "ddae8696dcf7e8646bf8f341653a0a4ccc40ca1c9c1c06691ca476353cbc8688",
+  "engine_sha256": "1ba208b65417f3a838461429537e17537afd210c61126f7832765d92bc6f9ad3",
   "development": true,
   "answers_sha256": null,
   "summary": {
@@ -17,7 +17,8 @@
       "decided_refused": 0,
       "baseline_matched": 0,
       "other_figures": 0,
-      "left_open": 0
+      "left_open": 0,
+      "not_blind": 0
     }
   },
   "families": [
@@ -29,6 +30,7 @@
       "verdict": "matched",
       "answers": "in file",
       "blind": null,
+      "blind_label": null,
       "not_blind_because": [],
       "deaths": [
         {

@@ -167,8 +167,17 @@ A held-out family is written by someone the builder never talks to about the cas
    and no `expected` key.
 2. Put the figures in one answers file outside this repository:
    `{"families": {"<family id>": [<expected rows, in the format above>]}}`.
-3. Give the builder only the answers file's SHA-256. The builder commits it to
-   `families/held-out-answers.sha256` before running `check-opinions`.
-4. After `check-opinions` prints its results and they are committed, the answers file is added
-   to the repository. A test confirms its SHA-256 matches the hash committed earlier, then the
-   figures are compared.
+3. Give the builder only the answers file's SHA-256 and each family file's SHA-256. The
+   builder commits them to `families/held-out-answers.sha256` and
+   `families/held-out-families.sha256` (one `<sha256>  <file name>` line per family) before
+   running `check-opinions`.
+4. The builder seals: `everyheir check-opinions --seal --engine <engine sha256>`. It refuses,
+   and writes nothing, unless the mode is release, the family files match their committed
+   digests, the rules are the frozen rules and every family was encoded under them, the
+   engine digest is the one named, and no answers file is present. Then it writes the
+   predictions to `results/held-out-sealed.json`, which is committed before step 5.
+5. The answers file is added to the repository. Its SHA-256 must match the committed hash,
+   then the figures are compared. A family counts toward the held-out numbers only if its
+   comparison is blind: the engine, rules, mode, family file and predictions all still match
+   the sealed record. Otherwise it is labelled "rerun, not blind", kept out of the held-out
+   counts, and the sealed record is never rewritten. Development families are counted apart.

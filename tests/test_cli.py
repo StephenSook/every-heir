@@ -11,7 +11,7 @@ import pytest
 from everyheir import cli
 from everyheir import court_check as cc
 from everyheir.rules import REPO_ROOT
-from test_court_check import held_out_root, seal
+from test_court_check import digests_file, held_out_root, seal
 
 
 @pytest.mark.parametrize("development", [False, True])
@@ -70,12 +70,49 @@ def test_the_documented_reveal_exits_cleanly(
 ) -> None:
     root, _, answers = held_out_root(tmp_path)
     body = seal(root, answers)
-    assert cli.main(["check-opinions", "--development", "--seal"], root=root) == 0
+    digests_file(root)
+    engine = cc.engine_sha256()
+    assert cli.main(["check-opinions", "--seal", "--engine", engine], root=root) == 0
     (root / cc.ANSWERS).write_bytes(body)
-    assert cli.main(["check-opinions", "--development"], root=root) == 0
+    assert cli.main(["check-opinions"], root=root) == 0
     captured = capsys.readouterr()
     assert "refused by the loader" not in captured.err
-    assert "answers revealed; blind: yes" in captured.out
+    assert "answers revealed; blind\n" in captured.out
+    assert "held-out set: 1 family; figures a court decided: 9 of 9 matched" in captured.out
+
+
+def test_the_seal_gate_names_every_problem_and_writes_nothing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root, _, answers = held_out_root(tmp_path)
+    seal(root, answers)
+    assert cli.main(["check-opinions", "--development", "--seal"], root=root) == 2
+    err = capsys.readouterr().err
+    for want in ("release mode only", "give the engine digest", cc.FAMILY_DIGESTS):
+        assert want in err
+    assert not (root / cc.SEALED_RECORD).exists()
+
+
+def test_a_rerun_is_labelled_and_kept_out_of_the_held_out_count(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root, _, answers = held_out_root(tmp_path)
+    body = seal(root, answers)
+    digests_file(root)
+    assert cli.main(["check-opinions", "--seal", "--engine", cc.engine_sha256()], root=root) == 0
+    record_path = root / cc.SEALED_RECORD
+    record = json.loads(record_path.read_text(encoding="utf-8"))
+    record["engine_sha256"] = "0" * 64
+    record_path.write_text(json.dumps(record), encoding="utf-8")
+    (root / cc.ANSWERS).write_bytes(body)
+    capsys.readouterr()
+    assert cli.main(["check-opinions"], root=root) == 0
+    out = capsys.readouterr().out
+    assert "answers revealed; rerun, not blind" in out
+    assert "held-out set: 0 families; figures a court decided: 0 of 0 matched" in out
+    assert "1 rerun, not blind, kept out of these counts" in out
+    assert cli.main(["check-opinions", "--seal", "--engine", cc.engine_sha256()], root=root) == 2
+    assert json.loads(record_path.read_text(encoding="utf-8"))["engine_sha256"] == "0" * 64
 
 
 def test_require_match_fails_while_any_decided_figure_is_not_matched(
