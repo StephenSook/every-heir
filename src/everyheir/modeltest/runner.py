@@ -302,15 +302,36 @@ def _fraction(value: Fraction | None) -> str | None:
     return None if value is None else f"{value.numerator}/{value.denominator}"
 
 
-def _score(record: Run, case: Case, found: list[scoring.Answer]) -> None:
-    for target, (share, codes) in zip(case.targets, found, strict=True):
-        result = scoring.score(target, share, codes, not record.fact_differences)
+def answer_rows(
+    case: Case, found: list[scoring.Answer], stated: list[tuple[Fraction, ...]] | None = None
+) -> list[dict[str, Any]]:
+    """Each target's recorded answer: the share, the codes, and every share stated."""
+    shares = stated or [() for _ in case.targets]
+    return [
+        {
+            "target": t.id,
+            "share": _fraction(share),
+            "codes": list(codes),
+            "stated": [_fraction(s) for s in (more or ((share,) if share is not None else ()))],
+        }
+        for t, (share, codes), more in zip(case.targets, found, shares, strict=True)
+    ]
+
+
+def _score(
+    record: Run,
+    case: Case,
+    found: list[scoring.Answer],
+    stated: list[tuple[Fraction, ...]] | None = None,
+) -> None:
+    rows = answer_rows(case, found, stated)
+    for target, (share, codes), row in zip(case.targets, found, rows, strict=True):
+        given = tuple(Fraction(s) for s in row["stated"])
+        result = scoring.score(target, share, codes, not record.fact_differences, given)
         difference = None
         if share is not None and target.truth_share is not None:
             difference = _fraction(share - target.truth_share)
-        record.answers.append(
-            {"target": target.id, "share": _fraction(share), "codes": list(codes)}
-        )
+        record.answers.append(row)
         record.scored.append(
             {
                 "target": target.id,
@@ -365,7 +386,8 @@ def run_once(
                 _score(record, case, [scoring.NO_ANSWER] * len(case.targets))
             else:
                 record.output = parse_reply(record.reply_text)
-                _score(record, case, scoring.read_arm_a(case, record.output))
+                found = scoring.read_arm_a(case, record.output)
+                _score(record, case, found, scoring.stated_shares(case, record.output))
         else:
             assert session is not None
             messages = body["messages"]

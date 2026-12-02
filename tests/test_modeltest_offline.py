@@ -1836,3 +1836,27 @@ def test_a_narrowed_code_must_be_one_the_sealed_record_gave(
     monkeypatch.setitem(cases.ACCEPTED_ONLY, "jones-v-alexander:2", ("made_up",))
     with pytest.raises(ValueError, match="made_up"):
         cases.case_list(REPO_ROOT)
+
+
+def test_a_court_figure_stated_beside_a_refusal_code_is_counted() -> None:
+    """Review finding 11: on Bell t1, num 1, den 6 and a refusal code together fit the schema.
+    The answer is wrong, but the parser dropped 1/6, so the count of court figures stated where
+    the facts don't decide missed it."""
+    case = case_named("bell-v-carter")
+    court = case.targets[0].court
+    assert case.targets[0].truth_share is None and court is not None
+    mixed = {"target_id": "t1", "num": court.numerator, "den": court.denominator,
+             "refusal_code": "survivorship_unclear"}  # fmt: skip
+    record = run_one(case, "A", Fake([text_reply({"answers": [mixed]})]))
+    first = record.scored[0]
+    assert first["outcome"] == "no_answer" and first["right"] is False
+    assert first["court_figure"] is True
+    assert record.answers[0]["stated"] == [f"{court.numerator}/{court.denominator}"]
+    listed = cases.case_list(REPO_ROOT)
+    again = records.recompute([records.run_json(record)], listed)["held_out"]["A"]
+    assert again["per_run"][0]["court_figure_stated"] == 1
+    rebuilt, _ = records.rebuilt(records.run_json(record), case, load_rules())
+    assert rebuilt["answers"] == record.answers
+    other = {**mixed, "num": court.numerator + court.denominator}
+    plain = run_one(case, "A", Fake([text_reply({"answers": [other]})]))
+    assert plain.scored[0]["court_figure"] is False

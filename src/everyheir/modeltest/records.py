@@ -248,22 +248,18 @@ def save(out: Path, texts: dict[str, str]) -> None:
         (out / name).write_text(text, encoding="utf-8")
 
 
-def _answers(case: Case, found: list[scoring.Answer]) -> list[dict[str, Any]]:
-    return [
-        {"target": t.id, "share": runner._fraction(share), "codes": list(codes)}
-        for t, (share, codes) in zip(case.targets, found, strict=True)
-    ]
-
-
 def rebuilt(r: dict[str, Any], case: Case, book: RuleBook) -> tuple[dict[str, Any], list[str]]:
     """What a run's own reply gives, and any tool call that replays otherwise. Arm A: the reply
     text parsed again (a safety refusal answers nothing). Arm B: the logged tool calls entered
     into a fresh graph, then its answers, its fact differences and its recovered count."""
     if r["arm"] == "A":
         if r["stop_reasons"] and r["stop_reasons"][-1] == "refusal":
-            return {"answers": _answers(case, [scoring.NO_ANSWER] * len(case.targets))}, []
+            nothing = [scoring.NO_ANSWER] * len(case.targets)
+            return {"answers": runner.answer_rows(case, nothing)}, []
         output = runner.parse_reply(r.get("reply_text") or "")
-        again = {"answers": _answers(case, scoring.read_arm_a(case, output)), "output": output}
+        found = scoring.read_arm_a(case, output)
+        stated = scoring.stated_shares(case, output)
+        again = {"answers": runner.answer_rows(case, found, stated), "output": output}
         return again, []
     session = tools.Session(book)
     odd = []
@@ -273,7 +269,9 @@ def rebuilt(r: dict[str, Any], case: Case, book: RuleBook) -> tuple[dict[str, An
             if json.loads(json.dumps(reply)) != entry["reply"]:
                 odd.append(f"tool call {n} replied otherwise when replayed")
         again = {
-            "answers": _answers(case, [session.answer(t) for t in facts.presented_targets(case)]),
+            "answers": runner.answer_rows(
+                case, [session.answer(t) for t in facts.presented_targets(case)]
+            ),
             "fact_differences": session.differences(facts.presented(case)),
             "recovered": session.recovered,
         }
@@ -373,6 +371,7 @@ def _block(
                         _fraction(answer["share"]),
                         tuple(answer["codes"]),
                         not r.get("fact_differences"),
+                        tuple(Fraction(s) for s in answer.get("stated") or []),
                     )
                     scored.append(result)
                     right[result.target] += result.right

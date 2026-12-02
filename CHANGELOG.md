@@ -2726,3 +2726,14 @@ One entry per change: what changed, why, and how it was checked.
   engine is unchanged).
 - Checked: two tests ran red first: the husband figure accepted both codes, and a narrowed code
   the sealed record never gave was not refused. Two mutants each failed a test.
+
+### Count a court figure stated beside a refusal code, from the numeric fields alone
+
+- What: `scoring.stated_shares` reads every share arm A's numeric fields give for each target,
+  apart from whether the answer is valid. Each recorded answer keeps them as `stated`, and the
+  count of court figures stated where the facts don't decide uses them. An answer that gives a
+  share and a refusal code together is still wrong. `--check` rebuilds `stated` from the reply.
+- Why: Codex review finding 11. On Bell t1, num 1, den 6 and a refusal code together fit the
+  schema. The parser dropped 1/6, so the count of court figures stated missed it.
+- Checked: one test ran red first on Codex's Bell reply. Six mutants each failed a test, after
+  one survivor led to checking that `--check` rebuilds the same `stated` shares.
