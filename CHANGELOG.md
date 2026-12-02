@@ -1567,3 +1567,460 @@ One entry per change: what changed, why, and how it was checked.
     named.
   - Dropping the 074f217 row from the real doc failed the test; restored.
   - CI checks out full history (fetch-depth: 0), so the git log works there.
+
+### check-opinions prints the sealed blind result, recomputed, beside the labelled rerun
+
+- What: src/everyheir/sealed.py and two labelled blocks in check-opinions' held-out summary.
+  - "Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures
+    matched, 0 mismatched, 4 refused". It is recomputed every run from
+    results/held-out-sealed.json and families/held-out-answers.json; no stored tally is read.
+    Each figure is answered from the sealed predictions with court_check._share_on's steps (a
+    death not settled by then stops it with its codes, a date inside a death's range is
+    unclear, an owner who died with an unsettled estate stops it, otherwise the owners'
+    shares add up). Verdicts, family verdicts and totals come from court_check's own
+    _verdict, family_verdict and summarize.
+  - "Rerun with the current engine (not blind)": court_check.summarize over the reruns, with
+    their reasons. The old zero-count "held-out set: 0 families" line prints only when blind
+    families exist.
+  - Before recomputing, the sealed record's git blob id must equal its blob at 2da54fc
+    (edb0e863...). Without git history it is checked against that id, pinned. Otherwise the
+    command prints "sealed record changed since 2da54fc" and exits 1.
+  - The pin applies to this repository's root only, so tests on copied roots keep their own
+    sealed records.
+  - Outside the engine digest (cli.py, sealed.py), which stays 566c6ec0...56b09a.
+- Why: after the post-seal engine changes every held-out family is a labelled rerun, and the
+  summary counted none, so the keyless command no longer showed the blind result. The
+  orchestrator asked for both blocks, the recomputation, and the seal-commit check.
+- Checked: tests written first (they failed: no module).
+  - All 24 held-out figures answered from the sealed record equal the reveal's graph answers
+    at 0d6fec7 and the current release results: share, verdict and codes.
+  - The sealed totals equal the reveal's summary.
+  - Both printed blocks equal recomputations.
+  - Across all nine families plus first-death-only variants, at the day before, first day,
+    last day and day after every death's range, for every owner and all owners together, the
+    record's answer equals _share_on on the graph. This covers shares, unsettled-death codes,
+    as_of_unclear and owner_estate_unsettled. The share-range code path is not reached by any
+    family.
+  - Four mutants (dropped codes, dropped sealed states, dropped unclear, dropped estate check)
+    each failed a test.
+  - A planted edit (one "true" made "false") and an appended newline each stop the command
+    with the message and exit 1.
+  - The pin equals git's blob at 2da54fc. --development exits 0. scripts/ci_local.sh exit 0.
+
+### scripts/store_opens.py opens the committed store as a reader would and checks it
+
+- What: `uv run python scripts/store_opens.py data/every-heir.rl` (or any .rl with
+  `--sha256 HEX`). It removes RELATE_PREVIEW before Relate is imported, then checks, in order:
+  - the file exists;
+  - its SHA-256 is the one data/MANIFEST.sha256 lists for data/every-heir.rl, or --sha256;
+  - it opens read-only and reports Relate 1.5.0, read from the store (engine_version.cypher);
+  - the owners it returns on both as-of dates equal data/export/reed-v-norman.json
+    (store.holdings);
+  - its SHA-256 is unchanged after opening.
+  It then prints the owners on 1920-12-31 with the names the store holds, and "Not legal
+  advice." Any failure prints the reason and exits 1, with no traceback.
+- Why: the planned judge quick-start opens the committed store, so one command shows the
+  committed file is the one the manifest pins and still returns the court case's owners with
+  no environment set up.
+- Checked: tests written first, and they failed (no script).
+  - The committed store passes, with RELATE_PREVIEW=ontology set in the caller.
+  - A wrong --sha256 fails with "does not match the expected sha256".
+  - A store built with a planted half share fails with "holds other owners".
+  - A missing path fails with "does not exist" and no traceback.
+  - With RELATE_PREVIEW=not-a-feature, which Relate rejects on open, the script still passes.
+    With the removal deleted (a mutant), that test fails.
+  - ruff, mypy and pytest pass.
+
+### export.settle_in_order keeps each death's Settlement or Refusal
+
+- What: export.replay is split in two. settle_in_order(graph, raw) settles the deaths in the
+  file's order and returns (person, Settlement | Refusal | None), where None marks a death not
+  replayed because an earlier one was refused. replay builds the same dicts as before from it.
+- Why: the coming `everyheir holdings` command prints each settled share's statute line and
+  source, and each refusal's messages. The export dicts drop both, and court_check's replay
+  is inside the sealed engine digest. export.py is not, so the engine digest stays 566c6ec0.
+- Checked: a new test shows settle_in_order and replay name the same deaths in the file's
+  order (Jones v. Alexander: a Settlement, then a Refusal). build_store.py --check reports
+  every export, the store and the manifest current, and vectors --check reports random.json
+  current, so no output changed. ruff, mypy and test_export pass.
+
+### everyheir holdings: who owns each tract of one family on a date
+
+- What: `uv run everyheir holdings --family ID --asof YYYY-MM-DD [--development]`.
+  - It replays families/ID.json in release mode (or development), with settle_in_order.
+  - Every death that began on or before the date is listed, settled or refused, in the file's
+    order. A settled death shows its rule era, each heir's share of that estate tagged with
+    its statute line, and the engine's assumptions. A refused death shows each reason's code
+    and message. Later deaths are named as "not counted".
+  - Each statute line used is printed once, verbatim, with its source URL.
+  - Then each tract's owners on the date, with a total, and "Not legal advice."
+  - No answer (exit 1, with the reason) when a death by that date is not settled, or when a
+    death's date range includes the date (as_of_unclear). Exit 2 for an unknown family (the
+    known ones are listed) or a date that does not parse.
+  - In development mode a settlement in an era no person has checked is marked "not yet
+    person-checked".
+- Why: the judge quick-start needs one command that answers "who owns what on this date" for
+  any committed family, and shows the statute line and source behind every share.
+- Checked: tests written first, and they failed (no command).
+  - Reed v. Norman on 1920-12-31: owners equal data/export/reed-v-norman.json. Every settled
+    share's row names its quote id, and that quote's text and URL are printed.
+  - Before any death: the original holders. On 1910-01-01: the later death is named and not
+    counted, and the owners equal the engine's holdings.
+  - 1920-06-01, inside Rachel Norman Reed's death range: no answer, as_of_unclear.
+  - Bell v. Carter: no answer, with every refusal reason's code and message.
+  - Gigger v. White's 1982 era is refused in both modes. No committed family dies in the one
+    machine-verified era no person has checked (ga-1968-gap), so the development marker is
+    tested on a real settlement with its flag cleared.
+  - An unknown family and a bad date are refused by name.
+  - Two mutants (the unclear check and the unsettled check removed) each fail a test.
+  - The engine digest stays 566c6ec0. The full suite passes (445).
+
+### The sealed block prints the record's blob id, so it reads the same in a shallow clone
+
+- What: the sealed block's last line now ends "the record is byte for byte the file committed
+  at 2da54fc (git blob edb0e8639bc4)" instead of naming what the record was checked against.
+  The check itself is unchanged: git's blob at 2da54fc when that commit is present, else the
+  pinned id, which a test holds equal to git's.
+- Why: the submission kit's smoke test runs the README quick start in a `git clone --depth 1`,
+  where 2da54fc is missing. The old line then read "checked against the pinned blob id" in
+  place of "its git blob", so expected text pasted from a full clone would not match.
+- Checked: a test written first failed on exactly that line. It runs check-opinions in the
+  repo and in a copy with no git history, and now finds the sealed and rerun blocks identical.
+  The full suite passes (446).
+
+### README: setup, the keyless quick start in the kit's JUDGE blocks, and three ways to ask the store
+
+- What: a "Setup and run" section before "Rebuild the data".
+  - JUDGE-QUICK-START holds `uv run everyheir check-opinions`. JUDGE-EXPECTED holds the
+    sealed blind result line. Both are one fenced line, the form the submission kit's smoke
+    test reads.
+  - The last nine lines the command prints are pasted below, from a run, and each block is
+    explained: Reed v. Norman, the sealed blind test, and the labelled rerun.
+  - "Ask the store yourself" prints three lines: `everyheir holdings`, `store_opens.py`, and a
+    relate CLI 1.5.0 line that runs cypher/holdings.cypher on data/every-heir.rl read-only,
+    with J. C. Reed's row (5/8 by two paths) pasted from its output.
+- Why: the judge path needs one keyless command with expected output, and a way to query the
+  committed store directly. The relate CLI line was a plan item marked not verified.
+- Checked: tests/test_readme.py, written first, failed with no section. It now checks:
+  - both JUDGE blocks with the kit's own pattern;
+  - the expected line is a line of a fresh check-opinions run, and the pasted lines are its
+    exact ending;
+  - each of the three printed commands exits 0 under `bash -euo pipefail`, holdings and
+    store_opens print what they claim, the relate CLI prints the pasted row, and the store's
+    SHA-256 and the data folder's files are unchanged afterward.
+  - The relate CLI line was run by hand on the committed store first. A bare date fails
+    ("invalid parameter JSON"), so the date is passed as a JSON string.
+  - The warm run took 0.3 s on this Mac. Python ">=3.12" is from pyproject.toml. 2da54fc is
+    an ancestor of 0d6fec7, the commit that first added families/held-out-answers.json.
+  - No em dash, en dash, curly quote, semicolon or listed AI word in the new prose.
+
+### judge-demo.sh: the quick start runs with uv or, without it, a hash-pinned pip venv
+
+- What: scripts/judge-demo.sh is now the README's JUDGE-QUICK-START command.
+  - With uv it runs `uv run --frozen everyheir check-opinions`.
+  - Without uv it checks for Python 3.12 or later (exit 2 with a reason if not), makes
+    .venv-pip with `python3 -m venv`, installs requirements.txt with `--require-hashes`, then
+    `pip install --no-deps -e .`, and runs `everyheir check-opinions`. Install output goes to
+    stderr. Extra options pass through.
+  - requirements.txt is `uv export --frozen --no-dev --no-emit-project --no-header`: relate-db
+    1.5.0 with the hashes of all six wheels in uv.lock. .venv-pip is gitignored, and is kept
+    apart from uv's .venv because a uv-made venv has no pip.
+  - The README says what each branch does, keeps uv as the fast path, and notes that bash and
+    Python 3.12 or later are needed.
+- Why: judges may not have uv, and the kit's default smoke image has none.
+- Checked:
+  - tests/test_judge_demo.py: requirements.txt equals a fresh export from uv.lock; with uv the
+    script prints the README's expected line; with PATH=/usr/bin:/bin (no uv) and a Python
+    that fails the version check, it exits 2 with the reason, prints nothing on stdout and
+    makes no venv. Two mutants (a stale requirements line, the version check removed) each
+    fail a test.
+  - The kit's clean_clone_smoke.sh ran in its own `--inside` mode on the default
+    python:3.13-bookworm image (digest ee1a30c3...; no uv in it), with this commit's tree
+    cloned at depth 1 from a read-only mount (the repo is private, so its https mode can't
+    clone). "README quick start passed" on linux/arm64 and on linux/amd64 (x86_64). This entry
+    was added to the commit after the smoke ran.
+  - The warm run through the script took 0.3 s on this Mac. test_readme passes with the new
+    command.
+  - Not pinned: pip fetches the build backend (hatchling>=1.25, from pyproject.toml) for the
+    editable install.
+
+### README: the MCP client config, verified by a stdio handshake on the committed store
+
+- What: "Ask the store yourself" gains an MCP client config (`mcpServers.every-heir`: `relate
+  serve --mcp stdio --read-only --database data/every-heir.rl`, DO_NOT_TRACK=1). It names the
+  two tools, says writes are refused and the store opens read-only, and shows how to ask
+  `read_cypher` for the holdings.
+- Why: the MCP line was a plan item marked not verified.
+- Checked: tests/test_mcp_door.py, written first, failed with no config block. It reads the
+  config from the README and starts the server exactly as written, from the repo root:
+  - initialize: serverInfo relate-mcp 1.5.0;
+  - tools/list: exactly read_cypher and get_schema, both readOnlyHint;
+  - read_cypher with cypher/holdings.cypher on reed-premises at 1920-12-31: eight rows,
+    J. C. Reed 5/8 by 2 paths, equal to the README's relate CLI line's rows;
+  - three writes (CREATE, MATCH ... SET, MATCH ... DETACH DELETE) each come back isError
+    ("Only MATCH queries are allowed for read-query"), and later reads find no probe
+    property and J. C. Reed still there;
+  - the server's log says it "opened the store read-only", and the store's SHA-256 and the
+    data folder's files are unchanged.
+  - The full suite passes (453). No em dash, en dash, curly quote, semicolon or listed AI word
+    in the new prose.
+
+### Model test: the case list and the targets, fixed in eval/scoring.json
+
+- What: `src/everyheir/modeltest/cases.py` picks the families the with/without-graph model test
+  runs and the targets each answer is scored against, and writes them to `eval/scoring.json`.
+  The list is every held-out family whose deaths all fall in verified eras and that has a court
+  figure: bell, frady, jones, payton and roach (matched and refused alike). Brittain and hughes
+  are listed apart with "no court figure to score", and gigger with "era not verified:
+  ga-1982-unread". Reed v. Norman is a separate development block. A target is one court figure
+  (owners, tract, date, fraction), the same ones the court check uses. Its truth comes from the
+  sealed blind record: the 3 figures the sealed run decided are scored against the court's share,
+  and the 4 it refused are "cannot determine", with the sealed codes as the accepted refusals.
+- Why: the plan review (Codex 4) found the model test had no fixed targets and no refusal format.
+  These have to be committed before the first keyed call.
+- Checked: `tests/test_modeltest_offline.py`, tests written first and seen failing:
+  `test_case_list_ignores_court_check_result` patches the court check and the sealed recompute
+  to raise and still gets the same list; the targets equal the court check's decided figures;
+  the truth equals the sealed verdicts (3 shares, 4 refusals); Reed has 9 targets with J. C. Reed
+  at 5/8; the committed scoring file equals a fresh one. A mutant that dropped refused families
+  from the list failed 4 tests. ruff, ruff format, mypy clean.
+
+### Model test: the facts text both arms read, with no court figure in it
+
+- What: `src/everyheir/modeltest/facts.py` renders one family as the text both arms read: the
+  facts the engine itself takes (people with dates, sex and any widow's election, parent and child
+  links, marriages, deaths the record cannot order, the first owners' shares, the order of deaths),
+  the verbatim text of every rule era and survivorship rule that covers a death, and the questions
+  (t1, t2, ...: what fraction of a tract the named owners held on a date). It leaves out the case
+  name, the citation, every opinion quote and note, and the family and target ids. Arm A then gets
+  the refusal codes (the engine's settle codes plus the court check's as_of_unclear and
+  owner_estate_unsettled, each with its reason). Arm B gets the tool instructions.
+  `court_figure_hits` finds a court figure written as a fraction, a decimal, a percent or in words.
+- Why: plan 6.3 needs byte-identical facts text in both arms and no court figure in any prompt.
+- Checked: tests written first and seen failing: `test_both_arms_get_identical_facts_text` (same
+  bytes, same SHA-256, at the start of both prompts); every engine input is in the text and no case
+  name, cite or id is; `test_no_prompt_or_tool_reply_contains_a_court_figure` finds no figure in
+  either arm's prompt for all 6 cases; its positive control plants 1/6 as "1/6", "1 / 6",
+  "one-sixth", "one sixth", "0.167" and "16.7%" in a real prompt and finds each. ruff, ruff format,
+  mypy clean.
+
+### Model test: arm B's tools, each a call into the engine
+
+- What: `src/everyheir/modeltest/tools.py` gives arm B seven strict tools (add_person,
+  add_child_link, add_marriage, record_election, set_first_owner, settle_all, read_holdings). Each
+  entry is checked on a live graph as it is made. settle_all builds the graph from what was entered
+  and settles the deaths in the order given with the court check's own replay (the first refused
+  death stops every later one). read_holdings reads owners from that graph. Every refusal comes
+  back as {code, reason, fix}: the engine's code and message, and the fix from the refusal table
+  (plus three tool codes: unknown_tool, settle_first, as_of_unclear). The scorer reads each target
+  with the court check's own _share_on on that graph, so the model never states a share. A call
+  refused and then made again successfully is counted as a recovery.
+- Why: plan 6.3 arm B (model plus graph), and EXTRA-MILE 32 (an agent recovering from a fix-it
+  error).
+- Checked: tests written first and seen failing. `test_tool_answers_equal_the_engines_from_the_same_facts`
+  enters all 6 case families through the tools and gets the court check's own answer for every
+  target, read_holdings' reply agrees with it, and no reply but read_holdings holds a court figure
+  (read_holdings shows what the graph computed from the entered facts). tools.py names no answers
+  file, sealed record or truth field. `test_tools_refuse_with_code_reason_fix` (9 bad calls),
+  `test_a_refused_call_can_be_corrected` (child linked before its parent, then fixed: 1 recovery),
+  strict schemas with every property required, and no case has a death order the tools cannot
+  enter. A mutant that let read_holdings skip unsettled deaths failed the answer test. ruff, ruff
+  format, mypy clean.
+
+### Model test: one scorer for both arms
+
+- What: `src/everyheir/modeltest/scoring.py` scores one answer (a share, refusal codes, or
+  nothing) against one target. Where the recorded facts decide the target, only the exact
+  fraction is right. Where they do not, only a refusal with at least one accepted code is right. A
+  share stated there is wrong, and whether it equals the court's figure is recorded beside it.
+  `count` gives the three counts the headline prints per arm: matched of the targets the facts
+  decide, refused with an accepted reason of the ones they do not, and other, plus the recorded
+  "stated the court's figure where the recorded facts don't decide". It also holds arm A's
+  structured-output schema (one entry per question: target_id, num, den, refusal_code, all
+  required) and reads arm A's reply strictly: a malformed, repeated or missing answer is no answer.
+- Why: plan 6.3's checker, with the headline wording the orchestrator set today so that no refusal
+  reads as a match and no lucky guess is hidden.
+- Checked: tests written first and seen failing: `test_scoring_is_exact_fraction_equality` (2/12
+  matches 1/6, 1667/10000 does not), accepted and wrong refusal codes, a stated share where the
+  facts do not decide (wrong, court figure recorded), strict reading of arm A (zero or negative
+  denominators, a share and a code together, a JSON true as a number, duplicates, missing), the
+  schema's enums, and the counts. A mutant that accepted any refusal code failed. ruff, ruff
+  format, mypy clean.
+
+### Model test: the runner, its ceilings and the dollar cap
+
+- What: `src/everyheir/modeltest/runner.py` makes one run of one arm on one family, and a batch of
+  runs. Every request names claude-opus-5-5 and no fallback, sets effort "high" and max_tokens
+  16,000, and sends no temperature and no thinking setting. Arm A asks for the structured answer;
+  arm B gives the seven strict tools with tool_choice auto and loops on tool_use, appending each
+  reply whole. A run that hits a ceiling is an infrastructure error, recorded and never scored:
+  the 300 s request timeout after 2 retries with jitter (timeouts and 5xx only), 40 tool turns, 15
+  minutes of wall clock, $1.50 per run from each reply's own usage, a reply naming another model,
+  or max_tokens. A safety refusal (stop_reason "refusal") is counted and answers nothing. The
+  batch reserves each call's worst-case cost before making it and stops before any call that could
+  pass --max-usd, then lists the runs it did not make. Each record keeps the prompt, facts and
+  spec SHA-256, tokens, dollars, seconds, tool turns, recoveries, each answer, each score and the
+  difference from the truth. `client.py` is the only file that imports the SDK: anthropic 2.14.0,
+  pinned in a new optional extra `model-test` (and in the dev group, so mypy checks it). The key
+  is read from ANTHROPIC_API_KEY by the SDK and never written anywhere. requirements.txt and the
+  keyless quick start are unchanged.
+- Why: plan 6.3's request settings, ceilings, no-fallback rule and dollar cap, so the Dec 4 smoke
+  and the Dec 5 pilot run on tested code.
+- Checked: offline only, with a fake client (no key, no network). The runner tests ran red against
+  a missing module, then green: `test_request_names_no_fallback_model`,
+  `test_runner_stops_at_max_usd` (12 jobs, $1.00 cap: spent stays under, the rest are listed in
+  order), `test_turn_cap_and_timeout_are_errors_not_wrong_answers` (40 turns, 3 attempts on a
+  retryable error, 1 on any other, the wall clock, max_tokens), arm A scored against the truth,
+  arm B entering Reed through the tools and scored from the graph, a safety refusal, and the retry
+  classification on the SDK's own error types (429 and 4xx are not retried). Mutants that dropped
+  the budget check, one retry, the turn cap or the model check each failed a test. Full suite 485
+  passed. ruff, ruff format, mypy clean.
+
+### Model test: records, the summary, and a keyless check of both
+
+- What: `src/everyheir/modeltest/records.py` writes each batch to
+  `eval/records/<label>/runs.json` (one record per run) and `summary.json` (per block, per arm, per
+  run: matched of the targets the facts decide, refused with an accepted reason of the ones they
+  do not, other, and the recorded "stated the court's figure where the recorded facts don't
+  decide"; plus right-in-runs per target, infra errors, safety refusals, recoveries, p50 and
+  slowest seconds, dollars and tokens). Held-out and development (Reed) are separate blocks, never
+  added. `check` needs no key: it re-scores every recorded answer against `eval/scoring.json` and
+  compares the result with summary.json, compares every record's prompt hash with the committed
+  prompt file, and checks by git ancestry that the last change to `eval/prompts/`,
+  `eval/scoring.json` or `eval/PREREG.md` came before the first commit that adds a record.
+  `eval/prompts/` now holds the exact prompt each case sends per arm, arm A's answer schema per
+  case, and arm B's tools.
+- Why: plan 6.3's output and its machine-checked order (the same idea as gate condition C2).
+- Checked: tests ran red against a missing module, then green:
+  `test_check_fails_when_records_predate_prereg` builds throwaway repos (records first, a prompt
+  changed after the records, no pre-registration at all, and the right order, which passes); the
+  committed prompt files equal what the code sends; the summary of a fake two-run batch has 3 of 3,
+  4 of 4 and 0 other in run 1 and 0, 0, 7 in run 2, Reed's 9 of 9 in its own block, and the
+  re-scored records equal it. Mutants that dropped the ancestry check or counted every answer as
+  right each failed a test. ruff, ruff format, mypy clean.
+
+### Model test: a widow's election is stated on the death it belongs to
+
+- What: the engine reads a widow's election from the person who died (`death_context.cypher`
+  reads `spouse_election` on the decedent), and the family files record it there. The facts text
+  said "Widow's election: she elected..." on that line, and arm B's `record_election` took a
+  `person`, so a careful model could fairly enter it on the widow, where the engine never looks,
+  and get `election_unknown` for a fact it was given. The line now reads "At this person's death,
+  the widow elected to take a child's part." and the tool takes `decedent`, with a description
+  that says to give the person who died. `eval/prompts/` is regenerated (Payton and Reed text,
+  arm B's tools).
+- Why: found while building the smoke families: one entered the election on the widow and the
+  engine refused. Both arms must be able to read the fact the way the engine uses it, before
+  anything is pre-registered.
+- Checked: a new test pins the wording on Payton's decedent line, the absence of the old label,
+  and the tool's two fields. It and three tool tests that entered elections ran red, then green
+  with the fix. The committed-prompts test failed until the prompt files were regenerated. Full
+  suite 489 passed. ruff, ruff format, mypy clean.
+
+### Model test: the `everyheir model-test` command, its gates and the smoke fixtures
+
+- What: `everyheir model-test` (routed from the main CLI) has three modes. `--check` needs no key:
+  it re-scores every committed record and compares prompts and order, as before. `--smoke` makes
+  one run per arm on three role-named test families in `src/everyheir/modeltest/smoke.py` (a
+  widow who elects a child's part, grandchildren taking a parent's share, and a survivorship
+  refusal). Their truth is the engine's answer from the same facts, they have no court figure
+  (`Target.court` is now optional for them alone), they are labelled "test fixture, not
+  evidence", and they are written to `eval/smoke/<label>/`, never `eval/records/`. A plain run
+  (`--runs 5 --max-usd 75`) sends the held-out and development cases. Every keyed run needs
+  ANTHROPIC_API_KEY (from the shell, or from `.env`, read for that key and ANTHROPIC_MODEL only,
+  the shell winning), the pinned model, `--max-usd` above 0 and at most 75 (default 25), and a
+  clean tree. A held-out run also needs `eval/PREREG.md` committed, every prompt file equal to
+  what the code sends with none extra, and `eval/scoring.json` equal to what the cases give. It
+  refuses to overwrite a records folder, scans what it wrote for the key, then prints each run's
+  headline, the families not run and why, any runs not made under the cap, and four limits.
+  `.env.example` gains `ANTHROPIC_MODEL=claude-opus-5-5`, and the env parity test no longer lists
+  the key as unread.
+- Why: plan 6.3's command and its preconditions, so the Dec 4 smoke and Dec 5 pilot are one
+  command each, and no held-out case can reach a model before the pre-registration is committed.
+- Checked: offline with a fake client. New tests ran red, then green: missing key, another
+  model, caps of 75.01, 0 and -1; `.env` read for two keys with the shell winning; a dirty tree;
+  no held-out call without PREREG; the smoke run on fixtures only, with nothing under
+  eval/records; `--check` with no key; a full run writing records and printing the headline,
+  then refusing the same label; the CLI route; a prompt changed after registration and a stale
+  prompt file each caught; the key caught in a written file. Six mutants (no hard cap, no leak
+  scan, `.env` over the shell, smoke into eval/records, no PREREG check, overwriting a label)
+  each failed a test. Full suite 499 passed. ruff, ruff format, mypy clean. gitleaks clean on
+  the staged change.
+
+### Model test: the court check's three groups printed apart, and the plan's limits
+
+- What: each held-out target now carries the court check's result for its figure (matched,
+  mismatched or refused) in `Target.court_check` and in `eval/scoring.json`. It is for the table
+  only and never filters the list. Each run's summary row gains `by_court_check`, and the command
+  prints the three groups apart, then the total ("court check matched: 3 of 3 right", "court
+  check mismatched: none", ...). The printed limits now follow plan 6.3: one model, one run date
+  and R runs; Arm B adds a tool loop as well as the graph; the cases are few, so counts and never
+  a significance claim; the right answer where the facts decide and where they don't; the list is
+  every held-out family in a verified era whatever the court check said; how many were left out
+  for an unverified era and with no court figure, by name; Reed apart.
+- Why: plan 6.3's Cases row says the table prints the three groups apart, then the total, and its
+  limits row lists what must print with the result. Today no held-out figure is mismatched, so
+  that group prints "none" rather than vanishing.
+- Checked: three new tests ran red, then green: the groups are 3 matched and 4 refused, refused
+  exactly where the truth is "cannot determine", none on Reed, and the same in scoring.json; a
+  fake right run prints 3 of 3, none, 4 of 4, 7 of 7, and a fake empty run prints 0 of 4 refused;
+  every limit line the plan names is in the printed text. Mutants that counted every answer as
+  right in a group, or labelled every figure matched, each failed a test. Full suite 502 passed.
+  ruff, ruff format, mypy clean.
+
+### Model test: arm B runs agree when made six at a time
+
+- What: a test runs every held-out, development and smoke case through arm B twice, one run at a
+  time and then six at once, with a scripted model that enters the true facts through the tools.
+  The answers must be identical, and every one must be right.
+- Why: the smoke run sets the concurrency for the pilot and the full run, and each arm B run
+  fills its own embedded Relate graph in a thread. Concurrency must change only the wall time.
+- Checked: passes in about 2 s. A planted defect that made the runs share one graph session
+  failed it. Full suite green. ruff, ruff format, mypy clean.
+
+### Model test: the runner's settings pinned in `eval/config.json`
+
+- What: `eval/config.json` holds the runner's settings as the code holds them: the model and no
+  fallback, effort, max_tokens, what is not sent (thinking, temperature), each arm's request
+  form, every ceiling (request timeout, retries and what they retry, tool turns, wall clock, per
+  run dollars, the default and hard `--max-usd`), the prices used for cost, and R for the pilot
+  and the full run. `python -m everyheir.modeltest.records` writes it with the prompts. It joins
+  the files the order check watches, a held-out run refuses to start unless it equals the code,
+  `--check` reports a difference, and each summary records the config's SHA-256 so `--check`
+  can tell a run made under other settings.
+- Why: plan 6.3 lists `config.json` in the eval folder and says the pre-registration states the
+  model, the settings, R and the ceilings, which are set once from the smoke run and then never
+  changed. A file the code is checked against makes "never changed" a machine check rather than a
+  promise.
+- Checked: three tests ran red, then green: the committed file equals the code's settings; a
+  changed max_tokens is caught by the check and by the run's preflight; a config change committed
+  after the first record fails the order check in a throwaway repo. Mutants that dropped the
+  config from the watched files, or never compared it, each failed a test. Full suite 506 passed.
+  ruff, ruff format, mypy clean.
+
+### Every quote carries a cite and a reading text, in the store and the export
+
+- What: each quote now has two more fields, made in one place. `cite` is the label
+  `rules/georgia.json` already gives the quote, such as "Code of 1863 § 2452(4)" or "O.C.G.A.
+  53-2-1(c)(3)". Clients use it as the link text, with the quote's URL as the link target. The
+  rules file isn't edited, so its hash and the person checks stand. `reading_text` is the
+  verbatim text with each scan line-break hyphen joined by one documented rule in `quotes.py`:
+  a letter, a hyphen, one space, then a lowercase letter, so "chil- dren" reads "children".
+  Nothing else changes, case included ("Her dower" stays). Each Quote node in the store holds
+  both, and each family export gains a `quotes` list: every quote a settled share cites, once,
+  by era and quote id, with cite, text, reading text and URL, read back from the store.
+  `data/export/schema.json` describes it. The ontology adds both to Quote as must-exist
+  strings, so a new graph now creates 100 constraints, not 96. The exports, the store, the manifest, the court-check
+  results (engine digest only) and the test vectors are regenerated.
+- Why: the web, mobile and MCP clients each show a share's statute line and source. A cite for
+  link text and a readable text belong in the data, worked out once, not three times on three
+  clients. Asked for by the orchestrator for the client lanes.
+- Checked: `tests/test_quote_reading.py` ran red (22), then green. It pins the rule on joined and
+  unjoined cases, lists all 12 joins the rule makes across the 26 committed quotes (every one a
+  scan break: "chil- dren", "in- herit", "ad- vancements", "representa- tives", "pos- session",
+  "advance- ments", "de- ceased"), checks every quote's cite against the rules file, shows the
+  quote checker is only ever called with verbatim text and refuses the reading text as a
+  positive control, reads both fields back from a fresh store, and checks each export lists every
+  cited quote once. Comparing every regenerated file with the last commit, with only the engine
+  digest and the new `quotes` list set aside, every one is the same. A row is added to
+  `docs/CHANGES-AFTER-SEAL.md`.

@@ -150,8 +150,10 @@ def test_a_rerun_is_labelled_and_kept_out_of_the_held_out_count(
     assert cli.main(["check-opinions"], root=root) == 0
     out = capsys.readouterr().out
     assert "answers revealed; rerun, not blind" in out
-    assert "held-out set: 0 families; figures a court decided: 0 of 0 matched" in out
-    assert "1 rerun, not blind, kept out of these counts" in out
+    assert "held-out set:" not in out
+    assert "Rerun with the current engine (not blind): 1 family; figures a court decided" in out
+    assert "  not blind: the engine changed since sealing" in out
+    assert "Sealed blind result" not in out  # a copied root carries no seal pin
     assert cli.main(["check-opinions", "--seal", "--engine", cc.engine_sha256()], root=root) == 2
     assert json.loads(record_path.read_text(encoding="utf-8"))["engine_sha256"] == "0" * 64
 

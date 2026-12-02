@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from everyheir.quotes import SourceFile, check_quote, manifest_files, normalise
+from everyheir.quotes import SourceFile, check_quote, manifest_files, normalise, reading_text
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RULE_SOURCE_KINDS = frozenset({"statute", "session-law"})
@@ -56,6 +56,11 @@ class Quote:
     text: str
     url: str
     sha256: str
+    # The rules file's own label for the quote, used as link text. The URL is the link target.
+    cite: str
+    # The text with scan line-break hyphens joined (quotes.reading_text). Never checked against
+    # the source: `text` is.
+    reading_text: str
 
 
 @dataclass(frozen=True)
@@ -376,6 +381,8 @@ def _quote(q: dict[str, Any], files: dict[str, SourceFile]) -> Quote:
         q["text"],
         entry.url if entry else "",
         entry.sha256 if entry else "",
+        q.get("cite") or "",
+        reading_text(q["text"]),
     )
 
 

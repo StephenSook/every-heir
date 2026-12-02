@@ -51,7 +51,7 @@ def test_a_new_graph_applies_the_ontology_and_keeps_the_apply_row() -> None:
     row = Graph.new(development=True).applied
     assert row is not None
     assert row["ontology"] == "Every Heir"
-    assert row["constraintsCreated"] == 96 and row["constraintsDropped"] == 0
+    assert row["constraintsCreated"] == 100 and row["constraintsDropped"] == 0
     assert row["skipped"] and all(
         re.match(r"(aliases?|description) on ", s) for s in row["skipped"]
     ), row["skipped"]

@@ -18,7 +18,7 @@ READ_PATTERNS = [
 NOT_PRODUCT = {"CI"}
 # Keys listed for a feature that is not built yet. Each must stay unread until the feature
 # lands, at which point it leaves this list. A key here that the code reads is a stale entry.
-NOT_YET_READ = {"ANTHROPIC_API_KEY": "the with/without-graph model test (eval/) is not built yet"}
+NOT_YET_READ: dict[str, str] = {}
 
 
 def example_keys() -> set[str]:

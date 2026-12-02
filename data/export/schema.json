@@ -16,6 +16,7 @@
     "engine_sha256",
     "facts",
     "deaths",
+    "quotes",
     "expected"
   ],
   "properties": {
@@ -96,6 +97,23 @@
               }
             }
           }
+        }
+      }
+    },
+    "quotes": {
+      "description": "Every quote a settled share cites (by era and quote_id), once. cite is link text, url is the link target, text is verbatim and checked against the source, reading_text joins the scan's line-break hyphens for reading.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["era", "id", "cite", "text", "reading_text", "url"],
+        "properties": {
+          "era": { "type": "string" },
+          "id": { "type": "string" },
+          "cite": { "type": "string", "minLength": 1 },
+          "text": { "type": "string", "minLength": 1 },
+          "reading_text": { "type": "string", "minLength": 1 },
+          "url": { "type": "string", "minLength": 1 }
         }
       }
     },
