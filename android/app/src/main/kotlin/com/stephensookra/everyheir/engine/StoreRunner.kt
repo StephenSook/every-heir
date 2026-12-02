@@ -15,6 +15,21 @@ class StoreRunner(assets: AssetManager) {
     class HoldingsOutOfRange(val tract: String, val asOf: CivilDate, cause: Throwable) :
         IllegalStateException(Settle.outOfRange, cause)
 
+    /** One call of a family entered from empty, as the engine's `Graph` entry calls take it. */
+    sealed interface Entry {
+        data class Person(val person: Edit.Person) : Entry
+        data class Holding(val holding: Edit.Holding) : Entry
+        data class Marriage(val a: String, val b: String) : Entry
+        data class Child(val child: String, val parent: String) : Entry
+    }
+
+    /**
+     * A holding the guard accepts has a part that does not fit the store's 64-bit integer. The
+     * engine raises here too; how it answers is with the engine.
+     */
+    class EntryOutOfRange(val num: String, val den: String, cause: Throwable) :
+        IllegalStateException("the holding $num/$den does not fit the store", cause)
+
     fun settle(db: Database, person: String, development: Boolean = false): Outcome<Plan> =
         db.connect().use { conn -> transact(conn, { it is Outcome.Ok }) { settleIn(conn, person, development) } }
 
@@ -64,6 +79,43 @@ class StoreRunner(assets: AssetManager) {
                 EditOutcome(result, if (result.committed) plans else emptyList())
             }
         }
+
+    /**
+     * One call of a family entered into a copy of the rules-only store, in one transaction:
+     * `settled_count` first (facts freeze once a death is settled), then the call's guard
+     * reads, then its write. Null once written; otherwise why it was refused, rolled back so
+     * nothing is written.
+     */
+    fun enter(db: Database, entry: Entry): Reason? =
+        db.connect().use { conn -> transact(conn, { it == null }) { enterIn(conn, entry) } }
+
+    private fun enterIn(conn: Database.Connection, entry: Entry): Reason? {
+        val settled = Math.toIntExact(queries.run(conn, "settled_count").single().integer("n"))
+        Edit.checkOpen(settled)?.let { return it }
+        return when (entry) {
+            is Entry.Person -> apply(conn, Edit.Change.AddPerson(entry.person))
+            is Entry.Marriage -> apply(conn, Edit.Change.AddMarriage(entry.a, entry.b))
+            is Entry.Child -> apply(conn, Edit.Change.AddChild(entry.child, entry.parent))
+            is Entry.Holding -> {
+                val h = entry.holding
+                Edit.checkHolding(h) {
+                    queries.run(conn, "tract_holders", mapOf("tract" to h.tract)).map {
+                        Edit.Holder(it.text("person"), Rational.fromWire(it.text("num"), it.text("den")))
+                    }
+                }?.let { return it }
+                val (num, den) = try {
+                    Rational.wireInteger(h.num).longValueExact() to Rational.wireInteger(h.den).longValueExact()
+                } catch (error: ArithmeticException) {
+                    throw EntryOutOfRange(h.num, h.den, error)
+                }
+                queries.run(
+                    conn, "add_holding",
+                    mapOf("person" to h.person, "tract" to h.tract, "tract_name" to h.tractName, "num" to num, "den" to den),
+                )
+                null
+            }
+        }
+    }
 
     fun owners(conn: Database.Connection, tract: String, asOf: CivilDate): List<Owner> {
         val rows = try {
