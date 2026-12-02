@@ -68,6 +68,10 @@ targets:
       - path: ../data/export
         type: folder
         buildPhase: resources
+      # The engine's seeded test families (test data, not evidence) and its edit vectors.
+      - path: ../vectors
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: EveryHeir
       - package: Relate

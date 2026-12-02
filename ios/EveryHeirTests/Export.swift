@@ -48,7 +48,7 @@ struct Export: Decodable, Sendable {
         let den: String
         let quote_id: String
     }
-    struct Death: Decodable, Sendable {
+    struct Death: Decodable, Equatable, Sendable {
         let person: String
         let settled: Bool
         let era: String?
@@ -67,6 +67,8 @@ struct Export: Decodable, Sendable {
     }
 
     let family_id: String
+    /// `development`, `held-out`, or `test-vector` for the seeded families.
+    let set: String
     let mode: String
     let facts: Facts
     let deaths: [Death]
@@ -86,6 +88,22 @@ struct Export: Decodable, Sendable {
     static func load(_ id: String) throws -> Export {
         let url = try folder.appendingPathComponent("\(id).json")
         return try JSONDecoder().decode(Export.self, from: Data(contentsOf: url))
+    }
+
+    /// vectors/random.json: families the engine made from a fixed seed, each a whole export,
+    /// with the engine's own outcomes. Test data, not evidence.
+    struct Seeded: Decodable, Sendable {
+        let seed: Int
+        let count: Int
+        let vectors: [Export]
+    }
+
+    static func seeded() throws -> Seeded {
+        let url = try XCTUnwrap(
+            Bundle(for: Marker.self).url(forResource: "vectors", withExtension: nil),
+            "the test bundle has no vectors folder"
+        ).appendingPathComponent("random.json")
+        return try JSONDecoder().decode(Seeded.self, from: Data(contentsOf: url))
     }
 
     /// Every family's export, by family id order.
