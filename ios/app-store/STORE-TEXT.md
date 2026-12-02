@@ -43,13 +43,15 @@ UTILITIES
 
 Free
 
-## Description (980 characters)
+## Description (1183 characters)
 
 See who owns a family's land after each death, under Georgia law, and how each share got there. When someone dies without a will, the law splits their land among the heirs. When an heir dies, their share splits again.
 
 It opens on a real family from a 1924 Georgia court case, Reed v. Norman. By the end of 1920, the land had 8 owners, and the smallest share was 1/40.
 
 Add a relative the record left out, and every death settles again under the law of its own date. You see who got smaller and who's new, and Undo puts it all back. If a fact can't settle, the app says why and nothing is saved.
+
+Or start your own family: enter who first held the land, the heirs and how they're linked, and the app works out each share. Your facts stay on this phone unless you print, save or share the worksheet.
 
 The worksheet lists each owner and their share as a fraction. Each step shows the words of the law, with a link to the source. Share it or print it as a PDF.
 
@@ -63,7 +65,7 @@ New: start your own family. Enter who first held the land, the heirs, their marr
 
 Buttons you can't press yet now look dimmed.
 
-## Review notes (1519 characters)
+## Review notes (2018 characters)
 
 The same text is in `review-notes.txt`.
 

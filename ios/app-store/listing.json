@@ -87,6 +87,22 @@
     ],
     [
       {
+        "text": "Or start your own family: enter who first held the land, the heirs and how they're linked, and the app works out each share.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "\"Start your own family\""},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "section(\"Land and first holder\")"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "section(\"Child links\")"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Work out shares\""},
+          {"file": "ios/EveryHeirTests/OwnFamilyTests.swift", "has": "func testAnEnteredFamilyGetsTheEnginesShares()"}
+        ]
+      },
+      {
+        "text": "Your facts stay on this phone unless you print, save or share the worksheet.",
+        "evidence": [{"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "static let privacy = \"Your facts stay on this phone unless you print, save or share the worksheet.\""}]
+      }
+    ],
+    [
+      {
         "text": "The worksheet lists each owner and their share as a fraction.",
         "evidence": [{"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Text(owner.share)"}]
       },
@@ -183,6 +199,15 @@
         "evidence": [
           {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "try? FileManager.default.removeItem(at: workRoot)"},
           {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "is cleared the next time the app opens"}
+        ]
+      },
+      {
+        "text": "A family someone enters with \"Start your own family\" also stays on the phone and is cleared the next time the app opens.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "\"Start your own family\""},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "let directory = workRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)"},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "try? FileManager.default.removeItem(at: workRoot)"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "static let privacy = \"Your facts stay on this phone unless you print, save or share the worksheet.\""}
         ]
       },
       {
@@ -290,6 +315,41 @@
         "evidence": [
           {"file": "ios/EveryHeirUITests/ThreeScreensUITests.swift", "has": "A child born in the year the parent died"},
           {"file": "ios/EveryHeir/Design/Components.swift", "has": "Nothing was saved. The last good result stays."}
+        ]
+      }
+    ],
+    [
+      {
+        "text": "To start a family of your own, tap \"Start your own family\" on the first screen.",
+        "evidence": [{"file": "ios/EveryHeir/Screens/LandView.swift", "has": "\"Start your own family\""}]
+      },
+      {
+        "text": "Fill in the first holder, the tract, a share such as 1/1 and a death date.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "section(\"Land and first holder\")"},
+          {"file": "ios/EveryHeirUITests/OwnFamilyUITests.swift", "has": "type(\"own-share\", \"1/1\")"}
+        ]
+      },
+      {
+        "text": "Tap \"Add an heir\" and give a name, \"Known alive on\" and a later date.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "Button(\"Add an heir\")"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "(\"alive\", \"Known alive on\")"}
+        ]
+      },
+      {
+        "text": "Tap \"Add a child link\", pick the heir and the first holder, and answer \"Yes\".",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "Button(\"Add a child link\")"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "(\"yes\", \"Yes\")"},
+          {"file": "ios/EveryHeirUITests/OwnFamilyUITests.swift", "has": "choose(\"link-1-eligible\", \"Yes\")"}
+        ]
+      },
+      {
+        "text": "Then tap \"Work out shares\" to see that family's owners and its worksheet.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Work out shares\""},
+          {"file": "ios/EveryHeirUITests/OwnFamilyUITests.swift", "has": "app.buttons[\"open-worksheet\"].tap()"}
         ]
       }
     ]
