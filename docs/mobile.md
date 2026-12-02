@@ -58,7 +58,9 @@ dropping `--check`):
 
 `Edit` in the core holds every decision of an edit after deaths have settled, ported from
 `Graph.edit` and its helpers: the checks on a new person, a new child link, a marriage and moved
-dates, with the engine's codes and sentences; `deaths_ordered`; and the replay rule. The app
+dates, with the engine's codes and sentences (a child link reads `guard_add_child` and refuses
+`married_in_line` after `already_linked`; a marriage reads `count_people`, then
+`guard_add_marriage`, and refuses a person and their own ancestor or descendant); `deaths_ordered`; and the replay rule. The app
 runs one write transaction per edit: read `deaths`, run `clear_derived`, apply the change (its
 guard reads, then its write), read `deaths` again, settle again every death that was settled
 before, in that order, and commit only if each one still settles. A death that was not settled
@@ -68,8 +70,10 @@ before stays as it was and is listed.
 and on small test families that reach every guard code, and writes `edit-vectors.json`: each
 change, every read the engine made for it in order, the result of each death it settled again,
 and its result. The core test feeds the core those reads and fails if the core asks for a read
-the engine did not make next, or leaves one unasked. 45 edits, 14 committed, 12 refusal codes,
-plus `deaths_ordered` on 324 date pairs and Python's `repr` of the ids the engine quotes.
+the engine did not make next, or leaves one unasked. 55 edits, 18 committed, 13 refusal codes
+(six `married_in_line`, three at the marriage and three at the link, and a first-cousin marriage
+that commits and settles again), plus `deaths_ordered` on 324 date pairs and Python's `repr` of
+the ids the engine quotes.
 
     uv run python ios/EveryHeirCore/Tests/Vectors/make_edit_vectors.py \
         ios/EveryHeirCore/Tests/Vectors/edit-vectors.json --check
@@ -187,7 +191,11 @@ changes one figure, refuses one death, and empties the comparison; each fails to
 **Land**: the engine cell; the tract's name from the store; the as-of date (the end of the
 selected death's date range); the headline (owner count, smallest share); the land bar (one lime
 block per owner, its width the share); the owner list; **Previous death** and **Next death**; the
-limit line "Owners under the facts entered here. A lawyer confirms who must sign." The headline,
+limit line "Owners under the facts entered here. A lawyer confirms who must sign."; and **About**,
+which opens a sheet that says the app covers Georgia law only, opens on a real family from a 1924
+Georgia court case, clears what you add the next time it opens, and collects no data, with "Not
+legal advice" and a **Privacy policy** link (`AboutSheet.swift`; App Review asks for a privacy
+link inside the app, and `check_listing.py` checks it is the store's privacy URL). The headline,
 bar and list are a `@LiveQuery` over the shared `holdings` statement (`OwnersPanel`), so a
 committed edit redraws them with no reload call. A share too large for the store shows the
 `share_arithmetic_out_of_range` stop card instead of a crash.
