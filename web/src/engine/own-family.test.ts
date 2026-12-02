@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { deathDate, ownFamilySteps } from '../../tests/fixtures/own-family-steps';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
+import type { WorkerRequest, WorkerResponse } from './protocol';
 import { parseExactJson } from './rational';
 
 type Step = { call: string; args: Record<string, unknown>; expect: unknown };
@@ -36,6 +38,46 @@ test('the production worker matches every from-empty step and opens a clean stor
       args: { tract: 'home', as_of: '2015-01-01' } } })).toMatchObject({
       kind: 'own_step', outcome: { owners: {} },
     });
+  });
+}, 20000);
+
+test('keeps the settled family readable after a replacement overflows', async () => {
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    async function enter(tract: string, den: bigint) {
+      expect(await send({ kind: 'own_begin' })).toMatchObject({ kind: 'own_started' });
+      let reply: WorkerResponse | undefined;
+      for (const step of ownFamilySteps(tract, den)) {
+        reply = await send({ kind: 'own_call', step, eligible: 'yes' });
+        if (step.call === 'settle') expect(reply).toMatchObject({
+          kind: 'own_step', outcome: { shares: { 'child-1': '1/2', 'child-2': '1/2' } },
+        });
+      }
+      return reply;
+    }
+
+    const read = { kind: 'own_view', asof: deathDate } as const;
+    const commit = { ...read, commit: true } as const;
+    expect(await enter('family-a', 1n)).toMatchObject({ kind: 'own_step', outcome: { owners: { 'child-1': '1/2', 'child-2': '1/2' } } });
+    const first = await send(commit);
+    expect(first).toMatchObject({ kind: 'own_view', facts: { tracts: [{ id: 'family-a' }] } });
+
+    expect(await enter('family-b', 9223372036854775807n)).toMatchObject({
+      kind: 'refused', code: 'share_arithmetic_out_of_range',
+    });
+    expect(await send(commit)).toMatchObject({ kind: 'refused', code: 'share_arithmetic_out_of_range' });
+    const retained = await send(read);
+    expect(retained.kind, 'reading family A after family B was refused').toBe('own_view');
+    expect(retained).toMatchObject({ facts: { tracts: [{ id: 'family-a' }] }, snapshot: { rows: [
+      { tract: 'family-a', owner: 'child-1', num: 1n, den: 2n },
+      { tract: 'family-a', owner: 'child-2', num: 1n, den: 2n },
+    ] } });
+    expect(await send({ kind: 'own_discard' })).toMatchObject({ kind: 'own_cleared' });
+    expect(await send(read)).toMatchObject({ facts: { tracts: [{ id: 'family-a' }] } });
+
+    expect(await enter('family-c', 2n)).toMatchObject({ kind: 'own_step', outcome: { owners: { 'child-1': '1/4', 'child-2': '1/4' } } });
+    expect(await send(read)).toMatchObject({ facts: { tracts: [{ id: 'family-a' }] } });
+    expect(await send(commit)).toMatchObject({ kind: 'own_view', facts: { tracts: [{ id: 'family-c' }] } });
+    expect(await send(read)).toMatchObject({ facts: { tracts: [{ id: 'family-c' }] } });
   });
 }, 20000);
 

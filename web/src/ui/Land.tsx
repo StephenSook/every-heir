@@ -45,8 +45,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   onRead: (snapshot: Snapshot) => void;
   onError: () => void;
   hidden: boolean;
-  startOwn: () => void;
-  privateFamily?: { sha256: string; openCourt: () => void };
+  startOwn?: () => void;
+  privateFamily?: { sha256: string; openCourt?: () => void };
 }) {
   const [snapshot, setSnapshot] = useState(initial);
   const [failed, setFailed] = useState(false);
@@ -310,9 +310,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       }}>{replayMode ? 'Pause replay' : `Replay from ${firstYear}`}</ActionBlock>
       {privateFamily ? <>
         <ActionBlock onClick={() => { setSelected(undefined); goTo('#/worksheet'); }}>Open worksheet</ActionBlock>
-        <button type="button" onClick={privateFamily.openCourt}>Back to court family</button>
+        {privateFamily.openCourt && <button type="button" onClick={privateFamily.openCourt}>Back to court family</button>}
       </> : <ActionBlock ref={editOpener} onClick={() => { setReplayMode(undefined); setEditOpen(true); }}>Edit family</ActionBlock>}
-      <ActionBlock onClick={startOwn}>{privateFamily ? 'Start another family' : 'Start your own family'}</ActionBlock>
+      {startOwn && <ActionBlock onClick={startOwn}>{privateFamily ? 'Start another family' : 'Start your own family'}</ActionBlock>}
       {!privateFamily &&
       <button type="button" class="late-heir-action" aria-disabled={busy || hasLateHeir} onClick={() => {
         if (hasLateHeir) return;
