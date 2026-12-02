@@ -143,7 +143,8 @@ class EditVectorTest {
 
     /**
      * Each add_holding case, as a client enters its own family: the open check on settled_count,
-     * then the fraction, then tract_holders only once the fraction passes.
+     * then the fraction and its size, then count_people for the holder and tract_holders, each
+     * only once the checks before it pass.
      */
     @Test
     fun everyHoldingDecisionMatchesEngine() {
@@ -157,11 +158,15 @@ class EditVectorTest {
             val label = "${case.text("family")} #$index ${holding.person} ${holding.num}/${holding.den}"
             val reads = Reads(case.fieldsOf("reads"), label)
             val settled = reads.read("settled_count").fieldsOf("rows").single().integer("n").toInt()
-            val got = Edit.checkOpen(settled) ?: Edit.checkHolding(holding) {
-                reads.read("tract_holders").fieldsOf("rows").map {
-                    Edit.Holder(it.text("person"), Rational.fromWire(it.text("num"), it.text("den")))
-                }
-            }
+            val got = Edit.checkOpen(settled) ?: Edit.checkHolding(
+                holding,
+                entered = { reads.read("count_people").fieldsOf("rows").single().integer("n") == 1L },
+                holders = {
+                    reads.read("tract_holders").fieldsOf("rows").map {
+                        Edit.Holder(it.text("person"), Rational.fromWire(it.text("num"), it.text("den")))
+                    }
+                },
+            )
             reads.assertExhausted()
             val want = case.required("result")
             if (want.get("ok")?.asBoolean() == true) {
@@ -172,7 +177,7 @@ class EditVectorTest {
                 codes += want.text("code")
             }
         }
-        assertEquals(setOf("bad_value", "duplicate_holding", "facts_frozen", "tract_over_one"), codes)
+        assertEquals(setOf("bad_value", "duplicate_holding", "facts_frozen", "tract_over_one", "unknown_person"), codes)
         assertTrue("few accepted holdings", accepted > 3)
     }
 

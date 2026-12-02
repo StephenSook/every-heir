@@ -319,17 +319,25 @@ public enum Edit {
         }
     }
 
-    /// `add_holding` up to its write, after ``checkOpen(settledCount:)``. `holders` runs the
-    /// `tract_holders` read, and only once the fraction passes. Text that is not a decimal
-    /// integer is refused with the engine's sentence for a fraction out of range: the engine
-    /// takes integers and never sees text.
+    /// `add_holding` up to its write, after ``checkOpen(settledCount:)``, in the engine's order:
+    /// the fraction; a part past the store's 64-bit integer; `entered`, the `count_people` read
+    /// for the holder; then `holders`, the `tract_holders` read. Each read runs only once the
+    /// checks before it pass. Text that is not a decimal integer is refused with the engine's
+    /// sentence for a fraction out of range: the engine takes integers and never sees text.
     public static func checkHolding<E: Error>(
-        _ h: Holding, holders: () throws(E) -> [Holder]
+        _ h: Holding, entered: () throws(E) -> Bool, holders: () throws(E) -> [Holder]
     ) throws(E) -> Reason? {
         let badValue = Reason("bad_value", "a holding must be a fraction above 0 and at most 1, not \(h.num)/\(h.den)")
         guard let num = try? Rational.wireInteger(h.num), let den = try? Rational.wireInteger(h.den),
             num > 0, num <= den, let share = try? Rational(num, den)
         else { return badValue }
+        // The numerator is at most the denominator, so the denominator is the part to check.
+        if Int64(exactly: den) == nil {
+            return Reason("bad_value", "\(num)/\(den) has a part past \(Int64.max), the most Relate can hold")
+        }
+        if try !entered() {
+            return Reason("unknown_person", "\(repr(h.person)) has not been entered")
+        }
         let rows = try holders()
         if rows.contains(where: { $0.person == h.person }) {
             return Reason("duplicate_holding", "\(repr(h.person)) already holds \(repr(h.tract)); enter it once")

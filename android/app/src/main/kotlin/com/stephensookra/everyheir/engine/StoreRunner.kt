@@ -25,7 +25,8 @@ class StoreRunner(assets: AssetManager) {
 
     /**
      * A holding the guard accepts has a part that does not fit the store's 64-bit integer. The
-     * engine raises here too; how it answers is with the engine.
+     * guard refuses that as bad_value first, as the engine does, so this is never expected: it
+     * stops a write rather than let a changed guard send Relate a number it cannot hold.
      */
     class EntryOutOfRange(val num: String, val den: String, cause: Throwable) :
         IllegalStateException("the holding $num/$den does not fit the store", cause)
@@ -98,11 +99,17 @@ class StoreRunner(assets: AssetManager) {
             is Entry.Child -> apply(conn, Edit.Change.AddChild(entry.child, entry.parent))
             is Entry.Holding -> {
                 val h = entry.holding
-                Edit.checkHolding(h) {
-                    queries.run(conn, "tract_holders", mapOf("tract" to h.tract)).map {
-                        Edit.Holder(it.text("person"), Rational.fromWire(it.text("num"), it.text("den")))
-                    }
-                }?.let { return it }
+                Edit.checkHolding(
+                    h,
+                    entered = {
+                        queries.run(conn, "count_people", mapOf("ids" to listOf(h.person))).single().integer("n") == 1L
+                    },
+                    holders = {
+                        queries.run(conn, "tract_holders", mapOf("tract" to h.tract)).map {
+                            Edit.Holder(it.text("person"), Rational.fromWire(it.text("num"), it.text("den")))
+                        }
+                    },
+                )?.let { return it }
                 val (num, den) = try {
                     Rational.wireInteger(h.num).longValueExact() to Rational.wireInteger(h.den).longValueExact()
                 } catch (error: ArithmeticException) {

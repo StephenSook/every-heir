@@ -20,7 +20,9 @@ enum StoreEntry {
         /// A read the call depends on returned no row.
         case noRow(String)
         /// A holding the guard accepts has a part that does not fit the store's 64-bit integer.
-        /// The engine raises here too; how it answers is with the engine.
+        /// The guard refuses that as bad_value first, as the engine does, so this is never
+        /// expected: it stops a write rather than let a changed guard send Relate a number it
+        /// cannot hold.
         case outOfRange(num: String, den: String)
     }
 
@@ -51,11 +53,19 @@ enum StoreEntry {
         case .child(let child, let parent):
             return try StoreEdit.apply(.addChild(child: child, parent: parent), tx)
         case .holding(let h):
-            let reason = try Edit.checkHolding(h) {
-                try tx.run(statement("tract_holders", ["tract": .string(h.tract)])).decode(HolderRow.self).map {
-                    Edit.Holder(person: $0.person, share: try Rational(wireNum: $0.num, wireDen: $0.den))
-                }
-            }
+            let reason = try Edit.checkHolding(
+                h,
+                entered: {
+                    guard let row = try tx.run(statement("count_people", ["ids": .list([.string(h.person)])]))
+                        .decode(CountRow.self).first
+                    else { throw StoreSettle.Failure.noRow("count_people") }
+                    return row.n == 1
+                },
+                holders: {
+                    try tx.run(statement("tract_holders", ["tract": .string(h.tract)])).decode(HolderRow.self).map {
+                        Edit.Holder(person: $0.person, share: try Rational(wireNum: $0.num, wireDen: $0.den))
+                    }
+                })
             if let reason { return reason }
             guard let (num, den) = Edit.holdingParts(h) else { throw Failure.outOfRange(num: h.num, den: h.den) }
             try tx.run(

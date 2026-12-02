@@ -10,8 +10,9 @@ deaths_ordered over a grid of dates and Python's repr of the strings the engine 
 
 The holding cases are add_holding calls on families entered and not settled, as a client enters
 its own family into the rules-only store: the reads the engine made (settled_count, then
-tract_holders once the fraction passes) and what it did. Numerators and denominators are written
-as decimal strings, as tract_holders returns them, so no JSON reader rounds them.
+count_people and tract_holders once the fraction passes and fits 64 bits) and what it did.
+Numerators and denominators are written as decimal strings, as tract_holders returns them, so no
+JSON reader rounds them.
 
 Nothing here computes an expected value by hand: every expected field is the engine's output.
 
@@ -49,7 +50,7 @@ EDIT_READS = (
     "count_people",
     "guard_add_marriage",
 )
-HOLDING_READS = ("settled_count", "tract_holders")
+HOLDING_READS = ("settled_count", "count_people", "tract_holders")
 
 
 class EditRecording(Recording):
@@ -368,8 +369,8 @@ def holding_case(
 def holding_cases() -> list[dict[str, Any]]:
     """add_holding on families entered and not settled, then once after a death settles.
 
-    Every fraction here fits a 64-bit store integer: past that the engine raises Relate's
-    OverflowError, not a refusal, so there is no engine decision to copy.
+    A part past a 64-bit store integer is refused as bad_value before any read, and a holder
+    never entered as unknown_person, ahead of the duplicate and whole-tract checks.
     """
     book = load_rules()
     people = [
@@ -411,6 +412,21 @@ def holding_cases() -> list[dict[str, Any]]:
                 ("c1", "big", "the big tract", top - 1, top),
                 ("s", "big", "the big tract", 1, 2**62),
                 ("s", "big2", "the second big tract", top, top),
+                ("x", "far", "the far field", 1, top + 1),
+                ("x", "far", "the far field", top + 1, top + 1),
+                ("x", "far", "the far field", 1, 2**64 + 5),
+            ],
+        ),
+        (
+            "holding-unknown-holder",
+            {"people": people, "children": [["c1", "x"]], "settle": []},
+            [
+                ("nobody", "home", "the home place", 1, 2),
+                ("nobody", "home", "the home place", 0, 2),
+                ("nobody", "home", "the home place", 1, top + 1),
+                ("x", "home", "the home place", 1, 1),
+                ("nobody", "home", "the home place", 1, 2),
+                ("X", "home", "the home place", 1, 2),
             ],
         ),
         (

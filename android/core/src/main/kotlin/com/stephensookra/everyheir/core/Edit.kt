@@ -176,11 +176,21 @@ object Edit {
      * and only once the fraction passes. Text that is not a decimal integer is refused with the
      * engine's sentence for a fraction out of range: the engine takes integers and never sees text.
      */
-    fun checkHolding(holding: Holding, holders: () -> List<Holder>): Reason? {
+    /**
+     * add_holding up to its write, after [checkOpen], in the engine's order: the fraction; a part
+     * past the store's 64-bit integer; [entered], the count_people read for the holder; then
+     * [holders], the tract_holders read. Each read runs only once the checks before it pass.
+     */
+    fun checkHolding(holding: Holding, entered: () -> Boolean, holders: () -> List<Holder>): Reason? {
         val badValue = Reason("bad_value", "a holding must be a fraction above 0 and at most 1, not ${holding.num}/${holding.den}")
         val num = runCatching { Rational.wireInteger(holding.num) }.getOrNull() ?: return badValue
         val den = runCatching { Rational.wireInteger(holding.den) }.getOrNull() ?: return badValue
         if (num.signum() <= 0 || num > den) return badValue
+        // The numerator is at most the denominator, so the denominator is the part to check.
+        if (den > java.math.BigInteger.valueOf(Long.MAX_VALUE)) {
+            return Reason("bad_value", "$num/$den has a part past ${Long.MAX_VALUE}, the most Relate can hold")
+        }
+        if (!entered()) return Reason("unknown_person", "${repr(holding.person)} has not been entered")
         val rows = holders()
         if (rows.any { it.person == holding.person }) {
             return Reason("duplicate_holding", "${repr(holding.person)} already holds ${repr(holding.tract)}; enter it once")
