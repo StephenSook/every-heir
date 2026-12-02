@@ -6,13 +6,14 @@ from __future__ import annotations
 import inspect
 import json
 import re
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 from everyheir import engine
 from everyheir.cypher import query
 from everyheir.engine import Graph
-from everyheir.rules import RuleEra, load_rules
+from everyheir.rules import RuleEra, SurvivorshipRule, load_rules
 from test_wire_parity import through_cli, through_mcp
 
 # Rule-book attribute -> death_context key.
@@ -112,3 +113,77 @@ def test_death_context_reads_the_same_through_the_cli_and_mcp(tmp_path: Path) ->
         assert wire(through_cli(path, "death_context", {"x": x})) == rows, x
     for x in ("x0", f"x{len(book.eras) - 1}"):
         assert wire(through_mcp(path, "death_context", {"x": x})) == python[x], x
+
+
+# Survivorship rules in the store.
+
+SURVIVORSHIP_FIELDS = {
+    "id": "id",
+    "title": "title",
+    "start": "start",
+    "end": "end_before",
+    "rule": "rule",
+    "cite": "cite",
+    "verified": "verified",
+    "problems": "problems",
+    "person_checked": "person_checked",
+    "person_problems": "person_problems",
+}
+DEATHS = [
+    (date(1975, 2, 1), date(1975, 2, 1)),
+    (date(1997, 12, 31), date(1998, 1, 2)),
+    (date(1998, 1, 1), date(1998, 1, 1)),
+    (date(2010, 5, 1), date(2010, 5, 31)),
+]
+
+
+def expected_survivorship(rule: SurvivorshipRule) -> dict[str, Any]:
+    row = {key: plain(getattr(rule, attr)) for attr, key in SURVIVORSHIP_FIELDS.items()}
+    row["quote"] = {f: getattr(rule.quote, f) for f in QUOTE_FIELDS}
+    return row
+
+
+def survivorship_rows(g: Graph, died: tuple[date, date]) -> list[dict[str, Any]]:
+    rows = g.query(query("survivorship_rule"), died_from=died[0], died_to=died[1])
+    return sorted(rows, key=lambda r: r["id"])
+
+
+def test_the_store_returns_the_survivorship_rules_the_rule_book_covers() -> None:
+    book = load_rules()
+    g = Graph.new(development=True)
+    seen = 0
+    for died in DEATHS:
+        want = [expected_survivorship(r) for r in book.survivorship_covering(*died)]
+        assert survivorship_rows(g, died) == want, died
+        seen += len(want)
+    assert seen >= 2
+
+
+def test_the_engine_reads_no_survivorship_field_the_store_does_not_return() -> None:
+    source = inspect.getsource(engine)
+    reads = set(re.findall(r"\bsurvivorship\.(\w+)", source)) - {"quote"}
+    reads |= set(re.findall(r"\brule\.(\w+)", inspect.getsource(engine.Graph._survivorship_for)))
+    quote_reads = set(re.findall(r"\bsurvivorship\.quote\.(\w+)", source))
+    assert {"cite", "person_checked", "verified"} <= reads
+    assert {"text", "url"} <= quote_reads
+    assert reads <= SURVIVORSHIP_FIELDS.keys()
+    assert quote_reads <= set(QUOTE_FIELDS)
+
+
+def test_survivorship_rule_reads_the_same_through_the_cli(tmp_path: Path) -> None:
+    path = tmp_path / "store"
+    Graph.new(path=path).close()
+    g = Graph.open(path)
+    try:
+        python = {d: wire_rows(survivorship_rows(g, d)) for d in DEATHS}
+    finally:
+        g.close()
+    for died, rows in python.items():
+        params = {"died_from": str(died[0]), "died_to": str(died[1])}
+        got = sorted(through_cli(path, "survivorship_rule", params), key=lambda r: r["id"])
+        assert wire_rows(got) == rows, died
+
+
+def wire_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = json.loads(json.dumps(rows, default=str))
+    return out

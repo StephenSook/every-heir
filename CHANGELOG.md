@@ -862,3 +862,21 @@ One entry per change: what changed, why, and how it was checked.
   from death_context (with floors so it cannot pass vacuously). A third test reads
   death_context through the relate CLI for every era and through the MCP server for two, and
   requires the same rows as the Python read. Results regenerated. Full local gate exit 0.
+
+### Survivorship rules live in the store (R4, part 2)
+
+- What: every simultaneous-death rule (today O.C.G.A. 53-10-2) is written into the store when
+  a graph is created, as its own SurvivorshipRule node: id, title, start and end dates, rule,
+  cite, verified, problems, person_checked and person_problems, with a STATED_BY edge to the
+  quote that states it (text, URL, SHA-256, file). The graph type declares the node type and
+  edge, and a uniqueness constraint on its id is created after the graph type. The new shared
+  read cypher/survivorship_rule.cypher returns every rule whose dates cover a death range; the
+  settle applies one only when exactly one covers it.
+- Why: Codex review item 2, part of R4. A client that reads only the store can now find the
+  same simultaneous-death rule, quote and person-check state the engine applies.
+- Checked: tests written first (they failed on the missing file): for four death ranges (one
+  before 1998, one crossing 1998-01-01, and two after), the store's rows equal the rule book's
+  survivorship_covering, field by field, with a floor so the test cannot pass on empty
+  results; the same rows come back through the relate CLI; and a guard fails if the engine
+  reads a survivorship field the store does not return. Results regenerated. Full local gate
+  exit 0.

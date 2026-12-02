@@ -249,6 +249,8 @@ class Graph:
         graph = cls(db, book if book is not None else load_rules(), development)
         for era in graph.book.eras:
             graph._load_era(era)
+        for rule in graph.book.survivorship:
+            graph._load_survivorship(rule)
         return graph
 
     @classmethod
@@ -300,6 +302,30 @@ class Graph:
                 }
                 for q in era.quotes
             ],
+        )
+
+    def _load_survivorship(self, rule: SurvivorshipRule) -> None:
+        q = rule.quote
+        self.query(
+            query("load_survivorship"),
+            id=rule.id,
+            title=rule.title,
+            start=rule.start,
+            end_before=rule.end,
+            rule=rule.rule,
+            cite=rule.cite,
+            verified=rule.verified,
+            problems=list(rule.problems),
+            person_checked=rule.person_checked,
+            person_problems=list(rule.person_problems),
+            quote={
+                "id": q.id,
+                "key": f"{rule.id}/{q.id}",
+                "text": q.text,
+                "url": q.url,
+                "sha256": q.sha256,
+                "file": q.file,
+            },
         )
 
     # Entering a family.
