@@ -1278,3 +1278,13 @@ One entry per change: what changed, why, and how it was checked.
     held-out file equal to its listed digest, and every family encoded under the frozen rules.
   - The loader and a release-mode graph build accepted all eight files first.
   - The engine digest was printed just before the run: 552ba1d7...589962.
+
+### Development results with the held-out families
+
+- What: results/check-opinions-development.json regenerated with
+  `everyheir check-opinions --development --write`, run after the sealed record was committed.
+- Why: the committed results must equal a fresh run, and the held-out families now load. The
+  sealed record is release mode only and does not change.
+- Checked: the command exited 0 with nothing on stderr. The development summary is unchanged
+  at 9 of 9 decided figures matched. Held-out figures stay sealed (0 of 0). Full test suite
+  passes (356).
