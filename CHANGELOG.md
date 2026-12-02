@@ -3069,3 +3069,22 @@ One entry per change: what changed, why, and how it was checked.
   the labels and the disclosure, and that an unnamed record set fails. `make_facts.py --check`
   passes. Full run: held-out arm A 20 of 35, arm B 35 of 35, Reed v. Norman 45 of 45 for both
   arms, $3.06, no infrastructure errors.
+
+### Refuse a holdings date before the family file's earliest record
+
+- What: `everyheir holdings` refuses an as-of date before the earliest born, born_by, died or
+  alive_on date in the family file, exiting 2 with "<date> is before anything this family file
+  records (its earliest date is <date>). Ask for <date> or later." For Reed v. Norman that date
+  is 1883-03-01, J. C. Reed's birth. A date that's allowed but falls before the first death still
+  answers, now with an `assumed:` line saying the file records who held the land only as of the
+  first death and doesn't date when the holding began. The README's two holdings lines say both,
+  each with a claims row.
+- Why: the rival self-audit found `holdings --asof 1700-01-01` naming J. J. Reed as owner, a date
+  with nothing in the record behind it. The orchestrator chose this fix over copying the web's
+  slider floor, which starts inside J. J. Reed's death window and would have dropped the
+  pre-death answer. The web and the phones don't change.
+- Checked: the new tests failed on the committed cli.py (12 of them) before the change. 1700-01-01
+  and 1883-02-28 are refused with nothing on stdout, 1883-03-01 answers with the assumed line,
+  1890-06-30 keeps its answer and gains the line, and 1920-12-31 has no such line. Every family in
+  `families/` is refused the day before its earliest date, read straight from the file's text, and
+  answers from that date on.
