@@ -1,0 +1,554 @@
+"""Check the engine against the figures Georgia opinions state, beside a keyless baseline.
+
+Each family is replayed twice in fresh in-memory Relate graphs: once under the rule eras, once
+under the equal-split baseline. Each death is settled in the family's order, and the first
+refused death stops the replay, because every later share would rest on an estate that was not
+settled. Each figure the opinion states is then compared with the graph's holdings on the
+figure's date: matched, mismatched, or refused (with the refusal's codes).
+
+Only figures a court decided count toward the headline: the court's own figures, and figures a
+party claimed whose judgment was affirmed. Claims the court did not decide and statements of
+fact are compared and printed, but kept apart. A figure the court left open counts apart too.
+
+Held-out families carry no figures. Their answers stay in one file outside the repo until the
+replay is done: its SHA-256 is committed to families/held-out-answers.sha256 first, the sealed
+replay is written to results/held-out-sealed.json, and only then is the answers file added. A
+comparison is blind only when the engine's code, the rules and the mode still match that sealed
+replay.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass
+from datetime import date
+from fractions import Fraction
+from pathlib import Path
+from typing import Any
+
+from everyheir.engine import BASELINE_BOOK, Graph, Refusal
+from everyheir.families import (
+    Expected,
+    FamilyError,
+    build_graph,
+    check_expected,
+    expected_figures,
+    family_paths,
+    load_family,
+)
+from everyheir.rules import REPO_ROOT, RuleBook, load_rules
+
+DECIDED = frozenset({"court", "claim_upheld"})
+KIND_LABELS = {
+    "court": "the court's own figure",
+    "claim_upheld": "claimed by the heirs and upheld",
+    "claim": "claimed, not decided",
+    "narrative": "stated in the facts, not decided",
+    "left_open": "left open by the court",
+}
+ANSWERS = "families/held-out-answers.json"
+ANSWERS_SHA256 = "families/held-out-answers.sha256"
+SEALED_RECORD = "results/held-out-sealed.json"
+RESULTS = "results/check-opinions.json"
+# The files that decide what the check computes. Printing (cli.py) is left out on purpose.
+ENGINE_FILES = (
+    "src/everyheir/engine.py",
+    "src/everyheir/rules.py",
+    "src/everyheir/families.py",
+    "src/everyheir/quotes.py",
+    "src/everyheir/cypher.py",
+    "src/everyheir/court_check.py",
+)
+
+
+class AnswersError(ValueError):
+    """The held-out answers cannot be trusted: no committed hash, or a hash that differs."""
+
+
+@dataclass(frozen=True)
+class DeathOutcome:
+    person: str
+    settled: bool
+    era_id: str | None
+    person_checked: bool
+    codes: tuple[str, ...]
+    messages: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class FigureCheck:
+    figure_kind: str
+    tract: str | None
+    as_of: date | None
+    owners: tuple[str, ...]
+    death: str | None
+    expected: Fraction | None
+    graph: Fraction | None
+    verdict: str
+    codes: tuple[str, ...]
+    baseline: Fraction | None
+    baseline_verdict: str
+    engine_settled: bool | None
+    quote: str
+
+
+@dataclass(frozen=True)
+class FamilyCheck:
+    id: str
+    title: str
+    cite: str
+    set: str
+    seen_before_freeze: bool
+    deaths: tuple[DeathOutcome, ...]
+    baseline_deaths: tuple[DeathOutcome, ...]
+    holdings: dict[str, tuple[tuple[str, Fraction], ...]]
+    figures: tuple[FigureCheck, ...]
+    verdict: str
+    answers: str
+    blind: bool | None
+
+
+@dataclass(frozen=True)
+class Summary:
+    set: str
+    families: int
+    families_matched: int
+    families_mismatched: int
+    families_refused: int
+    families_without_decided_figures: int
+    decided_total: int
+    decided_matched: int
+    decided_mismatched: int
+    decided_refused: int
+    baseline_matched: int
+    other_figures: int
+    left_open: int
+
+
+@dataclass(frozen=True)
+class Run:
+    rules_sha256: str
+    engine_sha256: str
+    development: bool
+    families: tuple[FamilyCheck, ...]
+    load_errors: tuple[str, ...]
+    answers_sha256: str | None
+
+
+def engine_sha256(code_root: Path = REPO_ROOT) -> str:
+    """One digest over the engine's code and every Cypher file, each length-prefixed."""
+    paths = [code_root / p for p in ENGINE_FILES if (code_root / p).exists()]
+    paths += sorted((code_root / "cypher").glob("*.cypher"))
+    digest = hashlib.sha256()
+    for path in paths:
+        name = path.relative_to(code_root).as_posix().encode("utf-8")
+        body = path.read_bytes()
+        for part in (name, body):
+            digest.update(len(part).to_bytes(8, "big"))
+            digest.update(part)
+    return digest.hexdigest()
+
+
+def _death_ranges(raw: dict[str, Any]) -> dict[str, tuple[date, date]]:
+    return {
+        p["id"]: (date.fromisoformat(p["died"][0]), date.fromisoformat(p["died"][1]))
+        for p in raw["people"]
+        if p.get("died")
+    }
+
+
+def replay(
+    raw: dict[str, Any], book: RuleBook, development: bool, baseline: bool = False
+) -> tuple[Graph, tuple[DeathOutcome, ...]]:
+    """Settle the family's deaths in order; the first refusal stops every later death."""
+    graph = build_graph(raw, BASELINE_BOOK if baseline else book, development)
+    outcomes: list[DeathOutcome] = []
+    blocked: str | None = None
+    for person in raw["deaths"]:
+        if blocked is not None:
+            outcomes.append(
+                DeathOutcome(
+                    person,
+                    False,
+                    None,
+                    False,
+                    ("earlier_death_refused",),
+                    (f"not replayed: the death of {blocked} was refused first",),
+                )
+            )
+            continue
+        result = graph.settle_baseline(person) if baseline else graph.settle(person)
+        if isinstance(result, Refusal):
+            outcomes.append(
+                DeathOutcome(
+                    person,
+                    False,
+                    None,
+                    False,
+                    tuple(r.code for r in result.reasons),
+                    tuple(r.message for r in result.reasons),
+                )
+            )
+            blocked = person
+        else:
+            outcomes.append(
+                DeathOutcome(person, True, result.era_id, result.person_checked, (), ())
+            )
+    return graph, tuple(outcomes)
+
+
+def _share_on(
+    graph: Graph,
+    outcomes: tuple[DeathOutcome, ...],
+    died: dict[str, tuple[date, date]],
+    figure: Expected,
+) -> tuple[Fraction | None, tuple[str, ...]]:
+    """The owners' total share on the figure's date, or the codes that stop it."""
+    assert figure.tract is not None and figure.as_of is not None
+    as_of = figure.as_of
+    codes: list[str] = []
+    for outcome in outcomes:
+        if outcome.settled or died[outcome.person][0] > as_of:
+            continue
+        codes.extend(c for c in outcome.codes if c not in codes)
+    if codes:
+        return None, tuple(codes)
+    held = graph.holdings(figure.tract, as_of)
+    if held.unclear:
+        return None, ("as_of_unclear",)
+    got = {h.owner: Fraction(h.num, h.den) for h in held.owners}
+    return sum((got.get(o, Fraction(0)) for o in figure.owners), Fraction(0)), ()
+
+
+def _verdict(expected: Fraction | None, got: Fraction | None) -> str:
+    if got is None:
+        return "refused"
+    return "matched" if got == expected else "mismatched"
+
+
+def check_figures(
+    raw: dict[str, Any],
+    figures: list[Expected],
+    graph: Graph,
+    deaths: tuple[DeathOutcome, ...],
+    base_graph: Graph,
+    base_deaths: tuple[DeathOutcome, ...],
+) -> tuple[FigureCheck, ...]:
+    died = _death_ranges(raw)
+    checks: list[FigureCheck] = []
+    for figure in figures:
+        if figure.figure_kind == "left_open":
+            outcome = next(o for o in deaths if o.person == figure.death)
+            checks.append(
+                FigureCheck(
+                    "left_open",
+                    None,
+                    None,
+                    (),
+                    figure.death,
+                    None,
+                    None,
+                    "left_open",
+                    outcome.codes,
+                    None,
+                    "not compared",
+                    outcome.settled,
+                    figure.quote,
+                )
+            )
+            continue
+        got, codes = _share_on(graph, deaths, died, figure)
+        base, _ = _share_on(base_graph, base_deaths, died, figure)
+        checks.append(
+            FigureCheck(
+                figure.figure_kind,
+                figure.tract,
+                figure.as_of,
+                figure.owners,
+                None,
+                figure.share,
+                got,
+                _verdict(figure.share, got),
+                codes,
+                base,
+                _verdict(figure.share, base),
+                None,
+                figure.quote,
+            )
+        )
+    return tuple(checks)
+
+
+def family_verdict(figures: tuple[FigureCheck, ...]) -> str:
+    decided = [f for f in figures if f.figure_kind in DECIDED]
+    if not decided:
+        return "no decided figures"
+    if any(f.verdict == "mismatched" for f in decided):
+        return "mismatched"
+    if any(f.verdict == "refused" for f in decided):
+        return "refused"
+    return "matched"
+
+
+def _final_holdings(
+    raw: dict[str, Any], graph: Graph
+) -> dict[str, tuple[tuple[str, Fraction], ...]]:
+    """Each tract's owners after the last listed death: the replay a sealed record keeps."""
+    died = _death_ranges(raw)
+    ends = [died[p][1] for p in raw["deaths"] if p in died]
+    if not ends:
+        return {}
+    as_of = max(ends)
+    tracts = sorted({h["tract"] for h in raw["holdings"]})
+    return {
+        t: tuple((h.owner, Fraction(h.num, h.den)) for h in graph.holdings(t, as_of).owners)
+        for t in tracts
+    }
+
+
+def check_family(
+    raw: dict[str, Any],
+    book: RuleBook,
+    development: bool = False,
+    figures: list[dict[str, Any]] | None = None,
+    answers: str = "in file",
+    blind: bool | None = None,
+) -> FamilyCheck:
+    graph, deaths = replay(raw, book, development)
+    base_graph, base_deaths = replay(raw, book, development, baseline=True)
+    rows = (raw.get("expected") or []) if figures is None else figures
+    checks = check_figures(raw, expected_figures(rows), graph, deaths, base_graph, base_deaths)
+    holdings = _final_holdings(raw, graph)
+    graph.close()
+    base_graph.close()
+    return FamilyCheck(
+        id=raw["id"],
+        title=raw["title"],
+        cite=raw["opinion"]["cite"],
+        set=raw["set"],
+        seen_before_freeze=raw["seen_before_freeze"],
+        deaths=deaths,
+        baseline_deaths=base_deaths,
+        holdings=holdings,
+        figures=checks,
+        verdict=family_verdict(checks),
+        answers=answers,
+        blind=blind,
+    )
+
+
+def summarize(checks: list[FamilyCheck] | tuple[FamilyCheck, ...], set_name: str) -> Summary:
+    chosen = [c for c in checks if c.set == set_name]
+    decided = [f for c in chosen for f in c.figures if f.figure_kind in DECIDED]
+    return Summary(
+        set=set_name,
+        families=len(chosen),
+        families_matched=sum(c.verdict == "matched" for c in chosen),
+        families_mismatched=sum(c.verdict == "mismatched" for c in chosen),
+        families_refused=sum(c.verdict == "refused" for c in chosen),
+        families_without_decided_figures=sum(c.verdict == "no decided figures" for c in chosen),
+        decided_total=len(decided),
+        decided_matched=sum(f.verdict == "matched" for f in decided),
+        decided_mismatched=sum(f.verdict == "mismatched" for f in decided),
+        decided_refused=sum(f.verdict == "refused" for f in decided),
+        baseline_matched=sum(f.baseline_verdict == "matched" for f in decided),
+        other_figures=sum(
+            f.figure_kind not in DECIDED and f.figure_kind != "left_open"
+            for c in chosen
+            for f in c.figures
+        ),
+        left_open=sum(f.figure_kind == "left_open" for c in chosen for f in c.figures),
+    )
+
+
+def _committed_hash(root: Path) -> str | None:
+    path = root / ANSWERS_SHA256
+    if not path.exists():
+        return None
+    text = path.read_text(encoding="utf-8").split()
+    return text[0].lower() if text else None
+
+
+def load_answers(root: Path, held_out: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+    """The revealed answers, or None while they stay sealed. Raises AnswersError if unsafe."""
+    path = root / ANSWERS
+    if not path.exists():
+        return None
+    committed = _committed_hash(root)
+    if committed is None:
+        raise AnswersError(
+            f"{ANSWERS} is present but there is no committed hash in {ANSWERS_SHA256}"
+        )
+    actual = hashlib.sha256(path.read_bytes()).hexdigest()
+    if actual != committed:
+        raise AnswersError(
+            f"{ANSWERS} has SHA-256 {actual}, which does not match the committed {committed}"
+        )
+    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    answers: dict[str, Any] = data.get("families", {})
+    problems: list[str] = []
+    for family_id in sorted(set(answers) - set(held_out)):
+        problems.append(f"answers name {family_id!r}, which is not a held-out family")
+    for family_id, rows in answers.items():
+        raw = held_out.get(family_id)
+        if raw is None:
+            continue
+        people = {p["id"]: p for p in raw["people"]}
+        tracts = {h["tract"] for h in raw["holdings"]}
+        for n, row in enumerate(rows):
+            problems.extend(check_expected(row, f"{family_id}[{n}]", people, tracts, raw["deaths"]))
+    if problems:
+        raise AnswersError("; ".join(problems))
+    return answers
+
+
+def _sealed_record(root: Path) -> dict[str, Any] | None:
+    path = root / SEALED_RECORD
+    if not path.exists():
+        return None
+    record: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return record
+
+
+def run(
+    root: Path = REPO_ROOT,
+    book: RuleBook | None = None,
+    development: bool = False,
+    code_root: Path = REPO_ROOT,
+) -> Run:
+    """Check every family under root/families. A file the loader refuses is reported, not run."""
+    rules = book if book is not None else load_rules(root)
+    loaded: list[dict[str, Any]] = []
+    errors: list[str] = []
+    for path in family_paths(root):
+        try:
+            loaded.append(load_family(path, root))
+        except FamilyError as error:
+            errors.append(str(error))
+    held_out = {raw["id"]: raw for raw in loaded if raw["set"] == "held-out"}
+    answers = load_answers(root, held_out)
+    digest = engine_sha256(code_root)
+    record = _sealed_record(root) if answers is not None else None
+    checks: list[FamilyCheck] = []
+    for raw in loaded:
+        if raw["set"] != "held-out":
+            checks.append(check_family(raw, rules, development))
+        elif answers is None:
+            state = "sealed" if _committed_hash(root) else "no committed hash"
+            checks.append(check_family(raw, rules, development, figures=[], answers=state))
+        else:
+            sealed = (record or {}).get("families", {}).get(raw["id"])
+            blind = bool(
+                record
+                and sealed is not None
+                and record.get("rules_sha256") == rules.sha256
+                and record.get("engine_sha256") == digest
+                and record.get("development") == development
+            )
+            checks.append(
+                check_family(
+                    raw,
+                    rules,
+                    development,
+                    figures=answers.get(raw["id"], []),
+                    answers="revealed",
+                    blind=blind,
+                )
+            )
+    return Run(
+        rules_sha256=rules.sha256,
+        engine_sha256=digest,
+        development=development,
+        families=tuple(checks),
+        load_errors=tuple(errors),
+        answers_sha256=_committed_hash(root),
+    )
+
+
+def _fraction(value: Fraction | None) -> str | None:
+    return None if value is None else f"{value.numerator}/{value.denominator}"
+
+
+def _death_json(outcome: DeathOutcome) -> dict[str, Any]:
+    return {
+        "person": outcome.person,
+        "settled": outcome.settled,
+        "era": outcome.era_id,
+        "person_checked": outcome.person_checked,
+        "codes": list(outcome.codes),
+    }
+
+
+def family_json(check: FamilyCheck) -> dict[str, Any]:
+    return {
+        "id": check.id,
+        "cite": check.cite,
+        "set": check.set,
+        "seen_before_freeze": check.seen_before_freeze,
+        "verdict": check.verdict,
+        "answers": check.answers,
+        "blind": check.blind,
+        "deaths": [_death_json(d) for d in check.deaths],
+        "baseline_deaths": [_death_json(d) for d in check.baseline_deaths],
+        "holdings_after_last_death": {
+            tract: [[owner, _fraction(share)] for owner, share in owners]
+            for tract, owners in check.holdings.items()
+        },
+        "figures": [
+            {
+                "figure_kind": f.figure_kind,
+                "tract": f.tract,
+                "as_of": f.as_of.isoformat() if f.as_of else None,
+                "owners": list(f.owners),
+                "death": f.death,
+                "court": _fraction(f.expected),
+                "graph": _fraction(f.graph),
+                "verdict": f.verdict,
+                "codes": list(f.codes),
+                "equal_split": _fraction(f.baseline),
+                "equal_split_verdict": f.baseline_verdict,
+                "engine_settled": f.engine_settled,
+            }
+            for f in check.figures
+        ],
+    }
+
+
+def run_json(result: Run) -> dict[str, Any]:
+    sets = sorted({c.set for c in result.families})
+    return {
+        "rules_sha256": result.rules_sha256,
+        "engine_sha256": result.engine_sha256,
+        "development": result.development,
+        "answers_sha256": result.answers_sha256,
+        "summary": {s: summarize(result.families, s).__dict__ for s in sets},
+        "families": [family_json(c) for c in result.families],
+        "load_errors": list(result.load_errors),
+    }
+
+
+def write_results(root: Path, result: Run) -> Path:
+    path = root / RESULTS
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(run_json(result), indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+def write_sealed_record(root: Path, result: Run) -> Path:
+    """Record the held-out replay before the answers exist. Refuses once they are revealed."""
+    if (root / ANSWERS).exists():
+        raise AnswersError(f"{ANSWERS} is already present; the sealed record cannot be rewritten")
+    if result.answers_sha256 is None:
+        raise AnswersError(f"commit the answers hash to {ANSWERS_SHA256} before sealing")
+    record = {
+        "rules_sha256": result.rules_sha256,
+        "engine_sha256": result.engine_sha256,
+        "development": result.development,
+        "answers_sha256": result.answers_sha256,
+        "families": {c.id: family_json(c) for c in result.families if c.set == "held-out"},
+    }
+    path = root / SEALED_RECORD
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    return path

@@ -301,3 +301,27 @@ One entry per change: what changed, why, and how it was checked.
   and Reed replays in development mode to every figure in its file (1/8, 1/8, five 1/40s and
   5/8 as claimed and upheld, and the court's 3/8 total). 20 family tests passed; full local
   gate exit 0.
+
+### The court check and the equal-split baseline
+
+- What: `src/everyheir/court_check.py` replays each family twice in fresh Relate graphs:
+  under the rule eras, and under a keyless baseline (`Graph.settle_baseline`, an equal split
+  among living descendants, no spouse share, not Georgia law, written through the same
+  sum-to-one transaction under its own rule node). The first refused death stops every later
+  one (`earlier_death_refused`). Each figure an opinion states is compared on its date:
+  matched, mismatched, or refused with the refusal's codes (`as_of_unclear` when the date
+  falls inside a death's date range). Only the court's own figures and claims that were upheld
+  count toward the headline; other claims and statements of fact are kept apart, and so is a
+  figure the court left open. Held-out answers are read only when their SHA-256 equals the
+  hash committed to `families/held-out-answers.sha256`. A comparison counts as blind only when
+  the engine's code digest, the rules hash and the mode match the sealed replay recorded in
+  `results/held-out-sealed.json` before the answers arrived. A family file the loader refuses
+  is reported with the loader's message and not run.
+- Why: build plan core items 3 and 4. They give a number a judge can rerun, beside a baseline
+  that shows what the rule eras add.
+- Checked: 18 new tests. In development mode Reed matches every decided figure. The equal
+  split gives the whole tract to J. C. Reed (the husband's only descendant), so it matches 0 of
+  Reed's figures. Release mode refuses Reed as `not_person_checked`. There are tests for a
+  stop at the first refusal, the sealed and revealed states, a wrong hash, a missing hash, a
+  changed engine, and a refused family file. Eight mutations each fail a test; the seventh
+  survived until the `as_of_unclear` test was added. 155 passed; full local gate exit 0.

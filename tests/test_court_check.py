@@ -1,0 +1,258 @@
+"""The court check: replay each family, compare with the opinion's figures, and do the same
+with the keyless equal-split baseline.
+
+The held-out tests build a copy of the repo's rules, sources and a family in a temporary folder,
+so the sealing rules (committed hash first, answers compared only when the hash matches, a
+comparison is blind only when the engine and rules are unchanged since the sealed replay) are
+tested without touching the repo's own families folder.
+"""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import shutil
+from datetime import date
+from fractions import Fraction
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from everyheir import court_check as cc
+from everyheir.engine import BASELINE_BOOK, Graph, Refusal, Settlement
+from everyheir.rules import REPO_ROOT, load_rules
+
+REED = REPO_ROOT / "families" / "reed-v-norman.json"
+DIED = (date(1920, 3, 1), date(1920, 3, 1))
+ALIVE = date(1925, 1, 1)
+
+
+def reed() -> dict[str, Any]:
+    raw: dict[str, Any] = json.loads(REED.read_text(encoding="utf-8"))
+    return raw
+
+
+def baseline_shares(result: Settlement | Refusal) -> dict[str, Fraction]:
+    assert isinstance(result, Settlement), result
+    return {s.heir: Fraction(s.num, s.den) for s in result.shares}
+
+
+def three_generations() -> Graph:
+    """x leaves a widow, a living son, and two grandchildren by a son who died first."""
+    g = Graph.new(book=BASELINE_BOOK)
+    g.add_person("x", "decedent", died=DIED, sex="M", spouse_election="child_part")
+    g.add_person("s", "widow", alive_on=ALIVE, sex="F")
+    g.add_marriage("x", "s")
+    g.add_person("c1", "living son", alive_on=ALIVE)
+    g.add_person("c2", "son who died first", died=(date(1910, 1, 1), date(1910, 1, 1)))
+    g.add_person("g1", "grandchild 1", alive_on=ALIVE)
+    g.add_person("g2", "grandchild 2", alive_on=ALIVE)
+    for child, parent in (("c1", "x"), ("c2", "x"), ("g1", "c2"), ("g2", "c2")):
+        g.add_child(child, parent)
+    return g
+
+
+def test_the_baseline_splits_equally_among_living_descendants_and_gives_the_widow_nothing() -> None:
+    got = baseline_shares(three_generations().settle_baseline("x"))
+    assert got == {"c1": Fraction(1, 3), "g1": Fraction(1, 3), "g2": Fraction(1, 3)}
+
+
+def test_the_baseline_refuses_when_a_descendants_survival_is_unclear() -> None:
+    g = three_generations()
+    g.add_person("c3", "son with no dates", died=None)
+    g.add_child("c3", "x")
+    result = g.settle_baseline("x")
+    assert isinstance(result, Refusal)
+    assert {r.code for r in result.reasons} == {"survivorship_unclear"}
+
+
+def test_the_baseline_refuses_when_no_descendant_is_living() -> None:
+    g = Graph.new(book=BASELINE_BOOK)
+    g.add_person("x", "decedent", died=DIED)
+    result = g.settle_baseline("x")
+    assert isinstance(result, Refusal)
+    assert {r.code for r in result.reasons} == {"no_living_descendants"}
+
+
+def test_the_baseline_gives_one_share_to_a_descendant_reached_two_ways() -> None:
+    g = Graph.new(book=BASELINE_BOOK)
+    g.add_person("x", "decedent", died=DIED)
+    g.add_person("a", "child a", died=(date(1910, 1, 1), date(1910, 1, 1)))
+    g.add_person("b", "child b", died=(date(1911, 1, 1), date(1911, 1, 1)))
+    g.add_person("d", "grandchild of both", alive_on=ALIVE)
+    g.add_person("e", "living child", alive_on=ALIVE)
+    for child, parent in (("a", "x"), ("b", "x"), ("d", "a"), ("d", "b"), ("e", "x")):
+        g.add_child(child, parent)
+    assert baseline_shares(g.settle_baseline("x")) == {"d": Fraction(1, 2), "e": Fraction(1, 2)}
+
+
+def test_reed_matches_every_decided_figure_in_development() -> None:
+    check = cc.check_family(reed(), load_rules(), development=True)
+    decided = [f for f in check.figures if f.figure_kind in cc.DECIDED]
+    assert decided
+    assert all(f.verdict == "matched" for f in decided), decided
+    assert check.verdict == "matched"
+
+
+def test_reed_equal_split_gives_the_whole_tract_to_the_one_son_of_the_husband() -> None:
+    check = cc.check_family(reed(), load_rules(), development=True)
+    jc = next(f for f in check.figures if f.owners == ("jc-reed",))
+    assert jc.baseline == Fraction(1, 1)
+    assert jc.baseline_verdict == "mismatched"
+    total = next(f for f in check.figures if f.figure_kind == "court")
+    assert total.baseline == 0
+
+
+def test_reed_is_refused_on_release_while_no_person_has_checked_its_era() -> None:
+    check = cc.check_family(reed(), load_rules(), development=False)
+    assert check.deaths[0].codes == ("not_person_checked",)
+    assert all(f.verdict == "refused" for f in check.figures)
+    assert check.verdict == "refused"
+
+
+def test_a_refused_death_stops_the_replay_of_every_later_death() -> None:
+    raw = reed()
+    husband = next(p for p in raw["people"] if p["id"] == "jj-reed")
+    husband["spouse_election"] = None
+    del husband["evidence"]["spouse_election"]
+    check = cc.check_family(raw, load_rules(), development=True)
+    assert check.deaths[0].codes == ("election_unknown",)
+    assert check.deaths[1].codes == ("earlier_death_refused",)
+    assert all("election_unknown" in f.codes for f in check.figures)
+
+
+def test_a_left_open_figure_counts_apart_and_records_what_the_engine_did() -> None:
+    raw = reed()
+    raw["expected"].append(
+        {
+            "death": "jj-reed",
+            "figure_kind": "left_open",
+            "quote": raw["expected"][0]["quote"],
+        }
+    )
+    check = cc.check_family(raw, load_rules(), development=False)
+    left = check.figures[-1]
+    assert left.verdict == "left_open"
+    assert left.codes == ("not_person_checked",)
+    assert left.engine_settled is False
+
+
+def test_summary_counts_decided_figures_and_families_per_set() -> None:
+    checks = [cc.check_family(reed(), load_rules(), development=True)]
+    summary = cc.summarize(checks, "development")
+    assert summary.families_matched == 1
+    assert summary.decided_matched == summary.decided_total
+    assert summary.baseline_matched == 0
+
+
+# Held-out sealing.
+
+
+def held_out_root(tmp_path: Path) -> tuple[Path, dict[str, Any], list[dict[str, Any]]]:
+    for folder in ("rules", "sources", "cypher"):
+        shutil.copytree(REPO_ROOT / folder, tmp_path / folder)
+    (tmp_path / "families").mkdir()
+    raw = reed()
+    answers = copy.deepcopy(raw.pop("expected"))
+    raw["id"] = "reed-held-out"
+    raw["set"] = "held-out"
+    raw["seen_before_freeze"] = False
+    path = tmp_path / "families" / "reed-held-out.json"
+    path.write_text(json.dumps(raw, indent=2), encoding="utf-8")
+    return tmp_path, raw, answers
+
+
+def seal(root: Path, answers: list[dict[str, Any]]) -> bytes:
+    body = json.dumps({"families": {"reed-held-out": answers}}, indent=2).encode("utf-8")
+    digest = hashlib.sha256(body).hexdigest()
+    (root / cc.ANSWERS_SHA256).write_text(digest + "\n", encoding="utf-8")
+    return body
+
+
+def test_held_out_figures_stay_sealed_until_the_answers_arrive(tmp_path: Path) -> None:
+    root, _, answers = held_out_root(tmp_path)
+    seal(root, answers)
+    run = cc.run(root, load_rules(root), development=True)
+    (family,) = run.families
+    assert family.answers == "sealed"
+    assert family.figures == ()
+    assert family.deaths[1].settled
+
+
+def test_answers_whose_hash_differs_from_the_committed_hash_are_refused(tmp_path: Path) -> None:
+    root, _, answers = held_out_root(tmp_path)
+    body = seal(root, answers)
+    (root / cc.ANSWERS).write_bytes(body + b" ")
+    with pytest.raises(cc.AnswersError, match="does not match"):
+        cc.run(root, load_rules(root), development=True)
+
+
+def test_answers_without_a_committed_hash_are_refused(tmp_path: Path) -> None:
+    root, _, answers = held_out_root(tmp_path)
+    body = seal(root, answers)
+    (root / cc.ANSWERS_SHA256).unlink()
+    (root / cc.ANSWERS).write_bytes(body)
+    with pytest.raises(cc.AnswersError, match="no committed hash"):
+        cc.run(root, load_rules(root), development=True)
+
+
+def test_revealed_answers_are_blind_when_engine_and_rules_match_the_sealed_replay(
+    tmp_path: Path,
+) -> None:
+    root, _, answers = held_out_root(tmp_path)
+    body = seal(root, answers)
+    sealed = cc.run(root, load_rules(root), development=True)
+    cc.write_sealed_record(root, sealed)
+    (root / cc.ANSWERS).write_bytes(body)
+    run = cc.run(root, load_rules(root), development=True)
+    (family,) = run.families
+    assert family.answers == "revealed"
+    assert family.blind is True
+    assert family.verdict == "matched"
+
+
+def test_revealed_answers_are_not_blind_after_the_engine_changed(tmp_path: Path) -> None:
+    root, _, answers = held_out_root(tmp_path)
+    body = seal(root, answers)
+    sealed = cc.run(root, load_rules(root), development=True)
+    cc.write_sealed_record(root, sealed)
+    record = json.loads((root / cc.SEALED_RECORD).read_text(encoding="utf-8"))
+    record["engine_sha256"] = "0" * 64
+    (root / cc.SEALED_RECORD).write_text(json.dumps(record), encoding="utf-8")
+    (root / cc.ANSWERS).write_bytes(body)
+    (family,) = cc.run(root, load_rules(root), development=True).families
+    assert family.blind is False
+
+
+def test_a_family_file_the_loader_refuses_is_reported_with_the_loaders_message(
+    tmp_path: Path,
+) -> None:
+    root, raw, answers = held_out_root(tmp_path)
+    raw["children"][0]["quote"] = "Words that are not in the opinion."
+    (root / "families" / "reed-held-out.json").write_text(json.dumps(raw), encoding="utf-8")
+    seal(root, answers)
+    run = cc.run(root, load_rules(root), development=True)
+    assert run.families == ()
+    assert len(run.load_errors) == 1
+    assert "not found verbatim" in run.load_errors[0]
+
+
+def test_the_engine_digest_changes_when_a_cypher_file_changes(tmp_path: Path) -> None:
+    for folder in ("src", "cypher"):
+        shutil.copytree(REPO_ROOT / folder, tmp_path / folder)
+    before = cc.engine_sha256(tmp_path)
+    holdings = tmp_path / "cypher" / "holdings.cypher"
+    holdings.write_text(holdings.read_text(encoding="utf-8") + "\n// edited\n", encoding="utf-8")
+    assert cc.engine_sha256(tmp_path) != before
+
+
+def test_a_figure_dated_inside_a_death_date_range_is_refused_as_unclear() -> None:
+    raw = reed()
+    figure = copy.deepcopy(next(f for f in raw["expected"] if f["owners"] == ["jc-reed"]))
+    figure["as_of"] = "1920-06-01"
+    check = cc.check_family(raw, load_rules(), development=True, figures=[figure])
+    (only,) = check.figures
+    assert only.verdict == "refused"
+    assert only.codes == ("as_of_unclear",)

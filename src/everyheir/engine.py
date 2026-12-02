@@ -9,6 +9,7 @@ record cannot settle is refused with a reason, and a refusal writes nothing.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from fractions import Fraction
@@ -28,6 +29,23 @@ ELECTIONS = frozenset({"child_part", "dower", "none"})
 SPOUSE_WITH_DESCENDANTS = "spouse-and-descendants"
 SPOUSE_ALONE = "spouse-alone"
 DESCENDANTS = "children-first-degree"
+
+# The keyless baseline the court check prints beside the engine: the decedent's share split
+# equally among every living descendant, with no spouse share, no per stirpes and no era. It is
+# not Georgia law. It runs through the same graph and the same sum-to-one transaction, under a
+# rule node of its own so its PASSED_TO edges are never mistaken for a rule era's.
+BASELINE_ERA = RuleEra(
+    id="baseline-equal-split",
+    title="Baseline: an equal split among living descendants (not Georgia law)",
+    start=date(1600, 1, 1),
+    end=date(2200, 1, 1),
+    note="A naive split for comparison. It quotes no statute.",
+    spouse=None,
+    descendants=None,
+    quotes=(),
+    verified=False,
+)
+BASELINE_BOOK = RuleBook(eras=(BASELINE_ERA,), sha256="baseline-equal-split")
 
 
 class Refused(Exception):
@@ -332,9 +350,21 @@ class Graph:
 
     def settle(self, decedent: str) -> Settlement | Refusal:
         """Settle one death in its own transaction. A refusal or an error writes nothing."""
+        return self._transact(self._settle, decedent)
+
+    def settle_baseline(self, decedent: str) -> Settlement | Refusal:
+        """Settle one death under the equal-split baseline, in its own transaction.
+
+        The graph must be built with BASELINE_BOOK, so the baseline's rule node exists.
+        """
+        return self._transact(self._settle_baseline, decedent)
+
+    def _transact(
+        self, step: Callable[[str], Settlement | Refusal], decedent: str
+    ) -> Settlement | Refusal:
         self.db.begin_transaction()
         try:
-            result = self._settle(decedent)
+            result = step(decedent)
         except BaseException:
             if self.db.transaction_active():
                 self.db.rollback_transaction()
@@ -447,6 +477,55 @@ class Graph:
             ),
             assumptions=tuple(assumptions),
             person_checked=era.person_checked,
+        )
+
+    def _settle_baseline(self, x: str) -> Settlement | Refusal:
+        rows = self.query(query("death_context"), x=x)
+        if not rows:
+            raise KeyError(x)
+        ctx = rows[0]
+        name = ctx["name"]
+
+        def refuse(code: str, message: str) -> Refusal:
+            return Refusal(x, (Reason(code, message),))
+
+        if ctx["died_from"] is None:
+            return refuse("no_death_date", f"{name} has no recorded date of death")
+        if ctx["settled"]:
+            return refuse("already_settled", f"{name}'s death is already settled")
+        kin = self.query(query("descendants"), x=x)
+        unclear = sorted({r["name"] for r in kin if r["status"] in ("unclear", "birth_unclear")})
+        if unclear:
+            who = ", ".join(unclear)
+            return refuse(
+                "survivorship_unclear", f"the record does not show whether {who} survived {name}"
+            )
+        living = {r["id"]: r["name"] for r in kin if r["status"] == "survives"}
+        if not living:
+            return refuse("no_living_descendants", f"no descendant of {name} is shown living")
+        part = Fraction(1, len(living))
+        self.query(
+            query("write_shares"),
+            x=x,
+            rule=BASELINE_ERA.id,
+            shares=[
+                {"heir": h, "num": part.numerator, "den": part.denominator, "quote": ""}
+                for h in sorted(living)
+            ],
+        )
+        total = self.query(query("sum_shares"), x=x)
+        if not total or (total[0]["num"], total[0]["den"]) != (1, 1):
+            return Refusal(x, (_not_one(name),))
+        return Settlement(
+            decedent=x,
+            era_id=BASELINE_ERA.id,
+            era_title=BASELINE_ERA.title,
+            shares=tuple(
+                Share(h, living[h], part.numerator, part.denominator, "", "", "")
+                for h in sorted(living)
+            ),
+            assumptions=(),
+            person_checked=False,
         )
 
     def _era_for(self, ctx: dict[str, Any]) -> RuleEra | Reason:
