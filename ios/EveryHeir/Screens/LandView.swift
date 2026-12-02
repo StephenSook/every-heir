@@ -140,21 +140,44 @@ struct OwnersPanel: View {
             try BundledCypher.statement(named: "holdings", ["tract": .string(tract), "as_of": .string(asOf)]))
     }
 
+    /// What the panel shows for where its query stands. A changed query (another date, or
+    /// another family's store) keeps the rows it read last while its first read runs, so loading
+    /// comes before the rows: the family shown before must never lend its owners to this one.
+    enum Shown: Equatable {
+        case failed
+        case loading
+        case none
+        case rows
+    }
+
+    static func shown(_ state: LiveQueryState, rows: Int) -> Shown {
+        if state.error != nil { return .failed }
+        if state.isLoading { return .loading }
+        return rows == 0 ? .none : .rows
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s4) {
-            if let error = $owners.error {
-                if let card = Self.outOfRange(error) {
-                    StopCardView(card: card)
-                } else {
-                    Text("The owners could not be read: \(String(describing: error))")
-                        .font(Typeface.body())
-                        .foregroundStyle(Palette.stop)
+            switch Self.shown($owners, rows: owners.count) {
+            case .failed:
+                if let error = $owners.error {
+                    if let card = Self.outOfRange(error) {
+                        StopCardView(card: card)
+                    } else {
+                        Text("The owners could not be read: \(String(describing: error))")
+                            .font(Typeface.body())
+                            .foregroundStyle(Palette.stop)
+                    }
                 }
-            } else if owners.isEmpty {
-                Text($owners.isLoading ? "Reading the store" : "No owners on this date")
+            case .loading:
+                Text("Reading the store")
                     .font(Typeface.body())
                     .foregroundStyle(Palette.quiet)
-            } else {
+            case .none:
+                Text("No owners on this date")
+                    .font(Typeface.body())
+                    .foregroundStyle(Palette.quiet)
+            case .rows:
                 headline
                 LandBar(owners: ordered)
                 list
