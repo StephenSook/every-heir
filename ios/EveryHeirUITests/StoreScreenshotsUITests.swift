@@ -39,9 +39,13 @@ final class StoreScreenshotsUITests: XCTestCase {
         app.buttons["undo-button"].tap()
         app.buttons["close-sheet"].tap()
 
-        // 3. The stop card: a child born in the year the parent died is refused.
-        XCTAssertTrue(app.buttons["add-relative"].waitForExistence(timeout: 30))
-        app.buttons["add-relative"].tap()
+        // 3. The stop card: a child born in the year the parent died is refused. Undo replays the
+        // store, and "Add a relative" stays disabled until it is done.
+        let add = app.buttons["add-relative"]
+        XCTAssertTrue(add.waitForExistence(timeout: 30))
+        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: add)
+        waitForExpectations(timeout: 60)
+        add.tap()
         app.buttons["preset-child"].tap()
         let born = app.textFields["field-born"]
         born.tap()
