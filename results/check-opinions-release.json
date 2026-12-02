@@ -1,6 +1,6 @@
 {
   "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "552ba1d7edfccfd55abfcdaf214dc4f90cbedac4f46c2f67644023b4cc589962",
+  "engine_sha256": "17930a2f247025f8110328e8a471e303eecc515eb23abc6cc140babb4b7bab16",
   "development": false,
   "answers_sha256": "bf201ce37e991cd308e4093aa07b26e470e6c33c827788eca233a79cbce99be2",
   "summary": {
@@ -23,24 +23,20 @@
     },
     "held-out": {
       "set": "held-out",
-      "families": 8,
-      "families_matched": 2,
+      "families": 0,
+      "families_matched": 0,
       "families_mismatched": 0,
-      "families_refused": 3,
-      "families_without_decided_figures": 3,
-      "decided_total": 7,
-      "decided_matched": 3,
+      "families_refused": 0,
+      "families_without_decided_figures": 0,
+      "decided_total": 0,
+      "decided_matched": 0,
       "decided_mismatched": 0,
-      "decided_refused": 4,
-      "baseline_matched": 1,
-      "other_figures": 17,
+      "decided_refused": 0,
+      "baseline_matched": 0,
+      "other_figures": 0,
       "left_open": 0,
-      "not_blind": 0,
-      "refused_codes": {
-        "survivorship_unclear": 3,
-        "election_unknown": 1,
-        "spouse_not_covered": 1
-      }
+      "not_blind": 8,
+      "refused_codes": {}
     }
   },
   "families": [
@@ -51,9 +47,11 @@
       "seen_before_freeze": false,
       "verdict": "refused",
       "answers": "revealed",
-      "blind": true,
-      "blind_label": "blind",
-      "not_blind_because": [],
+      "blind": false,
+      "blind_label": "rerun, not blind",
+      "not_blind_because": [
+        "the engine changed since sealing"
+      ],
       "deaths": [
         {
           "person": "mary-a-carter",
@@ -136,9 +134,11 @@
       "seen_before_freeze": false,
       "verdict": "no decided figures",
       "answers": "revealed",
-      "blind": true,
-      "blind_label": "blind",
-      "not_blind_because": [],
+      "blind": false,
+      "blind_label": "rerun, not blind",
+      "not_blind_because": [
+        "the engine changed since sealing"
+      ],
       "deaths": [
         {
           "person": "jw-davis",
@@ -305,9 +305,11 @@
       "seen_before_freeze": false,
       "verdict": "matched",
       "answers": "revealed",
-      "blind": true,
-      "blind_label": "blind",
-      "not_blind_because": [],
+      "blind": false,
+      "blind_label": "rerun, not blind",
+      "not_blind_because": [
+        "the engine changed since sealing"
+      ],
       "deaths": [
         {
           "person": "frady-decedent",
@@ -407,9 +409,11 @@
       "seen_before_freeze": false,
       "verdict": "no decided figures",
       "answers": "revealed",
-      "blind": true,
-      "blind_label": "blind",
-      "not_blind_because": [],
+      "blind": false,
+      "blind_label": "rerun, not blind",
+      "not_blind_because": [
+        "the engine changed since sealing"
+      ],
       "deaths": [
         {
           "person": "gigger-decedent",
@@ -522,9 +526,11 @@
       "seen_before_freeze": false,
       "verdict": "no decided figures",
       "answers": "revealed",
-      "blind": true,
-      "blind_label": "blind",
-      "not_blind_because": [],
+      "blind": false,
+      "blind_label": "rerun, not blind",
+      "not_blind_because": [
+        "the engine changed since sealing"
+      ],
       "deaths": [
         {
           "person": "tiskie-lindsey",
@@ -659,9 +665,11 @@
       "seen_before_freeze": false,
       "verdict": "refused",
       "answers": "revealed",
-      "blind": true,
-      "blind_label": "blind",
-      "not_blind_because": [],
+      "blind": false,
+      "blind_label": "rerun, not blind",
+      "not_blind_because": [
+        "the engine changed since sealing"
+      ],
       "deaths": [
         {
           "person": "mollie-nunnally",
@@ -781,9 +789,11 @@
       "seen_before_freeze": false,
       "verdict": "refused",
       "answers": "revealed",
-      "blind": true,
-      "blind_label": "blind",
-      "not_blind_because": [],
+      "blind": false,
+      "blind_label": "rerun, not blind",
+      "not_blind_because": [
+        "the engine changed since sealing"
+      ],
       "deaths": [
         {
           "person": "james-payton-sr",
@@ -1134,9 +1144,11 @@
       "seen_before_freeze": false,
       "verdict": "matched",
       "answers": "revealed",
-      "blind": true,
-      "blind_label": "blind",
-      "not_blind_because": [],
+      "blind": false,
+      "blind_label": "rerun, not blind",
+      "not_blind_because": [
+        "the engine changed since sealing"
+      ],
       "deaths": [
         {
           "person": "roach-decedent",

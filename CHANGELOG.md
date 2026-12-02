@@ -1493,3 +1493,31 @@ One entry per change: what changed, why, and how it was checked.
     and a changed expected share. The file was restored byte for byte.
   - `build_store.py` kept the store; only the manifest's schema line changed.
   - Engine digest unchanged.
+
+### Every Cypher statement under cypher/, checked across all of src/ (post-seal engine change)
+
+- What: the store comparison reads move from store.py into cypher/store_nodes.cypher and
+  cypher/store_relationships.cypher, called by name.
+  - test_cypher_files.py's scan now covers every module under src/. Any .query or .execute
+    call whose statement is not query(<file>) or statements(<file>) fails: a literal, a
+    constant, an f-string or a variable. Graph.query's own pass-through to Relate is the one
+    exception.
+  - It replaces the two older scans, which covered only engine.py's self.query calls and only
+    string literals elsewhere, so store.py's named constants passed them.
+  - Engine digest 552ba1d7...589962 becomes 17930a2f...b7bab16, because every file under
+    cypher/ is part of it. So results/, data/export/, vectors/random.json and the manifest
+    are regenerated.
+- Why: the public claim is that every Cypher statement lives in cypher/. The orchestrator
+  asked for the reads to move and for the change to be recorded as a post-seal change rather
+  than kept out of the digest.
+- Checked: the widened scan failed first on store.py lines 122 and 123. A planted set (a
+  literal, a constant, an f-string, a variable outside Graph.query) is flagged exactly, and
+  query()/statements() calls are not.
+  - No result changed. Release and development per-family results are equal apart from the
+    blind labels; every held-out family now reads "rerun, not blind: the engine changed since
+    sealing".
+  - The held-out summary therefore counts 0 blind families and 8 not blind. The sealed blind
+    result stays in results/held-out-sealed.json, produced by engine 552ba1d7.
+  - Exports and vectors are equal apart from engine_sha256, and the store was kept (content
+    current).
+  - 416 tests pass; build_store.py --check is current.
