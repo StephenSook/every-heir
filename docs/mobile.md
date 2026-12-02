@@ -310,6 +310,12 @@ id of a key in `~/.appstoreconnect/private_keys`:
   both checks and uploads nothing.
 - The key must have access to cloud-managed distribution certificates. With a key that lacks
   it, export stops with "Cloud signing permission error".
+- `asc_version.py <key> prepare <build>` fills the App Store version from `listing.json` and the
+  copies `check_listing.py` writes (it refuses while that check fails or a copy is stale): the
+  version text, copyright and MANUAL release; the app's name, subtitle, privacy policy URL; the
+  four screenshots in the 6.9-inch slot (`APP_IPHONE_67`), each read back COMPLETE; the review
+  contact, copied from the TestFlight one and never printed; a free price; every territory; and
+  the build. Each step is read back. It creates no review submission. `survey` only reads.
 - Run `scan-binary.sh` on every archive before uploading it: the export-compliance answer
   rests on its result (`docs/adr/0001-ios-export-compliance.md`).
 - `check-ipa.sh` (run by `archive-ios.sh`) reads the exported file: bundle id, version,
