@@ -2906,3 +2906,26 @@ One entry per change: what changed, why, and how it was checked.
   the live PDF on 2026-12-02 (1,633,017 bytes, the quote on page 1). Planted changes to the
   number, the link, a missing field, a bad hash, non-PDF bytes and a wrong number in the PDF
   text each fail. The claims grep exits 0.
+
+### Commit the mutation catalog, its runner and the recorded result
+
+- What: `tests/mutation/mutants.json` holds 109 mutants. They cover the engine's share math and
+  refusals, add_holding, four shared Cypher files, the model-test harness, the claims grep and
+  the law page writer. Each one names its file, the old and new text, its tests and, where
+  needed, a pytest -k selection. `tests/mutation/run.py` runs each selection once on the
+  unchanged code first, so a test that already fails can't count as a kill. It then applies
+  each mutant, runs its tests and puts every touched file back byte for byte. law.py's mutants
+  rewrite docs/law.md first, so the content tests read the mutant's page. Only a pytest failure
+  counts as a kill. `--record` writes `tests/mutation/results.json`. A new sums_to_one unit
+  test covers a plan short of 1.
+- Why: plan step 5. The mutants run during the build lived only in scratch scripts.
+- Checked: the catalog tests ran red first (no runner, no record). They check that every
+  mutant's old text is in its file exactly once and that no mutant's tests check the engine
+  digest. They check that only exit 1 counts as a kill, and that a throwaway tree kills a real
+  change, lets a comment change survive and restores the file. They also check that the record
+  is for this catalog with every mutant killed. The first full run killed 103 of 110. Five
+  engine refusal mutants survived because they ran against test_engine alone, so engine
+  mutants now also run test_engine_election and test_edge_cases. One survived because a plan
+  short of 1 wasn't tested directly, so there's a new unit test. client-02 (`api_key=None`)
+  was dropped as equivalent, because the Anthropic client reads ANTHROPIC_API_KEY itself when
+  the key is None. runner-11 now uses the selection that kills it.

@@ -1,0 +1,1115 @@
+{
+  "note": "Each mutant changes one place in the code. tests/mutation/run.py applies it, runs the named tests and restores the file. A mutant is KILLED when those tests fail. Every mutant here was killed when it was added; run.py --record writes results.json.",
+  "mutants": [
+    {
+      "id": "tools-01",
+      "file": "src/everyheir/modeltest/tools.py",
+      "old": "    if holdings(entered) != holdings(registered):",
+      "new": "    if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ],
+      "k": "no_credit or entry_errors"
+    },
+    {
+      "id": "tools-02",
+      "file": "src/everyheir/modeltest/tools.py",
+      "old": "    if list(entered[\"deaths\"]) != list(registered[\"deaths\"]):",
+      "new": "    if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ],
+      "k": "no_credit or entry_errors"
+    },
+    {
+      "id": "tools-03",
+      "file": "src/everyheir/modeltest/tools.py",
+      "old": "    if invented:",
+      "new": "    if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ],
+      "k": "no_credit or entry_errors"
+    },
+    {
+      "id": "tools-04",
+      "file": "src/everyheir/modeltest/tools.py",
+      "old": "    if links(entered) != links(registered):",
+      "new": "    if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ],
+      "k": "no_credit or entry_errors"
+    },
+    {
+      "id": "tools-05",
+      "file": "src/everyheir/modeltest/tools.py",
+      "old": "    if missing:",
+      "new": "    if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ],
+      "k": "no_credit or entry_errors"
+    },
+    {
+      "id": "records-01",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "                        not r.get(\"fact_differences\"),",
+      "new": "                        True,",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ],
+      "k": "no_credit or entry_errors"
+    },
+    {
+      "id": "tools-06",
+      "file": "src/everyheir/modeltest/tools.py",
+      "old": "        if wrong:\n            found.append(f\"{person['id']}: {', '.join(wrong)} not as recorded\")",
+      "new": "        if False:\n            pass",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ],
+      "k": "no_credit or entry_errors"
+    },
+    {
+      "id": "tools-07",
+      "file": "src/everyheir/modeltest/tools.py",
+      "old": "    if marriages(entered) != marriages(registered):",
+      "new": "    if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ],
+      "k": "no_credit or entry_errors"
+    },
+    {
+      "id": "records-02",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "    if last == first or _git(root, \"merge-base\", \"--is-ancestor\", last, first)[0] != 0:",
+      "new": "    if _git(root, \"merge-base\", \"--is-ancestor\", last, first)[0] != 0:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-03",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "    elif not _git(root, \"branch\", \"-r\", \"--contains\", commit)[1]:",
+      "new": "    elif False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-04",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "        elif pinned[name] != actual[name]:",
+      "new": "        elif False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-05",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "        if name not in actual:\n            found.append(f\"{PREREG} pins {name}, which is not a registered file now\")\n        elif name not in pinned:",
+      "new": "        if False:\n            pass\n        elif name not in pinned:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-06",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "    if not pinned:\n        return [f\"{PREREG} has no hash table\"]",
+      "new": "    if False:\n        return []",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-07",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "    if registered.get(\"hashes\") != hashes:",
+      "new": "    if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-08",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "    if any(r.get(\"registered_commit\") != registered.get(\"commit\") for r in runs):",
+      "new": "    if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-09",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "    problems += table_problems(root)",
+      "new": "    pass",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-10",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "        problems += registered_record_problems(name, runs, doc, commit, pinned)",
+      "new": "        pass",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "command-01",
+      "file": "src/everyheir/modeltest/command.py",
+      "old": "    if unregistered:",
+      "new": "    if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-01",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "            if self.spent + self.unknown + self.reserved + bound > self.max_usd:",
+      "new": "            if self.spent + self.reserved + bound > self.max_usd:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-02",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "            self.unknown += bound",
+      "new": "            pass",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-03",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "        self._left()\n        stop = _get(response, \"stop_reason\")",
+      "new": "        stop = _get(response, \"stop_reason\")",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-04",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "            response = self.client.messages.create(**body, timeout=min(REQUEST_TIMEOUT_S, left))",
+      "new": "            response = self.client.messages.create(**body, timeout=REQUEST_TIMEOUT_S)",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-05",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "        if cost > bound:",
+      "new": "        if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-06",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "        if stop == \"model_context_window_exceeded\":",
+      "new": "        if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-07",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "        bound = request_bound(body)",
+      "new": "        bound = request_bound({**body, \"messages\": body[\"messages\"][:1]})",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-08",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "        if self.record.usd + self.record.usd_unknown + bound > RUN_USD:",
+      "new": "        if self.record.usd + bound > RUN_USD:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-09",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "            self.record.usd_unknown += bound",
+      "new": "            pass",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-10",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "        (size + OVERHEAD_TOKENS) * PRICE[\"cache_write\"] + MAX_TOKENS * PRICE[\"output\"]",
+      "new": "        size * PRICE[\"input\"] + MAX_TOKENS * PRICE[\"output\"]",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-11",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "        (size + OVERHEAD_TOKENS) * PRICE[\"cache_write\"] + MAX_TOKENS * PRICE[\"output\"]",
+      "new": "        (size + OVERHEAD_TOKENS) * PRICE[\"cache_write\"]",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ],
+      "k": "worst_case or next_request_large"
+    },
+    {
+      "id": "runner-12",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "        (size + OVERHEAD_TOKENS) * PRICE[\"cache_write\"] + MAX_TOKENS * PRICE[\"output\"]",
+      "new": "        size * PRICE[\"cache_write\"] + MAX_TOKENS * PRICE[\"output\"]",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ],
+      "k": "worst_case or next_request_large"
+    },
+    {
+      "id": "client-01",
+      "file": "src/everyheir/modeltest/client.py",
+      "old": "        base_url=ORIGIN,",
+      "new": "        base_url=None,",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-13",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "        text = text.replace(key, \"[redacted]\")",
+      "new": "        pass",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-14",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "    return KEY_SHAPE.sub(\"[redacted]\", text)",
+      "new": "    return text",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-15",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "        text += f\" {status}: {redact(str(getattr(error, 'message', '') or ''))[:300]}\"",
+      "new": "        text += f\" {status}: {str(getattr(error, 'message', '') or '')[:300]}\"",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-11",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "        if (key and key in text) or runner.KEY_SHAPE.search(text):",
+      "new": "        if runner.KEY_SHAPE.search(text):",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-12",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "        if (key and key in text) or runner.KEY_SHAPE.search(text):",
+      "new": "        if key and key in text:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-13",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "    if r.get(\"model\") != runner.MODEL:",
+      "new": "    if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-14",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "    if r.get(\"spec_sha256\") != spec:",
+      "new": "    if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-15",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "    if r.get(\"facts_sha256\") != facts.sha256(facts.shared_text(case, book)):",
+      "new": "    if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-16",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "        if r.get(\"answers\") or r.get(\"scored\"):",
+      "new": "        if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-17",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "    if r.get(\"answers\") != again[\"answers\"]:",
+      "new": "    if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-18",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "    if \"output\" in again and r.get(\"output\") != again[\"output\"]:",
+      "new": "    if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-19",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "    if \"fact_differences\" in again and r.get(\"fact_differences\") != again[\"fact_differences\"]:",
+      "new": "    if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-20",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "    if \"recovered\" in again and r.get(\"recovered\") != again[\"recovered\"]:",
+      "new": "    if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-21",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "            if json.loads(json.dumps(reply)) != entry[\"reply\"]:",
+      "new": "            if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-22",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "        if r[\"stop_reasons\"] and r[\"stop_reasons\"][-1] == \"refusal\":",
+      "new": "        if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-23",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "    seen.update(tuple(job) for job in doc.get(\"not_made\") or [])",
+      "new": "    pass",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-24",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "        if key not in expected:\n            found.append(f\"{label} was not scheduled\")\n        elif seen[key] != 1:",
+      "new": "        if False:\n            pass\n        elif seen[key] != 1:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-25",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "        problems += schedule_problems(name, runs, doc, listed)",
+      "new": "        pass",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-26",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "                problems += [f\"{label}: {p}\" for p in run_problems(r, case, book, spec)]",
+      "new": "                pass",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-16",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "        if call.attempts == 0:\n            raise",
+      "new": "        if True:\n            raise",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-17",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "        if call.attempts == 0:\n            raise",
+      "new": "        if False:\n            raise",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-18",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "    except Exception as error:\n        _failed(record, f\"unexpected {redact(f'{type(error).__name__}: {error}')[:300]}\")",
+      "new": "    except ZeroDivisionError as error:\n        _failed(record, f\"unexpected {redact(f'{type(error).__name__}: {error}')[:300]}\")",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-19",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "        _failed(record, f\"unexpected {redact(f'{type(error).__name__}: {error}')[:300]}\")",
+      "new": "        _failed(record, f\"unexpected {type(error).__name__}: {error}\"[:300])",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-20",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "            record.output = session.log\n            session.close()",
+      "new": "            session.close()",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-21",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "        self.attempts += 1",
+      "new": "        pass",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-27",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "        made = Counter(r[\"family\"] for r in rows if r[\"status\"] == \"scored\")",
+      "new": "        made = Counter(r[\"family\"] for r in rows)",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-28",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "        unstarted = Counter(job[0] for job in unmade if job[1] == arm)",
+      "new": "        unstarted = Counter(job[0] for job in unmade)",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-29",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "    for arm in sorted({r[\"arm\"] for r in mine} | {job[1] for job in unmade}):",
+      "new": "    for arm in sorted({r[\"arm\"] for r in mine}):",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "cases-01",
+      "file": "src/everyheir/modeltest/cases.py",
+      "old": "            codes = _accepted(f\"{family_id}:{n}\", tuple(check.codes)) if refused else ()",
+      "new": "            codes = tuple(check.codes) if refused else ()",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ],
+      "k": "husband_figure or narrowed_code or sealed_record"
+    },
+    {
+      "id": "cases-02",
+      "file": "src/everyheir/modeltest/cases.py",
+      "old": "    if extra:",
+      "new": "    if False:",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ],
+      "k": "husband_figure or narrowed_code or sealed_record"
+    },
+    {
+      "id": "scoring-01",
+      "file": "src/everyheir/modeltest/scoring.py",
+      "old": "    court = (target.court in given) if given else None",
+      "new": "    court = (share == target.court) if share is not None else None",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "scoring-02",
+      "file": "src/everyheir/modeltest/scoring.py",
+      "old": "    return Scored(target.id, False, \"no_answer\", False, court)",
+      "new": "    return Scored(target.id, False, \"no_answer\", False)",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "scoring-03",
+      "file": "src/everyheir/modeltest/scoring.py",
+      "old": "        found.append(tuple(dict.fromkeys(s for s in map(_stated, mine) if s is not None)))",
+      "new": "        found.append(())",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-30",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "                        tuple(Fraction(s) for s in answer.get(\"stated\") or []),",
+      "new": "                        (),",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-31",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "        stated = scoring.stated_shares(case, output)",
+      "new": "        stated = None",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "runner-22",
+      "file": "src/everyheir/modeltest/runner.py",
+      "old": "                _score(record, case, found, scoring.stated_shares(case, record.output))",
+      "new": "                _score(record, case, found)",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "tools-08",
+      "file": "src/everyheir/modeltest/tools.py",
+      "old": "        key = entity_key(name, arguments)",
+      "new": "        key = json.dumps([name, arguments], sort_keys=True)",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ],
+      "k": "arguments_change or refused_call_can_be_corrected"
+    },
+    {
+      "id": "tools-09",
+      "file": "src/everyheir/modeltest/tools.py",
+      "old": "    \"add_person\": (\"id\",),",
+      "new": "    \"add_person\": (\"id\", \"died_from\"),",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ],
+      "k": "arguments_change or refused_call_can_be_corrected"
+    },
+    {
+      "id": "tools-10",
+      "file": "src/everyheir/modeltest/tools.py",
+      "old": "    \"add_child_link\": (\"child\", \"parent\"),",
+      "new": "    \"add_child_link\": (\"child\",),",
+      "tests": [
+        "tests/test_modeltest_offline.py"
+      ],
+      "k": "arguments_change or refused_call_can_be_corrected"
+    },
+    {
+      "id": "engine-01",
+      "file": "src/everyheir/engine.py",
+      "old": "        if den > INT64_MAX:",
+      "new": "        if False:",
+      "tests": [
+        "tests/test_engine.py",
+        "tests/test_engine_election.py",
+        "tests/test_edge_cases.py"
+      ],
+      "k": "relate_cannot_hold or never_entered or vector or out_of_range"
+    },
+    {
+      "id": "engine-02",
+      "file": "src/everyheir/engine.py",
+      "old": "        if den > INT64_MAX:",
+      "new": "        if den > INT64_MAX + 1:",
+      "tests": [
+        "tests/test_engine.py",
+        "tests/test_engine_election.py",
+        "tests/test_edge_cases.py"
+      ],
+      "k": "relate_cannot_hold or never_entered or vector or out_of_range"
+    },
+    {
+      "id": "engine-03",
+      "file": "src/everyheir/engine.py",
+      "old": "        if self.query(query(\"count_people\"), ids=[person])[0][\"n\"] != 1:",
+      "new": "        if False:",
+      "tests": [
+        "tests/test_engine.py",
+        "tests/test_engine_election.py",
+        "tests/test_edge_cases.py"
+      ],
+      "k": "relate_cannot_hold or never_entered or vector or out_of_range"
+    },
+    {
+      "id": "election-eras-01",
+      "file": "cypher/election_eras.cypher",
+      "old": "MATCH (r:Rule {requires_election: true})",
+      "new": "MATCH (r:Rule {requires_election: false})",
+      "tests": [
+        "tests/test_cypher_files.py"
+      ],
+      "k": "election_eras"
+    },
+    {
+      "id": "election-eras-02",
+      "file": "cypher/election_eras.cypher",
+      "old": "RETURN toString(r.start) AS start, toString(r.end_before) AS end",
+      "new": "RETURN toString(r.start) AS start, toString(r.start) AS end",
+      "tests": [
+        "tests/test_cypher_files.py"
+      ],
+      "k": "election_eras"
+    },
+    {
+      "id": "clear-spouse-election-01",
+      "file": "cypher/clear_spouse_election.cypher",
+      "old": "REMOVE p.spouse_election",
+      "new": "REMOVE p.sex",
+      "tests": [
+        "tests/test_cypher_files.py"
+      ],
+      "k": "clear_election"
+    },
+    {
+      "id": "load-store-nodes-01",
+      "file": "cypher/load_store_nodes.cypher",
+      "old": "SET n = row.properties\nFOREACH (part IN row.dates | SET n[part.key] = date(part.value))",
+      "new": "SET n = row.properties",
+      "tests": [
+        "tests/test_cypher_files.py"
+      ],
+      "k": "store_load"
+    },
+    {
+      "id": "load-store-nodes-02",
+      "file": "cypher/load_store_nodes.cypher",
+      "old": "CREATE (n:$(row.labels))",
+      "new": "CREATE (n:Rule)",
+      "tests": [
+        "tests/test_cypher_files.py"
+      ],
+      "k": "store_load"
+    },
+    {
+      "id": "load-store-relationships-01",
+      "file": "cypher/load_store_relationships.cypher",
+      "old": "SET r = row.properties",
+      "new": "SET r.x = 1",
+      "tests": [
+        "tests/test_cypher_files.py"
+      ],
+      "k": "store_load"
+    },
+    {
+      "id": "load-store-relationships-02",
+      "file": "cypher/load_store_relationships.cypher",
+      "old": "CREATE (a)-[r:$(row.type)]->(b)",
+      "new": "CREATE (b)-[r:$(row.type)]->(a)",
+      "tests": [
+        "tests/test_cypher_files.py"
+      ],
+      "k": "store_load"
+    },
+    {
+      "id": "load-store-relationships-03",
+      "file": "cypher/load_store_relationships.cypher",
+      "old": "SET r = row.properties\nFOREACH (part IN row.dates | SET r[part.key] = date(part.value))",
+      "new": "SET r = row.properties",
+      "tests": [
+        "tests/test_cypher_files.py"
+      ],
+      "k": "relationship_date"
+    },
+    {
+      "id": "load-store-relationships-04",
+      "file": "cypher/load_store_relationships.cypher",
+      "old": "date(part.value))",
+      "new": "part.value)",
+      "tests": [
+        "tests/test_cypher_files.py"
+      ],
+      "k": "relationship_date"
+    },
+    {
+      "id": "claims-grep-01",
+      "file": "scripts/claims_grep.py",
+      "old": "            elif _flat(says) in text:",
+      "new": "            elif False:",
+      "tests": [
+        "tests/test_claims_ledger.py"
+      ],
+      "k": "not repos_own"
+    },
+    {
+      "id": "claims-grep-02",
+      "file": "scripts/claims_grep.py",
+      "old": "        if _flat(says) not in text:\n            problems.append",
+      "new": "        if False:\n            problems.append",
+      "tests": [
+        "tests/test_claims_ledger.py"
+      ],
+      "k": "not repos_own"
+    },
+    {
+      "id": "claims-grep-03",
+      "file": "scripts/claims_grep.py",
+      "old": "        hits = _holding(root, proof, files)",
+      "new": "        hits = _holding(root, proof, [\".\"])",
+      "tests": [
+        "tests/test_claims_ledger.py"
+      ],
+      "k": "not repos_own"
+    },
+    {
+      "id": "claims-grep-04",
+      "file": "scripts/claims_grep.py",
+      "old": "        if literal not in proofs:",
+      "new": "        if False:",
+      "tests": [
+        "tests/test_claims_ledger.py"
+      ],
+      "k": "not repos_own"
+    },
+    {
+      "id": "claims-grep-05",
+      "file": "scripts/claims_grep.py",
+      "old": "    if key in (\"id\", \"status\") and BARE.fullmatch(raw):",
+      "new": "    if True:",
+      "tests": [
+        "tests/test_claims_ledger.py"
+      ],
+      "k": "not repos_own"
+    },
+    {
+      "id": "claims-grep-06",
+      "file": "scripts/claims_grep.py",
+      "old": "        if rid in seen:",
+      "new": "        if False:",
+      "tests": [
+        "tests/test_claims_ledger.py"
+      ],
+      "k": "not repos_own"
+    },
+    {
+      "id": "claims-grep-07",
+      "file": "scripts/claims_grep.py",
+      "old": "        missing = [f for f in files if not _in_repo(root, f)]",
+      "new": "        missing = []",
+      "tests": [
+        "tests/test_claims_ledger.py"
+      ],
+      "k": "not repos_own"
+    },
+    {
+      "id": "law-01",
+      "file": "src/everyheir/law.py",
+      "old": "    if rule.requires_election:",
+      "new": "    if False:",
+      "tests": [
+        "tests/test_law.py"
+      ],
+      "k": "not committed_page and not stale_page",
+      "before": [
+        [
+          "scripts/write_law.py"
+        ]
+      ],
+      "restore": [
+        "docs/law.md"
+      ]
+    },
+    {
+      "id": "law-02",
+      "file": "src/everyheir/law.py",
+      "old": "    if rule.applies_to == \"widow\":",
+      "new": "    if rule.applies_to != \"widow\":",
+      "tests": [
+        "tests/test_law.py"
+      ],
+      "k": "not committed_page and not stale_page",
+      "before": [
+        [
+          "scripts/write_law.py"
+        ]
+      ],
+      "restore": [
+        "docs/law.md"
+      ]
+    },
+    {
+      "id": "law-03",
+      "file": "src/everyheir/law.py",
+      "old": "    for count in rule.unsettled_line_counts:",
+      "new": "    for count in ():",
+      "tests": [
+        "tests/test_law.py"
+      ],
+      "k": "not committed_page and not stale_page",
+      "before": [
+        [
+          "scripts/write_law.py"
+        ]
+      ],
+      "restore": [
+        "docs/law.md"
+      ]
+    },
+    {
+      "id": "law-04",
+      "file": "src/everyheir/law.py",
+      "old": "OUTSIDE = re.compile(r\" \\([^()]*kept outside the repo\\)\")",
+      "new": "OUTSIDE = re.compile(r\"NEVER\")",
+      "tests": [
+        "tests/test_law.py"
+      ],
+      "k": "not committed_page and not stale_page",
+      "before": [
+        [
+          "scripts/write_law.py"
+        ]
+      ],
+      "restore": [
+        "docs/law.md"
+      ]
+    },
+    {
+      "id": "law-05",
+      "file": "src/everyheir/law.py",
+      "old": "        *_blockquote(q.reading_text),",
+      "new": "        *_blockquote(q.text),",
+      "tests": [
+        "tests/test_law.py"
+      ],
+      "k": "not committed_page and not stale_page",
+      "before": [
+        [
+          "scripts/write_law.py"
+        ]
+      ],
+      "restore": [
+        "docs/law.md"
+      ]
+    },
+    {
+      "id": "law-06",
+      "file": "src/everyheir/law.py",
+      "old": "    if not era.verified:\n        return f\"Not verified: {', '.join(era.problems)}.\"",
+      "new": "    if not era.verified:\n        return \"Not verified.\"",
+      "tests": [
+        "tests/test_law.py"
+      ],
+      "k": "not committed_page and not stale_page",
+      "before": [
+        [
+          "scripts/write_law.py"
+        ]
+      ],
+      "restore": [
+        "docs/law.md"
+      ]
+    },
+    {
+      "id": "law-07",
+      "file": "src/everyheir/law.py",
+      "old": "    for rule in book.survivorship:\n        lines += _survivorship_section(rule)",
+      "new": "    pass",
+      "tests": [
+        "tests/test_law.py"
+      ],
+      "k": "not committed_page and not stale_page",
+      "before": [
+        [
+          "scripts/write_law.py"
+        ]
+      ],
+      "restore": [
+        "docs/law.md"
+      ]
+    },
+    {
+      "id": "engine-04",
+      "file": "src/everyheir/engine.py",
+      "old": "max(Fraction(1, len(lines) + 1), floor)",
+      "new": "min(Fraction(1, len(lines) + 1), floor)",
+      "tests": [
+        "tests/test_engine.py",
+        "tests/test_engine_election.py",
+        "tests/test_edge_cases.py"
+      ]
+    },
+    {
+      "id": "engine-05",
+      "file": "src/everyheir/engine.py",
+      "old": "max(Fraction(1, len(lines) + 1), floor)",
+      "new": "max(Fraction(1, len(lines)), floor)",
+      "tests": [
+        "tests/test_engine.py",
+        "tests/test_engine_election.py",
+        "tests/test_edge_cases.py"
+      ]
+    },
+    {
+      "id": "engine-06",
+      "file": "src/everyheir/engine.py",
+      "old": "return [PlannedShare(spouse.id, Fraction(1), SPOUSE_ALONE)]",
+      "new": "return [PlannedShare(spouse.id, Fraction(1, 2), SPOUSE_ALONE)]",
+      "tests": [
+        "tests/test_engine.py",
+        "tests/test_engine_election.py",
+        "tests/test_edge_cases.py"
+      ]
+    },
+    {
+      "id": "engine-07",
+      "file": "src/everyheir/engine.py",
+      "old": "        rest -= spouse_share\n",
+      "new": "        rest -= spouse_share / 2\n",
+      "tests": [
+        "tests/test_engine.py",
+        "tests/test_engine_election.py",
+        "tests/test_edge_cases.py"
+      ]
+    },
+    {
+      "id": "engine-08",
+      "file": "src/everyheir/engine.py",
+      "old": "            part = amount / len(heirs)\n",
+      "new": "            part = amount / (len(heirs) + 1)\n",
+      "tests": [
+        "tests/test_engine.py",
+        "tests/test_engine_election.py",
+        "tests/test_edge_cases.py"
+      ]
+    },
+    {
+      "id": "engine-09",
+      "file": "src/everyheir/engine.py",
+      "old": "            else:\n                give(kin.id, part)\n",
+      "new": "            else:\n                planned.append(PlannedShare(kin.id, part, DESCENDANTS))\n",
+      "tests": [
+        "tests/test_engine.py",
+        "tests/test_engine_election.py",
+        "tests/test_edge_cases.py"
+      ]
+    },
+    {
+      "id": "engine-10",
+      "file": "src/everyheir/engine.py",
+      "old": "if k.status == \"survives\" or (k.status == \"predeceased\" and live_lines(k.id, children))",
+      "new": "if k.status == \"survives\" or k.status == \"predeceased\"",
+      "tests": [
+        "tests/test_engine.py",
+        "tests/test_engine_election.py",
+        "tests/test_edge_cases.py"
+      ]
+    },
+    {
+      "id": "engine-11",
+      "file": "src/everyheir/engine.py",
+      "old": "    return election == \"child_part\"\n",
+      "new": "    return election != \"dower\"\n",
+      "tests": [
+        "tests/test_engine.py",
+        "tests/test_engine_election.py",
+        "tests/test_edge_cases.py"
+      ]
+    },
+    {
+      "id": "engine-12",
+      "file": "src/everyheir/engine.py",
+      "old": "    return sum((p.share for p in plan), Fraction(0)) == 1\n",
+      "new": "    return sum((p.share for p in plan), Fraction(0)) <= 1\n",
+      "tests": [
+        "tests/test_engine.py",
+        "tests/test_engine_election.py",
+        "tests/test_edge_cases.py"
+      ]
+    },
+    {
+      "id": "engine-13",
+      "file": "src/everyheir/engine.py",
+      "old": "        if rule.applies_to == \"widow\" and spouse.sex != \"F\":\n",
+      "new": "        if rule.applies_to == \"widow\" and spouse.sex == \"M\" and False:\n",
+      "tests": [
+        "tests/test_engine.py",
+        "tests/test_engine_election.py",
+        "tests/test_edge_cases.py"
+      ]
+    },
+    {
+      "id": "engine-14",
+      "file": "src/everyheir/engine.py",
+      "old": "        if rule.requires_election and lines and election is None:\n",
+      "new": "        if rule.requires_election and election is None and False:\n",
+      "tests": [
+        "tests/test_engine.py",
+        "tests/test_engine_election.py",
+        "tests/test_edge_cases.py"
+      ]
+    },
+    {
+      "id": "engine-15",
+      "file": "src/everyheir/engine.py",
+      "old": "            and len(lines) in rule.unsettled_line_counts\n",
+      "new": "            and len(lines) + 1 in rule.unsettled_line_counts\n",
+      "tests": [
+        "tests/test_engine.py",
+        "tests/test_engine_election.py",
+        "tests/test_edge_cases.py"
+      ]
+    },
+    {
+      "id": "engine-16",
+      "file": "src/everyheir/engine.py",
+      "old": "    elif spouse is None and not any(k.status == \"survives\" for k in children.get(decedent, [])):\n",
+      "new": "    elif spouse is None and not lines:\n",
+      "tests": [
+        "tests/test_engine.py",
+        "tests/test_engine_election.py",
+        "tests/test_edge_cases.py"
+      ]
+    }
+  ]
+}
