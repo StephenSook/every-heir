@@ -37,49 +37,63 @@ def test_every_cypher_file_is_called_by_name_and_every_name_has_a_file() -> None
         assert f'query("{name}")' in tests or f'"{name}"' in tests, name
 
 
-def inline_callers() -> set[str]:
-    """Functions in engine.py that pass self.query a string instead of query(<file>)."""
-    tree = ast.parse(Path(engine.__file__).read_text(encoding="utf-8"))
-    found: set[str] = set()
-    for fn in ast.walk(tree):
-        if not isinstance(fn, ast.FunctionDef):
-            continue
-        for call in ast.walk(fn):
-            if (
-                isinstance(call, ast.Call)
-                and isinstance(call.func, ast.Attribute)
-                and call.func.attr == "query"
-                and isinstance(call.func.value, ast.Name)
-                and call.func.value.id == "self"
-                and call.args
-                and not (
-                    isinstance(call.args[0], ast.Call)
-                    and getattr(call.args[0].func, "id", "") == "query"
-                )
-            ):
-                found.add(fn.name)
-    return found
+NAMED = {"query", "statements"}
 
 
-def literal_calls() -> list[str]:
-    """Calls anywhere under src/ that hand .query or .execute a string written in place."""
+def _named(arg: ast.expr) -> bool:
+    return isinstance(arg, ast.Call) and getattr(arg.func, "id", "") in NAMED
+
+
+def _pass_through(tree: ast.Module) -> range:
+    """Graph.query hands the statement it is given on to Relate; that is the one call allowed
+    to pass on something other than query(<file>)."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ClassDef) and node.name == "Graph":
+            for fn in node.body:
+                if isinstance(fn, ast.FunctionDef) and fn.name == "query":
+                    return range(fn.lineno, (fn.end_lineno or fn.lineno) + 1)
+    return range(0)
+
+
+def unnamed_statements(sources: dict[str, str] | None = None) -> list[str]:
+    """Calls in any module under src/ that hand .query or .execute anything but
+    query(<file>) or statements(<file>): a literal, a constant, an f-string or a variable."""
+    if sources is None:
+        sources = {p.name: p.read_text(encoding="utf-8") for p in sorted(SRC.glob("*.py"))}
     found = []
-    for path in sorted(SRC.glob("*.py")):
-        for call in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+    for name, text in sorted(sources.items()):
+        tree = ast.parse(text)
+        allowed = _pass_through(tree) if name == "engine.py" else range(0)
+        for call in ast.walk(tree):
             if (
                 isinstance(call, ast.Call)
                 and isinstance(call.func, ast.Attribute)
                 and call.func.attr in {"query", "execute"}
                 and call.args
-                and isinstance(call.args[0], (ast.Constant, ast.JoinedStr, ast.BinOp))
+                and not _named(call.args[0])
+                and call.lineno not in allowed
             ):
-                found.append(f"{path.name}:{call.lineno}")
+                found.append(f"{name}:{call.lineno}")
     return found
 
 
-def test_the_engine_sends_no_inline_cypher() -> None:
-    assert inline_callers() == set()
-    assert literal_calls() == []
+def test_no_module_sends_cypher_of_its_own() -> None:
+    assert len(list(SRC.glob("*.py"))) >= 10
+    assert _pass_through(ast.parse(Path(engine.__file__).read_text(encoding="utf-8")))
+    assert unnamed_statements() == []
+
+
+def test_the_scan_finds_every_kind_of_unnamed_statement() -> None:
+    planted = {
+        "a.py": "def f(db):\n    db.execute('MATCH (n) RETURN n')\n",
+        "b.py": "READ = 'MATCH (n) RETURN n'\ndef f(db):\n    return db.execute(READ).data\n",
+        "c.py": "def f(g, x):\n    return g.query(f'MATCH (n {{id: {x}}}) RETURN n')\n",
+        "d.py": "def f(g):\n    return g.query(query('deaths')), g.execute(statements('x'))\n",
+        "engine.py": "class Graph:\n    def query(self, cypher):\n"
+        "        return self.db.execute(cypher)\n\ndef g(db, cypher):\n"
+        "    return db.execute(cypher)\n",
+    }
+    assert unnamed_statements(planted) == ["a.py:2", "b.py:3", "c.py:2", "engine.py:6"]
 
 
 def test_the_simultaneous_death_statements_return_and_write_what_clients_rely_on() -> None:

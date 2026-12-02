@@ -10,6 +10,8 @@ record cannot settle is refused with a reason, and a refusal writes nothing.
 from __future__ import annotations
 
 import re
+import shutil
+import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date
@@ -266,6 +268,33 @@ def _json_range(value: Any) -> DateRange | None:
     return start, end
 
 
+class StorePathError(ValueError):
+    """A store path Graph.new cannot use."""
+
+
+def _apply_ontology(db: Any) -> dict[str, Any]:
+    db.execute(query("ontology_set"), {"ontology": ONTOLOGY.read_text(encoding="utf-8")})
+    applied: dict[str, Any] = db.execute(query("ontology_apply")).data[0]
+    return applied
+
+
+def _open_bundle(target: Path) -> tuple[Any, dict[str, Any]]:
+    """Make a single-file .rl store and open it. Relate stores the preview opt-in in-band from
+    a relate.yaml in the same folder, so the .rl is made in a private temporary folder that
+    holds one, then moved into place: nothing is left beside it, and every later open enforces
+    the ontology with no environment variable."""
+    if target.is_dir():
+        raise StorePathError(f"{target.name} is a folder; a .rl store is one file")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        (Path(tmp) / "relate.yaml").write_text(IN_BAND_CONFIG, encoding="utf-8")
+        made = relate.Database(str(Path(tmp) / target.name), preview=PREVIEW)
+        applied = _apply_ontology(made)
+        made.close()
+        shutil.move(Path(tmp) / target.name, target)
+    return relate.Database(str(target), preview=PREVIEW), applied
+
+
 class Graph:
     """A family and its land in one Relate 1.5.0 database."""
 
@@ -286,15 +315,23 @@ class Graph:
         path: str | Path | None = None,
         development: bool = False,
     ) -> Graph:
-        if path is not None and not (Path(path) / "manifest.json").exists():
-            # A new store. Its own relate.yaml turns the ontology preview on for every later
-            # open (the CLI, MCP, the page and the phones) with no environment variable. A
-            # writable open stores it in-band and renames it relate.loaded.yaml.
-            Path(path).mkdir(parents=True, exist_ok=True)
-            (Path(path) / "relate.yaml").write_text(IN_BAND_CONFIG, encoding="utf-8")
-        db = relate.Database(str(path) if path is not None else ":memory:", preview=PREVIEW)
-        db.execute(query("ontology_set"), {"ontology": ONTOLOGY.read_text(encoding="utf-8")})
-        applied = db.execute(query("ontology_apply")).data[0]
+        if path is not None and (Path(path).is_file() or (Path(path) / "manifest.json").exists()):
+            raise StorePathError(
+                f"{Path(path).name} already holds a store; Graph.new makes a new one and"
+                " Graph.open reads one"
+            )
+        if path is not None and Path(path).suffix == ".rl":
+            db, applied = _open_bundle(Path(path))
+        else:
+            if path is not None and not (Path(path) / "manifest.json").exists():
+                # A new store. Its own relate.yaml turns the ontology preview on for every
+                # later open (the CLI, MCP, the page and the phones) with no environment
+                # variable. A writable open stores it in-band and renames it
+                # relate.loaded.yaml.
+                Path(path).mkdir(parents=True, exist_ok=True)
+                (Path(path) / "relate.yaml").write_text(IN_BAND_CONFIG, encoding="utf-8")
+            db = relate.Database(str(path) if path is not None else ":memory:", preview=PREVIEW)
+            applied = _apply_ontology(db)
         graph = cls(db, book if book is not None else load_rules(), development)
         graph.applied = applied
         for era in graph.book.eras:

@@ -15,16 +15,20 @@ exports, never the .rl hash.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import shutil
 import subprocess
 import tempfile
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 import relate
 
 from everyheir import export
+from everyheir.cypher import query
+from everyheir.engine import Graph
 from everyheir.families import build_graph
 from everyheir.rules import REPO_ROOT, RuleBook
 
@@ -91,6 +95,91 @@ def counts(path: Path) -> dict[str, Any]:
         }
     finally:
         db.close()
+
+
+def _plain(value: Any) -> Any:
+    if isinstance(value, date):
+        return value.isoformat()
+    if isinstance(value, list):
+        return [_plain(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _plain(v) for k, v in sorted(value.items())}
+    return value
+
+
+def content(path: Path) -> list[str]:
+    """Every node and relationship a store holds, as sorted JSON lines: equal for two builds
+    of the same family even though their .rl bytes differ."""
+    db = relate.Database(str(path), read_only=True)
+    try:
+        rows = [{"node": _plain(r)} for r in db.execute(query("store_nodes")).data]
+        rels = db.execute(query("store_relationships")).data
+        rows += [{"relationship": _plain(r)} for r in rels]
+    finally:
+        db.close()
+    return sorted(json.dumps(r, sort_keys=True, ensure_ascii=False) for r in rows)
+
+
+def holdings(path: Path, doc: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """The owners a store returns at each of the export's as-of dates, in the export's rows."""
+    graph = Graph.open(path)
+    try:
+        out: dict[str, list[dict[str, Any]]] = {}
+        for asof in doc["expected"]:
+            rows: list[dict[str, Any]] = []
+            for tract in doc["facts"]["tracts"]:
+                held = graph.holdings(tract["id"], date.fromisoformat(asof))
+                rows += [
+                    {
+                        "tract": tract["id"],
+                        "owner": h.owner,
+                        "num": str(h.num),
+                        "den": str(h.den),
+                        "paths": h.paths,
+                        "died_unsettled": h.died_unsettled,
+                    }
+                    for h in held.owners
+                ]
+            out[asof] = rows
+        return out
+    finally:
+        graph.close()
+
+
+def problems(
+    path: Path,
+    doc: dict[str, Any],
+    raw: dict[str, Any] | None = None,
+    book: RuleBook | None = None,
+) -> list[str]:
+    """Why a store is not current: its owners at an as-of date differ from the export's, or,
+    given the family and the rules, it holds other nodes or relationships than a rebuild."""
+    if not path.is_file():
+        return ["data/every-heir.rl is missing"]
+    found = [
+        f"data/every-heir.rl holds other owners on {asof} than the export"
+        for asof, rows in holdings(path, doc).items()
+        if rows != doc["expected"][asof]
+    ]
+    if raw is not None and book is not None:
+        with tempfile.TemporaryDirectory() as tmp:
+            build_folder(raw, book, Path(tmp) / "store")
+            if content(Path(tmp) / "store") != content(path):
+                found.append("data/every-heir.rl holds other nodes or relationships than a rebuild")
+    return found
+
+
+def stage_if_stale(
+    path: Path, raw: dict[str, Any], book: RuleBook, doc: dict[str, Any], stage: Path
+) -> Path | None:
+    """Build a new store into `stage` only when the one at `path` is not current, so a build
+    that changes nothing in it keeps its bytes and its pinned hash. Returns the staged file to
+    move into place, or None."""
+    if not problems(path, doc, raw, book):
+        return None
+    built = stage / path.name
+    build(raw, book, built)
+    return built
 
 
 def manifest_paths(root: Path = REPO_ROOT) -> list[Path]:
