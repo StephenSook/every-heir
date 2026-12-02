@@ -2,12 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { expect, test as vitestTest } from 'vitest';
+import { expect, test } from 'vitest';
 
-// Vitest reports fixme through its skip API.
-const test = { fixme: vitestTest.skip };
-
-test.fixme('build imports no native Relate once the worker replays data/export/rules-only.json', () => {
+test('the Vite config and plugins import no native Relate', () => {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const plugins = readdirSync(join(root, 'plugins'), { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
