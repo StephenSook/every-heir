@@ -3,13 +3,14 @@ import type { FamilyExport } from '../engine/export-types';
 import type { Holding } from '../engine/verify';
 import { layoutFamily } from './family-layout';
 
-export function FamilyCards({ facts, asof, rows, selected, highlighted, choose, newHeir }: {
+export function FamilyCards({ facts, asof, rows, selected, highlighted, replayHighlighted, choose, newHeir }: {
   facts: FamilyExport['facts'];
   asof: string;
   rows: Holding[];
   selected?: string;
   newHeir?: string;
   highlighted: ReadonlySet<string>;
+  replayHighlighted: ReadonlySet<string>;
   choose: (owner: string, button: HTMLButtonElement) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
@@ -32,7 +33,8 @@ export function FamilyCards({ facts, asof, rows, selected, highlighted, choose, 
         style={diagram ? { width: chart.width, height: chart.height } : undefined}>
         {diagram && <svg class="family-edges" viewBox={`0 0 ${chart.width} ${chart.height}`} aria-hidden="true">
           {chart.edges.map(({ from, to, points }, i) =>
-            <polyline key={i} class={highlighted.has(from) && highlighted.has(to) ? 'line-active' : undefined}
+            <polyline key={i} class={(highlighted.has(from) && highlighted.has(to)
+              || replayHighlighted.has(from) && replayHighlighted.has(to)) ? 'line-active' : undefined}
               points={points.map(({ x, y }) => `${x},${y}`).join(' ')} />)}
         </svg>}
         {chart.generations.map((generation, i) => {
@@ -50,6 +52,7 @@ export function FamilyCards({ facts, asof, rows, selected, highlighted, choose, 
                   ? { left: x - chart.cardWidth / 2, top: y - chart.cardHeight / 2, width: chart.cardWidth, height: chart.cardHeight }
                   : undefined}>
                   <button type="button" aria-expanded={selected === id} data-line={highlighted.has(id) || undefined}
+                    data-replay-line={replayHighlighted.has(id) || undefined}
                     data-dead={dead || undefined} data-new-heir={id === newHeir || undefined}
                     data-person={id} onClick={(event) => choose(id, event.currentTarget)}>
                     <span>{person.name}</span>

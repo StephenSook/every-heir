@@ -1,10 +1,13 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Holding } from '../engine/verify';
+import type { FamilyExport } from '../engine/export-types';
+import { playLandCrossing, type LandCrossing } from '../motion/land-motion';
 import { dateText } from './answer';
-import { layoutLandBar } from './land-layout';
+import { layoutLandBar, orderLandRows } from './land-layout';
 
-export function LandBar({ rows, asof, names, selected, select, family, path, signatures, children, newHeir }: {
+export function LandBar({ rows, asof, names, selected, select, family, path, signatures, children, newHeir,
+  crossing, childLinks, lightLines, finishCrossing }: {
   rows: Holding[];
   asof: string;
   names: ReadonlyMap<string, string>;
@@ -15,15 +18,17 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   path: ComponentChildren;
   signatures: ComponentChildren;
   children: ComponentChildren;
+  crossing?: LandCrossing;
+  childLinks: FamilyExport['facts']['child_of'];
+  lightLines: (owners: string[]) => void;
+  finishCrossing: (crossing: LandCrossing) => void;
 }) {
   const strip = useRef<HTMLDivElement>(null);
+  const overlay = useRef<HTMLDivElement>(null);
   const detailStrip = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [openTail, setOpenTail] = useState(false);
-  const ordered = [...rows].sort((a, b) => {
-    const delta = b.num * a.den - a.num * b.den;
-    return delta < 0n ? -1 : delta > 0n ? 1 : 0;
-  });
+  const ordered = orderLandRows(rows);
   const { segments } = layoutLandBar(ordered, width);
   const tail = segments.find((segment) => segment.kind === 'tail');
   const small = new Set(tail?.members.map(({ row }) => row.owner));
@@ -38,17 +43,28 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   }, []);
   useLayoutEffect(() => { strip.current!.style.gridTemplateColumns = columns; }, [columns]);
   useLayoutEffect(() => {
+    if (!crossing) return;
+    const element = strip.current!;
+    const finish = () => finishCrossing(crossing);
+    const stop = playLandCrossing(overlay.current!, element.clientWidth, element.clientHeight, crossing, childLinks, lightLines, finish);
+    if (!stop) finish();
+    return stop;
+  }, [crossing, childLinks, lightLines, finishCrossing]);
+  useLayoutEffect(() => {
     if (detailStrip.current) detailStrip.current.style.gridTemplateColumns = detailColumns;
   }, [openTail, detailColumns]);
 
   return <>
-    <div class="land-strip" ref={strip} aria-hidden="true">
-      {segments.map((segment) => {
-        const owner = segment.kind === 'owner' ? segment.row.owner : undefined;
-        return <span key={owner ?? segment.kind} data-segment={segment.kind}
-          data-new-heir={owner !== undefined && owner === newHeir || undefined}
-          class={owner && owner === selected ? 'land-selected' : ''} />;
-      })}
+    <div class="land-stage" aria-hidden="true">
+      <div class="land-strip" ref={strip}>
+        {segments.map((segment) => {
+          const owner = segment.kind === 'owner' ? segment.row.owner : undefined;
+          return <span key={owner ?? segment.kind} data-segment={segment.kind}
+            data-new-heir={owner !== undefined && owner === newHeir || undefined}
+            class={owner && owner === selected ? 'land-selected' : ''} />;
+        })}
+      </div>
+      <div class="land-motion" ref={overlay} />
     </div>
     {children}
     {tail && <button type="button" class="tail-toggle" aria-expanded={openTail}

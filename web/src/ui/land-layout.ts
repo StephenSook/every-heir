@@ -7,6 +7,13 @@ export type LandSegment =
   | { kind: 'tail'; weight: bigint; members: Slice[] }
   | { kind: 'unrecorded'; weight: bigint };
 
+export function orderLandRows(rows: Holding[]) {
+  return [...rows].sort((a, b) => {
+    const delta = b.num * a.den - a.num * b.den;
+    return delta < 0n ? -1 : delta > 0n ? 1 : 0;
+  });
+}
+
 export function layoutLandBar(rows: Holding[], width: number) {
   const denominator = rows.reduce((lcd, { den }) => lcd / gcd(lcd, den) * den, 1n);
   const segments: LandSegment[] = [];

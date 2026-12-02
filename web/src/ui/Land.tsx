@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { FamilyExport } from '../engine/export-types';
 import type { Refusal, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
+import type { LandCrossing } from '../motion/land-motion';
 import { AnswerHeadline } from './AnswerHeadline';
 import { CourtCheckTable } from './CourtCheckTable';
 import { DateSlider, type DateTick } from './DateSlider';
@@ -16,6 +17,21 @@ import { SignatureList } from './SignatureList';
 import { Worksheet } from './Worksheet';
 
 type Notice = { id: number; refusal: Refusal; name?: string };
+
+function peopleOnPaths(paths: Snapshot['paths'], owners: string[]) {
+  const people = new Set(owners);
+  for (const { owner, lines } of paths) {
+    if (!owners.includes(owner)) continue;
+    for (const { start, steps } of lines) {
+      people.add(start);
+      for (const { from, to } of steps) {
+        people.add(from);
+        people.add(to);
+      }
+    }
+  }
+  return people;
+}
 
 export function Land({ family, initial, send, onRead, onError }: {
   family: FamilyExport;
@@ -36,6 +52,11 @@ export function Land({ family, initial, send, onRead, onError }: {
   const [editFailed, setEditFailed] = useState(false);
   const [undo, setUndo] = useState<{ asof: string; edited: boolean }>();
   const [comparison, setComparison] = useState<{ before: Snapshot; newHeir?: string }>();
+  const [crossing, setCrossing] = useState<LandCrossing>();
+  const [joining, setJoining] = useState<string[]>([]);
+  const finishCrossing = useCallback((finished: LandCrossing) => {
+    setCrossing((active) => active === finished ? undefined : active);
+  }, []);
   const [notices, setNotices] = useState<Notice[]>([]);
   const [refusedLog, setRefusedLog] = useState<Notice[]>([]);
   const [route, setRoute] = useState(() => location.hash);
@@ -66,20 +87,8 @@ export function Land({ family, initial, send, onRead, onError }: {
     ticksByYear.set(year, { year, asof, deaths: [...(previous?.deaths ?? []), name] });
   }
   const ticks = [...ticksByYear.values()];
-  const highlighted = new Set<string>();
-  if (selected) {
-    highlighted.add(selected);
-    for (const { owner, lines } of snapshot.paths) {
-      if (owner !== selected) continue;
-      for (const { start, steps } of lines) {
-        highlighted.add(start);
-        for (const { from, to } of steps) {
-          highlighted.add(from);
-          highlighted.add(to);
-        }
-      }
-    }
-  }
+  const highlighted = peopleOnPaths(snapshot.paths, selected ? [selected] : []);
+  const replayHighlighted = peopleOnPaths(snapshot.paths, joining);
 
   function closePath() {
     setSelected(undefined);
@@ -88,6 +97,7 @@ export function Land({ family, initial, send, onRead, onError }: {
   }
 
   function selectOwner(owner: string, button: HTMLButtonElement) {
+    setCrossing(undefined);
     if (owner === selected) return closePath();
     opener.current = button;
     setSelected(owner);
@@ -114,6 +124,7 @@ export function Land({ family, initial, send, onRead, onError }: {
 
   async function change(request: Extract<WorkerRequest, { kind: 'edit' | 'undo' }>) {
     if (reading.current || editing.current) return;
+    setCrossing(undefined);
     editing.current = true;
     setBusy(true);
     setEditFailed(false);
@@ -155,6 +166,7 @@ export function Land({ family, initial, send, onRead, onError }: {
 
   async function choose(nextYear: number, linkedDate?: string) {
     if (editing.current) return;
+    setCrossing(undefined);
     setYear(nextYear);
     const asof = linkedDate ?? ticksByYear.get(nextYear)?.asof ?? `${nextYear}-12-31`;
     wanted.current = asof;
@@ -167,6 +179,10 @@ export function Land({ family, initial, send, onRead, onError }: {
         const next = await send({ kind: 'holdings', asof: date });
         if (date !== wanted.current) continue;
         if (next.kind !== 'holdings' || next.asof !== date) throw new Error('The date did not update.');
+        const crossed = dates.filter(({ died_to }) => died_to! > snapshot.asof && died_to! <= date);
+        if (!linkedDate && crossed.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          setCrossing({ before: snapshot, after: next, deaths: crossed.map(({ id }) => id) });
+        }
         setFailed(false);
         setSnapshot(next);
         if (date !== snapshot.asof) setComparison(undefined);
@@ -184,6 +200,7 @@ export function Land({ family, initial, send, onRead, onError }: {
 
   useEffect(() => {
     function hashChanged() {
+      setCrossing(undefined);
       setRoute(location.hash);
       window.scrollTo(0, 0);
     }
@@ -237,9 +254,10 @@ export function Land({ family, initial, send, onRead, onError }: {
       name={name} dismiss={() => dismissNotice(id)} />)}
   </>;
   const hasLateHeir = names.has(lateHeirId);
+  const headline = crossing?.before ?? snapshot;
 
   return <>
-    <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={snapshot.asof} rows={snapshot.rows} />
+    <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={headline.asof} rows={headline.rows} />
     <div class="edit-actions">
       <button type="button" ref={editOpener} onClick={() => setEditOpen(true)}>Edit family</button>
       <button type="button" class="late-heir-action" aria-disabled={busy || hasLateHeir} onClick={() => {
@@ -261,11 +279,12 @@ export function Land({ family, initial, send, onRead, onError }: {
     {comparison && <LateHeirReplay before={comparison.before.rows} after={snapshot.rows} names={names}
       newHeir={comparison.newHeir} dismiss={() => setComparison(undefined)} />}
     <LandBar rows={snapshot.rows} asof={snapshot.asof} names={names} newHeir={comparison?.newHeir}
-      selected={selected} select={selectOwner}
+      selected={selected} select={selectOwner} crossing={crossing} childLinks={facts.child_of} lightLines={setJoining}
+      finishCrossing={finishCrossing}
       signatures={<SignatureList snapshot={todayResult?.snapshot} people={people} load={setSignaturesOpen}
         failed={!!todayResult && !todayResult.snapshot} />}
       family={<FamilyCards facts={facts} asof={snapshot.asof} rows={snapshot.rows} newHeir={comparison?.newHeir}
-        selected={selected} highlighted={highlighted} choose={selectOwner} />}
+        selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} choose={selectOwner} />}
       path={selected && <PathView key={selected} owner={selected} names={names} rows={snapshot.rows}
         paths={snapshot.paths} close={closePath} />}>
       <DateSlider ticks={ticks} year={year} choose={(year) => { void choose(year); }} />

@@ -29,23 +29,33 @@
   background: var(--paper);
 }
 
-.land-strip > span {
+.land-stage { position: relative; margin-block-start: var(--s-7); }
+.land-stage > .land-strip { margin-block-start: 0; }
+.land-motion { position: absolute; inset: 1px; overflow: hidden; pointer-events: none; }
+.land-motion:not([data-phase]) { display: none; }
+.land-motion[data-phase="crack"], .land-motion[data-phase="slide"] { background: var(--paper); }
+.land-motion > span, .land-motion canvas { position: absolute; inset-block: 0; }
+.land-motion canvas { inset-inline-start: 0; width: 100%; height: 100%; }
+.land-motion [data-join-owner] { background: var(--lime); }
+
+.land-strip > span, .land-motion [data-piece] {
   min-width: 0;
   background: repeating-linear-gradient(45deg, var(--forest) 0 3px, var(--green) 3px 4px);
   box-shadow: inset -1px 0 var(--ink);
 }
 
-.land-strip > span:nth-child(3n + 2) {
+.land-strip > span:nth-child(3n + 2), .land-motion [data-pattern="1"] {
   background: radial-gradient(var(--ink) 1px, transparent 1.5px) 0 0 / 6px 6px var(--soft);
 }
 
-.land-strip > span:nth-child(3n) {
+.land-strip > span:nth-child(3n), .land-motion [data-pattern="2"] {
   background: repeating-linear-gradient(0deg, var(--green) 0 3px, var(--paper) 3px 4px);
 }
 
 .land-strip > span[data-segment="unrecorded"] { background: var(--paper); }
-.land-strip > span[data-segment="tail"] { background: var(--slate); }
+.land-strip > span[data-segment="tail"], .land-motion [data-pattern="tail"] { background: var(--slate); }
 .land-strip > span.land-selected { background: var(--lime); box-shadow: inset 0 0 0 2px var(--ink); }
+.land-motion[data-phase="crack"] [data-piece] { box-shadow: none; }
 
 .land-strip-detail {
   height: 56px;
@@ -155,6 +165,17 @@
 }
 .family button[data-dead] { background: var(--soft); }
 .family button[data-line] { box-shadow: inset 0 -4px var(--lime), inset 0 0 0 1px var(--ink); }
+.family button[data-replay-line]::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--lime);
+  transform-origin: left;
+  animation: replay-line 320ms var(--ease-wipe) both;
+}
+.family-chart > div:nth-of-type(2) button[data-replay-line]::after { animation-delay: 60ms; }
+@keyframes replay-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .family button[aria-expanded="true"] { border-color: var(--ink); background: var(--lime); }
 .family-card-value { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); }
 .family small,
@@ -208,6 +229,7 @@
 
 @media (max-width: 899px) {
   .land-strip { height: 56px; margin-block-start: var(--s-5); }
+  .land-stage { margin-block-start: var(--s-5); }
   .date-slider { grid-template-columns: 1fr 1fr; gap: var(--s-2); }
   .date-track { grid-column: 1 / -1; }
   .land-details { grid-template-columns: 1fr; grid-template-areas: "owners" "family"; }
