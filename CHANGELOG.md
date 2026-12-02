@@ -2035,3 +2035,17 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: new tests ran red, then green: four code lists, including a mixed one with counts in
   first-seen order, and Bell's real line from a run. The README pastes only the summary lines,
   which don't change, and its equality test stays green. Full suite 533 passed. ruff, mypy clean.
+
+### The build backend is pinned to hatchling 1.33.0
+
+- What: `pyproject.toml`'s `[build-system]` now requires `hatchling==1.33.0` instead of
+  `hatchling>=1.25`. 1.33.0 is the version uv built the installed package with (the wheel's
+  `Generator` line). `tests/test_build_pin.py` checks the requirement is one exact version and
+  that it equals the version that built the installed package.
+- Why: `uv.lock` and `requirements.txt` pin every runtime wheel with its hash, but the build
+  backend was a floor, so a clone a year from now could build with a hatchling nobody has run.
+  The judge script's pip fallback (`pip install --no-deps -e .`) builds in isolation and now
+  fetches the same pinned version.
+- Checked: the test ran red against the old floor, then green with the pin. Pinning 1.32.0
+  instead failed it. `uv lock --check` reports nothing to change, so `uv.lock` and
+  `requirements.txt` are unchanged.
