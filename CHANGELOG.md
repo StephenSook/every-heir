@@ -1208,3 +1208,25 @@ One entry per change: what changed, why, and how it was checked.
   - The `sex`, MARRIED and Rule descriptions were corrected against the code before commit
     (the engine takes F, M or no value; divorce is not modeled; release needs a person check).
   - Both committed court-check results regenerated (engine digest only).
+
+### The eight held-out opinions, fetched from the Caselaw Access Project
+
+- What: eight entries in sources/manifest.json, copied from the cap-ga-157-183 (Reed v. Norman)
+  pattern, and the eight CAP bulk JSON files they name under sources/cap/:
+  - Bell v. Carter, 138 Ga. 530 (1912)
+  - Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)
+  - Frady v. Irvin, 245 Ga. 307 (1980)
+  - Gigger v. White, 277 Ga. 68 (2003)
+  - Hughes v. Heard, 215 Ga. 156 (1959)
+  - Jones v. Alexander, 163 Ga. App. 278 (1982)
+  - Payton v. Johnson, 228 Ga. 810 (1972)
+  - Roach v. Roach, 285 Ga. 389 (2009)
+- Why: the held-out family files quote these opinions, so the loader needs the pinned bytes
+  before the families are added. The entries name opinions only.
+- Checked: scripts/fetch_sources.py exit 0.
+  - All 24 sources are ok: every download passed its content check, and the 16 existing
+    sources show no drift.
+  - For all eight new opinions, the recorded SHA-256 and byte count equal the cross-check
+    values taken from the same URLs on 2026-12-02. So do the files on disk.
+  - The opinion texts were not opened.
+  - Full test suite passes.
