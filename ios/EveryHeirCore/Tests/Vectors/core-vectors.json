@@ -5,6 +5,917 @@
    "deaths": [
     {
      "context": {
+      "died_from": "1909-01-01",
+      "died_to": "1909-12-31",
+      "election": null,
+      "era_ids": [
+       "ga-1863-widow-elects"
+      ],
+      "id": "mary-a-carter",
+      "name": "Mary A. Carter",
+      "settled": false
+     },
+     "decedent": "mary-a-carter",
+     "descendants": [
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "carter-child-3",
+       "name": "one of the six children of Mary A. Carter (not named, 3 of 6)",
+       "parent": "mary-a-carter",
+       "status": "unclear"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "carter-child-4",
+       "name": "one of the six children of Mary A. Carter (not named, 4 of 6)",
+       "parent": "mary-a-carter",
+       "status": "unclear"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "carter-child-5",
+       "name": "one of the six children of Mary A. Carter (not named, 5 of 6)",
+       "parent": "mary-a-carter",
+       "status": "unclear"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "carter-child-6",
+       "name": "one of the six children of Mary A. Carter (not named, 6 of 6)",
+       "parent": "mary-a-carter",
+       "status": "unclear"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "james-t-carter",
+       "name": "James T. Carter",
+       "parent": "mary-a-carter",
+       "status": "unclear"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "laura-e-carter",
+       "name": "Laura E. Carter",
+       "parent": "mary-a-carter",
+       "status": "survives"
+      }
+     ],
+     "descent_over_bound": false,
+     "development": false,
+     "eras": [
+      {
+       "applies_to": "widow",
+       "descendants": "per_stirpes",
+       "end_before": "1968-04-08",
+       "floor_den": 5,
+       "floor_num": 1,
+       "gap_code": null,
+       "gap_reason": "",
+       "id": "ga-1863-widow-elects",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote_ids": [
+        "children-first-degree",
+        "children-first-degree-1933",
+        "code-1867-s2",
+        "code-1873-s2",
+        "spouse-alone",
+        "spouse-alone-1933",
+        "spouse-and-descendants",
+        "spouse-and-descendants-1933"
+       ],
+       "requires_election": true,
+       "spouse_mode": "child_part_if_elected",
+       "start": "1863-01-01",
+       "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+       "unsettled_line_counts": [
+        5
+       ],
+       "verified": true
+      }
+     ],
+     "refused": [
+      {
+       "code": "survivorship_unclear",
+       "message": "the record does not show whether one of the six children of Mary A. Carter (not named, 3 of 6) outlived Mary A. Carter: no date places them alive, or dead, on a day after Mary A. Carter's last possible death day"
+      },
+      {
+       "code": "survivorship_unclear",
+       "message": "the record does not show whether one of the six children of Mary A. Carter (not named, 4 of 6) outlived Mary A. Carter: no date places them alive, or dead, on a day after Mary A. Carter's last possible death day"
+      },
+      {
+       "code": "survivorship_unclear",
+       "message": "the record does not show whether one of the six children of Mary A. Carter (not named, 5 of 6) outlived Mary A. Carter: no date places them alive, or dead, on a day after Mary A. Carter's last possible death day"
+      },
+      {
+       "code": "survivorship_unclear",
+       "message": "the record does not show whether one of the six children of Mary A. Carter (not named, 6 of 6) outlived Mary A. Carter: no date places them alive, or dead, on a day after Mary A. Carter's last possible death day"
+      },
+      {
+       "code": "survivorship_unclear",
+       "message": "the record does not show whether James T. Carter outlived Mary A. Carter: no date places them alive, or dead, on a day after Mary A. Carter's last possible death day"
+      }
+     ],
+     "spouses": [],
+     "survivorship": [],
+     "written": null
+    }
+   ],
+   "family": "bell-v-carter"
+  },
+  {
+   "committed": true,
+   "deaths": [
+    {
+     "context": {
+      "died_from": "1920-02-24",
+      "died_to": "1920-02-24",
+      "election": null,
+      "era_ids": [
+       "ga-1863-widow-elects"
+      ],
+      "id": "jw-davis",
+      "name": "J. W. Davis",
+      "settled": false
+     },
+     "decedent": "jw-davis",
+     "descendants": [
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "davis-daughter-1",
+       "name": "a daughter of J. W. Davis (not named, 1 of 4)",
+       "parent": "jw-davis",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "davis-daughter-2",
+       "name": "a daughter of J. W. Davis (not named, 2 of 4)",
+       "parent": "jw-davis",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "davis-daughter-3",
+       "name": "a daughter of J. W. Davis (not named, 3 of 4)",
+       "parent": "jw-davis",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "davis-daughter-4",
+       "name": "a daughter of J. W. Davis (not named, 4 of 4)",
+       "parent": "jw-davis",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "jc-davis",
+       "name": "a son of J. W. Davis (grantor to the defendant)",
+       "parent": "jw-davis",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "wt-davis-petitioner",
+       "name": "a son of J. W. Davis (the petitioner)",
+       "parent": "jw-davis",
+       "status": "survives"
+      }
+     ],
+     "descent_over_bound": false,
+     "development": false,
+     "eras": [
+      {
+       "applies_to": "widow",
+       "descendants": "per_stirpes",
+       "end_before": "1968-04-08",
+       "floor_den": 5,
+       "floor_num": 1,
+       "gap_code": null,
+       "gap_reason": "",
+       "id": "ga-1863-widow-elects",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote_ids": [
+        "children-first-degree",
+        "children-first-degree-1933",
+        "code-1867-s2",
+        "code-1873-s2",
+        "spouse-alone",
+        "spouse-alone-1933",
+        "spouse-and-descendants",
+        "spouse-and-descendants-1933"
+       ],
+       "requires_election": true,
+       "spouse_mode": "child_part_if_elected",
+       "start": "1863-01-01",
+       "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+       "unsettled_line_counts": [
+        5
+       ],
+       "verified": true
+      }
+     ],
+     "refused": [
+      {
+       "code": "election_unknown",
+       "message": "the record does not say whether the widow of J. W. Davis took dower or a child's part"
+      }
+     ],
+     "spouses": [
+      {
+       "id": "mary-h-davis-widow",
+       "name": "the widow of J. W. Davis",
+       "sex": "F",
+       "status": "survives"
+      }
+     ],
+     "survivorship": [],
+     "written": null
+    }
+   ],
+   "family": "brittain-bros-v-davis"
+  },
+  {
+   "committed": true,
+   "deaths": [
+    {
+     "context": {
+      "died_from": "1971-04-28",
+      "died_to": "1971-04-28",
+      "election": null,
+      "era_ids": [
+       "ga-1969-widow-takes"
+      ],
+      "id": "frady-decedent",
+      "name": "the decedent (co-owner of the Bertie Green Place)",
+      "settled": false
+     },
+     "decedent": "frady-decedent",
+     "descendants": [
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "frady-daughter",
+       "name": "his daughter (the appellee)",
+       "parent": "frady-decedent",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "frady-son",
+       "name": "his son (the appellant who claimed by inheritance)",
+       "parent": "frady-decedent",
+       "status": "survives"
+      }
+     ],
+     "descent_over_bound": false,
+     "development": false,
+     "eras": [
+      {
+       "applies_to": "widow",
+       "descendants": "per_stirpes",
+       "end_before": "1982-11-01",
+       "floor_den": 5,
+       "floor_num": 1,
+       "gap_code": null,
+       "gap_reason": "",
+       "id": "ga-1969-widow-takes",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote_ids": [
+        "children-first-degree",
+        "default-date-1968",
+        "default-date-1969",
+        "dower-abolished",
+        "dower-approved",
+        "dower-repealer",
+        "seymour-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
+       "start": "1969-07-01",
+       "title": "1969 to 1982: the widow takes a child's part with no election",
+       "unsettled_line_counts": [
+        5
+       ],
+       "verified": true
+      }
+     ],
+     "settled": {
+      "assumptions": [
+       "his widow is treated as married to the decedent (co-owner of the Bertie Green Place) at the death, as entered",
+       "his daughter (the appellee)'s birth date is not recorded; treated as born before the decedent (co-owner of the Bertie Green Place) died",
+       "his son (the appellant who claimed by inheritance)'s birth date is not recorded; treated as born before the decedent (co-owner of the Bertie Green Place) died"
+      ],
+      "era_id": "ga-1969-widow-takes",
+      "person_checked": true,
+      "shares": [
+       {
+        "den": "3",
+        "heir": "frady-widow",
+        "num": "1",
+        "quote": "spouse-and-descendants"
+       },
+       {
+        "den": "3",
+        "heir": "frady-daughter",
+        "num": "1",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "3",
+        "heir": "frady-son",
+        "num": "1",
+        "quote": "children-first-degree"
+       }
+      ]
+     },
+     "spouses": [
+      {
+       "id": "frady-widow",
+       "name": "his widow",
+       "sex": "F",
+       "status": "survives"
+      }
+     ],
+     "survivorship": [],
+     "written": [
+      {
+       "den": "3",
+       "heir": "frady-widow",
+       "num": "1",
+       "quote": "spouse-and-descendants"
+      },
+      {
+       "den": "3",
+       "heir": "frady-daughter",
+       "num": "1",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "3",
+       "heir": "frady-son",
+       "num": "1",
+       "quote": "children-first-degree"
+      }
+     ]
+    }
+   ],
+   "family": "frady-v-irvin"
+  },
+  {
+   "committed": true,
+   "deaths": [
+    {
+     "context": {
+      "died_from": "1988-01-01",
+      "died_to": "1988-12-31",
+      "election": null,
+      "era_ids": [
+       "ga-1982-unread"
+      ],
+      "id": "gigger-decedent",
+      "name": "the decedent (mother of the appellants)",
+      "settled": false
+     },
+     "decedent": "gigger-decedent",
+     "descendants": null,
+     "descent_over_bound": false,
+     "development": false,
+     "eras": [
+      {
+       "applies_to": null,
+       "descendants": null,
+       "end_before": "1998-01-01",
+       "floor_den": null,
+       "floor_num": null,
+       "gap_code": null,
+       "gap_reason": "",
+       "id": "ga-1982-unread",
+       "person_checked": false,
+       "person_problems": [
+        "no quotes to check"
+       ],
+       "problems": [
+        "no quote from a primary source"
+       ],
+       "quote_ids": [],
+       "requires_election": null,
+       "spouse_mode": null,
+       "start": "1982-11-01",
+       "title": "November 1982 to 1997 (not verified)",
+       "unsettled_line_counts": [],
+       "verified": false
+      }
+     ],
+     "refused": [
+      {
+       "code": "unverified_era",
+       "message": "rule era ga-1982-unread is not verified: no quote from a primary source"
+      }
+     ],
+     "spouses": null,
+     "survivorship": [],
+     "written": null
+    }
+   ],
+   "family": "gigger-v-white"
+  },
+  {
+   "committed": true,
+   "deaths": [
+    {
+     "context": {
+      "died_from": "1936-10-25",
+      "died_to": "1936-10-25",
+      "election": null,
+      "era_ids": [
+       "ga-1863-widow-elects"
+      ],
+      "id": "tiskie-lindsey",
+      "name": "Tiskie Lindsey",
+      "settled": false
+     },
+     "decedent": "tiskie-lindsey",
+     "descendants": [
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "heard-defendant",
+       "name": "a daughter of Tiskie Lindsey (the defendant)",
+       "parent": "tiskie-lindsey",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "hughes-plaintiff-1",
+       "name": "a daughter of Tiskie Lindsey (the first-named plaintiff)",
+       "parent": "tiskie-lindsey",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "hughes-plaintiff-2",
+       "name": "a child of Tiskie Lindsey (plaintiff, not named, 2 of 5)",
+       "parent": "tiskie-lindsey",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "hughes-plaintiff-3",
+       "name": "a child of Tiskie Lindsey (plaintiff, not named, 3 of 5)",
+       "parent": "tiskie-lindsey",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "hughes-plaintiff-4",
+       "name": "a child of Tiskie Lindsey (plaintiff, not named, 4 of 5)",
+       "parent": "tiskie-lindsey",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "hughes-plaintiff-5",
+       "name": "a child of Tiskie Lindsey (plaintiff, not named, 5 of 5)",
+       "parent": "tiskie-lindsey",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "lindsey-child-7",
+       "name": "a child of Tiskie Lindsey who is not a party (not named, 7 of 9)",
+       "parent": "tiskie-lindsey",
+       "status": "unclear"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "lindsey-child-8",
+       "name": "a child of Tiskie Lindsey who is not a party (not named, 8 of 9)",
+       "parent": "tiskie-lindsey",
+       "status": "unclear"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "lindsey-child-9",
+       "name": "a child of Tiskie Lindsey who is not a party (not named, 9 of 9)",
+       "parent": "tiskie-lindsey",
+       "status": "unclear"
+      }
+     ],
+     "descent_over_bound": false,
+     "development": false,
+     "eras": [
+      {
+       "applies_to": "widow",
+       "descendants": "per_stirpes",
+       "end_before": "1968-04-08",
+       "floor_den": 5,
+       "floor_num": 1,
+       "gap_code": null,
+       "gap_reason": "",
+       "id": "ga-1863-widow-elects",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote_ids": [
+        "children-first-degree",
+        "children-first-degree-1933",
+        "code-1867-s2",
+        "code-1873-s2",
+        "spouse-alone",
+        "spouse-alone-1933",
+        "spouse-and-descendants",
+        "spouse-and-descendants-1933"
+       ],
+       "requires_election": true,
+       "spouse_mode": "child_part_if_elected",
+       "start": "1863-01-01",
+       "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+       "unsettled_line_counts": [
+        5
+       ],
+       "verified": true
+      }
+     ],
+     "refused": [
+      {
+       "code": "survivorship_unclear",
+       "message": "the record does not show whether a child of Tiskie Lindsey who is not a party (not named, 7 of 9) outlived Tiskie Lindsey: no date places them alive, or dead, on a day after Tiskie Lindsey's last possible death day"
+      },
+      {
+       "code": "survivorship_unclear",
+       "message": "the record does not show whether a child of Tiskie Lindsey who is not a party (not named, 8 of 9) outlived Tiskie Lindsey: no date places them alive, or dead, on a day after Tiskie Lindsey's last possible death day"
+      },
+      {
+       "code": "survivorship_unclear",
+       "message": "the record does not show whether a child of Tiskie Lindsey who is not a party (not named, 9 of 9) outlived Tiskie Lindsey: no date places them alive, or dead, on a day after Tiskie Lindsey's last possible death day"
+      }
+     ],
+     "spouses": [],
+     "survivorship": [],
+     "written": null
+    }
+   ],
+   "family": "hughes-v-heard"
+  },
+  {
+   "committed": true,
+   "deaths": [
+    {
+     "context": {
+      "died_from": "1924-01-01",
+      "died_to": "1924-12-31",
+      "election": null,
+      "era_ids": [
+       "ga-1863-widow-elects"
+      ],
+      "id": "mollie-nunnally",
+      "name": "Mollie Nunnally",
+      "settled": false
+     },
+     "decedent": "mollie-nunnally",
+     "descendants": [
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "nunnally-child-2",
+       "name": "another child of Mollie Nunnally (not named)",
+       "parent": "mollie-nunnally",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "nunnally-child-3",
+       "name": "another child of Mollie Nunnally (not named)",
+       "parent": "mollie-nunnally",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "nunnally-daughter",
+       "name": "a daughter of Mollie Nunnally (the wife who died in 1950)",
+       "parent": "mollie-nunnally",
+       "status": "survives"
+      }
+     ],
+     "descent_over_bound": false,
+     "development": false,
+     "eras": [
+      {
+       "applies_to": "widow",
+       "descendants": "per_stirpes",
+       "end_before": "1968-04-08",
+       "floor_den": 5,
+       "floor_num": 1,
+       "gap_code": null,
+       "gap_reason": "",
+       "id": "ga-1863-widow-elects",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote_ids": [
+        "children-first-degree",
+        "children-first-degree-1933",
+        "code-1867-s2",
+        "code-1873-s2",
+        "spouse-alone",
+        "spouse-alone-1933",
+        "spouse-and-descendants",
+        "spouse-and-descendants-1933"
+       ],
+       "requires_election": true,
+       "spouse_mode": "child_part_if_elected",
+       "start": "1863-01-01",
+       "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+       "unsettled_line_counts": [
+        5
+       ],
+       "verified": true
+      }
+     ],
+     "settled": {
+      "assumptions": [
+       "another child of Mollie Nunnally (not named)'s birth date is not recorded; treated as born before Mollie Nunnally died",
+       "another child of Mollie Nunnally (not named)'s birth date is not recorded; treated as born before Mollie Nunnally died",
+       "a daughter of Mollie Nunnally (the wife who died in 1950)'s birth date is not recorded; treated as born before Mollie Nunnally died"
+      ],
+      "era_id": "ga-1863-widow-elects",
+      "person_checked": true,
+      "shares": [
+       {
+        "den": "3",
+        "heir": "nunnally-child-2",
+        "num": "1",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "3",
+        "heir": "nunnally-child-3",
+        "num": "1",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "3",
+        "heir": "nunnally-daughter",
+        "num": "1",
+        "quote": "children-first-degree"
+       }
+      ]
+     },
+     "spouses": [],
+     "survivorship": [],
+     "written": [
+      {
+       "den": "3",
+       "heir": "nunnally-child-2",
+       "num": "1",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "3",
+       "heir": "nunnally-child-3",
+       "num": "1",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "3",
+       "heir": "nunnally-daughter",
+       "num": "1",
+       "quote": "children-first-degree"
+      }
+     ]
+    },
+    {
+     "context": {
+      "died_from": "1950-01-01",
+      "died_to": "1950-12-31",
+      "election": null,
+      "era_ids": [
+       "ga-1863-widow-elects"
+      ],
+      "id": "nunnally-daughter",
+      "name": "a daughter of Mollie Nunnally (the wife who died in 1950)",
+      "settled": false
+     },
+     "decedent": "nunnally-daughter",
+     "descendants": [
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "dillard-child-2",
+       "name": "a child of the 1950 decedent (not named, 2 of 4)",
+       "parent": "nunnally-daughter",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "dillard-child-3",
+       "name": "a child of the 1950 decedent (not named, 3 of 4)",
+       "parent": "nunnally-daughter",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "dillard-child-4",
+       "name": "a child of the 1950 decedent (not named, 4 of 4)",
+       "parent": "nunnally-daughter",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "dillard-child-appellee",
+       "name": "a daughter of the 1950 decedent (the appellee)",
+       "parent": "nunnally-daughter",
+       "status": "survives"
+      }
+     ],
+     "descent_over_bound": false,
+     "development": false,
+     "eras": [
+      {
+       "applies_to": "widow",
+       "descendants": "per_stirpes",
+       "end_before": "1968-04-08",
+       "floor_den": 5,
+       "floor_num": 1,
+       "gap_code": null,
+       "gap_reason": "",
+       "id": "ga-1863-widow-elects",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote_ids": [
+        "children-first-degree",
+        "children-first-degree-1933",
+        "code-1867-s2",
+        "code-1873-s2",
+        "spouse-alone",
+        "spouse-alone-1933",
+        "spouse-and-descendants",
+        "spouse-and-descendants-1933"
+       ],
+       "requires_election": true,
+       "spouse_mode": "child_part_if_elected",
+       "start": "1863-01-01",
+       "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+       "unsettled_line_counts": [
+        5
+       ],
+       "verified": true
+      }
+     ],
+     "refused": [
+      {
+       "code": "spouse_not_covered",
+       "message": "this rule era covers widows only; the husband of that daughter (grantor to B. M. Jones) is not recorded as one"
+      },
+      {
+       "code": "election_unknown",
+       "message": "the record does not say whether the husband of that daughter (grantor to B. M. Jones) took dower or a child's part"
+      }
+     ],
+     "spouses": [
+      {
+       "id": "nunnally-daughter-husband",
+       "name": "the husband of that daughter (grantor to B. M. Jones)",
+       "sex": "M",
+       "status": "survives"
+      }
+     ],
+     "survivorship": [],
+     "written": null
+    }
+   ],
+   "family": "jones-v-alexander"
+  },
+  {
+   "committed": true,
+   "deaths": [
+    {
+     "context": {
+      "died_from": "1941-01-01",
+      "died_to": "1941-12-31",
+      "election": "child_part",
+      "era_ids": [
+       "ga-1863-widow-elects"
+      ],
+      "id": "james-payton-sr",
+      "name": "James Payton, Sr.",
+      "settled": false
+     },
+     "decedent": "james-payton-sr",
+     "descendants": [
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "payton-jr",
+       "name": "a son of James Payton, Sr., by a previous marriage",
+       "parent": "james-payton-sr",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "payton-other-child",
+       "name": "the other adult child of James Payton, Sr., by a previous marriage",
+       "parent": "james-payton-sr",
+       "status": "unclear"
+      }
+     ],
+     "descent_over_bound": false,
+     "development": false,
+     "eras": [
+      {
+       "applies_to": "widow",
+       "descendants": "per_stirpes",
+       "end_before": "1968-04-08",
+       "floor_den": 5,
+       "floor_num": 1,
+       "gap_code": null,
+       "gap_reason": "",
+       "id": "ga-1863-widow-elects",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote_ids": [
+        "children-first-degree",
+        "children-first-degree-1933",
+        "code-1867-s2",
+        "code-1873-s2",
+        "spouse-alone",
+        "spouse-alone-1933",
+        "spouse-and-descendants",
+        "spouse-and-descendants-1933"
+       ],
+       "requires_election": true,
+       "spouse_mode": "child_part_if_elected",
+       "start": "1863-01-01",
+       "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+       "unsettled_line_counts": [
+        5
+       ],
+       "verified": true
+      }
+     ],
+     "refused": [
+      {
+       "code": "survivorship_unclear",
+       "message": "the record does not show whether the other adult child of James Payton, Sr., by a previous marriage outlived James Payton, Sr.: no date places them alive, or dead, on a day after James Payton, Sr.'s last possible death day"
+      }
+     ],
+     "spouses": [
+      {
+       "id": "rena-payton",
+       "name": "Rena Payton",
+       "sex": "F",
+       "status": "survives"
+      }
+     ],
+     "survivorship": [],
+     "written": null
+    }
+   ],
+   "family": "payton-v-johnson"
+  },
+  {
+   "committed": true,
+   "deaths": [
+    {
+     "context": {
       "died_from": "1898-01-01",
       "died_to": "1899-12-31",
       "election": "child_part",
@@ -353,6 +1264,214 @@
     }
    ],
    "family": "reed-v-norman"
+  },
+  {
+   "committed": true,
+   "deaths": [
+    {
+     "context": {
+      "died_from": "1998-09-13",
+      "died_to": "1998-09-13",
+      "election": null,
+      "era_ids": [
+       "ga-ocga-53-2-1"
+      ],
+      "id": "roach-decedent",
+      "name": "a son of Joseph S. Roach, Sr. (the 1998 decedent)",
+      "settled": false
+     },
+     "decedent": "roach-decedent",
+     "descendants": [
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "roach-child-1",
+       "name": "his son who signed the December 1993 deed",
+       "parent": "roach-decedent",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "roach-child-2",
+       "name": "a child of the 1998 decedent (not named, 2 of 6)",
+       "parent": "roach-decedent",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "roach-child-3",
+       "name": "a child of the 1998 decedent (not named, 3 of 6)",
+       "parent": "roach-decedent",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "roach-child-4",
+       "name": "a child of the 1998 decedent (not named, 4 of 6)",
+       "parent": "roach-decedent",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "roach-child-5",
+       "name": "a child of the 1998 decedent (not named, 5 of 6)",
+       "parent": "roach-decedent",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "roach-child-6",
+       "name": "a child of the 1998 decedent (not named, 6 of 6)",
+       "parent": "roach-decedent",
+       "status": "survives"
+      }
+     ],
+     "descent_over_bound": false,
+     "development": false,
+     "eras": [
+      {
+       "applies_to": "either",
+       "descendants": "per_stirpes",
+       "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
+       "gap_code": null,
+       "gap_reason": "",
+       "id": "ga-ocga-53-2-1",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
+       "start": "1998-01-01",
+       "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
+       "verified": true
+      }
+     ],
+     "settled": {
+      "assumptions": [
+       "his son who signed the December 1993 deed's birth date is not recorded; treated as born before a son of Joseph S. Roach, Sr. (the 1998 decedent) died",
+       "a child of the 1998 decedent (not named, 2 of 6)'s birth date is not recorded; treated as born before a son of Joseph S. Roach, Sr. (the 1998 decedent) died",
+       "a child of the 1998 decedent (not named, 3 of 6)'s birth date is not recorded; treated as born before a son of Joseph S. Roach, Sr. (the 1998 decedent) died",
+       "a child of the 1998 decedent (not named, 4 of 6)'s birth date is not recorded; treated as born before a son of Joseph S. Roach, Sr. (the 1998 decedent) died",
+       "a child of the 1998 decedent (not named, 5 of 6)'s birth date is not recorded; treated as born before a son of Joseph S. Roach, Sr. (the 1998 decedent) died",
+       "a child of the 1998 decedent (not named, 6 of 6)'s birth date is not recorded; treated as born before a son of Joseph S. Roach, Sr. (the 1998 decedent) died"
+      ],
+      "era_id": "ga-ocga-53-2-1",
+      "person_checked": true,
+      "shares": [
+       {
+        "den": "6",
+        "heir": "roach-child-1",
+        "num": "1",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "6",
+        "heir": "roach-child-2",
+        "num": "1",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "6",
+        "heir": "roach-child-3",
+        "num": "1",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "6",
+        "heir": "roach-child-4",
+        "num": "1",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "6",
+        "heir": "roach-child-5",
+        "num": "1",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "6",
+        "heir": "roach-child-6",
+        "num": "1",
+        "quote": "children-first-degree"
+       }
+      ]
+     },
+     "spouses": [],
+     "survivorship": [
+      {
+       "cite": "O.C.G.A. 53-10-2",
+       "end_before": null,
+       "id": "ga-ocga-53-10-2",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote": {
+        "id": "simultaneous-death",
+        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
+        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+       },
+       "rule": "each_as_if_survived",
+       "start": "1998-01-01",
+       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
+       "verified": true
+      }
+     ],
+     "written": [
+      {
+       "den": "6",
+       "heir": "roach-child-1",
+       "num": "1",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "6",
+       "heir": "roach-child-2",
+       "num": "1",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "6",
+       "heir": "roach-child-3",
+       "num": "1",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "6",
+       "heir": "roach-child-4",
+       "num": "1",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "6",
+       "heir": "roach-child-5",
+       "num": "1",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "6",
+       "heir": "roach-child-6",
+       "num": "1",
+       "quote": "children-first-degree"
+      }
+     ]
+    }
+   ],
+   "family": "roach-v-roach"
   },
   {
    "committed": false,
@@ -9207,7 +10326,7 @@
    "family": "survivorship-unverified"
   }
  ],
- "engine_sha256": "551042332e9d6d42ca9c90182c6f0feaf322f4f210313c13f9745db3169fc7de",
+ "engine_sha256": "552ba1d7edfccfd55abfcdaf214dc4f90cbedac4f46c2f67644023b4cc589962",
  "generator": "ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py",
  "int64_max": "9223372036854775807",
  "rationals": {

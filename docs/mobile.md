@@ -31,13 +31,14 @@ A test reads the bound from the `cypher/` files, so the Swift constant cannot dr
 
 Its tests compare it with the Python engine's own output, never with a number typed into a test:
 
-- `ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py` runs the engine on the committed court
-  family and on small test families with role names, across the real rule eras, and writes what
-  the engine's reads returned and what it decided for each death. It also writes rational cases
-  from Python's `fractions.Fraction`.
+- `ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py` runs the engine on every committed
+  family in `families/` (Reed v. Norman and the eight held-out court opinions, committed after
+  the reveal) and on small test families with role names, across the real rule eras, and writes
+  what the engine's reads returned and what it decided for each death. It also writes rational
+  cases from Python's `fractions.Fraction`.
 - `ios/EveryHeirCore/Tests/Vectors/core-vectors.json` is that output, committed. It records the
-  engine's SHA-256 and the rules' SHA-256 it came from. It holds 47 deaths in 42 families: 20
-  settle and 27 refuse, across 22 refusal codes. They include a line 30 generations deep that
+  engine's SHA-256 and the rules' SHA-256 it came from. It holds 56 deaths in 50 families: 23
+  settle and 33 refuse, across 22 refusal codes. They include a line 30 generations deep that
   settles and one 31 deep that is refused. (The message of commit 6d6fad7 says 15 and 30;
   those counts came from a run before a fix to the test families and are wrong.) Count them:
 
