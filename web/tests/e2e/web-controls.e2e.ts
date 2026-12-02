@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fillOwnFamily } from './own-family-fixture';
 import { expectAccessible, expectReady } from './privacy';
+import { sizedFacts } from '../fixtures/sized-family';
 
 test('keyboard opens and closes the menu and its state is announced', async ({ page }, testInfo) => {
   await page.goto('./');
@@ -42,4 +43,43 @@ test('signature status names the facts a family still needs', async ({ page }) =
   await page.getByText('Whose signature', { exact: true }).click();
   const signatures = page.getByRole('table', { name: /Owners on.*2011/ });
   await expect(signatures.getByRole('row', { name: /Child/ })).toContainText('Confirm whether the owner is living.');
+});
+
+test('a family over 300 people opens one generation at a time', async ({ page }, testInfo) => {
+  // Test fixture: give the real renderer 298 more connected relatives. The
+  // three people entered through the form and their two shares still run in WASM.
+  await page.addInitScript((extra) => {
+    const BrowserWorker = window.Worker;
+    window.Worker = class extends BrowserWorker {
+      constructor(...args: ConstructorParameters<typeof Worker>) {
+        super(...args);
+        this.addEventListener('message', (event) => {
+          if (!event.isTrusted || event.data?.kind !== 'own_view') return;
+          event.stopImmediatePropagation();
+          const { facts } = event.data;
+          this.dispatchEvent(new MessageEvent('message', { data: {
+            ...event.data,
+            facts: { ...facts, people: [...facts.people, ...extra.people],
+              child_of: [...facts.child_of, ...extra.child_of] },
+          } }));
+        });
+      }
+    };
+  }, sizedFacts(298));
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  await eligibility.selectOption('yes');
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('2 owners');
+  const family = page.getByRole('region', { name: 'Family', exact: true });
+  const people = family.locator('[data-person]');
+  await expect(people).toHaveCount(0);
+  await family.getByText(/^Generation 1,/).click();
+  await expect(people).toHaveCount(3);
+  await expect(family.getByRole('button', { name: 'First holder' })).toBeVisible();
+  await expect(family.locator('[data-person="p1"]')).toHaveCount(0);
+  await expectAccessible(page, testInfo);
+  await family.getByText(/^Generation 1,/).click();
+  await expect(people).toHaveCount(0);
 });
