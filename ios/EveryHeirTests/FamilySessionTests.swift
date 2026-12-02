@@ -139,6 +139,26 @@ final class FamilySessionTests: XCTestCase {
         XCTAssertNil(made)
     }
 
+    /// Launch clears the worksheet PDFs with the working copy, as the About sheet says.
+    func testLaunchClearsTheWorksheetPDFs() async throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("pdfs-\(UUID().uuidString)")
+        let work = base.appendingPathComponent("working")
+        let pdfs = base.appendingPathComponent("worksheets")
+        let first = FamilySession(workRoot: work, pdfRoot: pdfs)
+        await first.open()
+        let made = try await first.worksheet()
+        let sheet = try XCTUnwrap(made)
+        let url = try first.pdfURL(for: sheet)
+        try sheet.pdf().write(to: url)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+        XCTAssertTrue(url.path.hasPrefix(pdfs.path))
+
+        let next = FamilySession(workRoot: work, pdfRoot: pdfs)
+        await next.open()
+        XCTAssertEqual(next.stage, .ready(.verified))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path), "a worksheet PDF survived launch")
+    }
+
     /// The worksheet reads its owners from the store and its lines from the snapshot, so it must
     /// not mix two states. While an edit is settling it refuses; when an edit starts during its
     /// read it throws; once the edit is published, the added child has a line for every path.

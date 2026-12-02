@@ -152,8 +152,7 @@ struct WorksheetView: View {
         do {
             guard let made = try await session.worksheet() else { return }
             sheet = made
-            let url = FileManager.default.temporaryDirectory
-                .appendingPathComponent("Every Heir worksheet \(made.asOf).pdf")
+            let url = try session.pdfURL(for: made)
             try made.pdf().write(to: url, options: .atomic)
             pdf = url
         } catch FamilySession.Failure.settling {

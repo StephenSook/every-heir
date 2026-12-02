@@ -131,18 +131,29 @@ final class FamilySession: ObservableObject {
     private var added = 0
     private var directory: URL?
     private let workRoot: URL
+    /// Where worksheet PDFs are written. Cleared at every launch with the working copy, so what a
+    /// person added is gone from the phone unless they shared or printed it.
+    let pdfRoot: URL
     let refusals: Refusals?
     #if DEBUG
         /// Tests only: make the next read after a committed edit fail, as a store error would.
         var failNextRefreshForTests = false
     #endif
 
-    init(workRoot: URL? = nil) {
+    init(workRoot: URL? = nil, pdfRoot: URL? = nil) {
         self.workRoot =
             workRoot
             ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("working", isDirectory: true)
+        self.pdfRoot =
+            pdfRoot ?? FileManager.default.temporaryDirectory.appendingPathComponent("worksheets", isDirectory: true)
         refusals = try? Refusals.load()
+    }
+
+    /// The file a worksheet's PDF is written to, under `pdfRoot`.
+    func pdfURL(for sheet: Worksheet) throws -> URL {
+        try FileManager.default.createDirectory(at: pdfRoot, withIntermediateDirectories: true)
+        return pdfRoot.appendingPathComponent("Every Heir worksheet \(sheet.asOf).pdf")
     }
 
     var verified: Bool { stage == .ready(.verified) }
@@ -168,6 +179,7 @@ final class FamilySession: ObservableObject {
         guard stage == .opening else { return }
         do {
             try? FileManager.default.removeItem(at: workRoot)
+            try? FileManager.default.removeItem(at: pdfRoot)
             adopt(try await Self.open(replaying: [], workRoot: workRoot))
         } catch {
             stage = .failed(String(describing: error))

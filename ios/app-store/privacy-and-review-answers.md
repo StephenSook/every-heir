@@ -12,9 +12,10 @@ rests on. `check_listing.py` fails if the privacy manifest stops matching the fi
   `ios/scripts/scan-binary.sh` fails on any network import in the shipped executable. It links
   no analytics, crash-reporting or ad SDK. Its one package besides its own core is Relate 1.5.0.
 - **Tracking: No.** Same manifest.
-- **What a person adds:** relatives typed into the app stay in its own cache folder, which the
-  app clears each time it opens (`FamilySession.open()` removes the working copy), and leave the
-  phone only as a worksheet PDF the person chooses to share or print. The About sheet says so.
+- **What a person adds:** relatives typed into the app stay in its own cache folder, and the
+  worksheet PDF it writes goes to its own temporary folder. The app clears both each time it
+  opens (`FamilySession.open()` removes the working copy and the worksheets folder), and a
+  worksheet leaves the phone only when the person shares or prints it. The About sheet says so.
 - **The one required-reason API:** file timestamps, reason `C617.1` (files inside the app's own
   container). Already declared in the manifest.
 
