@@ -217,7 +217,9 @@ tract's first holder, as `holdings` follows `PASSED_TO`; a test checks that thei
 the `paths` column for every owner on every date, and a planted control (no plans) fails it.
 **Share** sends a US Letter PDF; **Print** opens the print controller with the same PDF. The PDF
 is written to a `worksheets` folder in the app's temporary directory, which launch removes with
-the working copy, so what a person added leaves the phone only if they share or print it.
+the working copy, so what a person added leaves the phone only if they share or print it. Launch
+also removes any `Every Heir worksheet *.pdf` that builds 1 to 4 wrote straight into the
+temporary directory, and leaves other files there.
 
 Each step quotes the law the way the engine's export does. `quotes_cited` reads, for every
 (era, quote id) a planned share cites, the store's `cite`, `text`, `reading_text` and `url`.
@@ -233,8 +235,8 @@ quote id of the share to that heir); an emptied lookup and a swap of quotes each
 The worksheet reads owners from the store and lines from the snapshot, so it is never built
 across an edit: the button is disabled while an edit or Undo runs, `worksheet()` refuses to
 start then, and throws if one starts during its read. If a read fails after an edit commits,
-the session drops its snapshot with the failed stage, so neither the owners nor a worksheet show
-a state the store may no longer hold.
+or Undo fails, the session drops its snapshot and its last change list with the failed stage, so
+neither the owners, the Add sheet nor a worksheet show a state the store may no longer hold.
 
 Fractions are said in words to VoiceOver ("five eighths"). The type is Phudu (headlines) and
 Geist Mono (labels and figures), both OFL, from google/fonts at `f509719` and `48177d4`, shipped
@@ -302,7 +304,9 @@ id of a key in `~/.appstoreconnect/private_keys`:
 
 - `upload-ios.sh` first finds the archive named by the IPA's version and build, and exits 1
   before sending anything unless their executables share one Mach-O UUID (signing changes the
-  bytes, the UUID it keeps). `upload-ios.sh --check-only <ipa>` runs that check alone.
+  bytes, the UUID it keeps). Then it runs `check-ipa.sh` on that exact file, since a matching
+  executable says nothing about the rest of the bundle. `upload-ios.sh --check-only <ipa>` runs
+  both checks and uploads nothing.
 - The key must have access to cloud-managed distribution certificates. With a key that lacks
   it, export stops with "Cloud signing permission error".
 - Run `scan-binary.sh` on every archive before uploading it: the export-compliance answer
