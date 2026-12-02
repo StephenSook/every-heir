@@ -9,7 +9,8 @@ export async function startOffline(onUpdate: (apply: () => void) => void) {
     const registration = await serviceWorker.register(new URL('./sw.js', document.baseURI));
     const offerUpdate = () => {
       const waiting = registration.waiting;
-      if (!waiting || !serviceWorker.controller) return;
+      const controller = serviceWorker.controller;
+      if (!waiting || !controller || waiting === controller || waiting.state !== 'installed') return;
 
       onUpdate(() => {
         serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
