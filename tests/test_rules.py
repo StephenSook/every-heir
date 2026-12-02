@@ -13,7 +13,14 @@ from typing import Any
 import pytest
 
 from everyheir.quotes import manifest_files
-from everyheir.rules import REPO_ROOT, check_people, load_rules, quotes_digest, verify_era
+from everyheir.rules import (
+    REPO_ROOT,
+    check_people,
+    load_rules,
+    quotes_digest,
+    verify_era,
+    verify_survivorship,
+)
 
 RULES_FILE = REPO_ROOT / "rules" / "georgia.json"
 
@@ -360,3 +367,43 @@ def test_a_session_law_caption_does_not_verify_as_operative_statute_text() -> No
     verified, problems = verify_era(raw, REPO_ROOT)
     assert not verified
     assert any("dower-abolished" in p and "not found verbatim" in p for p in problems)
+
+
+def survivorship_raw() -> dict[str, Any]:
+    data = json.loads((REPO_ROOT / "rules" / "georgia.json").read_text(encoding="utf-8"))
+    return copy.deepcopy(next(r for r in data["survivorship"] if r["id"] == "ga-ocga-53-10-2"))
+
+
+def test_the_simultaneous_death_rule_loads_verified_from_its_own_quote() -> None:
+    (rule,) = load_rules().survivorship_covering(date(2010, 5, 1), date(2010, 5, 1))
+    assert rule.id == "ga-ocga-53-10-2"
+    assert rule.verified, rule.problems
+    assert rule.start == date(1998, 1, 1)
+    assert rule.rule == "each_as_if_survived"
+    assert "disposed of as if that individual had survived" in rule.quote.text
+    assert rule.quote.file == "sources/ocga/r85/53-10-2.txt"
+
+
+def test_no_simultaneous_death_rule_covers_a_death_before_1998() -> None:
+    assert load_rules().survivorship_covering(date(1975, 1, 1), date(1975, 1, 1)) == []
+
+
+def test_the_simultaneous_death_rule_awaits_a_person_check() -> None:
+    (rule,) = load_rules().survivorship_covering(date(2010, 5, 1), date(2010, 5, 1))
+    assert not rule.person_checked
+
+
+def test_a_survivorship_rule_its_quote_does_not_state_is_unverified() -> None:
+    raw = survivorship_raw()
+    raw["evidence"]["rule"]["says"] = "the property shall escheat"
+    verified, problems = verify_survivorship(raw, REPO_ROOT)
+    assert not verified
+    assert any("rule" in p and "does not say" in p for p in problems)
+
+
+def test_a_survivorship_rule_must_be_one_the_engine_applies() -> None:
+    raw = survivorship_raw()
+    raw["rule"] = "longest_lived_takes_all"
+    verified, problems = verify_survivorship(raw, REPO_ROOT)
+    assert not verified
+    assert any("longest_lived_takes_all" in p for p in problems)

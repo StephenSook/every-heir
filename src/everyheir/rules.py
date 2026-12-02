@@ -84,10 +84,33 @@ class RuleEra:
         return self.start <= died_to and (self.end is None or died_from < self.end)
 
 
+SURVIVORSHIP_RULES = frozenset({"each_as_if_survived"})
+
+
+@dataclass(frozen=True)
+class SurvivorshipRule:
+    """A dated rule for two deaths whose order the record cannot show (simultaneous deaths)."""
+
+    id: str
+    title: str
+    start: date
+    end: date | None
+    rule: str
+    quote: Quote
+    verified: bool
+    problems: tuple[str, ...] = field(default=())
+    person_checked: bool = False
+    person_problems: tuple[str, ...] = field(default=())
+
+    def covers(self, died_from: date, died_to: date) -> bool:
+        return self.start <= died_from and (self.end is None or died_to < self.end)
+
+
 @dataclass(frozen=True)
 class RuleBook:
     eras: tuple[RuleEra, ...]
     sha256: str
+    survivorship: tuple[SurvivorshipRule, ...] = ()
 
     def era(self, era_id: str) -> RuleEra:
         for era in self.eras:
@@ -101,12 +124,35 @@ class RuleBook:
     def overlapping(self, died_from: date, died_to: date) -> list[RuleEra]:
         return [e for e in self.eras if e.overlaps(died_from, died_to)]
 
+    def survivorship_covering(self, died_from: date, died_to: date) -> list[SurvivorshipRule]:
+        return [r for r in self.survivorship if r.covers(died_from, died_to)]
+
 
 def _evidence_items(item: Any) -> list[dict[str, Any]]:
     """One evidence entry, or several (one per edition of the Code the era spans)."""
     if isinstance(item, list):
         return item
     return [item] if isinstance(item, dict) else []
+
+
+def _check_evidence(
+    parameter: str, items: list[dict[str, Any]], usable: dict[str, str], date_text: dict[str, str]
+) -> list[str]:
+    """Each evidence item must name a usable quote and a non-empty phrase that quote states."""
+    problems: list[str] = []
+    if not items:
+        problems.append(f"{parameter}: no evidence quote")
+    for item in items:
+        if not normalise(item.get("says") or ""):
+            problems.append(f"{parameter}: evidence from quote {item['quote']} says nothing")
+            continue
+        quote_text = usable.get(item["quote"])
+        if quote_text is None:
+            why = "a date quote" if item["quote"] in date_text else "which the era lacks"
+            problems.append(f"{parameter}: names quote {item['quote']}, {why}")
+        elif normalise(item["says"]) not in quote_text:
+            problems.append(f"{parameter}: quote {item['quote']} does not say {item['says']!r}")
+    return problems
 
 
 def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
@@ -164,30 +210,35 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
         if spouse.get("unsettled_line_counts"):
             needed.append("spouse.unsettled_line_counts")
         for parameter in needed:
-            items = _evidence_items(evidence.get(parameter))
-            if not items:
-                problems.append(f"{parameter}: no evidence quote")
             usable = dict(rule_text)
             if parameter == "from" and start_basis != "statute":
                 usable.update(date_text)
-            for item in items:
-                if not normalise(item.get("says") or ""):
-                    problems.append(
-                        f"{parameter}: evidence from quote {item['quote']} says nothing"
-                    )
-                    continue
-                quote_text = usable.get(item["quote"])
-                if quote_text is None:
-                    why = "a date quote" if item["quote"] in date_text else "which the era lacks"
-                    problems.append(f"{parameter}: names quote {item['quote']}, {why}")
-                elif normalise(item["says"]) not in quote_text:
-                    problems.append(
-                        f"{parameter}: quote {item['quote']} does not say {item['says']!r}"
-                    )
+            items = _evidence_items(evidence.get(parameter))
+            problems.extend(_check_evidence(parameter, items, usable, date_text))
         for quote_id, share in SHARE_LINE_QUOTES.items():
             if quote_id not in rule_text:
                 problems.append(f"no quote {quote_id} for {share}")
     return (not problems, problems)
+
+
+def verify_survivorship(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
+    """Check a survivorship rule the way an era is checked: every quote is statute text found
+    verbatim in its pinned source, and both the start date and the rule rest on a phrase their
+    quote states. Returns (verified, problems)."""
+    _, problems = verify_era({"quotes": raw.get("quotes") or []}, root)
+    rule = raw.get("rule")
+    if rule not in SURVIVORSHIP_RULES:
+        problems.append(f"rule {rule!r} is not a survivorship rule the engine applies")
+    quotes: list[dict[str, Any]] = raw.get("quotes") or []
+    for quote in quotes:
+        if quote.get("use", "rule") != "rule":
+            problems.append(f"quote {quote['id']}: a survivorship rule quotes statute text only")
+    usable = {q["id"]: normalise(q["text"]) for q in quotes}
+    evidence: dict[str, Any] = raw.get("evidence") or {}
+    for parameter in ("from", "rule"):
+        items = _evidence_items(evidence.get(parameter))
+        problems.extend(_check_evidence(parameter, items, usable, {}))
+    return not problems, problems
 
 
 PERSON_CHECK_FIELDS = (
@@ -291,19 +342,7 @@ def _era_from_raw(raw: dict[str, Any], root: Path) -> RuleEra:
             tuple(int(n) for n in spouse_raw.get("unsettled_line_counts") or ()),
         )
     gap = raw.get("gap") or {}
-    quotes = []
-    for q in raw.get("quotes") or []:
-        entry = files.get(q["file"])
-        quotes.append(
-            Quote(
-                q["id"],
-                q["source"],
-                q["file"],
-                q["text"],
-                entry.url if entry else "",
-                entry.sha256 if entry else "",
-            )
-        )
+    quotes = [_quote(q, files) for q in raw.get("quotes") or []]
     return RuleEra(
         id=raw["id"],
         title=raw["title"],
@@ -322,9 +361,48 @@ def _era_from_raw(raw: dict[str, Any], root: Path) -> RuleEra:
     )
 
 
+def _quote(q: dict[str, Any], files: dict[str, SourceFile]) -> Quote:
+    entry = files.get(q["file"])
+    return Quote(
+        q["id"],
+        q["source"],
+        q["file"],
+        q["text"],
+        entry.url if entry else "",
+        entry.sha256 if entry else "",
+    )
+
+
+def _survivorship_from_raw(raw: dict[str, Any], root: Path) -> SurvivorshipRule:
+    verified, problems = verify_survivorship(raw, root)
+    person_checked, person_problems = check_people(raw, root)
+    files = manifest_files(root)
+    named = ((raw.get("evidence") or {}).get("rule") or {}).get("quote")
+    stated = next((q for q in raw.get("quotes") or [] if q["id"] == named), None)
+    if stated is None:
+        verified = False
+        problems.append("rule: no quote states the rule")
+        stated = {"id": "", "source": "", "file": "", "text": ""}
+    return SurvivorshipRule(
+        id=raw["id"],
+        title=raw["title"],
+        start=date.fromisoformat(raw["from"]),
+        end=date.fromisoformat(raw["to"]) if raw.get("to") else None,
+        rule=raw.get("rule") or "",
+        quote=_quote(stated, files),
+        verified=verified,
+        problems=tuple(problems),
+        person_checked=person_checked,
+        person_problems=tuple(person_problems),
+    )
+
+
 def load_rules(root: Path = REPO_ROOT) -> RuleBook:
     path = root / "rules" / "georgia.json"
     raw_bytes = path.read_bytes()
     data: dict[str, Any] = json.loads(raw_bytes)
     eras = tuple(_era_from_raw(raw, root) for raw in data["eras"])
-    return RuleBook(eras=eras, sha256=hashlib.sha256(raw_bytes).hexdigest())
+    survivorship = tuple(_survivorship_from_raw(r, root) for r in data.get("survivorship") or [])
+    return RuleBook(
+        eras=eras, sha256=hashlib.sha256(raw_bytes).hexdigest(), survivorship=survivorship
+    )

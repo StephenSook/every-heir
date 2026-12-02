@@ -582,3 +582,21 @@ One entry per change: what changed, why, and how it was checked.
   range alive on June 1; the same two for a spouse). They pass now. Same-day and same-day
   proof-of-life cases still refuse. The two tests asserting the 5-day window are replaced by
   these. Reed still matches 9 of 9 in development. Full local gate exit 0.
+
+### O.C.G.A. 53-10-2 as a dated, quoted survivorship rule
+
+- What: rules/georgia.json gets a `survivorship` list beside the eras. Its first rule,
+  `ga-ocga-53-10-2`, runs from 1998-01-01 and says each person's property passes as if that
+  person survived, when there is no sufficient evidence that they died other than
+  simultaneously. Its quote is cut verbatim from the pinned r85 title 53 page (new extract
+  `sources/ocga/r85/53-10-2.txt`, from the download that matched the manifest's SHA-256), and its
+  start rests on 53-1-1(b), which makes chapters 2 through 11 effective January 1, 1998.
+  `verify_survivorship` checks it the way an era is checked, and `RuleBook.survivorship_covering`
+  finds the rule for a death. It is machine-verified and not yet person-checked. It is a
+  separate list so the 53-2-1 era, and the two checks on it, do not change. Rules re-frozen.
+- Why: the orchestrator's survival fix. 53-10-2 replaces the 120-hour window that had no
+  source.
+- Checked: five tests written first (import failed): the rule loads verified, covers 2010, does
+  not cover 1975, awaits a person check, refuses a phrase its quote does not state, and refuses
+  a rule the engine does not apply. The 53-2-1 era stays person-checked. The engine does not use
+  the rule yet. Full local gate exit 0.

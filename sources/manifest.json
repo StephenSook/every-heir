@@ -42,6 +42,15 @@
           "to_id": "t53c02a01s53-2-1-judicialdecisions.36",
           "sha256": "04daf401f8531b4c706a1735e8d6cbc32a703d0756f6dc93aba13afeb8d230cf",
           "span": "annotation"
+        },
+        {
+          "path": "sources/ocga/r85/53-10-2.txt",
+          "from_id": "t53c10s53-10-2",
+          "to_id": "t53c10s53-10-2-comment.637",
+          "sha256": "a720b3ff94b2c53e7a41e6c1314746038817f04cfc6495276f6eb922eee25757",
+          "after_heading": true,
+          "cut_before": "History.",
+          "span": "statute"
         }
       ],
       "sha256": "d9080f49e192b1b73f7ca2d4fd20ba2910ff8918a3db619222a1570ecadd2e2a",

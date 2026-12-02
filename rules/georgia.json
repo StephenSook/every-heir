@@ -402,5 +402,42 @@
         }
       ]
     }
+  ],
+  "survivorship": [
+    {
+      "id": "ga-ocga-53-10-2",
+      "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
+      "from": "1998-01-01",
+      "to": null,
+      "rule": "each_as_if_survived",
+      "note": "Applies only when the family file records the opinion's evidence that the order of two deaths cannot be known. Each person's property then passes as if that person survived the other. No older simultaneous-death rule has been read, so such a pair of deaths before 1998 is refused.",
+      "quotes": [
+        {
+          "id": "simultaneous-death",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-10-2.txt",
+          "cite": "O.C.G.A. 53-10-2",
+          "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter."
+        },
+        {
+          "id": "effective-date",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-1-1.txt",
+          "cite": "O.C.G.A. 53-1-1(b)",
+          "text": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired."
+        }
+      ],
+      "evidence": {
+        "from": {
+          "quote": "effective-date",
+          "says": "Chapters 2 through 11 of this title shall be effective on January 1, 1998"
+        },
+        "rule": {
+          "quote": "simultaneous-death",
+          "says": "the property of each individual shall be disposed of as if that individual had survived"
+        }
+      },
+      "person_checks": []
+    }
   ]
 }
