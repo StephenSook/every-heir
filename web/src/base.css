@@ -95,9 +95,18 @@ h1 {
   text-transform: uppercase;
 }
 
+.case-label {
+  color: var(--quiet);
+  font: 500 var(--fs-micro) / 1.5 var(--mono);
+}
+
 main p {
   max-width: 48ch;
   margin-block: var(--s-5) 0;
+}
+
+main .case-label:first-child {
+  margin-block: 0 var(--s-4);
 }
 
 footer {

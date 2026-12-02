@@ -1,7 +1,7 @@
 import type { Holding } from './verify';
 
 export type WorkerRequest =
-  | { kind: 'init' }
+  | { kind: 'init'; wasm?: ArrayBuffer }
   | { kind: 'load_family'; export: string }
   | { kind: 'replay' }
   | { kind: 'holdings'; asof: string };

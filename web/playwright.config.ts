@@ -25,7 +25,7 @@ export default defineConfig({
       ['static-subpath', 'http://127.0.0.1:4175/every-heir/'],
     ] as const).map(([name, baseURL]) => ({
       name,
-      testMatch: /(?:shell|worker|offline|subpath)\.e2e\.ts$/,
+      testMatch: /(?:shell|worker|offline|subpath|verify)\.e2e\.ts$/,
       use: { browserName: 'chromium' as const, baseURL, viewport: sizes.desktop },
     })),
   ],

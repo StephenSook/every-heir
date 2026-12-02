@@ -1,44 +1,22 @@
-import init, { RelateDb } from '@relate/relate-wasm';
+import init from '@relate/relate-wasm';
 import wasmUrl from '@relate/relate-wasm/relate_bg.wasm?url';
 import { isWasmTrap } from '@relate/relate-wasm/trap.js';
 import type { FamilyExport } from './export-types';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 import { loadCypher } from './queries';
-import { parseExactJson } from './rational';
 import { Replay, ReplayRefusal } from './replay';
 import { parseExport } from './verify';
+import { readRelateVersion } from './version';
+import refusalText from '../../../docs/refusals.json';
 
 const worker = self as unknown as DedicatedWorkerGlobalScope;
 
-function readVersion(): string {
-  let database: RelateDb | undefined = new RelateDb();
-  try {
-    const result = parseExactJson(database.execute(loadCypher('engine_version'), null)) as {
-      rows: { version?: unknown }[];
-      error: string | null;
-    };
-    if (result.error) throw new Error(result.error);
-
-    // The shared query selects the component named Relate.
-    const version = result.rows[0]?.version;
-    if (typeof version !== 'string' || !version || result.rows.length !== 1) {
-      throw new Error('Relate did not return one engine version.');
-    }
-    return version;
-  } catch (error) {
-    if (isWasmTrap(error)) database = undefined;
-    throw error;
-  } finally {
-    database?.free();
-  }
-}
-
-async function start(): Promise<WorkerResponse> {
+async function start(wasm?: ArrayBuffer): Promise<WorkerResponse> {
   const before = performance.now();
   const url = new URL(wasmUrl, import.meta.url);
-  await init({ module_or_path: url });
+  await init({ module_or_path: wasm ?? url });
   const initMs = performance.now() - before;
-  return { kind: 'ready', version: readVersion(), initMs };
+  return { kind: 'ready', version: readRelateVersion(loadCypher('engine_version')), initMs };
 }
 
 function reportFailure(error: unknown): WorkerResponse {
@@ -46,18 +24,13 @@ function reportFailure(error: unknown): WorkerResponse {
     return { kind: 'fatal', message: 'The engine stopped. Reload to start it again.' };
   }
   const message = error instanceof Error ? error.message : String(error);
-  if (error instanceof ReplayRefusal) {
-    return { kind: 'refused', code: error.codes[0], reason: message, fix: '',
-      detail: { message, death: error.death, codes: error.codes } };
-  }
-  if (message.includes('integer out of range')) {
-    return {
-      kind: 'refused',
-      code: 'share_arithmetic_out_of_range',
-      reason: 'The share cannot be written exactly with 64-bit integers.',
-      fix: 'Check the family record and the lines of descent.',
-      detail: { message },
-    };
+  const codes = error instanceof ReplayRefusal ? error.codes
+    : message.includes('integer out of range') ? ['share_arithmetic_out_of_range'] : [];
+  const wording = refusalText.refusals.find(({ code }) => code === codes[0]);
+  if (wording) {
+    const { code, reason, fix } = wording;
+    const death = error instanceof ReplayRefusal ? error.death : undefined;
+    return { kind: 'refused', code, reason, fix, detail: { message, death, codes } };
   }
   return { kind: 'fatal', message };
 }
@@ -68,7 +41,7 @@ let current: Replay | undefined;
 let fatal = false;
 
 async function respond(data: WorkerRequest): Promise<WorkerResponse> {
-  startup ??= start().catch(reportFailure);
+  startup ??= start(data.kind === 'init' ? data.wasm : undefined).catch(reportFailure);
   const ready = await startup;
   if (ready.kind !== 'ready' || data.kind === 'init') return ready;
   if (fatal) return { kind: 'fatal', message: 'The engine stopped. Reload to start it again.' };

@@ -1,10 +1,14 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { buildJson, buildSha } from './plugins/build-json.ts';
+import { prerender } from './plugins/prerender.ts';
 import vercel from './vercel.json' with { type: 'json' };
 
 const [allPaths, hashedAssets, serviceWorker] = vercel.headers;
 const offlineShell = 'index.html?__eh_offline=1';
+
+const sha = buildSha();
 
 export default defineConfig(({ command }) => ({
   base: './',
@@ -14,6 +18,7 @@ export default defineConfig(({ command }) => ({
       allow: [
         fileURLToPath(new URL('.', import.meta.url)),
         fileURLToPath(new URL('../cypher/', import.meta.url)),
+        fileURLToPath(new URL('../docs/', import.meta.url)),
       ],
     },
   },
@@ -22,6 +27,8 @@ export default defineConfig(({ command }) => ({
   },
   worker: { format: 'es' },
   plugins: [
+    prerender(sha),
+    buildJson(sha),
     {
       name: 'preview-static-headers',
       configurePreviewServer(server) {

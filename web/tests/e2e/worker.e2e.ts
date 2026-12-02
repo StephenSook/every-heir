@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { expectReady } from './privacy';
 
 test('worker_reports_the_engine_version', async ({ page }, testInfo) => {
   const errors: string[] = [];
@@ -8,7 +9,7 @@ test('worker_reports_the_engine_version', async ({ page }, testInfo) => {
   page.on('worker', (worker) => workerUrls.push(worker.url()));
 
   await page.goto('./');
-  await expect(page.getByRole('status')).toHaveText('Relate 1.5.0 ready');
+  await expectReady(page);
   expect(workerUrls).toContainEqual(expect.stringMatching(/\/assets\/relate\.worker-.+\.js$/));
   expect(errors).toEqual([]);
 
