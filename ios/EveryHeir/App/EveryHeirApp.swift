@@ -1,25 +1,19 @@
+import Relate
 import SwiftUI
 
 @main
 struct EveryHeirApp: App {
+    @StateObject private var session = FamilySession()
+
     var body: some Scene {
-        WindowGroup { ShellView() }
-    }
-}
-
-/// The first shell: the app name and the engine cell. The Land screen replaces it.
-struct ShellView: View {
-    @State private var engineLine = "Opening the engine"
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Every Heir").font(.largeTitle.bold())
-            Text(engineLine)
-                .font(.footnote.monospaced())
-                .accessibilityIdentifier("engine-cell")
+        WindowGroup {
+            LandView()
+                .environmentObject(session)
+                // The database every @LiveQuery below reads: the verified working copy.
+                .relateDatabase(session.database)
+                .tint(Palette.ink)
+                .preferredColorScheme(.light)
+                .task { await session.open() }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding()
-        .task { engineLine = await EngineVersion.line() }
     }
 }

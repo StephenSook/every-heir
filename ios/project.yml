@@ -89,11 +89,35 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.stephensookra.everyheir.tests
         CODE_SIGN_STYLE: Automatic
+  EveryHeirUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: EveryHeirUITests
+      # The engine's export of the court family: the owner count and smallest share the
+      # launch test expects come from here, not from the test's own arithmetic.
+      - path: ../data/export/reed-v-norman.json
+        buildPhase: resources
+    dependencies:
+      - target: EveryHeir
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.stephensookra.everyheir.uitests
+        CODE_SIGN_STYLE: Automatic
+        TEST_TARGET_NAME: EveryHeir
 schemes:
   EveryHeir:
     build:
       targets:
         EveryHeir: all
         EveryHeirTests: [test]
+        EveryHeirUITests: [test]
     test:
-      targets: [EveryHeirTests]
+      targets: [EveryHeirTests, EveryHeirUITests]
+      # No automatic screen capture in UI tests. Under Xcode 27.2, testmanagerd crashed in
+      # ScreenRecordingProvider.stopScreenRecording while tearing down a UI test (twice in two
+      # full runs), which fails the test as "Lost connection to testmanagerd". The tests assert
+      # on the screen's elements and need no recording.
+      captureScreenshotsAutomatically: false
+      preferredScreenCaptureFormat: screenshots
