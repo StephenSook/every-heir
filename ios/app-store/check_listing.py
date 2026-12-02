@@ -20,18 +20,19 @@ it proves the named text, pattern or figure is there, not that the sentence mean
 does, so a person still reads each sentence against its evidence (docs/mobile-test.md, item 6).
 
 The checks also hold Apple's limits (name and subtitle 30, promotional text 170, description
-4000, keywords 100, review notes 4000), keep out dashes, curly quotes, semicolons and the AI-tone
-words, and allow "legal advice" only as "Not legal advice" or "not legal advice". There must be
-at least MIN_SHOTS screenshots, no two the same file (by resolved path) or the same image (by
-bytes), each a whole PNG (every chunk's CRC, compression and filter method 0, non-interlaced
-image data inflating to exactly 1320 x 2868 rows of 8-bit RGB, each row's filter type 0 to 4,
-no alpha, and an IEND). A support or privacy URL that is set must be an https URL with a
-lowercase DNS host (labels of 1 to 63 characters, a letters-only last label, so no IP address),
-a page path, no spaces and no "@"; a URL with an "@" is never printed. --final also requires
-both. The About sheet's code, with its comments taken out, must declare privacyPolicy once as
-the listing's privacy URL, hold one Link, to it, and build or open no other URL. At least
-MIN_SENTENCES sentences must be read. --write writes nothing while any problem stands. It exits
-1 on any problem.
+4000, What's New 4000, keywords 100, review notes 4000), require What's New text for the next
+version (every version after the first needs it), keep out dashes, curly quotes, semicolons and
+the AI-tone words, and allow "legal advice" only as "Not legal advice" or "not legal advice".
+There must be at least MIN_SHOTS screenshots, no two the same file (by resolved path) or the
+same image (by bytes), each a whole PNG (every chunk's CRC, compression and filter method 0,
+non-interlaced image data inflating to exactly 1320 x 2868 rows of 8-bit RGB, each row's filter
+type 0 to 4, no alpha, and an IEND). A support or privacy URL that is set must be an https URL
+with a lowercase DNS host (labels of 1 to 63 characters, a letters-only last label, so no IP
+address), a page path, no spaces and no "@"; a URL with an "@" is never printed. --final also
+requires both. The About sheet's code, with its comments taken out, must declare privacyPolicy
+once as the listing's privacy URL, hold one Link, to it, and build or open no other URL. At
+least MIN_SENTENCES sentences must be read. --write writes nothing while any problem stands. It
+exits 1 on any problem.
 """
 
 from __future__ import annotations
@@ -60,7 +61,13 @@ EXPORT = REPO / "data" / "export" / "reed-v-norman.json"
 PRIVACY_MANIFEST = Path("ios/EveryHeir/PrivacyInfo.xcprivacy")
 ABOUT_SHEET = Path("ios/EveryHeir/Screens/AboutSheet.swift")
 
-LIMITS = {"name": 30, "subtitle": 30, "promotional_text": 170, "description": 4000}
+LIMITS = {
+    "name": 30,
+    "subtitle": 30,
+    "promotional_text": 170,
+    "description": 4000,
+    "whats_new": 4000,
+}
 KEYWORDS_LIMIT = 100
 REVIEW_LIMIT = 4000
 SHOT_SIZE = (1320, 2868)
@@ -100,6 +107,7 @@ def sentences(listing: Listing) -> list[tuple[str, Item]]:
     out += [("promotional text", s) for s in listing["promotional_text"]]
     for field in ("description", "review_notes"):
         out += [(field, s) for para in listing[field] for s in para]
+    out += [("what's new", s) for para in listing["whats_new"] for s in para]
     out += [
         ("screenshot label", {"text": s["label"], "evidence": s["evidence"]})
         for s in listing["screenshots"]
@@ -241,10 +249,13 @@ def problems(listing: Listing, root: Path = REPO, final: bool = False) -> Proble
         "subtitle": listing["subtitle"]["text"],
         "promotional_text": promotional(listing),
         "description": paragraphs(listing["description"]),
+        "whats_new": paragraphs(listing["whats_new"]),
     }
     for field, limit in LIMITS.items():
         if len(texts[field]) > limit:
             found.append(f"{field} is {len(texts[field])} characters, over {limit}")
+    if not texts["whats_new"].strip():
+        found.append("What's New is empty")
     notes = paragraphs(listing["review_notes"])
     if len(notes) > REVIEW_LIMIT:
         found.append(f"review notes are {len(notes)} characters, over {REVIEW_LIMIT}")
@@ -382,6 +393,8 @@ def store_text(listing: Listing) -> str:
     for label, value in rows:
         out += [f"## {label} ({len(value)} characters)", "", value, ""]
     out += [f"## Description ({len(description)} characters)", "", description, ""]
+    whats_new = paragraphs(listing["whats_new"])
+    out += [f"## What's New in This Version ({len(whats_new)} characters)", "", whats_new, ""]
     out += [
         f"## Review notes ({len(notes)} characters)",
         "",
@@ -490,6 +503,17 @@ def controls(listing: Listing) -> int:
             REPO,
         ),
         ("keywords over 100", edit(lambda x: x.update(keywords=x["keywords"] + ",a" * 60)), REPO),
+        (
+            "What's New over 4000",
+            edit(lambda x: x["whats_new"][0][0].update(text="New " * 1001)),
+            REPO,
+        ),
+        ("no What's New", edit(lambda x: x.update(whats_new=[])), REPO),
+        (
+            "a What's New sentence with none",
+            edit(lambda x: x["whats_new"][0][0].update(evidence=[])),
+            REPO,
+        ),
         ("two screenshots", edit(lambda x: x.update(screenshots=x["screenshots"][:2])), REPO),
         (
             "one screenshot listed three times",
