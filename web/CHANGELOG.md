@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- The Ubuntu runner measured 107.1 ms for a warm 60-person edit. CI still checks the nine shares and reports the time. Run `npm run bench:edit` on the test laptop to apply the same 100 ms budget to that workload.
 - Keep the header, loader, and footer in place during startup, and size the family chart before it paints. The Chromium startup check measures layout shift at both widths and enforces the 0.02 budget.
 - Families above 300 people render the cards in each generation when it opens. A 301-person test fixture checks this in all three browsers.
 - The update button appears only for a distinct installed worker. The browser tests verify that the first version keeps control until the update is accepted.

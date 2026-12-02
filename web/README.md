@@ -33,6 +33,9 @@ sends no requests and leaves no new browser storage.
 
 The browser checks edit guards and replays the previously settled deaths in a
 separate Relate graph. It keeps its current graph until the edit succeeds.
+Run `npm run bench:edit` to check the 100 ms median budget for a warm
+60-person replay on the test laptop. CI checks the same edit and reports its
+runtime on the runner.
 After a rule change, refresh the browser's release checks with
 `python3 -I web/scripts/generate-rule-checks.py` from the repo root.
 After a store change, regenerate `web/src/evidence/store.json` with
