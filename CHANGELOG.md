@@ -149,3 +149,15 @@ One entry per change: what changed, why, and how it was checked.
   (a research folder, a vault reference in the index, a `.log`, a stray `.jsonl`, a home path, an
   email, a phone number, a mock switch) and sees each one reported, while an `example.invalid`
   address and `eval/records/*.jsonl` pass. 4 passed.
+
+### `.env.example` matches the code's real environment reads, both ways
+
+- What: `tests/test_env_parity.py` finds every environment read in shipped code (`os.environ`,
+  `os.getenv`, `process.env`, `import.meta.env`) and compares with `.env.example`. A read that is
+  not listed fails; a listed key nothing reads fails unless it is named as not built yet with a
+  reason (`ANTHROPIC_API_KEY`, for the model test), and that entry fails as stale the moment code
+  reads it.
+- Why: a template that advertises keys nothing uses, or omits one the code needs, is a claim
+  that drifted.
+- Checked: 4 passed; three planted violations (an unlisted read, a stale not-built entry, an
+  unused key) each fail.
