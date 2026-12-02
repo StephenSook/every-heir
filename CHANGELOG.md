@@ -341,3 +341,14 @@ One entry per change: what changed, why, and how it was checked.
   0 of 9. In release mode all 9 are refused as `not_person_checked`. 5 new tests: both results
   files equal a fresh run, the printed lines, release refusals, and sealing refused without a
   committed hash (nothing written). Full local gate exit 0.
+
+### Correct the fetcher's note on what CI runs
+
+- What: `scripts/fetch_sources.py` said CI runs `everyheir verify-quotes --check`. That
+  command does not exist. The note now says CI runs the test suite, which checks every quote
+  and file hash. A new test asserts that every rule era quoting a source verifies against the
+  committed files.
+- Why: a claim in the repo must match the code that ships.
+- Checked: `git grep verify-quotes` finds no other mention. As a positive control, changing
+  "one-fifth" to "one-fourth" in the committed 1933 extract makes the new test fail. Full
+  local gate exit 0.

@@ -270,3 +270,9 @@ def test_an_editors_note_used_as_rule_text_still_unverifies_the_era() -> None:
     verified, problems = verify_era(raw, REPO_ROOT)
     assert not verified
     assert any("code-1863-in-force" in p and "annotation, not statute text" in p for p in problems)
+
+
+def test_every_era_that_quotes_a_source_verifies_against_the_committed_files() -> None:
+    for era in load_rules().eras:
+        if era.quotes:
+            assert era.verified, (era.id, era.problems)

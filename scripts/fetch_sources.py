@@ -11,8 +11,9 @@ Run it when a source is added, or to prove the committed extracts still match th
     uv run python scripts/fetch_sources.py            # fetch, compare, write extracts
     uv run python scripts/fetch_sources.py --check    # fetch and compare only; exit 1 on any drift
 
-CI does not run this (it needs the network). CI runs `everyheir verify-quotes --check`, which
-greps every quote against the committed extracts.
+CI does not run this (it needs the network). CI runs the test suite, which greps every rule
+quote and every family quote against the committed extracts and checks each file's SHA-256
+against the manifest.
 """
 
 from __future__ import annotations
