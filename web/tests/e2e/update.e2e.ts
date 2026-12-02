@@ -1,7 +1,9 @@
+import { execFile } from 'node:child_process';
 import { readFile, readdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, expectReady } from './privacy';
 
@@ -24,18 +26,39 @@ function controllerVersion(page: Page) {
   }));
 }
 
-test('the waiting service worker takes over only after Update ready is pressed', async ({ page }, testInfo) => {
-  const dist = fileURLToPath(new URL('../../dist/', import.meta.url));
-  const entries = (await readdir(dist, { recursive: true, withFileTypes: true }))
+async function readAssets(dir: string) {
+  const entries = (await readdir(dir, { recursive: true, withFileTypes: true }))
     .filter((entry) => entry.isFile());
-  const assets = new Map(await Promise.all(entries.map(async (entry) => {
+  return new Map(await Promise.all(entries.map(async (entry) => {
     const file = join(entry.parentPath, entry.name);
-    return ['/' + relative(dist, file).split(sep).join('/'), await readFile(file)] as const;
+    return ['/' + relative(dir, file).split(sep).join('/'), await readFile(file)] as const;
   })));
-  const serviceWorker = assets.get('/sw.js');
-  expect(serviceWorker?.length ?? 0).toBeGreaterThan(0);
+}
 
-  // Test fixture: serve two distinct revisions of the real generated worker.
+async function expectVerifiedBuild(page: Page, sha: string) {
+  await expectReady(page);
+  await expect(page.locator('meta[name="every-heir-build"]')).toHaveAttribute('content', sha);
+  expect(await page.evaluate(async () => {
+    const receipt = await fetch(new URL('build.json', document.baseURI));
+    return (await receipt.json()).build_sha;
+  })).toBe(sha);
+}
+
+test('a returning tab keeps one verified build until Update ready is pressed', async ({ context, page }, testInfo) => {
+  const web = fileURLToPath(new URL('../../', import.meta.url));
+  const first = await readAssets(join(web, 'dist'));
+  const firstSha = JSON.parse(first.get('/build.json')!.toString()).build_sha as string;
+  const nextSha = firstSha === 'a'.repeat(40) ? 'b'.repeat(40) : 'a'.repeat(40);
+  const nextDist = testInfo.outputPath('update-build');
+  // Test fixture: Vite builds both shells, receipts, and precache manifests.
+  await promisify(execFile)(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', nextDist], {
+    cwd: web,
+    env: { ...process.env, EVERY_HEIR_BUILD_SHA: nextSha },
+  });
+  const next = await readAssets(nextDist);
+  expect(JSON.parse(next.get('/build.json')!.toString()).build_sha).toBe(nextSha);
+  expect(next.get('/index.html')!.toString()).toContain(`content="${nextSha}"`);
+
   // Its fetch, waiting, and update handlers remain unmodified.
   let revision = 1;
   let installWaiting = false;
@@ -49,7 +72,7 @@ test('the waiting service worker takes over only after Update ready is pressed',
       return;
     }
     const path = pathname === '/' ? '/index.html' : pathname;
-    const bytes = assets.get(path);
+    const bytes = (revision === 1 ? first : next).get(path);
     if (!bytes) return response.writeHead(404).end();
     response.writeHead(200, { 'Content-Type': types[extname(path)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' });
     if (path === '/sw.js') {
@@ -70,7 +93,7 @@ test('the waiting service worker takes over only after Update ready is pressed',
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('The fixture has no TCP address.');
     await page.goto(`http://127.0.0.1:${address.port}/`);
-    await test.step('First version boots', () => expectReady(page));
+    await test.step('First version boots', () => expectVerifiedBuild(page, firstSha));
     await expect.poll(() => controllerVersion(page)).toBe(1);
     const update = page.getByRole('button', { name: 'Update ready' });
     await expect(update).toHaveCount(0);
@@ -79,19 +102,25 @@ test('the waiting service worker takes over only after Update ready is pressed',
     await page.evaluate(async () => (await navigator.serviceWorker.ready).update().then(() => undefined));
     await expect.poll(() => installWaiting).toBe(true);
     await page.reload();
-    await test.step('An update still installing cannot block the active app', () => expectReady(page));
+    await test.step('An installing update leaves the first build verified', () => expectVerifiedBuild(page, firstSha));
     expect(await controllerVersion(page)).toBe(1);
     await expect(update).toHaveCount(0);
     releaseInstall();
+    await expect(update).toBeVisible();
+    await page.goto(new URL('index.html?source=test', page.url()).href);
+    await test.step('A waiting update leaves the first build verified', () => expectVerifiedBuild(page, firstSha));
     await expect(update).toBeVisible();
     expect(await controllerVersion(page)).toBe(1);
     const reload = page.waitForEvent('load');
     await update.click();
     await reload;
-    await test.step('The accepted version reloads and verifies', () => expectReady(page));
+    await test.step('The accepted version reloads and verifies', () => expectVerifiedBuild(page, nextSha));
     await expect.poll(() => controllerVersion(page)).toBe(2);
     await expect(update).toHaveCount(0);
     await expectAccessible(page, testInfo);
+    await context.setOffline(true);
+    await page.reload();
+    await test.step('The accepted version verifies offline', () => expectVerifiedBuild(page, nextSha));
   } finally {
     releaseInstall();
     server.closeAllConnections();
