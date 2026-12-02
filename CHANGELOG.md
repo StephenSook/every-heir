@@ -454,3 +454,12 @@ One entry per change: what changed, why, and how it was checked.
   refused, so its exit code could not serve as a validation gate.
 - Checked: a test written first failed (unknown flag). Release with the flag exits 1 and says
   why; development with the flag exits 0 (9 of 9). Full local gate exit 0.
+
+### Every share must be above 0 and at most 1
+
+- What: before writing an estate, the engine refuses with `share_out_of_bounds` if any planned
+  share is not above 0 and at most 1. Shares that add up to exactly 1 were the only check before.
+- Why: Codex review item 1. A spouse floor of 4/3 gives the spouse 4/3 and one child -1/3. Those
+  add up to 1, so the estate was written.
+- Checked: a test written first failed: the release path settled the 4/3 and -1/3 split. It now
+  refuses by name and the tract stays with the decedent. Full local gate exit 0.

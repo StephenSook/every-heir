@@ -428,3 +428,22 @@ def test_no_fact_can_be_entered_after_a_death_is_settled(entry: str) -> None:
         late[entry]()
     assert caught.value.code == "facts_frozen"
     assert {h.owner for h in g.holdings("home", ALIVE_LATER).owners} == {"c1"}
+
+
+def test_a_share_outside_zero_and_one_is_refused_never_written() -> None:
+    """A spouse floor above 1 would hand the spouse 4/3 and the child -1/3, and the two still
+    add up to exactly 1. Every share must be above 0 and at most 1."""
+    book = load_rules()
+    current = book.era("ga-ocga-53-2-1")
+    assert current.spouse is not None
+    bad = replace(current, spouse=replace(current.spouse, floor_num=4, floor_den=3))
+    eras = tuple(bad if e.id == current.id else e for e in book.eras)
+    g = Graph.new(book=replace(book, eras=eras))
+    g.add_person("x", "decedent", died=DIED, sex="M")
+    g.add_person("s", "spouse", alive_on=ALIVE_LATER, sex="F")
+    g.add_marriage("x", "s")
+    g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
+    g.add_child("c1", "x")
+    g.add_holding("x", "home", "home place", 1, 1)
+    assert codes(g.settle("x")) == {"share_out_of_bounds"}
+    assert {h.owner for h in g.holdings("home", ALIVE_LATER).owners} == {"x"}

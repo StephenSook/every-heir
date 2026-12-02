@@ -440,6 +440,8 @@ class Graph:
         plan = plan_shares(era, x, spouse if takes else None, descendants)
         if not sums_to_one(plan):
             return refuse(_not_one(name))
+        if not all(0 < p.share <= 1 for p in plan):
+            return refuse(_out_of_bounds(name))
         if not all(_fits(p.share) for p in plan):
             return refuse(_out_of_range(name))
         shares = [
@@ -631,6 +633,14 @@ def _out_of_range(name: str) -> Reason:
     return Reason(
         OUT_OF_RANGE,
         f"a share in {name}'s estate is too small to write exactly in 64-bit integers",
+    )
+
+
+def _out_of_bounds(name: str) -> Reason:
+    return Reason(
+        "share_out_of_bounds",
+        f"a share in {name}'s estate is not above 0 and at most 1, so the era's rule values "
+        "cannot be right",
     )
 
 
