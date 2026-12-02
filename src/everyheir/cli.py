@@ -113,7 +113,7 @@ def _count(n: int) -> str:
     return f"{n} {'family' if n == 1 else 'families'}"
 
 
-def sealed_lines(found: sealed.Result, pin: sealed.Pin, source: str) -> list[str]:
+def sealed_lines(found: sealed.Result, pin: sealed.Pin) -> list[str]:
     s = found.summary
     lines = [
         f"Sealed blind result (engine {found.engine_sha256[:8]}, commit {pin.commit}): "
@@ -124,17 +124,18 @@ def sealed_lines(found: sealed.Result, pin: sealed.Pin, source: str) -> list[str
         reasons = ", ".join(f"{c}: {n}" for c, n in s.refused_codes.items())
         lines.append(f"  refused figures by reason: {reasons}")
     lines.append(_families(s))
+    # The same words whether the record was checked against git's blob at the seal commit
+    # or, in a clone without that commit, against the pinned id (a test holds them equal).
     lines.append(
-        f"  recomputed from {cc.SEALED_RECORD} and {cc.ANSWERS}; the record is the file"
-        f" committed at {pin.commit} (checked against {source})"
+        f"  recomputed from {cc.SEALED_RECORD} and {cc.ANSWERS}; the record is byte for byte"
+        f" the file committed at {pin.commit} (git blob {pin.blob[:12]})"
     )
     return lines
 
 
 def summary_lines(
-    result: cc.Run, found: sealed.Result | None = None, pin: sealed.Pin | None = None,
-    source: str = "",
-) -> list[str]:  # fmt: skip
+    result: cc.Run, found: sealed.Result | None = None, pin: sealed.Pin | None = None
+) -> list[str]:
     lines = []
     for set_name in ("development", "held-out"):
         s = cc.summarize(result.families, set_name)
@@ -145,7 +146,7 @@ def summary_lines(
         ]
         shown = False
         if set_name == "held-out" and found is not None and pin is not None:
-            lines += sealed_lines(found, pin, source)
+            lines += sealed_lines(found, pin)
             shown = True
         if s.families:
             lines.append(f"{set_name} set: {_count(s.families)}; {_tally(s)}")
@@ -182,10 +183,9 @@ def check_opinions(
     pin: sealed.Pin | None = None,
 ) -> int:
     found: sealed.Result | None = None
-    source = ""
     try:
         if pin is not None and (root / cc.ANSWERS).exists():
-            problems, source = sealed.record_problems(root, pin)
+            problems, _ = sealed.record_problems(root, pin)
             if problems:
                 for problem in problems:
                     print(problem, file=sys.stderr)
@@ -211,7 +211,7 @@ def check_opinions(
         print()
         print("\n".join(family_lines(check)))
     print()
-    print("\n".join(summary_lines(result, found, pin, source)))
+    print("\n".join(summary_lines(result, found, pin)))
     for refused in result.load_errors:
         print(f"family file refused by the loader: {refused}", file=sys.stderr)
     if write:

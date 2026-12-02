@@ -173,3 +173,20 @@ def test_the_record_answers_any_date_the_way_the_graph_does() -> None:
         graph.close()
     for path_taken in ("share", "as_of_unclear", "owner_estate_unsettled"):
         assert seen[path_taken] > 0, seen
+
+
+def test_the_sealed_block_reads_the_same_without_git_history(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The submission kit's smoke test runs the quick start in a depth-1 clone, where the seal
+    commit is missing and the record is checked against the pinned blob id. The printed blocks
+    must be the same there as in a full clone, or the README's expected text stops matching."""
+    assert cli.main(["check-opinions"]) == 0
+    full = capsys.readouterr().out
+    root = repo_copy(tmp_path)
+    assert sealed.record_problems(root, sealed.PIN) == ([], "the pinned blob id")
+    assert cli.check_opinions(False, False, False, root=root, pin=sealed.PIN) == 0
+    shallow = capsys.readouterr().out
+    start = "Sealed blind result"
+    assert shallow[shallow.index(start) :] == full[full.index(start) :]
+    assert f"committed at 2da54fc (git blob {sealed.PIN.blob[:12]})" in full

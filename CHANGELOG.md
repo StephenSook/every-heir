@@ -1674,3 +1674,16 @@ One entry per change: what changed, why, and how it was checked.
   - An unknown family and a bad date are refused by name.
   - Two mutants (the unclear check and the unsettled check removed) each fail a test.
   - The engine digest stays 566c6ec0. The full suite passes (445).
+
+### The sealed block prints the record's blob id, so it reads the same in a shallow clone
+
+- What: the sealed block's last line now ends "the record is byte for byte the file committed
+  at 2da54fc (git blob edb0e8639bc4)" instead of naming what the record was checked against.
+  The check itself is unchanged: git's blob at 2da54fc when that commit is present, else the
+  pinned id, which a test holds equal to git's.
+- Why: the submission kit's smoke test runs the README quick start in a `git clone --depth 1`,
+  where 2da54fc is missing. The old line then read "checked against the pinned blob id" in
+  place of "its git blob", so expected text pasted from a full clone would not match.
+- Checked: a test written first failed on exactly that line. It runs check-opinions in the
+  repo and in a copy with no git history, and now finds the sealed and rerun blocks identical.
+  The full suite passes (446).
