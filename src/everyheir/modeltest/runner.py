@@ -214,6 +214,8 @@ class Run:
     answers: list[dict[str, Any]] = field(default_factory=list)
     scored: list[dict[str, Any]] = field(default_factory=list)
     output: Any = None
+    # Arm A: the reply's text exactly as it came, which --check parses again.
+    reply_text: str | None = None
 
 
 @dataclass
@@ -286,6 +288,14 @@ def _text(response: Any) -> str:
     )
 
 
+def parse_reply(text: str) -> Any:
+    """Arm A's reply as JSON, or the text itself when it isn't JSON."""
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        return text
+
+
 def _fraction(value: Fraction | None) -> str | None:
     return None if value is None else f"{value.numerator}/{value.denominator}"
 
@@ -340,14 +350,12 @@ def run_once(
     try:
         if arm == "A":
             response = call(body)
+            record.reply_text = _text(response)
             if _get(response, "stop_reason") == "refusal":
                 record.output = None
                 _score(record, case, [scoring.NO_ANSWER] * len(case.targets))
             else:
-                try:
-                    record.output = json.loads(_text(response))
-                except json.JSONDecodeError:
-                    record.output = _text(response)
+                record.output = parse_reply(record.reply_text)
                 _score(record, case, scoring.read_arm_a(case, record.output))
         else:
             assert session is not None
@@ -395,6 +403,9 @@ class Batch:
     not_made: list[tuple[str, str, int]]
     spent: float
     max_usd: float
+    # What was scheduled: every case, in these arms, this many times.
+    runs_per_case: int = 1
+    arms: tuple[str, ...] = ("A", "B")
 
 
 def run_batch(
@@ -432,4 +443,4 @@ def run_batch(
     order = {(c.family, a, n): i for i, (c, a, n) in enumerate(jobs)}
     made.sort(key=lambda r: order[(r.family, r.arm, r.run)])
     not_made.sort(key=lambda j: order[j])
-    return Batch(made, not_made, round(budget.spent, 6), max_usd)
+    return Batch(made, not_made, round(budget.spent, 6), max_usd, runs, arms)

@@ -2683,3 +2683,17 @@ One entry per change: what changed, why, and how it was checked.
   no folder. Seven of eight mutants failed a test. The survivor passes the key as None, which
   SDK 2.14.0 reads from the same variable first, so it is equivalent today and the explicit
   pass guards an SDK upgrade.
+
+### Rebuild every recorded answer from the run's own reply in `--check`
+
+- What: arm A runs keep their reply text exactly as it came (`reply_text`). `--check` parses it
+  again (a safety refusal answers nothing) and replays each arm B tool log through a fresh graph,
+  then compares the answers, arm A's parsed output, arm B's fact differences and recovered
+  count, and every replayed tool reply with the record. It checks each run's model, output schema
+  or tool list, and facts against the code. The summary now says how many runs of which arms
+  were scheduled, and `--check` needs exactly one row, made or listed as not made, for each.
+- Why: Codex review finding 5. A Frady run with an empty raw answer and two copies of the right
+  answer, on another model and schema, passed `--check` and printed "right in 2 of 1 runs".
+- Checked: three tests ran red first: Codex's forged arm A run, a duplicated and a missing row,
+  and forged arm B answers, fact differences and tool replies. All passed `--check` before the
+  fix. Fourteen mutants each failed a test.

@@ -1605,3 +1605,128 @@ def test_a_smoke_holding_a_key_writes_nothing(
     code, out = model_test(capsys, "--smoke", "--max-usd", "5", "--label", "t", root=root)
     assert code == 1 and "API key" in out and PLANTED not in out
     assert not (root / command.SMOKE).exists()
+
+
+def written(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, batch: runner.Batch) -> Path:
+    """The batch written as a record under tmp_path, under the registration in force."""
+    monkeypatch.setattr(records, "RECORDS", str(tmp_path / "records"))
+    _, commit_sha, hashes = records.registration(REPO_ROOT)
+    return records.write(REPO_ROOT, "2026-12-05", batch, cases.case_list(REPO_ROOT),
+                         (commit_sha, hashes))  # fmt: skip
+
+
+def rewrite(out: Path, runs: list[dict[str, Any]]) -> None:
+    """Replace the runs and give the summary the counts they re-score to, as a forger would."""
+    doc = json.loads((out / "summary.json").read_text())
+    doc.update(records.recompute(runs, cases.case_list(REPO_ROOT)))
+    (out / "runs.json").write_text(records._pretty(runs))
+    (out / "summary.json").write_text(records._pretty(doc))
+
+
+def problems_for(out: Path) -> list[str]:
+    found, _ = records.check(REPO_ROOT, cases.case_list(REPO_ROOT), load_rules())
+    return [p for p in found if str(out) in p]
+
+
+def test_check_rebuilds_arm_a_answers_from_the_raw_reply(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Review finding 5: an empty raw answer with two copies of the right answer, on another
+    model and schema, passed --check and printed "right in 2 of 1 runs"."""
+    listed = cases.case_list(REPO_ROOT)
+    out = written(monkeypatch, tmp_path, fake_batch([*listed.held_out, *listed.development]))
+    assert problems_for(out) == []
+    runs = json.loads((out / "runs.json").read_text())
+    row = next(r for r in runs if r["family"] == "frady-v-irvin" and r["run"] == 1)
+    right = row["answers"][0]
+    row["reply_text"], row["output"] = "", ""
+    row["answers"] = [right, right]
+    row["model"], row["spec_sha256"] = "claude-other", "0" * 64
+    rewrite(out, runs)
+    found = "\n".join(problems_for(out))
+    assert "frady-v-irvin arm A run 1: its answers are not the ones its reply gives" in found
+    assert "ran on 'claude-other'" in found and "another output schema or tool list" in found
+    bell = next(r for r in runs if r["family"] == "bell-v-carter" and r["run"] == 1)
+    bell["facts_sha256"] = "0" * 64
+    bell["output"] = {"answers": []}
+    roach = next(r for r in runs if r["family"] == "roach-v-roach" and r["run"] == 2)
+    roach["status"] = "infra_error"
+    rewrite(out, runs)
+    found = "\n".join(problems_for(out))
+    assert "bell-v-carter arm A run 1: was given other facts" in found
+    assert "bell-v-carter arm A run 1: its output is not its reply text parsed" in found
+    assert "roach-v-roach arm A run 2: has answers but no scored reply" in found
+
+
+def test_a_safety_refusal_rebuilds_to_no_answer_whatever_its_text() -> None:
+    case = case_named("jones-v-alexander")
+    text = json.dumps({"answers": [{"target_id": "t1", "num": 1, "den": 3, "refusal_code": None}]})
+    row = {"arm": "A", "stop_reasons": ["refusal"], "reply_text": text}
+    again, _ = records.rebuilt(row, case, load_rules())
+    assert [a["share"] for a in again["answers"]] == [None, None]
+    assert [a["codes"] for a in again["answers"]] == [[], []]
+
+
+def test_check_needs_one_row_for_each_scheduled_run(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    listed = cases.case_list(REPO_ROOT)
+    out = written(monkeypatch, tmp_path, fake_batch([*listed.held_out, *listed.development]))
+    doc = json.loads((out / "summary.json").read_text())
+    assert doc["runs_per_case"] == 2 and doc["arms"] == ["A"]
+    runs = json.loads((out / "runs.json").read_text())
+    frady = [r for r in runs if r["family"] == "frady-v-irvin"]
+    rewrite(out, [r for r in runs if r is not frady[1]] + [frady[0]])
+    found = "\n".join(problems_for(out))
+    assert "frady-v-irvin arm A run 1 has 2 rows" in found
+    assert "frady-v-irvin arm A run 2 has no row" in found
+    # A run the budget stopped before it began is listed as not made, and that's its one row.
+    doc = json.loads((out / "summary.json").read_text())
+    doc["not_made"] = [["frady-v-irvin", "A", 2]]
+    (out / "summary.json").write_text(records._pretty(doc))
+    rewrite(out, [r for r in runs if r is not frady[1]] + [{**frady[0], "run": 3}])
+    found = "\n".join(problems_for(out))
+    assert "frady-v-irvin arm A run 2" not in found
+    assert "frady-v-irvin arm A run 3 was not scheduled" in found
+
+
+def arm_b_batch(found: list[cases.Case]) -> runner.Batch:
+    """Arm B enters each family's facts as given, then stops."""
+
+    def answer(body: dict[str, Any]) -> Any:
+        if len(body["messages"]) > 1:
+            return reply([{"type": "text", "text": "done"}])
+        case = next(
+            c for c in found if facts.shared_text(c, load_rules()) in body["messages"][0]["content"]
+        )
+        return reply(tool_uses(smoke.tool_calls(facts.presented(case))), stop="tool_use")
+
+    return runner.run_batch(found, 1, load_rules(), Fake(answer), 75, retryable, arms=("B",))
+
+
+def test_check_replays_arm_b_tool_calls(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    listed = cases.case_list(REPO_ROOT)
+    out = written(monkeypatch, tmp_path, arm_b_batch([*listed.held_out, *listed.development]))
+    assert problems_for(out) == []
+    runs = json.loads((out / "runs.json").read_text())
+    roach = next(r for r in runs if r["family"] == "roach-v-roach")
+    roach["answers"][0] = {**roach["answers"][0], "share": "1/1", "codes": []}
+    reed = next(r for r in runs if r["family"] == "reed-v-norman")
+    reed["output"] = [e for e in reed["output"] if e["tool"] != "add_marriage"]
+    rewrite(out, runs)
+    found = "\n".join(problems_for(out))
+    assert "roach-v-roach arm B run 1: its answers are not the ones its reply gives" in found
+    assert "reed-v-norman arm B run 1: its answers are not the ones its reply gives" in found
+    assert "reed-v-norman arm B run 1: its fact differences are not" in found
+    payton = next(r for r in runs if r["family"] == "payton-v-johnson")
+    payton["recovered"] += 1
+    rewrite(out, runs)
+    assert "payton-v-johnson arm B run 1: its recovered count is not" in "\n".join(
+        problems_for(out)
+    )
+    jones = next(r for r in runs if r["family"] == "jones-v-alexander")
+    jones["output"][0] = {**jones["output"][0], "reply": {"ok": False}}
+    rewrite(out, runs)
+    assert "jones-v-alexander arm B run 1: tool call 1 replied otherwise" in "\n".join(
+        problems_for(out)
+    )

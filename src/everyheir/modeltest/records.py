@@ -1,8 +1,11 @@
 """The model test's records, its summary, and the keyless check of both.
 
 Each run is written to eval/records/<date>/runs.json, and summary.json beside it holds the
-counts. `model-test --check` needs no key: it re-scores every recorded answer against
-eval/scoring.json and compares the result with summary.json, checks that every record's prompt
+counts. `model-test --check` needs no key: it rebuilds every answer from the run's own reply
+(arm A's reply text parsed again, arm B's tool calls replayed through a fresh graph), checks one
+row for each scheduled case, arm and run, and each run's model, schema and facts, re-scores
+every answer against eval/scoring.json and compares the result with summary.json, checks that
+every record's prompt
 hash equals the committed prompt file, checks that PREREG's hash table pins every registered
 file (even before any record exists), and checks by git ancestry that the last change to
 eval/prompts/, eval/scoring.json, eval/config.json or eval/PREREG.md came strictly before the
@@ -23,7 +26,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-from everyheir.modeltest import runner, scoring, tools
+from everyheir.modeltest import facts, runner, scoring, tools
 from everyheir.modeltest.cases import SCORING, Case, CaseList
 from everyheir.rules import RuleBook
 
@@ -245,6 +248,94 @@ def save(out: Path, texts: dict[str, str]) -> None:
         (out / name).write_text(text, encoding="utf-8")
 
 
+def _answers(case: Case, found: list[scoring.Answer]) -> list[dict[str, Any]]:
+    return [
+        {"target": t.id, "share": runner._fraction(share), "codes": list(codes)}
+        for t, (share, codes) in zip(case.targets, found, strict=True)
+    ]
+
+
+def rebuilt(r: dict[str, Any], case: Case, book: RuleBook) -> tuple[dict[str, Any], list[str]]:
+    """What a run's own reply gives, and any tool call that replays otherwise. Arm A: the reply
+    text parsed again (a safety refusal answers nothing). Arm B: the logged tool calls entered
+    into a fresh graph, then its answers, its fact differences and its recovered count."""
+    if r["arm"] == "A":
+        if r["stop_reasons"] and r["stop_reasons"][-1] == "refusal":
+            return {"answers": _answers(case, [scoring.NO_ANSWER] * len(case.targets))}, []
+        output = runner.parse_reply(r.get("reply_text") or "")
+        again = {"answers": _answers(case, scoring.read_arm_a(case, output)), "output": output}
+        return again, []
+    session = tools.Session(book)
+    odd = []
+    try:
+        for n, entry in enumerate(r.get("output") or [], start=1):
+            reply = session.call(entry["tool"], entry["input"])
+            if json.loads(json.dumps(reply)) != entry["reply"]:
+                odd.append(f"tool call {n} replied otherwise when replayed")
+        again = {
+            "answers": _answers(case, [session.answer(t) for t in facts.presented_targets(case)]),
+            "fact_differences": session.differences(facts.presented(case)),
+            "recovered": session.recovered,
+        }
+        return again, odd
+    finally:
+        session.close()
+
+
+def _spec(case: Case, arm: str, book: RuleBook) -> str:
+    body = runner.request(case, arm, book)
+    return runner.sha256_json(body["output_config"].get("format") if arm == "A" else body["tools"])
+
+
+def run_problems(r: dict[str, Any], case: Case, book: RuleBook, spec: str) -> list[str]:
+    """How one recorded run differs from what its own reply, model, schema and facts give."""
+    found = []
+    if r.get("model") != runner.MODEL:
+        found.append(f"ran on {r.get('model')!r}, not {runner.MODEL}")
+    if r.get("spec_sha256") != spec:
+        found.append("ran with another output schema or tool list")
+    if r.get("facts_sha256") != facts.sha256(facts.shared_text(case, book)):
+        found.append("was given other facts")
+    if r["status"] != "scored":
+        if r.get("answers") or r.get("scored"):
+            found.append("has answers but no scored reply")
+        return found
+    try:
+        again, odd = rebuilt(r, case, book)
+    except Exception as error:
+        return [*found, f"its reply can't be rebuilt ({type(error).__name__})"]
+    found += odd
+    if r.get("answers") != again["answers"]:
+        found.append("its answers are not the ones its reply gives")
+    if "output" in again and r.get("output") != again["output"]:
+        found.append("its output is not its reply text parsed")
+    if "fact_differences" in again and r.get("fact_differences") != again["fact_differences"]:
+        found.append("its fact differences are not the ones its tool calls give")
+    if "recovered" in again and r.get("recovered") != again["recovered"]:
+        found.append("its recovered count is not the one its tool calls give")
+    return found
+
+
+def schedule_problems(name: str, runs: list[dict[str, Any]], doc: dict[str, Any],
+                      listed: CaseList) -> list[str]:  # fmt: skip
+    """One row, made or not made, for each case, arm and run the summary says was scheduled."""
+    per, arms = doc.get("runs_per_case"), doc.get("arms")
+    if not isinstance(per, int) or per < 1 or not arms or not set(arms) <= {"A", "B"}:
+        return [f"{name}: summary.json does not say which arms ran how many times"]
+    found_cases = (*listed.held_out, *listed.development)
+    expected = {(c.family, a, n) for c in found_cases for a in arms for n in range(1, per + 1)}
+    seen = Counter((r["family"], r["arm"], r["run"]) for r in runs)
+    seen.update(tuple(job) for job in doc.get("not_made") or [])
+    found = []
+    for key in sorted(expected | set(seen)):
+        label = f"{name}: {key[0]} arm {key[1]} run {key[2]}"
+        if key not in expected:
+            found.append(f"{label} was not scheduled")
+        elif seen[key] != 1:
+            found.append(f"{label} has {seen[key] or 'no'} row{'s' if seen[key] != 1 else ''}")
+    return found
+
+
 def run_json(record: runner.Run) -> dict[str, Any]:
     found = asdict(record)
     found["usd"] = round(found["usd"], 6)
@@ -386,6 +477,8 @@ def summary(runs: list[runner.Run], listed: CaseList, batch: runner.Batch) -> di
         "max_usd": batch.max_usd,
         "spent_usd": batch.spent,
         "not_made": [list(job) for job in batch.not_made],
+        "runs_per_case": batch.runs_per_case,
+        "arms": list(batch.arms),
         **recompute([run_json(r) for r in runs], listed),
         "left_out": [{"family": f, "reason": r} for f, r in listed.left_out],
         "note": (
@@ -432,6 +525,8 @@ def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list
         name: hashlib.sha256(text.encode("utf-8")).hexdigest()
         for name, text in prompt_files(root, book).items()
     }
+    by_family = {c.family: c for c in (*listed.held_out, *listed.development)}
+    specs = {(f, arm): _spec(c, arm, book) for f, c in by_family.items() for arm in ("A", "B")}
     folders = sorted(p for p in (root / RECORDS).glob("*") if (p / "runs.json").is_file())
     if not folders:
         lines.append("No model-test run is recorded yet.")
@@ -440,7 +535,13 @@ def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list
         doc = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
         name = f"{RECORDS}/{folder.name}"
         problems += registered_record_problems(name, runs, doc, commit, pinned)
+        problems += schedule_problems(name, runs, doc, listed)
         for r in runs:
+            case = by_family.get(r["family"])
+            if case is not None:
+                label = f"{name}: {r['family']} arm {r['arm']} run {r['run']}"
+                spec = specs[(r["family"], r["arm"])]
+                problems += [f"{label}: {p}" for p in run_problems(r, case, book, spec)]
             expected = committed.get(f"{PROMPTS}/{r['family']}.{r['arm']}.txt")
             if r["prompt_sha256"] != expected:
                 problems.append(f"{name}: {r['family']} arm {r['arm']} run {r['run']} used"
