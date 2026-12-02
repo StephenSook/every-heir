@@ -333,6 +333,56 @@
       "span": "opinion",
       "sha256": "1aa7414c0949df8c29754cf6eec3477e0af34eb7e5f1a7f767522dae0d5c0d02",
       "bytes": 7068
+    },
+    {
+      "id": "ia-code-1867-copy2",
+      "title": "The Code of the State of Georgia, revised by David Irwin (printed 1867), a second University of Georgia copy (an earlier issue, without the 1868 end matter); Internet Archive scan text layer",
+      "url": "https://archive.org/download/codeofstateofgeo1867clar/codeofstateofgeo1867clar_djvu.txt",
+      "page_images": [
+        "https://archive.org/details/codeofstateofgeo1867clar/page/n31"
+      ],
+      "license": "Public domain: Georgia Code text (government edicts); scan text layer from the Internet Archive",
+      "kind": "statute",
+      "content_check": "text-contains",
+      "must_contain": "This  Code  shall  take  effect",
+      "store": "extracts",
+      "sha256": "ce0f8d04053bde6e3ac9408efa590ba6294841531d43f3bc1d3b0793b5a56f46",
+      "bytes": 3382808,
+      "extracts": [
+        {
+          "path": "sources/ia/code-1867-copy2/section-2.txt",
+          "span": "statute",
+          "cite": "Revised Code of 1867 § 2",
+          "from_text": "§2.  This  Code  shall  take  effect",
+          "to_text": "cotie-when  lS6o.",
+          "sha256": "059f69947be4a425ef281ac51256cd003d4222e32d8c2e6d8bc6ee01ed5bbd73"
+        }
+      ]
+    },
+    {
+      "id": "ia-code-1873",
+      "title": "The Code of the State of Georgia of 1873; Internet Archive scan text layer",
+      "url": "https://archive.org/download/codeofstateofgeo00prep/codeofstateofgeo00prep_djvu.txt",
+      "page_images": [
+        "https://archive.org/details/codeofstateofgeo00prep"
+      ],
+      "license": "Public domain: Georgia Code text (government edicts); scan text layer from the Internet Archive",
+      "kind": "statute",
+      "content_check": "text-contains",
+      "must_contain": "fii*st  day  of  January,  1863.",
+      "store": "extracts",
+      "sha256": "030c5c7f62bf1b2fd03158089e5b1c38b647c806d13ed402afd61111c07e44c1",
+      "bytes": 5390682,
+      "extracts": [
+        {
+          "path": "sources/ia/code-1873/section-2.txt",
+          "span": "statute",
+          "cite": "Code of 1873 § 2",
+          "from_text": "§2.  (2.)    Code",
+          "to_text": "All  offenses  eomniittcd  prior  to",
+          "sha256": "c83b52283d156500ae35df6e4e5dd5fc06e47fadf07d24751e2a8fb7c98b995f"
+        }
+      ]
     }
   ]
 }

@@ -707,3 +707,23 @@ One entry per change: what changed, why, and how it was checked.
   statement they run must be a file in cypher/.
 - Checked: the three surface tests and the one-row test failed first (no such file) and pass
   now. Full local gate exit 0.
+
+### The 1863 era's start rests on Code section 2, not the reviser's note
+
+- What: era ga-1863-widow-elects drops the Revised Code's "EXPLANATORY NOTE" quote and dates
+  its start from section 2 of the Code, quoted in two verbatim parts under evidence `from`:
+  "This Code shall take effect on the first day of January," (Revised Code of 1867 section 2,
+  second University of Georgia copy, Internet Archive codeofstateofgeo1867clar) and "day of
+  January, 1863." (Code of 1873 section 2, which reprints it, codeofstateofgeo00prep). Two new
+  manifest sources pin those text layers by SHA-256, each with one extract cut by the repo's
+  own slicer. `start_basis` stays `coverage`, because the child's-part rule is older than the
+  Code. The start note says which layer each part came from and that neither 1867 layer
+  holds the year cleanly ("January^" then "1^^^-" in one, "lS6o" in the other). The note
+  stays in the manifest as annotation. Three tests that used it as the example of a date
+  quote now use the 1969 era's court date quote, or add the note themselves. Rules re-frozen.
+- Why: pre-1998 cross-check fix 2. The note is the reviser's, not statute text. The checker
+  read the full sentence on the 1867 page image (printed page 2); no text layer holds it
+  whole, so each quote is the clean part of one copy.
+- Checked: the new test (era quotes and evidence name the two section 2 quotes, no note, era
+  verified, start 1863-01-01) failed first and passes now. The three moved tests pass on the
+  old and new data. Reed still matches 9 of 9. Full local gate exit 0.

@@ -1,8 +1,8 @@
 {
   "file": "rules/georgia.json",
-  "sha256": "15d91a160ad3538871fa4f5b632e5d5b15c40b7bba828f3c3ea764e0047acfc7",
+  "sha256": "2c38e52b41010ae702c120bad34a112e70c2979ff2e607b599f39d03c5e17e0e",
   "frozen_on": "2026-12-02",
-  "reason": "Adds the survivorship list with O.C.G.A. 53-10-2 (simultaneous deaths) from 1998-01-01, quoted verbatim from the pinned r85 source and not yet person-checked. No era changed.",
+  "reason": "The 1863 era's start now rests on Code section 2 (Revised Code of 1867 and Code of 1873 text layers) instead of the reviser's note; cross-check fix 2. No share rule changed.",
   "note": "Families encoded under this hash, after this freeze, count as held out. Change the rules, then re-freeze deliberately: every earlier family stops counting as held out.",
   "history": [
     {
@@ -34,6 +34,11 @@
       "sha256": "72787db96f4dba5e335bca2fca13babb48ca659a3cd9511a5a75b15268377b8e",
       "frozen_on": "2026-12-02",
       "reason": "Session-law extracts re-cut to operative sections only (Codex review item 8, cross-check fix 3). The 1968 gap era's date quote moves to the act's approval line, now its own annotation extract. No rule value changed."
+    },
+    {
+      "sha256": "15d91a160ad3538871fa4f5b632e5d5b15c40b7bba828f3c3ea764e0047acfc7",
+      "frozen_on": "2026-12-02",
+      "reason": "Adds the survivorship list with O.C.G.A. 53-10-2 (simultaneous deaths) from 1998-01-01, quoted verbatim from the pinned r85 source and not yet person-checked. No era changed."
     }
   ]
 }

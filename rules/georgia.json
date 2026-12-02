@@ -18,7 +18,7 @@
       "from": "1863-01-01",
       "to": "1968-04-08",
       "start_basis": "coverage",
-      "start_note": "The child's-part rule is older than the Code (the Code of 1933 cites an act of 1845). The era starts where the verified sources start: the Code of 1863, which an editor's note in the Revised Code of 1868 dates to January 1, 1863.",
+      "start_note": "The child's-part rule is older than the Code (the Code of 1933 cites an act of 1845). The era starts where the verified Code text starts: section 2 of the Code, \"This Code shall take effect on the first day of January, 1863.\" No scan text layer holds that sentence cleanly, so it is quoted in two parts. The Revised Code of 1867 part comes from the text layer of the second University of Georgia copy (Internet Archive codeofstateofgeo1867clar), which ends the line at \"January,\" and garbles the year in the margin (\"lS6o\"); the first copy (codeofstateofgeo00clar) reads \"January^\" and also garbles the year. The year comes from the Code of 1873, which reprints the section as its section 2 (\"(2.)\"); its text layer (codeofstateofgeo00prep) garbles the start of the sentence and reads \"day of January, 1863.\" cleanly. The full sentence was read on the 1867 page image (codeofstateofgeo1867clar, printed page 2) in the independent cross-check.",
       "to_reason": "Ga. L. 1968, p. 1093 (Act No. 1048), approved April 8, 1968, ended the widow's election. The date it took effect is disputed; see ga-1968-gap.",
       "note": "The same rule is quoted from the first and last Codes of the era, 1863 and 1933. The Revised Code of 1868, the Codes of 1873 and 1882, and the Civil Codes of 1895 and 1910 carry it too; their page images are for the person check. A widow takes a child's part only where the record shows she elected it (Reed v. Norman, 1924; Jones v. Federal Land Bank, 1939); after dower, or no election, the fee is the children's.",
       "spouse": {
@@ -78,19 +78,31 @@
           "text": "Children shall stand in the. first degree from the intestate and in- herit equally all property of every description, accounting for advance- ments as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their de- ceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita."
         },
         {
-          "id": "code-1863-in-force",
-          "source": "ia-code-1867",
-          "file": "sources/ia/code-1867/history-note.txt",
-          "cite": "Revised Code of 1868, editor's note on the history of the Code",
-          "text": "by an Act of the Legislature of 1861 the operation of said Code was suspended until the 1st day of January, 1863, at which time said Code went into operation.",
-          "use": "date"
+          "id": "code-1867-s2",
+          "source": "ia-code-1867-copy2",
+          "file": "sources/ia/code-1867-copy2/section-2.txt",
+          "cite": "Revised Code of 1867 § 2",
+          "text": "This Code shall take effect on the first day of January,"
+        },
+        {
+          "id": "code-1873-s2",
+          "source": "ia-code-1873",
+          "file": "sources/ia/code-1873/section-2.txt",
+          "cite": "Code of 1873 § 2",
+          "text": "day of January, 1863."
         }
       ],
       "evidence": {
-        "from": {
-          "quote": "code-1863-in-force",
-          "says": "until the 1st day of January, 1863, at which time said Code went into operation"
-        },
+        "from": [
+          {
+            "quote": "code-1867-s2",
+            "says": "This Code shall take effect on the first day of January"
+          },
+          {
+            "quote": "code-1873-s2",
+            "says": "January, 1863"
+          }
+        ],
         "spouse.mode": [
           {
             "quote": "spouse-and-descendants",
