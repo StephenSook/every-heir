@@ -321,7 +321,7 @@ def run_once(
             record.recovered = session.recovered
             record.output = session.log
             record.fact_differences = session.differences(facts.presented(case))
-            _score(record, case, [session.answer(t) for t in case.targets])
+            _score(record, case, [session.answer(t) for t in facts.presented_targets(case)])
     except Ceiling as ceiling:
         record.status = "infra_error"
         record.error = str(ceiling)

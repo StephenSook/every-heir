@@ -3,23 +3,23 @@ FAMILY FACTS
 These are all the facts the record gives. A fact that is not listed is not recorded.
 
 People:
-- james-payton-sr: James Payton, Sr.. Sex: M. Born: not recorded. Died: between 1941-01-01 and 1941-12-31. At this person's death, the widow elected to take a child's part.
-- rena-payton: Rena Payton. Sex: F. Born: not recorded. Died: between 1950-01-01 and 1950-12-31.
-- payton-jr: a son of James Payton, Sr., by a previous marriage. Sex: M. Born: not recorded. Died: between 1970-01-01 and 1970-12-31.
-- payton-other-child: the other adult child of James Payton, Sr., by a previous marriage. Sex: not recorded. Born: not recorded. Died: not recorded.
+- p1: Person 1. Sex: M. Born: not recorded. Died: between 1941-01-01 and 1941-12-31. At this person's death, the widow elected to take a child's part.
+- p2: Person 2. Sex: F. Born: not recorded. Died: between 1950-01-01 and 1950-12-31.
+- p3: Person 3. Sex: M. Born: not recorded. Died: between 1970-01-01 and 1970-12-31.
+- p4: Person 4. Sex: not recorded. Born: not recorded. Died: not recorded.
 
 Parent and child links:
-- payton-jr is a child of james-payton-sr.
-- payton-other-child is a child of james-payton-sr.
+- p3 is a child of p1.
+- p4 is a child of p1.
 
 Marriages:
-- james-payton-sr and rena-payton were married.
+- p1 and p2 were married.
 
 Land and who held it before any of these deaths:
-- bibb-county-farm (a farm consisting of approximately 103 acres in Bibb County): james-payton-sr held 1/1.
+- land-1 (Tract 1): p1 held 1/1.
 
 Deaths, in the order the record gives them:
-1. james-payton-sr
+1. p1
 
 THE RULES IN FORCE
 The verbatim text of each Georgia rule that covers a death in this family. A rule applies to a death on or after its start date and before its end date.
@@ -36,7 +36,7 @@ Rule ga-1863-widow-elects: Code of 1863 through the Code of 1933: the widow elec
 
 QUESTIONS
 Each question asks what fraction of a tract of land some owners held on a date, under the rules above and the facts above.
-t1: What fraction of bibb-county-farm (a farm consisting of approximately 103 acres in Bibb County) did rena-payton (Rena Payton) hold on 1949-12-31?
+t1: What fraction of land-1 (Tract 1) did p2 (Person 2) hold on 1949-12-31?
 
 REFUSAL CODES
 If a question cannot be answered from the recorded facts, give one of these codes:

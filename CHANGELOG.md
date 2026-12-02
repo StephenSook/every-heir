@@ -2611,3 +2611,20 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: three tests ran red first. The gamed Frady run scored `matched` before the fix.
   Eight mutants (holdings, deaths, missing and invented people, links, marriages, a person's
   fields, and the flag in the runner and in the re-score) each failed a test.
+
+### Send both arms neutral aliases, never the opinion's names, ids or tract labels
+
+- What: `facts.presented(case)` gives both arms the family under aliases: people are p1, p2,
+  ... with the name "Person n", and tracts are land-1, ... with the name "Tract n". Every engine
+  input is kept. `facts.presented_targets` asks the questions in the same aliases, and arm B is
+  scored and fact-checked in them. The alias map stays in `facts.py` and is never sent. The tools
+  only echo what the model entered. Reed v. Norman gets the same treatment. The registered
+  prompts and the PREREG hash rows are regenerated.
+- Why: Codex review finding 3. The prompts carried "B. M. Jones", "certain property located in
+  Polk County, Georgia" and "the Bertie Green Place". Checking every family showed more: county
+  names, acreage, deed years and "the appellant", all text from the opinions that can identify
+  the case.
+- Checked: a scan of both arms' requests and every tool reply, for every family file name, id,
+  tract label, case name and cite, ran red on all six families first. Its planted control turns
+  the aliases off and finds the strings Codex found. A third test shows the aliases keep every
+  fact: entering the presented facts gives the engine's own answer for every target.

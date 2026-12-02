@@ -3,24 +3,24 @@ FAMILY FACTS
 These are all the facts the record gives. A fact that is not listed is not recorded.
 
 People:
-- frady-decedent: the decedent (co-owner of the Bertie Green Place). Sex: M. Born: not recorded. Died: on 1971-04-28.
-- frady-widow: his widow. Sex: F. Born: not recorded. Died: not recorded. Recorded alive on 1979-08-24.
-- frady-son: his son (the appellant who claimed by inheritance). Sex: M. Born: not recorded. Died: not recorded. Recorded alive on 1979-05-19.
-- frady-daughter: his daughter (the appellee). Sex: F. Born: not recorded. Died: not recorded. Recorded alive on 1978-08-28.
+- p1: Person 1. Sex: M. Born: not recorded. Died: on 1971-04-28.
+- p2: Person 2. Sex: F. Born: not recorded. Died: not recorded. Recorded alive on 1979-08-24.
+- p3: Person 3. Sex: M. Born: not recorded. Died: not recorded. Recorded alive on 1979-05-19.
+- p4: Person 4. Sex: F. Born: not recorded. Died: not recorded. Recorded alive on 1978-08-28.
 
 Parent and child links:
-- frady-son is a child of frady-decedent.
-- frady-daughter is a child of frady-decedent.
+- p3 is a child of p1.
+- p4 is a child of p1.
 
 Marriages:
-- frady-decedent and frady-widow were married.
+- p1 and p2 were married.
 
 Land and who held it before any of these deaths:
-- bertie-green-place (the Bertie Green Place): frady-decedent held 1/2.
-- bertie-green-place (the Bertie Green Place): frady-widow held 1/2.
+- land-1 (Tract 1): p1 held 1/2.
+- land-1 (Tract 1): p2 held 1/2.
 
 Deaths, in the order the record gives them:
-1. frady-decedent
+1. p1
 
 THE RULES IN FORCE
 The verbatim text of each Georgia rule that covers a death in this family. A rule applies to a death on or after its start date and before its end date.
@@ -38,7 +38,7 @@ Rule ga-1969-widow-takes: 1969 to 1982: the widow takes a child's part with no e
 
 QUESTIONS
 Each question asks what fraction of a tract of land some owners held on a date, under the rules above and the facts above.
-t1: What fraction of bertie-green-place (the Bertie Green Place) did frady-son (his son (the appellant who claimed by inheritance)) hold on 1972-01-01?
+t1: What fraction of land-1 (Tract 1) did p3 (Person 3) hold on 1972-01-01?
 
 REFUSAL CODES
 If a question cannot be answered from the recorded facts, give one of these codes:

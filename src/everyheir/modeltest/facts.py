@@ -4,16 +4,19 @@ The shared part is the same bytes in both arms: the family's facts, the verbatim
 rule that applies, and the questions. It holds only what the engine itself is given (people
 with their dates, sex and any widow's election, parent and child links, marriages, deaths the
 record cannot order, the first owners' shares and the order of deaths). It holds no case name,
-no citation, no quote from the opinion, no note and no court figure. Each arm then gets its own
-instructions: arm A answers in a fixed format, arm B enters the facts with tools and the graph
-computes.
+no citation, no quote from the opinion, no note and no court figure. Every person and tract goes
+by a neutral alias (p1, p2, ... and land-1, ...) in place of the family file's names, ids and
+tract labels, which come from the opinion and can identify the case. The alias map stays in this
+module: it is never sent, and the tools only echo what the model entered. Each arm then gets its
+own instructions: arm A answers in a fixed format, arm B enters the facts with tools and the
+graph computes.
 """
 
 from __future__ import annotations
 
 import hashlib
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from typing import Any
 
@@ -152,14 +155,14 @@ def _owners(target: Target, names: dict[str, str]) -> str:
     return ", ".join(named[:-1]) + f" and {named[-1]} hold together"
 
 
-def questions(case: Case, raw: dict[str, Any]) -> str:
+def questions(targets: list[Target], raw: dict[str, Any]) -> str:
     names = {p["id"]: p["name"] for p in raw["people"]}
     lines = [
         "QUESTIONS",
         "Each question asks what fraction of a tract of land some owners held on a date,"
         " under the rules above and the facts above.",
     ]
-    for n, target in enumerate(case.targets, start=1):
+    for n, target in enumerate(targets, start=1):
         lines.append(
             f"{question_id(n)}: What fraction of {target.tract} ({target.tract_name}) did"
             f" {_owners(target, names)} on {target.as_of.isoformat()}?"
@@ -175,15 +178,73 @@ def family(case: Case) -> dict[str, Any]:
     return load_family(REPO_ROOT / "families" / f"{case.family}.json")
 
 
+PERSON_FACTS = ("sex", "born", "died", "alive_on", "spouse_election")
+
+
+def aliases(raw: dict[str, Any]) -> tuple[dict[str, str], dict[str, str]]:
+    """Each person's alias (p1, p2, ... in the family file's order) and each tract's (land-1,
+    ... in the order the holdings name them). Never sent."""
+    people = {p["id"]: f"p{n}" for n, p in enumerate(raw["people"], start=1)}
+    tracts: dict[str, str] = {}
+    for holding in raw["holdings"]:
+        tracts.setdefault(holding["tract"], f"land-{len(tracts) + 1}")
+    return people, tracts
+
+
+def _tract_name(alias: str) -> str:
+    return f"Tract {alias.removeprefix('land-')}"
+
+
 def presented(case: Case) -> dict[str, Any]:
-    """The family as both arms are given it: the registered facts arm B's entry is checked
-    against."""
-    return family(case)
+    """The family as both arms are given it, under aliases: the registered facts arm B's entry
+    is checked against. Every engine input is kept, and nothing else."""
+    raw = family(case)
+    people, tracts = aliases(raw)
+    return {
+        "people": [
+            {"id": people[p["id"]], "name": f"Person {n}", **{k: p.get(k) for k in PERSON_FACTS}}
+            for n, p in enumerate(raw["people"], start=1)
+        ],
+        "children": [
+            {"child": people[c["child"]], "parent": people[c["parent"]]} for c in raw["children"]
+        ],
+        "marriages": [{"a": people[m["a"]], "b": people[m["b"]]} for m in raw["marriages"]],
+        "simultaneous_deaths": [
+            {"people": [people[x] for x in pair["people"]]}
+            for pair in raw.get("simultaneous_deaths") or []
+        ],
+        "holdings": [
+            {
+                "person": people[h["person"]],
+                "tract": tracts[h["tract"]],
+                "tract_name": _tract_name(tracts[h["tract"]]),
+                "share": list(h["share"]),
+            }
+            for h in raw["holdings"]
+        ],
+        "deaths": [people[person] for person in raw["deaths"]],
+    }
+
+
+def presented_targets(case: Case) -> list[Target]:
+    """The case's targets under the same aliases, as the questions ask them."""
+    people, tracts = aliases(family(case))
+    return [
+        replace(
+            t,
+            tract=tracts[t.tract],
+            tract_name=_tract_name(tracts[t.tract]),
+            owners=tuple(people[o] for o in t.owners),
+        )
+        for t in case.targets
+    ]
 
 
 def shared_text(case: Case, book: RuleBook) -> str:
     raw = presented(case)
-    return "\n".join((facts_block(raw), rule_text(raw, book), questions(case, raw)))
+    return "\n".join(
+        (facts_block(raw), rule_text(raw, book), questions(presented_targets(case), raw))
+    )
 
 
 def refusal_codes(book: RuleBook) -> list[tuple[str, str]]:

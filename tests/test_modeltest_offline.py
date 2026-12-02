@@ -141,7 +141,8 @@ def test_both_arms_get_identical_facts_text() -> None:
 def test_the_facts_block_holds_every_engine_input_and_no_case_name() -> None:
     book = load_rules()
     for case in all_cases():
-        raw = load_family(REPO_ROOT / "families" / f"{case.family}.json")
+        raw = facts.presented(case)
+        family = facts.family(case)
         text = facts.shared_text(case, book)
         for person in raw["people"]:
             assert f"- {person['id']}: {person['name']}." in text
@@ -154,8 +155,8 @@ def test_the_facts_block_holds_every_engine_input_and_no_case_name() -> None:
             assert f"{holding['person']} held {num}/{den}." in text
         for n, person in enumerate(raw["deaths"], start=1):
             assert f"\n{n}. {person}\n" in text
-        assert raw["title"] not in text
-        assert raw["opinion"]["cite"] not in text
+        assert family["title"] not in text
+        assert family["opinion"]["cite"] not in text
         assert case.family not in text
         for target in case.targets:
             assert target.id not in text
@@ -568,10 +569,10 @@ def test_arm_b_run_enters_facts_and_is_scored_from_the_graph() -> None:
     case = case_named("reed-v-norman")
     scratch = tools.Session(load_rules())
     try:
-        calls = [(name, args) for name, args in _calls(facts.family(case))]
+        calls = [(name, args) for name, args in _calls(facts.presented(case))]
         expected = None
-        enter(scratch, facts.family(case))
-        expected = [scratch.answer(t) for t in case.targets]
+        enter(scratch, facts.presented(case))
+        expected = [scratch.answer(t) for t in facts.presented_targets(case)]
     finally:
         scratch.close()
     client = Fake(
@@ -800,7 +801,8 @@ def test_a_widows_election_is_stated_on_the_death_it_belongs_to() -> None:
     the facts text states it on that person's line and the tool takes that person."""
     case = next(c for c in all_cases() if c.family == "payton-v-johnson")
     text = facts.shared_text(case, load_rules())
-    line = next(x for x in text.splitlines() if x.startswith("- james-payton-sr:"))
+    alias = facts.aliases(facts.family(case))[0]["james-payton-sr"]
+    line = next(x for x in text.splitlines() if x.startswith(f"- {alias}:"))
     assert line.endswith("At this person's death, the widow elected to take a child's part.")
     assert "Widow's election" not in text
     (tool,) = [t for t in tools.TOOLS if t["name"] == "record_election"]
@@ -1056,7 +1058,7 @@ def test_arm_b_runs_give_the_same_answers_six_at_a_time() -> None:
         if len(messages) > 1:
             return reply([{"type": "text", "text": "done"}])
         case = next(c for c in found if facts.shared_text(c, book) in messages[0]["content"])
-        return reply(tool_uses(smoke.tool_calls(facts.family(case))), stop="tool_use")
+        return reply(tool_uses(smoke.tool_calls(facts.presented(case))), stop="tool_use")
 
     def answers(concurrency: int) -> list[tuple[str, int, str, tuple[str | None, ...]]]:
         batch = runner.run_batch(
@@ -1189,11 +1191,12 @@ def test_arm_b_gets_no_credit_for_entering_the_answer_as_an_opening_holding() ->
     holding, and settling no death, read back the right share. It must earn nothing."""
     case = case_named("frady-v-irvin")
     raw = facts.presented(case)
-    person = next(c for n, c in _calls(raw) if n == "add_person" and c["id"] == "frady-son")
+    son = facts.aliases(facts.family(case))[0]["frady-son"]
+    person = next(c for n, c in _calls(raw) if n == "add_person" and c["id"] == son)
     holding = next(h for h in raw["holdings"])
     gamed = [
         ("add_person", person),
-        ("set_first_owner", {"person": "frady-son", "tract": holding["tract"],
+        ("set_first_owner", {"person": son, "tract": holding["tract"],
                              "tract_name": holding["tract_name"], "num": 1, "den": 6}),
         ("settle_all", {"deaths": []}),
     ]  # fmt: skip
@@ -1241,3 +1244,77 @@ def test_entry_errors_are_counted_and_rescored_from_the_record() -> None:
     assert again["per_run"][0]["entry_errors"] == len(case.targets) == 1
     assert again["per_run"][0]["matched"] == 0
     assert "Facts not entered as recorded: 1." in again["headline"][0]
+
+
+def identifiers(case: cases.Case) -> list[str]:
+    """Every name, id and tract label in a family file, and the case's own name and cite."""
+    raw = facts.family(case)
+    found = [case.family, raw["title"], raw["opinion"]["cite"]]
+    found += [p[key] for p in raw["people"] for key in ("id", "name")]
+    found += [h[key] for h in raw["holdings"] for key in ("tract", "tract_name")]
+    return found
+
+
+def sent_and_replied(case: cases.Case) -> str:
+    """Both arms' first requests, and every tool reply to a model that enters the facts it was
+    given and reads each question's tract and date."""
+    book = load_rules()
+    parts = [json.dumps(runner.request(case, arm, book)) for arm in ("A", "B")]
+    session = tools.Session(book)
+    try:
+        for name, arguments in smoke.tool_calls(facts.presented(case)):
+            parts.append(json.dumps(session.call(name, arguments)))
+        for target in facts.presented_targets(case):
+            asked = {"tract": target.tract, "as_of": target.as_of.isoformat()}
+            parts.append(json.dumps(session.call("read_holdings", asked)))
+    finally:
+        session.close()
+    return "\n".join(parts)
+
+
+def leaks(case: cases.Case) -> list[str]:
+    text = sent_and_replied(case)
+    return [found for found in identifiers(case) if found in text]
+
+
+@pytest.mark.parametrize("family", [*HELD_OUT_CASES, "reed-v-norman"])
+def test_no_request_or_tool_reply_names_a_person_a_tract_or_the_case(family: str) -> None:
+    """Review finding 3: names, ids and tract labels from an opinion identify the case. Both
+    arms and every tool reply get neutral aliases, and the alias map is never sent."""
+    assert leaks(case_named(family)) == []
+
+
+def test_the_name_scan_finds_the_names_when_aliases_are_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The planted control: with the family's own names, the scan finds what Codex found."""
+    monkeypatch.setattr(facts, "presented", facts.family)
+    monkeypatch.setattr(facts, "presented_targets", lambda case: list(case.targets))
+    found = leaks(case_named("jones-v-alexander")) + leaks(case_named("frady-v-irvin"))
+    for name in (
+        "certain property located in Polk County, Georgia",
+        "the Bertie Green Place",
+        "the husband of that daughter (grantor to B. M. Jones)",
+        "frady-son",
+    ):
+        assert name in found, name
+
+
+def test_aliases_keep_every_fact_and_answer() -> None:
+    """Aliases change labels only: entering the presented facts gives the engine's answers."""
+    book = load_rules()
+    for case in all_cases():
+        raw, shown = facts.family(case), facts.presented(case)
+        assert len(shown["people"]) == len(raw["people"])
+        assert [p["id"] for p in shown["people"]] == [
+            f"p{n}" for n in range(1, len(raw["people"]) + 1)
+        ]
+        session = tools.Session(book)
+        try:
+            for name, arguments in smoke.tool_calls(shown):
+                session.call(name, arguments)
+            assert session.differences(shown) == []
+            got = [session.answer(t) for t in facts.presented_targets(case)]
+        finally:
+            session.close()
+        assert got == [(t.graph, t.graph_codes) for t in case.targets], case.family
