@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -34,10 +35,22 @@ def test_check_opinions_prints_each_family_and_the_summary(
     assert "the equal split matched 0 of 9" in out
 
 
+def unchecked_root(tmp_path: Path) -> Path:
+    """A copy of the repo's rules, sources, Cypher and families with the 1863 era's person
+    checks removed, for tests of the release gate."""
+    for folder in ("rules", "sources", "cypher", "families"):
+        shutil.copytree(REPO_ROOT / folder, tmp_path / folder)
+    path = tmp_path / "rules" / "georgia.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    next(e for e in data["eras"] if e["id"] == "ga-1863-widow-elects")["person_checks"] = []
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return tmp_path
+
+
 def test_release_mode_refuses_eras_no_person_has_checked(
-    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert cli.main(["check-opinions"]) == 0
+    assert cli.main(["check-opinions"], root=unchecked_root(tmp_path)) == 0
     out = capsys.readouterr().out
     assert "refused: not_person_checked" in out
     assert "0 of 9 matched, 0 mismatched, 9 refused" in out
@@ -66,8 +79,10 @@ def test_the_documented_reveal_exits_cleanly(
 
 
 def test_require_match_fails_while_any_decided_figure_is_not_matched(
-    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert cli.main(["check-opinions", "--require-match"]) == 1
+    root = unchecked_root(tmp_path)
+    assert cli.main(["check-opinions", "--require-match"], root=root) == 1
     assert "not every figure a court decided matched" in capsys.readouterr().err
-    assert cli.main(["check-opinions", "--development", "--require-match"]) == 0
+    assert cli.main(["check-opinions", "--development", "--require-match"], root=root) == 0
+    assert cli.main(["check-opinions", "--require-match"]) == 0

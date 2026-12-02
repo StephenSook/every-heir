@@ -707,3 +707,90 @@ One entry per change: what changed, why, and how it was checked.
   statement they run must be a file in cypher/.
 - Checked: the three surface tests and the one-row test failed first (no such file) and pass
   now. Full local gate exit 0.
+
+### The 1863 era's start rests on Code section 2, not the reviser's note
+
+- What: era ga-1863-widow-elects drops the Revised Code's "EXPLANATORY NOTE" quote and dates
+  its start from section 2 of the Code, quoted in two verbatim parts under evidence `from`:
+  "This Code shall take effect on the first day of January," (Revised Code of 1867 section 2,
+  second University of Georgia copy, Internet Archive codeofstateofgeo1867clar) and "day of
+  January, 1863." (Code of 1873 section 2, which reprints it, codeofstateofgeo00prep). Two new
+  manifest sources pin those text layers by SHA-256, each with one extract cut by the repo's
+  own slicer. `start_basis` stays `coverage`, because the child's-part rule is older than the
+  Code. The start note says which layer each part came from and that neither 1867 layer
+  holds the year cleanly ("January^" then "1^^^-" in one, "lS6o" in the other). The note
+  stays in the manifest as annotation. Three tests that used it as the example of a date
+  quote now use the 1969 era's court date quote, or add the note themselves. Rules re-frozen.
+- Why: pre-1998 cross-check fix 2. The note is the reviser's, not statute text. The checker
+  read the full sentence on the 1867 page image (printed page 2); no text layer holds it
+  whole, so each quote is the clean part of one copy.
+- Checked: the new test (era quotes and evidence name the two section 2 quotes, no note, era
+  verified, start 1863-01-01) failed first and passes now. The three moved tests pass on the
+  old and new data. Reed still matches 9 of 9. Full local gate exit 0.
+
+### Person check recorded on the 1863 era; the release path now settles Reed
+
+- What: a delegated person check covers all eight quotes of ga-1863-widow-elects, bound to
+  their text and to the era's rule values. Checked by the orchestrator session under
+  Stephen's delegation, his words verbatim ("Do this yourself. Have confidence in
+  yourself."). Method: an independent second copy of each quote (report CROSSCHECK-PRE1998,
+  kept outside the repo): the Duke copy of the 1861 Code for section 2452(2) to (4), court
+  opinions quoting the 1933 Code section 113-903(1), (3) and (4), and the Revised Code page
+  image for section 2. The check note lists every difference between these verbatim text-layer
+  quotes and the checked wording (line-break hyphens, "Her" for "her", "the." for "the"), all
+  meaning-neutral. Rules re-frozen. The 1968 gap and 1969 eras still await a check.
+- Why: cross-check fix 4. The report rates W1, D1 and C1 release-ready once the section 2
+  fix is in (d5a1c23). This era's quotes all map to quotes the report passed.
+- Checked: a test that the era is person-checked on every quote failed first and passes now.
+  The older test that every pre-1998 era awaits a check now says only the 1863 era is
+  checked. The release run now matches Reed's 9 decided figures out of 9; before it refused
+  all of them as not person-checked. Five tests had used Reed on the release path as their
+  example of an unchecked era and failed once the check was recorded; they now take the check
+  away themselves (a rule book or a copied rules file without it), and a new test says Reed
+  matches on release. Full local gate exit 0.
+
+### Person check recorded on O.C.G.A. 53-10-2
+
+- What: scripts/record_person_check.py now finds survivorship rules as well as eras. A
+  delegated check covers both quotes of ga-ocga-53-10-2 (the 53-10-2 text and the 53-1-1(b)
+  start date), with the orchestrator's words verbatim ("Orchestrator cross-check 2026-12-02:
+  the 53-10-2 extract matches FindLaw's O.C.G.A. 53-10-2 (current as of 2024-03-28) word for
+  word after whitespace collapse; the start date rests on the 53-1-1(b) quote already checked.
+  Delegated check, not read by Stephen.") and Stephen's delegation words verbatim. The rule's
+  note now says amendments after 2024-03-28 are not verified. Rules re-frozen.
+- Why: the orchestrator's cross-check of 53-10-2 matched (report CROSSCHECK-53-10-2, kept
+  outside the repo).
+- Checked: tests written first: the rule is person-checked on both quotes with the limit in
+  its note, and a recorded simultaneous death from 1998 settles on the release path. Both
+  failed before the check. The release refusal test now removes the check itself. Full local
+  gate exit 0.
+
+### A shared write that clears settled shares (R1)
+
+- What: cypher/clear_derived.cypher deletes the PASSED_TO shares and SETTLED_UNDER links that
+  settling writes, and nothing else. A store holds one family, so this clears that family's
+  derived edges. People, children, marriages, holdings, simultaneous deaths, rules and quotes
+  all stay, so the deaths can be replayed from the facts.
+- Why: mobile lane request R1, so a store-only client can clear and replay after an edit.
+- Checked: a test written first (it failed on the missing file) settles a family, clears,
+  and asserts no derived edge is left, every node and every fact edge with its properties is
+  unchanged, and a replay gives the same shares. Results regenerated for the new engine
+  digest. Full local gate exit 0.
+
+### Person check recorded on the 1969 era
+
+- What: a delegated person check covers all five quotes of ga-1969-widow-takes (1969-07-01 to
+  1982-11-01), bound to their text and the era's rule values, with Stephen's delegation words
+  verbatim. The check note maps each quote to the pre-1998 cross-check report (kept outside
+  the repo) and carries the orchestrator's limits verbatim: the start rests on Seymour v.
+  Presley's date and the 1969 dower act's default effective date, not the 1968 act's own
+  start; the DLG layer drops the act's quotation marks; amendments to Code 113-902 and
+  113-903 between 1969 and 1982 were not yet searched. It also says Seymour v. Presley is a
+  development case, so a court check of this era on it is development evidence, not
+  independent. Rules re-frozen. The 1968 gap era still refuses by name.
+- Why: the orchestrator approved the check; the era avoids both reasons the report blocked
+  the lane's 1968 to 1985 era (the disputed 1968 start and the unverified 1985 end).
+- Checked: a test that the era is person-checked on every quote with the limits in its note
+  failed first and passes now, plus a test that a 1975 death settles on release. Two tests
+  that used this era as their unchecked example now take the check away themselves. Full
+  local gate exit 0.

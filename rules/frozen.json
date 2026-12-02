@@ -1,8 +1,8 @@
 {
   "file": "rules/georgia.json",
-  "sha256": "15d91a160ad3538871fa4f5b632e5d5b15c40b7bba828f3c3ea764e0047acfc7",
+  "sha256": "4ec92726571497adb51fc3da5a2b733629f5890f3aaf6ee3c44a76282580670d",
   "frozen_on": "2026-12-02",
-  "reason": "Adds the survivorship list with O.C.G.A. 53-10-2 (simultaneous deaths) from 1998-01-01, quoted verbatim from the pinned r85 source and not yet person-checked. No era changed.",
+  "reason": "Records the delegated person check on all five quotes of ga-1969-widow-takes, with the orchestrator's limits verbatim. No rule value changed.",
   "note": "Families encoded under this hash, after this freeze, count as held out. Change the rules, then re-freeze deliberately: every earlier family stops counting as held out.",
   "history": [
     {
@@ -34,6 +34,26 @@
       "sha256": "72787db96f4dba5e335bca2fca13babb48ca659a3cd9511a5a75b15268377b8e",
       "frozen_on": "2026-12-02",
       "reason": "Session-law extracts re-cut to operative sections only (Codex review item 8, cross-check fix 3). The 1968 gap era's date quote moves to the act's approval line, now its own annotation extract. No rule value changed."
+    },
+    {
+      "sha256": "15d91a160ad3538871fa4f5b632e5d5b15c40b7bba828f3c3ea764e0047acfc7",
+      "frozen_on": "2026-12-02",
+      "reason": "Adds the survivorship list with O.C.G.A. 53-10-2 (simultaneous deaths) from 1998-01-01, quoted verbatim from the pinned r85 source and not yet person-checked. No era changed."
+    },
+    {
+      "sha256": "2c38e52b41010ae702c120bad34a112e70c2979ff2e607b599f39d03c5e17e0e",
+      "frozen_on": "2026-12-02",
+      "reason": "The 1863 era's start now rests on Code section 2 (Revised Code of 1867 and Code of 1873 text layers) instead of the reviser's note; cross-check fix 2. No share rule changed."
+    },
+    {
+      "sha256": "e29c4b88caf59bd5607fc1fedbec9d75113585a77d48b6dfd81d167325964914",
+      "frozen_on": "2026-12-02",
+      "reason": "Records the delegated person check on all eight quotes of ga-1863-widow-elects (pre-1998 cross-check). No rule value changed."
+    },
+    {
+      "sha256": "217d56b3ab675c00317f5af02e67f93b75c14bfcb1c3c7d413908bdd3574858f",
+      "frozen_on": "2026-12-02",
+      "reason": "Records the delegated person check on survivorship rule ga-ocga-53-10-2 and notes that amendments after 2024-03-28 are not verified. No rule value changed."
     }
   ]
 }

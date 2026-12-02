@@ -18,7 +18,7 @@
       "from": "1863-01-01",
       "to": "1968-04-08",
       "start_basis": "coverage",
-      "start_note": "The child's-part rule is older than the Code (the Code of 1933 cites an act of 1845). The era starts where the verified sources start: the Code of 1863, which an editor's note in the Revised Code of 1868 dates to January 1, 1863.",
+      "start_note": "The child's-part rule is older than the Code (the Code of 1933 cites an act of 1845). The era starts where the verified Code text starts: section 2 of the Code, \"This Code shall take effect on the first day of January, 1863.\" No scan text layer holds that sentence cleanly, so it is quoted in two parts. The Revised Code of 1867 part comes from the text layer of the second University of Georgia copy (Internet Archive codeofstateofgeo1867clar), which ends the line at \"January,\" and garbles the year in the margin (\"lS6o\"); the first copy (codeofstateofgeo00clar) reads \"January^\" and also garbles the year. The year comes from the Code of 1873, which reprints the section as its section 2 (\"(2.)\"); its text layer (codeofstateofgeo00prep) garbles the start of the sentence and reads \"day of January, 1863.\" cleanly. The full sentence was read on the 1867 page image (codeofstateofgeo1867clar, printed page 2) in the independent cross-check.",
       "to_reason": "Ga. L. 1968, p. 1093 (Act No. 1048), approved April 8, 1968, ended the widow's election. The date it took effect is disputed; see ga-1968-gap.",
       "note": "The same rule is quoted from the first and last Codes of the era, 1863 and 1933. The Revised Code of 1868, the Codes of 1873 and 1882, and the Civil Codes of 1895 and 1910 carry it too; their page images are for the person check. A widow takes a child's part only where the record shows she elected it (Reed v. Norman, 1924; Jones v. Federal Land Bank, 1939); after dower, or no election, the fee is the children's.",
       "spouse": {
@@ -78,19 +78,31 @@
           "text": "Children shall stand in the. first degree from the intestate and in- herit equally all property of every description, accounting for advance- ments as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their de- ceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita."
         },
         {
-          "id": "code-1863-in-force",
-          "source": "ia-code-1867",
-          "file": "sources/ia/code-1867/history-note.txt",
-          "cite": "Revised Code of 1868, editor's note on the history of the Code",
-          "text": "by an Act of the Legislature of 1861 the operation of said Code was suspended until the 1st day of January, 1863, at which time said Code went into operation.",
-          "use": "date"
+          "id": "code-1867-s2",
+          "source": "ia-code-1867-copy2",
+          "file": "sources/ia/code-1867-copy2/section-2.txt",
+          "cite": "Revised Code of 1867 § 2",
+          "text": "This Code shall take effect on the first day of January,"
+        },
+        {
+          "id": "code-1873-s2",
+          "source": "ia-code-1873",
+          "file": "sources/ia/code-1873/section-2.txt",
+          "cite": "Code of 1873 § 2",
+          "text": "day of January, 1863."
         }
       ],
       "evidence": {
-        "from": {
-          "quote": "code-1863-in-force",
-          "says": "until the 1st day of January, 1863, at which time said Code went into operation"
-        },
+        "from": [
+          {
+            "quote": "code-1867-s2",
+            "says": "This Code shall take effect on the first day of January"
+          },
+          {
+            "quote": "code-1873-s2",
+            "says": "January, 1863"
+          }
+        ],
         "spouse.mode": [
           {
             "quote": "spouse-and-descendants",
@@ -151,7 +163,27 @@
             "says": "unless the shares exceed five in number"
           }
         ]
-      }
+      },
+      "person_checks": [
+        {
+          "checked_by": "Claude orchestrator (delegated by Stephen)",
+          "delegation_words": "Do this yourself. Have confidence in yourself.",
+          "checked_at": "2026-12-02",
+          "method": "Independent second-copy verbatim cross-check of the pre-1998 quotes (report CROSSCHECK-PRE1998, 2026-12-02, kept outside the repo). Code of 1863 section 2452(2) to (4): exact against the Duke copy of the 1861 Code (Internet Archive codeofstateofgeo00geor, pages 467 to 468, page images). Code of 1933 section 113-903(1), (3) and (4): exact in the rule words against court opinions that quote it (Fleming 1940, Hardin 1946, Thornton 1951, Seymour 1977) and a 1936 Code Annotated snippet; the section's source notes were not seen and are not in these quotes. Start date: Code section 2 read on the Revised Code page image (codeofstateofgeo1867clar, printed page 2), \"This Code shall take effect on the first day of January, 1863.\", with the same date in the Code of 1873 section 2. These quotes keep the scan text layer verbatim; their differences from the checked wording all pass on meaning: line-break hyphens (for example \"chil- dren\"), \"Her dower\" where the page reads \"her dower\" (1863 section 2452(3)), and \"in the. first degree\" where the page reads \"in the first degree\" (1933 section 113-903(4)). The builder session mapped each quote here onto the checked quotes and sent the mapping to the orchestrator. The era's end stays a gap (ga-1968-gap).",
+          "quotes": [
+            "spouse-and-descendants",
+            "spouse-alone",
+            "children-first-degree",
+            "spouse-and-descendants-1933",
+            "spouse-alone-1933",
+            "children-first-degree-1933",
+            "code-1867-s2",
+            "code-1873-s2"
+          ],
+          "quotes_sha256": "b6692b3a861587256cb34ac8c28a12b17c05867a32498dfab4c860269c16710a",
+          "rule_sha256": "93794202ef3b433759955aa0551add4bcab78584a0eaafb27480e7c154e8ad08"
+        }
+      ]
     },
     {
       "id": "ga-1968-gap",
@@ -278,7 +310,24 @@
           "quote": "spouse-and-descendants",
           "says": "unless the shares exceed five in number"
         }
-      }
+      },
+      "person_checks": [
+        {
+          "checked_by": "Claude orchestrator (delegated by Stephen)",
+          "delegation_words": "Do this yourself. Have confidence in yourself.",
+          "checked_at": "2026-12-02",
+          "method": "Independent second-copy verbatim cross-check of the pre-1998 quotes (report CROSSCHECK-PRE1998, 2026-12-02, kept outside the repo), with the builder session's quote mapping. 1968 act, new Code 113-903(3): passed with a minor difference (DIFFERS MINOR); the committed extract holds the operative sections only, with no heading or sidenotes. Code of 1933 section 113-903(1) and (4): exact in the rule words against court opinions that quote it; the section's source notes were not seen and are not in these quotes; text-layer differences are line-break hyphens and \"in the. first degree\" for \"in the first degree\". 1969 dower act section 1: exact in the rule words; the approval line was not seen as printed and is not in this quote. Seymour v. Presley (1977), July 1, 1969 date: exact. The era avoids both reasons the report blocks the lane's 1968 to 1985 era: it starts 1969-07-01 (the 1968-04-08 to 1969-06-30 span refuses as ga-1968-gap) and ends 1982-11-01, the verified O.C.G.A. effective date, instead of the unverified 1985 end. Seymour v. Presley is a development case, so any court check of this era on Seymour is development evidence, not independent. Limits, in the orchestrator's words: Start rests on Seymour v. Presley's date and the 1969 dower act's default effective date; the 1968 act's own start is not used. The DLG layer drops the act's quotation marks. Amendments to Code 113-902 and 113-903 between 1969 and 1982 were not yet searched when this check was recorded.",
+          "quotes": [
+            "spouse-and-descendants",
+            "spouse-alone",
+            "children-first-degree",
+            "dower-abolished",
+            "seymour-date"
+          ],
+          "quotes_sha256": "c62b7ef8d1c8dd0279f80bfb6d3e0af0cfe15ab742b0bc33194c0b3e2ad61148",
+          "rule_sha256": "468151a070fda44d147d72a6375a1d9bbbd1b975724890a3eb10f88d44b89a50"
+        }
+      ]
     },
     {
       "id": "ga-1982-unread",
@@ -410,7 +459,7 @@
       "from": "1998-01-01",
       "to": null,
       "rule": "each_as_if_survived",
-      "note": "Applies only when the family file records the opinion's evidence that the order of two deaths cannot be known. Each person's property then passes as if that person survived the other. No older simultaneous-death rule has been read, so such a pair of deaths before 1998 is refused.",
+      "note": "Applies only when the family file records the opinion's evidence that the order of two deaths cannot be known. Each person's property then passes as if that person survived the other. No older simultaneous-death rule has been read, so such a pair of deaths before 1998 is refused. The quote is checked against a copy current as of 2024-03-28; amendments after that date are not verified.",
       "quotes": [
         {
           "id": "simultaneous-death",
@@ -437,7 +486,21 @@
           "says": "the property of each individual shall be disposed of as if that individual had survived"
         }
       },
-      "person_checks": []
+      "person_checks": [
+        {
+          "checked_by": "Claude orchestrator (delegated by Stephen)",
+          "words": "Orchestrator cross-check 2026-12-02: the 53-10-2 extract matches FindLaw's O.C.G.A. 53-10-2 (current as of 2024-03-28) word for word after whitespace collapse; the start date rests on the 53-1-1(b) quote already checked. Delegated check, not read by Stephen.",
+          "delegation_words": "Do this yourself. Have confidence in yourself.",
+          "checked_at": "2026-12-02",
+          "method": "Independent second-copy verbatim cross-check (report CROSSCHECK-53-10-2, 2026-12-02, kept outside the repo): FindLaw's copy of O.C.G.A. 53-10-2, current as of March 28, 2024, 51 words each, identical after whitespace collapse. The start-date quote, O.C.G.A. 53-1-1(b), is the same text already cross-checked for era ga-ocga-53-2-1. Amendments after March 28, 2024 are not verified.",
+          "quotes": [
+            "simultaneous-death",
+            "effective-date"
+          ],
+          "quotes_sha256": "9d4ee54c3f855b784b9196277073c0399fd8a4f21e44f25f103ac27a3422b8af",
+          "rule_sha256": "256c237bea2ac508cccb8bde2f6994962498dc7bc7eab47dfb1366f9aaac43a7"
+        }
+      ]
     }
   ]
 }
