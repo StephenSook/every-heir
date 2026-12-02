@@ -121,7 +121,7 @@ simulator down. The capture test is skipped in every other run.
 
 | # | Item | State | Proof |
 |---|---|---|---|
-| A1 | The signed release APK and AAB pass every check | PASS at `15a7b5c` | `release-android.sh`: 15 of 15 exit 0 (signature and its debug-key control, manifest, no `INTERNET`, `zipalign -P 16`, 16 KB ELF alignment, gitleaks with its control, the password byte scan). A second build gave the same bytes |
+| A1 | The signed release APK and AAB pass every check | PASS at `15a7b5c`, and again after the scan took its secret on stdin | `release-android.sh`: the build and 13 checks, all exit 0 (signature and its debug-key control, manifest, no `INTERNET`, `zipalign -P 16`, 16 KB ELF alignment, gitleaks with its control, the password byte scan). Three builds gave the same bytes. The commit message of `15a7b5c` says "all 15 checks", which miscounts: there are 13, plus the build |
 | A2 | The instrumented tests pass on each real phone | PASS on 2026-12-02 at `72dda1c` | 31 of 31 on the Pixel 10 and 31 of 31 on the Galaxy A16: the contract spike, store parity, the shell and the screens |
 | A3 | One real edit and one refusal ran on each phone, on the release APK | PASS on 2026-12-02 | The list below, driven over USB, with seven stills per phone |
 | A4 | The native library loads on 16 KB pages | PASS on 2026-12-02 | An emulator with a 16 KB page size: 31 of 31 instrumented tests, and the release APK verified and made the same edit |
