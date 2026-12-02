@@ -9,14 +9,14 @@
   },
   "promotional_text": [
     {
-      "text": "See who owns your family's land after each death, under Georgia law.",
+      "text": "See who owns a family's land after each death, under Georgia law.",
       "evidence": [
         {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "after \\(moment.name) died"},
-        {"file": "data/export/reed-v-norman.json", "has": "rules/georgia.json"}
+        {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It covers Georgia law only."}
       ]
     },
     {
-      "text": "Add a missing relative and every share settles again, right on your phone.",
+      "text": "Add a relative the record left out, and every share settles again on your phone.",
       "evidence": [
         {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Every death settles again."},
         {"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""}
@@ -26,11 +26,11 @@
   "description": [
     [
       {
-        "text": "See who owns your family's land after each death, under Georgia law, and how each share got there.",
+        "text": "See who owns a family's land after each death, under Georgia law, and how each share got there.",
         "evidence": [
           {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "after \\(moment.name) died"},
           {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "passed \\(share) to \\(to) under \\(rule)."},
-          {"file": "data/export/reed-v-norman.json", "has": "rules/georgia.json"}
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It covers Georgia law only."}
         ]
       },
       {
@@ -119,12 +119,22 @@
           {"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""},
           {"file": "ios/scripts/scan-binary.sh", "has": "FAIL the app imports network calls"}
         ]
+      },
+      {
+        "text": "What you add is cleared the next time the app opens.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "try? FileManager.default.removeItem(at: workRoot)"},
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "is cleared the next time the app opens"}
+        ]
       }
     ],
     [
       {
         "text": "Georgia law only.",
-        "evidence": [{"file": "data/export/reed-v-norman.json", "has": "rules/georgia.json"}]
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It covers Georgia law only."},
+          {"file": "data/export/reed-v-norman.json", "has": "rules/georgia.json"}
+        ]
       },
       {
         "text": "A worksheet to bring to a lawyer.",
@@ -137,8 +147,8 @@
     ]
   ],
   "keywords": "heirs property,inheritance,family land,estate,intestate,probate,Georgia,land,title,lawyer,genealogy",
-  "support_url": null,
-  "privacy_policy_url": null,
+  "support_url": "https://every-heir-privacy.vercel.app/support",
+  "privacy_policy_url": "https://every-heir-privacy.vercel.app/privacy",
   "marketing_url": null,
   "primary_category": "REFERENCE",
   "secondary_category": "UTILITIES",
@@ -169,13 +179,24 @@
         "evidence": [{"court_people_by": "1923-01-27"}]
       },
       {
-        "text": "A family someone types into the app stays on their phone, and the app sends nothing anywhere.",
-        "evidence": [{"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""}]
+        "text": "A relative someone adds stays on the phone and is cleared the next time the app opens.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "try? FileManager.default.removeItem(at: workRoot)"},
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "is cleared the next time the app opens"}
+        ]
+      },
+      {
+        "text": "It leaves the phone only if they share or print the worksheet.",
+        "evidence": [
+          {"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "accessibilityIdentifier(\"share-pdf\")"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "accessibilityIdentifier(\"print-pdf\")"}
+        ]
       }
     ],
     [
       {
-        "text": "On guideline 5.1.1(viii): the app gathers no personal information from any source.",
+        "text": "On guideline 5.1.1(viii): the app collects no data and sends nothing anywhere.",
         "evidence": [
           {"file": "ios/EveryHeir/PrivacyInfo.xcprivacy", "has": "<key>NSPrivacyCollectedDataTypes</key>"},
           {"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""}
@@ -195,7 +216,17 @@
         "text": "Every worksheet says \"A worksheet to bring to a lawyer. Not legal advice.\" and the app covers Georgia law only.",
         "evidence": [
           {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "A worksheet to bring to a lawyer. Not legal advice."},
-          {"file": "data/export/reed-v-norman.json", "has": "rules/georgia.json"}
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It covers Georgia law only."}
+        ]
+      }
+    ],
+    [
+      {
+        "text": "The \"About\" button on the first screen says the same and links the privacy policy.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button(\"About\")"},
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "Link(\"Privacy policy\", destination: Self.privacyPolicy)"},
+          {"file": "ios/EveryHeirUITests/ThreeScreensUITests.swift", "has": "func testTheAboutSheetSaysGeorgiaAndLinksThePrivacyPolicy()"}
         ]
       }
     ],

@@ -12,6 +12,9 @@ rests on. `check_listing.py` fails if the privacy manifest stops matching the fi
   `ios/scripts/scan-binary.sh` fails on any network import in the shipped executable. It links
   no analytics, crash-reporting or ad SDK. Its one package besides its own core is Relate 1.5.0.
 - **Tracking: No.** Same manifest.
+- **What a person adds:** relatives typed into the app stay in its own cache folder, which the
+  app clears each time it opens (`FamilySession.open()` removes the working copy), and leave the
+  phone only as a worksheet PDF the person chooses to share or print. The About sheet says so.
 - **The one required-reason API:** file timestamps, reason `C617.1` (files inside the app's own
   container). Already declared in the manifest.
 
@@ -36,5 +39,8 @@ rests on. `check_listing.py` fails if the privacy manifest stops matching the fi
   law is Georgia's, which the description states.
 - **Accessibility labels (optional):** not claimed. Fractions are spoken in words to VoiceOver,
   but no full VoiceOver, larger-text or contrast audit has been run.
-- **Support URL and privacy policy URL:** the orchestrator's public page. `listing.json` holds
-  them as null until it exists, and `check_listing.py --final` fails until both are https URLs.
+- **Support URL:** https://every-heir-privacy.vercel.app/support
+- **Privacy policy URL:** https://every-heir-privacy.vercel.app/privacy, also linked inside the
+  app from the About sheet (guideline 5.1.1(i)). `check_listing.py --final` requires both URLs
+  and fails if the About sheet links a different privacy page. Both answered HTTP 200 signed out
+  on 2026-12-02. The marketing URL stays empty until the public launch.

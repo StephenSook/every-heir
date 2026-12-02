@@ -11,21 +11,21 @@ Every Heir
 
 A worksheet for heirs' land
 
-## Promotional text (143 characters)
+## Promotional text (146 characters)
 
-See who owns your family's land after each death, under Georgia law. Add a missing relative and every share settles again, right on your phone.
+See who owns a family's land after each death, under Georgia law. Add a relative the record left out, and every share settles again on your phone.
 
 ## Keywords (99 characters)
 
 heirs property,inheritance,family land,estate,intestate,probate,Georgia,land,title,lawyer,genealogy
 
-## Support URL (39 characters)
+## Support URL (45 characters)
 
-PENDING: the orchestrator's public page
+https://every-heir-privacy.vercel.app/support
 
-## Privacy policy URL (39 characters)
+## Privacy policy URL (45 characters)
 
-PENDING: the orchestrator's public page
+https://every-heir-privacy.vercel.app/privacy
 
 ## Primary category (9 characters)
 
@@ -43,9 +43,9 @@ UTILITIES
 
 Free
 
-## Description (930 characters)
+## Description (980 characters)
 
-See who owns your family's land after each death, under Georgia law, and how each share got there. When someone dies without a will, the law splits their land among the heirs. When an heir dies, their share splits again.
+See who owns a family's land after each death, under Georgia law, and how each share got there. When someone dies without a will, the law splits their land among the heirs. When an heir dies, their share splits again.
 
 It opens on a real family from a 1924 Georgia court case, Reed v. Norman. By the end of 1920, the land had 8 owners, and the smallest share was 1/40.
 
@@ -53,11 +53,11 @@ Add a relative the record left out, and every death settles again under the law 
 
 The worksheet lists each owner and their share as a fraction. Each step shows the words of the law, with a link to the source. Share it or print it as a PDF.
 
-Everything runs on your phone, with no account and no sign-in. It works with no internet connection.
+Everything runs on your phone, with no account and no sign-in. It works with no internet connection. What you add is cleared the next time the app opens.
 
 Georgia law only. A worksheet to bring to a lawyer. Not legal advice.
 
-## Review notes (1383 characters)
+## Review notes (1519 characters)
 
 The same text is in `review-notes.txt`.
 
