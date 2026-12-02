@@ -1108,3 +1108,20 @@ One entry per change: what changed, why, and how it was checked.
     its chain_too_deep check stays in the code but cannot fire.
 
   Results regenerated. Full local gate exit 0.
+
+### A six-generation family settles within a stated time, and the path count is a stated limit
+
+- What:
+  - tests/test_scale.py builds x and five generations below, three children each. Every
+    generation dies a few years after its parent, and the fifth is alive. The test settles
+    all 121 deaths in order and reads the holdings: 243 owners at 1/243 each, all within 5
+    seconds. It measured about 0.3 seconds locally.
+  - README Limits says the descendant and holdings reads follow every path, one row per path:
+    a real family stays small, while a made-up graph of repeated cousin marriages can grow
+    exponentially.
+- Why: the orchestrator's path-explosion item: one docs line and one timing test on a
+  real-sized family.
+- Checked: the test passed when written, since it pins current behaviour. A positive control
+  with the bound set to 0.01 seconds fails it. The README's path claim matches the comments in
+  descendants.cypher ("One row per path") and holdings.cypher ("add up the paths"). Full local
+  gate exit 0.
