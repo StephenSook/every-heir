@@ -67,8 +67,9 @@ print(json.dumps({n["props"]["id"]: n["props"] for n in nodes if n and "Quote" i
 }
 
 test('every_step_shows_a_statute_line', async ({ page }, testInfo) => {
-  const quotes = committedStatutes();
-  expect(Object.keys(quotes).length).toBeGreaterThan(0);
+  const sourceNodes = committedStatutes();
+  const quotes = new Map(reed.quotes.map((quote) => [`${quote.era}/${quote.id}`, quote]));
+  expect(reed.quotes.some(({ text, reading_text }) => text !== reading_text)).toBe(true);
   await page.goto('./');
   await expectReady(page);
   for (const holding of holdings) {
@@ -84,19 +85,24 @@ test('every_step_shows_a_statute_line', async ({ page }, testInfo) => {
       const death = reed.deaths.find(({ person }) => person === from)!;
       const share = death.shares.find(({ heir }) => heir === to)!;
       const k = `${death.era}/${share.quote_id}`;
-      const quote = quotes[k];
+      const quote = quotes.get(k)!;
       expect(quote, k).toBeDefined();
-      const line = step.locator('blockquote');
-      await expect(line).toHaveAttribute('data-quote-key', k);
+      const line = step.locator(`[data-quote-key="${k}"]`);
       await expect(line).toHaveAttribute('cite', quote.url);
-      expect(await line.textContent(), k).toBe(quote.text);
-      await expect(step.getByRole('link', { name: /Code of 1863/ })).toHaveAttribute('href', quote.url);
+      expect(await line.textContent(), k).toBe(quote.reading_text);
+      await expect(step.getByRole('link', { name: quote.cite, exact: true })).toHaveAttribute('href', quote.url);
+      const scanned = step.locator('[data-scanned-text]');
+      await expect(scanned).toBeHidden();
+      await step.getByText('Text as scanned', { exact: true }).click();
+      await expect(scanned).toBeVisible();
+      expect(await scanned.textContent(), k).toBe(quote.text);
+      await step.getByText('Text as scanned', { exact: true }).click();
     }
     if (holding.owner === 'jc-reed') {
       const first = steps.first();
-      const key = (await first.locator('blockquote').getAttribute('data-quote-key'))!;
+      const key = (await first.locator('[data-quote-key]').getAttribute('data-quote-key'))!;
       await first.getByRole('button', { name: 'Show query' }).click();
-      await expect(first).toContainText(quotes[key].sha256.slice(0, 12));
+      await expect(first).toContainText(sourceNodes[key].sha256.slice(0, 12));
       await expect(first).toContainText('write_shares.cypher');
       await expectAccessible(page, testInfo);
     }

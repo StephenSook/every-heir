@@ -23,7 +23,7 @@ type Vector = {
 const fixture = JSON.parse(readFileSync(new URL('../../../vectors/edits.json', import.meta.url), 'utf8')) as {
   note: string; vectors: Vector[];
 };
-const release = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
+const release = parseExport(readFileSync(new URL('../../../data/export/roach-v-roach.json', import.meta.url), 'utf8'));
 const asof = '2012-01-01';
 
 function initialFamily(vector: Vector): FamilyExport {

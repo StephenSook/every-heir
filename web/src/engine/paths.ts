@@ -1,5 +1,5 @@
 import { reducedShare, type Share } from './rational';
-import { ruleCitation } from './rule-book';
+import type { FamilyExport } from './export-types';
 import type { Holding } from './verify';
 
 export type StoreLink =
@@ -11,15 +11,18 @@ export type StoreLink =
 
 export type StoreNode = {
   labels: string[];
-  props: { id: string; verified?: boolean; text?: string; url?: string; sha256?: string };
+  props: { id: string; verified?: boolean; sha256?: string } & Partial<QuoteCopy>;
 };
 
-export type Statute = { key: string; rule: string; cite: string; text: string; url: string; sha256: string };
+type ExportQuote = FamilyExport['quotes'][number];
+type QuoteCopy = Pick<ExportQuote, 'cite' | 'text' | 'reading_text' | 'url'>;
+export type Statute = QuoteCopy & { key: string; rule: string; sha256: string };
 type PathStep = { from: string; to: string; share: Share; statute: Statute };
 export type PathLine = { start: string; initial: Share; steps: PathStep[]; product: Share };
 export type HoldingPaths = Pick<Holding, 'owner' | 'tract'> & { lines: PathLine[] };
 
-export function pathReader(links: StoreLink[], nodes: StoreNode[]) {
+export function pathReader(links: StoreLink[], nodes: StoreNode[], exported: ExportQuote[], edited: boolean) {
+  const exportQuotes = new Map(exported.map((quote) => [`${quote.era}/${quote.id}`, quote]));
   const rules = new Set(nodes.filter(({ labels, props }) => labels.includes('Rule') && props.verified)
     .map(({ props }) => props.id));
   const quotes = new Map(nodes.filter(({ labels }) => labels.includes('Quote')).map(({ props }) => [props.id, props]));
@@ -33,12 +36,17 @@ export function pathReader(links: StoreLink[], nodes: StoreNode[]) {
     const { rule, quote, died_to, num, den } = link.props;
     const key = `${rule}/${quote}`;
     const node = quotes.get(quoteLinks.get(key) ?? '');
-    if (!rules.has(rule) || !node?.text || !node.url || !node.sha256) throw new Error(`Missing rule or quote ${key}.`);
+    // Edits can cite a rule that none of the original shares used.
+    const display = exportQuotes.get(key) ?? (edited ? node : undefined);
+    if (!rules.has(rule) || !node?.sha256 || !display?.cite || !display.url || !display.text || !display.reading_text) {
+      throw new Error(`Missing rule or quote ${key}.`);
+    }
+    const { cite, text, url, reading_text } = display;
     const steps = incoming.get(link.end) ?? [];
     steps.push({
       date: died_to,
       step: { from: link.start, to: link.end, share: { num, den },
-        statute: { key, rule, cite: ruleCitation(rule, quote), text: node.text, url: node.url, sha256: node.sha256 } },
+        statute: { key, rule, cite, text, url, reading_text, sha256: node.sha256 } },
     });
     incoming.set(link.end, steps);
   }

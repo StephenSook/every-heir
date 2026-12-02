@@ -20,8 +20,19 @@ def main() -> int:
         rule.id: {"verified": rule.verified, "person_checked": rule.person_checked}
         for rule in (*book.eras, *book.survivorship)
     }
+    readings = {
+        f"{era.id}/{quote.id}": quote.reading_text for era in book.eras for quote in era.quotes
+    }
+    readings.update(
+        {f"{rule.id}/{rule.quote.id}": rule.quote.reading_text for rule in book.survivorship}
+    )
     output = ROOT / "web/src/engine/rule-checks.json"
-    data = json.dumps({"rules_sha256": book.sha256, "checks": checks}, indent=2) + "\n"
+    data = (
+        json.dumps(
+            {"rules_sha256": book.sha256, "checks": checks, "reading_text": readings}, indent=2
+        )
+        + "\n"
+    )
     if args.check:
         if output.read_text(encoding="utf-8") != data:
             parser.exit(1, "Regenerate web rule checks with web/scripts/generate-rule-checks.py.\n")

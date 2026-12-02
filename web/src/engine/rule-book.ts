@@ -16,19 +16,17 @@ export async function checkRuleBook(expected: string) {
   if (await rulesHash !== expected) throw new Error('The rule book does not match the family export.');
 }
 
-export function ruleCitation(era: string, quote: string): string {
-  const cite = eras.get(era)?.quotes.find(({ id }) => id === quote)?.cite;
-  if (!cite) throw new Error(`No citation for ${era}/${quote}.`);
-  return cite;
-}
-
 type RuleCheck = { verified: boolean; person_checked: boolean };
 const releaseChecks: Readonly<Record<string, RuleCheck>> = release.checks;
+const readings: Readonly<Record<string, string>> = release.reading_text;
 
-function quoteParameters(id: string, quote: { id: string; source: string; file: string; text: string }) {
+function quoteParameters(id: string, quote: { id: string; source: string; file: string; text: string; cite: string }) {
   const file = sourceFiles.get(quote.file);
-  if (file?.source !== quote.source || !file.sha256) throw new Error(`No source for ${id}/${quote.id}.`);
-  return { id: quote.id, key: `${id}/${quote.id}`, text: quote.text,
+  const key = `${id}/${quote.id}`;
+  if (file?.source !== quote.source || !file.sha256) throw new Error(`No source for ${key}.`);
+  const reading_text = readings[key];
+  if (reading_text === undefined) throw new Error(`No reading text for ${key}.`);
+  return { id: quote.id, key, text: quote.text, cite: quote.cite, reading_text,
     url: file.url, sha256: file.sha256, file: quote.file };
 }
 

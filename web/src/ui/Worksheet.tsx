@@ -5,6 +5,7 @@ import type { Share } from '../engine/rational';
 import { dateText } from './answer';
 import { ActionBlock } from './ActionBlock';
 import { ownerStatus, signatureLimit } from './SignatureList';
+import { StatuteQuote } from './StatuteQuote';
 
 function decimal({ num, den }: Share) {
   const whole = num / den;
@@ -60,8 +61,7 @@ export function Worksheet({ family, people, asof, snapshot, failed, edited }: {
               <p>{people.get(start)?.name ?? start} · {initial.num}/{initial.den}</p>
               {steps.length ? <ol>{steps.map(({ to, share, statute }) => <li key={to}>
                 <p>{people.get(to)?.name ?? to} · {share.num}/{share.den}</p>
-                <a href={statute.url}>{statute.cite}</a>
-                <blockquote cite={statute.url}>{statute.text}</blockquote>
+                <StatuteQuote statute={statute} />
               </li>)}</ol> : <p>Original holding from the court record.</p>}
             </div>)}
             <p><strong>Facts still missing.</strong> {missing || 'No missing fact recorded for this date.'}</p>

@@ -173,6 +173,21 @@
   font: 500 var(--fs-micro) / 1.55 var(--mono);
 }
 
+.statute-quote {
+  overflow-wrap: anywhere;
+}
+
+.statute-scan > summary {
+  align-content: center;
+  min-height: var(--tap);
+  cursor: pointer;
+  font: 500 var(--fs-micro) / 1.3 var(--mono);
+}
+
+.statute-scan blockquote {
+  white-space: pre-wrap;
+}
+
 .worksheet-owner ol {
   padding-inline-start: var(--s-5);
 }

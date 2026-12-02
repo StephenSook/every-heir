@@ -1,14 +1,14 @@
 import { useId, useState } from 'preact/hooks';
 import writeShares from '../../../cypher/write_shares.cypher?raw';
 import type { Statute } from '../engine/paths';
+import { StatuteQuote } from './StatuteQuote';
 
 export function RuleBesideShare({ statute }: { statute: Statute }) {
   const details = useId();
   const [open, setOpen] = useState(false);
 
   return <div class="path-rule">
-    <a href={statute.url} target="_blank" rel="noreferrer">{statute.cite}</a>
-    <blockquote cite={statute.url} data-quote-key={statute.key}>{statute.text}</blockquote>
+    <StatuteQuote statute={statute} newTab />
     <button type="button" aria-expanded={open} aria-controls={details} onClick={() => setOpen(!open)}>
       {open ? 'Hide query' : 'Show query'}
     </button>

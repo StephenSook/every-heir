@@ -101,7 +101,7 @@ export class Replay {
       const recorded = changes ? replayEdits(db, family, changes) : this.replayRecorded(db, mustSettle, peopleById);
       const links = query<StoreLink>(db, 'store_relationships');
       this.deaths = reportedDeaths(links, recorded);
-      this.pathsFor = pathReader(links, query<StoreNode>(db, 'store_nodes'));
+      this.pathsFor = pathReader(links, query<StoreNode>(db, 'store_nodes'), family.quotes, changes !== undefined);
     } catch (error) {
       if (!isWasmTrap(error)) db.free();
       throw error;

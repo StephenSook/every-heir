@@ -14,7 +14,8 @@
 
   body:has(.worksheet) > .site-header,
   body:has(.worksheet) > footer,
-  .worksheet .record-action {
+  .worksheet .record-action,
+  .worksheet .statute-scan {
     display: none;
   }
 

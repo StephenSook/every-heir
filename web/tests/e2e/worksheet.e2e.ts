@@ -9,6 +9,25 @@ const asof = Object.keys(family.expected).sort().at(-1)!;
 const owners = family.expected[asof];
 const names = new Map(family.facts.people.map(({ id, name }) => [id, name]));
 
+test('worksheet_shows_the_export_quote_and_its_scanned_text', async ({ page }) => {
+  const death = family.deaths[0];
+  const share = death.shares.find(({ heir }) => heir === 'jc-reed')!;
+  const quote = family.quotes.find(({ era, id }) => era === death.era && id === share.quote_id)!;
+  expect(quote.reading_text).not.toBe(quote.text);
+  await page.goto('./#/worksheet');
+  await expectReady(page);
+  const step = page.locator('[data-worksheet-owner="jc-reed"] [data-worksheet-line]').first();
+  await expect(step.getByRole('link', { name: quote.cite, exact: true })).toHaveAttribute('href', quote.url);
+  const reading = step.locator('[data-quote-key]');
+  await expect(reading).toHaveAttribute('cite', quote.url);
+  expect(await reading.textContent()).toBe(quote.reading_text);
+  const scanned = step.locator('[data-scanned-text]');
+  await expect(scanned).toBeHidden();
+  await step.getByText('Text as scanned', { exact: true }).click();
+  await expect(scanned).toBeVisible();
+  expect(await scanned.textContent()).toBe(quote.text);
+});
+
 test('print_css_has_every_owner_and_statute_line', async ({ page, browserName }, testInfo) => {
   await page.goto('./#/worksheet');
   await expectReady(page);
@@ -36,7 +55,8 @@ test('print_css_has_every_owner_and_statute_line', async ({ page, browserName },
     const normalize = (text: string) => text.replace(/-\s*\n\s*/g, '-').replace(/\s+/g, ' ').trim();
     const extracted = normalize(execFileSync('pdftotext', ['-layout', file, '-'], { encoding: 'utf8' }));
     for (const { owner } of owners) expect(extracted).toContain(names.get(owner)!);
-    const statutes = await page.locator('[data-worksheet-owner] blockquote').allTextContents();
+    const statutes = await page.locator('[data-worksheet-owner] [data-quote-key]').allTextContents();
+    expect(statutes.length).toBeGreaterThan(0);
     for (const line of new Set(statutes)) expect(extracted).toContain(normalize(line));
     expect(execFileSync('pdfinfo', [file], { encoding: 'utf8' })).toMatch(/612 x 792 pts \(letter\)/);
   }
