@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+from everyheir.cypher import query
 from everyheir.engine import (
     CHAIN_BOUND,
     DateRange,
@@ -635,3 +636,32 @@ def test_a_wire_integer_must_be_a_string_of_digits(value: object) -> None:
 def test_a_wire_integer_reads_past_64_bits_exactly() -> None:
     assert wire_int(str(2**70)) == 2**70
     assert wire_int("-3") == -3
+
+
+FACT_NODES = "MATCH (n) RETURN labels(n) AS labels, properties(n) AS props"
+FACT_EDGES = (
+    "MATCH (a)-[r]->(b) WHERE NOT type(r) IN ['PASSED_TO', 'SETTLED_UNDER'] "
+    "RETURN coalesce(a.id, '') AS a, type(r) AS type, properties(r) AS props, "
+    "coalesce(b.id, '') AS b"
+)
+DERIVED = "MATCH ()-[r:PASSED_TO|SETTLED_UNDER]->() RETURN count(r) AS n"
+
+
+def snapshot(g: Graph, cypher: str) -> list[str]:
+    return sorted(repr(sorted(row.items())) for row in g.query(cypher))
+
+
+def test_clearing_derived_edges_touches_no_fact_and_the_replay_matches() -> None:
+    g = family(spouse=True, children=2)
+    g.add_holding("x", "home", "home place", 1, 1)
+    first = g.settle("x")
+    assert isinstance(first, Settlement)
+    nodes, edges = snapshot(g, FACT_NODES), snapshot(g, FACT_EDGES)
+    assert g.query(DERIVED)[0]["n"] > 0
+    g.query(query("clear_derived"))
+    assert g.query(DERIVED)[0]["n"] == 0
+    assert snapshot(g, FACT_NODES) == nodes
+    assert snapshot(g, FACT_EDGES) == edges
+    again = g.settle("x")
+    assert isinstance(again, Settlement)
+    assert shares(again) == shares(first)

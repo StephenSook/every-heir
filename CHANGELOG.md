@@ -764,3 +764,15 @@ One entry per change: what changed, why, and how it was checked.
   its note, and a recorded simultaneous death from 1998 settles on the release path. Both
   failed before the check. The release refusal test now removes the check itself. Full local
   gate exit 0.
+
+### A shared write that clears settled shares (R1)
+
+- What: cypher/clear_derived.cypher deletes the PASSED_TO shares and SETTLED_UNDER links that
+  settling writes, and nothing else. A store holds one family, so this clears that family's
+  derived edges. People, children, marriages, holdings, simultaneous deaths, rules and quotes
+  all stay, so the deaths can be replayed from the facts.
+- Why: mobile lane request R1, so a store-only client can clear and replay after an edit.
+- Checked: a test written first (it failed on the missing file) settles a family, clears,
+  and asserts no derived edge is left, every node and every fact edge with its properties is
+  unchanged, and a replay gives the same shares. Results regenerated for the new engine
+  digest. Full local gate exit 0.
