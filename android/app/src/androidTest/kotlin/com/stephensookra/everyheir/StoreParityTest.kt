@@ -272,7 +272,14 @@ class StoreParityTest {
 
     @Test
     fun bundledRefusalCatalogHasThePinnedStopCopy() {
-        assertEquals(39, refusalCopy.size)
+        // 40 since engine a63ae0a6 added inheritance_unconfirmed, a refusal a client gives at entry.
+        assertEquals(40, refusalCopy.size)
+        assertEquals(RefusalCopy(
+            "This person isn't confirmed as able to inherit from this parent.",
+            "Link them only if they're a birth child of this parent, not adopted out, not born outside the" +
+                " marriage without proof, and not the parent's killer. The engine can't check these facts, so" +
+                " it doesn't work out shares through this link.",
+        ), refusalCopy.getValue("inheritance_unconfirmed"))
         assertEquals(RefusalCopy(
             "This would marry a person to their own ancestor or descendant.",
             "Check the marriage and the parent links in the record.",
