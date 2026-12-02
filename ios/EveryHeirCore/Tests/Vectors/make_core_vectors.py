@@ -34,7 +34,7 @@ from everyheir.engine import INT64_MAX, Graph, Refusal, Settlement, wire_int
 from everyheir.families import build_graph, family_paths, load_family
 from everyheir.rules import RuleBook, RuleEra, SurvivorshipRule, load_rules
 
-CAPTURED = ("death_context", "spouses", "descendants", "write_shares")
+CAPTURED = ("death_context", "descent_over_bound", "spouses", "descendants", "write_shares")
 
 
 class Recording(Graph):
@@ -167,6 +167,7 @@ def settle_case(graph: Recording, x: str) -> dict[str, Any]:
         raise RuntimeError(f"death_context for {x} did not return one row")
     ctx = ctx_call["rows"][0]
     era_ids = [e["id"] for e in ctx["eras"]]
+    descent = one(capture, "descent_over_bound")
     spouses = one(capture, "spouses")
     descendants = one(capture, "descendants")
     written = one(capture, "write_shares")
@@ -176,6 +177,8 @@ def settle_case(graph: Recording, x: str) -> dict[str, Any]:
         "context": jsonable({k: v for k, v in ctx.items() if k != "eras"} | {"era_ids": era_ids}),
         "eras": [store_era(row, graph.book.era(row["id"])) for row in ctx["eras"]],
         "survivorship": store_survivorship(graph, ctx),
+        # What descent_over_bound returned, or null when the engine did not ask.
+        "descent_over_bound": None if descent is None else descent["rows"][0]["over"],
         "spouses": None if spouses is None else jsonable(spouses["rows"]),
         "descendants": None if descendants is None else jsonable(descendants["rows"]),
         "written": None
@@ -546,20 +549,27 @@ def test_families(book: RuleBook) -> list[tuple[str, Recording, list[str]]]:
         ),
         ["husband", "wife"],
     )
-    # Shares too small for 64 bits, and the largest that still fits: a line of predeceased
-    # descendants, three to a generation.
-    for depth in (39, 40):
+    # A line of predeceased descendants, `width` children to a generation: the first carries
+    # the line down, the rest survive. Shares too small for 64 bits, and the smallest that still
+    # fit (5^27 fits, 5^28 does not); then the descent bound itself, where 30 generations is the
+    # deepest the descendant reads follow and 31 is refused as descent_too_deep.
+    for label, width, depth in (
+        ("fifths", 5, 27),
+        ("fifths", 5, 28),
+        ("halves", 2, 30),
+        ("halves", 2, 31),
+    ):
         people = [dead("root", "2010-01-01")]
         links: list[tuple[str, str]] = []
         parent = "root"
         for level in range(1, depth + 1):
-            line = [f"g{level}-{i}" for i in range(1, 4)]
+            line = [f"g{level}-{i}" for i in range(1, width + 1)]
             for i, pid in enumerate(line):
                 carries = i == 0 and level < depth
                 people.append(dead(pid, f"{1900 + level // 2}-01-01") if carries else alive(pid))
                 links.append((pid, parent))
             parent = line[0]
-        add(f"thirds-{depth}-generations", family(book, people, links), ["root"])
+        add(f"{label}-{depth}-generations", family(book, people, links), ["root"])
     return out
 
 

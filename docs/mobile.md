@@ -18,11 +18,16 @@ Lőrentey), read from the `LICENSE.md` at tag v6.0.1.
 ## The Swift core: `ios/EveryHeirCore`
 
 A Swift package with no store and no Cypher of its own. It takes the rows the shared statements
-return (`death_context`, `spouses`, `descendants`) and does what `Graph._settle` does in Python:
-the same checks in the same order, the same split per stirpes, the same refusal codes and
-sentences. Shares are exact fractions. A share that does not fit 64 bits is refused with
-`share_arithmetic_out_of_range`, never a crash. Numerators and denominators read from the store
-are parsed exactly as the engine's `wire_int` parses them.
+return (`death_context`, `descent_over_bound`, `spouses`, `descendants`) and does what
+`Graph._settle` does in Python: the same checks in the same order, the same split per stirpes,
+the same refusal codes and sentences. Shares are exact fractions. A share that does not fit 64
+bits is refused with `share_arithmetic_out_of_range`, never a crash. Numerators and denominators
+read from the store are parsed exactly as the engine's `wire_int` parses them.
+
+The descendant reads follow 30 `CHILD_OF` steps (`Settle.descentBound`). The caller runs
+`descent_over_bound` when `Settle.era` asks for it, after the date and already-settled checks
+and before the era, and a death with anyone 31 steps down is refused as `descent_too_deep`.
+A test reads the bound from the `cypher/` files, so the Swift constant cannot drift from them.
 
 Its tests compare it with the Python engine's own output, never with a number typed into a test:
 
@@ -31,8 +36,9 @@ Its tests compare it with the Python engine's own output, never with a number ty
   the engine's reads returned and what it decided for each death. It also writes rational cases
   from Python's `fractions.Fraction`.
 - `ios/EveryHeirCore/Tests/Vectors/core-vectors.json` is that output, committed. It records the
-  engine's SHA-256 and the rules' SHA-256 it came from. It holds 45 deaths in 40 families: 19
-  settle and 26 refuse, across 21 refusal codes. (The message of commit 6d6fad7 says 15 and 30;
+  engine's SHA-256 and the rules' SHA-256 it came from. It holds 47 deaths in 42 families: 20
+  settle and 27 refuse, across 22 refusal codes. They include a line 30 generations deep that
+  settles and one 31 deep that is refused. (The message of commit 6d6fad7 says 15 and 30;
   those counts came from a run before a fix to the test families and are wrong.) Count them:
 
       python3 -c 'import json; d=json.load(open("ios/EveryHeirCore/Tests/Vectors/core-vectors.json")); x=[c for f in d["deaths"] for c in f["deaths"]]; print(len(x), sum("settled" in c for c in x), sum("refused" in c for c in x))'

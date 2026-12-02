@@ -29,6 +29,8 @@ final class CoreVectorTests: XCTestCase {
         let context: ContextRow
         let eras: [EraRow]
         let survivorship: [SurvivorshipRow]
+        /// What descent_over_bound returned, or nil when the engine did not ask it.
+        let descentOverBound: Bool?
         let spouses: [KinRow]?
         let descendants: [KinRow]?
         let written: [ShareRow]?
@@ -221,7 +223,15 @@ final class CoreVectorTests: XCTestCase {
         XCTAssertEqual(c.eras.map(\.id), c.context.eraIds, label)
 
         let outcome: Outcome<Plan>
-        switch Settle.era(for: ctx, development: c.development) {
+        var asked = false
+        let eraOutcome = try Settle.era(for: ctx, development: c.development) {
+            asked = true
+            return try XCTUnwrap(
+                c.descentOverBound, "\(label): the core asked descent_over_bound, the engine did not")
+        }
+        XCTAssertEqual(
+            asked, c.descentOverBound != nil, "\(label): descent_over_bound asked where the engine asks it")
+        switch eraOutcome {
         case .refused(let reasons):
             XCTAssertNil(c.spouses, "\(label): the engine read the family, the core stopped")
             outcome = .refused(reasons)
@@ -290,6 +300,19 @@ final class CoreVectorTests: XCTestCase {
         XCTAssertEqual(compared, v.deaths.map(\.deaths.count).reduce(0, +))
         XCTAssertEqual(codes, expectedCodes, "every refusal code in the vectors was compared")
         XCTAssertTrue(codes.contains(Settle.outOfRange), "the vectors reach a share past 64 bits")
+    }
+
+    func testTheDescentBoundIsReachedAndRefusedPastIt() throws {
+        var over = 0
+        var deepest = 0
+        for family in try vectors().deaths {
+            for c in family.deaths {
+                if c.descentOverBound == true { over += 1 }
+                deepest = max(deepest, (c.descendants ?? []).compactMap(\.depth).max() ?? 0)
+            }
+        }
+        XCTAssertGreaterThan(over, 0, "no vector is past the descent bound")
+        XCTAssertEqual(deepest, Settle.descentBound, "a vector reads descendants at the bound")
     }
 
     func testInt64MaxIsTheEngines() throws {

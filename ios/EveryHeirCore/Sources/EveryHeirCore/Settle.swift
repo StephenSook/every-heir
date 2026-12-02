@@ -1,11 +1,15 @@
 /// The settle of one death, ported from `Graph._settle` and its helpers in
 /// `src/everyheir/engine.py`: the same checks in the same order, the same split, the same codes
 /// and sentences. The phone runs it in two steps around its own reads, as the engine does:
-/// ``era(for:development:)`` on the `death_context` row, then, only if that passes,
-/// ``plan(context:era:spouses:descendants:survivorship:development:)`` on the `spouses` and
-/// `descendants` rows. Writing the shares, summing them in Cypher and the chain bound stay with
-/// the caller, inside the same write transaction.
+/// ``era(for:development:descentOverBound:)`` on the `death_context` row (it runs the
+/// `descent_over_bound` read through the closure, at the engine's point), then, only if that
+/// passes, ``plan(context:era:spouses:descendants:survivorship:development:)`` on the `spouses`
+/// and `descendants` rows. Writing the shares, summing them in Cypher and the chain bound stay
+/// with the caller, inside the same write transaction.
 public enum Settle {
+    /// How many CHILD_OF steps the descendant reads follow down from a decedent (the engine's
+    /// `DESCENT_BOUND`). A death with anyone further down is refused, never cut off silently.
+    public static let descentBound = 30
     public static let spouseWithDescendants = "spouse-and-descendants"
     public static let spouseAlone = "spouse-alone"
     public static let descendantsQuote = "children-first-degree"
@@ -20,13 +24,20 @@ public enum Settle {
 
     // MARK: - Step 1: the death and its era
 
-    /// The era this death settles under, or why it cannot settle.
-    public static func era(for ctx: DeathContext, development: Bool) -> Outcome<Era> {
+    /// The era this death settles under, or why it cannot settle. `descentOverBound` runs the
+    /// `descent_over_bound` read (its `over` column) and is called only once the death has a
+    /// date and is not settled yet, as the engine asks it: before the era and the family reads.
+    public static func era<E: Error>(
+        for ctx: DeathContext, development: Bool, descentOverBound: () throws(E) -> Bool
+    ) throws(E) -> Outcome<Era> {
         guard let diedFrom = ctx.diedFrom, let diedTo = ctx.diedTo else {
             return .refused([Reason("no_death_date", "\(ctx.name) has no recorded date of death")])
         }
         if ctx.settled {
             return .refused([Reason("already_settled", "\(ctx.name)'s death is already settled")])
+        }
+        if try descentOverBound() {
+            return .refused([descentTooDeep(ctx.name)])
         }
         let span = diedFrom == diedTo ? "\(diedFrom)" : "\(diedFrom) to \(diedTo)"
         guard let found = ctx.eras.first else {
@@ -336,6 +347,13 @@ public enum Settle {
         var children: [String: [Kin]] = [:]
         for kin in descendants { children[kin.parent ?? "", default: []].append(kin) }
         return children
+    }
+
+    public static func descentTooDeep(_ name: String) -> Reason {
+        Reason(
+            "descent_too_deep",
+            "\(name) has a descendant more than \(descentBound) generations down, more than the"
+                + " descendant reads follow")
     }
 
     public static func outOfRangeReason(_ name: String) -> Reason {
