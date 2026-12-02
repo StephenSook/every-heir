@@ -5,6 +5,8 @@ import { Land } from './Land';
 import { OwnFamilyForm } from './OwnFamilyForm';
 import { goTo, useRoute } from './router';
 
+type OwnView = Extract<WorkerResponse, { kind: 'own_view' }>;
+
 export function FamilyEntry({ family, initial, send, onRead, onError }: {
   family: FamilyExport; initial: Snapshot;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
@@ -12,28 +14,32 @@ export function FamilyEntry({ family, initial, send, onRead, onError }: {
 }) {
   const { view } = useRoute(false);
   const [entering, setEntering] = useState(false);
-  const [own, setOwn] = useState<Extract<WorkerResponse, { kind: 'own_view' }>>();
+  const [own, setOwn] = useState<{ revision: number; result: OwnView }>();
   const formVisible = entering && view === '/';
   const ownVisible = !!own && (view === '/' || view === '/worksheet');
 
-  function clearOwn() {
-    setOwn(undefined);
-    void send({ kind: 'own_clear' }).catch(onError);
-  }
-
   function startOwn() {
-    clearOwn();
     setEntering(true);
     goTo('#/');
     window.scrollTo(0, 0);
   }
 
-  function court() {
-    clearOwn();
+  function closeEntry() {
     setEntering(false);
     goTo('#/');
     window.scrollTo(0, 0);
     requestAnimationFrame(() => document.querySelector<HTMLElement>('#land h1')?.focus({ preventScroll: true }));
+  }
+
+  function court() {
+    setOwn(undefined);
+    void send({ kind: 'own_clear' }).catch(onError);
+    closeEntry();
+  }
+
+  function cancelDraft() {
+    void send({ kind: 'own_discard' }).catch(onError);
+    closeEntry();
   }
 
   const ownSend = useCallback(async (request: WorkerRequest) => {
@@ -53,15 +59,15 @@ export function FamilyEntry({ family, initial, send, onRead, onError }: {
     <Land family={family} initial={initial} send={send} onRead={onRead} onError={onError}
       hidden={formVisible || ownVisible} startOwn={startOwn} />
     {entering && <div hidden={!formVisible}>
-      <OwnFamilyForm send={send} cancel={court} show={(result) => {
-        setOwn(result);
+      <OwnFamilyForm send={send} replacing={!!own} cancel={own ? cancelDraft : court} show={(result) => {
+        setOwn((previous) => ({ result, revision: (previous?.revision ?? 0) + 1 }));
         setEntering(false);
         onRead(result.snapshot);
       }} />
     </div>}
-    {own && <Land key="private-family" family={{ title: 'Your family', relate_version: family.relate_version,
-      facts: own.facts, deaths: own.deaths }} initial={own.snapshot} hidden={!ownVisible}
-      send={ownSend} onRead={onRead} onError={onError} startOwn={startOwn}
-      privateFamily={{ sha256: own.sha256, openCourt: court }} />}
+    {own && <Land key={own.revision} family={{ title: 'Your family', relate_version: family.relate_version,
+      facts: own.result.facts, deaths: own.result.deaths }} initial={own.result.snapshot} hidden={!ownVisible}
+      send={ownSend} onRead={onRead} onError={onError} startOwn={entering ? undefined : startOwn}
+      privateFamily={{ sha256: own.result.sha256, openCourt: entering ? undefined : court }} />}
   </>;
 }

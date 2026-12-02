@@ -3,6 +3,17 @@ import type { WorkerRequest } from '../../src/engine/protocol';
 import { fillOwnFamily } from './own-family-fixture';
 import { expectAccessible, expectReady } from './privacy';
 
+test('shows the engine refusal card when owner shares overflow', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await fillOwnFamily(page, '', true);
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  const card = page.getByRole('alert');
+  await expect(card).toContainText('share_arithmetic_out_of_range');
+  await expect(card).toContainText("A share's numbers grew too large to work out exactly.");
+  await expect(card).toContainText('Nothing you can add changes this. The engine stops rather than round.');
+});
+
 test('refuses unconfirmed child links and uses Land, Path and Worksheet after settlement', async ({ page }, testInfo) => {
   await page.addInitScript(() => {
     const calls: string[] = [];

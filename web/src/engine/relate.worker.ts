@@ -49,6 +49,7 @@ let candidate: FamilyExport | undefined;
 let current: Replay | undefined;
 let undo: Replay | undefined;
 let own: OwnFamily | undefined;
+let ownDraft: OwnFamily | undefined;
 let fatal = false;
 
 function snapshot(graph: Pick<Replay, 'holdings'>, asof: string): Snapshot {
@@ -73,18 +74,32 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
   if (ready.kind !== 'ready' || data.kind === 'init') return ready;
   if (fatal) return { kind: 'fatal', message: 'The engine stopped. Reload to start it again.' };
 
-  if (data.kind === 'own_begin' || data.kind === 'own_clear') {
-    own?.close();
-    own = undefined;
-    if (data.kind === 'own_clear') return { kind: 'own_cleared' };
-    own = new OwnFamily();
-    return { kind: 'own_started', sha256: rulesExportSha, electionEras: own.electionEras() };
+  if (data.kind === 'own_begin' || data.kind === 'own_discard' || data.kind === 'own_clear') {
+    ownDraft?.close();
+    ownDraft = undefined;
+    if (data.kind === 'own_clear') {
+      own?.close();
+      own = undefined;
+    }
+    if (data.kind !== 'own_begin') return { kind: 'own_cleared' };
+    ownDraft = new OwnFamily();
+    return { kind: 'own_started', sha256: rulesExportSha, electionEras: ownDraft.electionEras() };
   }
-  if (data.kind === 'own_call' || data.kind === 'own_view') {
-    if (!own) throw new Error('Start a family before entering facts.');
-    if (data.kind === 'own_view') return { kind: 'own_view', facts: own.facts, deaths: own.deaths,
-      snapshot: snapshot(own, data.asof), sha256: rulesExportSha };
-    const outcome = own.call(data.step, data.eligible);
+  if (data.kind === 'own_view') {
+    const graph = data.commit ? ownDraft : own;
+    if (!graph?.deaths.some(({ settled }) => settled)) throw new Error('Settle a family before reading its shares.');
+    const read = snapshot(graph, data.asof);
+    // Reading the replacement can still fail after settlement. Keep the old graph until this succeeds.
+    if (data.commit) {
+      own?.close();
+      own = graph;
+      ownDraft = undefined;
+    }
+    return { kind: 'own_view', facts: graph.facts, deaths: graph.deaths, snapshot: read, sha256: rulesExportSha };
+  }
+  if (data.kind === 'own_call') {
+    if (!ownDraft) throw new Error('Start a family before entering facts.');
+    const outcome = ownDraft.call(data.step, data.eligible);
     const codes = 'refused' in outcome ? [outcome.refused] : 'refused_codes' in outcome ? outcome.refused_codes : [];
     const refusal = codes.length ? reportFailure(new ReplayRefusal(null, codes)) : undefined;
     return { kind: 'own_step', outcome, ...(refusal?.kind === 'refused' ? { refusal } : {}) };
