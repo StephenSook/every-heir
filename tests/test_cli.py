@@ -79,7 +79,22 @@ def test_release_mode_refuses_eras_no_person_has_checked(
     assert cli.main(["check-opinions"], root=unchecked_root(tmp_path)) == 0
     out = capsys.readouterr().out
     assert "refused: not_person_checked" in out
-    assert "0 of 9 matched, 0 mismatched, 9 refused" in out
+    assert "0 of 9 matched, 0 mismatched, 9 refused (not_person_checked: 9);" in out
+
+
+def test_the_headline_names_no_refusal_reason_when_nothing_was_refused(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli.main(["check-opinions"]) == 0
+    assert "9 of 9 matched, 0 mismatched, 0 refused; the equal split" in capsys.readouterr().out
+
+
+def test_the_summary_json_counts_each_refusal_code(tmp_path: Path) -> None:
+    root = unchecked_root(tmp_path)
+    run = cc.run(root)
+    summary = cc.summarize(run.families, "development")
+    assert summary.refused_codes == {"not_person_checked": 9}
+    assert cc.run_json(run)["summary"]["development"]["refused_codes"] == {"not_person_checked": 9}
 
 
 def test_sealing_is_refused_before_the_answers_hash_is_committed(

@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from datetime import date
 from fractions import Fraction
@@ -139,6 +140,7 @@ class Summary:
     other_figures: int
     left_open: int
     not_blind: int = 0
+    refused_codes: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -413,7 +415,20 @@ def summarize(checks: list[FamilyCheck] | tuple[FamilyCheck, ...], set_name: str
         ),
         left_open=sum(f.figure_kind == "left_open" for c in chosen for f in c.figures),
         not_blind=len(reruns),
+        refused_codes=_code_counts(f for f in decided if f.verdict == "refused"),
     )
+
+
+def _code_counts(figures: Iterable[FigureCheck]) -> dict[str, int]:
+    """How many refused figures each refusal code stopped, most frequent first. A figure stopped
+    by an earlier refused death counts under that death's codes, not under
+    earlier_death_refused, which only says the replay had already stopped."""
+    counts: dict[str, int] = {}
+    for f in figures:
+        codes = [c for c in dict.fromkeys(f.codes) if c != "earlier_death_refused"]
+        for code in codes or ["earlier_death_refused"]:
+            counts[code] = counts.get(code, 0) + 1
+    return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
 
 
 def _committed_hash(root: Path) -> str | None:

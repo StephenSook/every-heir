@@ -960,3 +960,18 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: the checker already behaved this way, so the tests passed when written. A mutation
   that lowercases the normaliser fails one test, and one that repairs "ease" to "case" fails
   two. Full local gate exit 0.
+
+### The headline names the reasons for every refusal (item 5d)
+
+- What: the court-check summary counts, for the figures a court decided that were refused,
+  how many each refusal code stopped, and prints them in the headline: "0 of 9 matched, 0
+  mismatched, 9 refused (not_person_checked: 9)". With no refusal the headline is unchanged. A
+  figure stopped because an earlier death was refused counts under that death's own codes,
+  not under earlier_death_refused. The results JSON carries the counts as refused_codes.
+- Why: deep-dive item 5(d): a refusal is an outcome, so the headline says why, not only how
+  many.
+- Checked: tests written first: the release run with an unchecked era prints the reasons, and
+  the summary and JSON count {"not_person_checked": 9}. Both failed before the change. The
+  first draft also counted earlier_death_refused 9 times, which the JSON test caught. A third
+  test pins that a run with no refusal prints no reasons. Results regenerated. Full local gate
+  exit 0.
