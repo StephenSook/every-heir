@@ -284,11 +284,53 @@ capture, is in `docs/mobile-test.md`.
 tests, a debug build, `check-apk.sh` (no `android.permission.INTERNET` in the merged
 manifest), the instrumented tests on a running emulator (the N1 contract spike, on the
 recorded fixture store in `ios/build/fixtures` after `build_fixture_store.py --check` passes,
-then the store parity tests and the screens), and the repo's CI steps. The emulator's serial goes in `ANDROID_SERIAL`, so a phone
-plugged in at the same time is never the target. `--no-emu` skips the emulator run. It stops
-the Gradle daemons at the end.
+then the store parity tests and the screens), and the repo's CI steps. The emulator's serial
+goes in `ANDROID_SERIAL`, so a phone plugged in at the same time is never the target.
+`--no-emu` skips the emulator run. It stops the Gradle daemons at the end.
 
     android/scripts/ci-local-android.sh
+
+The same instrumented tests run on a real phone by its serial:
+
+    ANDROID_SERIAL=<serial> android/scripts/build-android.sh connectedDebugAndroidTest \
+      -PeveryheirFixtureDir="$PWD/ios/build/fixtures"
+
+The test APK pins Espresso 3.7.0. The Compose test library brings 3.5.0, which reflects on
+`InputManager.getInstance`, a hidden method Android 17 removed, so on Android 17 every Compose
+test failed at setup with `NoSuchMethodException`.
+
+## Android release builds
+
+The release key is a PKCS12 keystore outside the repo
+(`~/.config/every-heir/every-heir-release.jks`). Its password is in the macOS Keychain only
+(service `every-heir-android-release`, account `keystore`). `android/release-signing.lock`
+holds the certificate's public SHA-256. With Play App Signing this key is the upload key.
+
+    android/scripts/release-android.sh
+
+The script refuses a keystore inside the repo and one whose certificate is not the lock's. It
+reads the password into the environment of one Gradle run with no daemon, so the password is
+never an argument, never printed and never in a file. Gradle takes the signing config from
+`EVERY_HEIR_RELEASE_STORE_FILE`, `EVERY_HEIR_RELEASE_STORE_PASSWORD` and
+`EVERY_HEIR_RELEASE_KEY_ALIAS`, and `packageRelease` fails without them, so an unsigned release
+cannot pass as a signed one. The outputs go to `android/build/release/every-heir-<version>.apk`
+and `.aab`, each with a SHA-256 sidecar. Then each check runs bare, with its exit code in
+`android/build/release/summary.txt`:
+
+- `apksigner verify`: one signer, a v2 or v3 signature, every certificate digest the lock's.
+- `jarsigner` and `keytool -printcert` on the AAB: verified, and every signer the lock's.
+- The control for both: copies signed with Android's public debug key must fail each check.
+- The manifest: not debuggable, minSdk 26, targetSdk 36. `check-apk.sh`: no `INTERNET`.
+- `zipalign -c -P 16 -v 4`, and `check-release.py elf-align`: every `PT_LOAD` segment of every
+  native library in the APK and the AAB aligned to 16384, stored uncompressed at a 16 KB offset
+  in the APK, both ABIs present. `check-release.py selftest` proves each check can fail.
+- gitleaks over the unpacked APK and AAB (its control plants a token and expects a failure),
+  and over the repo's whole history.
+- `check-release.py secret-bytes`: the password's bytes, in UTF-8 and UTF-16LE, are in no
+  output, build folder or Gradle log, inside zip entries too. A public string from the bundled
+  refusal catalog must be found inside a compressed entry, which proves the scan decompresses.
+
+The real-phone record (N9 and NG4) is in `docs/mobile-test.md`.
 
 ## iPhone builds in App Store Connect
 
