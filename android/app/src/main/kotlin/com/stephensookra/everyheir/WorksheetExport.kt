@@ -20,35 +20,41 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.core.content.FileProvider
+import com.stephensookra.everyheir.core.CivilDate
 import com.stephensookra.everyheir.engine.FamilySnapshot
 import com.stephensookra.everyheir.engine.Land
 import java.io.File
 import java.io.IOException
+import java.time.ZoneOffset
 
-internal fun worksheetText(snapshot: FamilySnapshot, land: Land): String = buildString {
-    appendLine(if (snapshot.whatIf) "EVERY HEIR | WHAT-IF WORKSHEET" else "EVERY HEIR | WORKSHEET")
-    appendLine("Reed v. Norman · ${snapshot.tract}")
+internal fun worksheetDate(): String = CivilDate.now(ZoneOffset.UTC).toString()
+
+internal fun worksheetText(snapshot: FamilySnapshot, land: Land, made: String = worksheetDate()): String = buildString {
+    appendLine("EVERY HEIR WORKSHEET")
+    appendLine(snapshot.tract)
     appendLine("As of ${land.day}")
     appendLine()
+    appendLine("OWNERS")
     for (holding in land.holdings) {
-        appendLine("${holding.owner.name}  ${holding.share}")
-        for (path in holding.paths) {
-            appendLine("  ${path.share} from ${path.holder}")
-            if (path.transfers.isEmpty()) appendLine("  Original holding")
+        appendLine("${holding.owner.name}: ${holding.share} (${holding.share.spoken()})")
+        if (holding.owner.diedUnsettled) appendLine("  $diedStatus")
+        for ((index, path) in holding.paths.withIndex()) {
+            appendLine("  Line ${index + 1} of ${holding.paths.size}")
             for (transfer in path.transfers) {
-                appendLine("  ${transfer.from} to ${transfer.to}: ${transfer.share} (${transfer.day})")
-                appendLine("  ${transfer.statute.title}")
-                appendLine("  ${transfer.statute.line}")
-                appendLine("  Source: ${transfer.statute.source}")
+                appendLine("    ${transfer.passage(transfer.share.toString())}")
+                if (transfer.statute.line.isNotEmpty()) appendLine("      \"${transfer.statute.line}\"")
+                if (transfer.statute.source.isNotEmpty()) appendLine("      Source: ${transfer.statute.source}")
             }
         }
-        appendLine()
     }
-    appendLine("Facts still missing")
-    for (line in land.missing.ifEmpty { listOf("None flagged for this date.") }) appendLine(line)
     appendLine()
-    appendLine("Relate ${snapshot.version}")
-    appendLine("Store SHA-256: ${snapshot.storeHash}")
+    appendLine("FACTS STILL MISSING")
+    for (line in land.missing.ifEmpty { listOf(nothingMissing) }) appendLine(line)
+    appendLine()
+    appendLine(limitLine)
+    appendLine("Made $made on Relate ${snapshot.version}")
+    appendLine("Store SHA-256 ${snapshot.storeHash}")
+    appendLine()
     append(legalFooter)
 }
 

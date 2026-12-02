@@ -16,8 +16,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -32,18 +35,18 @@ internal object Palette {
     val ink = Color(0xff0f1513)
     val lime = Color(0xff68f12b)
     val green = Color(0xff245535)
-    val forest = Color(0xff236c3c)
     val slate = Color(0xff2c3a38)
     val panel = Color(0xff1b2625)
     val soft = Color(0xffe7e9db)
     val quiet = Color(0xff4f5754)
+    val quietOnPanel = Color(0xffb9c1bc)
     val rule = Color(0xff6f7a73)
     val stop = Color(0xff8a3b12)
 }
 
 private val phudu = FontFamily(Font(R.font.phudu_bold, FontWeight.Bold))
 private val geist = FontFamily(Font(R.font.geist_mono_medium, FontWeight.Medium))
-internal val mono = TextStyle(fontFamily = geist, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 19.sp)
+internal val mono = TextStyle(fontFamily = geist, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 18.sp)
 
 @Composable
 internal fun EveryHeirTheme(content: @Composable () -> Unit) {
@@ -55,16 +58,22 @@ internal fun EveryHeirTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun Title(text: String, size: Int, modifier: Modifier = Modifier) {
+internal fun Title(
+    text: String, size: Int, modifier: Modifier = Modifier, color: Color = Palette.ink, caps: Boolean = false,
+) {
+    val semantics = if (caps) Modifier.clearAndSetSemantics {
+        heading()
+        this.text = AnnotatedString(text)
+    } else Modifier.semantics { heading() }
     Text(
-        text, modifier.semantics { heading() }, color = Palette.ink,
+        if (caps) text.uppercase() else text, modifier.then(semantics), color = color,
         style = TextStyle(fontFamily = phudu, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = (size + 1).sp),
     )
 }
 
 @Composable
-internal fun Label(text: String, modifier: Modifier = Modifier, color: Color = Palette.green) {
-    Text(text, modifier, color = color, style = mono)
+internal fun Label(text: String, modifier: Modifier = Modifier, color: Color = Palette.quiet, size: Int = 12) {
+    Text(text, modifier, color = color, style = mono.copy(fontSize = size.sp, lineHeight = (size + 6).sp))
 }
 
 @Composable
@@ -76,15 +85,64 @@ internal fun Action(
     enabled: Boolean = true,
 ) {
     val background = if (enabled) fill else Palette.soft
-    val ink = if (background == Palette.slate || background == Palette.panel) Palette.paper else Palette.ink
+    val ink = if (fill == Palette.paper) Palette.ink else Palette.paper
     Box(
-        modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).background(background).border(1.dp, Palette.rule)
+        modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).background(background)
+            .then(if (fill == Palette.paper) Modifier.border(1.dp, Palette.rule) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (enabled) ink else Palette.quiet, style = mono, textAlign = TextAlign.Center)
+        Text(text, color = if (enabled) ink else Palette.quiet, style = mono.copy(fontSize = 15.sp), textAlign = TextAlign.Center)
     }
 }
 
-internal fun Rational.spoken(): String = "$num out of $den"
+internal fun Rational.spoken(): String {
+    val (top, bottom) = int64Parts ?: return "$num over $den"
+    if (top < 0) return "minus ${Rational.of(num.abs(), den).spoken()}"
+    val numerator = cardinal(top)
+    if (bottom == 1L) return numerator
+    if (bottom == 2L) return "$numerator ${if (top == 1L) "half" else "halves"}"
+    val word = cardinal(bottom)
+    val last = word.substringAfterLast(' ').substringAfterLast('-')
+    val ordinal = when (last) {
+        "one" -> "first"
+        "two" -> "second"
+        "three" -> "third"
+        "five" -> "fifth"
+        "eight" -> "eighth"
+        "nine" -> "ninth"
+        "twelve" -> "twelfth"
+        else -> if (last.endsWith('y')) last.dropLast(1) + "ieth" else last + "th"
+    }
+    val denominator = word.dropLast(last.length) + ordinal
+    return "$numerator $denominator${if (top == 1L) "" else "s"}"
+}
+
+private val units = listOf(
+    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+    "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
+)
+private val tens = listOf("", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")
+private val scales = listOf("thousand", "million", "billion", "trillion", "quadrillion", "quintillion")
+
+private fun cardinal(n: Long): String = when {
+    n < 20 -> units[n.toInt()]
+    n < 100 -> tens[(n / 10).toInt()] + if (n % 10 == 0L) "" else "-${cardinal(n % 10)}"
+    n < 1000 -> cardinal(n / 100) + " hundred" + if (n % 100 == 0L) "" else " ${cardinal(n % 100)}"
+    else -> {
+        val chunks = mutableListOf<String>()
+        var remaining = n
+        var group = 0
+        while (remaining != 0L) {
+            val part = remaining % 1000
+            if (part != 0L) {
+                val suffix = if (group == 0) "" else " ${scales[group - 1]}"
+                chunks.add(cardinal(part) + suffix)
+            }
+            remaining /= 1000
+            group++
+        }
+        chunks.asReversed().joinToString(" ")
+    }
+}

@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import com.stephensookra.everyheir.engine.FamilySnapshot
 import com.stephensookra.everyheir.engine.FamilyStore
-import com.stephensookra.everyheir.engine.Land
+import com.stephensookra.everyheir.engine.Holding
 import java.util.concurrent.Executors
 
 internal class FamilyViewModel(app: Application) : AndroidViewModel(app) {
@@ -25,33 +25,35 @@ internal class FamilyViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var stop by mutableStateOf<FamilyStore.Stop?>(null)
         private set
-    var before by mutableStateOf<Land?>(null)
+    var before by mutableStateOf<List<Holding>?>(null)
         private set
     var busy by mutableStateOf(false)
         private set
-    var failure by mutableStateOf(false)
+    var failure by mutableStateOf<String?>(null)
         private set
+
+    val verified: Boolean get() = snapshot?.let { it.verificationFailure == null } == true && failure == null
+    val canEdit: Boolean get() = verified && !busy && snapshot?.days?.isNotEmpty() == true
 
     init {
         run(store::open, ::show)
     }
 
     fun step(offset: Int) {
-        snapshot?.let { selected = (selected + offset).coerceIn(it.days.indices) }
+        val days = snapshot?.days.orEmpty()
+        if (days.isNotEmpty()) selected = (selected + offset).coerceIn(days.indices)
     }
 
-    fun add(name: String, parent: String, born: String, alive: String) =
-        edit { store.addChild(name, parent, born, alive) }
-
-    fun breakIt(parent: String) = edit { store.breakIt(parent) }
-
-    fun undo() {
-        if (snapshot?.whatIf == true) run(store::undo, ::show)
+    fun clearReport() {
+        stop = null
+        before = null
     }
 
-    private fun edit(action: () -> FamilyStore.Attempt) {
-        val previous = snapshot?.today ?: return
-        run(action) { attempt ->
+    fun add(name: String, parent: String, born: String, alive: String) {
+        if (!canEdit) return
+        val previous = snapshot?.days?.lastOrNull()?.holdings ?: return
+        run({ store.addChild(name, parent, born, alive) }) { attempt ->
+            clearReport()
             when (attempt) {
                 is FamilyStore.Attempt.Added -> {
                     show(attempt.snapshot)
@@ -62,26 +64,28 @@ internal class FamilyViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun undo() {
+        if (canEdit && snapshot?.canUndo == true) run(store::undo, ::show)
+    }
+
     private fun show(next: FamilySnapshot) {
         snapshot = next
-        selected = next.days.lastIndex
-        stop = null
-        before = null
+        selected = next.days.lastIndex.coerceAtLeast(0)
+        clearReport()
     }
 
     private fun <T> run(work: () -> T, accept: (T) -> Unit) {
-        if (busy || failure) return
+        if (busy || failure != null) return
         busy = true
         worker.execute {
             val result = try {
                 Result.success(work())
             } catch (error: Exception) {
-                android.util.Log.e("EveryHeir", "The working copy did not verify", error)
                 Result.failure(error)
             }
             main.post {
                 if (!cleared) {
-                    result.fold(accept, onFailure = { failure = true })
+                    result.fold(accept, onFailure = { failure = it.toString() })
                     busy = false
                 }
             }

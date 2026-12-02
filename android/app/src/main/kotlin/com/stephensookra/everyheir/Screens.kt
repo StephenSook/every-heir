@@ -4,316 +4,481 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.stephensookra.everyheir.engine.FamilySnapshot
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.Holding
 import com.stephensookra.everyheir.engine.Land
+import com.stephensookra.everyheir.engine.OwnerReadFailure
 import java.math.BigDecimal
 import java.math.MathContext
 
-internal const val legalFooter = "Information, not legal advice. Bring this worksheet to a lawyer."
+internal const val legalFooter = "A worksheet to bring to a lawyer. Not legal advice."
+internal const val limitLine = "Owners under the facts entered here. A lawyer confirms who must sign."
+internal const val diedStatus = "Died. Heirs not entered."
+internal const val nothingMissing = "None under the facts entered here."
 
 @Composable
 internal fun EveryHeir(model: FamilyViewModel) {
-    var screen by rememberSaveable { mutableStateOf("land") }
-    var ownerId by rememberSaveable { mutableStateOf<String?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var reading by rememberSaveable { mutableStateOf(false) }
     val snapshot = model.snapshot
-    val land = snapshot?.days?.get(model.selected)
-    BackHandler(screen != "land") { screen = "land" }
+    val land = snapshot?.days?.getOrNull(model.selected)
+    BackHandler(reading) { reading = false }
     Column(Modifier.fillMaxSize().background(Palette.paper).safeDrawingPadding()) {
-        Row(
-            Modifier.fillMaxWidth().background(Palette.panel).padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Label("EVERY HEIR", Modifier.weight(1f), Palette.paper)
-            Label("GEORGIA", color = Palette.lime)
-        }
-        Box(Modifier.weight(1f).imePadding()) {
-            key(screen, ownerId) {
-                val scroll = rememberScrollState()
-                LaunchedEffect(model.busy, model.before, model.stop) {
-                    if (screen == "family" && !model.busy && (model.before != null || model.stop != null)) {
-                        scroll.scrollTo(0)
-                    }
-                }
-                Column(
-                    Modifier.fillMaxSize().verticalScroll(scroll).padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    if (model.failure) {
-                        Label("This copy did not verify", color = Palette.stop)
-                    }
-                    if (snapshot == null || land == null) {
-                        if (!model.failure) Label("Checking the bundled store")
-                    } else {
-                        if (screen != "land") Action("Back to land", { screen = "land" })
-                        when (screen) {
-                            "family" -> FamilyScreen(snapshot, model)
-                            "worksheet" -> WorksheetScreen(snapshot, land, ownerId) { ownerId = null }
-                            else -> LandScreen(snapshot, land, model, { screen = "family" }) {
-                                ownerId = it
-                                screen = "worksheet"
-                            }
-                        }
-                    }
-                    Text(legalFooter, color = Palette.quiet)
-                }
-            }
+        if (reading && snapshot != null && land != null) {
+            WorksheetScreen(snapshot, land) { reading = false }
+        } else {
+            LandScreen(snapshot, land, model, {
+                model.clearReport()
+                adding = true
+            }, { reading = true })
         }
     }
+    if (adding && snapshot != null) AddRelativeSheet(snapshot, model) { adding = false }
 }
 
 @Composable
 private fun LandScreen(
-    snapshot: FamilySnapshot, land: Land, model: FamilyViewModel, family: () -> Unit, worksheet: (String?) -> Unit,
+    snapshot: FamilySnapshot?, land: Land?, model: FamilyViewModel, family: () -> Unit, worksheet: () -> Unit,
 ) {
-    if (!model.failure) Label("RELATE ${snapshot.version} / VERIFIED ON THIS PHONE")
-    Label(if (snapshot.whatIf) "REED V. NORMAN / WHAT IF" else "REED V. NORMAN")
-    val count = land.holdings.size
-    Title("$count ${if (count == 1) "owner" else "owners"}", 62, Modifier.testTag("owner-count"))
-    val smallest = land.holdings.minOf { it.share }
-    Label(
-        "Smallest share  $smallest",
-        Modifier.clearAndSetSemantics { contentDescription = "Smallest share ${smallest.spoken()}" },
-    )
-    LandBar(land.holdings)
-    Text(snapshot.tract.replaceFirstChar { it.uppercase() })
-    Label(if (land.day == snapshot.today.day) "Today  ·  ${land.day}" else land.day.toString())
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Action("Previous death", { model.step(-1) }, Modifier.weight(1f), enabled = model.selected > 0)
-        val next = model.selected + 1
-        val nextText = if (next == snapshot.days.lastIndex) "Today" else "Next death"
-        Action(nextText, { model.step(1) }, Modifier.weight(1f), enabled = next in snapshot.days.indices)
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Action("Add a relative", family, Modifier.weight(1f), fill = Palette.lime)
-        Action("Worksheet", { worksheet(null) }, Modifier.weight(1f), fill = Palette.slate)
-    }
-    Title("Owners", 30)
     Column {
-        for (holding in land.holdings) {
-            OwnerRow(holding) { worksheet(holding.owner.id) }
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            EngineCell(snapshot, model.failure)
+            Title("EVERY HEIR", 24, color = Palette.green)
+            when {
+                model.failure != null -> Text("The store did not open: ${model.failure}", color = Palette.stop)
+                snapshot?.verificationFailure != null -> Column(
+                    Modifier.testTag("did-not-verify"), verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text("This copy did not verify", color = Palette.stop, fontWeight = FontWeight.Bold)
+                    Text("Edits are off. ${snapshot.verificationFailure}.", color = Palette.quiet, fontSize = 14.sp)
+                }
+                snapshot == null -> Text("Checking this copy of the store", color = Palette.quiet)
+            }
+            if (snapshot != null && land != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MicroLabel(snapshot.tract)
+                    Text(
+                        "As of ${land.day}, after ${land.moment.name} died (${land.moment.died})",
+                        Modifier.testTag("as-of"),
+                    )
+                }
+                OwnersPanel(land)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Action("Previous death", { model.step(-1) }, Modifier.weight(1f).testTag("previous-death"),
+                        enabled = model.selected > 0)
+                    Action("Next death", { model.step(1) }, Modifier.weight(1f).testTag("next-death"),
+                        enabled = model.selected < snapshot.days.lastIndex)
+                }
+                LimitLine()
+            }
+        }
+        BottomActions {
+            Action("Add a relative", family, Modifier.weight(1f).testTag("add-relative"), Palette.ink, model.canEdit)
+            Action("Worksheet", worksheet, Modifier.weight(1f).testTag("open-worksheet"), Palette.slate, land != null)
         }
     }
 }
 
 @Composable
-private fun LandBar(holdings: List<Holding>) {
-    val colors = listOf(Palette.lime, Palette.forest, Palette.green, Palette.slate)
-    val segments = holdings.map {
+private fun EngineCell(snapshot: FamilySnapshot?, failure: String?) {
+    val line = when {
+        failure != null -> "RELATE / THE STORE DID NOT OPEN"
+        snapshot == null -> "RELATE / CHECKING THIS COPY"
+        snapshot.verificationFailure != null -> "RELATE ${snapshot.version} / THIS COPY DID NOT VERIFY"
+        else -> "RELATE ${snapshot.version} / VERIFIED ON THIS PHONE"
+    }
+    val verified = snapshot != null && snapshot.verificationFailure == null && failure == null
+    Label(
+        line,
+        Modifier.fillMaxWidth().background(Palette.panel).padding(horizontal = 12.dp, vertical = 6.dp)
+            .testTag("engine-cell"),
+        if (verified) Palette.lime else Palette.quietOnPanel,
+    )
+}
+
+@Composable
+private fun OwnersPanel(land: Land) {
+    when (val failure = land.readFailure) {
+        is OwnerReadFailure.OutOfRange -> {
+            StopCard(failure.stop)
+            return
+        }
+        is OwnerReadFailure.Other -> {
+            Text("The owners could not be read: ${failure.error}", color = Palette.stop)
+            return
+        }
+        null -> Unit
+    }
+    if (land.holdings.isEmpty()) {
+        Text("No owners on this date", color = Palette.quiet)
+        return
+    }
+
+    val owners = land.holdings.sortedWith(compareByDescending<Holding> { it.share }.thenBy { it.owner.name })
+    val smallest = owners.last().share
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val count = owners.size
+        Title(if (count == 1) "1 owner" else "$count owners", 40, Modifier.testTag("headline"), caps = true)
+        Row(
+            Modifier.testTag("smallest-share").clearAndSetSemantics {
+                contentDescription = "Smallest share ${smallest.spoken()}"
+                stateDescription = smallest.toString()
+            },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text("Smallest share", color = Palette.quiet)
+            Label("$smallest", color = Palette.ink, size = 24)
+        }
+    }
+    LandBar(owners)
+    Column(Modifier.testTag("owner-list")) {
+        for (holding in owners) OwnerRow(holding)
+    }
+}
+
+@Composable
+private fun LandBar(owners: List<Holding>) {
+    val segments = owners.map {
         BigDecimal(it.share.num).divide(BigDecimal(it.share.den), MathContext.DECIMAL64).toFloat()
     }
     Canvas(
-        Modifier.fillMaxWidth().height(38.dp).background(Palette.soft).border(1.dp, Palette.ink)
-            .semantics { contentDescription = "Land split into ${holdings.size} shares. Fractions are listed below." }
-            .testTag("land-bar"),
+        Modifier.fillMaxWidth().height(48.dp).background(Palette.soft).border(1.dp, Palette.ink)
+            .semantics { contentDescription = "Land bar, ${owners.size} owners" }.testTag("land-bar"),
     ) {
         var left = 0f
         for ((index, part) in segments.withIndex()) {
             val end = (left + size.width * part).coerceAtMost(size.width)
-            drawRect(colors[index % colors.size], Offset(left, 0f), Size(end - left, size.height))
-            if (index > 0) drawLine(Palette.paper, Offset(left, 0f), Offset(left, size.height), 1.dp.toPx())
+            drawRect(Palette.lime, Offset(left, 0f), Size(end - left, size.height))
+            if (index > 0) drawLine(Palette.ink, Offset(left, 0f), Offset(left, size.height), 1.5.dp.toPx())
             left = end
         }
     }
 }
 
 @Composable
-private fun OwnerRow(holding: Holding, open: () -> Unit) {
-    HorizontalDivider(color = Palette.rule)
+private fun OwnerRow(holding: Holding) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .clickable(role = Role.Button, onClickLabel = "Show share path", onClick = open)
-            .semantics { contentDescription = "${holding.owner.name}, ${holding.share.spoken()}" }
-            .testTag("owner-${holding.owner.id}").padding(vertical = 10.dp),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("owner-${holding.owner.id}")
+            .clearAndSetSemantics {
+                contentDescription = buildString {
+                    append("${holding.owner.name}, ${holding.share.spoken()}")
+                    if (holding.owner.diedUnsettled) append(". $diedStatus")
+                }
+            }.padding(vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
     ) {
-        Text(holding.owner.name, Modifier.weight(1f).clearAndSetSemantics {})
-        Label(holding.share.toString(), Modifier.clearAndSetSemantics {})
-        Label("›", Modifier.clearAndSetSemantics {})
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(holding.owner.name)
+            if (holding.owner.diedUnsettled) Text(diedStatus, color = Palette.stop, fontSize = 13.sp)
+        }
+        Label(holding.share.toString(), color = Palette.ink, size = 15)
     }
+    HorizontalDivider(thickness = 0.5.dp, color = Palette.rule)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FamilyScreen(snapshot: FamilySnapshot, model: FamilyViewModel) {
-    val presetParent = snapshot.deaths.last()
-    val focus = LocalFocusManager.current
-    var name by rememberSaveable(snapshot.people.size) { mutableStateOf("") }
-    var born by rememberSaveable(snapshot.people.size) { mutableStateOf("") }
-    var alive by rememberSaveable(snapshot.people.size) { mutableStateOf("") }
-    var parent by rememberSaveable { mutableStateOf(presetParent.id) }
+private fun AddRelativeSheet(snapshot: FamilySnapshot, model: FamilyViewModel, close: () -> Unit) {
+    val latest = snapshot.days.lastOrNull()?.moment
+    var name by rememberSaveable { mutableStateOf("") }
+    var born by rememberSaveable { mutableStateOf("") }
+    var alive by rememberSaveable { mutableStateOf(snapshot.recordDate?.toString().orEmpty()) }
+    var parent by rememberSaveable { mutableStateOf(latest?.id ?: snapshot.people.firstOrNull()?.id.orEmpty()) }
     var picking by remember { mutableStateOf(false) }
-    val canEdit = !model.busy && !model.failure
-    val people = snapshot.people.associate { it.id to it.name }
-
-    Title("Add a relative", 42)
-    if (snapshot.whatIf) Label("WHAT-IF EDIT")
-    Action(
-        "A child nobody listed",
-        {
-            name = "A child nobody listed"
-            parent = presetParent.id
-            born = ""
-            alive = snapshot.recordDate?.toString().orEmpty()
-        },
-        Modifier.fillMaxWidth().testTag("preset-child"), fill = Palette.lime, enabled = canEdit,
-    )
-    model.stop?.let { StopCard(it) }
-    model.before?.let { before ->
-        val old = before.holdings.associateBy { it.owner.id }
-        val shrank = snapshot.today.holdings.count { row -> old[row.owner.id]?.share?.let { row.share < it } == true }
-        Title("$shrank ${if (shrank == 1) "share got" else "shares got"} smaller", 30, Modifier.testTag("share-change"))
-        LandBar(snapshot.today.holdings)
-        for (row in snapshot.today.holdings) {
-            val prior = old[row.owner.id]?.share
-            if (prior == row.share) continue
-            val change = if (prior == null) "New · ${row.share}" else "$prior → ${row.share}"
-            Text(
-                "${row.owner.name}  $change",
-                Modifier.clearAndSetSemantics {
-                    contentDescription = "${row.owner.name}, " + if (prior == null) "new share ${row.share.spoken()}"
-                    else "from ${prior.spoken()} to ${row.share.spoken()}"
-                },
-            )
+    val canEdit = model.canEdit
+    val scroll = rememberScrollState()
+    val report = remember { BringIntoViewRequester() }
+    LaunchedEffect(model.stop, model.before) {
+        if (model.stop != null || model.before != null) {
+            withFrameNanos { }
+            report.bringIntoView()
         }
     }
-    if (snapshot.whatIf) Action("Undo", model::undo, Modifier.testTag("undo"), enabled = canEdit)
-    Label("${snapshot.today.holdings.size} owners today", Modifier.testTag("edit-owner-count"))
-    Box {
-        Action("Child of ${people[parent] ?: presetParent.name}", { picking = true }, enabled = canEdit)
-        DropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
-            for (person in snapshot.people.sortedBy { it.name }) {
-                DropdownMenuItem(
-                    text = { Text(person.name) },
-                    onClick = { parent = person.id; picking = false },
-                    modifier = Modifier.heightIn(min = 48.dp),
+
+    ModalBottomSheet(
+        onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RectangleShape, containerColor = Palette.paper, contentColor = Palette.ink, dragHandle = null,
+    ) {
+        val focus = LocalFocusManager.current
+        Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f)) {
+            Action("Close", close, Modifier.padding(horizontal = 16.dp, vertical = 6.dp).testTag("close-sheet"))
+            Column(
+                Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                Title("Add a relative", 30)
+                Text("A child of someone in this family. Every death settles again.", color = Palette.quiet)
+                Action(
+                    "A child nobody listed",
+                    {
+                        focus.clearFocus()
+                        name = "a child nobody listed"
+                        parent = latest?.id ?: parent
+                        born = ""
+                        alive = snapshot.recordDate?.toString().orEmpty()
+                    },
+                    Modifier.fillMaxWidth().testTag("preset-child"), enabled = canEdit,
                 )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    EditField(name, { name = it }, "Name or role", "a child nobody listed", "field-name", canEdit)
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        MicroLabel("Child of")
+                        Box {
+                            val label = snapshot.people.firstOrNull { it.id == parent }?.name ?: "Child of"
+                            Action(label, { picking = true }, Modifier.fillMaxWidth().testTag("picker-parent")
+                                .semantics { contentDescription = "Child of $label" }, enabled = canEdit)
+                            DropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
+                                for (person in snapshot.people.sortedBy { it.name }) {
+                                    DropdownMenuItem(
+                                        text = { Text(person.name) },
+                                        onClick = { parent = person.id; picking = false },
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    EditField(born, { born = it }, "Born (year, if known)", "1905", "field-born", canEdit, KeyboardType.Number)
+                    EditField(alive, { alive = it }, "Alive on (year-month-day)", "1923-01-27", "field-alive", canEdit)
+                }
+                Action(
+                    if (model.busy) "Settling" else "Add",
+                    {
+                        focus.clearFocus()
+                        model.add(name, parent, born, alive)
+                    },
+                    Modifier.fillMaxWidth().testTag("add-button"), Palette.ink, canEdit,
+                )
+                model.stop?.let { StopCard(it, Modifier.bringIntoViewRequester(report)) }
+                val before = model.before
+                val after = snapshot.days.lastOrNull()?.holdings
+                if (before != null && after != null) {
+                    ChangeList(before, after, Modifier.bringIntoViewRequester(report))
+                    Action("Undo", model::undo, Modifier.fillMaxWidth().testTag("undo-button"),
+                        enabled = canEdit && snapshot.canUndo)
+                }
             }
         }
-    }
-    EditField(name, { name = it }, "Name or role", "child-name", canEdit)
-    EditField(born, { born = it }, "Birth year (optional)", "child-birth", canEdit, KeyboardType.Number)
-    EditField(alive, { alive = it }, "Alive on (YYYY-MM-DD, optional)", "child-alive", canEdit)
-    Action(
-        if (model.busy) "Checking edit" else "Add child",
-        {
-            focus.clearFocus()
-            model.add(name, parent, born, alive)
-        },
-        Modifier.fillMaxWidth().testTag("add-child"), fill = Palette.slate, enabled = canEdit,
-    )
-    Action("Try a child as their own parent", { model.breakIt(parent) }, enabled = canEdit)
-    Title("Family", 30)
-    for (person in snapshot.people.sortedBy { it.name }) {
-        val parents = snapshot.links.filter { it.child == person.id }.map { people.getValue(it.parent) }
-        Text(if (parents.isEmpty()) person.name else "${person.name} · Child of ${parents.joinToString()}")
     }
 }
 
 @Composable
 private fun EditField(
-    value: String, change: (String) -> Unit, label: String, tag: String, enabled: Boolean,
+    value: String, change: (String) -> Unit, label: String, placeholder: String, tag: String, enabled: Boolean,
     keyboard: KeyboardType = KeyboardType.Text,
 ) {
-    OutlinedTextField(
-        value, change, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag), enabled = enabled,
-        label = { Text(label) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        MicroLabel(label)
+        OutlinedTextField(
+            value, change,
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag).semantics { contentDescription = label },
+            enabled = enabled, placeholder = { Text(placeholder) }, singleLine = true,
+            shape = RectangleShape, keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        )
+    }
 }
 
 @Composable
-private fun StopCard(stop: FamilyStore.Stop) {
+private fun ChangeList(before: List<Holding>, after: List<Holding>, summaryModifier: Modifier) {
+    val old = before.associateBy { it.owner.id }
+    val rows = after.mapNotNull { row ->
+        val prior = old[row.owner.id]?.share
+        if (prior == null || row.share < prior) row to prior else null
+    }
+    val added = rows.count { it.second == null }
+    val smaller = rows.size - added
+    val summary = if (smaller == 1) "1 owner got smaller" else "$smaller owners got smaller"
     Column(
-        Modifier.fillMaxWidth().border(2.dp, Palette.stop).padding(14.dp)
+        Modifier.fillMaxWidth().testTag("change-list").background(Palette.soft).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Title(if (added == 0) summary else "$summary. $added new.", 24, summaryModifier.testTag("change-summary"))
+        for ((row, prior) in rows) {
+            val share = row.share
+            val spoken = if (prior == null) "new, ${share.spoken()}" else "${prior.spoken()} to ${share.spoken()}"
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clearAndSetSemantics {
+                    contentDescription = "${row.owner.name}, $spoken"
+                },
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(row.owner.name, Modifier.weight(1f))
+                if (prior == null) Label("new", color = Palette.green) else {
+                    Label(prior.toString(), size = 15)
+                    Label("to")
+                }
+                Label(share.toString(), color = Palette.ink, size = 15)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StopCard(stop: FamilyStore.Stop, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().border(2.dp, Palette.stop).padding(12.dp)
             .semantics { liveRegion = LiveRegionMode.Polite }.testTag("stop-card"),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Label("▲ EDIT STOPPED", color = Palette.stop)
-        Label(stop.code, color = Palette.stop)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(18.dp).background(Palette.stop), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(10.dp, 2.5.dp).background(Palette.paper))
+            }
+            Label(stop.code, color = Palette.stop, size = 15)
+        }
         Text(stop.reason)
         if (stop.fix.isNotEmpty()) Text(stop.fix)
+        if (stop.detail != stop.reason) Text(stop.detail, color = Palette.quiet, fontSize = 13.sp)
+        Text("Nothing was saved. The last good result stays.", color = Palette.quiet, fontSize = 14.sp)
     }
 }
 
 @Composable
-private fun WorksheetScreen(snapshot: FamilySnapshot, land: Land, ownerId: String?, allOwners: () -> Unit) {
+private fun WorksheetScreen(snapshot: FamilySnapshot, land: Land, back: () -> Unit) {
     val context = LocalContext.current
+    val made = rememberSaveable { worksheetDate() }
     var exportError by rememberSaveable { mutableStateOf(false) }
-    val focused = land.holdings.firstOrNull { it.owner.id == ownerId }
-    Title(focused?.owner?.name ?: "Worksheet", 42)
-    Label(if (snapshot.whatIf) "WHAT-IF WORKSHEET  ·  ${land.day}" else "As of ${land.day}")
-    if (focused == null) {
-        val worksheet = remember(snapshot, land) { worksheetText(snapshot, land) }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Action("Share PDF", { exportError = !shareWorksheet(context, worksheet) }, Modifier.weight(1f))
-            Action("Print", { exportError = !printWorksheet(context, worksheet) }, Modifier.weight(1f))
-        }
-        if (exportError) Label("Could not prepare the worksheet.", color = Palette.stop)
-    } else {
-        Action("All owners", allOwners)
-    }
-    for (holding in focused?.let(::listOf) ?: land.holdings) {
-        Column(
-            Modifier.fillMaxWidth().border(1.dp, Palette.rule).padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+    val worksheet = remember(snapshot, land, made) { worksheetText(snapshot, land, made) }
+    Column {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (focused == null) Title(holding.owner.name, 28)
-            Label(
-                "Share  ${holding.share}",
-                Modifier.clearAndSetSemantics { contentDescription = "Share ${holding.share.spoken()}" },
-            )
-            for (path in holding.paths) {
-                HorizontalDivider(color = Palette.rule)
-                Label(
-                    "${path.share} from ${path.holder}",
-                    Modifier.clearAndSetSemantics { contentDescription = "${path.share.spoken()} from ${path.holder}" },
-                )
-                if (path.transfers.isEmpty()) Text("Original holding")
+            Action("Back", back)
+            Text("Worksheet", fontWeight = FontWeight.Bold)
+        }
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            val failure = land.readFailure
+            if (failure != null) {
+                Text("The worksheet could not be made: " + when (failure) {
+                    is OwnerReadFailure.OutOfRange -> failure.stop.detail
+                    is OwnerReadFailure.Other -> failure.error.toString()
+                }, color = Palette.stop)
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Title(snapshot.tract, 24)
+                    Text("As of ${land.day}")
+                }
+                MicroLabel("Owners")
+                for (holding in land.holdings) WorksheetOwner(holding)
+                MicroLabel("Facts still missing")
+                for (line in land.missing.ifEmpty { listOf(nothingMissing) }) Text(line)
+                LimitLine()
+                Column(Modifier.testTag("store-hash"), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Label("Made $made on Relate ${snapshot.version}")
+                    Label("Store SHA-256 ${snapshot.storeHash}")
+                }
+                Text(legalFooter, Modifier.testTag("legal-line"), fontWeight = FontWeight.Bold)
+            }
+        }
+        if (exportError) Text("The worksheet could not be made.", Modifier.padding(horizontal = 16.dp), color = Palette.stop)
+        BottomActions {
+            Action("Share", { exportError = !shareWorksheet(context, worksheet) },
+                Modifier.weight(1f).testTag("share-pdf"), Palette.ink, land.readFailure == null)
+            Action("Print", { exportError = !printWorksheet(context, worksheet) },
+                Modifier.weight(1f).testTag("print-pdf"), Palette.slate, land.readFailure == null)
+        }
+    }
+}
+
+@Composable
+private fun WorksheetOwner(holding: Holding) {
+    Column(
+        Modifier.fillMaxWidth().testTag("sheet-owner-${holding.owner.id}").border(1.dp, Palette.rule).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(holding.owner.name, Modifier.weight(1f), fontWeight = FontWeight.Bold)
+            Label(holding.share.toString(),
+                Modifier.clearAndSetSemantics { contentDescription = holding.share.spoken() }, Palette.ink, 15)
+        }
+        if (holding.owner.diedUnsettled) Text(diedStatus, color = Palette.stop, fontSize = 13.sp)
+        for ((index, path) in holding.paths.withIndex()) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                if (holding.paths.size > 1) Label("Line ${index + 1} of ${holding.paths.size}")
                 for (transfer in path.transfers) {
-                    Text(
-                        "${transfer.from} → ${transfer.to}  ·  ${transfer.share}",
-                        Modifier.clearAndSetSemantics {
-                            contentDescription = "${transfer.from} to ${transfer.to}, ${transfer.share.spoken()}"
-                        },
-                    )
-                    Label(transfer.statute.title)
-                    Text(transfer.statute.line, Modifier.testTag("statute-line"))
-                    Label(transfer.statute.source)
+                    Text(transfer.passage(transfer.share.toString()), Modifier.clearAndSetSemantics {
+                        contentDescription = transfer.passage(transfer.share.spoken())
+                    }, fontSize = 14.sp)
+                    if (transfer.statute.line.isNotEmpty()) {
+                        Text("\"${transfer.statute.line}\"", color = Palette.quiet, fontSize = 13.sp, fontStyle = FontStyle.Italic)
+                    }
+                    if (transfer.statute.source.isNotEmpty()) {
+                        val link = buildAnnotatedString {
+                            withLink(LinkAnnotation.Url(transfer.statute.source,
+                                TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline)))) {
+                                append(transfer.statute.cite)
+                            }
+                        }
+                        Text(link, color = Palette.quiet, style = mono.copy(fontSize = 11.sp))
+                    }
                 }
             }
         }
     }
-    if (focused == null) {
-        Title("Facts still missing", 28)
-        for (line in land.missing.ifEmpty { listOf("None flagged for this date.") }) Text(line)
-        Label("Store SHA-256\n${snapshot.storeHash}")
-    }
 }
+
+@Composable
+private fun BottomActions(content: @Composable RowScope.() -> Unit) {
+    HorizontalDivider(color = Palette.ink)
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), content = content,
+    )
+}
+
+@Composable
+private fun MicroLabel(text: String) = Label(text.uppercase())
+
+@Composable
+private fun LimitLine() = Text(limitLine, Modifier.testTag("limit-line"), color = Palette.quiet, fontSize = 14.sp)

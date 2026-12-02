@@ -3,20 +3,17 @@ package com.stephensookra.everyheir
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.stephensookra.everyheir.core.Rational
-import com.stephensookra.everyheir.engine.BundledStore
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.RefusalCopy
-import com.stephensookra.everyheir.engine.StoreQueries
-import com.stephensookra.everyheir.engine.nested
-import com.stephensookra.everyheir.engine.text
 import java.io.File
-import java.nio.file.Files
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -32,120 +29,149 @@ class FamilyScreensTest {
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val target = instrumentation.targetContext
-    private val court by lazy {
-        instrumentation.context.assets.open("export/reed-v-norman.json").bufferedReader().use { JSONObject(it.readText()) }
+    private val holdings by lazy {
+        val court = instrumentation.context.assets.open("export/reed-v-norman.json").bufferedReader()
+            .use { JSONObject(it.readText()) }
+        court.getJSONObject("expected")
     }
-    private val owners by lazy {
-        val table = court.getJSONObject("expected")
-        val last = table.getJSONArray(table.keys().asSequence().max())
-        (0 until last.length()).map { last.getJSONObject(it) }
-    }
-    private val people by lazy {
-        val array = court.getJSONObject("facts").getJSONArray("people")
-        (0 until array.length()).associate { index ->
-            array.getJSONObject(index).let { it.getString("id") to it.getString("name") }
-        }
-    }
+    private val lastDeath by lazy { holdings.keys().asSequence().max() }
+    private val owners by lazy { ownersOn(lastDeath) }
+    private val version by lazy { InstrumentationRegistry.getArguments().getString("relateLockVersion") }
 
     @Before
     fun waitForVerifiedLand() {
-        waitForTag("owner-count")
+        ui.waitUntil(timeoutMillis = 30_000) {
+            ui.onAllNodesWithText("RELATE $version / VERIFIED ON THIS PHONE").fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     @Test
-    fun launchShowsTheCourtHeadlineAndShares() {
-        val smallest = owners.minOf { it.share() }
-        ui.onNodeWithTag("owner-count").assertTextEquals("${owners.size} owners")
-        ui.onNodeWithText("REED V. NORMAN").assertIsDisplayed()
-        ui.onNodeWithContentDescription("Smallest share ${smallest.spoken()}").assertIsDisplayed()
-        val lock = InstrumentationRegistry.getArguments().getString("relateLockVersion")
-        ui.onNodeWithText("RELATE $lock / VERIFIED ON THIS PHONE").assertIsDisplayed()
+    fun launchShowsTheCourtFamilysHeadline() {
+        val smallest = owners.minOf { Rational.fromWire(it.getString("num"), it.getString("den")) }
+        tag("engine-cell").assertTextEquals("RELATE $version / VERIFIED ON THIS PHONE")
+        tag("headline").assertTextEquals("${owners.size} owners")
+        tag("smallest-share").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "$smallest"))
+        tag("as-of").assertTextEquals("As of $lastDeath, after Rachel Norman Reed died (1920)")
+        tag("next-death").assertIsNotEnabled()
         capture("land")
 
-        val expected = court.getJSONObject("expected")
-        click("Previous death")
-        ui.onNodeWithTag("owner-count").assertTextEquals("${owners.size} owners")
-        click("Previous death")
-        val earlier = expected.getJSONArray(expected.keys().asSequence().min()).length()
-        ui.onNodeWithTag("owner-count").assertTextEquals("$earlier owners")
-        click("Next death")
-        click("Today")
-        ui.onNodeWithTag("owner-count").assertTextEquals("${owners.size} owners")
-        for (owner in owners) {
-            val name = people.getValue(owner.getString("owner"))
-            ui.onNodeWithContentDescription("$name, ${owner.share().spoken()}").performScrollTo().assertIsDisplayed()
-        }
+        val firstDeath = holdings.keys().asSequence().min()
+        click("previous-death")
+        tag("as-of").assertTextEquals("As of $firstDeath, after J. J. Reed died (1898 to 1899)")
+        tag("headline").assertTextEquals("${ownersOn(firstDeath).size} owners")
+        tag("previous-death").assertIsNotEnabled()
+        click("next-death")
+        tag("headline").assertTextEquals("${owners.size} owners")
+        tag("limit-line").assertTextEquals("Owners under the facts entered here. A lawyer confirms who must sign.")
     }
 
     @Test
     fun presetChildChangesTheOwnerCountAndUndoRestoresIt() {
-        addPreset()
-        ui.onNodeWithTag("edit-owner-count").assertTextEquals("${owners.size + 1} owners today")
-        val report = ui.onNodeWithTag("share-change").performScrollTo().fetchSemanticsNode()
-        val headline = report.config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
-        assertTrue("Expected at least one share to shrink: $headline", headline.substringBefore(' ').toInt() > 0)
-        capture("family-edit")
-        click("Back to land")
-        ui.onNodeWithTag("owner-count").assertTextEquals("${owners.size + 1} owners")
-        ui.onNodeWithText("REED V. NORMAN / WHAT IF").assertIsDisplayed()
+        openPreset()
+        tag("field-name").assertTextContains("a child nobody listed")
+        capture("add-relative")
+        submitRelative()
+        waitForTag("change-summary")
+        tag("change-summary").assertTextEquals("8 owners got smaller. 1 new.")
+        tag("change-list").assertExists()
+        val change = hasContentDescription("J. C. Reed, five eighths to three fifths")
+        reveal(ui.onNode(change)).assertIsDisplayed()
+        ui.onNode(hasAnyAncestor(change) and hasText("5/8"), useUnmergedTree = true).assertExists()
+        ui.onNode(hasAnyAncestor(change) and hasText("3/5"), useUnmergedTree = true).assertExists()
+        capture("change-list")
+        tag("undo-button").assertIsEnabled()
+
+        click("close-sheet")
+        tag("headline").assertTextEquals("9 owners")
+        tag("smallest-share").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "1/50"))
+        tag("owner-added-1").assertExists()
         capture("land-after-edit")
-        click("Add a relative")
-        ui.onNodeWithTag("undo").performScrollTo().performClick()
-        waitForText("${owners.size} owners today")
-        click("Back to land")
-        ui.onNodeWithTag("owner-count").assertTextEquals("${owners.size} owners")
-        ui.onNodeWithText("REED V. NORMAN").assertIsDisplayed()
-    }
 
-    @Test
-    fun breakItShowsTheCatalogStopCardAndKeepsTheLastGoodResult() {
-        addPreset()
-        click("Back to land")
-        val owner = ui.onNodeWithTag("owner-jc-reed")
-        val before = owner.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription]
-        click("Add a relative")
-        click("Try a child as their own parent")
-        waitForTag("stop-card")
-        ui.onNodeWithTag("stop-card").performScrollTo().assertIsDisplayed()
-        val copy = RefusalCopy.load(target.assets).getValue("cycle")
-        ui.onNodeWithText(copy.reason).assertExists()
-        ui.onNodeWithText(copy.fix).assertExists()
-        ui.onNodeWithTag("edit-owner-count").assertTextEquals("${owners.size + 1} owners today")
-        capture("stop-card")
-        click("Back to land")
-        ui.onNodeWithTag("owner-count").assertTextEquals("${owners.size + 1} owners")
-        assertEquals(before, owner.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription])
-    }
-
-    @Test
-    fun ownerPathsShowTheStatuteLineForEveryTransfer() {
-        val owner = owners.first { it.getLong("paths") > 1 }
-        val id = owner.getString("owner")
-        ui.onNodeWithTag("owner-$id").performScrollTo().performClick()
-        ui.onNodeWithText(people.getValue(id)).assertIsDisplayed()
-        ui.onNodeWithContentDescription("Share ${owner.share().spoken()}").assertIsDisplayed()
-        val expected = statuteLinesFor(id)
-        assertTrue("Expected the multi-path owner to have several transfers", expected.size > owner.getLong("paths"))
-        val shown = ui.onAllNodesWithTag("statute-line").fetchSemanticsNodes().map {
-            it.config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
+        openPreset()
+        tag("field-name").performTextReplacement("a second unlisted child")
+        submitRelative()
+        waitForTag("undo-button")
+        tag("undo-button").performScrollTo().performClick()
+        ui.waitUntil(timeoutMillis = 30_000) {
+            ui.onAllNodesWithTag("undo-button").fetchSemanticsNodes().isEmpty()
         }
-        assertEquals(expected.sorted(), shown.sorted())
-        ui.onNodeWithText(legalFooter).assertExists()
-        capture("share-path")
-        click("All owners")
-        ui.onNodeWithText("Worksheet").assertIsDisplayed()
-        for (row in owners) ui.onNodeWithText(people.getValue(row.getString("owner"))).assertExists()
+        click("close-sheet")
+        tag("headline").assertTextEquals("9 owners")
+        tag("owner-added-1").assertExists()
+        tag("owner-added-2").assertDoesNotExist()
+    }
+
+    @Test
+    fun badValuesAndBirthUnclearKeepEveryOwnerRow() {
+        val before = ownerRows()
+        assertEquals(owners.size, before.size)
+        openPreset()
+        val born = tag("field-born")
+        val alive = tag("field-alive")
+
+        born.performTextReplacement("192")
+        born.assertTextContains("192")
+        submitRelative()
+        assertStop("bad_value", "born must be a year, such as 1905")
+
+        born.performTextReplacement("")
+        alive.performTextReplacement("1923-02-30")
+        alive.assertTextContains("1923-02-30")
+        submitRelative()
+        assertStop("bad_value", "alive on must be a date, such as 1923-01-27")
+
+        tag("preset-child").let(::reveal).performClick()
+        born.performTextInput("1920")
+        born.assertTextContains("1920")
+        submitRelative()
+        assertStop("birth_unclear", "a child nobody listed's birth date range overlaps Rachel Norman Reed's death")
+        capture("stop-card")
+        click("close-sheet")
+
+        tag("headline").assertTextEquals("${owners.size} owners")
+        assertEquals(before, ownerRows())
+    }
+
+    @Test
+    fun worksheetHoldsTheLegalLineAndEveryHoldingsPath() {
+        click("open-worksheet")
+        waitForTag("legal-line")
+        tag("legal-line").assertTextEquals("A worksheet to bring to a lawyer. Not legal advice.")
+        tag("store-hash").assertExists()
+        tag("share-pdf").assertHasClickAction().assertTextContains("Share")
+        tag("print-pdf").assertHasClickAction().assertTextContains("Print")
         capture("worksheet")
+
+        for (owner in owners) {
+            val ownerTag = "sheet-owner-${owner.getString("owner")}"
+            tag(ownerTag).assertExists()
+            val count = owner.getInt("paths")
+            if (count > 1) {
+                for (line in 1..count) {
+                    ui.onNode(hasAnyAncestor(hasTestTag(ownerTag)) and hasText("Line $line of $count"), true)
+                        .assertExists()
+                }
+            }
+        }
+        reveal(tag("legal-line")).assertIsDisplayed()
+        capture("worksheet-footer")
 
         FamilyStore(target.assets, target.cacheDir).use { store ->
             val snapshot = store.open()
+            val land = snapshot.days.last()
+            for (day in snapshot.days) {
+                val paths = ownersOn(day.day.toString()).associate { it.getString("owner") to it.getLong("paths") }
+                assertEquals(paths, day.holdings.associate { it.owner.id to it.paths.size.toLong() })
+            }
             val file = File.createTempFile("worksheet-test-", ".pdf", target.cacheDir)
             try {
-                writeWorksheetPdf(file, worksheetText(snapshot, snapshot.today))
-                val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-                PdfRenderer(descriptor).use { pdf ->
+                writeWorksheetPdf(file, worksheetText(snapshot, land))
+                PdfRenderer(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)).use { pdf ->
                     assertTrue(pdf.pageCount > 1)
-                    pdf.openPage(pdf.pageCount - 1).use { assertTrue(it.height > 0) }
+                    pdf.openPage(pdf.pageCount - 1).use {
+                        assertEquals(612, it.width)
+                        assertEquals(792, it.height)
+                    }
                 }
             } finally {
                 file.delete()
@@ -154,87 +180,73 @@ class FamilyScreensTest {
     }
 
     @Test
-    fun sharesHaveSpokenDescriptionsAndInteractiveTargetsAreAtLeast48Dp() {
-        val primary = owners.maxBy { it.share() }
-        val id = primary.getString("owner")
-        ui.onNodeWithContentDescription("${people.getValue(id)}, ${primary.share().spoken()}").assertHasClickAction()
-        ui.onNodeWithContentDescription("Land split into ${owners.size} shares. Fractions are listed below.")
-            .assertIsDisplayed()
-        assertTargets()
-        click("Add a relative")
-        assertTargets()
-        for (field in listOf("child-name", "child-birth", "child-alive")) {
-            ui.onNodeWithTag(field).performScrollTo().assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+    fun fractionsAreSpokenAndInteractiveTargetsAreAtLeast48Dp() {
+        tag("owner-jc-reed").assertContentDescriptionContains("J. C. Reed, five eighths")
+        tag("land-bar").assertContentDescriptionContains("Land bar, ${owners.size} owners")
+        assertTargets("previous-death", "next-death", "add-relative", "open-worksheet")
+        click("add-relative")
+        assertTargets("close-sheet", "preset-child", "field-name", "picker-parent", "field-born", "field-alive", "add-button")
+        click("close-sheet")
+        click("open-worksheet")
+        assertTargets("share-pdf", "print-pdf")
+    }
+
+    private fun assertTargets(vararg tags: String) {
+        for (tag in tags) reveal(this.tag(tag)).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+    }
+
+    private fun assertStop(code: String, detail: String) {
+        waitForTag("stop-card")
+        val copy = RefusalCopy.load(target.assets).getValue(code)
+        val inCard = hasAnyAncestor(hasTestTag("stop-card"))
+        for (text in listOf(code, copy.reason, copy.fix, detail, "Nothing was saved. The last good result stays.")) {
+            ui.onNode(inCard and hasText(text, substring = text == detail), useUnmergedTree = true).assertExists()
         }
-        click("Back to land")
-        ui.onNodeWithTag("owner-$id").performScrollTo().performClick()
-        assertTargets()
-        click("All owners")
-        assertTargets()
+        tag("undo-button").assertDoesNotExist()
+        reveal(tag("stop-card"))
     }
 
-    private fun assertTargets() {
-        val targets = ui.onAllNodes(hasClickAction()).fetchSemanticsNodes()
-        assertTrue(targets.isNotEmpty())
-        for (target in ui.onAllNodes(hasClickAction()).let { elements -> targets.indices.map { elements[it] } }) {
-            target.performScrollTo().assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+    private fun ownerRows(): Map<String, List<String>> {
+        val isOwner = SemanticsMatcher("owner row") {
+            val tag = it.config.getOrElse(SemanticsProperties.TestTag) { "" }
+            tag.startsWith("owner-") && tag != "owner-list"
+        }
+        return ui.onAllNodes(isOwner).fetchSemanticsNodes().associate {
+            it.config[SemanticsProperties.TestTag] to it.config[SemanticsProperties.ContentDescription]
         }
     }
 
-    private fun addPreset() {
-        click("Add a relative")
-        ui.onNodeWithTag("preset-child").performClick()
-        ui.onNodeWithTag("add-child").performScrollTo().performClick()
-        waitForTag("share-change")
+    private fun ownersOn(day: String): List<JSONObject> = holdings.getJSONArray(day).let { array ->
+        (0 until array.length()).map(array::getJSONObject)
     }
 
-    private fun click(text: String) = ui.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
+    private fun openPreset() {
+        click("add-relative")
+        click("preset-child")
+    }
 
-    private fun waitForTag(tag: String) = ui.waitUntil(timeoutMillis = 15_000) {
+    // Dispatch the button's action while the keyboard can still be resizing the sheet.
+    private fun submitRelative() {
+        tag("add-button").performScrollTo().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+    }
+
+    private fun tag(tag: String) = ui.onNodeWithTag(tag)
+    private fun reveal(node: SemanticsNodeInteraction) = if (node.isDisplayed()) node else node.performScrollTo()
+    private fun click(tag: String) = reveal(this.tag(tag)).performClick()
+
+    private fun waitForTag(tag: String) = ui.waitUntil(timeoutMillis = 30_000) {
         ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
-    }
-
-    private fun waitForText(text: String) = ui.waitUntil(timeoutMillis = 15_000) {
-        ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
 
     private fun capture(name: String) {
         if (InstrumentationRegistry.getArguments().getString("everyheirScreens") != "true") return
         ui.waitForIdle()
         val bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
-        val folder = target.filesDir.resolve("screens").apply { mkdirs() }
-        folder.resolve("$name.png").outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-        bitmap.recycle()
-    }
-
-    private fun statuteLinesFor(owner: String): List<String> {
-        // Read the settled export to count the edges independently of the app's path projection.
-        val deaths = court.getJSONArray("deaths")
-        val from = (0 until deaths.length()).map { deaths.getJSONObject(it) }.filter { it.getBoolean("settled") }
-        val dir = Files.createTempDirectory(target.cacheDir.toPath(), "statutes-").toFile()
         try {
-            return BundledStore.openVerified(target.assets, dir.resolve("court.rl"), readOnly = true).use { db ->
-                db.connect().use { conn ->
-                    val queries = StoreQueries(target.assets)
-                    fun linesTo(id: String): List<String> = from.flatMap { death ->
-                        val person = death.getString("person")
-                        val shares = death.getJSONArray("shares")
-                        (0 until shares.length()).map { shares.getJSONObject(it) }
-                            .filter { it.getString("heir") == id }
-                            .flatMap { share ->
-                                val eras = queries.run(conn, "death_context", mapOf("x" to person)).single().nested("eras")
-                                val quote = eras.single { it.text("id") == death.getString("era") }.nested("quotes")
-                                    .single { it.text("id") == share.getString("quote_id") }
-                                linesTo(person) + quote.text("text")
-                            }
-                    }
-                    linesTo(owner)
-                }
-            }
+            val folder = target.filesDir.resolve("screens").apply { mkdirs() }
+            folder.resolve("$name.png").outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
         } finally {
-            dir.deleteRecursively()
+            bitmap.recycle()
         }
     }
-
-    private fun JSONObject.share() = Rational.fromWire(getString("num"), getString("den"))
 }
