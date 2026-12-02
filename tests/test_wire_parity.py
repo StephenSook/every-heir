@@ -67,7 +67,7 @@ def through_cli(store: Path, name: str, params: dict[str, Any]) -> list[dict[str
     return [json.loads(line) for line in run.stdout.splitlines() if line.strip()]
 
 
-def through_mcp(store: Path, name: str, params: dict[str, Any]) -> list[dict[str, Any]]:
+def mcp_read(store: Path, name: str, params: dict[str, Any]) -> dict[str, Any]:
     server = subprocess.Popen(
         [relate_cli(), "serve", "-d", str(store), "--read-only", "--mcp", "stdio"],
         stdin=subprocess.PIPE,
@@ -106,9 +106,13 @@ def through_mcp(store: Path, name: str, params: dict[str, Any]) -> list[dict[str
         server.wait(timeout=30)
     assert reply is not None and "result" in reply, reply
     assert not reply["result"].get("isError"), reply
-    body = json.loads(reply["result"]["content"][0]["text"])
+    body: dict[str, Any] = json.loads(reply["result"]["content"][0]["text"])
     assert body["error"] is None, body["error"]
-    rows: list[dict[str, Any]] = body["rows"]
+    return body
+
+
+def through_mcp(store: Path, name: str, params: dict[str, Any]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = mcp_read(store, name, params)["rows"]
     return rows
 
 
@@ -249,3 +253,13 @@ def test_a_date_that_does_not_parse_is_an_error_not_an_answer(store: Path) -> No
     )
     assert run.returncode != 0, run.stdout
     assert "cannot parse date" in run.stderr + run.stdout
+
+
+@pytest.mark.parametrize(("name", "params", "expected"), CASES)
+def test_an_mcp_read_carries_no_unbounded_path_notice(
+    store: Path, name: str, params: dict[str, Any], expected: list[dict[str, Any]]
+) -> None:
+    body = mcp_read(store, name, params)
+    assert body["rows"] == expected
+    codes = [n["code"] for n in body.get("notifications") or []]
+    assert not [c for c in codes if "Unbounded" in c], codes

@@ -33,6 +33,9 @@ DESCENDANTS = "children-first-degree"
 # written exactly, so it is refused by name rather than rounded or raised as a crash.
 INT64_MAX = 2**63 - 1
 OUT_OF_RANGE = "share_arithmetic_out_of_range"
+# The holdings reads follow at most this many PASSED_TO steps from a holder. Settle refuses a
+# death that would pass a share through one more, so no read ever cuts a path short.
+CHAIN_BOUND = 30
 
 # The keyless baseline the court check prints beside the engine: the decedent's share split
 # equally among every living descendant, with no spouse share, no per stirpes and no era. It is
@@ -519,6 +522,9 @@ class Graph:
             return refuse(_out_of_range(name))
         if not total or (total[0]["num"], total[0]["den"]) != (1, 1):
             return refuse(_not_one(name))
+        too_deep = self._chain_too_deep(name)
+        if too_deep is not None:
+            return refuse(too_deep)
 
         quotes = {q.id: q for q in era.quotes}
         names = {k.id: k.name for k in [*spouses, *descendants]}
@@ -642,6 +648,9 @@ class Graph:
             return Refusal(x, (_out_of_range(name),))
         if not total or (total[0]["num"], total[0]["den"]) != (1, 1):
             return Refusal(x, (_not_one(name),))
+        too_deep = self._chain_too_deep(name)
+        if too_deep is not None:
+            return Refusal(x, (too_deep,))
         return Settlement(
             decedent=x,
             era_id=BASELINE_ERA.id,
@@ -652,6 +661,16 @@ class Graph:
             ),
             assumptions=(),
             person_checked=False,
+        )
+
+    def _chain_too_deep(self, name: str) -> Reason | None:
+        """Asked after a death's shares are written, inside its transaction."""
+        if not self.query(query("chain_over_bound"))[0]["over"]:
+            return None
+        return Reason(
+            "chain_too_deep",
+            f"settling {name}'s estate would pass a share through more than {CHAIN_BOUND}"
+            " deaths in a row from its first holder, more than the holdings reads follow",
         )
 
     def _era_for(self, ctx: dict[str, Any]) -> RuleEra | Reason:

@@ -149,6 +149,9 @@ A refusal is a result, not an error: the engine never guesses. These codes can a
   `born_after`, `birth_unclear`.
 - `simultaneous_death_rule_unread` (a simultaneous death before 1998), and
   `unverified_survivorship_rule`.
+- `chain_too_deep`: settling the death would pass a share through more than 30 deaths in a
+  row from its first holder. The holdings reads follow 30 steps, so the engine refuses the
+  death rather than let a read cut a path short.
 - `no_heirs_in_scope` (no spouse or descendant survived: other relatives are not modeled),
   `all_children_predeceased`.
 - `spouse_not_covered` (for example a widower in an era whose rule covers widows only),

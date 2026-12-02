@@ -13,7 +13,7 @@ import copy
 import hashlib
 import json
 import shutil
-from datetime import date
+from datetime import date, timedelta
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
@@ -401,3 +401,24 @@ def test_the_baseline_leaves_out_a_descendant_who_died_with_the_decedent() -> No
     g.add_child("k", "c2")
     g.add_simultaneous_death("x", "c2")
     assert baseline_shares(g.settle_baseline("x")) == {"c1": Fraction(1, 2), "k": Fraction(1, 2)}
+
+
+def test_the_baseline_refuses_a_thirty_first_death_in_a_row() -> None:
+    """The baseline splits among every living descendant, so each generation here is born
+    shortly before its parent dies and after its grandparent dies: every estate has one heir."""
+    g = Graph.new(book=BASELINE_BOOK)
+    day = [date(2000, 1, 1) + timedelta(days=10 * i) for i in range(32)]
+    for i in range(32):
+        born = (day[i - 1] - timedelta(days=5),) * 2 if i else None
+        if i < 31:
+            g.add_person(f"g{i}", f"generation {i}", born=born, died=(day[i], day[i]))
+        else:
+            g.add_person(f"g{i}", f"generation {i}", born=born, alive_on=date(2020, 1, 1))
+        if i:
+            g.add_child(f"g{i}", f"g{i - 1}")
+    g.add_holding("g0", "home", "home place", 1, 1)
+    for i in range(30):
+        assert isinstance(g.settle_baseline(f"g{i}"), Settlement), i
+    result = g.settle_baseline("g30")
+    assert isinstance(result, Refusal)
+    assert {r.code for r in result.reasons} == {"chain_too_deep"}

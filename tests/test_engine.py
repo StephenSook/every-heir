@@ -13,12 +13,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from fractions import Fraction
+from pathlib import Path
 
 import pytest
 
-from everyheir.engine import DateRange, Graph, Refusal, Refused, Settlement
+from everyheir.engine import CHAIN_BOUND, DateRange, Graph, Refusal, Refused, Settlement
 from everyheir.rules import RuleBook, load_rules
 
 DIED = (date(2010, 5, 1), date(2010, 5, 1))
@@ -555,3 +556,52 @@ def test_a_simultaneous_death_needs_dates_that_show_no_order() -> None:
     with pytest.raises(Refused) as caught:
         g.add_simultaneous_death("x", "c2")
     assert caught.value.code == "deaths_ordered"
+
+
+def passing_chain(people: int) -> Graph:
+    """g0 holds the home place; each g(i) dies leaving one child, g(i+1), who survives them."""
+    g = Graph.new(development=True)
+    for i in range(people):
+        day = date(2000, 1, 1) + timedelta(days=10 * i)
+        if i < people - 1:
+            g.add_person(f"g{i}", f"generation {i}", died=(day, day))
+        else:
+            g.add_person(f"g{i}", f"generation {i}", alive_on=date(2020, 1, 1))
+        if i:
+            g.add_child(f"g{i}", f"g{i - 1}")
+    g.add_holding("g0", "home", "home place", 1, 1)
+    return g
+
+
+def test_a_share_passes_through_thirty_deaths_in_a_row() -> None:
+    g = passing_chain(31)
+    for i in range(30):
+        assert isinstance(g.settle(f"g{i}"), Settlement), i
+    held = g.holdings("home", date(2020, 1, 1))
+    assert [(h.owner, h.num, h.den) for h in held.owners] == [("g30", 1, 1)]
+
+
+def test_a_thirty_first_death_in_a_row_is_refused_by_name() -> None:
+    g = passing_chain(32)
+    for i in range(30):
+        assert isinstance(g.settle(f"g{i}"), Settlement), i
+    assert codes(g.settle("g30")) == {"chain_too_deep"}
+    held = g.holdings("home", date(2020, 1, 1))
+    assert [(h.owner, h.num, h.den) for h in held.owners] == [("g30", 1, 1)]
+
+
+def test_settling_out_of_order_cannot_build_a_chain_past_the_bound() -> None:
+    g = passing_chain(32)
+    for i in range(1, 31):
+        assert isinstance(g.settle(f"g{i}"), Settlement), i
+    assert codes(g.settle("g0")) == {"chain_too_deep"}
+
+
+def test_the_holdings_reads_and_the_settle_check_use_the_same_bound() -> None:
+    root = Path(__file__).parents[1] / "cypher"
+    for name in ("holdings", "holdings_unclear"):
+        text = (root / f"{name}.cypher").read_text(encoding="utf-8")
+        assert f"->{{0,{CHAIN_BOUND}}}" in text, name
+        assert "->{0,}" not in text, name
+    check = (root / "chain_over_bound.cypher").read_text(encoding="utf-8")
+    assert f"->{{{CHAIN_BOUND + 1}}}" in check

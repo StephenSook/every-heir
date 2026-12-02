@@ -659,3 +659,23 @@ One entry per change: what changed, why, and how it was checked.
   put the old holdings.cypher back, watched it return the decedent as sole owner for "the
   spring of 2012", and restored the new file. Reed still matches 9 of 9. Full local gate exit
   0. The WASM leg is for the page lane.
+
+### Holdings follow at most 30 deaths in a row, and settle refuses the 31st
+
+- What: holdings.cypher and holdings_unclear.cypher walk `PASSED_TO` `{0,30}` instead of
+  `{0,}`. New cypher/chain_over_bound.cypher asks whether any holder of any tract now reaches
+  someone through 31 steps. Both settle paths (legal and equal-split baseline) ask it after
+  writing a death's shares, inside the death's transaction, and refuse the death as
+  `chain_too_deep` if so, so nothing is written. The engine's `CHAIN_BOUND = 30` and a test
+  keep the two Cypher files and the check at the same number. Docs list the new code.
+- Why: deep-dive P0 2. MCP printed an UnboundedVariableLengthPattern notice on every holdings
+  read. A plain bound alone would cut a longer chain short and leave its share out of the
+  total with no error, so the store is kept inside the bound instead.
+- Checked: tests written first. The 31st death in a row settled (legal path, in order and out
+  of order) and an MCP read of each holdings case carried the notice; all five failed. A
+  30-death chain settling and holdings showing the last heir owning all of it passed before
+  and after. The baseline test first used a fixture where every later generation is alive at
+  each death, so each estate went to all of them and the path count grew to about 2^30; the
+  run hung and was stopped. The fixture now gives each generation a birth date that leaves one
+  heir per estate. I removed the baseline call to the check and watched that test fail, then
+  restored it. Reed still matches 9 of 9. Full local gate exit 0.

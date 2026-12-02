@@ -1,11 +1,12 @@
 // Who owns what share of a tract on $as_of: follow PASSED_TO from each original holder through
 // every death certainly over by $as_of, multiply the fractions along each path, and add up the
-// paths that end at the same person. Relate integers are 64-bit, so each step reduces: a
+// paths that end at the same person. A share passes through at most 30 deaths in a row: settle
+// refuses the death that would make it 31 (chain_over_bound.cypher), so no path is cut short. Relate integers are 64-bit, so each step reduces: a
 // product cancels across (numerator with the other denominator) before multiplying, and a
 // sum adds over the gcd of the denominators and then reduces. Euclid runs as a bounded reduce
 // (Relate 1.5.0 has no gcd function), and a one-item list comprehension names each value.
 MATCH (t:Tract {id: $tract})<-[h:HELD]-(g:Person)
-MATCH p = (g)-[:PASSED_TO]->{0,}(o:Person)
+MATCH p = (g)-[:PASSED_TO]->{0,30}(o:Person)
 WHERE all(e IN relationships(p) WHERE e.died_to <= date($as_of))
   AND NOT EXISTS { MATCH (o)-[e2:PASSED_TO]->() WHERE e2.died_to <= date($as_of) }
 WITH o, reduce(z = [h.num, h.den], e IN relationships(p) |
