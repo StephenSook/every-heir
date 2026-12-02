@@ -1493,3 +1493,77 @@ One entry per change: what changed, why, and how it was checked.
     and a changed expected share. The file was restored byte for byte.
   - `build_store.py` kept the store; only the manifest's schema line changed.
   - Engine digest unchanged.
+
+### Every Cypher statement under cypher/, checked across all of src/ (post-seal engine change)
+
+- What: the store comparison reads move from store.py into cypher/store_nodes.cypher and
+  cypher/store_relationships.cypher, called by name.
+  - test_cypher_files.py's scan now covers every module under src/. Any .query or .execute
+    call whose statement is not query(<file>) or statements(<file>) fails: a literal, a
+    constant, an f-string or a variable. Graph.query's own pass-through to Relate is the one
+    exception.
+  - It replaces the two older scans, which covered only engine.py's self.query calls and only
+    string literals elsewhere, so store.py's named constants passed them.
+  - Engine digest 552ba1d7...589962 becomes 17930a2f...b7bab16, because every file under
+    cypher/ is part of it. So results/, data/export/, vectors/random.json and the manifest
+    are regenerated.
+- Why: the public claim is that every Cypher statement lives in cypher/. The orchestrator
+  asked for the reads to move and for the change to be recorded as a post-seal change rather
+  than kept out of the digest.
+- Checked: the widened scan failed first on store.py lines 122 and 123. A planted set (a
+  literal, a constant, an f-string, a variable outside Graph.query) is flagged exactly, and
+  query()/statements() calls are not.
+  - No result changed. Release and development per-family results are equal apart from the
+    blind labels; every held-out family now reads "rerun, not blind: the engine changed since
+    sealing".
+  - The held-out summary therefore counts 0 blind families and 8 not blind. The sealed blind
+    result stays in results/held-out-sealed.json, produced by engine 552ba1d7.
+  - Exports and vectors are equal apart from engine_sha256, and the store was kept (content
+    current).
+  - 416 tests pass; build_store.py --check is current.
+
+### Graph.new takes a .rl path, and refuses a path it cannot use by name (post-seal engine change)
+
+- What: Graph.new(path="x.rl") makes a single-file store.
+  - The .rl is made in a private temporary folder beside the target that holds a relate.yaml,
+    so Relate stores the ontology preview opt-in in-band. The ontology is applied, the file is
+    closed and moved into place. Nothing is left beside it, and no relate CLI is needed.
+  - A folder named *.rl is refused with StorePathError ("... is a folder"). So is a path that
+    already holds a store of either kind ("... already holds a store"): Graph.new loads the
+    rule eras, which an existing store already holds, so it could only ever make a new store
+    (a second call failed on the Rule id uniqueness constraint). Graph.open reads an existing
+    store.
+  - Engine digest 17930a2f...b7bab16 becomes 566c6ec0...56b09a, so results/, data/export/,
+    vectors/random.json and the manifest are regenerated.
+- Why: since 3dc7dd2, Graph.new made a folder at any path to hold relate.yaml, so a .rl path
+  failed with "storage error: ... is a directory; .rl URIs require a file". The mobile lane
+  found it; the tests used folder paths only.
+- Checked: the failure reproduced on the old engine first. tests/test_graph_paths.py failed
+  first (no StorePathError).
+  - A new .rl under a missing folder is one file with nothing beside it. A fresh process with
+    no RELATE_PREVIEW reads 96 constraints and the person written.
+  - Both kinds of existing store and a folder named .rl are refused by name. A folder path
+    still makes a folder store.
+  - No result changed: only the 11 engine_sha256 lines in results/ and data/export/ and the
+    vectors' digests differ. The store was kept. 420 tests pass.
+
+### A log of every engine change after the seal, held by a test
+
+- What: docs/CHANGES-AFTER-SEAL.md names the seal commit (2da54fc), the sealed engine
+  (552ba1d7...589962) and rules, and says later commits don't re-run the sealed test as blind:
+  any later run is labelled "rerun, not blind".
+  - It has one row per post-seal engine commit: the commit, the digest it leaves, what
+    changed, and whether it can change a result. Rows today: 3921da0 and 074f217, both no.
+  - tests/test_changes_after_seal.py reads `git log 2da54fc..HEAD` over the engine files and
+    cypher/. It fails when any such commit has no row, or when the last row's digest is not
+    the current engine's. The doc must also name the sealed digest, which equals the one in
+    results/held-out-sealed.json and in that file at the seal commit.
+  - Only the newest row may say "this commit", and only when HEAD is that engine change, so
+    an engine change can carry its own row and the next commit fills in its SHA.
+- Why: the orchestrator asked for the post-seal changes to be recorded so the sealed result
+  and later reruns can't be confused. A test keeps the log from going stale.
+- Checked: tests written first (they failed: no doc).
+  - Planted cases in the test (a missing row, a stale digest, a stray "this commit") are each
+    named.
+  - Dropping the 074f217 row from the real doc failed the test; restored.
+  - CI checks out full history (fetch-depth: 0), so the git log works there.

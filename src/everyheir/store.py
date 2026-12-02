@@ -27,6 +27,7 @@ from typing import Any
 import relate
 
 from everyheir import export
+from everyheir.cypher import query
 from everyheir.engine import Graph
 from everyheir.families import build_graph
 from everyheir.rules import REPO_ROOT, RuleBook
@@ -96,14 +97,6 @@ def counts(path: Path) -> dict[str, Any]:
         db.close()
 
 
-# These two reads stay here rather than in cypher/, because every file there is part of the
-# sealed engine digest and these only compare stores.
-ALL_NODES = "MATCH (n) RETURN labels(n) AS labels, properties(n) AS props"
-ALL_RELATIONSHIPS = (
-    "MATCH (a)-[r]->(b) RETURN type(r) AS type, a.id AS start, b.id AS end, properties(r) AS props"
-)
-
-
 def _plain(value: Any) -> Any:
     if isinstance(value, date):
         return value.isoformat()
@@ -119,8 +112,9 @@ def content(path: Path) -> list[str]:
     of the same family even though their .rl bytes differ."""
     db = relate.Database(str(path), read_only=True)
     try:
-        rows = [{"node": _plain(r)} for r in db.execute(ALL_NODES).data]
-        rows += [{"relationship": _plain(r)} for r in db.execute(ALL_RELATIONSHIPS).data]
+        rows = [{"node": _plain(r)} for r in db.execute(query("store_nodes")).data]
+        rels = db.execute(query("store_relationships")).data
+        rows += [{"relationship": _plain(r)} for r in rels]
     finally:
         db.close()
     return sorted(json.dumps(r, sort_keys=True, ensure_ascii=False) for r in rows)
