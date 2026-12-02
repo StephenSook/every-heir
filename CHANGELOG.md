@@ -17,3 +17,15 @@ One entry per change: what changed, why, and how it was checked.
   added to the version assert).
 - Checked: `scripts/ci_local.sh` exit 0 (sync, lint, format, types, tests, version, trailers,
   leak guard, gitleaks each exit 0).
+
+### Primary sources, fetched from their origin with a content check
+
+- What: `sources/manifest.json` names each source (URL, license, kind, SHA-256 of the downloaded
+  bytes). `scripts/fetch_sources.py` downloads each one, checks it is the expected kind of document
+  (never the HTTP status alone), and writes the committed copies: three extracts of O.C.G.A. Title
+  53 release 85 (the Chapter 2 editor's note, section 53-2-1, and the Code Commission comment) and
+  the Caselaw Access Project JSON of *Reed v. Norman*, 157 Ga. 183 (1924). Both sources are CC0.
+- Why: every rule and every court fact in this repo is a verbatim quote, and a quote is only worth
+  something if the bytes it is checked against are pinned. Committing the small public-domain
+  extracts lets CI grep every quote itself.
+- Checked: `fetch_sources.py` exit 0; `fetch_sources.py --check` re-downloads and reports no drift.

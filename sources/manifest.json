@@ -1,0 +1,49 @@
+{
+  "note": "Primary sources quoted by rules/ and families/. Written by scripts/fetch_sources.py. sha256 is of the bytes downloaded from url.",
+  "sources": [
+    {
+      "id": "ocga-r85-title53",
+      "title": "Official Code of Georgia Annotated, Title 53, release 85 (2022), Public.Resource.Org transform",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html",
+      "license": "CC0-1.0 (repository unicourt/cic-code-ga, LICENSE file)",
+      "kind": "statute",
+      "content_check": "html-contains",
+      "must_contain": "t53c02a01s53-2-1",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/ocga/r85/title53-chapter2-notes.txt",
+          "from_id": "t53c02",
+          "to_id": "t53c02a01",
+          "sha256": "ee44d35b386c194de46f214039be2b18230197f178c4a21cd3852d2c88b81688"
+        },
+        {
+          "path": "sources/ocga/r85/53-2-1.txt",
+          "from_id": "t53c02a01s53-2-1",
+          "to_id": "t53c02a01s53-2-1-comment.35",
+          "sha256": "7d11a6709a0386781c4746c94a7c3f708fe17ee025a016f441cfe3dcc550e606"
+        },
+        {
+          "path": "sources/ocga/r85/53-2-1-comment.txt",
+          "from_id": "t53c02a01s53-2-1-comment.35",
+          "to_id": "t53c02a01s53-2-1-judicialdecisions.36",
+          "sha256": "04daf401f8531b4c706a1735e8d6cbc32a703d0756f6dc93aba13afeb8d230cf"
+        }
+      ],
+      "sha256": "d9080f49e192b1b73f7ca2d4fd20ba2910ff8918a3db619222a1570ecadd2e2a",
+      "bytes": 3720511
+    },
+    {
+      "id": "cap-ga-157-183",
+      "title": "Reed v. Norman, 157 Ga. 183 (1924), Caselaw Access Project bulk JSON",
+      "url": "https://static.case.law/ga/157/cases/0183-01.json",
+      "license": "CC0-1.0 (Caselaw Access Project bulk data, case.law terms)",
+      "kind": "court-opinion",
+      "content_check": "json-casebody",
+      "store": "whole",
+      "path": "sources/cap/ga-157-183-reed-v-norman.json",
+      "sha256": "bd77f1f1c9580b58a5d0816f7ca18d739ca5adbd687f8453dc3e79910e35b8c6",
+      "bytes": 18302
+    }
+  ]
+}
