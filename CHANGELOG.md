@@ -2337,3 +2337,15 @@ One entry per change: what changed, why, and how it was checked.
   the required step. The engine digest changed, so results, exports and vectors were
   regenerated: all equal HEAD apart from the digest, both stores kept their content, and
   `docs/refusals.json` differs only by the new row.
+
+### Say that the eligibility question over-refuses a mother link
+
+- What: `docs/family-format.md` (in the required step) and the README Limits now say that the
+  eligibility question also refuses a child born outside the marriage who's linked to the
+  mother, though Georgia lets that child inherit from the mother, and that this rule's text
+  isn't encoded yet. No code changed.
+- Why: the question asks "not born outside the marriage without proof" for every parent. For a
+  mother link that refuses more than the law does. It never gives a wrong fraction, so the
+  orchestrator kept the over-refusal and asked for it to be stated.
+- Checked: `test_the_mother_link_over_refusal_is_stated_in_both_docs` ran red first, then
+  passed. Changing the README line made it fail.

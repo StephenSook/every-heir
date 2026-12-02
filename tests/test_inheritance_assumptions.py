@@ -115,3 +115,20 @@ def test_the_holdings_command_prints_the_deeds_line_for_each_tract(
     tracts = out.count(", owners on 1920-12-31:")
     assert tracts >= 1
     assert out.count(f"  assumed: {DEEDS_NOT_READ}\n") == tracts
+
+
+MOTHER = (
+    "The eligibility question also refuses a child born outside the marriage who's linked to"
+    " the mother, though Georgia lets that child inherit from the mother. That rule's text"
+    " isn't encoded yet."
+)
+
+
+def test_the_mother_link_over_refusal_is_stated_in_both_docs() -> None:
+    """The question refuses more than the law does for a mother link. That's safe, never a wrong
+    fraction, but both the format page and the README Limits say so."""
+    page = (REPO_ROOT / "docs" / "family-format.md").read_text(encoding="utf-8")
+    step = page.split("### Before each child link (required)", 1)[1].split("\n### ", 1)[0]
+    limits = (REPO_ROOT / "README.md").read_text(encoding="utf-8").split("## Limits", 1)[1]
+    for text in (step, limits):
+        assert MOTHER in " ".join(text.split())

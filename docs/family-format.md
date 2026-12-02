@@ -252,6 +252,10 @@ If the answer isn't yes, the client doesn't call `add_child`. It refuses with
 `inheritance_unconfirmed`, whose reason and fix are in `docs/refusals.json` (when: entry). The
 engine never raises this code. It can't see these facts, so the question is the only check.
 
+The eligibility question also refuses a child born outside the marriage who's linked to the
+mother, though Georgia lets that child inherit from the mother. That rule's text isn't
+encoded yet.
+
 A settled death then says what it assumed: one line for each child link a share passes
 through, "<child> is treated as a birth child able to inherit from <parent>: not adopted out,
 not born outside the marriage without proof, not the parent's killer, as entered". Every
