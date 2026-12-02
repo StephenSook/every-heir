@@ -1,0 +1,263 @@
+package com.stephensookra.everyheir
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.stephensookra.everyheir.engine.FamilyStore
+import com.stephensookra.everyheir.engine.OwnFamilyEntry
+
+/**
+ * "Start your own family": the web's own-family form on the phone. The same sections, fields,
+ * choices and words, in the same order, in one scrolling form. Nothing is entered until "Work out
+ * shares", and then only into a fresh copy of the rules-only store.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
+    val entry = model.ownDraft
+    val busy = model.busy
+    var stop by remember { mutableStateOf<FamilyStore.Stop?>(null) }
+    var message by remember { mutableStateOf("") }
+    val feedback = remember { BringIntoViewRequester() }
+    // The card or line appears under the fields, often below the fold: bring it into view.
+    LaunchedEffect(stop, message) {
+        if (stop != null || message.isNotEmpty()) {
+            withFrameNanos { }
+            feedback.bringIntoView()
+        }
+    }
+    fun edit(change: (OwnFamilyEntry) -> OwnFamilyEntry) {
+        model.ownDraft = change(model.ownDraft)
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = { if (!model.busy) close() },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { !model.busy }),
+        shape = RectangleShape, containerColor = Palette.paper, contentColor = Palette.ink, dragHandle = null,
+    ) {
+        val focus = LocalFocusManager.current
+        Column(
+            // The tag is on the viewport, so a test can tell what is wholly in view.
+            Modifier.fillMaxWidth().fillMaxHeight(0.94f).testTag("own-form").verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            Title("Start your own family", 30)
+            Text(OwnFamilyEntry.privacy, Modifier.testTag("own-privacy"), color = Palette.quiet)
+
+            Section("Land and first holder") {
+                EditField(entry.holder, { v -> edit { it.rename(OwnFamilyEntry.holderId, v) } },
+                    "First holder", "", "own-holder", !busy)
+                EditField(entry.tract, { v -> edit { it.copy(tract = v) } }, "Tract name", "", "own-tract", !busy)
+                EditField(entry.share, { v -> edit { it.copy(share = v) } }, "First holder share", "1/1", "own-share", !busy)
+                EditField(entry.death, { v -> edit { it.copy(death = v) } }, "Date of death or range",
+                    "YYYY-MM-DD or two dates", "own-death", !busy)
+            }
+
+            Section("Heirs") {
+                for ((index, heir) in entry.heirs.withIndex()) {
+                    val n = index + 1
+                    Row("Heir $n") {
+                        EditField(heir.name, { v -> edit { it.rename(heir.id, v) } }, "Name or role", "",
+                            "heir-$n-name", !busy)
+                        Choice(
+                            "Survival evidence", "heir-$n-evidence", heir.evidence?.wire.orEmpty(),
+                            listOf("" to "Choose evidence", "alive" to "Known alive on", "died" to "Died on"), !busy,
+                        ) { v ->
+                            edit { e -> e.heir(heir.id) { it.copy(evidence = OwnFamilyEntry.Evidence.entries.firstOrNull { it.wire == v }) } }
+                        }
+                        EditField(heir.day, { v -> edit { e -> e.heir(heir.id) { it.copy(day = v) } } }, "Evidence date",
+                            "YYYY-MM-DD", "heir-$n-day", !busy)
+                        Action("Remove heir", { edit { it.removeHeir(heir.id) } },
+                            Modifier.fillMaxWidth().testTag("heir-$n-remove"), enabled = !busy)
+                    }
+                }
+                Action("Add an heir", { edit { it.addHeir() } }, Modifier.fillMaxWidth().testTag("add-heir"), enabled = !busy)
+            }
+
+            val linked = !busy && entry.heirs.isNotEmpty()
+            Section("Marriage links") {
+                for ((index, marriage) in entry.marriages.withIndex()) {
+                    val n = index + 1
+                    Row("Marriage $n") {
+                        Choice(
+                            "Surviving spouse", "marriage-$n-spouse", marriage.spouse,
+                            listOf("" to "Choose a person") + people(entry, includeHolder = false), linked,
+                        ) { v -> edit { it.marry(marriage.id, v) } }
+                        Choice(
+                            "Spouse's sex", "marriage-$n-sex", marriage.sex,
+                            listOf("" to "Choose sex", "F" to "Female", "M" to "Male"), linked,
+                        ) { v -> edit { it.sex(marriage.id, v) } }
+                        Action("Remove marriage", { edit { it.removeMarriage(marriage.id) } },
+                            Modifier.fillMaxWidth().testTag("marriage-$n-remove"), enabled = linked)
+                    }
+                }
+                Action("Add a marriage", { edit { it.addMarriage() } },
+                    Modifier.fillMaxWidth().testTag("add-marriage"), enabled = linked)
+            }
+
+            Section("Child links") {
+                for ((index, link) in entry.children.withIndex()) {
+                    val n = index + 1
+                    Row("Child link $n") {
+                        Choice(
+                            "Child", "link-$n-child", link.child,
+                            listOf("" to "Choose a person") + people(entry, includeHolder = false), linked,
+                        ) { v -> edit { it.relink(link.id, child = v) } }
+                        Choice(
+                            "Parent", "link-$n-parent", link.parent,
+                            listOf("" to "Choose a person") + people(entry, includeHolder = true), linked,
+                        ) { v -> edit { it.relink(link.id, parent = v) } }
+                        if (link.child.isNotEmpty() && link.parent.isNotEmpty()) {
+                            Choice(
+                                entry.question(link), "link-$n-eligible",
+                                link.eligible?.let { if (it) "yes" else "no" }.orEmpty(),
+                                listOf("" to "Choose yes or no", "yes" to "Yes", "no" to "No"), linked, plainLabel = true,
+                            ) { v -> edit { it.answer(link.id, if (v.isEmpty()) null else v == "yes") } }
+                        }
+                        Action("Remove child link", { edit { it.removeChildLink(link.id) } },
+                            Modifier.fillMaxWidth().testTag("link-$n-remove"), enabled = linked)
+                    }
+                }
+                Action("Add a child link", { edit { it.addChildLink() } },
+                    Modifier.fillMaxWidth().testTag("add-link"), enabled = linked)
+            }
+
+            if (entry.electionNeeded(model.electionEras)) {
+                Section("Election") {
+                    Choice(
+                        "Widow's election", "own-election", entry.election,
+                        listOf(
+                            "" to "Unknown", "child_part" to "Child's part", "dower" to "Dower",
+                            "none" to "No election of a child's part",
+                        ),
+                        !busy,
+                    ) { v -> edit { it.copy(election = v) } }
+                }
+            }
+
+            stop?.let {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StopCard(it, Modifier.bringIntoViewRequester(feedback), heading = "Shares stopped", keptLine = false)
+                    Action("Dismiss", { stop = null }, Modifier.fillMaxWidth().testTag("dismiss-stop"))
+                }
+            }
+            if (message.isNotEmpty()) {
+                Text(message, Modifier.bringIntoViewRequester(feedback).testTag("own-message"), color = Palette.stop)
+            }
+
+            Action(
+                if (busy) "Working out shares" else "Work out shares",
+                {
+                    focus.clearFocus()
+                    stop = null
+                    message = ""
+                    model.startOwn(model.ownDraft) { attempt ->
+                        when (attempt) {
+                            is FamilyStore.OwnAttempt.Shown -> close()
+                            is FamilyStore.OwnAttempt.Refused -> stop = attempt.stop
+                            is FamilyStore.OwnAttempt.Message -> message = attempt.text
+                        }
+                    }
+                },
+                Modifier.fillMaxWidth().testTag("work-out-shares"), Palette.ink, !busy && entry.complete,
+            )
+            Action(
+                "Back to court family",
+                {
+                    model.backToCourt()
+                    close()
+                },
+                Modifier.fillMaxWidth().testTag("own-back-to-court"), enabled = !busy,
+            )
+        }
+    }
+}
+
+private fun people(entry: OwnFamilyEntry, includeHolder: Boolean) =
+    entry.options(includeHolder).map { it.id to it.label }
+
+@Composable
+private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(title, Modifier.semantics { heading() }, fontWeight = FontWeight.Bold)
+        content()
+    }
+}
+
+@Composable
+private fun Row(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().border(1.dp, Palette.rule).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        MicroLabel(title)
+        content()
+    }
+}
+
+/**
+ * A menu of [options], value to words. Each choice carries the tag "[tag]=value", so a test can
+ * pick one even when the button already shows the same words.
+ */
+@Composable
+private fun Choice(
+    label: String, tag: String, value: String, options: List<Pair<String, String>>, enabled: Boolean,
+    plainLabel: Boolean = false, change: (String) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        if (plainLabel) Text(label) else MicroLabel(label)
+        Box {
+            val shown = options.firstOrNull { it.first == value }?.second ?: options.first().second
+            Action(
+                shown, { open = true },
+                Modifier.fillMaxWidth().testTag(tag).semantics { contentDescription = "$label, $shown" }, enabled = enabled,
+            )
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                for ((choice, words) in options) {
+                    DropdownMenuItem(
+                        text = { Text(words) },
+                        onClick = {
+                            open = false
+                            change(choice)
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("$tag=$choice"),
+                    )
+                }
+            }
+        }
+    }
+}
