@@ -527,5 +527,17 @@ One entry per change: what changed, why, and how it was checked.
 - Why: the second half of Codex review item 2 is accepted as a known gap, not fixed. A
   development family edited under the same quote fails its court figures, and a held-out family
   edited after sealing loses blind (b98ea06).
-- Checked: both catches have tests (the court check mismatch, and
-  `test_a_held_out_file_edited_after_sealing_is_not_blind`). Full local gate exit 0.
+- Checked: both catches have tests:
+  `test_a_development_fact_edited_under_the_same_quote_fails_its_court_figures` (added in the
+  next commit; when this entry was first written the development catch had only been run by
+  hand) and `test_a_held_out_file_edited_after_sealing_is_not_blind`. Full local gate exit 0.
+
+### A test for the development catch named in the README
+
+- What: `test_a_development_fact_edited_under_the_same_quote_fails_its_court_figures` halves
+  Reed's holding under the same quote and asserts every decided figure is mismatched. The
+  previous entry now says this test came after it.
+- Why: the README line and the previous entry said the court check catches such an edit, and
+  that had been run by hand only. This pins it.
+- Checked: the test passes on the current engine, as expected for a characterisation test. Full
+  local gate exit 0.

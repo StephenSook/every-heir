@@ -378,3 +378,13 @@ def test_an_untouched_seal_is_blind_with_no_reasons(tmp_path: Path) -> None:
     assert family.blind is True
     assert family.not_blind_because == ()
     assert family.verdict == "matched"
+
+
+def test_a_development_fact_edited_under_the_same_quote_fails_its_court_figures() -> None:
+    """Facts are not bound to their quotes (README, Limits). For a development family the
+    court's figures are the catch: Reed's holding halved still loads, and every figure fails."""
+    raw = reed()
+    raw["holdings"][0]["share"] = [1, 2]
+    check = cc.check_family(raw, load_rules(), development=True)
+    assert check.verdict == "mismatched"
+    assert {f.verdict for f in check.figures if f.figure_kind in cc.DECIDED} == {"mismatched"}
