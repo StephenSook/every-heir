@@ -164,6 +164,66 @@ settled deaths replay inside every edit: their shares are compared with its expo
 runs the engine test's unknown change kind (`bad_value`, nothing changed). A control: when a
 refused edit is allowed to commit, the unchanged-store check fails on all four refused edits.
 
+One edit may carry several changes (the app's form adds a person, then links them to a parent).
+Each change's guard and write run in order, the first refusal stops the edit, and the deaths
+replay once, after the last change. Two tests cover it: every family whose edits all commit,
+run as one transaction carrying all its changes, ends where the engine's last edit ends; and a
+refused change after a good one keeps none of the edit.
+
+## The three screens
+
+The app opens on **Land**. A sheet, **Add a relative**, adds one fact. **Worksheet** is the sheet
+for a lawyer. Every number on them is read from the store or comes from the engine's plans.
+
+**First launch** (`FamilySession.open`, every launch): the bundled store is checked against
+`data/MANIFEST.sha256`, opened read-only, and its owners are read at every settled death's date.
+Then the app copies it, runs `clear_derived`, settles each settled death again in its own
+transaction, and reads the owners at the same dates. The engine cell reads
+`RELATE 1.5.0 / VERIFIED ON THIS PHONE` only when every death settled again, every figure is
+equal, and there was at least one date to compare. Otherwise it reads `THIS COPY DID NOT VERIFY`
+and edits are off. The version is the `dbms.components()` row named `Relate`. A planted test
+changes one figure, refuses one death, and empties the comparison; each fails to verify.
+
+**Land**: the engine cell; the tract's name from the store; the as-of date (the end of the
+selected death's date range); the headline (owner count, smallest share); the land bar (one lime
+block per owner, its width the share); the owner list; **Previous death** and **Next death**; the
+limit line "Owners under the facts entered here. A lawyer confirms who must sign." The headline,
+bar and list are a `@LiveQuery` over the shared `holdings` statement (`OwnersPanel`), so a
+committed edit redraws them with no reload call. A share too large for the store shows the
+`share_arithmetic_out_of_range` stop card instead of a crash.
+
+**Add a relative**: a preset, "A child nobody listed" (a child of the last person whose death
+settled, alive on the record's latest date), and a short form (name or role, child of, born
+year, alive on). Add runs one edit with two changes. After a commit, the sheet lists who got
+smaller and who is new, with **Undo**. On a refusal it shows the stop card: the code, the reason
+and fix from the bundled `docs/refusals.json` (the same words the page shows), the engine's own
+sentence, and "Nothing was saved. The last good result stays." Undo makes a fresh working copy,
+checks it again, and replays every committed edit but the last.
+
+**Worksheet**: for the selected date, each owner with the share as a fraction, every line of
+descent with the rule title, the quoted words and the source for each step, the facts still
+missing (an owner who died with heirs not entered; a death whose date range includes the date),
+the limit line, the date made, the Relate version, the store's SHA-256, and "A worksheet to bring
+to a lawyer. Not legal advice." The lines of descent follow each settled death's plan from the
+tract's first holder, as `holdings` follows `PASSED_TO`; a test checks that their count equals
+the `paths` column for every owner on every date, and a planted control (no plans) fails it.
+**Share** sends a US Letter PDF; **Print** opens the print controller with the same PDF.
+
+Fractions are said in words to VoiceOver ("five eighths"). The type is Phudu (headlines) and
+Geist Mono (labels and figures), both OFL, from google/fonts at `f509719` and `48177d4`, shipped
+in `ios/EveryHeir/Fonts/` with their licenses (SHA-256 `56dfb12f...36a0` and
+`d00e590b...8196`). The colors and sizes are MASTER-PLAN 8.2's tokens (`Design/Tokens.swift`).
+The app icon is the web page's mark: the court family's land as a bar, half, then eighths, then
+fortieths (`ios/scripts/make_app_icon.py` places the strokes from those fractions).
+
+The four UI tests (`EveryHeirUITests`) drive the app on the Simulator: launch shows the court
+family's headline (count and smallest share from the engine's export); the preset child changes
+the owner count; a child born in the year the parent died shows the stop card and leaves the
+owner count and every owner row as they were; the worksheet holds "Not legal advice". For the
+second and third, `FamilySessionTests` checks the same edits below the screen: the preset
+commits, the shares still sum to exactly 1, and Undo restores the owners; the break edit is
+refused as `birth_unclear`, as the Python engine refuses it, and the store is unchanged.
+
 ## The local gate
 
 `ios/scripts/ci-local-ios.sh` runs every iPhone check and then the repo's CI steps, each bare,
@@ -179,9 +239,9 @@ Simulator run.
   fail if they walked fewer files than a floor. `guards.py control <guard>` plants a hit under
   each root, checks that the guard fails and names it, and deletes the planted file; the gate
   runs both controls.
-- Then: the core's tests, the three vector `--check` runs, `build-ios.sh test`, ruff, mypy,
-  pytest, the Relate version check, the AI-trailer check, the research leak guard and gitleaks
-  over the whole history.
+- Then: the core's tests, the three vector `--check` runs, `build-ios.sh test` (the app's unit
+  tests and the four UI tests), ruff, mypy, pytest, the Relate version check, the AI-trailer
+  check, the research leak guard and gitleaks over the whole history.
 
     ios/scripts/ci-local-ios.sh
 

@@ -117,6 +117,19 @@ public struct Rational: Hashable, Comparable, Sendable, CustomStringConvertible 
     public static func wireText(_ text: String) throws(Failure) -> String {
         try wireInteger(text).description
     }
+
+    /// The share as a floating-point ratio, for drawing only (the width of a block in a bar).
+    /// It is never shown as a number and never fed back into a share. A ratio too large or too
+    /// small for a Double, or one with a negative part, draws as 0.
+    public var ratio: Double {
+        guard num >= 0, den > 0 else { return 0 }
+        let width = Swift.max(num.bitWidth, den.bitWidth)
+        let shift = Swift.max(0, width - 900)
+        let n = Double(num >> shift)
+        let d = Double(den >> shift)
+        guard n.isFinite, d.isFinite, d > 0 else { return 0 }
+        return n / d
+    }
 }
 
 extension Sequence where Element == Rational {

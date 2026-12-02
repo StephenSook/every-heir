@@ -254,6 +254,37 @@ final class EditParityTests: XCTestCase {
         XCTAssertTrue(kinds.isSuperset(of: ["add_person", "add_child", "move_dates"]))
     }
 
+    /// A family whose edits all commit, run as one transaction carrying every change, ends where
+    /// the engine's last edit ends: the same replayed shares and the same unsettled deaths.
+    func testSeveralChangesInOneTransactionEndWhereTheLastEditEnds() async throws {
+        let court = try court()
+        let families = try vectors().vectors.filter { $0.edits.count > 1 && $0.edits.allSatisfy(\.expect.committed) }
+        XCTAssertFalse(families.isEmpty)
+        for family in families {
+            let mine = Set(family.people.map(\.id))
+            let db = try await store(for: family)
+            let got = try await StoreEdit.edit(family.edits.map(\.change.change), on: db)
+            let last = try XCTUnwrap(family.edits.last).expect
+            XCTAssertTrue(got.result.committed, family.id)
+            XCTAssertEqual(shares(got.settled.filter { mine.contains($0.decedent) }), last.settled, family.id)
+            XCTAssertEqual(shares(got.settled.filter { !mine.contains($0.decedent) }), court.shares, family.id)
+            XCTAssertEqual(got.result.unsettled.filter(mine.contains), last.unsettled, family.id)
+        }
+    }
+
+    /// A refused change in the middle stops the edit: nothing of the changes before it stays.
+    func testARefusedChangeInsideAnEditKeepsNoneOfIt() async throws {
+        let family = try XCTUnwrap(try vectors().vectors.first)
+        let db = try await store(for: family)
+        let before = try await snapshot(db)
+        let first = try XCTUnwrap(family.edits.first { $0.expect.committed }).change.change
+        let got = try await StoreEdit.edit([first, .unknown("rename")], on: db)
+        XCTAssertFalse(got.result.committed)
+        XCTAssertEqual(got.result.codes, ["bad_value"])
+        let after = try await snapshot(db)
+        XCTAssertEqual(after, before)
+    }
+
     /// tests/test_edits.py's unknown-kind case: refused as bad_value, and nothing changes.
     func testAnUnknownChangeKindChangesNothing() async throws {
         let family = try XCTUnwrap(try vectors().vectors.first)
