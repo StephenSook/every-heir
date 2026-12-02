@@ -71,6 +71,19 @@
   margin-block-start: 0;
 }
 
+.signature-opener {
+  width: 100%;
+  min-height: var(--tap);
+  margin-block-end: var(--s-3);
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  padding-inline: var(--s-3);
+  text-align: start;
+  font: 600 1.25rem / 1 var(--display);
+  cursor: pointer;
+}
+
 .record-table {
   width: 100%;
   border-collapse: collapse;

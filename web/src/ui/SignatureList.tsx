@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Person } from '../engine/export-types';
 import type { Snapshot } from '../engine/protocol';
 import type { Holding } from '../engine/verify';
@@ -17,8 +18,28 @@ export function SignatureList({ snapshot, people, load, failed }: {
   load: (open: boolean) => void;
   failed: boolean;
 }) {
-  return <details class="record-disclosure signatures" onToggle={(event) => load(event.currentTarget.open)}>
-    <summary>Whose signature</summary>
+  const [phone, setPhone] = useState(() => matchMedia('(max-width: 899px)').matches);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const media = matchMedia('(max-width: 899px)');
+    function resized() {
+      dialog.current?.close();
+      load(false);
+      setPhone(media.matches);
+    }
+    media.addEventListener('change', resized);
+    return () => media.removeEventListener('change', resized);
+  }, [load]);
+
+  function dismiss() {
+    dialog.current?.close();
+    load(false);
+    requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
+  }
+
+  const content = <>
     {snapshot ? <>
       {snapshot.rows.length ? <table class="record-table signature-table">
         <caption>Today's owners</caption>
@@ -33,5 +54,24 @@ export function SignatureList({ snapshot, people, load, failed }: {
       <a class="record-action" href="#/worksheet?date=today">Print worksheet</a>
     </> : <p>{failed ? 'The shares could not be read.' : 'Reading shares'}</p>}
     <p class="record-limit">{signatureLimit}</p>
+  </>;
+  if (phone) return <>
+    <button type="button" ref={opener} class="signature-opener" aria-haspopup="dialog" onClick={() => {
+      dialog.current?.showModal();
+      close.current?.focus();
+      load(true);
+    }}>Whose signature</button>
+    <dialog class="edit-sheet signatures" ref={dialog} aria-label="Whose signature"
+      onCancel={(event) => { event.preventDefault(); dismiss(); }}>
+      <header class="edit-sheet-header">
+        <h2 class="panel-heading">Signatures</h2>
+        <button type="button" aria-label="Close signatures" ref={close} onClick={dismiss}>Close</button>
+      </header>
+      {content}
+    </dialog>
+  </>;
+  return <details class="record-disclosure signatures" onToggle={(event) => load(event.currentTarget.open)}>
+    <summary>Whose signature</summary>
+    {content}
   </details>;
 }

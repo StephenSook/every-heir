@@ -98,7 +98,7 @@ finally:
   await expectAccessible(page, testInfo);
 });
 
-test('signature_list_shows_its_limit_line', async ({ page }, testInfo) => {
+test('signature_list_shows_its_limit_line', async ({ page, viewport }, testInfo) => {
   await page.goto('./');
   await expectReady(page);
   const slider = page.getByRole('slider', { name: 'Year' });
@@ -111,4 +111,12 @@ test('signature_list_shows_its_limit_line', async ({ page }, testInfo) => {
   await expect(signers.getByText('Status today unknown').first()).toBeVisible();
   await expect(page.getByText('Owners under the facts entered here. A lawyer confirms who must sign.')).toBeVisible();
   await expectAccessible(page, testInfo);
+  if (viewport && viewport.width <= 899) {
+    const sheet = page.getByRole('dialog', { name: 'Whose signature' });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Close signatures' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Whose signature' })).toBeFocused();
+  }
 });
