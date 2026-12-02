@@ -120,6 +120,8 @@ class WorksheetRevisionTest {
 
         override fun backToCourt() = throw UnsupportedOperationException("not used by this test")
 
+        override fun electionEras() = throw UnsupportedOperationException("not used by this test")
+
         override fun close() = Unit
     }
 }

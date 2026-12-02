@@ -128,11 +128,11 @@ final class FamilySession: ObservableObject {
     /// The child links of a family the person entered, while it is the family shown; nil for the
     /// court family. The worksheet words them under each share they pass through.
     @Published private(set) var ownLinks: [Settle.ChildLink]?
-    /// The rule eras that need the widow's election, which the own-family form asks about. The
-    /// web reads them with a statement of its own; the phones will read the shared
-    /// election_eras statement once the engine ships it. Until then this is empty, so the
-    /// phones never ask the election question.
-    private(set) var electionEras: [OwnFamilyEntry.ElectionEra] = []
+    /// The rule eras that need the widow's election, which the own-family form asks about, read
+    /// with the shared election_eras statement from the rules-only store when the form opens. Nil
+    /// until read: as on the web, shares are not worked out before.
+    @Published private(set) var electionEras: [OwnFamilyEntry.ElectionEra]?
+    @Published private(set) var electionErasFailed = false
     /// Raised when an edit or Undo starts, so a read that overlapped one can tell.
     private var generation = 0
     private(set) var committed: [[Edit.Change]] = []
@@ -334,6 +334,27 @@ final class FamilySession: ObservableObject {
             }
         } catch {
             return .message(OwnFamilyEntry.failedMessage)
+        }
+    }
+
+    /// Reads the election eras once, for the own-family form.
+    func readElectionEras() async {
+        guard electionEras == nil else { return }
+        electionErasFailed = false
+        do {
+            electionEras = try await Self.electionEras()
+        } catch {
+            electionErasFailed = true
+        }
+    }
+
+    /// The rule eras that need the widow's election, from the shipped rules-only store, checked
+    /// by hash and opened read-only.
+    nonisolated static func electionEras() async throws -> [OwnFamilyEntry.ElectionEra] {
+        let database = try Database(readOnlyPath: try BundledStore.verifiedURL(.rulesOnly).path)
+        return try await database.read { tx in
+            try tx.run(BundledCypher.statement(named: "election_eras")).decode(ElectionEraRow.self)
+                .map { OwnFamilyEntry.ElectionEra(start: $0.start, end: $0.end) }
         }
     }
 

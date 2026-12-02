@@ -87,6 +87,50 @@ final class OwnFamilyUITests: XCTestCase {
         XCTAssertTrue(app.buttons["add-relative"].exists)
     }
 
+    /// A death inside an era that needs a widow's election asks for it, in the web's words, and the
+    /// answer reaches the engine: Unknown stops with election_unknown, a child's part shares the land.
+    func testTheElectionQuestionShowsForADeathInItsEra() throws {
+        let cell = app.staticTexts["engine-cell"]
+        XCTAssertTrue(cell.waitForExistence(timeout: 30))
+        wait(for: cell, "label CONTAINS[c] %@", "verified on this phone")
+
+        app.buttons["start-own-family"].tap()
+        XCTAssertTrue(app.staticTexts["Start your own family"].waitForExistence(timeout: 10))
+        type("own-holder", "a first holder")
+        type("own-tract", "the home place")
+        type("own-share", "1/1")
+        type("own-death", "1950-05-01")
+        for (n, name) in [(1, "a widow"), (2, "a child")] {
+            app.buttons["add-heir"].tap()
+            type("heir-\(n)-name", name)
+            choose("heir-\(n)-evidence", "Known alive on")
+            type("heir-\(n)-day", "1955-01-01")
+        }
+        XCTAssertFalse(app.buttons["own-election"].exists)
+        app.buttons["add-marriage"].tap()
+        choose("marriage-1-spouse", "a widow")
+        choose("marriage-1-sex", "Female")
+        XCTAssertFalse(app.buttons["own-election"].exists)
+        app.buttons["add-link"].tap()
+        choose("link-1-child", "a child")
+        choose("link-1-parent", "a first holder")
+        choose("link-1-eligible", "Yes")
+        XCTAssertTrue(app.buttons["own-election"].waitForExistence(timeout: 10), "no election question")
+        XCTAssertTrue(app.staticTexts["WIDOW'S ELECTION"].exists || app.staticTexts["Widow's election"].exists)
+        snap("own-election")
+
+        app.buttons["work-out-shares"].tap()
+        let stop = element("stop-card")
+        XCTAssertTrue(stop.waitForExistence(timeout: 30))
+        XCTAssertTrue(stop.label.contains("election_unknown"), stop.label)
+
+        choose("own-election", "Child's part")
+        app.buttons["work-out-shares"].tap()
+        XCTAssertTrue(element("owner-heir-1").waitForExistence(timeout: 30))
+        XCTAssertEqual(app.staticTexts["headline"].label, "2 owners")
+        XCTAssertTrue(element("owner-heir-2").exists)
+    }
+
     // MARK: - Helpers
 
     /// A screenshot kept in the result bundle, to look at the screens the test drove.

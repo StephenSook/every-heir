@@ -50,8 +50,15 @@ internal class FamilyViewModel(
     /** The own-family form's facts, kept here so they outlive a rotation and a failed attempt. */
     var ownDraft by mutableStateOf(OwnFamilyEntry())
 
-    /** The rule eras that need the widow's election. Empty until the shared election_eras statement ships. */
-    val electionEras: List<OwnFamilyEntry.ElectionEra> = emptyList()
+    /**
+     * The rule eras that need the widow's election, read from the rules-only store when the form
+     * opens. Null until read: as on the web, shares are not worked out before.
+     */
+    var electionEras by mutableStateOf<List<OwnFamilyEntry.ElectionEra>?>(null)
+        private set
+    var electionErasFailed by mutableStateOf(false)
+        private set
+    private var readingEras = false
 
     val verified: Boolean get() = snapshot?.let { it.verificationFailure == null } == true && failure == null
     val own: Boolean get() = snapshot?.own == true
@@ -102,16 +109,28 @@ internal class FamilyViewModel(
      * facts entered.
      */
     fun startOwn(entry: OwnFamilyEntry, done: (FamilyStore.OwnAttempt) -> Unit) {
-        if (busy || failure != null || !entry.complete) return
+        val eras = electionEras
+        if (busy || failure != null || !entry.complete || eras == null) return
         busy = true
         editGeneration++
         worksheet = null
         worksheetError = false
-        onWorker({ store.startOwn(entry, electionEras) }) { result ->
+        onWorker({ store.startOwn(entry, eras) }) { result ->
             busy = false
             val attempt = result.getOrElse { FamilyStore.OwnAttempt.Message(OwnFamilyEntry.failedMessage) } ?: return@onWorker
             if (attempt is FamilyStore.OwnAttempt.Shown) show(attempt.snapshot)
             done(attempt)
+        }
+    }
+
+    /** Reads the election eras once, for the own-family form. */
+    fun readElectionEras() {
+        if (electionEras != null || readingEras) return
+        readingEras = true
+        electionErasFailed = false
+        onWorker(store::electionEras) { result ->
+            readingEras = false
+            result.fold({ electionEras = it }, onFailure = { electionErasFailed = true })
         }
     }
 

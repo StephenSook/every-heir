@@ -82,6 +82,35 @@ final class OwnFamilyTests: XCTestCase {
         return e
     }
 
+    /// A first holder who died in 1950, a widow and a child who outlived them, the child linked yes.
+    private func widowAndChild(_ election: String) -> OwnFamilyEntry {
+        var e = OwnFamilyEntry()
+        e.holder = "a first holder"
+        e.tract = "the home place"
+        e.share = "1/1"
+        e.death = "1950-05-01"
+        e.election = election
+        for name in ["a widow", "a child"] {
+            e.addHeir()
+            e.rename(e.heirs.last!.id, to: name)
+            e.heirs[e.heirs.count - 1].evidence = .alive
+            e.heirs[e.heirs.count - 1].day = "1955-01-01"
+        }
+        e.addMarriage()
+        e.marry(e.marriages[0].id, spouse: e.heirs[0].id)
+        e.marriages[0].sex = "F"
+        e.addChildLink()
+        e.relink(e.children[0].id, child: e.heirs[1].id, parent: OwnFamilyEntry.holderID)
+        e.answer(e.children[0].id, eligible: true)
+        return e
+    }
+
+    private func shares(_ session: FamilySession) async throws -> [String: String] {
+        let db = try XCTUnwrap(session.database)
+        let rows = try await db.read { tx in try StoreHoldings.owners(of: "tract", asOf: "1950-05-01", in: tx) }
+        return Dictionary(uniqueKeysWithValues: rows.map { ($0.name, "\($0.num)/\($0.den)") })
+    }
+
     private func session() -> (FamilySession, URL) {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("own-\(UUID().uuidString)")
         return (FamilySession(workRoot: root), root)
@@ -196,6 +225,56 @@ final class OwnFamilyTests: XCTestCase {
             return XCTFail("did not check")
         }
         XCTAssertNil(unasked.spouseElection, "an election the form does not ask is not sent")
+    }
+
+    /// The eras the app reads with election_eras are the shipped rules-only store's Rule nodes that
+    /// need one, as the engine's export of that store lists them.
+    func testTheElectionErasAreTheStoresRules() async throws {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "export", withExtension: nil), "no export folder")
+            .appendingPathComponent("rules-only.json")
+        let export = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let store = try XCTUnwrap(export["store"] as? [String: Any])
+        let nodes = try XCTUnwrap(store["nodes"] as? [[String: Any]])
+        let want = nodes.filter { node in
+            ((node["labels"] as? [String]) ?? []).contains("Rule")
+                && ((node["properties"] as? [String: Any])?["requires_election"] as? Bool) == true
+        }.compactMap { node -> OwnFamilyEntry.ElectionEra? in
+            guard let dates = node["dates"] as? [String: Any], let start = dates["start"] as? String else { return nil }
+            return OwnFamilyEntry.ElectionEra(start: start, end: dates["end_before"] as? String)
+        }.sorted { $0.start < $1.start }
+        XCTAssertFalse(want.isEmpty, "the store has no era that needs an election")
+        let got = try await FamilySession.electionEras()
+        XCTAssertEqual(got, want)
+
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        XCTAssertNil(session.electionEras)
+        await session.readElectionEras()
+        XCTAssertEqual(session.electionEras, want)
+        XCTAssertFalse(session.electionErasFailed)
+    }
+
+    /// A widow's election reaches the engine. What each answer gives is the engine's, from running
+    /// this family through the Python engine: Unknown is election_unknown, a child's part halves the
+    /// land with the child, and dower leaves the child the land.
+    func testAWidowsElectionGoesToTheEngine() async throws {
+        let eras = try await FamilySession.electionEras()
+        XCTAssertTrue(widowAndChild("").electionNeeded(eras: eras))
+        XCTAssertFalse(widowAndChild("").electionNeeded(eras: []), "no era needs it")
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        guard case .refused(let card)? = await session.startOwn(widowAndChild(""), eras: eras) else {
+            return XCTFail("not refused")
+        }
+        XCTAssertEqual(card.code, "election_unknown")
+        let childPart = await session.startOwn(widowAndChild("child_part"), eras: eras)
+        XCTAssertEqual(childPart, .shown)
+        let halves = try await shares(session)
+        XCTAssertEqual(halves, ["a widow": "1/2", "a child": "1/2"])
+        let dower = await session.startOwn(widowAndChild("dower"), eras: eras)
+        XCTAssertEqual(dower, .shown)
+        let whole = try await shares(session)
+        XCTAssertEqual(whole, ["a child": "1/1"])
     }
 
     /// The from-empty family, worked out on the phone, gets the engine's era and owners, read by

@@ -134,6 +134,13 @@ val parityExports = tasks.register<CopyIntoAssets>("stageParityExports") {
     folder.set("export")
 }
 
+// The rules-only store's export, apart from the families: the election eras the app reads with
+// election_eras are checked against its Rule nodes.
+val rulesExport = tasks.register<CopyIntoAssets>("stageRulesExport") {
+    files.from(rootDir.resolve("../data/export/rules-only.json"))
+    folder.set("rules-export")
+}
+
 val parityVectors = tasks.register<CopyIntoAssets>("stageParityVectors") {
     files.from(
         rootDir.resolve("../vectors/random.json"),
@@ -247,6 +254,8 @@ androidComponents {
             ?.addGeneratedSourceDirectory(parityExports, CopyIntoAssets::outputDir)
         variant.androidTest?.sources?.assets
             ?.addGeneratedSourceDirectory(parityVectors, CopyIntoAssets::outputDir)
+        variant.androidTest?.sources?.assets
+            ?.addGeneratedSourceDirectory(rulesExport, CopyIntoAssets::outputDir)
         variant.androidTest?.sources?.assets
             ?.addGeneratedSourceDirectory(editFacts, StageEditFacts::outputDir)
         variant.androidTest?.sources?.assets

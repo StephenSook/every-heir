@@ -31,7 +31,7 @@ struct OwnFamilySheet: View {
                             heirs
                             marriages.disabled(entry.heirs.isEmpty)
                             links.disabled(entry.heirs.isEmpty)
-                            if entry.electionNeeded(eras: session.electionEras) { election }
+                            if let eras = session.electionEras, entry.electionNeeded(eras: eras) { election }
                         }
                         .disabled(session.busy)
                         if let card {
@@ -47,6 +47,12 @@ struct OwnFamilySheet: View {
                                 .foregroundStyle(Palette.stop)
                                 .id(Self.feedback)
                                 .accessibilityIdentifier("own-message")
+                        }
+                        if session.electionErasFailed {
+                            Text(OwnFamilyEntry.failedMessage)
+                                .font(Typeface.body())
+                                .foregroundStyle(Palette.stop)
+                                .accessibilityIdentifier("eras-failed")
                         }
                         actions
                     }
@@ -71,6 +77,7 @@ struct OwnFamilySheet: View {
                 }
             }
         }
+        .task { await session.readElectionEras() }
         .interactiveDismissDisabled(session.busy)
     }
 
@@ -189,7 +196,7 @@ struct OwnFamilySheet: View {
         VStack(spacing: Space.s3) {
             Button(session.busy ? "Working out shares" : "Work out shares") { workOut() }
                 .buttonStyle(BlockButtonStyle(fill: Palette.ink))
-                .disabled(session.busy || !entry.complete)
+                .disabled(session.busy || session.electionEras == nil || !entry.complete)
                 .accessibilityIdentifier("work-out-shares")
             Button("Back to court family") {
                 Task {
@@ -207,8 +214,9 @@ struct OwnFamilySheet: View {
         typing = false
         card = nil
         message = ""
+        guard let eras = session.electionEras else { return }
         Task {
-            switch await session.startOwn(entry, eras: session.electionEras) {
+            switch await session.startOwn(entry, eras: eras) {
             case .shown?: dismiss()
             case .refused(let stop)?: card = stop
             case .message(let text)?: message = text

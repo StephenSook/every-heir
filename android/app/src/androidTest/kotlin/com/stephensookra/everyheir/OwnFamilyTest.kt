@@ -75,6 +75,27 @@ class OwnFamilyTest {
         return e
     }
 
+    /** A first holder who died in 1950, a widow and a child who outlived them, the child linked yes. */
+    private fun widowAndChild(election: String): OwnFamilyEntry {
+        var e = OwnFamilyEntry(
+            holder = "a first holder", tract = "the home place", share = "1/1", death = "1950-05-01", election = election,
+        )
+        for (name in listOf("a widow", "a child")) {
+            e = e.addHeir()
+            val id = e.heirs.last().id
+            e = e.rename(id, name).heir(id) { it.copy(evidence = Evidence.Alive, day = "1955-01-01") }
+        }
+        e = e.addMarriage()
+        e = e.marry(e.marriages[0].id, e.heirs[0].id).sex(e.marriages[0].id, "F")
+        e = e.addChildLink()
+        return e.relink(e.children[0].id, child = e.heirs[1].id, parent = OwnFamilyEntry.holderId).answer(e.children[0].id, true)
+    }
+
+    private fun shares(attempt: FamilyStore.OwnAttempt?): Map<String, String> {
+        val snapshot = (attempt as? FamilyStore.OwnAttempt.Shown)?.snapshot ?: throw AssertionError("not shown: $attempt")
+        return snapshot.days.single().holdings.associate { it.owner.name to "${it.owner.num}/${it.owner.den}" }
+    }
+
     private fun ready(e: OwnFamilyEntry, eras: List<OwnFamilyEntry.ElectionEra> = emptyList()): OwnFamilyEntry.Calls =
         (e.check(eras) as? Checked.Ready)?.calls ?: throw AssertionError("did not check: ${e.check(eras)}")
 
@@ -173,6 +194,40 @@ class OwnFamilyTest {
         assertEquals("dower", holder.spouseElection)
         val unasked = (ready(dower).entries[0] as StoreRunner.Entry.Person).person
         assertNull("an election the form does not ask is not sent", unasked.spouseElection)
+    }
+
+    /** The eras the app reads with election_eras are the shipped rules-only store's Rule nodes that need one. */
+    @Test
+    fun theElectionErasAreTheStoresRules() {
+        val export = instrumentation.context.assets.open("rules-export/rules-only.json").bufferedReader()
+            .use { JSONObject(it.readText()) }
+        val nodes = export.getJSONObject("store").getJSONArray("nodes").let { a -> List(a.length()) { a.getJSONObject(it) } }
+        val want = nodes.filter { node ->
+            val labels = node.getJSONArray("labels").let { a -> List(a.length()) { a.getString(it) } }
+            "Rule" in labels && node.getJSONObject("properties").optBoolean("requires_election")
+        }.map {
+            val dates = it.getJSONObject("dates")
+            OwnFamilyEntry.ElectionEra(dates.getString("start"), if (dates.isNull("end_before")) null else dates.getString("end_before"))
+        }.sortedBy { it.start }
+        assertTrue("the store has no era that needs an election", want.isNotEmpty())
+        assertEquals(want, store.electionEras())
+    }
+
+    /**
+     * A widow's election reaches the engine. What each answer gives is the engine's, from running
+     * this family through the Python engine: Unknown is election_unknown, a child's part halves the
+     * land with the child, and dower leaves the child the land.
+     */
+    @Test
+    fun aWidowsElectionGoesToTheEngine() {
+        val eras = store.electionEras()
+        assertTrue(widowAndChild("").electionNeeded(eras))
+        assertFalse("no era needs it", widowAndChild("").electionNeeded(emptyList()))
+        store.open()
+        val unknown = store.startOwn(widowAndChild(""), eras) as? FamilyStore.OwnAttempt.Refused ?: return fail("not refused")
+        assertEquals("election_unknown", unknown.stop.code)
+        assertEquals(mapOf("a widow" to "1/2", "a child" to "1/2"), shares(store.startOwn(widowAndChild("child_part"), eras)))
+        assertEquals(mapOf("a child" to "1/1"), shares(store.startOwn(widowAndChild("dower"), eras)))
     }
 
     /**

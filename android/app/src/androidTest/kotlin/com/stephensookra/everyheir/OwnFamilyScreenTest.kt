@@ -107,6 +107,48 @@ class OwnFamilyScreenTest {
     }
 
     /**
+     * A death inside an era that needs a widow's election asks for it, in the web's words, and the
+     * answer reaches the engine: Unknown stops with election_unknown, a child's part shares the land.
+     */
+    @Test
+    fun theElectionQuestionShowsForADeathInItsEra() {
+        click("start-own-family")
+        waitForTag("own-form")
+        type("own-holder", "a first holder")
+        type("own-tract", "the home place")
+        type("own-share", "1/1")
+        type("own-death", "1950-05-01")
+        for ((n, name) in listOf(1 to "a widow", 2 to "a child")) {
+            click("add-heir")
+            type("heir-$n-name", name)
+            choose("heir-$n-evidence", "alive")
+            type("heir-$n-day", "1955-01-01")
+        }
+        tag("own-election").assertDoesNotExist()
+        click("add-marriage")
+        choose("marriage-1-spouse", "heir-1")
+        choose("marriage-1-sex", "F")
+        tag("own-election").assertDoesNotExist()
+        click("add-link")
+        choose("link-1-child", "heir-2")
+        choose("link-1-parent", "first-holder")
+        choose("link-1-eligible", "yes")
+        waitForTag("own-election")
+        ui.onNode(hasText("WIDOW'S ELECTION") and hasAnyAncestor(hasTestTag("own-form"))).assertExists()
+        capture("own-election")
+
+        click("work-out-shares")
+        waitForTag("stop-card")
+        ui.onNode(hasAnyAncestor(hasTestTag("stop-card")) and hasText("election_unknown"), useUnmergedTree = true).assertExists()
+
+        choose("own-election", "child_part")
+        click("work-out-shares")
+        waitForTag("owner-heir-1")
+        tag("headline").assertTextEquals("2 owners")
+        tag("owner-heir-2").assertExists()
+    }
+
+    /**
      * Whether all of the node is inside the form's scrolling viewport. The node's own position and
      * size, not its bounds: bounds are clipped to the parent, so a card half below the fold would
      * still measure as whole.

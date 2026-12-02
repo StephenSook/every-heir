@@ -51,6 +51,8 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
     var stop by remember { mutableStateOf<FamilyStore.Stop?>(null) }
     var message by remember { mutableStateOf("") }
     val feedback = remember { BringIntoViewRequester() }
+    val eras = model.electionEras
+    LaunchedEffect(Unit) { model.readElectionEras() }
     // The card or line appears under the fields, often below the fold: bring it into view.
     LaunchedEffect(stop, message) {
         if (stop != null || message.isNotEmpty()) {
@@ -155,7 +157,7 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                     Modifier.fillMaxWidth().testTag("add-link"), enabled = linked)
             }
 
-            if (entry.electionNeeded(model.electionEras)) {
+            if (eras != null && entry.electionNeeded(eras)) {
                 Section("Election") {
                     Choice(
                         "Widow's election", "own-election", entry.election,
@@ -177,6 +179,9 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
             if (message.isNotEmpty()) {
                 Text(message, Modifier.bringIntoViewRequester(feedback).testTag("own-message"), color = Palette.stop)
             }
+            if (model.electionErasFailed) {
+                Text(OwnFamilyEntry.failedMessage, Modifier.testTag("eras-failed"), color = Palette.stop)
+            }
 
             Action(
                 if (busy) "Working out shares" else "Work out shares",
@@ -192,7 +197,7 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                         }
                     }
                 },
-                Modifier.fillMaxWidth().testTag("work-out-shares"), Palette.ink, !busy && entry.complete,
+                Modifier.fillMaxWidth().testTag("work-out-shares"), Palette.ink, !busy && eras != null && entry.complete,
             )
             Action(
                 "Back to court family",

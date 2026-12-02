@@ -84,6 +84,9 @@ internal interface FamilySession : AutoCloseable {
 
     /** Shows the court family again, checked from the shipped store as at launch. */
     fun backToCourt(): FamilySnapshot
+
+    /** The rule eras whose spouse share waits on a widow's election, read from the rules-only store. */
+    fun electionEras(): List<OwnFamilyEntry.ElectionEra>
 }
 
 /** Owns the reference and working copy for one app session. Only its worker calls it. */
@@ -193,6 +196,22 @@ internal class FamilyStore(
             read(conn, EngineVersion.read(conn, assets), digest, listOf(plan), canUndo = false)
         }
         return OwnAttempt.Shown(snapshot.copy(ownLinks = calls.links))
+    }
+
+    override fun electionEras(): List<OwnFamilyEntry.ElectionEra> {
+        val dir = Files.createTempDirectory(cache.toPath(), "every-heir-eras-").toFile()
+        try {
+            return BundledStore.openVerified(assets, dir.resolve("rules-only.rl"), readOnly = true, store = BundledStore.Store.RulesOnly)
+                .use { db ->
+                    db.connect().use { conn ->
+                        queries.run(conn, "election_eras").map {
+                            OwnFamilyEntry.ElectionEra(it.text("start"), it.optionalText("end"))
+                        }
+                    }
+                }
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     override fun backToCourt(): FamilySnapshot {
