@@ -3037,3 +3037,16 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: the records name d897c19 as the registration commit. `model-test --check` passes with
   no key, and a new test runs it on every committed record set. That test failed with
   eval/records moved aside and passes with it. Neither record file contains an API key.
+
+### Record the model test's full run
+
+- What: eval/records/2026-12-02-full holds the full run's 60 runs (R = 5 per case per arm, 6
+  cases, 2 arms) and their summary. It spent $3.06 of the $40 cap in 894 s, with no
+  infrastructure failures, no safety refusals and no run left unmade. The command was the
+  registered command plus --label, because the pilot holds the date's default folder:
+  `model-test --runs 5 --max-usd 40 --label 2026-12-02-full`. Nothing else differs from the
+  registration.
+- Why: the full run the pre-registration at d897c19 schedules, started once the pilot's summary
+  was read.
+- Checked: the records name d897c19 as the registration commit, and `model-test --check` passes
+  with no key on both record sets. Neither record file contains an API key.
