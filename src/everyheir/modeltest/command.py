@@ -26,8 +26,8 @@ from everyheir.modeltest import cases, client, records, runner, smoke
 from everyheir.rules import REPO_ROOT, RuleBook, load_rules
 
 ENV_KEYS = ("ANTHROPIC_API_KEY", "ANTHROPIC_MODEL")
-HARD_CAP_USD = 75.0
-DEFAULT_USD = 25.0
+HARD_CAP_USD = runner.HARD_CAP_USD
+DEFAULT_USD = runner.DEFAULT_USD
 SMOKE = "eval/smoke"
 
 
@@ -58,7 +58,7 @@ def tree_problem(root: Path) -> str | None:
 
 def preflight(root: Path, book: RuleBook) -> list[str]:
     """What must hold before any held-out case is sent to a model."""
-    found = []
+    found = records.config_problems(root)
     exists = subprocess.run(
         ["git", "cat-file", "-e", f"HEAD:{records.PREREG}"], cwd=root, capture_output=True
     )
@@ -80,7 +80,9 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="everyheir model-test")
     parser.add_argument("--check", action="store_true", help="re-score the records, no key")
     parser.add_argument("--smoke", action="store_true", help="time one run per arm on fixtures")
-    parser.add_argument("--runs", type=int, default=5, help="runs per family and arm")
+    parser.add_argument(
+        "--runs", type=int, default=runner.RUNS_FULL, help="runs per family and arm"
+    )
     parser.add_argument(
         "--max-usd", type=float, default=DEFAULT_USD, help="stop before passing this many dollars"
     )

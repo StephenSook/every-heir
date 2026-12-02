@@ -1977,3 +1977,23 @@ One entry per change: what changed, why, and how it was checked.
   fills its own embedded Relate graph in a thread. Concurrency must change only the wall time.
 - Checked: passes in about 2 s. A planted defect that made the runs share one graph session
   failed it. Full suite green. ruff, ruff format, mypy clean.
+
+### Model test: the runner's settings pinned in `eval/config.json`
+
+- What: `eval/config.json` holds the runner's settings as the code holds them: the model and no
+  fallback, effort, max_tokens, what is not sent (thinking, temperature), each arm's request
+  form, every ceiling (request timeout, retries and what they retry, tool turns, wall clock, per
+  run dollars, the default and hard `--max-usd`), the prices used for cost, and R for the pilot
+  and the full run. `python -m everyheir.modeltest.records` writes it with the prompts. It joins
+  the files the order check watches, a held-out run refuses to start unless it equals the code,
+  `--check` reports a difference, and each summary records the config's SHA-256 so `--check`
+  can tell a run made under other settings.
+- Why: plan 6.3 lists `config.json` in the eval folder and says the pre-registration states the
+  model, the settings, R and the ceilings, which are set once from the smoke run and then never
+  changed. A file the code is checked against makes "never changed" a machine check rather than a
+  promise.
+- Checked: three tests ran red, then green: the committed file equals the code's settings; a
+  changed max_tokens is caught by the check and by the run's preflight; a config change committed
+  after the first record fails the order check in a throwaway repo. Mutants that dropped the
+  config from the watched files, or never compared it, each failed a test. Full suite 506 passed.
+  ruff, ruff format, mypy clean.

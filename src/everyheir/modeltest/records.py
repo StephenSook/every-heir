@@ -26,7 +26,8 @@ from everyheir.rules import RuleBook
 PROMPTS = "eval/prompts"
 PREREG = "eval/PREREG.md"
 RECORDS = "eval/records"
-WATCHED = (PROMPTS, SCORING, PREREG)
+CONFIG = "eval/config.json"
+WATCHED = (PROMPTS, SCORING, PREREG, CONFIG)
 GROUPS = ("matched", "mismatched", "refused")
 
 
@@ -65,6 +66,41 @@ def write_prompts(root: Path, book: RuleBook) -> list[Path]:
         path.write_text(text, encoding="utf-8")
         written.append(path)
     return written
+
+
+def config_document() -> dict[str, Any]:
+    """eval/config.json: the runner's settings, as the code holds them."""
+    return {
+        "model": runner.MODEL,
+        "fallback_models": [],
+        "request": {
+            "effort": runner.EFFORT,
+            "max_tokens": runner.MAX_TOKENS,
+            "thinking": "not sent: the model's default",
+            "temperature": "not sent",
+            "arm_a": "structured output (output_config.format json_schema)",
+            "arm_b": "strict tools, tool_choice auto",
+        },
+        "ceilings": {
+            "request_timeout_s": runner.REQUEST_TIMEOUT_S,
+            "retries": runner.RETRIES,
+            "retry_on": "request timeouts and 5xx replies only",
+            "max_tool_turns": runner.MAX_TOOL_TURNS,
+            "run_seconds": runner.RUN_SECONDS,
+            "run_usd": runner.RUN_USD,
+            "default_max_usd": runner.DEFAULT_USD,
+            "hard_cap_usd": runner.HARD_CAP_USD,
+        },
+        "price_usd_per_million_tokens": runner.PRICE,
+        "runs": {"pilot": runner.RUNS_PILOT, "full": runner.RUNS_FULL},
+    }
+
+
+def config_problems(root: Path) -> list[str]:
+    path = root / CONFIG
+    if not path.is_file() or json.loads(path.read_text(encoding="utf-8")) != config_document():
+        return [f"{CONFIG} is not the runner's settings"]
+    return []
 
 
 def _on_disk(root: Path) -> list[Path]:
@@ -234,6 +270,8 @@ def write(root: Path, label: str, batch: runner.Batch, listed: CaseList) -> Path
     scoring_file = root / SCORING
     if scoring_file.is_file():
         doc["scoring_sha256"] = sha256_file(scoring_file)
+    if (root / CONFIG).is_file():
+        doc["config_sha256"] = sha256_file(root / CONFIG)
     (out / "runs.json").write_text(_pretty(runs), encoding="utf-8")
     (out / "summary.json").write_text(_pretty(doc), encoding="utf-8")
     return out
@@ -242,7 +280,7 @@ def write(root: Path, label: str, batch: runner.Batch, listed: CaseList) -> Path
 def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list[str]]:
     """(problems, lines): re-score every record and compare with its summary, compare every
     prompt hash with the committed prompt files, and check the commit order. No key."""
-    problems = order_problems(root) + prompt_problems(root, book)
+    problems = order_problems(root) + prompt_problems(root, book) + config_problems(root)
     lines: list[str] = []
     committed = {
         name: hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -262,6 +300,8 @@ def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list
                                 " a prompt that is not committed")  # fmt: skip
         if doc.get("scoring_sha256") != sha256_file(root / SCORING):
             problems.append(f"{name}: scored against another {SCORING}")
+        if doc.get("config_sha256") != sha256_file(root / CONFIG):
+            problems.append(f"{name}: run with another {CONFIG}")
         again = recompute(runs, listed)
         if {k: doc.get(k) for k in again} != again:
             problems.append(f"{name}: summary.json does not match its re-scored records")
@@ -271,3 +311,16 @@ def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list
                 for row, text in zip(found["per_run"], found["headline"], strict=True):
                     lines.append(f"  {block} arm {arm} run {row['run']}: {text}")
     return problems, lines
+
+
+def write_registered(root: Path, book: RuleBook) -> None:
+    """Write eval/prompts/ and eval/config.json from the code (python -m
+    everyheir.modeltest.records). eval/scoring.json is written by everyheir.modeltest.cases."""
+    write_prompts(root, book)
+    (root / CONFIG).write_text(_pretty(config_document()), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    from everyheir.rules import REPO_ROOT, load_rules
+
+    write_registered(REPO_ROOT, load_rules())

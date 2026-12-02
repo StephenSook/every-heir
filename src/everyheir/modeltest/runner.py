@@ -32,6 +32,12 @@ RETRIES = 2
 MAX_TOOL_TURNS = 40
 RUN_SECONDS = 15 * 60
 RUN_USD = 1.50
+# Per command: the default --max-usd, and the most it may be set to.
+DEFAULT_USD = 25.0
+HARD_CAP_USD = 75.0
+# Runs per case and arm: the pilot (Dec 5) and the full run (Dec 6).
+RUNS_PILOT = 1
+RUNS_FULL = 5
 # USD per million tokens for claude-opus-5-5 (claude-api skill table, cached 2026-11-03):
 # input, output, cache write (1.25 x input), cache read.
 PRICE = {"input": 4.00, "output": 20.00, "cache_write": 5.00, "cache_read": 0.20}

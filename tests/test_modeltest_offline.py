@@ -999,3 +999,28 @@ def test_arm_b_runs_give_the_same_answers_six_at_a_time() -> None:
     assert answers(6) == serial
     every = runner.run_batch(found, 1, book, Fake(enter_the_facts), 75, retryable, 6, ("B",))
     assert all(s["right"] for r in every.runs for s in r.scored)
+
+
+def test_the_committed_config_is_the_runners_settings() -> None:
+    committed = json.loads((REPO_ROOT / records.CONFIG).read_text(encoding="utf-8"))
+    assert committed == records.config_document()
+    assert committed["model"] == "claude-opus-5-5" and committed["fallback_models"] == []
+    assert committed["runs"] == {"pilot": 1, "full": 5}
+    assert committed["ceilings"]["hard_cap_usd"] == 75
+
+
+def test_a_setting_changed_after_registration_is_caught(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert records.config_problems(REPO_ROOT) == []
+    monkeypatch.setattr(runner, "MAX_TOKENS", 32_000)
+    assert records.config_problems(REPO_ROOT) == [f"{records.CONFIG} is not the runner's settings"]
+    found = command.preflight(REPO_ROOT, load_rules())
+    assert f"{records.CONFIG} is not the runner's settings" in found
+
+
+def test_a_config_change_after_the_records_fails_the_order_check(tmp_path: Path) -> None:
+    root = throwaway(tmp_path)
+    commit(root, {**PREREG_FILES, "eval/config.json": "{}\n"}, "prereg")
+    commit(root, {"eval/records/2026-12-05/runs.json": "[]\n"}, "records")
+    assert records.order_problems(root) == []
+    commit(root, {"eval/config.json": '{"max_tokens": 1}\n'}, "a setting changed after the run")
+    assert records.order_problems(root)
