@@ -5,7 +5,6 @@ import { AnswerHeadline } from './AnswerHeadline';
 import { DateSlider, type DateTick } from './DateSlider';
 import { LandBar } from './LandBar';
 import { statutesFor } from './statutes';
-import './land.css';
 
 type Snapshot = Extract<WorkerResponse, { kind: 'holdings' }>;
 
