@@ -260,18 +260,35 @@ def check_family(raw: Any, root: Path = REPO_ROOT, filename: str | None = None) 
             known(link.get("b"), f"{label}.b")
             quoted(link.get("quote"), label)
     tracts: set[str] = set()
+    held: dict[str, Fraction] = {}
+    holders: set[tuple[str, str]] = set()
     for n, holding in enumerate(raw["holdings"]):
         label = f"holdings[{n}]"
         if _keys(holding, HOLDING_KEYS, label, problems):
             known(holding.get("person"), f"{label}.person")
-            if not (isinstance(holding.get("tract"), str) and ID.match(holding["tract"])):
+            tract = holding.get("tract")
+            if not (isinstance(tract, str) and ID.match(tract)):
                 problems.append(f"{label}.tract: must be lowercase words joined by hyphens")
+                tract = None
             else:
-                tracts.add(holding["tract"])
+                tracts.add(tract)
             if not (isinstance(holding.get("tract_name"), str) and holding["tract_name"].strip()):
                 problems.append(f"{label}.tract_name: needs a name")
-            _fraction(holding.get("share"), f"{label}.share", problems)
+            share = _fraction(holding.get("share"), f"{label}.share", problems)
             quoted(holding.get("quote"), label)
+            if tract is not None and isinstance(holding.get("person"), str):
+                key = (holding["person"], tract)
+                if key in holders:
+                    problems.append(f"{label}: {key[0]!r} holds {tract!r} twice; enter it once")
+                holders.add(key)
+                if share is not None:
+                    held[tract] = held.get(tract, Fraction(0)) + share
+    for tract, total in sorted(held.items()):
+        if total > 1:
+            problems.append(
+                f"holdings: {tract!r} adds up to {total.numerator}/{total.denominator},"
+                " more than the whole tract"
+            )
 
     for pid, person in people.items():
         if person.get("spouse_election") is not None and pid not in raw["deaths"]:

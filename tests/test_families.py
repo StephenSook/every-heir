@@ -162,6 +162,22 @@ def test_reed_replays_to_the_heirs_claims_and_the_courts_total_in_development() 
         assert sum((got[o] for o in figure.owners), Fraction(0)) == figure.share, figure
 
 
+def test_a_holding_entered_twice_is_refused() -> None:
+    raw = reed()
+    raw["holdings"].append(copy.deepcopy(raw["holdings"][0]))
+    found = problems(raw)
+    assert any("jj-reed" in p and "reed-premises" in p and "twice" in p for p in found)
+
+
+def test_holdings_of_one_tract_that_add_up_to_more_than_one_are_refused() -> None:
+    raw = reed()
+    extra = copy.deepcopy(raw["holdings"][0])
+    extra["person"] = "jc-reed"
+    raw["holdings"].append(extra)
+    found = problems(raw)
+    assert any("reed-premises" in p and "2/1" in p for p in found)
+
+
 def test_a_holding_whose_person_is_not_a_string_is_a_problem_not_a_crash() -> None:
     raw = reed()
     raw["holdings"][0]["person"] = ["jj-reed"]

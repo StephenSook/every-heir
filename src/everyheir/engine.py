@@ -355,6 +355,15 @@ class Graph:
             raise Refused(
                 "bad_value", f"a holding must be a fraction above 0 and at most 1, not {num}/{den}"
             )
+        rows = self.query(query("tract_holders"), tract=tract)
+        if any(r["person"] == person for r in rows):
+            raise Refused("duplicate_holding", f"{person!r} already holds {tract!r}; enter it once")
+        total = sum((Fraction(r["num"], r["den"]) for r in rows), Fraction(num, den))
+        if total > 1:
+            raise Refused(
+                "tract_over_one",
+                f"{tract!r} would be held {total.numerator}/{total.denominator}, more than whole",
+            )
         self.query(
             query("add_holding"),
             person=person,

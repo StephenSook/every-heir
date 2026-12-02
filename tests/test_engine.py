@@ -447,3 +447,20 @@ def test_a_share_outside_zero_and_one_is_refused_never_written() -> None:
     g.add_holding("x", "home", "home place", 1, 1)
     assert codes(g.settle("x")) == {"share_out_of_bounds"}
     assert {h.owner for h in g.holdings("home", ALIVE_LATER).owners} == {"x"}
+
+
+def test_a_holding_entered_twice_is_refused_by_the_graph() -> None:
+    g = family(spouse=False, children=1)
+    g.add_holding("x", "home", "home place", 1, 2)
+    with pytest.raises(Refused) as caught:
+        g.add_holding("x", "home", "home place", 1, 2)
+    assert caught.value.code == "duplicate_holding"
+
+
+def test_a_tract_cannot_be_held_more_than_once_over() -> None:
+    g = family(spouse=False, children=1)
+    g.add_holding("x", "home", "home place", 2, 3)
+    with pytest.raises(Refused) as caught:
+        g.add_holding("c1", "home", "home place", 1, 2)
+    assert caught.value.code == "tract_over_one"
+    g.add_holding("c1", "home", "home place", 1, 3)

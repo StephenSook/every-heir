@@ -489,3 +489,17 @@ One entry per change: what changed, why, and how it was checked.
   supposed to be refused with every problem listed, never to crash the loader.
 - Checked: a test written first raised the TypeError. It now reports `holdings[0].person`. Full
   local gate exit 0.
+
+### A tract cannot be held twice by one person or more than once over
+
+- What: the family loader refuses a holding row that repeats a person and tract, and any tract
+  whose holdings add up to more than 1. `Graph.add_holding` refuses the same two cases as
+  `duplicate_holding` and `tract_over_one`, reading the tract's holders from the new
+  `cypher/tract_holders.cypher`.
+- Why: Codex review item 2. A duplicated Reed holding row loaded, and the replay then reported
+  the tract held 2/1.
+- Checked: four tests written first and failing (both loader cases accepted, both graph calls
+  accepted). They pass now, and a holding that brings the total to exactly 1 is still accepted.
+  Full local gate exit 0.
+- Not done here: binding each fact to its quote. A changed Reed share under the same quote
+  still loads; see the note sent to the orchestrator.
