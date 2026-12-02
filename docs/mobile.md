@@ -46,3 +46,53 @@ dropping `--check`):
 
     uv run python ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py \
         ios/EveryHeirCore/Tests/Vectors/core-vectors.json --check
+
+## iPhone builds in App Store Connect
+
+| Version | Build | Uploaded | State | How to check |
+|---|---|---|---|---|
+| 1.0 | 1 | 2026-12-02 (altool: "UPLOAD SUCCEEDED with no errors") | `processingState` VALID | `ios/scripts/asc_status.py <key id> builds` |
+
+App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
+Uploading delivers a build for processing only: these scripts submit nothing for review and
+create no TestFlight group or link.
+
+To ship the next build, raise `CURRENT_PROJECT_VERSION` in `ios/project.yml`, then:
+
+    export ASC_KEY_ID=<id of a key in ~/.appstoreconnect/private_keys>
+    ios/scripts/archive-ios.sh              # archive, export, check the IPA
+    ios/scripts/scan-binary.sh ios/build/archives/EveryHeir-1.0-<build>.xcarchive
+    ios/scripts/upload-ios.sh ios/build/export/EveryHeir-1.0-<build>/EveryHeir.ipa
+    uv run --with pyjwt --with cryptography python ios/scripts/asc_status.py "$ASC_KEY_ID" wait <build>
+
+- The key must have access to cloud-managed distribution certificates. With a key that lacks
+  it, export stops with "Cloud signing permission error".
+- `check-ipa.sh` (run by `archive-ios.sh`) reads the exported file: bundle id, version,
+  build, `ITSAppUsesNonExemptEncryption` = false, the icon, both privacy manifests, every
+  bundled `cypher/` file byte for byte against the repo, the signature, an Apple Distribution
+  signer for Y8XVCMLQCZ, and `get-task-allow` = false.
+- `xcodebuild` runs under `env -i` with an allowlist of variables
+  (`ios/scripts/xcodebuild-env.sh`), because Xcode writes the build environment into
+  `ios/build/**/XCBuildData` and would otherwise copy any exported credential to disk.
+
+## What the iPhone binary contains
+
+From `ios/scripts/scan-binary.sh` on the build 1 archive:
+
+- One Mach-O, the app executable (21,258,432 bytes). The Relate core is linked into it
+  statically from `librelate_ffi.a`. It links Foundation, libobjc, libSystem, Combine,
+  CoreFoundation, SwiftUI and the Swift runtime libraries, nothing else.
+- No crypto or TLS library: OpenSSL, BoringSSL, rustls, ring, aws-lc, Poly1305, AES-GCM,
+  ChaCha20-Poly1305, HMAC, X25519, Ed25519, webpki, native-tls and security-framework all
+  count 0, in the executable's bytes and in the dSYM's 38,821 symbols.
+- Random numbers only: the `rand_chacha` 0.9.0 crate (ChaCha12 as `rand`'s thread random
+  generator) and one CommonCrypto import, `CCRandomGenerateBytes`. No encryption, hashing or
+  trust API is imported.
+- No network import (`socket`, `connect`, `getaddrinfo`, Network framework, SSL): 0.
+- Required-reason APIs imported: `stat`, `fstat`, `fstatat`, `lstat` (file timestamps), from
+  the Relate storage engine. Declared with reason C617.1 in
+  `ios/EveryHeir/PrivacyInfo.xcprivacy`, as Relate's own manifest does.
+- 41 Rust crates appear in the executable; none is a crypto, TLS or HTTP crate.
+- Xcode's `nm` cannot read 217 of the 502 objects in `librelate_ffi.a` (they are LLVM bitcode
+  from a newer LLVM than Xcode's), so the scan reads the linked executable and the dSYM, which
+  hold what actually shipped.
