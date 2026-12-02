@@ -1,0 +1,11 @@
+# Web changes
+
+## 2026-12-02
+
+- Item 14 adds the private family form and shows the result in Land, Path and Worksheet. Playwright checks the entry order, child-link refusal, widow election, and absence of traffic or storage changes in Chromium, WebKit and Firefox.
+- Item 14 starts each new family in a fresh memory graph copied from the MANIFEST-checked rules-only store. The worker test runs all 14 Python vector calls and checks the refused marriage against the node and relationship reads.
+- The land headline, strip, year, family cards and signatures now use the same checked date. The review reported mixed dates during the 1920 split. Playwright samples all five parts on each animation frame.
+- The court check leads with the sealed, equal-split and development counts from the committed results. The review asked for the original output in a closed panel. Playwright compares it byte for byte with the CLI summary.
+- The owner path can show the shared holdings Cypher with the tract, date and selected result row. The review asked for the query one tap below the answer. Playwright compares the bundled query with the source file and checks the parameters on two dates.
+- The W10 shell adds worker-backed load steps, a keyboard menu, route changes and a Relate evidence panel. The loader only appears on the first verified visit, with motion enabled. Playwright checks the worker messages, menu focus and every evidence claim.
+- On phones, the land strip stays under the header and controls have 44 px targets. Playwright checks every route at 320, 390 and 899 px, including the open evidence panels.

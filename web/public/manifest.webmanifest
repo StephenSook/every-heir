@@ -1,0 +1,15 @@
+{
+  "name": "Every Heir",
+  "short_name": "Every Heir",
+  "description": "See how a family's share of inherited land changes over time.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f3eb",
+  "theme_color": "#1b2625",
+  "icons": [
+    { "src": "brand/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "brand/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "brand/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

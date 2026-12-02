@@ -1,0 +1,91 @@
+// Generated from data/export/schema.json by web/scripts/generate-export-types.py.
+
+export type Id = string;
+
+export type Code = string;
+
+export type Sha256 = string;
+
+export type Date = string;
+
+export type NullableDate = Date | null;
+
+export type Digits = string;
+
+export type Positive = string;
+
+export type Pair = {
+  a: Id;
+  b: Id;
+};
+
+export type Person = {
+  id: Id;
+  name: string;
+  sex: "F" | "M" | null;
+  born_from: NullableDate;
+  born_to: NullableDate;
+  died_from: NullableDate;
+  died_to: NullableDate;
+  alive_on: NullableDate;
+  spouse_election: string | null;
+};
+
+export type FamilyExport = {
+  note: string;
+  family_id: Id;
+  title: string;
+  set: "development" | "held-out" | "test-vector";
+  mode: "release";
+  relate_version: "1.5.0";
+  rules_sha256: Sha256;
+  engine_sha256: Sha256;
+  facts: {
+    people: Array<Person>;
+    child_of: Array<{
+      child: Id;
+      parent: Id;
+    }>;
+    married: Array<Pair>;
+    died_with: Array<Pair>;
+    tracts: Array<{
+      id: Id;
+      name: string;
+    }>;
+    held: Array<{
+      person: Id;
+      tract: Id;
+      num: Digits;
+      den: Positive;
+    }>;
+  };
+  deaths: Array<{
+    person: Id;
+    settled: boolean;
+    era: string | null;
+    person_checked: boolean;
+    codes: Array<Code>;
+    shares: Array<{
+      heir: Id;
+      num: Positive;
+      den: Positive;
+      quote_id: string;
+    }>;
+  }>;
+  quotes: Array<{
+    era: string;
+    id: string;
+    cite: string;
+    text: string;
+    reading_text: string;
+    url: string;
+  }>;
+  expected: Record<Date, Array<{
+    tract: Id;
+    owner: Id;
+    num: Positive;
+    den: Positive;
+    paths: bigint;
+    died_unsettled: boolean;
+  }>>;
+};

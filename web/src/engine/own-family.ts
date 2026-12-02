@@ -1,0 +1,136 @@
+import { isWasmTrap } from '@relate/relate-wasm/trap.js';
+import type { RelateDb } from '@relate/relate-wasm';
+import type { FamilyExport } from './export-types';
+import { applyChange, date, type EditChange } from './edit-facts';
+import { execute, query, ReplayRefusal, type Death } from './graph';
+import { holdingsParameters } from './holdings-parameters';
+import { bind, type Param } from './parameters';
+import { pathReader, type StoreLink, type StoreNode } from './paths';
+import { parseShare, reducedShare, type Share } from './rational';
+import { readHoldings, writeDeath } from './replay';
+import { openRulesStore } from './rules-store';
+import { settle } from './settle';
+import { childEligibility } from './child-eligibility';
+
+type EntryStep = {
+  [K in 'add_person' | 'add_marriage' | 'add_child']: { call: K; args: Omit<Extract<EditChange, { kind: K }>, 'kind'> }
+}['add_person' | 'add_marriage' | 'add_child'] | {
+  call: 'add_holding'; args: { person: string; tract: string; tract_name: string; num: bigint; den: bigint };
+};
+
+export type OwnStep = EntryStep | { call: 'settle'; args: { decedent: string } }
+  | { call: 'holdings'; args: { tract: string; as_of: string } };
+
+export type OwnOutcome = { ok: true } | { owners: Record<string, string> }
+  | { era: string | null; shares: Record<string, string> }
+  | { refused: string; unchanged: boolean } | { refused_codes: string[] };
+
+export type ElectionEra = { start: string; end: string | null };
+
+function refuse(code: string): never { throw new ReplayRefusal(null, [code]); }
+const fraction = ({ num, den }: Share) => `${num}/${den}`;
+function sum(a: Share, b: Share) {
+  return reducedShare(a.num * b.den + b.num * a.den, a.den * b.den);
+}
+
+function storeState(db: RelateDb) {
+  const nodes = query<Param>(db, 'store_nodes').map(bind).sort();
+  const links = query<Param>(db, 'store_relationships').map(bind).sort();
+  return JSON.stringify([nodes, links]);
+}
+
+export class OwnFamily {
+  private db = openRulesStore();
+  private entries: EntryStep[] = [];
+  readonly facts: FamilyExport['facts'] = { people: [], child_of: [], married: [], died_with: [], tracts: [], held: [] };
+  readonly deaths: Death[] = [];
+
+  electionEras() {
+    return execute<ElectionEra>(this.db, `MATCH (r:Rule {requires_election: true})
+      RETURN toString(r.start) AS start, toString(r.end_before) AS end`, {});
+  }
+
+  private enter(db: RelateDb, facts: FamilyExport['facts'], step: EntryStep) {
+    if (query<{ n: bigint }>(db, 'settled_count')[0].n) refuse('facts_frozen');
+    if (step.call !== 'add_holding') {
+      applyChange(db, facts, { kind: step.call, ...step.args } as EditChange);
+      return;
+    }
+    const { person, tract, tract_name, num, den } = step.args;
+    if (typeof num !== 'bigint' || typeof den !== 'bigint' || num <= 0n || num > den || den >= 1n << 63n) refuse('bad_value');
+    if (!facts.people.some(({ id }) => id === person)) refuse('unknown_person');
+    const holders = query<{ person: string; num: string; den: string }>(db, 'tract_holders', { tract });
+    if (holders.some((row) => row.person === person)) refuse('duplicate_holding');
+    const total = holders.map(parseShare).reduce(sum, { num, den });
+    if (total.num > total.den) refuse('tract_over_one');
+    query(db, 'add_holding', step.args);
+    if (!facts.tracts.some(({ id }) => id === tract)) facts.tracts.push({ id: tract, name: tract_name });
+    facts.held.push({ person, tract, num: String(num), den: String(den) });
+  }
+
+  call(step: OwnStep, eligible?: 'yes' | 'no'): OwnOutcome {
+    if (step.call === 'holdings') {
+      const { tract, as_of } = step.args;
+      return { owners: Object.fromEntries(this.read(tract, as_of).map((row) => [row.owner, fraction(row)])) };
+    }
+    if (step.call === 'settle') return this.settleDeath(step.args.decedent);
+    const before = storeState(this.db);
+    try {
+      if (step.call === 'add_child' && eligible !== 'yes') refuse(childEligibility.code);
+      this.enter(this.db, this.facts, step);
+      this.entries.push(step);
+      return { ok: true };
+    } catch (error) {
+      if (!(error instanceof ReplayRefusal)) throw error;
+      return { refused: error.codes[0], unchanged: storeState(this.db) === before };
+    }
+  }
+
+  private settleDeath(person: string): OwnOutcome {
+    if (this.deaths.some((death) => death.person === person)) return { refused_codes: ['already_settled'] };
+    if (!this.facts.people.some(({ id }) => id === person)) return { refused_codes: ['unknown_person'] };
+    let death: Death;
+    try {
+      death = settle(this.db, person);
+    } catch (error) {
+      if (!(error instanceof ReplayRefusal)) throw error;
+      return { refused_codes: error.codes };
+    }
+    // WASM has no transactions. Run the writes in a fresh copy and swap on success.
+    const next = openRulesStore();
+    try {
+      const facts = { people: [], child_of: [], married: [], died_with: [], tracts: [], held: [] };
+      for (const entry of this.entries) this.enter(next, facts, entry);
+      for (const previous of this.deaths) writeDeath(next, previous);
+      writeDeath(next, death);
+    } catch (error) {
+      if (!isWasmTrap(error)) next.free();
+      if (!(error instanceof ReplayRefusal)) throw error;
+      return { refused_codes: error.codes };
+    }
+    this.db.free();
+    this.db = next;
+    this.deaths.push(death);
+    return { era: death.era, shares: Object.fromEntries(death.shares.map(({ heir, ...share }) => [heir, fraction(parseShare(share))])) };
+  }
+
+  private read(tract: string, asof: string) {
+    date(asof);
+    const rows = readHoldings(this.db, tract, asof);
+    const [{ parts }] = query<{ parts: [string, string][] }>(this.db, 'held_total', { tract });
+    const zero = { num: 0n, den: 1n };
+    const total = rows.reduce(sum, zero);
+    const held = parts.map(([num, den]) => parseShare({ num, den })).reduce(sum, zero);
+    if (total.num !== held.num || total.den !== held.den) throw new Error('Owner shares did not match the original holding.');
+    return rows;
+  }
+
+  holdings(asof: string) {
+    const pathsFor = pathReader(query<StoreLink>(this.db, 'store_relationships'), query<StoreNode>(this.db, 'store_nodes'), [], true);
+    const rows = this.facts.tracts.flatMap(({ id }) => this.read(id, asof));
+    const unclear = this.facts.tracts.flatMap(({ id }) => query<{ id: string }>(this.db, 'holdings_unclear', holdingsParameters(id, asof)));
+    return { rows, unclear: [...new Set(unclear.map(({ id }) => id))], paths: rows.map((row) => pathsFor(row, asof)) };
+  }
+
+  close() { this.db.free(); }
+}

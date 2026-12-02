@@ -1,0 +1,54 @@
+# Every Heir web
+
+Run these commands from `web/` with Node 22.13 or later in the supported version ranges in `package.json`.
+
+```sh
+npm ci
+npm run check:pin
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm exec -- playwright install chromium webkit firefox
+npm run e2e
+```
+
+The browser tests serve the production build locally. The Playwright suite checks desktop and phone layouts in each browser. It also
+checks the production build on a plain Python server at the root and under
+`/every-heir/`.
+
+| Browser | Privacy and offline checks |
+| --- | --- |
+| Chromium | Same-origin GET, quiet after ready, page and worker CSP, offline reload, static root and subpath |
+| WebKit | Same-origin GET, quiet after ready, page and worker CSP, offline reload |
+| Firefox | Same-origin GET, quiet after ready, page and worker CSP, offline reload |
+
+The preview and Vercel use the response policy from `vercel.json`. On a plain
+static host, the HTML meta policy protects the page. The engine worker needs
+the response header for the same protection. The offline check covers the
+current page, fonts, and Relate startup. The edit tests check that a typed
+family stays in the tab's memory and editing sends no requests.
+
+The browser checks edit guards and replays the previously settled deaths in a
+separate Relate graph. It keeps its current graph until the edit succeeds.
+After a rule change, refresh the browser's release checks with
+`python3 -I web/scripts/generate-rule-checks.py` from the repo root.
+After a store change, regenerate `web/src/evidence/store.json` with
+`uv run --frozen python -I web/scripts/store-evidence.py` from the repo root.
+
+The web build uses `@relate/relate` to open the MANIFEST-checked `data/rules-only.rl`
+read-only. It bundles the ontology, rules and quotes for the browser worker.
+Relate WASM opens a fresh in-memory copy for each new family.
+On Land, use **Start your own family** to enter facts and work out shares.
+The form, shares, and worksheet stay in this tab until you print or save the worksheet.
+
+Workbox 7.4.1 brings in the deprecated build-time dependency `glob` 11.1.0. The lockfile keeps the warning and omits its upstream contact address to pass the repo's leak guard.
+
+## Web claims
+
+<!-- WEB-CLAIMS:START -->
+- **Embedded WASM.** Relate replays the family in a worker in this tab. The worker imports `@relate/relate-wasm`.
+- **Shared cypher/ files.** The web worker and the CLI use the same holdings query. See `cypher/holdings.cypher`.
+- **Ontology.** The count comes from the committed store. See `cypher/store_constraints.cypher`.
+- **Sealed court check.** The sealed record holds the engine answers from before the court answers were added. See `results/held-out-sealed.json`.
+<!-- WEB-CLAIMS:END -->

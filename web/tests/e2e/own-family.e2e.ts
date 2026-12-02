@@ -1,0 +1,71 @@
+import { expect, test } from '@playwright/test';
+import type { WorkerRequest } from '../../src/engine/protocol';
+import { fillOwnFamily } from './own-family-fixture';
+import { expectAccessible, expectReady } from './privacy';
+
+test('refuses unconfirmed child links and uses Land, Path and Worksheet after settlement', async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    const calls: string[] = [];
+    const BaseWorker = window.Worker;
+    window.Worker = class extends BaseWorker {
+      postMessage(message: WorkerRequest, transfer?: Transferable[] | StructuredSerializeOptions) {
+        if (message.kind === 'own_call') calls.push(message.step.call);
+        if (Array.isArray(transfer)) super.postMessage(message, transfer);
+        else super.postMessage(message, transfer);
+      }
+    };
+    Object.assign(window, { ownCalls: calls });
+  });
+  const calls = () => page.evaluate(() => (window as unknown as { ownCalls: string[] }).ownCalls);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  const submit = page.getByRole('button', { name: 'Work out shares' });
+  await expect(eligibility).toHaveAccessibleName("Is Child a birth child able to inherit from Parent: not adopted out, not born outside the marriage without proof, not the parent's killer?");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expectAccessible(page, testInfo);
+  for (const answer of ['', 'no']) {
+    await eligibility.selectOption(answer);
+    await submit.click();
+    await expect(page.getByRole('alert')).toContainText('inheritance_unconfirmed');
+    await expect(page.getByRole('alert')).toContainText("This person isn't confirmed as able to inherit from this parent.");
+  }
+  expect(await calls()).toEqual([]);
+  await eligibility.selectOption('yes');
+  await submit.click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('2 owners');
+  expect(await calls()).toEqual(['add_person', 'add_holding', 'add_person', 'add_person',
+    'add_marriage', 'add_child', 'settle', 'holdings']);
+  await expect(page.getByText('Home tract', { exact: true })).toBeVisible();
+  await page.locator('.land-owners').getByRole('button', { name: /Child/ }).click();
+  const path = page.getByRole('dialog', { name: 'Child' });
+  await expect(path.locator('[data-line-product]')).toHaveText('1/2');
+  await expect(path.getByRole('link', { name: /53-2-1/ })).toBeVisible();
+  await expect(path.getByText(/^Child is treated as a birth child able to inherit from Parent:/)).toBeVisible();
+  await path.getByRole('button', { name: 'Close path' }).click();
+  await page.getByRole('button', { name: 'Open worksheet' }).click();
+  await expect(page.getByRole('heading', { name: 'Worksheet' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Child.*1\/2/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Spouse.*1\/2/ })).toBeVisible();
+  await expect(page.locator('[data-worksheet] code').first()).toHaveText(/^[\da-f]{64}$/);
+  expect(new URL(page.url()).hash).toBe('#/worksheet');
+});
+
+test('asks for a widow election when the entered facts use that rule', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  const election = page.getByRole('combobox', { name: "Widow's election" });
+  await expect(election).toHaveCount(0);
+  await page.getByLabel('Date of death or range').fill('1920-01-01 to 1920-01-04');
+  await expect(election).toBeVisible();
+  await eligibility.selectOption('yes');
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(page.getByRole('alert')).toContainText('election_unknown');
+  await election.selectOption('child_part');
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('2 owners');
+  await expect(page.locator('.land-case time')).toHaveAttribute('datetime', '1920-01-04');
+});

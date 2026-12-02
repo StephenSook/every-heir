@@ -1,0 +1,168 @@
+import { RelateDb } from '@relate/relate-wasm';
+import { isWasmTrap } from '@relate/relate-wasm/trap.js';
+import type { FamilyExport } from './export-types';
+import { applyChange, type EditChange } from './edit-facts';
+import { query, ReplayRefusal, type Death } from './graph';
+import { holdingsParameters } from './holdings-parameters';
+import { pathReader, type HoldingPaths, type StoreLink, type StoreNode } from './paths';
+import { parseShare } from './rational';
+import { editRuleParameters, ruleParameters } from './rule-book';
+import { settle } from './settle';
+import type { Holding } from './verify';
+
+export function writeDeath(db: RelateDb, death: Death) {
+  const shares = death.shares.map((share) => ({ heir: share.heir, quote: share.quote_id, ...parseShare(share) }));
+  const { person: x, era: rule } = death;
+  let total: { num: string; den: string } | undefined;
+  try {
+    query(db, 'write_shares', { x, rule, shares });
+    [total] = query<{ num: string; den: string }>(db, 'sum_shares', { x });
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('integer out of range')) {
+      throw new ReplayRefusal(x, ['share_arithmetic_out_of_range']);
+    }
+    throw error;
+  }
+  if (total?.num !== '1' || total.den !== '1') {
+    throw new ReplayRefusal(death.person, ['shares_do_not_sum']);
+  }
+  const [chain] = query<{ over: boolean }>(db, 'chain_over_bound');
+  if (chain.over) throw new ReplayRefusal(death.person, ['chain_too_deep']);
+}
+
+export function readHoldings(db: RelateDb, tract: string, asof: string) {
+  const params = holdingsParameters(tract, asof);
+  const owners = query<Omit<Holding, 'tract' | 'num' | 'den'> & { num: string; den: string }>(db, 'holdings', params);
+  return owners.map(({ owner, died_unsettled, paths, num, den }) => ({
+    tract, owner, died_unsettled, paths, ...parseShare({ num, den }),
+  }));
+}
+
+function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[]): Death[] {
+  for (const change of changes) applyChange(db, family.facts, change);
+  const rules = editRuleParameters(family.rules_sha256);
+  for (const rule of rules.eras) query(db, 'load_rule', rule);
+  for (const rule of rules.survivorship) query(db, 'load_survivorship', rule);
+  const before = new Map(family.deaths.map((death) => [death.person, death]));
+  const after = query<{ id: string }>(db, 'deaths');
+  const deaths = after.map(({ id }) => {
+    const previous = before.get(id);
+    if (!previous?.settled) return previous ?? {
+      person: id, settled: false, era: null, person_checked: false, codes: [], shares: [],
+    };
+    const death = settle(db, id);
+    writeDeath(db, death);
+    return death;
+  });
+  const dated = new Set(after.map(({ id }) => id));
+  const removed = [...before.values()].filter(({ settled, person }) => settled && !dated.has(person));
+  if (removed.length) throw new ReplayRefusal(removed.map(({ person }) => person).sort()[0], ['no_death_date']);
+  return deaths;
+}
+
+function reportedDeaths(links: StoreLink[], recorded: Death[]): Death[] {
+  const rules = new Map<string, string>();
+  const shares = new Map<string, Death['shares']>();
+  for (const link of links) {
+    if (link.type === 'SETTLED_UNDER') rules.set(link.start, link.end);
+    if (link.type === 'PASSED_TO') {
+      const { num, den, quote } = link.props;
+      const list = shares.get(link.start) ?? [];
+      list.push({ heir: link.end, num: String(num), den: String(den), quote_id: quote });
+      shares.set(link.start, list);
+    }
+  }
+  return recorded.map((death) => {
+    const era = rules.get(death.person) ?? null;
+    const written = shares.get(death.person) ?? [];
+    // Cypher returns relationships in storage order. Keep the export's share order on the wire.
+    const order = new Map(death.shares.map(({ heir }, index) => [heir, index]));
+    written.sort((a, b) => (order.get(a.heir) ?? Infinity) - (order.get(b.heir) ?? Infinity));
+    return {
+      person: death.person, settled: era !== null, era, shares: written,
+      // These are recorded evidence and refusal reasons supplied by the release engine.
+      person_checked: death.person_checked, codes: death.codes,
+    };
+  });
+}
+
+export class Replay {
+  private db: RelateDb;
+  private pathsFor: ReturnType<typeof pathReader>;
+  readonly deaths: Death[];
+
+  constructor(readonly family: FamilyExport, mustSettle: ReadonlySet<string> = new Set(), changes?: EditChange[]) {
+    const db = new RelateDb();
+    try {
+      const { people, child_of, married, died_with, tracts, held } = family.facts;
+      const peopleById = new Map(people.map((person) => [person.id, person]));
+      const tractsById = new Map(tracts.map((tract) => [tract.id, tract.name]));
+      for (const person of people) query(db, 'add_person', person);
+      for (const link of child_of) query(db, 'add_child', link);
+      for (const link of married) query(db, 'add_marriage', link);
+      for (const link of died_with) query(db, 'add_simultaneous_death', link);
+      for (const holding of held) {
+        const tract_name = tractsById.get(holding.tract);
+        if (tract_name === undefined || !peopleById.has(holding.person)) throw new Error('Unknown original holder or tract.');
+        query(db, 'add_holding', { ...holding, ...parseShare(holding), tract_name });
+      }
+      const recorded = changes ? replayEdits(db, family, changes) : this.replayRecorded(db, mustSettle, peopleById);
+      const links = query<StoreLink>(db, 'store_relationships');
+      this.deaths = reportedDeaths(links, recorded);
+      this.pathsFor = pathReader(links, query<StoreNode>(db, 'store_nodes'), family.quotes, changes !== undefined);
+    } catch (error) {
+      if (!isWasmTrap(error)) db.free();
+      throw error;
+    }
+    this.db = db;
+  }
+
+  edit(changes: EditChange[]) {
+    const family = { ...this.family, facts: structuredClone(this.family.facts), deaths: this.deaths };
+    // WASM has no transaction. Keep the live graph until the candidate can serve its result.
+    return new Replay(family, undefined, changes);
+  }
+
+  private replayRecorded(db: RelateDb, mustSettle: ReadonlySet<string>,
+    peopleById: ReadonlyMap<string, FamilyExport['facts']['people'][number]>): Death[] {
+      const eras = new Set<string>();
+      const settled = new Set<string>();
+      let wasRefused = false;
+      for (const death of this.family.deaths) {
+        if (!death.settled) {
+          if (mustSettle.has(death.person)) throw new ReplayRefusal(death.person, death.codes);
+          wasRefused = true;
+          continue;
+        }
+        if (wasRefused || !death.era || !death.person_checked || !death.shares.length || !peopleById.get(death.person)?.died_to
+            || death.shares.some(({ heir }) => !peopleById.has(heir))) {
+          throw new Error(`Invalid recorded settlement: ${death.person}`);
+        }
+        if (!eras.has(death.era)) {
+          query(db, 'load_rule', ruleParameters(death.era, { verified: true, person_checked: true }));
+          eras.add(death.era);
+        }
+        writeDeath(db, death);
+        settled.add(death.person);
+      }
+      for (const person of mustSettle) {
+        if (!settled.has(person)) throw new ReplayRefusal(person, ['no_death_date']);
+      }
+      return this.family.deaths;
+  }
+
+  holdings(asof: string): { rows: Holding[]; unclear: string[]; paths: HoldingPaths[] } {
+    const tracts = [...this.family.facts.tracts].sort((a, b) => a.id.localeCompare(b.id, 'en'));
+    const rows: Holding[] = [];
+    const unclear = new Set<string>();
+    for (const { id: tract } of tracts) {
+      rows.push(...readHoldings(this.db, tract, asof));
+      for (const { id } of query<{ id: string }>(this.db, 'holdings_unclear', holdingsParameters(tract, asof))) unclear.add(id);
+    }
+    return { rows, unclear: [...unclear], paths: rows.map((row) => this.pathsFor(row, asof)) };
+  }
+
+  close() {
+    this.db.free();
+  }
+}
