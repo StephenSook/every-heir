@@ -8,16 +8,29 @@ import java.io.InputStream
 import java.security.DigestOutputStream
 import java.security.MessageDigest
 
-/** Copies the bundled store into a new file and proves its bytes before a caller opens it. */
+/** Copies a bundled store into a new file and proves its bytes before a caller opens it. */
 object BundledStore {
-    private const val asset = "data/every-heir.rl"
     private val manifestLine = Regex("([0-9a-f]{64})  (.+)")
+
+    /** A shipped store, by the asset path the manifest names it with. */
+    enum class Store(val asset: String) {
+        /** The court families. */
+        Court("data/every-heir.rl"),
+
+        /** The rules and no family: a person's own family is entered into a copy of it. */
+        RulesOnly("data/rules-only.rl"),
+    }
 
     class Unverified(val reason: Reason) : IllegalStateException(reason.message)
 
-    fun openVerified(assets: AssetManager, target: File, readOnly: Boolean = false): Database {
+    fun openVerified(
+        assets: AssetManager,
+        target: File,
+        readOnly: Boolean = false,
+        store: Store = Store.Court,
+    ): Database {
         val manifest = assets.open("data/MANIFEST.sha256").bufferedReader().use { it.readText() }
-        copyVerified(target, pinnedDigest(manifest)) { assets.open(asset) }
+        copyVerified(target, pinnedDigest(manifest, store)) { assets.open(store.asset) }
         return if (readOnly) Database.openReadOnly(target.path) else Database.open(target.path)
     }
 
@@ -36,14 +49,14 @@ object BundledStore {
         }
     }
 
-    internal fun pinnedDigest(manifest: String): String {
+    internal fun pinnedDigest(manifest: String, store: Store = Store.Court): String {
         val entries = mutableMapOf<String, String>()
         for (line in manifest.split('\n').filter { it.isNotEmpty() }) {
             val (digest, path) = manifestLine.matchEntire(line)?.destructured
                 ?: unverified("the store's manifest could not be read")
             if (entries.put(path, digest) != null) unverified("the store's manifest could not be read")
         }
-        return entries[asset] ?: unverified("the manifest does not name $asset")
+        return entries[store.asset] ?: unverified("the manifest does not name ${store.asset}")
     }
 
     private fun unverified(message: String): Nothing = throw Unverified(Reason("store_not_verified", message))

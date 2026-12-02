@@ -105,17 +105,21 @@ val bundleCypher = tasks.register<CopyIntoAssets>("bundleCypher") {
     folder.set("cypher")
 }
 
-val engineStore = rootDir.resolve("../data/every-heir.rl")
+// The court store and the rules-only store (the rules and no family, the store a person's own
+// family is entered into), each checked against its MANIFEST.sha256 line before it is bundled.
+val engineStores = listOf("data/every-heir.rl", "data/rules-only.rl")
 val engineManifest = rootDir.resolve("../data/MANIFEST.sha256")
 val bundleStore = tasks.register<CopyIntoAssets>("bundleStore") {
-    files.from(engineStore, engineManifest)
+    files.from(engineStores.map { rootDir.resolve("../$it") }, engineManifest)
     folder.set("data")
     doFirst {
-        val path = "  data/every-heir.rl"
-        val pinned = engineManifest.readLines().single { it.endsWith(path) }.removeSuffix(path)
-        val actual = MessageDigest.getInstance("SHA-256").digest(engineStore.readBytes())
-            .joinToString("") { "%02x".format(it) }
-        check(actual == pinned) { "data/every-heir.rl has SHA-256 $actual, but MANIFEST.sha256 pins $pinned" }
+        for (store in engineStores) {
+            val path = "  $store"
+            val pinned = engineManifest.readLines().single { it.endsWith(path) }.removeSuffix(path)
+            val actual = MessageDigest.getInstance("SHA-256").digest(rootDir.resolve("../$store").readBytes())
+                .joinToString("") { "%02x".format(it) }
+            check(actual == pinned) { "$store has SHA-256 $actual, but MANIFEST.sha256 pins $pinned" }
+        }
     }
 }
 
