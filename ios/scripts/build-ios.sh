@@ -10,6 +10,8 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ios_dir="$(cd "$here/.." && pwd)"
+# shellcheck source=xcodebuild-env.sh
+source "$here/xcodebuild-env.sh"
 action="${1:-build}"
 [ "$#" -gt 0 ] && shift
 
@@ -24,7 +26,7 @@ args=(
   -clonedSourcePackagesDirPath "$ios_dir/build/SourcePackages"
 )
 case "$action" in
-  build) xcodebuild "${args[@]}" "$@" build ;;
-  test) xcodebuild "${args[@]}" -collect-test-diagnostics never "$@" test ;;
+  build) xcodebuild_clean "${args[@]}" "$@" build ;;
+  test) xcodebuild_clean "${args[@]}" -collect-test-diagnostics never "$@" test ;;
   *) echo "build-ios: unknown action $action (build or test)" >&2; exit 2 ;;
 esac
