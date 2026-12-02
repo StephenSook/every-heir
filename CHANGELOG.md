@@ -2821,3 +2821,13 @@ One entry per change: what changed, why, and how it was checked.
   rules-only.json's store section into an empty store reads back the same content. A fourth
   plants a relationship date, which the rules-only store has none of. Nine mutants each failed
   a test.
+
+### Regenerate the iPhone core and edit vectors for the current engine digest
+
+- What: `ios/EveryHeirCore/Tests/Vectors/core-vectors.json` and `edit-vectors.json` are
+  regenerated with their own generators after main merged in. Only `engine_sha256` changed in
+  each, from a63ae0a6... to 01941973....
+- Why: main's iPhone vectors were made at the engine before the add_holding refusals and the
+  moved Cypher files, so the iPhone lane's `--check` would fail after the merge.
+- Checked: both generators' `--check` pass, the hash vectors already matched, and
+  `swift test --package-path ios/EveryHeirCore` ran 20 tests with no failures.
