@@ -81,14 +81,25 @@ def slice_by_ids(document: str, start_id: str, end_id: str, after_heading: bool 
 def slice_by_text(document: str, spec: dict[str, Any]) -> str:
     """Plain text from the start marker (kept) up to the end marker (left out).
 
-    Both markers must occur exactly once. Lines that match `drop_lines_matching` (a scan's
-    "Page 1094" lines) are removed, then whitespace is collapsed the way the quote check does.
+    Both markers must occur exactly once. Optional `inner_from` (kept) and `inner_to` (left
+    out) then cut inside that fragment, each exactly once there: they bound one act's operative
+    sections, leaving its caption, enacting clause and approval line to their own extracts.
+    Lines that match `drop_lines_matching` (a scan's "Page 1094" lines) are removed, then
+    whitespace is collapsed the way the quote check does.
     """
     start = unique_index(document, spec["from_text"], "start marker")
     end = unique_index(document, spec["to_text"], "end marker")
     if end <= start:
         raise ValueError(f"end marker {spec['to_text']!r} comes before the start marker")
     fragment = document[start:end]
+    if "inner_from" in spec:
+        inner_start = unique_index(fragment, spec["inner_from"], "inner start marker")
+        inner_end = len(fragment)
+        if "inner_to" in spec:
+            inner_end = unique_index(fragment, spec["inner_to"], "inner end marker")
+        if inner_end <= inner_start:
+            raise ValueError(f"inner end marker {spec['inner_to']!r} comes before the inner start")
+        fragment = fragment[inner_start:inner_end]
     pattern = spec.get("drop_lines_matching")
     if pattern:
         line = re.compile(pattern)

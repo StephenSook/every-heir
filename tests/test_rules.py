@@ -345,3 +345,18 @@ def test_a_blank_quote_with_a_blank_evidence_phrase_does_not_verify() -> None:
     assert not verified
     assert any("dower-abolished" in p and "empty" in p for p in problems)
     assert any("says nothing" in p for p in problems)
+
+
+def test_a_session_law_caption_does_not_verify_as_operative_statute_text() -> None:
+    """An act's caption says what the act is about. It is not the law the act makes."""
+    raw = era_raw("ga-1969-widow-takes")
+    caption = "An Act to abolish the right of dower"
+    quote = next(q for q in raw["quotes"] if q["id"] == "dower-abolished")
+    quote["text"] = caption
+    for item in raw["evidence"].values():
+        for entry in item if isinstance(item, list) else [item]:
+            if entry["quote"] == "dower-abolished":
+                entry["says"] = caption
+    verified, problems = verify_era(raw, REPO_ROOT)
+    assert not verified
+    assert any("dower-abolished" in p and "not found verbatim" in p for p in problems)

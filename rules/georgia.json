@@ -168,9 +168,9 @@
         {
           "id": "act-approved",
           "source": "dlg-ga-laws-1968",
-          "file": "sources/dlg/ga-laws-1968/act-1048.txt",
+          "file": "sources/dlg/ga-laws-1968/act-1048-approved.txt",
           "cite": "Ga. L. 1968, p. 1094",
-          "text": "Section 2. That all laws or parts of laws in conflict with this Act are hereby repealed. Approved April 8, 1968.",
+          "text": "Approved April 8, 1968.",
           "use": "date"
         },
         {

@@ -187,8 +187,20 @@
           "cite": "Ga. L. 1968, p. 1093 (Act No. 1048)",
           "from_text": "No. 1048  (House Bill No. 1132).",
           "to_text": "PIKE COUNTY SUPERIOR COURTTERMS.",
+          "inner_from": "Section 1.",
+          "inner_to": "Approved",
           "drop_lines_matching": "Page \\d+",
-          "sha256": "4b570a2371d4dd707e841c269efc1b819859ed91f440bd4d5ddb0d110c807f1b"
+          "sha256": "1aa2cdd9f1a9b47738ab6dc5e2028c896d7551bf7036de8c69eaaa76072c0835"
+        },
+        {
+          "path": "sources/dlg/ga-laws-1968/act-1048-approved.txt",
+          "span": "annotation",
+          "cite": "Ga. L. 1968, p. 1094 (Act No. 1048, approval line)",
+          "from_text": "No. 1048  (House Bill No. 1132).",
+          "to_text": "PIKE COUNTY SUPERIOR COURTTERMS.",
+          "inner_from": "Approved",
+          "drop_lines_matching": "Page \\d+",
+          "sha256": "9b1af6d9dbfc045a8633011a2e3b527a9a4242b31e932a6bb7875ac038f9c412"
         }
       ],
       "sha256": "d9c3063d6c163352a955800fac3aafbd3785d7a3448298982087c87bc608eebd",
@@ -213,8 +225,10 @@
           "cite": "Ga. L. 1969, p. 123 (Act No. 139)",
           "from_text": "No. 139  (House Bill No. 303).",
           "to_text": "SUPPLEMENTARY APPROPRIATIONS ACT AMENDED.",
+          "inner_from": "Section 1.",
+          "inner_to": "Approved",
           "drop_lines_matching": "Page \\d+",
-          "sha256": "3a665d307c6d663d8daf5b9319a5f61e143c2fb392ed36b3a00e9dc934809610"
+          "sha256": "90bf96cc3f3e8139a7d7fa4d4d63490c9a2b716434f2f51ce4e177a02837d660"
         }
       ],
       "sha256": "1e7d6ebc863727e41dc2eab4678869d02c5e95b01aa3fe36108b0c733f9c75a9",

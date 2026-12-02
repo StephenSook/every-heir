@@ -91,3 +91,29 @@ def test_text_markers_must_each_occur_once_and_in_order() -> None:
         fs.extract_text(SCAN, {"from_text": "Section", "to_text": "NEXT ACT HEADING."})
     with pytest.raises(ValueError, match="comes before"):
         fs.extract_text(SCAN, {"from_text": "Section 2.", "to_text": "Section 1."})
+
+
+VOLUME = """No. 138 (House Bill No. 1). An Act about roads. Section 1. Roads are kept.
+Approved March 1, 1969.  No. 139 (House Bill No. 303). An Act to abolish the right of dower.
+Be it enacted:  Section 1. The right of dower is hereby abolished.  Section 2. Title 31 is
+repealed.  Approved March 26, 1969.    NEXT ACT HEADING."""
+ACT_139 = {"from_text": "No. 139 (House Bill No. 303).", "to_text": "NEXT ACT HEADING."}
+
+
+def test_inner_markers_cut_the_operative_sections_out_of_one_act() -> None:
+    """'Section 1.' occurs in two acts of the volume, but once inside act 139, so the inner
+    markers find it there. The caption, enacting clause and approval line are left out."""
+    spec = {**ACT_139, "inner_from": "Section 1.", "inner_to": "Approved"}
+    assert fs.extract_text(VOLUME, spec) == (
+        "Section 1. The right of dower is hereby abolished. Section 2. Title 31 is repealed.\n"
+    )
+
+
+def test_an_inner_start_with_no_inner_end_runs_to_the_end_of_the_act() -> None:
+    spec = {**ACT_139, "inner_from": "Approved"}
+    assert fs.extract_text(VOLUME, spec) == "Approved March 26, 1969.\n"
+
+
+def test_inner_markers_must_each_occur_once_inside_the_act() -> None:
+    with pytest.raises(ValueError, match="occurs 2 times"):
+        fs.extract_text(VOLUME, {**ACT_139, "inner_from": "Section"})

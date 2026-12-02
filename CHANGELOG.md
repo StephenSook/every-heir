@@ -550,3 +550,19 @@ One entry per change: what changed, why, and how it was checked.
   quote with a blank evidence phrase verified an era.
 - Checked: a test written first failed (the blanked 1969 era verified). It now reports both
   problems. Full local gate exit 0.
+
+### Session-law statute extracts hold only the act's operative sections
+
+- What: `slice_by_text` takes optional `inner_from` and `inner_to` markers, each found exactly
+  once inside the act's own slice, so a marker like "Section 1." that recurs across a volume
+  can still bound one act. The statute extracts for Ga. L. 1968 Act 1048 and Ga. L. 1969 Act 139
+  now run from "Section 1." to the last section, leaving out the bill number, caption, enacting
+  clause and approval line. The 1968 approval line is its own annotation extract,
+  `act-1048-approved.txt`, and the 1968 gap era's date quote now reads "Approved April 8,
+  1968." from it (cite unchanged, p. 1094). Both volumes were downloaded once and matched the
+  manifest's SHA-256 before cutting. Rules re-frozen; no rule value changed.
+- Why: Codex review item 8 (first half) and cross-check fix 3. The caption "An Act to abolish
+  the right of dower" verified as statute text because the whole act was labelled statute.
+- Checked: four tests written first and failing (the caption verified; the slicer ignored inner
+  markers). They pass now. Every era that verified before still verifies, and Reed still matches
+  9 of 9 in development. Full local gate exit 0.

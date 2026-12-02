@@ -1,8 +1,8 @@
 {
   "file": "rules/georgia.json",
-  "sha256": "f40dbf809c2a9926a615bcc8cda436db1910dcecc3de6d902a404dffc1da1fc2",
+  "sha256": "72787db96f4dba5e335bca2fca13babb48ca659a3cd9511a5a75b15268377b8e",
   "frozen_on": "2026-12-02",
-  "reason": "Person checks now also record rule_sha256, the digest of the era's executable values and quoted source files (Codex review item 1). The two existing ga-ocga-53-2-1 checks get the digest of the era as it stood when they were recorded in 6108259; the era and its source digests are unchanged since then.",
+  "reason": "Session-law extracts re-cut to operative sections only (Codex review item 8, cross-check fix 3). The 1968 gap era's date quote moves to the act's approval line, now its own annotation extract. No rule value changed.",
   "note": "Families encoded under this hash, after this freeze, count as held out. Change the rules, then re-freeze deliberately: every earlier family stops counting as held out.",
   "history": [
     {
@@ -24,6 +24,11 @@
       "sha256": "30a764dd8af4c3ce5f920117a49452d011aef14d19a0c8d699fdf5c537b2aaa2",
       "frozen_on": "2026-12-02",
       "reason": "added the pre-1998 eras from the Code of 1863 and 1933 scans and the 1968 and 1969 acts: before 1863 (unverified), 1863 to April 7, 1968 (widow elects), the disputed 1968-69 gap, July 1969 to October 1982 (widow takes), and November 1982 to 1997 (unverified); quotes may now be date-only"
+    },
+    {
+      "sha256": "f40dbf809c2a9926a615bcc8cda436db1910dcecc3de6d902a404dffc1da1fc2",
+      "frozen_on": "2026-12-02",
+      "reason": "Person checks now also record rule_sha256, the digest of the era's executable values and quoted source files (Codex review item 1). The two existing ga-ocga-53-2-1 checks get the digest of the era as it stood when they were recorded in 6108259; the era and its source digests are unchanged since then."
     }
   ]
 }
