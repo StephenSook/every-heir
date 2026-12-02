@@ -28,6 +28,33 @@ playwright-report/
 .idea/
 *.swp
 *.log
+# phone apps: build output (ios/, android/)
+DerivedData/
+xcuserdata/
+*.xcuserstate
+ios/EveryHeir.xcodeproj/
+ios/.build/
+ios/*/.build/
+*.xcarchive
+*.ipa
+*.dSYM.zip
+android/.gradle/
+android/.kotlin/
+android/local.properties
+android/local-maven/
+*.apk
+*.aab
+*.idsig
+# phone apps: signing material and store keys, never committed
+*.keystore
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+*.provisionprofile
+*.cer
+AuthKey_*
+keystore.properties
 # local-only agent notes and research (never public)
 CLAUDE.local.md
 research/
