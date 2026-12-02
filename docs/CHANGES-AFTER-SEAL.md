@@ -2,7 +2,7 @@
 
 The held-out court test was sealed at commit `2da54fc`. The sealed result in `results/held-out-sealed.json` was produced by engine `552ba1d7edfccfd55abfcdaf214dc4f90cbedac4f46c2f67644023b4cc589962` with rules `b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b`. Later commits don't change that record and don't re-run it as a blind test. Any run on a later engine is labelled "rerun, not blind", with the reason.
 
-The engine digest covers `src/everyheir/` `engine.py`, `rules.py`, `families.py`, `quotes.py`, `cypher.py` and `court_check.py`, plus `ontology/every-heir.yaml` and every file in `cypher/`. Every commit after the seal that changes one of them has a row here, with the digest it leaves. `tests/test_changes_after_seal.py` fails if one is missing.
+The engine digest covers `src/everyheir/` `engine.py`, `rules.py`, `families.py`, `quotes.py`, `cypher.py` and `court_check.py`, plus `ontology/every-heir.yaml` and every file in `cypher/`. Every commit after the seal that changes one of them has a row here, with the digest it leaves. The newest row may read "this commit": it stands for the commit that added it, found with `git log -S`, so it stays valid on every later commit, a lane's merge included, until a later commit names it. `tests/test_changes_after_seal.py` fails if a row is missing, including for any engine commit after that one.
 
 | Commit | Engine after | What changed | Can it change a result? |
 |---|---|---|---|

@@ -2258,3 +2258,25 @@ One entry per change: what changed, why, and how it was checked.
   under 53-2-1: 1/3 each to the spouse, the living child and the predeceased child's child. The
   engine digest changed, so results, exports and vectors were regenerated: all equal HEAD apart
   from the digest, and the Reed store kept its content. Logged in docs/CHANGES-AFTER-SEAL.md.
+
+### Let a "this commit" row stay valid after the engine change that added it
+
+- What: `tests/test_changes_after_seal.py` now resolves a "this commit" row to the commit that
+  added it (`git log -S` on the row's start, read at HEAD), and accepts the row on that commit
+  and on every later one. Before, it accepted the row only while HEAD was the engine change
+  itself. The rest of the rule stays: the row must be the newest, the commit that added it must
+  have changed the engine, every other engine commit after the seal needs a row naming it, and
+  the newest row's digest must be the engine's. A row not committed yet is accepted too, as
+  long as every committed engine change has a row, so the full suite is green before the
+  commit as well as after. `docs/CHANGES-AFTER-SEAL.md` says this in one sentence.
+- Why: the mobile lane merged the pin 9aa92aa and this test failed there, because its HEAD was
+  the merge, not the engine commit (the same failure as 7aad540). It would hit every lane that
+  merges any pin.
+- Checked: the new tests ran red first (the resolver didn't exist). A temp git repo with a
+  lane's commit on top of the row resolves to the commit that added it, not to HEAD, and the
+  9aa92aa row read at 9aa92aa resolves to 9aa92aa, while at 3b9c02a (where it's named) it
+  resolves to nothing. The unit cases cover the row added by the engine commit, not committed
+  yet, a later engine commit with no row, a row added by a commit that didn't change the
+  engine, and a "this commit" row that isn't the newest. Four mutants each failed a test: the
+  "didn't change the engine" check removed, any pending row covering every commit, the
+  "newest row only" check removed, and the resolver returning HEAD.
