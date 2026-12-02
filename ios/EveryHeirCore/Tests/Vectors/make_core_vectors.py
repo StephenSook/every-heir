@@ -23,6 +23,7 @@ import json
 import random
 import subprocess
 import sys
+from collections.abc import Sequence
 from datetime import date
 from fractions import Fraction
 from pathlib import Path
@@ -106,7 +107,7 @@ def survivorship_json(rule: SurvivorshipRule) -> dict[str, Any]:
 def store_era(row: dict[str, Any], book_era: RuleEra) -> dict[str, Any]:
     """An era as the phone reads it: the death_context row, with the quotes cut to their ids.
     Refuses to go on if the store and the book the engine settles from disagree."""
-    era = jsonable({k: v for k, v in row.items() if k != "quotes"})
+    era: dict[str, Any] = jsonable({k: v for k, v in row.items() if k != "quotes"})
     # Recorded in the order the store returns them; death_context orders quotes by id.
     era["quote_ids"] = [q["id"] for q in row["quotes"]]
     if era["quote_ids"] != sorted(era["quote_ids"]):
@@ -221,9 +222,9 @@ def span(value: str | tuple[str, str] | None) -> tuple[date, date] | None:
 def family(
     book: RuleBook,
     people: list[dict[str, Any]],
-    children: list[tuple[str, str]] = (),
-    marriages: list[tuple[str, str]] = (),
-    simultaneous: list[tuple[str, str]] = (),
+    children: Sequence[tuple[str, str]] = (),
+    marriages: Sequence[tuple[str, str]] = (),
+    simultaneous: Sequence[tuple[str, str]] = (),
     development: bool = False,
 ) -> Recording:
     graph = Recording.new(book=book, development=development)
@@ -659,7 +660,7 @@ def rational_cases() -> dict[str, Any]:
         if kind == 2:
             return rng.randint(2**62, 2**63 + 2**61)
         if kind == 3:
-            return 3 ** rng.randint(30, 45)
+            return int(3 ** rng.randint(30, 45))
         return rng.randint(1, 2**100)
 
     def text(f: Fraction) -> dict[str, str]:
@@ -695,7 +696,7 @@ def rational_cases() -> dict[str, Any]:
         n, d, g = pick(), pick(), rng.randint(1, 10**9)
         f = Fraction(n * g, d * g)
         unreduced.append({"num": str(n * g), "den": str(d * g), "reduced": text(f)})
-    wire = []
+    wire: list[dict[str, str | None]] = []
     for s in [
         "0",
         "1",
