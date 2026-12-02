@@ -4,18 +4,21 @@
     uv run python ios/scripts/build_fixture_store.py ios/build/fixtures --record
     uv run python ios/scripts/build_fixture_store.py ios/build/fixtures --check
 
-It uses only the engine's public API (build_graph, settle, holdings) and runs no Cypher of its
-own. It writes into the folder:
+It uses only the engine's public API (build_graph, settle, holdings, Graph.open) and the pinned
+Relate CLI's `relate clone`, and runs no Cypher of its own. It writes into the folder:
 
 - court: the Reed v. Norman family entered and its deaths settled in order, as the engine
   settles them, in a Relate store folder written by Graph.new(path=...). The engine puts the
   ontology's preview opt-in in the store's own relate.yaml and applies the ontology, so the
   store carries its constraints with it.
+- court.rl: the same store as one file, made from the folder by `relate clone`, the step that
+  makes data/every-heir.rl. This is the form the app bundles. The builder opens it read-only
+  through the engine and stops unless it reads back the same holdings as the folder.
 - court.json: what the engine says about that store (settlements and holdings), which the
   tests compare with what the phone reads.
 
-It prints a SHA-256 for each: for court.json the file's own; for the court folder, the SHA-256
-of its listing, one line per file holding the file's SHA-256 and its path, in path order.
+It prints a SHA-256 for each: for a file the file's own; for the court folder, the SHA-256 of
+its listing, one line per file holding the file's SHA-256 and its path, in path order.
 --record writes them to ios/EveryHeirCore/Tests/Vectors/fixture-store.sha256. Relate names a
 store's segment files with random ids (nodes/0-262144-<random hex>.parquet) and its manifest
 lists them, so two builds of the store differ and hash differently; court.json is the same every
@@ -29,19 +32,21 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 from datetime import date
 from pathlib import Path
 from typing import Any
 
-from everyheir.engine import Refusal, Settlement
+from everyheir.engine import Graph, Refusal, Settlement
 from everyheir.families import build_graph, date_range, family_paths, load_family
 from everyheir.rules import load_rules
 
 REPO = Path(__file__).resolve().parents[2]
 RECORD = REPO / "ios/EveryHeirCore/Tests/Vectors/fixture-store.sha256"
-FILES = ("court", "court.json")
+FILES = ("court", "court.rl", "court.json")
+RELATE_PIN = "Relate v1.5.0"
 # The court family the contract tests read. Other committed families (the held-out court
 # opinions) are covered by the core vectors.
 COURT_FAMILY = "reed-v-norman.json"
@@ -83,9 +88,23 @@ def build_court(out: Path) -> dict[str, Any]:
     span = date_range(first_death["died"])
     if span is None:
         raise SystemExit(f"{first_death['id']} has no date of death")
+    owners = owners_of(graph, tracts, span[1])
+    graph.flush()
+    graph.close()
+    return {
+        "family": paths[0].name,
+        "tracts": tracts,
+        "outcomes": outcomes,
+        "owners": owners,
+        "settlements": settlements,
+    }
+
+
+def owners_of(graph: Graph, tracts: list[str], between: date) -> dict[str, Any]:
+    """The holdings of each tract today and on the last day of the first death's range."""
     owners: dict[str, Any] = {}
     for tract in tracts:
-        for label, when in (("today", TODAY), ("between", span[1])):
+        for label, when in (("today", TODAY), ("between", between)):
             held = graph.holdings(tract, when)
             owners[f"{tract}@{label}"] = {
                 "as_of": when.isoformat(),
@@ -100,15 +119,34 @@ def build_court(out: Path) -> dict[str, Any]:
                     for o in held.owners
                 ],
             }
-    graph.flush()
-    graph.close()
-    return {
-        "family": paths[0].name,
-        "tracts": tracts,
-        "outcomes": outcomes,
-        "owners": owners,
-        "settlements": settlements,
-    }
+    return owners
+
+
+def clone_to_file(out: Path, fixture: dict[str, Any]) -> None:
+    """Make court.rl from the court folder with the pinned `relate clone`, then stop unless the
+    engine, opening the file read-only, reads back the holdings the folder gave."""
+    cli = shutil.which("relate")
+    if cli is None:
+        raise SystemExit("the relate CLI is not on PATH")
+    version = subprocess.run([cli, "--version"], check=True, capture_output=True, text=True)
+    found = (version.stdout.splitlines() or [""])[0].strip()
+    if found != RELATE_PIN:
+        raise SystemExit(f"expected {RELATE_PIN}, found {found!r}")
+    subprocess.run(
+        [cli, "clone", str(out / "court"), str(out / "court.rl")],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    tract = fixture["tracts"][0]
+    between = date.fromisoformat(fixture["owners"][f"{tract}@between"]["as_of"])
+    graph = Graph.open(out / "court.rl")
+    try:
+        read_back = owners_of(graph, fixture["tracts"], between)
+    finally:
+        graph.close()
+    if read_back != fixture["owners"]:
+        raise SystemExit("court.rl does not read back the holdings of the court folder")
 
 
 def build(out: Path) -> dict[str, str]:
@@ -120,6 +158,7 @@ def build(out: Path) -> dict[str, str]:
         else:
             path.unlink(missing_ok=True)
     fixture = build_court(out)
+    clone_to_file(out, fixture)
     (out / "court.json").write_text(json.dumps(fixture, indent=2) + "\n", encoding="utf-8")
     return {name: digest(out / name) for name in FILES}
 

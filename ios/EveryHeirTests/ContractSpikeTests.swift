@@ -9,11 +9,17 @@ import XCTest
 /// The N1 contract spike: what the phone app needs from Relate 1.5.0, asked on the Simulator.
 ///
 /// Input: a store the Python engine wrote and settled from the committed Reed v. Norman family
-/// (a Relate store folder, carrying the ontology the engine applied and its preview opt-in), and
-/// the figures the engine read back from it. They sit in the folder named by
-/// EVERYHEIR_FIXTURE_DIR (xcodebuild passes it as TEST_RUNNER_EVERYHEIR_FIXTURE_DIR). Every
-/// statement here is a bundled one from cypher/.
-final class ContractSpikeTests: XCTestCase {
+/// (a Relate store folder, carrying the ontology the engine applied and its preview opt-in), the
+/// same store as one .rl file made by `relate clone`, and the figures the engine read back from
+/// it. They sit in the folder named by EVERYHEIR_FIXTURE_DIR (xcodebuild passes it as
+/// TEST_RUNNER_EVERYHEIR_FIXTURE_DIR). Every statement here is a bundled one from cypher/.
+///
+/// These tests open the folder, the form Graph.new writes; ContractSpikeFileTests runs every one
+/// of them again on the .rl file, the form the app bundles.
+class ContractSpikeTests: XCTestCase {
+    /// The fixture store this class opens.
+    class var store: String { "court" }
+
     struct Owner: Decodable, Equatable, Sendable {
         let owner: String
         let num: String
@@ -67,7 +73,7 @@ final class ContractSpikeTests: XCTestCase {
     private func fixtureDir() throws -> URL {
         let dir = try XCTUnwrap(
             ProcessInfo.processInfo.environment["EVERYHEIR_FIXTURE_DIR"],
-            "set TEST_RUNNER_EVERYHEIR_FIXTURE_DIR to the folder holding court and court.json")
+            "set TEST_RUNNER_EVERYHEIR_FIXTURE_DIR to the folder holding court, court.rl and court.json")
         return URL(fileURLWithPath: dir)
     }
 
@@ -76,7 +82,7 @@ final class ContractSpikeTests: XCTestCase {
         return try JSONDecoder().decode(Fixture.self, from: data)
     }
 
-    /// A private copy of the fixture store folder, so a test may write to it.
+    /// A private copy of a fixture store, so a test may write to it.
     private func workingCopy(of name: String) throws -> URL {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("spike-\(UUID().uuidString)", isDirectory: true)
@@ -141,7 +147,7 @@ final class ContractSpikeTests: XCTestCase {
 
     func testACopiedStoreOpensWritableAndCommitsAWrite() async throws {
         let fx = try fixture()
-        let db = try Database(path: try workingCopy(of: "court").path)
+        let db = try Database(path: try workingCopy(of: Self.store).path)
         let before = try await db.read { tx in try Self.snapshot(tx, fx) }
         XCTAssertEqual(before.today, try fx.holding("today").owners)
         XCTAssertEqual(before.settled, fx.settlements.map { _ in true })
@@ -155,7 +161,7 @@ final class ContractSpikeTests: XCTestCase {
 
     func testABundledStatementRunsWithParametersAtBothDates() async throws {
         let fx = try fixture()
-        let db = try Database(readOnlyPath: try workingCopy(of: "court").path)
+        let db = try Database(readOnlyPath: try workingCopy(of: Self.store).path)
         let tract = fx.tracts[0]
         let today = try fx.holding("today")
         let between = try fx.holding("between")
@@ -170,7 +176,7 @@ final class ContractSpikeTests: XCTestCase {
 
     func testDeleteAndRecreateInOneTransactionSeesItsOwnWrites() async throws {
         let fx = try fixture()
-        let db = try Database(path: try workingCopy(of: "court").path)
+        let db = try Database(path: try workingCopy(of: Self.store).path)
         let expected = Snapshot(
             today: try fx.holding("today").owners, between: try fx.holding("between").owners,
             settled: fx.settlements.map { _ in true })
@@ -193,7 +199,7 @@ final class ContractSpikeTests: XCTestCase {
 
     func testAThrowInsideTheWriteLeavesTheStoreUnchanged() async throws {
         let fx = try fixture()
-        let db = try Database(path: try workingCopy(of: "court").path)
+        let db = try Database(path: try workingCopy(of: Self.store).path)
         let before = try await db.read { tx in try Self.snapshot(tx, fx) }
 
         do {
@@ -226,11 +232,11 @@ final class ContractSpikeTests: XCTestCase {
         let fx = try fixture()
         let tract = fx.tracts[0]
         let today = try fx.holding("today")
-        let readOnly = try Database(readOnlyPath: try workingCopy(of: "court").path)
+        let readOnly = try Database(readOnlyPath: try workingCopy(of: Self.store).path)
         let viaReadOnly = try await readOnly.read { tx in try Self.holdings(tx, tract, today.asOf) }
         XCTAssertEqual(viaReadOnly, today.owners)
 
-        let writable = try Database(path: try workingCopy(of: "court").path)
+        let writable = try Database(path: try workingCopy(of: Self.store).path)
         let rewritten = try await writable.write { tx in
             try Self.clearDerived(tx)
             for settlement in fx.settlements { try Self.writeShares(tx, settlement) }
@@ -253,7 +259,7 @@ final class ContractSpikeTests: XCTestCase {
 
     @MainActor func testLiveQueryRunsTheBundledStatementAndRerunsOnAsOfAndOnCommit() async throws {
         let fx = try fixture()
-        let db = try Database(path: try workingCopy(of: "court").path)
+        let db = try Database(path: try workingCopy(of: Self.store).path)
         let tract = fx.tracts[0]
         let today = try fx.holding("today")
         let between = try fx.holding("between")
@@ -333,4 +339,10 @@ private struct HoldingsRows: View {
         let _ = $rows.error.map { shown.errors.append(String(describing: $0)) }
         Text("\(rows.count)")
     }
+}
+
+/// Every contract test again, on the single .rl file `relate clone` makes from the folder: the
+/// form the app bundles, made the same way as data/every-heir.rl.
+final class ContractSpikeFileTests: ContractSpikeTests {
+    override class var store: String { "court.rl" }
 }
