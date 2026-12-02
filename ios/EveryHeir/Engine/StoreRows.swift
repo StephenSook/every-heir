@@ -95,6 +95,18 @@ struct QuoteRow: Decodable, Equatable, Sendable {
     let url: String
 }
 
+/// A `quotes_cited` row: a quote a settled share cites, with the engine's display fields. `text`
+/// is the source's words as scanned; `reading_text` joins the scan's line-break hyphens (the
+/// engine's one rule; the app does not change either); `cite` is the section, used verbatim.
+struct CitedQuoteRow: Decodable, Equatable, Sendable {
+    let era: String
+    let id: String
+    let cite: String
+    let text: String
+    let reading_text: String
+    let url: String
+}
+
 /// A `spouses` row.
 struct SpouseRow: Decodable, Sendable {
     let id: String

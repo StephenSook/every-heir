@@ -186,7 +186,8 @@ final class FamilySessionTests: XCTestCase {
                 for step in owner.lines.joined() {
                     XCTAssertFalse(step.rule.isEmpty)
                     XCTAssertTrue(snapshot.people.contains { $0.name == step.to }, step.to)
-                    XCTAssertFalse(step.quote.isEmpty, "\(owner.id) \(step.from)")
+                    XCTAssertFalse(step.readingText.isEmpty, "\(owner.id) \(step.from)")
+                    XCTAssertFalse(step.cite.isEmpty, "\(owner.id) \(step.from)")
                     XCTAssertTrue(step.source.hasPrefix("https://"), step.source)
                 }
                 XCTAssertTrue(sheet.text.contains(owner.name))
@@ -199,11 +200,49 @@ final class FamilySessionTests: XCTestCase {
         // Planted control: without the plans, a line count for an heir cannot match its paths.
         let bare = Snapshot(
             tract: snapshot.tract, tractName: snapshot.tractName, holders: snapshot.holders,
-            moments: snapshot.moments, people: snapshot.people, children: snapshot.children, plans: [])
+            moments: snapshot.moments, people: snapshot.people, children: snapshot.children, plans: [],
+            quotes: [])
         let last = try XCTUnwrap(snapshot.moments.last)
         let lastOwners = try await owners(session, at: last)
         let heir = try XCTUnwrap(lastOwners.first { $0.paths > 0 })
         XCTAssertNotEqual(Worksheet.lines(to: heir.owner, in: bare, asOf: last.asOf).count, heir.paths)
+    }
+
+    /// The export's quotes list for a family: the display fields of every quote a share cites.
+    private func exportQuotes(_ id: String) throws -> [CitedQuoteRow] {
+        struct File: Decodable { let quotes: [CitedQuoteRow] }
+        let folder = try XCTUnwrap(Bundle(for: FamilySessionTests.self).url(forResource: "export", withExtension: nil))
+        let url = folder.appendingPathComponent("\(id).json")
+        return try JSONDecoder().decode(File.self, from: Data(contentsOf: url)).quotes
+    }
+
+    /// The worksheet quotes the law as the engine's export does: the reading text, the cite as
+    /// the link's label, and the source's own words kept for one tap. The store's quotes_cited
+    /// rows equal the export's quotes list, and every step's fields are one of those rows.
+    func testTheWorksheetQuotesAreTheExportsQuotes() async throws {
+        let session = try await opened()
+        let snapshot = try XCTUnwrap(session.snapshot)
+        let order: (CitedQuoteRow, CitedQuoteRow) -> Bool = { ($0.era, $0.id) < ($1.era, $1.id) }
+        let expected = try exportQuotes("reed-v-norman").sorted(by: order)
+        XCTAssertFalse(expected.isEmpty)
+        XCTAssertEqual(snapshot.quotes.sorted(by: order), expected)
+        // The two texts differ for at least one quote, so "Exact words in the source" is shown.
+        XCTAssertTrue(expected.contains { $0.reading_text != $0.text })
+
+        var steps = 0
+        for i in snapshot.moments.indices {
+            session.selected = i
+            let made = try await session.worksheet()
+            let sheet = try XCTUnwrap(made)
+            for step in sheet.owners.flatMap({ $0.lines.joined() }) {
+                let row = try XCTUnwrap(expected.first { $0.cite == step.cite && $0.url == step.source }, step.cite)
+                XCTAssertEqual(step.readingText, row.reading_text)
+                XCTAssertEqual(step.exactText, row.text)
+                XCTAssertTrue(sheet.text.contains(row.cite))
+                steps += 1
+            }
+        }
+        XCTAssertGreaterThan(steps, 0)
     }
 
     func testTheWorksheetPrintsAsAPaginatedPDF() async throws {

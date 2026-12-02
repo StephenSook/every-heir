@@ -209,6 +209,14 @@ tract's first holder, as `holdings` follows `PASSED_TO`; a test checks that thei
 the `paths` column for every owner on every date, and a planted control (no plans) fails it.
 **Share** sends a US Letter PDF; **Print** opens the print controller with the same PDF.
 
+Each step quotes the law the way the engine's export does. `quotes_cited` reads, for every
+(era, quote id) a planned share cites, the store's `cite`, `text`, `reading_text` and `url`.
+The worksheet shows `reading_text` (the engine joins the scan's line-break hyphens; the app
+changes neither text), then the `cite`, verbatim, as a link to the source, and keeps the
+source's exact words behind "Exact words in the source". The PDF prints the reading text and
+"Source: <cite>, <url>". A test checks that the store's rows equal the export's `quotes` list
+and that every step shows one of them; with the lookup emptied, it fails.
+
 Fractions are said in words to VoiceOver ("five eighths"). The type is Phudu (headlines) and
 Geist Mono (labels and figures), both OFL, from google/fonts at `f509719` and `48177d4`, shipped
 in `ios/EveryHeir/Fonts/` with their licenses (SHA-256 `56dfb12f...36a0` and

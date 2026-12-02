@@ -17,7 +17,12 @@ struct Worksheet: Equatable, Sendable {
         /// Who took it.
         let to: String
         let rule: String
-        let quote: String
+        /// The quoted words, as the engine prints them for reading (scan hyphens joined).
+        let readingText: String
+        /// The words exactly as the scanned source has them.
+        let exactText: String
+        /// The section, verbatim from the store: the link's label.
+        let cite: String
         let source: String
 
         /// "J. J. Reed (died 1898 to 1899) passed 1/2 to Rachel Norman Reed under <rule>."
@@ -83,11 +88,16 @@ struct Worksheet: Equatable, Sendable {
             }
             let era = moment.eras.first { $0.id == plan.eraID }
             for share in plan.shares {
-                let quote = era?.quotes.first { $0.id == share.quote }
+                // The display fields come from quotes_cited. A store without them (none ships)
+                // falls back to the era's own words with no cite; a test holds every cite present.
+                let cited = snapshot.quote(era: plan.eraID, id: share.quote)
+                let words = era?.quotes.first { $0.id == share.quote }
                 let step = Step(
                     from: moment.name, died: moment.died, share: share.share.description,
-                    to: snapshot.name(share.heir), rule: era?.title ?? plan.eraID, quote: quote?.text ?? "",
-                    source: quote?.url ?? "")
+                    to: snapshot.name(share.heir), rule: era?.title ?? plan.eraID,
+                    readingText: cited?.reading_text ?? words?.text ?? "",
+                    exactText: cited?.text ?? words?.text ?? "", cite: cited?.cite ?? "",
+                    source: cited?.url ?? words?.url ?? "")
                 walk(share.heir, path + [step])
             }
         }
@@ -105,8 +115,9 @@ struct Worksheet: Equatable, Sendable {
                 out.append("  Line \(i + 1) of \(owner.lines.count)")
                 for step in line {
                     out.append("    \(step.line)")
-                    if !step.quote.isEmpty { out.append("      \"\(step.quote)\"") }
-                    if !step.source.isEmpty { out.append("      Source: \(step.source)") }
+                    if !step.readingText.isEmpty { out.append("      \"\(step.readingText)\"") }
+                    let source = [step.cite, step.source].filter { !$0.isEmpty }.joined(separator: ", ")
+                    if !source.isEmpty { out.append("      Source: \(source)") }
                 }
             }
         }

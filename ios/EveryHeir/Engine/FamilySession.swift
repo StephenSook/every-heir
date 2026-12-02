@@ -37,6 +37,11 @@ struct Snapshot: Equatable, Sendable {
     let children: [FamilyRow.LinkRow]
     /// The engine's plan for each settled death, from the last replay.
     let plans: [Plan]
+    /// Every quote a planned share cites, from `quotes_cited`.
+    let quotes: [CitedQuoteRow]
+
+    /// The quote a share cites: its plan's era and the share's quote id, as the export joins them.
+    func quote(era: String, id: String) -> CitedQuoteRow? { quotes.first { $0.era == era && $0.id == id } }
 
     /// The date of the record: the latest day anyone is known to be alive.
     var recordDate: CivilDate? { people.compactMap { $0.alive_on?.civil }.max() }
@@ -358,9 +363,15 @@ final class FamilySession: ObservableObject {
             guard let family = try tx.run(BundledCypher.statement(named: "family")).decode(FamilyRow.self).first else {
                 throw StoreSettle.Failure.noRow("family")
             }
+            let pairs = Set(plans.flatMap { plan in plan.shares.map { [plan.eraID, $0.quote] } })
+            let cited: [CypherValue] = pairs.sorted { $0.lexicographicallyPrecedes($1) }.map { pair in
+                .map(["era": .string(pair[0]), "quote": .string(pair[1])])
+            }
+            let quotes = try tx.run(BundledCypher.statement(named: "quotes_cited", ["cited": .list(cited)]))
+                .decode(CitedQuoteRow.self)
             return Snapshot(
                 tract: layout.tract, tractName: layout.tractName, holders: holders, moments: layout.moments,
-                people: family.people, children: family.children, plans: plans)
+                people: family.people, children: family.children, plans: plans, quotes: quotes)
         }
     }
 

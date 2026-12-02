@@ -74,6 +74,8 @@ final class ThreeScreensUITests: XCTestCase {
         XCTAssertTrue(legal.waitForExistence(timeout: 30))
         XCTAssertTrue(legal.label.contains("Not legal advice"), legal.label)
         XCTAssertTrue(app.buttons["print-pdf"].exists)
+        // Each step's section is a link to its source, labelled with the cite.
+        XCTAssertTrue(element("cite-link").waitForExistence(timeout: 10))
     }
 
     // MARK: - Helpers
