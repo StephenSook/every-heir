@@ -5,6 +5,7 @@ Every test here runs offline. A keyed run is never made from the test suite."""
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from datetime import date
 from fractions import Fraction
 from typing import Any
@@ -14,7 +15,7 @@ import pytest
 from everyheir import court_check as cc
 from everyheir import refusals, sealed
 from everyheir.families import date_range, expected_figures, load_family
-from everyheir.modeltest import cases, facts, scoring, tools
+from everyheir.modeltest import cases, client, facts, runner, scoring, tools
 from everyheir.rules import REPO_ROOT, load_rules
 
 HELD_OUT_CASES = [
@@ -171,8 +172,8 @@ def test_the_leak_scan_finds_a_planted_figure(planted: str) -> None:
     assert facts.court_figure_hits(text, [Fraction(1, 6)]) != []
 
 
-def enter(session: tools.Session, raw: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
-    """Enter a family file's facts through the arm B tools, the way a careful model would."""
+def _calls(raw: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """The arm B tool calls that enter a family file's facts, in order."""
     calls: list[tuple[str, dict[str, Any]]] = []
     for p in raw["people"]:
         born = date_range(p.get("born"))
@@ -208,8 +209,13 @@ def enter(session: tools.Session, raw: dict[str, Any]) -> list[tuple[str, dict[s
             )
         )  # fmt: skip
     calls.append(("settle_all", {"deaths": list(raw["deaths"])}))
+    return calls
+
+
+def enter(session: tools.Session, raw: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """Enter a family file's facts through the arm B tools, the way a careful model would."""
     replies = []
-    for name, arguments in calls:
+    for name, arguments in _calls(raw):
         reply = session.call(name, arguments)
         assert "refused" not in reply or name == "settle_all", (name, reply)
         replies.append((name, reply))
@@ -410,3 +416,202 @@ def test_counts_split_matches_refusals_and_the_rest() -> None:
     assert counts == scoring.Counts(
         decided=2, matched=1, undecided=2, refused_accepted=1, other=2, court_figure_stated=1
     )
+
+
+class Retryable(Exception):
+    pass
+
+
+class Fake:
+    """A stand-in for the SDK client: replies are scripted, every request is kept."""
+
+    def __init__(self, replies: list[Any] | Callable[[dict[str, Any]], Any]) -> None:
+        self.replies = replies
+        self.requests: list[dict[str, Any]] = []
+        self.messages = self
+
+    def create(self, **body: Any) -> Any:
+        self.requests.append(json.loads(json.dumps(body, default=str)))
+        reply = self.replies(body) if callable(self.replies) else self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+
+def reply(
+    content: list[dict[str, Any]],
+    stop: str = "end_turn",
+    model: str = runner.MODEL,
+    tokens: tuple[int, int] = (1000, 500),
+) -> dict[str, Any]:
+    return {
+        "model": model,
+        "stop_reason": stop,
+        "content": content,
+        "usage": {"input_tokens": tokens[0], "output_tokens": tokens[1]},
+    }
+
+
+def text_reply(value: Any, **kw: Any) -> dict[str, Any]:
+    return reply([{"type": "text", "text": json.dumps(value)}], **kw)
+
+
+def retryable(error: Exception) -> bool:
+    return isinstance(error, Retryable)
+
+
+def case_named(family: str) -> cases.Case:
+    return next(c for c in all_cases() if c.family == family)
+
+
+def run_one(case: cases.Case, arm: str, client: Fake, **kw: Any) -> runner.Run:
+    kw.setdefault("sleep", lambda _: None)
+    return runner.run_once(case, arm, 1, load_rules(), client, runner.Budget(75), retryable, **kw)
+
+
+def test_request_names_no_fallback_model() -> None:
+    book = load_rules()
+    for case in all_cases():
+        for arm in ("A", "B"):
+            body = runner.request(case, arm, book)
+            assert body["model"] == runner.MODEL == "claude-opus-5-5"
+            assert body["max_tokens"] == 16_000
+            assert body["output_config"]["effort"] == "high"
+            for key in ("fallbacks", "betas", "temperature", "top_p", "top_k", "thinking"):
+                assert key not in body, key
+            if arm == "A":
+                assert body["output_config"]["format"]["type"] == "json_schema"
+                assert "tools" not in body
+            else:
+                assert body["tool_choice"] == {"type": "auto"}
+                assert body["tools"] == tools.TOOLS
+    other = run_one(case_named("roach-v-roach"), "A", Fake([text_reply({}, model="claude-x")]))
+    assert other.status == "infra_error" and "pinned model" in str(other.error)
+    assert other.scored == []
+
+
+def test_arm_a_run_is_scored_against_the_truth() -> None:
+    case = case_named("jones-v-alexander")
+    answer = {"answers": [
+        {"target_id": "t1", "num": 1, "den": 3, "refusal_code": None},
+        {"target_id": "t2", "num": None, "den": None, "refusal_code": "election_unknown"},
+    ]}  # fmt: skip
+    client = Fake([text_reply(answer, tokens=(9000, 3000))])
+    record = run_one(case, "A", client)
+    assert record.status == "scored"
+    assert [s["outcome"] for s in record.scored] == ["matched", "refused_accepted"]
+    assert record.tokens["input"] == 9000 and record.usd == pytest.approx(0.096)
+    assert client.requests[0]["timeout"] == runner.REQUEST_TIMEOUT_S
+
+
+def test_a_safety_refusal_is_counted_and_answers_nothing() -> None:
+    case = case_named("roach-v-roach")
+    record = run_one(case, "A", Fake([reply([], stop="refusal")]))
+    assert record.status == "scored" and record.stop_reasons == ["refusal"]
+    assert [s["outcome"] for s in record.scored] == ["no_answer"]
+
+
+def tool_uses(calls: list[tuple[str, dict[str, Any]]]) -> list[dict[str, Any]]:
+    return [
+        {"type": "tool_use", "id": f"u{n}", "name": name, "input": arguments}
+        for n, (name, arguments) in enumerate(calls)
+    ]
+
+
+def test_arm_b_run_enters_facts_and_is_scored_from_the_graph() -> None:
+    case = case_named("reed-v-norman")
+    scratch = tools.Session(load_rules())
+    try:
+        calls = [(name, args) for name, args in _calls(facts.family(case))]
+        expected = None
+        enter(scratch, facts.family(case))
+        expected = [scratch.answer(t) for t in case.targets]
+    finally:
+        scratch.close()
+    client = Fake(
+        [reply(tool_uses(calls), stop="tool_use"), reply([{"type": "text", "text": "done"}])]
+    )
+    record = run_one(case, "B", client)
+    assert record.status == "scored" and record.tool_turns == 1
+    assert [(a["share"], tuple(a["codes"])) for a in record.answers] == [
+        (None if s is None else f"{s.numerator}/{s.denominator}", c) for s, c in expected
+    ]
+    assert all(s["right"] for s in record.scored)
+    second = client.requests[1]["messages"]
+    assert second[1]["role"] == "assistant" and second[2]["role"] == "user"
+    assert {r["tool_use_id"] for r in second[2]["content"]} == {f"u{n}" for n in range(len(calls))}
+
+
+def test_turn_cap_and_timeout_are_errors_not_wrong_answers() -> None:
+    case = case_named("frady-v-irvin")
+    loop = Fake(
+        lambda _: reply(
+            tool_uses([("add_child_link", {"child": "x", "parent": "y"})]), stop="tool_use"
+        )
+    )
+    capped = run_one(case, "B", loop)
+    assert capped.status == "infra_error" and "40 tool turns" in str(capped.error)
+    assert capped.scored == [] and capped.tool_turns == runner.MAX_TOOL_TURNS
+
+    failing = Fake(lambda _: Retryable("timed out"))
+    timed_out = run_one(case, "A", failing)
+    assert timed_out.status == "infra_error" and timed_out.scored == []
+    assert len(failing.requests) == runner.RETRIES + 1
+
+    once = Fake([ValueError("400")])
+    assert run_one(case, "A", once).status == "infra_error" and len(once.requests) == 1
+
+    recovered = Fake([Retryable("503"), text_reply({"answers": []})])
+    assert run_one(case, "A", recovered).status == "scored"
+
+    clock = iter([0.0, 0.0, 16 * 60.0, 16 * 60.0, 16 * 60.0])
+    slow = Fake(
+        lambda _: reply(
+            tool_uses([("add_child_link", {"child": "x", "parent": "y"})]), stop="tool_use"
+        )
+    )
+    late = run_one(case, "B", slow, clock=lambda: next(clock))
+    assert late.status == "infra_error" and "wall clock" in str(late.error)
+
+    cut = run_one(case, "A", Fake([text_reply({"answers": []}, stop="max_tokens")]))
+    assert cut.status == "infra_error" and "max_tokens" in str(cut.error)
+
+
+def test_runner_stops_at_max_usd() -> None:
+    found = [c for c in all_cases() if c.set == "held-out"]
+    client = Fake(lambda _: text_reply({"answers": []}, tokens=(10_000, 2_000)))
+    batch = runner.run_batch(found, 2, load_rules(), client, 1.00, retryable, arms=("A",))
+    assert batch.spent <= 1.00
+    assert batch.runs and batch.not_made
+    assert len(batch.runs) + len(batch.not_made) == len(found) * 2
+    assert len(client.requests) == len(batch.runs)
+    last = batch.runs[-1]
+    assert batch.spent + runner.call_bound(10_000) > 1.00
+    made = [(r.family, r.arm, r.run) for r in batch.runs]
+    assert made + batch.not_made == [(c.family, "A", n) for n in (1, 2) for c in found]
+    assert last.status == "scored"
+
+
+def test_only_timeouts_and_server_errors_are_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    anthropic = pytest.importorskip("anthropic")
+    import httpx2
+
+    sent = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+
+    def status(code: int) -> Exception:
+        error: Exception = anthropic.APIStatusError(
+            "x", response=httpx2.Response(code, request=sent), body=None
+        )
+        return error
+
+    assert client.retryable(anthropic.APITimeoutError(request=sent))
+    for code in (500, 502, 503, 529):
+        assert client.retryable(status(code)), code
+    for code in (400, 401, 404, 409, 429):
+        assert not client.retryable(status(code)), code
+    assert not client.retryable(anthropic.APIConnectionError(request=sent))
+    assert not client.retryable(ValueError("x"))
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "placeholder-not-a-key")
+    made = client.make_client()
+    assert made.max_retries == 0

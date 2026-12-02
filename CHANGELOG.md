@@ -1846,3 +1846,32 @@ One entry per change: what changed, why, and how it was checked.
   denominators, a share and a code together, a JSON true as a number, duplicates, missing), the
   schema's enums, and the counts. A mutant that accepted any refusal code failed. ruff, ruff
   format, mypy clean.
+
+### Model test: the runner, its ceilings and the dollar cap
+
+- What: `src/everyheir/modeltest/runner.py` makes one run of one arm on one family, and a batch of
+  runs. Every request names claude-opus-5-5 and no fallback, sets effort "high" and max_tokens
+  16,000, and sends no temperature and no thinking setting. Arm A asks for the structured answer;
+  arm B gives the seven strict tools with tool_choice auto and loops on tool_use, appending each
+  reply whole. A run that hits a ceiling is an infrastructure error, recorded and never scored:
+  the 300 s request timeout after 2 retries with jitter (timeouts and 5xx only), 40 tool turns, 15
+  minutes of wall clock, $1.50 per run from each reply's own usage, a reply naming another model,
+  or max_tokens. A safety refusal (stop_reason "refusal") is counted and answers nothing. The
+  batch reserves each call's worst-case cost before making it and stops before any call that could
+  pass --max-usd, then lists the runs it did not make. Each record keeps the prompt, facts and
+  spec SHA-256, tokens, dollars, seconds, tool turns, recoveries, each answer, each score and the
+  difference from the truth. `client.py` is the only file that imports the SDK: anthropic 2.14.0,
+  pinned in a new optional extra `model-test` (and in the dev group, so mypy checks it). The key
+  is read from ANTHROPIC_API_KEY by the SDK and never written anywhere. requirements.txt and the
+  keyless quick start are unchanged.
+- Why: plan 6.3's request settings, ceilings, no-fallback rule and dollar cap, so the Dec 4 smoke
+  and the Dec 5 pilot run on tested code.
+- Checked: offline only, with a fake client (no key, no network). The runner tests ran red against
+  a missing module, then green: `test_request_names_no_fallback_model`,
+  `test_runner_stops_at_max_usd` (12 jobs, $1.00 cap: spent stays under, the rest are listed in
+  order), `test_turn_cap_and_timeout_are_errors_not_wrong_answers` (40 turns, 3 attempts on a
+  retryable error, 1 on any other, the wall clock, max_tokens), arm A scored against the truth,
+  arm B entering Reed through the tools and scored from the graph, a safety refusal, and the retry
+  classification on the SDK's own error types (429 and 4xx are not retried). Mutants that dropped
+  the budget check, one retry, the turn cap or the model check each failed a test. Full suite 485
+  passed. ruff, ruff format, mypy clean.
