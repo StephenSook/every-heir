@@ -104,7 +104,9 @@ def main() -> None:
         sys.exit(1)
     elif command == "device":
         udid = sys.argv[3]
-        status, body = get(f"/v1/devices?filter[udid]={udid}&fields[devices]=name,platform,status,model")
+        status, body = get(
+            f"/v1/devices?filter[udid]={udid}&fields[devices]=name,platform,status,model"
+        )
         found = [d["attributes"] for d in body.get("data", [])]
         print(f"HTTP {status}: {len(found)} registered device(s) with that UDID")
         for d in found:
