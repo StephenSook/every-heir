@@ -134,3 +134,18 @@ One entry per change: what changed, why, and how it was checked.
   checks exist, and then runs on the batch PR and on main only.
 - Checked: 5 passed; four planted violations (`ubuntu-latest`, an unpinned `@v4`, a step dropped
   from the local gate, a CI command changed) each fail one test.
+
+### Widen the leak guard and run every guard's self-test in the suite
+
+- What: `scripts/research_leak_guard.sh` now also fails on raw logs (`*.log`, `*.err`, and
+  `*.jsonl` anywhere except `eval/records/`), home-folder paths, email addresses (except the
+  reserved `example.` domains), phone numbers, and a mock switch under `src/`, `cypher/` or
+  `scripts/`. It skips its own file through a git pathspec. `tests/test_guards.py` runs the
+  `--selftest` of the leak guard, the no-attribution check and the version assert, and checks
+  that the leak guard walked at least 40 files on this repo.
+- Why: a clean secret scan is not a privacy check, and a guard that never fails in front of you
+  has not been shown to work. Before this, CI ran the guards but never their self-tests.
+- Checked: the leak guard passes on this repo (49 files); its self-test plants eight violations
+  (a research folder, a vault reference in the index, a `.log`, a stray `.jsonl`, a home path, an
+  email, a phone number, a mock switch) and sees each one reported, while an `example.invalid`
+  address and `eval/records/*.jsonl` pass. 4 passed.
