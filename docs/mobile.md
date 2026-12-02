@@ -31,7 +31,11 @@ Its tests compare it with the Python engine's own output, never with a number ty
   the engine's reads returned and what it decided for each death. It also writes rational cases
   from Python's `fractions.Fraction`.
 - `ios/EveryHeirCore/Tests/Vectors/core-vectors.json` is that output, committed. It records the
-  engine's SHA-256 and the rules' SHA-256 it came from.
+  engine's SHA-256 and the rules' SHA-256 it came from. It holds 45 deaths in 40 families: 19
+  settle and 26 refuse, across 21 refusal codes. (The message of commit 6d6fad7 says 15 and 30;
+  those counts came from a run before a fix to the test families and are wrong.) Count them:
+
+      python3 -c 'import json; d=json.load(open("ios/EveryHeirCore/Tests/Vectors/core-vectors.json")); x=[c for f in d["deaths"] for c in f["deaths"]]; print(len(x), sum("settled" in c for c in x), sum("refused" in c for c in x))'
 
 Run the tests (on the Mac, no Simulator needed):
 
