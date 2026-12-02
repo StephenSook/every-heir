@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 import relate
 
-from everyheir import store
+from everyheir import cypher, store
 from everyheir.engine import Graph
 from everyheir.families import load_family
 from everyheir.rules import REPO_ROOT, load_rules
@@ -70,7 +70,14 @@ def test_the_store_opens_with_the_ontology_and_no_environment_variable() -> None
         timeout=60,
     )
     assert run.returncode == 0, run.stderr
-    assert run.stdout.split() == ["1", "96"]
+    # The count comes from a fresh graph made from ontology/every-heir.yaml, never a literal.
+    fresh = Graph.new(book=load_rules())
+    try:
+        made = fresh.query("SHOW CONSTRAINTS YIELD name RETURN count(*) AS n")[0]["n"]
+    finally:
+        fresh.close()
+    assert run.stdout.split() == ["1", str(made)]
+    assert made > 0
 
 
 def test_the_store_holds_what_the_export_expects() -> None:
@@ -108,7 +115,7 @@ def test_the_manifest_pins_every_committed_data_file() -> None:
     for line in lines:
         digest, path = line.split("  ", 1)
         listed[path] = digest
-    want = {"data/every-heir.rl", "rules/georgia.json"}
+    want = {"data/every-heir.rl", "data/rules-only.rl", "rules/georgia.json"}
     want |= {
         p.relative_to(REPO_ROOT).as_posix() for p in (REPO_ROOT / "data/export").glob("*.json")
     }
@@ -175,3 +182,34 @@ def test_a_rebuild_with_other_content_is_found_even_with_equal_owners(tmp_path: 
     raw["people"][0]["name"] = raw["people"][0]["name"] + " (renamed)"
     found = store.problems(STORE, reed_export(), raw, load_rules())
     assert found == ["data/every-heir.rl holds other nodes or relationships than a rebuild"]
+
+
+def test_a_store_missing_a_constraint_is_stale(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The nodes and relationships can match a rebuild while the schema does not: a store built
+    before the ontology gained Quote's cite and reading_text holds the same data and four
+    constraints fewer."""
+    full = cypher.ONTOLOGY.read_text(encoding="utf-8")
+    trimmed = tmp_path / "older.yaml"
+    kept = [line for line in full.splitlines(keepends=True) if "reading_text:" not in line]
+    kept = [line for line in kept if not line.lstrip().startswith("cite: {type: STRING, must")]
+    assert len(kept) == len(full.splitlines()) - 2
+    trimmed.write_text("".join(kept), encoding="utf-8")
+    built = tmp_path / "every-heir.rl"
+    with monkeypatch.context() as m:
+        m.setattr("everyheir.engine.ONTOLOGY", trimmed)
+        store.build(REED, load_rules(), built)
+    assert store.content(built) == store.content(STORE)
+    assert len(store.constraints(built)) == len(store.constraints(STORE)) - 4
+    found = store.problems(built, reed_export(), REED, load_rules())
+    assert found == [
+        "data/every-heir.rl holds other constraints than a rebuild",
+        "data/every-heir.rl holds another ontology than a rebuild",
+    ]
+    stage = tmp_path / "stage"
+    stage.mkdir()
+    staged = store.stage_if_stale(built, REED, load_rules(), reed_export(), stage)
+    assert staged is not None
+    assert store.problems(staged, reed_export(), REED, load_rules()) == []
+    assert len(store.constraints(staged)) == len(store.constraints(built)) + 4

@@ -1,8 +1,9 @@
-"""Build the committed data from rules/, families/ and sources/: the exports, the store and
-the manifest.
+"""Build the committed data from rules/, families/ and sources/: the exports, the two stores
+and the manifest.
 
     uv run python scripts/build_store.py            # write data/export/<id>.json,
-                                                    # data/every-heir.rl, data/MANIFEST.sha256
+                                                    # data/every-heir.rl, data/rules-only.rl,
+                                                    # data/MANIFEST.sha256
     uv run python scripts/build_store.py --check    # exit 1 if a committed file is stale
 
 Everything is built in a temporary folder first and moved into place only when every part
@@ -10,10 +11,14 @@ built, so a failed build leaves the committed files as they were. Writing the st
 relate CLI 1.5.0 (`relate clone`); the check does not.
 
 The check compares the exports byte for byte, the owners the committed store returns at every
-as-of date with the bundled family's export, and every node and relationship it holds with a
-rebuild. It never compares the .rl's bytes: Relate 1.5.0 names node segments at random, so two
-builds of the same store differ in bytes. So a build rewrites the store only when its content
-is not current, and the manifest, which pins the committed .rl as built, changes only then.
+as-of date with the bundled family's export, and every node, relationship and constraint it
+holds, and its in-band ontology, with a rebuild. It never compares the .rl's bytes: Relate
+1.5.0 names node segments at random, so two builds of the same store differ in bytes. So a
+build rewrites the store only when its content is not current, and the manifest, which pins
+the committed .rl as built, changes only then.
+
+data/rules-only.rl holds the ontology and every rule and quote node, and no family: the store a
+client copies to start its own family. Its check compares the same things with a rebuild.
 """
 
 from __future__ import annotations
@@ -92,6 +97,9 @@ def main() -> int:
             found = store.problems(store.STORE, bundled_export(fresh), bundled(), load_rules())
             print("store is current" if not found else "store is stale")
             problems += found
+            found = store.rules_only_problems(store.RULES_ONLY, load_rules())
+            print("rules-only store is current" if not found else "rules-only store is stale")
+            problems += found
             found = check_manifest()
             print("manifest is current" if not found else "manifest is stale")
             problems += found
@@ -103,6 +111,10 @@ def main() -> int:
         staged = store.stage_if_stale(
             store.STORE, bundled(), load_rules(), bundled_export(fresh), tmp
         )
+        (tmp / "rules").mkdir()
+        staged_rules = store.stage_rules_only_if_stale(
+            store.RULES_ONLY, load_rules(), tmp / "rules"
+        )
         EXPORT_DIR.mkdir(parents=True, exist_ok=True)
         for committed in EXPORT_DIR.glob("*.json"):
             if committed.name not in KEEP:
@@ -112,9 +124,16 @@ def main() -> int:
         if staged is not None:
             store.STORE.unlink(missing_ok=True)
             shutil.move(staged, store.STORE)
+        if staged_rules is not None:
+            store.RULES_ONLY.unlink(missing_ok=True)
+            shutil.move(staged_rules, store.RULES_ONLY)
     store.MANIFEST.write_text(store.render_manifest(REPO_ROOT), encoding="utf-8")
     kept = "rewrote" if staged is not None else "kept the current"
-    print(f"wrote {len(fresh)} exports and data/MANIFEST.sha256, {kept} data/every-heir.rl")
+    kept_rules = "rewrote" if staged_rules is not None else "kept the current"
+    print(
+        f"wrote {len(fresh)} exports and data/MANIFEST.sha256, {kept} data/every-heir.rl,"
+        f" {kept_rules} data/rules-only.rl"
+    )
     return 0
 
 

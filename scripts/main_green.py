@@ -1,10 +1,14 @@
 """Is this commit green? Read GitHub's own record for the SHA, never a watch command's exit code.
 
-Green means all of these, for the exact SHA:
-- a push-event run of the CI workflow exists for it on the named branch (main by default), so
-  a green feature-branch run never stands in for main (blank is not green: nothing ran);
-- that run completed with "success", and holds every job ci.yml defines, each a success;
-- the number of CI check-runs is at least the floor (one per CI job per run counted);
+The workflows read are ci.yml and, once it exists, e2e.yml. Each one that runs on push is
+required. One that does not (e2e.yml while the repo is private runs on workflow_dispatch and
+labelled PRs) is printed as a note, and its jobs are checked by name on that SHA.
+
+Green means all of these, for the exact SHA and for each required workflow:
+- a push-event run of it exists for the SHA on the named branch (main by default), so a green
+  feature-branch run never stands in for main (blank is not green: nothing ran);
+- that run completed with "success", and holds every job its file defines, each a success;
+- the number of its check-runs is at least the floor (one per job per run counted);
 - every one of those check-runs completed with conclusion "success".
 
 Check-runs from other workflows (a cron probe, a monitor) are ignored, so a scheduled failure
@@ -22,12 +26,24 @@ import json
 import re
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 REPO = "StephenSook/every-heir"
-WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "ci.yml"
+WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+WORKFLOW = WORKFLOWS / "ci.yml"
 WORKFLOW_NAME = "CI"
+# ci.yml must exist. e2e.yml joins when it is committed.
+FILES = ("ci.yml", "e2e.yml")
+
+
+@dataclass(frozen=True)
+class Workflow:
+    name: str
+    jobs: list[str]
+    on_push: bool
+    file: str
 
 
 def ci_job_names(workflow_text: str) -> list[str]:
@@ -50,6 +66,58 @@ def ci_job_names(workflow_text: str) -> list[str]:
     return names
 
 
+def _on_push(workflow_text: str) -> bool:
+    """Whether the workflow's top-level `on:` includes push, in block or inline form."""
+    inline = re.search(r"^on:[ \t]*(\S.*?)\s*$", workflow_text, re.M)
+    if inline:
+        return bool(re.search(r"(^|[\[,\s])push([\],\s]|$)", inline.group(1)))
+    block = re.search(r"^on:\s*\n((?:[ \t]+.*\n|\s*\n)*)", workflow_text, re.M)
+    return bool(block and re.search(r"^  push:", block.group(1), re.M))
+
+
+def workflow_info(workflow_text: str, file: str) -> Workflow:
+    """A workflow file's top-level name, its job names, and whether it runs on push."""
+    name = re.search(r"^name:\s*(.+?)\s*$", workflow_text, re.M)
+    if not name:
+        raise ValueError(f"{file}: no top-level name")
+    jobs = ci_job_names(workflow_text)
+    return Workflow(name.group(1).strip("\"'"), jobs, _on_push(workflow_text), file)
+
+
+def workflows(folder: Path = WORKFLOWS) -> list[Workflow]:
+    """The workflows the verdict reads, in FILES order. ci.yml must exist."""
+    found = []
+    for file in FILES:
+        path = folder / file
+        if path.is_file() or file == FILES[0]:
+            found.append(workflow_info(path.read_text(encoding="utf-8"), file))
+    return found
+
+
+def notes(found: list[Workflow]) -> list[str]:
+    return [
+        f"{w.name} ({w.file}) does not run on push: check {', '.join(w.jobs)} on this SHA by name"
+        for w in found
+        if not w.on_push
+    ]
+
+
+def verdict_all(
+    check_runs: list[dict[str, Any]],
+    workflow_runs: list[dict[str, Any]],
+    found: list[Workflow],
+    runs: int,
+    branch: str,
+    run_jobs: dict[int, list[dict[str, Any]]],
+) -> list[str]:
+    """Problems across every workflow that runs on push. An empty list means green."""
+    problems: list[str] = []
+    for w in found:
+        if w.on_push:
+            problems += verdict(check_runs, workflow_runs, w.jobs, runs, branch, run_jobs, w.name)
+    return problems
+
+
 def verdict(
     check_runs: list[dict[str, Any]],
     workflow_runs: list[dict[str, Any]],
@@ -57,8 +125,9 @@ def verdict(
     runs: int,
     branch: str,
     run_jobs: dict[int, list[dict[str, Any]]],
+    workflow: str = WORKFLOW_NAME,
 ) -> list[str]:
-    """Problems with the SHA's CI record. An empty list means green.
+    """Problems with one workflow's record for the SHA. An empty list means green.
 
     run_jobs maps each push run's id to the jobs GitHub records for that run.
     """
@@ -66,10 +135,10 @@ def verdict(
     pushes = [
         r
         for r in workflow_runs
-        if r["event"] == "push" and r["name"] == WORKFLOW_NAME and r.get("head_branch") == branch
+        if r["event"] == "push" and r["name"] == workflow and r.get("head_branch") == branch
     ]
     if not pushes:
-        problems.append(f"no push-event CI run on {branch} exists for this SHA")
+        problems.append(f"no push-event {workflow} run on {branch} exists for this SHA")
     for run in pushes:
         if run["status"] != "completed" or run["conclusion"] != "success":
             problems.append(f"push run {run['id']}: {run['status']}/{run['conclusion']}")
@@ -85,7 +154,7 @@ def verdict(
     ours = [c for c in check_runs if c["name"] in jobs]
     floor = len(jobs) * runs
     if len(ours) < floor:
-        problems.append(f"{len(ours)} CI check-runs, floor is {floor}")
+        problems.append(f"{len(ours)} {workflow} check-runs, floor is {floor}")
     for check in ours:
         if check["status"] != "completed" or check["conclusion"] != "success":
             problems.append(f"check {check['name']}: {check['status']}/{check['conclusion']}")
@@ -106,19 +175,24 @@ def main() -> int:
     sha = subprocess.run(
         ["git", "rev-parse", args.sha], check=True, capture_output=True, text=True
     ).stdout.strip()
-    jobs = ci_job_names(WORKFLOW.read_text(encoding="utf-8"))
+    found = workflows()
+    required = [w for w in found if w.on_push]
     checks = gh_json(f"repos/{REPO}/commits/{sha}/check-runs?per_page=100")["check_runs"]
     wf_runs = gh_json(f"repos/{REPO}/actions/runs?head_sha={sha}&per_page=100")["workflow_runs"]
     run_jobs = {
         r["id"]: gh_json(f"repos/{REPO}/actions/runs/{r['id']}/jobs?per_page=100")["jobs"]
         for r in wf_runs
-        if r["event"] == "push" and r["name"] == WORKFLOW_NAME
+        if r["event"] == "push" and r["name"] in {w.name for w in required}
     }
-    problems = verdict(checks, wf_runs, jobs, args.runs, args.branch, run_jobs)
+    problems = verdict_all(checks, wf_runs, found, args.runs, args.branch, run_jobs)
+    jobs = [j for w in required for j in w.jobs]
     ours = [c for c in checks if c["name"] in jobs]
     print(
-        f"{sha[:12]}  on {args.branch}  CI check-runs {len(ours)} (floor {len(jobs) * args.runs})"
+        f"{sha[:12]}  on {args.branch}  check-runs {len(ours)} (floor {len(jobs) * args.runs},"
+        f" from {', '.join(w.file for w in required)})"
     )
+    for line in notes(found):
+        print(f"  NOTE: {line}")
     for line in problems:
         print(f"  NOT GREEN: {line}")
     if not problems:
