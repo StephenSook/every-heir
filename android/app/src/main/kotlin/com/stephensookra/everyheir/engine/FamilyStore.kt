@@ -23,7 +23,7 @@ internal data class DeathMoment(val id: String, val name: String, val from: Civi
 internal data class Statute(val title: String, val quote: StatuteQuote)
 internal data class StatuteQuote(val readingText: String, val cite: String, val text: String, val url: String)
 internal data class Transfer(
-    val death: DeathMoment, val to: String, val share: Rational, val statute: Statute,
+    val death: DeathMoment, val to: String, val share: Rational, val statute: Statute, val heir: String = "",
 ) {
     fun passage(shareText: String) =
         "${death.name} (died ${death.died}) passed $shareText to $to under ${statute.title}."
@@ -53,14 +53,37 @@ internal data class FamilySnapshot(
     val people: List<FamilyPerson>,
     val verificationFailure: String?,
     val canUndo: Boolean,
+    /** A family the person entered: its child links as entered, for the link sentences. Null for the court family. */
+    val ownLinks: List<Settle.ChildLink>? = null,
 ) {
     val recordDate: CivilDate? get() = people.mapNotNull { it.aliveOn }.maxOrNull()
+    val own: Boolean get() = ownLinks != null
+
+    /**
+     * What an entered family assumes about each child link on this step's line, the engine's own
+     * sentences, top first. None for the court family.
+     */
+    fun assumptions(transfer: Transfer): List<String> {
+        val links = ownLinks ?: return emptyList()
+        return Settle.childLine(transfer.death.id, transfer.heir, links, people.associate { it.id to it.name })
+    }
 }
 
 internal interface FamilySession : AutoCloseable {
     fun open(): FamilySnapshot
     fun addChild(name: String, parent: String, bornYear: String, aliveOn: String): FamilyStore.Attempt
     fun undo(): FamilySnapshot
+
+    /**
+     * Works out the shares of a family the person entered, as the web's own-family form does: the
+     * form's checks, then a fresh copy of the rules-only store checked by hash, every call in the
+     * form's order, the first holder's death settled and the owners read. On success it becomes the
+     * family shown. Null when the form is not complete.
+     */
+    fun startOwn(entry: OwnFamilyEntry, eras: List<OwnFamilyEntry.ElectionEra>): FamilyStore.OwnAttempt?
+
+    /** Shows the court family again, checked from the shipped store as at launch. */
+    fun backToCourt(): FamilySnapshot
 }
 
 /** Owns the reference and working copy for one app session. Only its worker calls it. */
@@ -81,11 +104,21 @@ internal class FamilyStore(
         data class Refused(val stop: Stop) : Attempt
     }
 
+    /** What "Work out shares" did. */
+    sealed interface OwnAttempt {
+        /** The entered family is now the family shown. */
+        data class Shown(val snapshot: FamilySnapshot) : OwnAttempt
+        /** Shares stopped: nothing was entered, and the family shown stays. */
+        data class Refused(val stop: Stop) : OwnAttempt
+        /** A field is wrong, in the web's words; the entered facts stay. */
+        data class Message(val text: String) : OwnAttempt
+    }
+
     private data class Tract(val id: String, val name: String)
     private data class Reference(val version: String, val deaths: List<DeathMoment>, val owners: OwnerReads)
-    private data class Opened(val directory: File, val snapshot: FamilySnapshot) {
-        val working: File get() = directory.resolve("working.rl")
-    }
+    private data class Opened(
+        val directory: File, val snapshot: FamilySnapshot, val working: File = directory.resolve("working.rl"),
+    )
 
     override fun open(): FamilySnapshot = rebuild(emptyList()).also { opened = it }.snapshot
 
@@ -113,6 +146,61 @@ internal class FamilyStore(
         close()
         opened = next
         edits.removeAt(edits.lastIndex)
+        return next.snapshot
+    }
+
+    override fun startOwn(entry: OwnFamilyEntry, eras: List<OwnFamilyEntry.ElectionEra>): OwnAttempt? {
+        val calls = when (val checked = entry.check(eras)) {
+            OwnFamilyEntry.Checked.Incomplete -> return null
+            is OwnFamilyEntry.Checked.Message -> return OwnAttempt.Message(checked.text)
+            is OwnFamilyEntry.Checked.Refused ->
+                return OwnAttempt.Refused(stop(Reason(checked.code, catalog[checked.code]?.reason ?: checked.code)))
+            is OwnFamilyEntry.Checked.Ready -> checked.calls
+        }
+        val dir = Files.createTempDirectory(cache.toPath(), "every-heir-own-").toFile()
+        try {
+            val working = dir.resolve("own-family.rl")
+            val manifest = assets.open("data/MANIFEST.sha256").bufferedReader().use { it.readText() }
+            val digest = BundledStore.pinnedDigest(manifest, BundledStore.Store.RulesOnly)
+            val attempt = BundledStore.openVerified(assets, working, store = BundledStore.Store.RulesOnly).use { db ->
+                enterOwn(db, calls, digest)
+            }
+            if (attempt !is OwnAttempt.Shown) {
+                dir.deleteRecursively()
+                return attempt
+            }
+            close()
+            opened = Opened(dir, attempt.snapshot, working)
+            edits.clear()
+            added = 0
+            return attempt
+        } catch (error: Exception) {
+            dir.deleteRecursively()
+            throw error
+        }
+    }
+
+    /** Each call in its own transaction; the first refusal stops it. Then the death settles. */
+    private fun enterOwn(db: Database, calls: OwnFamilyEntry.Calls, digest: String): OwnAttempt {
+        for (entry in calls.entries) {
+            runner.enter(db, entry)?.let { return OwnAttempt.Refused(stop(it)) }
+        }
+        val plan = when (val outcome = runner.settle(db, calls.decedent)) {
+            is Outcome.Refused -> return OwnAttempt.Refused(stop(outcome.reasons.first()))
+            is Outcome.Ok -> outcome.value
+        }
+        val snapshot = db.connect().use { conn ->
+            read(conn, EngineVersion.read(conn, assets), digest, listOf(plan), canUndo = false)
+        }
+        return OwnAttempt.Shown(snapshot.copy(ownLinks = calls.links))
+    }
+
+    override fun backToCourt(): FamilySnapshot {
+        val next = rebuild(emptyList())
+        close()
+        opened = next
+        edits.clear()
+        added = 0
         return next.snapshot
     }
 
@@ -265,7 +353,7 @@ internal class FamilyStore(
             death.id to plan.shares.map { share ->
                 Transfer(
                     death, names.getValue(share.heir), share.share,
-                    Statute(era.text("title"), quotes.getValue(plan.eraId to share.quote)),
+                    Statute(era.text("title"), quotes.getValue(plan.eraId to share.quote)), share.heir,
                 ) to share.heir
             }
         }
