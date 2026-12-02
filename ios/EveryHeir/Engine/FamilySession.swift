@@ -141,6 +141,8 @@ final class FamilySession: ObservableObject {
     #if DEBUG
         /// Tests only: make the next read after a committed edit fail, as a store error would.
         var failNextRefreshForTests = false
+        /// Tests only: make the next Undo fail, as a store error during its replay would.
+        var failNextUndoForTests = false
     #endif
 
     init(workRoot: URL? = nil, pdfRoot: URL? = nil, legacyPDFRoot: URL? = nil) {
@@ -262,6 +264,12 @@ final class FamilySession: ObservableObject {
         defer { busy = false }
         let keep = Array(committed.dropLast())
         do {
+            #if DEBUG
+                if failNextUndoForTests {
+                    failNextUndoForTests = false
+                    throw Failure.noTract
+                }
+            #endif
             adopt(try await Self.open(replaying: keep, workRoot: workRoot))
             committed = keep
             report = nil

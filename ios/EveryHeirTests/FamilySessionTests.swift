@@ -149,6 +149,23 @@ final class FamilySessionTests: XCTestCase {
         XCTAssertNil(made)
     }
 
+    /// A failed Undo shows nothing either: not the edit's change list, not the owners, no
+    /// worksheet.
+    func testAFailedUndoShowsNothing() async throws {
+        let session = try await opened()
+        await session.add(try preset(session))
+        guard case .added? = session.report else { return XCTFail("\(String(describing: session.report))") }
+        session.failNextUndoForTests = true
+        await session.undo()
+        XCTAssertFalse(session.failNextUndoForTests, "the Undo failure never fired")
+        guard case .failed = session.stage else { return XCTFail("\(session.stage)") }
+        XCTAssertNil(session.snapshot)
+        XCTAssertNil(session.report, "the edit's change list is still shown after a failed Undo")
+        XCTAssertFalse(session.busy)
+        let made = try await session.worksheet()
+        XCTAssertNil(made)
+    }
+
     /// Launch clears the worksheet PDFs with the working copy, as the About sheet says.
     func testLaunchClearsTheWorksheetPDFs() async throws {
         let base = FileManager.default.temporaryDirectory.appendingPathComponent("pdfs-\(UUID().uuidString)")
