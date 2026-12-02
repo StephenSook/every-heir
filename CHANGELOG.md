@@ -67,3 +67,31 @@ One entry per change: what changed, why, and how it was checked.
 - Why: the previous commit (08977c3) was pushed with one line over 100 characters, so its lint and
   format checks fail. This commit fixes it forward.
 - Checked: full local CI mirror on a clean worktree of this commit exits 0 before the push.
+
+### Settle one death per transaction under the verified rule era, or refuse with a reason
+
+- What: `src/everyheir/engine.py` and the shared Cypher files under `cypher/` (schema, family
+  entry, guards, the death context, spouses, descendants, writing shares, re-summing them).
+  Each death runs in one Relate transaction: read the era whose dates contain the whole death
+  date range, read the spouses and every descendant reached through people who died first,
+  split the estate with exact fractions, write `PASSED_TO` edges that each name the statute line
+  they rest on, re-sum them in Cypher, and commit only on exactly 1. Dates are ranges
+  (`died_from`/`died_to`, `born_from`/`born_to`, `alive_on`), so an uncertain date can refuse
+  instead of guessing.
+- Refusals (each writes nothing): an unverified era, a death range crossing eras or past the
+  last checked Code release, no death date, survivorship the record does not show (including the
+  same day and within 120 hours), a posthumous child, a birth range overlapping the death, two
+  surviving spouses, a descendant by two lines, no spouse and no surviving line, no spouse and
+  every child dead first, a widower where the era covers widows only, an unknown widow's
+  election, dower, settling twice, and shares that do not sum to 1. On entry: a cycle (checked
+  with `EXISTS { MATCH ANY SHORTEST ... }`), a child born before a parent, a duplicate id (the
+  uniqueness constraint is created after the graph type), and a date range written backwards.
+- Fixes the two prototype defects named in the council review: an unknown election now refuses
+  (the prototype's spouse query let `elected IS NULL` through as a child's part), and an era is
+  usable only when its quotes verify.
+- Checked: 41 engine, election and property tests pass, with the 14 rules and version tests
+  (55 in all). The property test settles 60 random family trees through Relate and compares each
+  to a plain recursive split of the generated tree. Six hand mutations (no spouse floor, no
+  re-sum after the write, no predeceased filter on descendants, no 120-hour margin for spouses,
+  no born-after check, no cycle guard) each turn at least one test red. Two of them survived the
+  first round; the tests that kill them were added.

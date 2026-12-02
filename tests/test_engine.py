@@ -1,0 +1,361 @@
+"""Statute arithmetic and refusals for one death at a time.
+
+The people here are role names ("spouse", "child 1") in small families built to exercise one
+rule each. They are test fixtures for the arithmetic, never shown as a real family. Real
+families come only from court opinions, under families/.
+
+Expected shares come from O.C.G.A. 53-2-1 (release 85) as quoted in rules/georgia.json:
+the spouse shares equally with the children, never less than one-third, and the descendants of
+a deceased child take that child's share per stirpes.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from fractions import Fraction
+
+import pytest
+
+from everyheir.engine import Graph, Refusal, Refused, Settlement
+
+DIED = (date(2010, 5, 1), date(2010, 5, 1))
+BEFORE = (date(2001, 3, 1), date(2001, 3, 1))
+ALIVE_LATER = date(2015, 1, 1)
+
+
+def shares(result: Settlement | Refusal) -> dict[str, Fraction]:
+    assert isinstance(result, Settlement), result
+    return {s.heir: Fraction(s.num, s.den) for s in result.shares}
+
+
+def codes(result: Settlement | Refusal) -> set[str]:
+    assert isinstance(result, Refusal), result
+    return {r.code for r in result.reasons}
+
+
+def family(spouse: bool, children: int) -> Graph:
+    g = Graph.new()
+    g.add_person("x", "decedent", died=DIED, sex="M")
+    if spouse:
+        g.add_person("s", "spouse", alive_on=ALIVE_LATER, sex="F")
+        g.add_marriage("x", "s")
+    for i in range(1, children + 1):
+        g.add_person(f"c{i}", f"child {i}", alive_on=ALIVE_LATER)
+        g.add_child(f"c{i}", "x")
+    return g
+
+
+def test_spouse_and_four_children_spouse_gets_the_one_third_floor() -> None:
+    result = family(spouse=True, children=4).settle("x")
+    assert shares(result) == {
+        "s": Fraction(1, 3),
+        "c1": Fraction(1, 6),
+        "c2": Fraction(1, 6),
+        "c3": Fraction(1, 6),
+        "c4": Fraction(1, 6),
+    }
+
+
+def test_spouse_and_one_child_share_equally() -> None:
+    assert shares(family(spouse=True, children=1).settle("x")) == {
+        "s": Fraction(1, 2),
+        "c1": Fraction(1, 2),
+    }
+
+
+def test_spouse_and_two_children_take_one_third_each() -> None:
+    assert set(shares(family(spouse=True, children=2).settle("x")).values()) == {Fraction(1, 3)}
+
+
+def test_children_alone_share_equally() -> None:
+    assert shares(family(spouse=False, children=3).settle("x")) == {
+        "c1": Fraction(1, 3),
+        "c2": Fraction(1, 3),
+        "c3": Fraction(1, 3),
+    }
+
+
+def test_spouse_alone_is_the_sole_heir() -> None:
+    assert shares(family(spouse=True, children=0).settle("x")) == {"s": Fraction(1)}
+
+
+def test_every_share_names_its_statute_line() -> None:
+    result = family(spouse=True, children=2).settle("x")
+    assert isinstance(result, Settlement)
+    assert result.era_id == "ga-ocga-53-2-1"
+    lines = {s.heir: s.quote_id for s in result.shares}
+    assert lines == {
+        "s": "spouse-and-descendants",
+        "c1": "children-first-degree",
+        "c2": "children-first-degree",
+    }
+    assert all(s.quote_text and s.source_url for s in result.shares)
+
+
+def test_grandchildren_of_a_predeceased_child_take_its_share_per_stirpes() -> None:
+    g = family(spouse=True, children=1)
+    g.add_person("c2", "child 2", died=BEFORE)
+    g.add_child("c2", "x")
+    for i in (1, 2, 3):
+        g.add_person(f"g{i}", f"grandchild {i}", alive_on=ALIVE_LATER)
+        g.add_child(f"g{i}", "c2")
+    assert shares(g.settle("x")) == {
+        "s": Fraction(1, 3),
+        "c1": Fraction(1, 3),
+        "g1": Fraction(1, 9),
+        "g2": Fraction(1, 9),
+        "g3": Fraction(1, 9),
+    }
+
+
+def test_per_stirpes_reaches_down_through_two_predeceased_generations() -> None:
+    g = family(spouse=False, children=1)
+    g.add_person("c2", "child 2", died=BEFORE)
+    g.add_child("c2", "x")
+    g.add_person("g1", "grandchild 1", alive_on=ALIVE_LATER)
+    g.add_child("g1", "c2")
+    g.add_person("g2", "grandchild 2", died=BEFORE)
+    g.add_child("g2", "c2")
+    for i in (1, 2):
+        g.add_person(f"gg{i}", f"great-grandchild {i}", alive_on=ALIVE_LATER)
+        g.add_child(f"gg{i}", "g2")
+    assert shares(g.settle("x")) == {
+        "c1": Fraction(1, 2),
+        "g1": Fraction(1, 4),
+        "gg1": Fraction(1, 8),
+        "gg2": Fraction(1, 8),
+    }
+
+
+def test_a_predeceased_child_with_no_surviving_descendant_drops_out() -> None:
+    g = family(spouse=False, children=2)
+    g.add_person("c3", "child 3", died=BEFORE)
+    g.add_child("c3", "x")
+    assert shares(g.settle("x")) == {"c1": Fraction(1, 2), "c2": Fraction(1, 2)}
+
+
+def test_settling_writes_passed_to_edges_that_sum_to_one() -> None:
+    g = family(spouse=True, children=4)
+    g.settle("x")
+    rows = g.query(
+        "MATCH (:Person {id: 'x'})-[e:PASSED_TO]->(h:Person)"
+        " RETURN h.id AS h, e.num AS n, e.den AS d"
+    )
+    assert sum(Fraction(r["n"], r["d"]) for r in rows) == 1
+    assert len(rows) == 5
+
+
+# Refusals. Each one leaves the graph exactly as it was.
+
+
+def test_death_in_an_unverified_era_is_refused() -> None:
+    g = Graph.new()
+    g.add_person("x", "decedent", died=(date(1975, 2, 1), date(1975, 2, 1)))
+    g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
+    g.add_child("c1", "x")
+    assert codes(g.settle("x")) == {"unverified_era"}
+
+
+def test_death_date_range_across_two_eras_is_refused() -> None:
+    g = Graph.new()
+    g.add_person("x", "decedent", died=(date(1997, 6, 1), date(1998, 6, 1)))
+    g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
+    g.add_child("c1", "x")
+    assert codes(g.settle("x")) == {"era_span"}
+
+
+def test_death_after_the_last_checked_code_release_is_refused() -> None:
+    g = Graph.new()
+    g.add_person("x", "decedent", died=(date(2023, 1, 5), date(2023, 1, 5)))
+    g.add_person("c1", "child 1", alive_on=date(2024, 1, 1))
+    g.add_child("c1", "x")
+    assert codes(g.settle("x")) == {"no_era"}
+
+
+def test_no_death_date_is_refused() -> None:
+    g = Graph.new()
+    g.add_person("x", "decedent")
+    assert codes(g.settle("x")) == {"no_death_date"}
+
+
+def test_an_heir_with_no_death_date_and_no_proof_of_life_is_refused() -> None:
+    g = family(spouse=False, children=1)
+    g.add_person("c2", "child 2")
+    g.add_child("c2", "x")
+    assert codes(g.settle("x")) == {"survivorship_unclear"}
+
+
+def test_an_heir_who_died_the_same_day_is_refused() -> None:
+    g = family(spouse=False, children=1)
+    g.add_person("c2", "child 2", died=DIED)
+    g.add_child("c2", "x")
+    assert codes(g.settle("x")) == {"survivorship_unclear"}
+
+
+def test_an_heir_who_died_within_120_hours_is_refused() -> None:
+    g = family(spouse=False, children=1)
+    g.add_person("c2", "child 2", died=(date(2010, 5, 4), date(2010, 5, 4)))
+    g.add_child("c2", "x")
+    assert codes(g.settle("x")) == {"survivorship_unclear"}
+
+
+def test_an_heir_whose_death_range_overlaps_the_decedents_is_refused() -> None:
+    g = family(spouse=False, children=1)
+    g.add_person("c2", "child 2", died=(date(2010, 1, 1), date(2010, 12, 31)))
+    g.add_child("c2", "x")
+    assert codes(g.settle("x")) == {"survivorship_unclear"}
+
+
+def test_a_posthumous_child_is_refused() -> None:
+    g = family(spouse=True, children=1)
+    g.add_person("c2", "child 2", born=(date(2010, 9, 1), date(2010, 9, 1)), alive_on=ALIVE_LATER)
+    g.add_child("c2", "x")
+    assert codes(g.settle("x")) == {"posthumous_child"}
+
+
+def test_a_birth_range_overlapping_the_death_is_refused() -> None:
+    g = family(spouse=False, children=1)
+    g.add_person("c2", "child 2", born=(date(2010, 1, 1), date(2010, 12, 31)), alive_on=ALIVE_LATER)
+    g.add_child("c2", "x")
+    assert codes(g.settle("x")) == {"birth_unclear"}
+
+
+def test_two_surviving_spouses_are_refused() -> None:
+    g = family(spouse=True, children=1)
+    g.add_person("s2", "second spouse", alive_on=ALIVE_LATER, sex="F")
+    g.add_marriage("x", "s2")
+    assert codes(g.settle("x")) == {"two_spouses"}
+
+
+def test_no_spouse_and_no_descendant_is_refused_as_out_of_scope() -> None:
+    g = Graph.new()
+    g.add_person("x", "decedent", died=DIED)
+    assert codes(g.settle("x")) == {"no_heirs_in_scope"}
+
+
+def test_no_spouse_and_every_child_predeceased_is_refused() -> None:
+    g = Graph.new()
+    g.add_person("x", "decedent", died=DIED)
+    g.add_person("c1", "child 1", died=BEFORE)
+    g.add_child("c1", "x")
+    g.add_person("g1", "grandchild 1", alive_on=ALIVE_LATER)
+    g.add_child("g1", "c1")
+    assert codes(g.settle("x")) == {"all_children_predeceased"}
+
+
+def test_a_descendant_through_two_lines_is_refused() -> None:
+    g = family(spouse=False, children=2)
+    g.add_person("c3", "child 3", died=BEFORE)
+    g.add_child("c3", "x")
+    g.add_person("c4", "child 4", died=BEFORE)
+    g.add_child("c4", "x")
+    g.add_person("g2", "grandchild 2", alive_on=ALIVE_LATER)
+    g.add_child("g2", "c3")
+    g.add_child("g2", "c4")
+    assert codes(g.settle("x")) == {"two_lines_of_descent"}
+
+
+def test_settling_twice_is_refused() -> None:
+    g = family(spouse=True, children=1)
+    assert isinstance(g.settle("x"), Settlement)
+    assert codes(g.settle("x")) == {"already_settled"}
+
+
+def test_a_refusal_writes_nothing() -> None:
+    g = Graph.new()
+    g.add_person("x", "decedent", died=(date(1975, 2, 1), date(1975, 2, 1)))
+    g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
+    g.add_child("c1", "x")
+    before = g.query("MATCH ()-[e]->() RETURN count(e) AS n")[0]["n"]
+    assert isinstance(g.settle("x"), Refusal)
+    assert g.query("MATCH ()-[e]->() RETURN count(e) AS n")[0]["n"] == before
+
+
+def test_shares_that_do_not_sum_to_one_roll_back(monkeypatch: pytest.MonkeyPatch) -> None:
+    import everyheir.engine as engine
+
+    real = engine.plan_shares
+
+    def broken(*args: object, **kwargs: object) -> object:
+        plan = real(*args, **kwargs)  # type: ignore[arg-type]
+        return plan[:-1]
+
+    monkeypatch.setattr(engine, "plan_shares", broken)
+    g = family(spouse=True, children=2)
+    assert codes(g.settle("x")) == {"shares_do_not_sum"}
+    assert g.query("MATCH ()-[e:PASSED_TO]->() RETURN count(e) AS n")[0]["n"] == 0
+    assert g.query("MATCH ()-[e:SETTLED_UNDER]->() RETURN count(e) AS n")[0]["n"] == 0
+
+
+# Guards when a family is entered.
+
+
+def test_a_person_cannot_be_their_own_ancestor() -> None:
+    g = family(spouse=False, children=1)
+    g.add_person("g1", "grandchild 1", alive_on=ALIVE_LATER)
+    g.add_child("g1", "c1")
+    with pytest.raises(Refused) as caught:
+        g.add_child("x", "g1")
+    assert caught.value.code == "cycle"
+
+
+def test_a_child_born_before_a_parent_is_refused() -> None:
+    g = Graph.new()
+    g.add_person("p", "parent", born=(date(1950, 1, 1), date(1950, 1, 1)))
+    g.add_person("c", "child", born=(date(1940, 1, 1), date(1940, 1, 1)))
+    with pytest.raises(Refused) as caught:
+        g.add_child("c", "p")
+    assert caught.value.code == "child_born_before_parent"
+
+
+def test_a_duplicate_person_id_is_refused() -> None:
+    """Regression: setting the graph type after a uniqueness constraint drops the constraint."""
+    g = Graph.new()
+    g.add_person("x", "decedent")
+    with pytest.raises(Refused) as caught:
+        g.add_person("x", "someone else")
+    assert caught.value.code == "duplicate_person"
+
+
+def test_a_death_range_written_backwards_is_refused() -> None:
+    g = Graph.new()
+    with pytest.raises(Refused) as caught:
+        g.add_person("x", "decedent", died=(date(2010, 5, 2), date(2010, 5, 1)))
+    assert caught.value.code == "bad_date_range"
+
+
+def test_a_bad_sum_found_after_the_write_rolls_the_write_back(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The Cypher re-sum after the write is the last check. It must undo the write."""
+    import everyheir.engine as engine
+
+    real = engine.plan_shares
+
+    def broken(*args: object, **kwargs: object) -> object:
+        plan = real(*args, **kwargs)  # type: ignore[arg-type]
+        return plan[:-1]
+
+    monkeypatch.setattr(engine, "plan_shares", broken)
+    monkeypatch.setattr(engine, "sums_to_one", lambda plan: True)
+    g = family(spouse=True, children=2)
+    assert codes(g.settle("x")) == {"shares_do_not_sum"}
+    assert g.query("MATCH ()-[e:PASSED_TO]->() RETURN count(e) AS n")[0]["n"] == 0
+    assert g.query("MATCH ()-[e:SETTLED_UNDER]->() RETURN count(e) AS n")[0]["n"] == 0
+
+
+def test_a_spouse_who_died_within_120_hours_is_refused() -> None:
+    g = family(spouse=False, children=1)
+    g.add_person("s", "spouse", died=(date(2010, 5, 3), date(2010, 5, 3)), sex="F")
+    g.add_marriage("x", "s")
+    assert codes(g.settle("x")) == {"survivorship_unclear"}
+
+
+def test_descendants_of_a_surviving_child_do_not_matter() -> None:
+    """A surviving child takes the whole line, so their own children's records are not read."""
+    g = family(spouse=False, children=2)
+    g.add_person("g1", "grandchild with no dates")
+    g.add_child("g1", "c1")
+    g.add_person("g2", "grandchild born later", born=(date(2012, 1, 1), date(2012, 1, 1)))
+    g.add_child("g2", "c1")
+    assert shares(g.settle("x")) == {"c1": Fraction(1, 2), "c2": Fraction(1, 2)}

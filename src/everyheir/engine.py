@@ -1,0 +1,493 @@
+"""Replay one death at a time under the Georgia rule era in force on the day of the death.
+
+Each death runs in its own Relate transaction. The graph reads (rule era, spouses,
+descendants) are the shared Cypher files under cypher/. The split itself is plain exact
+arithmetic with fractions. The shares are written as PASSED_TO edges, summed again in Cypher,
+and the transaction commits only when they add up to exactly 1. Anything the rules or the
+record cannot settle is refused with a reason, and a refusal writes nothing.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+from fractions import Fraction
+from pathlib import Path
+from typing import Any
+
+import relate
+
+from everyheir.cypher import query, statements
+from everyheir.rules import RuleBook, RuleEra, load_rules
+
+DateRange = tuple[date, date]
+SEXES = frozenset({"F", "M"})
+ELECTIONS = frozenset({"child_part", "dower"})
+SPOUSE_WITH_DESCENDANTS = "spouse-and-descendants"
+SPOUSE_ALONE = "spouse-alone"
+DESCENDANTS = "children-first-degree"
+
+
+class Refused(Exception):
+    """A family fact that cannot be entered, with a stable code."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(f"{code}: {message}")
+        self.code = code
+        self.message = message
+
+
+@dataclass(frozen=True)
+class Reason:
+    code: str
+    message: str
+
+
+@dataclass(frozen=True)
+class Share:
+    heir: str
+    name: str
+    num: int
+    den: int
+    quote_id: str
+    quote_text: str
+    source_url: str
+
+
+@dataclass(frozen=True)
+class Settlement:
+    decedent: str
+    era_id: str
+    era_title: str
+    shares: tuple[Share, ...]
+    assumptions: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Refusal:
+    decedent: str
+    reasons: tuple[Reason, ...]
+
+
+@dataclass(frozen=True)
+class Kin:
+    """One spouse or descendant row, as the Cypher reads returned it."""
+
+    id: str
+    name: str
+    status: str
+    parent: str | None = None
+    depth: int = 0
+    sex: str | None = None
+    birth_unrecorded: bool = False
+
+
+@dataclass(frozen=True)
+class PlannedShare:
+    heir: str
+    share: Fraction
+    quote_id: str
+
+
+def live_lines(parent: str, children: dict[str, list[Kin]]) -> list[Kin]:
+    """Children of `parent` who survived, or who died first but left a surviving line."""
+    return [
+        k
+        for k in children.get(parent, [])
+        if k.status == "survives" or (k.status == "predeceased" and live_lines(k.id, children))
+    ]
+
+
+def plan_shares(
+    era: RuleEra, decedent: str, spouse: Kin | None, descendants: list[Kin]
+) -> list[PlannedShare]:
+    """Split one estate: the spouse's share first, the rest per stirpes down the live lines."""
+    children: dict[str, list[Kin]] = {}
+    for kin in descendants:
+        children.setdefault(kin.parent or "", []).append(kin)
+    lines = live_lines(decedent, children)
+    planned: list[PlannedShare] = []
+    rest = Fraction(1)
+    if spouse is not None:
+        if not lines:
+            return [PlannedShare(spouse.id, Fraction(1), SPOUSE_ALONE)]
+        if era.spouse is None:
+            raise ValueError(f"era {era.id} has no spouse rule")
+        floor = Fraction(era.spouse.floor_num, era.spouse.floor_den)
+        spouse_share = max(Fraction(1, len(lines) + 1), floor)
+        planned.append(PlannedShare(spouse.id, spouse_share, SPOUSE_WITH_DESCENDANTS))
+        rest -= spouse_share
+
+    def give(parent: str, amount: Fraction) -> None:
+        heirs = live_lines(parent, children)
+        for kin in heirs:
+            part = amount / len(heirs)
+            if kin.status == "survives":
+                planned.append(PlannedShare(kin.id, part, DESCENDANTS))
+            else:
+                give(kin.id, part)
+
+    give(decedent, rest)
+    return planned
+
+
+def sums_to_one(plan: list[PlannedShare]) -> bool:
+    return sum((p.share for p in plan), Fraction(0)) == 1
+
+
+def _check_range(label: str, value: DateRange | None) -> tuple[date | None, date | None]:
+    if value is None:
+        return None, None
+    start, end = value
+    if start > end:
+        raise Refused("bad_date_range", f"{label} range {start} to {end} runs backwards")
+    return start, end
+
+
+class Graph:
+    """A family and its land in one Relate 1.5.0 database."""
+
+    def __init__(self, db: Any, book: RuleBook) -> None:
+        self.db = db
+        self.book = book
+
+    @classmethod
+    def new(cls, book: RuleBook | None = None, path: str | Path | None = None) -> Graph:
+        db = relate.Database(str(path) if path is not None else ":memory:")
+        for statement in statements("schema"):
+            db.execute(statement)
+        graph = cls(db, book if book is not None else load_rules())
+        for era in graph.book.eras:
+            graph._load_era(era)
+        return graph
+
+    @classmethod
+    def open(cls, path: str | Path, book: RuleBook | None = None) -> Graph:
+        """Open a committed store read-only."""
+        db = relate.Database(str(path), read_only=True)
+        return cls(db, book if book is not None else load_rules())
+
+    def close(self) -> None:
+        self.db.close()
+
+    def flush(self) -> None:
+        self.db.flush()
+
+    def query(self, cypher: str, **params: Any) -> list[dict[str, Any]]:
+        result = self.db.execute(cypher, params) if params else self.db.execute(cypher)
+        rows: list[dict[str, Any]] = result.data
+        return rows
+
+    def _load_era(self, era: RuleEra) -> None:
+        spouse = era.spouse
+        self.query(
+            query("load_rule"),
+            id=era.id,
+            title=era.title,
+            start=era.start,
+            end_before=era.end,
+            verified=era.verified,
+            problems=list(era.problems),
+            spouse_mode=spouse.mode if spouse else None,
+            floor_num=spouse.floor_num if spouse else None,
+            floor_den=spouse.floor_den if spouse else None,
+            requires_election=spouse.requires_election if spouse else None,
+            applies_to=spouse.applies_to if spouse else None,
+            descendants=era.descendants,
+            quotes=[
+                {
+                    "id": q.id,
+                    "key": f"{era.id}/{q.id}",
+                    "text": q.text,
+                    "url": q.url,
+                    "sha256": q.sha256,
+                    "file": q.file,
+                }
+                for q in era.quotes
+            ],
+        )
+
+    # Entering a family.
+
+    def add_person(
+        self,
+        id: str,
+        name: str,
+        *,
+        born: DateRange | None = None,
+        died: DateRange | None = None,
+        alive_on: date | None = None,
+        sex: str | None = None,
+        spouse_election: str | None = None,
+    ) -> None:
+        born_from, born_to = _check_range("birth", born)
+        died_from, died_to = _check_range("death", died)
+        if born_from is not None and died_to is not None and born_from > died_to:
+            raise Refused("bad_date_range", f"{name} is born after they died")
+        if alive_on is not None and died_to is not None and alive_on > died_to:
+            raise Refused("bad_date_range", f"{name} is recorded alive after their death")
+        if sex is not None and sex not in SEXES:
+            raise Refused("bad_value", f"sex must be F, M or unrecorded, not {sex!r}")
+        if spouse_election is not None and spouse_election not in ELECTIONS:
+            raise Refused("bad_value", f"unknown election {spouse_election!r}")
+        try:
+            self.query(
+                query("add_person"),
+                id=id,
+                name=name,
+                born_from=born_from,
+                born_to=born_to,
+                died_from=died_from,
+                died_to=died_to,
+                alive_on=alive_on,
+                sex=sex,
+                spouse_election=spouse_election,
+            )
+        except Exception as error:
+            if "ConstraintValidationFailed" in str(error):
+                raise Refused("duplicate_person", f"a person with id {id!r} exists") from error
+            raise
+
+    def add_child(self, child: str, parent: str) -> None:
+        rows = self.query(query("guard_add_child"), child=child, parent=parent)
+        if not rows:
+            raise Refused("unknown_person", f"{child!r} or {parent!r} has not been entered")
+        guard = rows[0]
+        if guard["cycle"]:
+            raise Refused("cycle", f"{child!r} would become their own ancestor")
+        if guard["born_before_parent"]:
+            raise Refused("child_born_before_parent", f"{child!r} is born before {parent!r}")
+        if guard["already_linked"]:
+            raise Refused("already_linked", f"{child!r} is already a child of {parent!r}")
+        self.query(query("add_child"), child=child, parent=parent)
+
+    def add_marriage(self, a: str, b: str) -> None:
+        if a == b:
+            raise Refused("bad_value", "a person cannot marry themselves")
+        found = self.query("MATCH (p:Person) WHERE p.id IN $ids RETURN count(p) AS n", ids=[a, b])
+        if found[0]["n"] != 2:
+            raise Refused("unknown_person", f"{a!r} or {b!r} has not been entered")
+        self.query(query("add_marriage"), a=a, b=b)
+
+    # Settling a death.
+
+    def settle(self, decedent: str) -> Settlement | Refusal:
+        """Settle one death in its own transaction. A refusal or an error writes nothing."""
+        self.db.begin_transaction()
+        try:
+            result = self._settle(decedent)
+        except BaseException:
+            if self.db.transaction_active():
+                self.db.rollback_transaction()
+            raise
+        if isinstance(result, Refusal):
+            self.db.rollback_transaction()
+        else:
+            self.db.commit_transaction()
+        return result
+
+    def _settle(self, x: str) -> Settlement | Refusal:
+        rows = self.query(query("death_context"), x=x)
+        if not rows:
+            raise KeyError(x)
+        ctx = rows[0]
+        name = ctx["name"]
+
+        def refuse(*reasons: Reason) -> Refusal:
+            return Refusal(x, tuple(reasons))
+
+        if ctx["died_from"] is None:
+            return refuse(Reason("no_death_date", f"{name} has no recorded date of death"))
+        if ctx["settled"]:
+            return refuse(Reason("already_settled", f"{name}'s death is already settled"))
+
+        era_or_reason = self._era_for(ctx)
+        if isinstance(era_or_reason, Reason):
+            return refuse(era_or_reason)
+        era = era_or_reason
+
+        spouses = [
+            Kin(r["id"], r["name"], r["status"], sex=r["sex"])
+            for r in self.query(query("spouses"), x=x)
+        ]
+        descendants = [
+            Kin(
+                r["id"],
+                r["name"],
+                r["status"],
+                parent=r["parent"],
+                depth=r["depth"],
+                birth_unrecorded=r["birth_unrecorded"],
+            )
+            for r in self.query(query("descendants"), x=x)
+        ]
+        spouse, reasons = check_family(era, name, ctx["election"], spouses, descendants, x)
+        if reasons:
+            return refuse(*reasons)
+
+        plan = plan_shares(era, x, spouse, descendants)
+        if not sums_to_one(plan):
+            return refuse(_not_one(name))
+        shares = [
+            {
+                "heir": p.heir,
+                "num": p.share.numerator,
+                "den": p.share.denominator,
+                "quote": p.quote_id,
+            }
+            for p in plan
+        ]
+        self.query(query("write_shares"), x=x, rule=era.id, shares=shares)
+        total = self.query(query("sum_shares"), x=x)
+        if not total or (total[0]["num"], total[0]["den"]) != (1, 1):
+            return refuse(_not_one(name))
+
+        quotes = {q.id: q for q in era.quotes}
+        names = {k.id: k.name for k in [*spouses, *descendants]}
+        unrecorded = {k.id for k in descendants if k.birth_unrecorded}
+        assumptions = [
+            f"{names[p.heir]}'s birth date is not recorded; treated as born before {name} died"
+            for p in plan
+            if p.heir in unrecorded
+        ]
+        if spouse is not None:
+            assumptions.insert(
+                0, f"{spouse.name} is treated as married to {name} at the death, as entered"
+            )
+        return Settlement(
+            decedent=x,
+            era_id=era.id,
+            era_title=era.title,
+            shares=tuple(
+                Share(
+                    heir=p.heir,
+                    name=names[p.heir],
+                    num=p.share.numerator,
+                    den=p.share.denominator,
+                    quote_id=p.quote_id,
+                    quote_text=quotes[p.quote_id].text if p.quote_id in quotes else "",
+                    source_url=quotes[p.quote_id].url if p.quote_id in quotes else "",
+                )
+                for p in plan
+            ),
+            assumptions=tuple(assumptions),
+        )
+
+    def _era_for(self, ctx: dict[str, Any]) -> RuleEra | Reason:
+        died_from: date = ctx["died_from"]
+        died_to: date = ctx["died_to"]
+        span = f"{died_from}" if died_from == died_to else f"{died_from} to {died_to}"
+        eras: list[dict[str, Any]] = ctx["eras"]
+        if not eras:
+            return Reason("no_era", f"no rule era has been entered for a death on {span}")
+        if len(eras) > 1:
+            ids = ", ".join(sorted(e["id"] for e in eras))
+            return Reason("era_span", f"the death date range {span} crosses rule eras ({ids})")
+        found = eras[0]
+        end = found["end_before"]
+        if not (found["start"] <= died_from and (end is None or died_to < end)):
+            return Reason("era_span", f"the death date range {span} runs outside {found['id']}")
+        era = self.book.era(found["id"])
+        if not era.verified or not found["verified"]:
+            problems = "; ".join(era.problems) or "not verified"
+            return Reason("unverified_era", f"rule era {era.id} is not verified: {problems}")
+        return era
+
+
+def _not_one(name: str) -> Reason:
+    return Reason("shares_do_not_sum", f"the shares for {name}'s death do not add up to exactly 1")
+
+
+def check_family(
+    era: RuleEra,
+    name: str,
+    election: str | None,
+    spouses: list[Kin],
+    descendants: list[Kin],
+    decedent: str,
+) -> tuple[Kin | None, list[Reason]]:
+    """Every reason the record cannot be settled under this era. Empty means it can be."""
+    reasons: list[Reason] = []
+    for s in spouses:
+        if s.status == "unclear":
+            reasons.append(_unclear(s.name, name))
+    surviving = [s for s in spouses if s.status == "survives"]
+    if len(surviving) > 1:
+        who = ", ".join(s.name for s in surviving)
+        reasons.append(Reason("two_spouses", f"more than one spouse survived {name}: {who}"))
+
+    seen: dict[str, int] = {}
+    for kin in descendants:
+        seen[kin.id] = seen.get(kin.id, 0) + 1
+    for kin_id, count in sorted(seen.items()):
+        if count > 1:
+            who = next(k.name for k in descendants if k.id == kin_id)
+            reasons.append(
+                Reason("two_lines_of_descent", f"{who} descends from {name} by {count} lines")
+            )
+    for kin in descendants:
+        if kin.status == "born_after" and kin.depth == 1:
+            reasons.append(
+                Reason("posthumous_child", f"{kin.name} was born after {name} died; not modeled")
+            )
+        elif kin.status == "born_after":
+            reasons.append(Reason("born_after", f"{kin.name} was born after {name} died"))
+        elif kin.status == "birth_unclear":
+            reasons.append(
+                Reason("birth_unclear", f"{kin.name}'s birth date range overlaps {name}'s death")
+            )
+        elif kin.status == "unclear":
+            reasons.append(_unclear(kin.name, name))
+    if reasons:
+        return None, reasons
+
+    spouse = surviving[0] if surviving else None
+    children: dict[str, list[Kin]] = {}
+    for kin in descendants:
+        children.setdefault(kin.parent or "", []).append(kin)
+    lines = live_lines(decedent, children)
+    if spouse is None and not lines:
+        reasons.append(
+            Reason(
+                "no_heirs_in_scope",
+                f"no spouse or descendant survived {name}; other relatives are not covered",
+            )
+        )
+    elif spouse is None and not any(k.status == "survives" for k in children.get(decedent, [])):
+        reasons.append(
+            Reason(
+                "all_children_predeceased",
+                f"every child of {name} died first and no spouse survived; the statute's"
+                " nearest-degree rule for that case is not modeled",
+            )
+        )
+    rule = era.spouse
+    if spouse is not None and rule is not None:
+        if rule.applies_to == "widow" and spouse.sex != "F":
+            reasons.append(
+                Reason(
+                    "spouse_not_covered",
+                    f"this rule era covers widows only; {spouse.name} is not recorded as one",
+                )
+            )
+        if rule.requires_election and lines:
+            if election is None:
+                reasons.append(
+                    Reason(
+                        "election_unknown",
+                        f"the record does not say whether {spouse.name} took dower or a"
+                        " child's part",
+                    )
+                )
+            elif election == "dower":
+                reasons.append(
+                    Reason("dower_elected", f"{spouse.name} took dower, which is not modeled")
+                )
+    return spouse, reasons
+
+
+def _unclear(who: str, decedent: str) -> Reason:
+    return Reason(
+        "survivorship_unclear",
+        f"the record does not show whether {who} survived {decedent} by more than 120 hours",
+    )
