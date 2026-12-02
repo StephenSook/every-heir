@@ -23,6 +23,9 @@ key="$HOME/.appstoreconnect/private_keys/AuthKey_${key_id}.p8"
 issuer="$(security find-generic-password -s asc-issuer-id -w)"
 [ "${#issuer}" -eq 36 ] || { echo "device-test-ios: the asc-issuer-id Keychain item is not 36 characters" >&2; exit 2; }
 
+# Generate the project from project.yml first, as build-ios.sh and archive-ios.sh do, so the app
+# on the phone is this commit's version and build, not whatever project file was last generated.
+xcodegen generate --quiet --spec "$ios_dir/project.yml" --project "$ios_dir"
 only=()
 for t in "$@"; do only+=("-only-testing:$t"); done
 stamp="$(date +%Y%m%d-%H%M%S)"
