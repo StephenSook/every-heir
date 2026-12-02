@@ -19,7 +19,7 @@ from typing import Any
 
 import relate
 
-from everyheir.cypher import query, statements
+from everyheir.cypher import IN_BAND_CONFIG, ONTOLOGY, PREVIEW, query
 from everyheir.rules import RuleBook, RuleEra, SurvivorshipRule, load_rules
 
 DateRange = tuple[date, date]
@@ -272,6 +272,9 @@ class Graph:
     def __init__(self, db: Any, book: RuleBook, development: bool = False) -> None:
         self.db = db
         self.book = book
+        # The row db.ontology.apply() returned when this graph was made; None for a store
+        # opened read-only, which carries its ontology in-band.
+        self.applied: dict[str, Any] | None = None
         # Release (the default) settles only under eras a person has checked. Development also
         # runs machine-verified eras, and every settlement says it was not person-checked.
         self.development = development
@@ -283,10 +286,17 @@ class Graph:
         path: str | Path | None = None,
         development: bool = False,
     ) -> Graph:
-        db = relate.Database(str(path) if path is not None else ":memory:")
-        for statement in statements("schema"):
-            db.execute(statement)
+        if path is not None and not (Path(path) / "manifest.json").exists():
+            # A new store. Its own relate.yaml turns the ontology preview on for every later
+            # open (the CLI, MCP, the page and the phones) with no environment variable. A
+            # writable open stores it in-band and renames it relate.loaded.yaml.
+            Path(path).mkdir(parents=True, exist_ok=True)
+            (Path(path) / "relate.yaml").write_text(IN_BAND_CONFIG, encoding="utf-8")
+        db = relate.Database(str(path) if path is not None else ":memory:", preview=PREVIEW)
+        db.execute(query("ontology_set"), {"ontology": ONTOLOGY.read_text(encoding="utf-8")})
+        applied = db.execute(query("ontology_apply")).data[0]
         graph = cls(db, book if book is not None else load_rules(), development)
+        graph.applied = applied
         for era in graph.book.eras:
             graph._load_era(era)
         for rule in graph.book.survivorship:

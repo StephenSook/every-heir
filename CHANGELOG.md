@@ -1173,3 +1173,38 @@ One entry per change: what changed, why, and how it was checked.
     death, so the text says so.
 
   Full local gate exit 0.
+
+### The schema is now an ontology file applied by Relate (item 4)
+
+- What: ontology/every-heir.yaml (Neo4j ontology graph spec 1.1.0) replaces the hand-written
+  graph type and its constraints in cypher/schema.cypher, which is deleted.
+  - Graph.new runs cypher/ontology_set.cypher (`CALL db.ontology.set($ontology)`) and
+    cypher/ontology_apply.cypher (`CALL db.ontology.apply()`) on relate-db 1.5.0 and keeps the
+    apply row as `Graph.applied`: "Every Heir", 96 constraints created, 0 dropped, and only
+    aliases and descriptions skipped.
+  - The 96 constraints cover seven kinds: node key, node and relationship property existence,
+    node and relationship property type, and relationship source and target label.
+  - The file declares five labels (the label Rule is kept; other words for it are aliases
+    only), nine relationship types and every property the Cypher files read or write,
+    including the list-valued `problems`, `person_problems` and `unsettled_line_counts`.
+  - A new store gets `relate.yaml` ("version: 1", "preview: [ontology]") before its first open,
+    so later opens enable the ontology with no RELATE_PREVIEW variable. A folder with no
+    manifest.json counts as new.
+  - The ontology file joins the engine digest.
+- Why: the orchestrator's item 4. The ontology travels inside the store, so the CLI, MCP and
+  the WASM clients enforce the same schema the Python engine applies.
+- Checked: tests written first (they failed: no ONTOLOGY in everyheir.cypher, then the
+  empty-folder store test failed with "preview feature 'ontology' is not enabled").
+  - The apply row, and that the constraint kinds equal the seven above.
+  - One refused write per constraint kind, each raising ConstraintValidationFailed.
+  - Applying over a node that breaks the ontology is refused and names the element.
+  - Every label, type and property the Cypher files use is in the ontology, and the reverse.
+    Removing one declared property, or declaring an unused one, failed the test (both tried,
+    then restored byte for byte).
+  - A store made by Graph.new, in a new or an existing empty folder, opens read-only in a
+    fresh `python -I` with RELATE_PREVIEW removed and returns the ontology; a writable copy
+    refuses a Person with no name.
+  - Editing the ontology file changes the engine digest.
+  - The `sex`, MARRIED and Rule descriptions were corrected against the code before commit
+    (the engine takes F, M or no value; divorce is not modeled; release needs a person check).
+  - Both committed court-check results regenerated (engine digest only).
