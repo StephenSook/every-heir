@@ -325,3 +325,19 @@ One entry per change: what changed, why, and how it was checked.
   stop at the first refusal, the sealed and revealed states, a wrong hash, a missing hash, a
   changed engine, and a refused family file. Eight mutations each fail a test; the seventh
   survived until the `as_of_unclear` test was added. 155 passed; full local gate exit 0.
+
+### `everyheir check-opinions`, with committed results for both modes
+
+- What: `src/everyheir/cli.py` adds `everyheir check-opinions`. It prints each family's deaths
+  (the era each was settled under, and whether a person has checked that era, or the refusal
+  codes), then each figure: the court's number, the graph's number, the verdict and the equal
+  split, labelled with who produced the figure. A summary for each set follows. `--development`
+  also runs eras no person has checked yet, and says so. `--write` writes
+  `results/check-opinions-release.json` or `results/check-opinions-development.json`. `--seal`
+  records the held-out replay, and refuses until the answers hash is committed. Both results
+  files are committed, and a test fails if either differs from a fresh run.
+- Why: build plan core item 8, a one-command reproduction of the court check.
+- Checked: in development mode Reed matches 9 of 9 decided figures; the equal split matches
+  0 of 9. In release mode all 9 are refused as `not_person_checked`. 5 new tests: both results
+  files equal a fresh run, the printed lines, release refusals, and sealing refused without a
+  committed hash (nothing written). Full local gate exit 0.

@@ -50,7 +50,10 @@ KIND_LABELS = {
 ANSWERS = "families/held-out-answers.json"
 ANSWERS_SHA256 = "families/held-out-answers.sha256"
 SEALED_RECORD = "results/held-out-sealed.json"
-RESULTS = "results/check-opinions.json"
+RESULTS = {
+    False: "results/check-opinions-release.json",
+    True: "results/check-opinions-development.json",
+}
 # The files that decide what the check computes. Printing (cli.py) is left out on purpose.
 ENGINE_FILES = (
     "src/everyheir/engine.py",
@@ -529,7 +532,7 @@ def run_json(result: Run) -> dict[str, Any]:
 
 
 def write_results(root: Path, result: Run) -> Path:
-    path = root / RESULTS
+    path = root / RESULTS[result.development]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(run_json(result), indent=2) + "\n", encoding="utf-8")
     return path

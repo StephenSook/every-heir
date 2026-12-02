@@ -1,0 +1,139 @@
+"""The everyheir command line.
+
+everyheir check-opinions                 release mode: only eras a person has checked
+everyheir check-opinions --development   also run machine-verified eras, marked as such
+everyheir check-opinions --write         also write results/check-opinions-<mode>.json
+everyheir check-opinions --seal          record the held-out replay before the answers exist
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from collections.abc import Sequence
+from fractions import Fraction
+
+from everyheir import court_check as cc
+from everyheir.rules import REPO_ROOT
+
+
+def _frac(value: Fraction | None) -> str:
+    if value is None:
+        return "-"
+    return f"{value.numerator}/{value.denominator}" if value.denominator != 1 else str(value)
+
+
+def _death_line(outcome: cc.DeathOutcome, width: int) -> str:
+    if outcome.settled:
+        checked = "" if outcome.person_checked else ", not yet person-checked"
+        return f"    {outcome.person:<{width}}  settled under {outcome.era_id}{checked}"
+    return f"    {outcome.person:<{width}}  refused: {', '.join(outcome.codes)}"
+
+
+def family_lines(check: cc.FamilyCheck) -> list[str]:
+    seen = "seen before the rules froze" if check.seen_before_freeze else "not seen before"
+    lines = [f"{check.cite}, {check.set} set, {seen}"]
+    width = max((len(d.person) for d in check.deaths), default=0)
+    lines.append("  deaths, under the rule eras:")
+    lines += [_death_line(d, width) for d in check.deaths]
+    if check.answers in ("sealed", "no committed hash"):
+        lines.append(f"  figures: {check.answers}")
+        for tract, owners in check.holdings.items():
+            shares = ", ".join(f"{o} {_frac(s)}" for o, s in owners)
+            lines.append(f"  {tract} after the last death: {shares}")
+        return lines
+    if check.blind is not None:
+        lines.append(f"  answers revealed; blind: {'yes' if check.blind else 'NO'}")
+    lines.append(
+        "  figure                                    court   graph   verdict     equal split"
+    )
+    for f in check.figures:
+        label = cc.KIND_LABELS[f.figure_kind]
+        if f.figure_kind == "left_open":
+            engine = "engine settled it" if f.engine_settled else "engine refused it"
+            codes = f" ({', '.join(f.codes)})" if f.codes else ""
+            lines.append(f"    death of {f.death}: {label}; {engine}{codes}")
+            continue
+        who = ", ".join(f.owners)
+        if len(who) > 30:
+            who = f"{len(f.owners)} owners together"
+        when = f.as_of.isoformat() if f.as_of else "-"
+        codes = f" ({', '.join(f.codes)})" if f.codes else ""
+        lines.append(
+            f"    {when} {who:<30} {_frac(f.expected):>6}  {_frac(f.graph):>6}   "
+            f"{f.verdict:<10}  {_frac(f.baseline):>5} {f.baseline_verdict}   [{label}]{codes}"
+        )
+    lines.append(f"  family: {check.verdict}")
+    return lines
+
+
+def summary_lines(result: cc.Run) -> list[str]:
+    lines = []
+    for set_name in ("development", "held-out"):
+        s = cc.summarize(result.families, set_name)
+        if not s.families:
+            lines.append(f"{set_name} set: no families yet")
+            continue
+        lines.append(
+            f"{set_name} set: {s.families} {'family' if s.families == 1 else 'families'}; "
+            "figures a court decided: "
+            f"{s.decided_matched} of {s.decided_total} matched, {s.decided_mismatched} "
+            f"mismatched, {s.decided_refused} refused; the equal split matched "
+            f"{s.baseline_matched} of {s.decided_total}"
+        )
+        lines.append(
+            f"  families matched {s.families_matched}, mismatched {s.families_mismatched}, "
+            f"refused {s.families_refused}, with no decided figure "
+            f"{s.families_without_decided_figures}; other figures {s.other_figures}; "
+            f"left open by the court {s.left_open}"
+        )
+    return lines
+
+
+def check_opinions(development: bool, write: bool, seal: bool) -> int:
+    try:
+        result = cc.run(REPO_ROOT, development=development)
+    except cc.AnswersError as error:
+        print(f"held-out answers refused: {error}", file=sys.stderr)
+        return 2
+    mode = (
+        "development (eras no person has checked yet are used, and marked)"
+        if development
+        else "release (only eras a person has checked)"
+    )
+    print("Every Heir court check. Not legal advice.")
+    print(f"rules {result.rules_sha256[:12]}  engine {result.engine_sha256[:12]}  mode: {mode}")
+    for check in result.families:
+        print()
+        print("\n".join(family_lines(check)))
+    print()
+    print("\n".join(summary_lines(result)))
+    for refused in result.load_errors:
+        print(f"family file refused by the loader: {refused}", file=sys.stderr)
+    if write:
+        print(f"wrote {cc.write_results(REPO_ROOT, result).relative_to(REPO_ROOT)}")
+    if seal:
+        try:
+            path = cc.write_sealed_record(REPO_ROOT, result)
+        except cc.AnswersError as error:
+            print(f"not sealed: {error}", file=sys.stderr)
+            return 2
+        print(f"wrote {path.relative_to(REPO_ROOT)}")
+    return 1 if result.load_errors else 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="everyheir")
+    commands = parser.add_subparsers(dest="command", required=True)
+    check = commands.add_parser(
+        "check-opinions", help="replay every family and compare with its opinion's figures"
+    )
+    check.add_argument("--development", action="store_true", help="also run unchecked eras")
+    check.add_argument("--write", action="store_true", help="write results/ for this mode")
+    check.add_argument("--seal", action="store_true", help="record the held-out replay")
+    args = parser.parse_args(argv)
+    return check_opinions(args.development, args.write, args.seal)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
