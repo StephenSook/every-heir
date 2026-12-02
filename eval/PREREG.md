@@ -38,9 +38,14 @@ of owners, a date and a fraction.
 | bell-v-carter:2 | 1911-09-07 | refused | a refusal: survivorship_unclear |
 | frady-v-irvin:1 | 1972-01-01 | matched | 1/6 |
 | jones-v-alexander:1 | 1949-12-31 | matched | 1/3 |
-| jones-v-alexander:2 | 1952-02-18 | refused | a refusal: spouse_not_covered or election_unknown |
+| jones-v-alexander:2 | 1952-02-18 | refused | a refusal: spouse_not_covered |
 | payton-v-johnson:1 | 1949-12-31 | refused | a refusal: survivorship_unclear |
 | roach-v-roach:1 | 1998-09-19 | matched | 1/6 |
+
+jones-v-alexander:2 accepts only spouse_not_covered. The claimant there is the surviving husband.
+election_unknown is about a widow's election, and the engine gives it only because its election
+check still runs after it finds the widow rule doesn't cover a husband. The sealed record keeps
+both codes.
 
 Where the recorded facts decide a figure, the right answer is the court's figure. Where they
 don't, the right answer is a refusal with one of the accepted codes, and any share stated there is
@@ -149,7 +154,7 @@ each summary's scoring and config hashes, with these files.
 
 | File | SHA-256 |
 |---|---|
-| eval/scoring.json | 1e6ccbd063c44978a35444ba252d4a02667a07ab658abae545f241bc10d5c2be |
+| eval/scoring.json | 9233734995f2410c7e7497320c3641e4ee269f92f798ab9ed3971fdce8c8049e |
 | eval/config.json | f305e1fa7ddfdf37e200ade68ca92de3405c34109c281f2934b6da5c587424d4 |
 | eval/prompts/arm-b-tools.json | 9364718202dc77c5378dc7adf6639fa3d76bada1160ea2eef08bb800d885fd69 |
 | eval/prompts/bell-v-carter.A.schema.json | fef9d304bcc7a49680d062db02cb06abee7dadb6884b2098194d7df6990e87f9 |

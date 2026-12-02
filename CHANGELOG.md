@@ -2713,3 +2713,16 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: four tests ran red first (the OverflowError, the escaping error, the vanished run,
   the old wording). Twelve mutants each failed a test, after two survivors led to a stronger
   table test with an arm that only has runs not started.
+
+### Accept only spouse_not_covered on the Jones husband figure
+
+- What: `cases.ACCEPTED_ONLY` registers `jones-v-alexander:2` as accepting only
+  `spouse_not_covered`. A narrowed set must be some of the codes the sealed record gave, or the
+  case list refuses to build. The sealed record keeps both codes. `eval/scoring.json`, the
+  PREREG cases table and its hash rows are regenerated, and PREREG says why.
+- Why: Codex review finding 10. `election_unknown` alone earned credit there, but it concerns a
+  widow's election and the claimant is the surviving husband. The engine gives it only because
+  its election check still runs after it finds the widow rule doesn't cover a husband (the
+  engine is unchanged).
+- Checked: two tests ran red first: the husband figure accepted both codes, and a narrowed code
+  the sealed record never gave was not refused. Two mutants each failed a test.

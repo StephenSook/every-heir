@@ -87,7 +87,8 @@ def test_targets_are_the_court_checks_decided_figures() -> None:
 
 def test_truth_comes_from_the_sealed_record() -> None:
     """A figure the sealed blind run decided has the court's share as its truth. A figure it
-    refused has the truth "cannot determine", with the sealed codes as the accepted ones."""
+    refused has the truth "cannot determine", with the sealed codes as the accepted ones, or
+    the registered narrower set (cases.ACCEPTED_ONLY), which is always some of them."""
     record = {f.id: f for f in sealed.recompute(REPO_ROOT).families}
     shares, refusals = 0, 0
     for case in cases.case_list(REPO_ROOT).held_out:
@@ -95,7 +96,9 @@ def test_truth_comes_from_the_sealed_record() -> None:
         for target, figure in zip(case.targets, figures, strict=True):
             if figure.verdict == "refused":
                 assert target.truth_share is None
-                assert target.accepted_codes == figure.codes
+                narrowed = cases.ACCEPTED_ONLY.get(target.id)
+                assert target.accepted_codes == (narrowed or figure.codes)
+                assert set(target.accepted_codes) <= set(figure.codes)
                 refusals += 1
             else:
                 assert target.truth_share == figure.expected == target.court
@@ -542,7 +545,7 @@ def test_arm_a_run_is_scored_against_the_truth() -> None:
     case = case_named("jones-v-alexander")
     answer = {"answers": [
         {"target_id": "t1", "num": 1, "den": 3, "refusal_code": None},
-        {"target_id": "t2", "num": None, "den": None, "refusal_code": "election_unknown"},
+        {"target_id": "t2", "num": None, "den": None, "refusal_code": "spouse_not_covered"},
     ]}  # fmt: skip
     client = Fake([text_reply(answer, tokens=(9000, 3000))])
     record = run_one(case, "A", client)
@@ -1813,3 +1816,23 @@ def test_the_table_counts_scored_runs_infrastructure_failures_and_runs_not_start
         "arm A right in 0 of 0 scored runs (1 infrastructure failure, 1 not started);"
         " arm B right in 0 of 0 scored runs (0 infrastructure failures, 1 not started)"
     )
+
+
+def test_the_jones_husband_figure_accepts_only_spouse_not_covered() -> None:
+    """Review finding 10: election_unknown concerns a widow's election, and this claimant is
+    the surviving husband. The sealed record keeps both codes the engine gave."""
+    husband = next(t for t in case_named("jones-v-alexander").targets if t.id.endswith(":2"))
+    assert husband.accepted_codes == ("spouse_not_covered",)
+    assert not scoring.score(husband, None, ("election_unknown",)).right
+    assert scoring.score(husband, None, ("spouse_not_covered",)).right
+    record = next(f for f in sealed.recompute(REPO_ROOT).families if f.id == "jones-v-alexander")
+    sealed_codes = [f.codes for f in record.figures if f.verdict == "refused"]
+    assert sealed_codes and set(sealed_codes[0]) >= {"spouse_not_covered", "election_unknown"}
+
+
+def test_a_narrowed_code_must_be_one_the_sealed_record_gave(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(cases.ACCEPTED_ONLY, "jones-v-alexander:2", ("made_up",))
+    with pytest.raises(ValueError, match="made_up"):
+        cases.case_list(REPO_ROOT)

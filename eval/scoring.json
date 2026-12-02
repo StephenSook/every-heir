@@ -157,8 +157,7 @@
           ],
           "truth": {
             "cannot_determine": [
-              "spouse_not_covered",
-              "election_unknown"
+              "spouse_not_covered"
             ]
           }
         }
