@@ -17,11 +17,14 @@ same facts and the same rule text (arm A)?
 - Arm B: the same facts and rule text, byte for byte. It enters the facts with seven tools
   (`add_person`, `add_child_link`, `add_marriage`, `record_election`, `set_first_owner`,
   `settle_all`, `read_holdings`). The tools call the engine. The model never states a share: the
-  scorer reads each answer from the graph it built. Arm B never writes Cypher.
+  scorer reads each answer from the graph it built. A run earns credit only when every fact it
+  entered matches the facts it was given. Arm B never writes Cypher.
 - Arm B's tools carry no evidence quote (plan 6.3). Every tool call is recorded and published for
   review.
 
 Neither arm sees a case name, a court figure, an opinion's text or any id that names a target.
+People and tracts go by neutral aliases (p1, p2, ... and land-1, ...) in place of the names, ids
+and tract labels in the family files, which come from the opinions. The alias map is never sent.
 
 ## The cases
 
@@ -81,9 +84,10 @@ All of these are in `eval/config.json`, which the runner is checked against.
 - Two earlier smoke attempts that day got a 400 on every call before any model ran, for $0.00:
   the answer schema and one tool paired an enum with a type list, which the API refuses. That was
   fixed in fb901a5 before the run above. No prompt text changed.
-- The prompts of the held-out cases and Reed are 7,563 to 10,001 characters, against the
-  smoke's 7,158 to 7,615. Scaled by that per arm, one run of every case in both arms comes to
-  about $0.64.
+- The prompts of the held-out cases and Reed were 7,563 to 10,001 characters, against the
+  smoke's 7,158 to 7,615. Scaled by that per arm, one run of every case in both arms came to
+  about $0.64. With aliases (see the changes below), the system prompt plus the first message is
+  4,074 to 8,840 characters for these cases and 3,933 to 7,416 for the smoke's.
 - Pilot: R = 1 per case per arm, Thu Dec 3, after this file is committed and pushed:
   `uv run --extra model-test everyheir model-test --runs 1 --max-usd 10`.
 - Full run: R = 5 per case per arm, Fri Dec 4:
@@ -146,6 +150,43 @@ this file was committed, and they won't change.
 - Arm B adds a tool loop as well as the graph, so the gap between the arms isn't the graph alone.
 - Arm B's right refusals come from the engine once the facts are entered correctly. Its errors
   come from entering facts that are wrong or not in the text.
+
+## Changes before any held-out call
+
+A Codex review of `eval/` and the model-test code at 7bd08b5 found 12 problems. All were fixed on
+Dec 2, before any held-out case was sent to a model, so this file is pinned again. What changed
+and why:
+
+1. Arm B earns credit only when every fact it entered matches the facts it was given: people with
+   their sex, dates and elections, links, marriages, opening holdings and the order of deaths.
+   Before, it could enter the court's share as an opening holding and read it back.
+2. Before any keyed call, smoke included, the table below must pin every registered file and the
+   commit that registered them must be pushed. Each record names that commit and those hashes.
+   `--check` checks the table even when no record exists, and needs the registration strictly
+   before the first record.
+3. Both arms get neutral aliases in place of the names, ids and tract labels, which came from the
+   opinions and could name a case.
+4. Each attempt, retries included, reserves the most its whole request could cost, and a failed
+   attempt keeps its reservation. Before, a long reply could take a run past `--max-usd`.
+5. Each retry gets the time the run has left. A reply after the wall clock is an infrastructure
+   error, and so is a full context window.
+6. The client pins the API's address and passes the key itself, so an inherited
+   ANTHROPIC_BASE_URL can't send the key anywhere else. Errors are redacted, and every record is
+   scanned for a key before it's written.
+7. `--check` rebuilds every answer from the run's own reply text or tool log, checks each run's
+   model, schema and facts, and needs one row for each scheduled run.
+8. A share Relate can't hold is refused, now in the engine itself. An unexpected error is an
+   infrastructure error, and a run the cap stops after its first call is kept with its spend and
+   log. The table reads "right in r of S scored runs", with infrastructure failures and runs not
+   started counted beside it.
+9. jones-v-alexander:2 accepts only spouse_not_covered (see the cases above).
+10. A court figure stated beside a refusal code is counted from the numeric fields alone.
+11. A refused tool call counts as corrected when the same person, link or holding goes in with
+    other arguments.
+
+The prompts changed with item 3 and the scoring with item 9, so the hash table below is
+regenerated. No ceiling's number changed. The smoke is run again on the changed runner before the
+pilot.
 
 ## Hashes
 

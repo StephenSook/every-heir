@@ -2779,3 +2779,14 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: one engine test ran red first (no refusal, and the graph gained the tract). A mutant
   that skips the check failed it. The vector test needs `bad_value`, `unknown_person` and
   `married_in_line`, each with the graph unchanged.
+
+### Re-pin the model test after the review's 12 fixes
+
+- What: `eval/PREREG.md` gains "Changes before any held-out call", listing what each of the
+  Codex review's 12 findings changed and why, and states the aliases and arm B's fact check
+  where the arms are described. The prompt sizes are measured again with aliases. The hash
+  table is regenerated from the files as they are now.
+- Why: the prompts and the scoring changed, and no held-out case has been sent to a model, so
+  the registration is pinned again with the reasons beside it.
+- Checked: the hash table equals the files (`--check` and the suite), and no held-out keyed call
+  has been made.
