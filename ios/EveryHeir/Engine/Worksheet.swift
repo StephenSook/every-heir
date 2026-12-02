@@ -24,6 +24,9 @@ struct Worksheet: Equatable, Sendable {
         /// The section, verbatim from the store: the link's label.
         let cite: String
         let source: String
+        /// For a family the person entered: the engine's sentence for each child link on this
+        /// step's line, from the person who gave the share down to the person who took it.
+        var assumptions: [String] = []
 
         /// "J. J. Reed (died 1898 to 1899) passed 1/2 to Rachel Norman Reed under <rule>."
         var line: String { "\(from) (died \(died)) passed \(share) to \(to) under \(rule)." }
@@ -46,21 +49,25 @@ struct Worksheet: Equatable, Sendable {
     let storeHash: String
     let owners: [Owner]
     let missing: [String]
+    /// A family the person entered, not the court's.
+    var own = false
 
     static let legal = "A worksheet to bring to a lawyer. Not legal advice."
     static let limit = "Owners under the facts entered here. A lawyer confirms who must sign."
     static let nothingMissing = "None under the facts entered here."
+    /// The web's line for a family a person entered.
+    static let deeds = "No sale or gift by an heir is recorded, and deeds are not read."
 
     static func build(
         snapshot: Snapshot, owners: [OwnerRow], unclear: [UnclearRow], asOf: CivilDate, made: Date,
-        version: String, storeHash: String
+        version: String, storeHash: String, ownLinks: [Settle.ChildLink]? = nil
     ) -> Worksheet {
         let sheetOwners = owners.map { row in
             Owner(
                 id: row.owner, name: row.name, share: "\(row.num)/\(row.den)",
                 words: FractionWords.say(num: row.num, den: row.den),
                 status: row.died_unsettled ? "Died. Heirs not entered." : nil,
-                lines: lines(to: row.owner, in: snapshot, asOf: asOf))
+                lines: lines(to: row.owner, in: snapshot, asOf: asOf, ownLinks: ownLinks))
         }
         var missing = owners.filter(\.died_unsettled).map { "\($0.name) died. Their heirs are not entered." }
         missing += unclear.map { "\($0.name): the date of death is a range that includes \(asOf). A closer date settles it." }
@@ -68,14 +75,17 @@ struct Worksheet: Equatable, Sendable {
         day.formatOptions = [.withFullDate]
         return Worksheet(
             place: snapshot.tractName, asOf: asOf.description, made: day.string(from: made), version: version,
-            storeHash: storeHash, owners: sheetOwners, missing: missing)
+            storeHash: storeHash, owners: sheetOwners, missing: missing, own: ownLinks != nil)
     }
 
     /// Every line of descent from the tract's first holders to `owner` on `asOf`: follow each
     /// settled death's plan from the holder, as the `holdings` statement follows PASSED_TO edges
     /// (a death passes its share on only once its date range has ended by `asOf`).
-    static func lines(to owner: String, in snapshot: Snapshot, asOf: CivilDate) -> [[Step]] {
+    static func lines(to owner: String, in snapshot: Snapshot, asOf: CivilDate, ownLinks: [Settle.ChildLink]? = nil)
+        -> [[Step]]
+    {
         let plans = Dictionary(snapshot.plans.map { ($0.decedent, $0) }, uniquingKeysWith: { a, _ in a })
+        let names = Dictionary(snapshot.people.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
         let moments = Dictionary(snapshot.moments.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var out: [[Step]] = []
 
@@ -97,7 +107,10 @@ struct Worksheet: Equatable, Sendable {
                     to: snapshot.name(share.heir), rule: era?.title ?? plan.eraID,
                     readingText: cited?.reading_text ?? words?.text ?? "",
                     exactText: cited?.text ?? words?.text ?? "", cite: cited?.cite ?? "",
-                    source: cited?.url ?? words?.url ?? "")
+                    source: cited?.url ?? words?.url ?? "",
+                    assumptions: ownLinks.map {
+                        Settle.childLine(from: person, to: share.heir, links: $0, names: names)
+                    } ?? [])
                 walk(share.heir, path + [step])
             }
         }
@@ -118,13 +131,16 @@ struct Worksheet: Equatable, Sendable {
                     if !step.readingText.isEmpty { out.append("      \"\(step.readingText)\"") }
                     let source = [step.cite, step.source].filter { !$0.isEmpty }.joined(separator: ", ")
                     if !source.isEmpty { out.append("      Source: \(source)") }
+                    out += step.assumptions.map { "      \($0)" }
                 }
             }
         }
         out += ["", "FACTS STILL MISSING"]
         out += missing.isEmpty ? [Self.nothingMissing] : missing
+        out += ["", Self.limit]
+        if own { out.append(Self.deeds) }
         out += [
-            "", Self.limit, "Made \(made) on Relate \(version).", "Store SHA-256: \(storeHash)", "",
+            "Made \(made) on Relate \(version).", "Store SHA-256: \(storeHash)", "",
             Self.legal,
         ]
         return out.joined(separator: "\n")
