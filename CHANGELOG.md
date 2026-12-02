@@ -1743,3 +1743,24 @@ One entry per change: what changed, why, and how it was checked.
     command.
   - Not pinned: pip fetches the build backend (hatchling>=1.25, from pyproject.toml) for the
     editable install.
+
+### README: the MCP client config, verified by a stdio handshake on the committed store
+
+- What: "Ask the store yourself" gains an MCP client config (`mcpServers.every-heir`: `relate
+  serve --mcp stdio --read-only --database data/every-heir.rl`, DO_NOT_TRACK=1). It names the
+  two tools, says writes are refused and the store opens read-only, and shows how to ask
+  `read_cypher` for the holdings.
+- Why: the MCP line was a plan item marked not verified.
+- Checked: tests/test_mcp_door.py, written first, failed with no config block. It reads the
+  config from the README and starts the server exactly as written, from the repo root:
+  - initialize: serverInfo relate-mcp 1.5.0;
+  - tools/list: exactly read_cypher and get_schema, both readOnlyHint;
+  - read_cypher with cypher/holdings.cypher on reed-premises at 1920-12-31: eight rows,
+    J. C. Reed 5/8 by 2 paths, equal to the README's relate CLI line's rows;
+  - three writes (CREATE, MATCH ... SET, MATCH ... DETACH DELETE) each come back isError
+    ("Only MATCH queries are allowed for read-query"), and later reads find no probe
+    property and J. C. Reed still there;
+  - the server's log says it "opened the store read-only", and the store's SHA-256 and the
+    data folder's files are unchanged.
+  - The full suite passes (453). No em dash, en dash, curly quote, semicolon or listed AI word
+    in the new prose.
