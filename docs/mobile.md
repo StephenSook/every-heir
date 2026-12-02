@@ -250,6 +250,7 @@ Simulator run.
 | Version | Build | Uploaded | State | How to check |
 |---|---|---|---|---|
 | 1.0 | 1 | 2026-12-02 (altool: "UPLOAD SUCCEEDED with no errors") | `processingState` VALID | `ios/scripts/asc_status.py <key id> builds` |
+| 1.0 | 2 | 2026-12-02 (altool: "UPLOAD SUCCEEDED with no errors"; the three screens, fonts, icon) | `processingState` VALID | `ios/scripts/asc_status.py <key id> builds` |
 
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
 Uploading delivers a build for processing only: these scripts submit nothing for review and
@@ -271,22 +272,28 @@ id of a key in `~/.appstoreconnect/private_keys`:
   rests on its result (`docs/adr/0001-ios-export-compliance.md`).
 - `check-ipa.sh` (run by `archive-ios.sh`) reads the exported file: bundle id, version,
   build, `ITSAppUsesNonExemptEncryption` = false, the icon, both privacy manifests, every
-  bundled `cypher/` file byte for byte against the repo, the signature, an Apple Distribution
-  signer for Y8XVCMLQCZ, and `get-task-allow` = false.
+  bundled `cypher/` file byte for byte against the repo, both fonts and their OFL texts byte
+  for byte against `ios/EveryHeir/Fonts` with `UIAppFonts` naming exactly the fonts, the
+  signature, an Apple Distribution signer for Y8XVCMLQCZ, and `get-task-allow` = false.
 - `xcodebuild` runs under `env -i` with an allowlist of variables
   (`ios/scripts/xcodebuild-env.sh`), because Xcode writes the build environment into
   `ios/build/**/XCBuildData` and would otherwise copy any exported credential to disk.
 
 ## What the iPhone binary contains
 
-From `ios/scripts/scan-binary.sh` on the build 1 archive:
+From `ios/scripts/scan-binary.sh` on the build 2 archive:
 
-- One Mach-O, the app executable (21,258,432 bytes). The Relate core is linked into it
-  statically from `librelate_ffi.a`. It links Foundation, libobjc, libSystem, Combine,
-  CoreFoundation, SwiftUI and the Swift runtime libraries, nothing else.
+- One Mach-O, the app executable (22,076,480 bytes). The Relate core is linked into it
+  statically from `librelate_ffi.a`. It links Foundation, libobjc, libSystem, libc++, Combine,
+  CoreFoundation, CoreGraphics, CoreText, CoreTransferable, SwiftUI, UIKit and the Swift
+  runtime libraries, nothing else. Build 1 linked the first five and SwiftUI; the worksheet's
+  PDF, Print and Share added the rest.
 - No crypto or TLS library: OpenSSL, BoringSSL, rustls, ring, aws-lc, Poly1305, AES-GCM,
   ChaCha20-Poly1305, HMAC, X25519, Ed25519, webpki, native-tls and security-framework all
-  count 0, in the executable's bytes and in the dSYM's 38,821 symbols.
+  count 0, in the executable's bytes and in the dSYM's 45,994 symbols.
+- One hash, the app's own: `StoreCheck`'s SHA-256, written out in Swift (20 dSYM symbols). No
+  hash crate (sha1, sha2, sha3, md-5, blake2, blake3, digest), and CryptoKit counts 0. The scan
+  fails if `StoreCheck` is missing, so ADR 0001's addendum stays true of what ships.
 - Random numbers only: the `rand_chacha` 0.9.0 crate (ChaCha12 as `rand`'s thread random
   generator) and one CommonCrypto import, `CCRandomGenerateBytes`. No encryption, hashing or
   trust API is imported.
@@ -294,7 +301,12 @@ From `ios/scripts/scan-binary.sh` on the build 1 archive:
 - Required-reason APIs imported: `stat`, `fstat`, `fstatat`, `lstat` (file timestamps), from
   the Relate storage engine. Declared with reason C617.1 in
   `ios/EveryHeir/PrivacyInfo.xcprivacy`, as Relate's own manifest does.
-- 41 Rust crates appear in the executable; none is a crypto, TLS or HTTP crate.
+- 41 Rust crates appear in the executable; none is a crypto, TLS, hash or HTTP crate.
+- Two fonts, Phudu and Geist Mono, as data files beside their OFL texts; the one-Mach-O count
+  shows they carry no code.
+- Controls: the new checks fail on the build 1 archive (no `StoreCheck`) and IPA (no fonts),
+  and on a copy of the build 2 executable with a CryptoKit path or a `sha2` crate path
+  appended.
 - Xcode's `nm` cannot read 217 of the 502 objects in `librelate_ffi.a` (they are LLVM bitcode
   from a newer LLVM than Xcode's), so the scan reads the linked executable and the dSYM, which
   hold what actually shipped.

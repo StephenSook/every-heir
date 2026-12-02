@@ -58,3 +58,17 @@ fails on. It proves the file is the store the engine committed. It encrypts noth
 nothing secret and authenticates no one, so the answer above stays `false` and the scan rules
 are unchanged. Its tests compare it with Python's `hashlib` on 204 inputs (every length from 0
 to 200 bytes, the two FIPS 180-4 examples and one million "a" bytes) and on the committed store.
+
+## Addendum, 2026-12-02: build 2, and a scan that checks the hash
+
+Build 2 adds the three screens, two OFL fonts, and the worksheet's PDF, Print and Share. The
+scan now also checks what the first addendum states, so it cannot drift from the binary: it
+fails if `StoreCheck` is missing from the dSYM, if a hash crate is linked (sha1, sha2, sha3,
+md-5, blake2, blake3, digest), or if CryptoKit appears in the executable. On the build 2 archive:
+`StoreCheck` 20 dSYM symbols, no hash crate, CryptoKit 0, every crypto and TLS pattern 0 in the
+executable and the dSYM's 45,994 symbols, `CCRandomGenerateBytes` the one CommonCrypto import,
+no network import, one Mach-O. The new links are Apple system frameworks for drawing, text,
+printing and sharing (CoreGraphics, CoreText, CoreTransferable, UIKit) and libc++; none
+encrypts. Controls: the build 1 archive fails the `StoreCheck` check, and copies of the build 2
+executable with a CryptoKit path or a `sha2` crate path appended fail theirs. The answer stays
+`false`.
