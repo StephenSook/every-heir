@@ -1365,3 +1365,64 @@ One entry per change: what changed, why, and how it was checked.
   - write_refusals.py --check passes, and the full test suite passes (360).
   - The engine digest is 552ba1d7...589962 before and after. refusals.py is outside it, and
     the results files did not change.
+
+### jsonschema in the dev tools
+
+- What: jsonschema and types-jsonschema added to the dev dependency group (uv.lock updated).
+- Why: the export's format is a JSON Schema (data/export/schema.json) that the page builds its
+  types from, and the export tests validate every committed export against it.
+- Checked: `uv add --dev` resolved and installed jsonschema 4.26.0. mypy is strict and clean
+  with the stubs. Nothing on the runtime dependency list changed (relate-db==1.5.0 only).
+
+### One export per family, with its schema (E8, part 1)
+
+- What: src/everyheir/export.py, scripts/build_store.py, data/export/schema.json and nine
+  exports in data/export/, one per family file.
+  - Each export holds the family's facts as the store reads them back (family.cypher and
+    tract_holders.cypher). It also holds each death in replay order (settled, era, person
+    check, codes, and shares with their quote ids), plus every tract's owners at the end of
+    each settled death's date range: the same timeline the court check seals.
+  - Numbers are digit strings. The mode is release.
+  - It names relate_version, rules_sha256 and engine_sha256, and not the store's hash: a
+    Relate .rl is not byte-reproducible, and the export is.
+  - `build_store.py --check` rebuilds in a temporary folder and compares the export bytes.
+  - test_cypher_files.py: `family` is no longer a client-only read, because the export calls
+    it.
+- Why: E8. The page's worker replays an export and the phones read it for their first-launch
+  check, so the fixture is what the Python producer wrote, never a hand-built shape.
+- Checked: tests written first (they failed: no module).
+  - The schema is valid draft 2020-12 and every committed export matches it. It refuses an
+    extra key (store_sha256) and a number written as an integer.
+  - Each committed export equals a fresh build, and two builds give the same bytes.
+  - Facts counts equal the store's and the family file's.
+  - Expected owners and as-of dates equal the release court check's timeline for all nine
+    families, and each death's outcome equals the court check's.
+  - Reed ends with J. C. Reed at 5/8 and the Normans at 1/8 each.
+  - A planted wrong share made three tests and `--check` fail; restored.
+  - The engine digest is 552ba1d7...589962 before and after; no engine or Cypher file changed.
+
+### The committed store and its manifest (E8, part 2)
+
+- What: src/everyheir/store.py, data/every-heir.rl, data/MANIFEST.sha256, tests/test_store.py,
+  a README section on rebuilding the data, and build_store.py now writes the store and the
+  manifest too.
+  - The store holds Reed v. Norman with every death settled in release mode. It is built as a
+    folder store by the unchanged Graph.new, which applies the ontology and writes the preview
+    opt-in in-band, then copied into one .rl with `relate clone`. engine.py is untouched, so
+    the sealed engine digest stays as it was.
+  - MANIFEST.sha256 lists the .rl as built, every file in data/export and rules/georgia.json.
+  - `--check` compares the exports byte for byte, a rebuilt folder store's node and
+    relationship counts, labels and types against the committed .rl, and the manifest
+    against the committed files. It never compares the .rl's bytes and needs no relate CLI.
+- Why: E8. The page, both phones, the CLI and MCP open one committed store. A Relate 1.5.0 .rl
+  is not byte-reproducible (node segment names are random), so the manifest pins the file as
+  built and every rebuild check compares content.
+- Checked: tests written first (they failed: no module).
+  - A read-only open refuses a write and leaves the file's SHA-256 unchanged.
+  - A fresh process with no RELATE_PREVIEW opens it with the ontology and 96 constraints.
+  - Its holdings at each as-of date equal the Reed export's.
+  - A rebuilt folder store has the committed counts. Two .rl builds differ in bytes and hold
+    the same counts.
+  - Every manifest hash matches its file.
+  - A planted wrong store hash in the manifest failed two tests and `--check`; restored.
+  - The engine digest is 552ba1d7...589962 before and after.
