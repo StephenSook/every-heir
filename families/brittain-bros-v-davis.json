@@ -1,0 +1,222 @@
+{
+  "id": "brittain-bros-v-davis",
+  "title": "Brittain Bros. Co. v. Davis (Ga. 1931)",
+  "set": "held-out",
+  "seen_before_freeze": false,
+  "rules_sha256_at_encoding": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
+  "encoded_by": "held-out agent",
+  "opinion": {
+    "source": "cap-ga-174-1",
+    "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)"
+  },
+  "people": [
+    {
+      "id": "jw-davis",
+      "name": "J. W. Davis",
+      "named": true,
+      "sex": "M",
+      "born": null,
+      "born_by": null,
+      "died": [
+        "1920-02-24",
+        "1920-02-24"
+      ],
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "J. W. Davis was the father of"
+        ],
+        "died": [
+          "J. W. Davis died on February 24, 1920, without leaving a will."
+        ]
+      },
+      "note": "The record does not say whether his widow elected a child's part or dower, so the election is unknown."
+    },
+    {
+      "id": "mary-h-davis-widow",
+      "name": "the widow of J. W. Davis",
+      "named": false,
+      "sex": "F",
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1927-03-18",
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "left as his heirs his wife,"
+        ],
+        "alive_on": [
+          "since the filing of this suit, died intestate, leaving six named heirs at law, including the petitioner",
+          "On March 18, 1927,"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Alive when the suit was filed on March 18, 1927: she died after the filing."
+    },
+    {
+      "id": "jc-davis",
+      "name": "a son of J. W. Davis (grantor to the defendant)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1926-02-03",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "On February 3, 1926,",
+          "by warranty deed conveyed said land to the defendant, thus attempting to convey to it the interest of his deceased father therein"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Alive on February 3, 1926, when he executed his deed to the defendant."
+    },
+    {
+      "id": "wt-davis-petitioner",
+      "name": "a son of J. W. Davis (the petitioner)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1927-03-18",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "On March 18, 1927,",
+          "filed against Brittain Brothers Company his petition in which he made these allegations"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Alive on March 18, 1927, when he filed his petition."
+    },
+    {
+      "id": "davis-daughter-1",
+      "name": "a daughter of J. W. Davis (not named, 1 of 4)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1926-03-23",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "he did not know that his mother and sisters owned said interests",
+          "On March 23, 1926, petitioner purchased from defendant a described tract of land"
+        ]
+      },
+      "note": "The opinion lists 'five named children, and petitioner' without the names; one of the five is the son who deeded to the defendant. The other four are entered as the petitioner's sisters, who 'owned said interests' when he bought on March 23, 1926. That they are exactly four sisters is a reading of the text."
+    },
+    {
+      "id": "davis-daughter-2",
+      "name": "a daughter of J. W. Davis (not named, 2 of 4)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1926-03-23",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "he did not know that his mother and sisters owned said interests",
+          "On March 23, 1926, petitioner purchased from defendant a described tract of land"
+        ]
+      },
+      "note": "The opinion lists 'five named children, and petitioner' without the names; one of the five is the son who deeded to the defendant. The other four are entered as the petitioner's sisters, who 'owned said interests' when he bought on March 23, 1926. That they are exactly four sisters is a reading of the text."
+    },
+    {
+      "id": "davis-daughter-3",
+      "name": "a daughter of J. W. Davis (not named, 3 of 4)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1926-03-23",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "he did not know that his mother and sisters owned said interests",
+          "On March 23, 1926, petitioner purchased from defendant a described tract of land"
+        ]
+      },
+      "note": "The opinion lists 'five named children, and petitioner' without the names; one of the five is the son who deeded to the defendant. The other four are entered as the petitioner's sisters, who 'owned said interests' when he bought on March 23, 1926. That they are exactly four sisters is a reading of the text."
+    },
+    {
+      "id": "davis-daughter-4",
+      "name": "a daughter of J. W. Davis (not named, 4 of 4)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1926-03-23",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "he did not know that his mother and sisters owned said interests",
+          "On March 23, 1926, petitioner purchased from defendant a described tract of land"
+        ]
+      },
+      "note": "The opinion lists 'five named children, and petitioner' without the names; one of the five is the son who deeded to the defendant. The other four are entered as the petitioner's sisters, who 'owned said interests' when he bought on March 23, 1926. That they are exactly four sisters is a reading of the text."
+    }
+  ],
+  "children": [
+    {
+      "child": "jc-davis",
+      "parent": "jw-davis",
+      "quote": "thus attempting to convey to it the interest of his deceased father therein"
+    },
+    {
+      "child": "wt-davis-petitioner",
+      "parent": "jw-davis",
+      "quote": "He believed that his father’s interest had been conveyed out of him."
+    },
+    {
+      "child": "davis-daughter-1",
+      "parent": "jw-davis",
+      "quote": "five named children, and petitioner"
+    },
+    {
+      "child": "davis-daughter-2",
+      "parent": "jw-davis",
+      "quote": "five named children, and petitioner"
+    },
+    {
+      "child": "davis-daughter-3",
+      "parent": "jw-davis",
+      "quote": "five named children, and petitioner"
+    },
+    {
+      "child": "davis-daughter-4",
+      "parent": "jw-davis",
+      "quote": "five named children, and petitioner"
+    }
+  ],
+  "marriages": [
+    {
+      "a": "jw-davis",
+      "b": "mary-h-davis-widow",
+      "quote": "left as his heirs his wife,"
+    }
+  ],
+  "holdings": [
+    {
+      "person": "jw-davis",
+      "tract": "davis-half-interest",
+      "tract_name": "the undivided half interest of J. W. Davis in a described tract of land",
+      "share": [
+        1,
+        1
+      ],
+      "quote": "At the date of the death of J. W. Davis, he was seized and possessed-of a half undivided interest in said land.",
+      "note": "The tract here is his undivided half only: the other half belonged to the son who deeded to the defendant."
+    }
+  ],
+  "deaths": [
+    "jw-davis"
+  ],
+  "note": "The son who deeded to the defendant also claimed his father's half by an unwritten purchase; the jury question on that claim was sent back for a new trial."
+}

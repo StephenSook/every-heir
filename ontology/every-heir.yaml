@@ -1,0 +1,146 @@
+schema: https://neo4j.com/docs/ontology-graph-spec/1.1.0/schema.json
+version: "1"
+id: every-heir
+name: Every Heir
+description: >-
+  Family land left with no will, split death by death under the Georgia rule in force on
+  each death date. Every share is an exact fraction, and every rule rests on quoted statute
+  text. Not legal advice.
+nodes:
+  Person:
+    label: Person
+    description: >-
+      Someone in the family. Dates are windows (from, to) because old records rarely give
+      the exact day. A real name is used only for someone long dead; anyone else is a role.
+    aliases: [relative, heir, decedent, family member]
+    properties:
+      id: {type: STRING, key: true}
+      name: {type: STRING, must_exist: true, description: "A real name or a role."}
+      sex: {type: STRING, description: "F or M; absent when the record does not say."}
+      born_from: {type: DATE, description: "Earliest possible birth date."}
+      born_to: {type: DATE, description: "Latest possible birth date."}
+      died_from: {type: DATE, description: "Earliest possible death date."}
+      died_to: {type: DATE, description: "Latest possible death date."}
+      alive_on: {type: DATE, description: "A day the record shows them alive."}
+      spouse_election:
+        type: STRING
+        description: A widow's recorded choice where the era's rule offers one.
+  Tract:
+    label: Tract
+    description: A piece of land held in undivided shares.
+    aliases: [land, parcel, heir property]
+    properties:
+      id: {type: STRING, key: true}
+      name: {type: STRING, must_exist: true}
+  Rule:
+    label: Rule
+    description: >-
+      One era of Georgia's rule for dividing an estate with no will, from its start date up
+      to the next era. Used only when its quotes check against their sources, and in release
+      only after a person has checked them.
+    aliases: [rule era, statute in force, intestacy rule]
+    properties:
+      id: {type: STRING, key: true}
+      title: {type: STRING, must_exist: true}
+      start: {type: DATE, must_exist: true, description: "First death date this era governs."}
+      end_before: {type: DATE, description: "The next era's start; this era stops the day before."}
+      verified: {type: BOOLEAN, must_exist: true, description: "Every quote checks against its source."}
+      problems: {type: "LIST<STRING>", description: "Why the quotes do not check, if they do not."}
+      person_checked: {type: BOOLEAN, description: "A person has checked every quote."}
+      person_problems: {type: "LIST<STRING>", description: "What a person has not yet checked."}
+      gap_code: {type: STRING, description: "The refusal code for a period with no usable rule."}
+      gap_reason: {type: STRING, description: "Why that period has no usable rule."}
+      spouse_mode: {type: STRING, description: "How the surviving spouse shares."}
+      floor_num: {type: INTEGER, description: "Numerator of the spouse's least share."}
+      floor_den: {type: INTEGER, description: "Denominator of the spouse's least share."}
+      requires_election: {type: BOOLEAN, description: "The widow must choose between options."}
+      applies_to: {type: STRING, description: "Which spouse the rule covers."}
+      unsettled_line_counts:
+        type: "LIST<INTEGER>"
+        description: Counts of child lines where the statute's share count is not settled.
+      descendants: {type: STRING, description: "How descendants share."}
+  SurvivorshipRule:
+    label: SurvivorshipRule
+    description: A rule for deaths whose order cannot be known, from its start date.
+    aliases: [simultaneous death rule]
+    properties:
+      id: {type: STRING, key: true}
+      title: {type: STRING, must_exist: true}
+      start: {type: DATE, must_exist: true}
+      end_before: {type: DATE}
+      rule: {type: STRING, must_exist: true}
+      cite: {type: STRING}
+      verified: {type: BOOLEAN, must_exist: true}
+      problems: {type: "LIST<STRING>"}
+      person_checked: {type: BOOLEAN}
+      person_problems: {type: "LIST<STRING>"}
+  Quote:
+    label: Quote
+    description: A verbatim line of a statute, with where it was read and the SHA-256 of that copy.
+    aliases: [statute line, citation]
+    properties:
+      id: {type: STRING, key: true}
+      text: {type: STRING, must_exist: true}
+      url: {type: STRING, must_exist: true}
+      sha256: {type: STRING, must_exist: true}
+      file: {type: STRING, description: "The committed copy the quote was checked against."}
+      cite: {type: STRING, must_exist: true, description: "The rules file's label for the quote: the link text."}
+      reading_text: {type: STRING, must_exist: true, description: "The text with scan line-break hyphens joined. Never checked against the source."}
+relationships:
+  CHILD_OF:
+    type: CHILD_OF
+    from: {node: Person}
+    to: {node: Person}
+    description: The first person is a child of the second.
+  MARRIED:
+    type: MARRIED
+    from: {node: Person}
+    to: {node: Person}
+    description: A marriage between the two people.
+  DIED_WITH:
+    type: DIED_WITH
+    from: {node: Person}
+    to: {node: Person}
+    description: The record gives no evidence which of the two died first.
+  HELD:
+    type: HELD
+    from: {node: Person}
+    to: {node: Tract}
+    description: An original holder's undivided share, as the fraction num/den.
+    properties:
+      num: {type: INTEGER, must_exist: true}
+      den: {type: INTEGER, must_exist: true}
+  PASSED_TO:
+    type: PASSED_TO
+    from: {node: Person}
+    to: {node: Person}
+    description: >-
+      The share of an estate that passed to one heir at a death, as num/den, under the named
+      rule and quote. A death's shares add up to exactly 1.
+    aliases: [inherited share]
+    properties:
+      num: {type: INTEGER, must_exist: true}
+      den: {type: INTEGER, must_exist: true}
+      rule: {type: STRING, must_exist: true}
+      quote: {type: STRING, must_exist: true}
+      died_from: {type: DATE, must_exist: true}
+      died_to: {type: DATE, must_exist: true}
+  SETTLED_UNDER:
+    type: SETTLED_UNDER
+    from: {node: Person}
+    to: {node: Rule}
+    description: The estate was divided under this rule era.
+  QUOTES:
+    type: QUOTES
+    from: {node: Rule}
+    to: {node: Quote}
+    description: A statute line this rule era rests on.
+    properties:
+      id: {type: STRING, must_exist: true}
+  STATED_BY:
+    type: STATED_BY
+    from: {node: SurvivorshipRule}
+    to: {node: Quote}
+    description: The statute line that states this survivorship rule.
+    properties:
+      id: {type: STRING, must_exist: true}

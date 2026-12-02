@@ -1,0 +1,76 @@
+"""Who owns the land on a given day, after several deaths are replayed in order."""
+
+from __future__ import annotations
+
+from datetime import date
+from fractions import Fraction
+
+from everyheir.engine import Graph, Holdings, Settlement
+
+ALIVE = date(2020, 1, 1)
+
+
+def owned(h: Holdings) -> dict[str, Fraction]:
+    return {o.owner: Fraction(o.num, o.den) for o in h.owners}
+
+
+def two_generations() -> Graph:
+    g = Graph.new()
+    g.add_person("x", "decedent", died=(date(2005, 3, 1), date(2005, 3, 1)))
+    g.add_person("s", "spouse", alive_on=ALIVE, sex="F")
+    g.add_marriage("x", "s")
+    g.add_person("c1", "child 1", died=(date(2012, 6, 1), date(2012, 6, 1)))
+    g.add_person("c2", "child 2", alive_on=ALIVE)
+    g.add_child("c1", "x")
+    g.add_child("c2", "x")
+    for i in (1, 2):
+        g.add_person(f"g{i}", f"grandchild {i}", alive_on=ALIVE)
+        g.add_child(f"g{i}", "c1")
+    g.add_holding("x", "t", "the tract", 1, 1)
+    assert isinstance(g.settle("x"), Settlement)
+    assert isinstance(g.settle("c1"), Settlement)
+    return g
+
+
+def test_before_the_first_death_the_original_holder_owns_it_all() -> None:
+    assert owned(two_generations().holdings("t", date(2004, 1, 1))) == {"x": Fraction(1)}
+
+
+def test_after_the_first_death_the_spouse_and_children_own_it() -> None:
+    assert owned(two_generations().holdings("t", date(2006, 1, 1))) == {
+        "s": Fraction(1, 3),
+        "c1": Fraction(1, 3),
+        "c2": Fraction(1, 3),
+    }
+
+
+def test_after_the_second_death_the_grandchildren_split_their_parents_third() -> None:
+    h = two_generations().holdings("t", date(2013, 1, 1))
+    assert owned(h) == {
+        "s": Fraction(1, 3),
+        "c2": Fraction(1, 3),
+        "g1": Fraction(1, 6),
+        "g2": Fraction(1, 6),
+    }
+    assert h.total == 1
+    assert h.unclear == ()
+
+
+def test_a_date_inside_a_death_date_range_is_flagged_unclear() -> None:
+    g = Graph.new()
+    g.add_person("x", "decedent", died=(date(2005, 1, 1), date(2005, 12, 31)))
+    g.add_person("c1", "child 1", alive_on=ALIVE)
+    g.add_child("c1", "x")
+    g.add_holding("x", "t", "the tract", 1, 1)
+    assert isinstance(g.settle("x"), Settlement)
+    assert g.holdings("t", date(2005, 6, 1)).unclear == ("decedent",)
+    assert owned(g.holdings("t", date(2006, 1, 1))) == {"c1": Fraction(1)}
+
+
+def test_an_owner_who_died_without_a_settlement_is_flagged() -> None:
+    g = Graph.new()
+    g.add_person("x", "decedent", died=(date(1975, 1, 1), date(1975, 1, 1)))
+    g.add_holding("x", "t", "the tract", 1, 1)
+    h = g.holdings("t", date(1980, 1, 1))
+    assert owned(h) == {"x": Fraction(1)}
+    assert h.owners[0].died_unsettled

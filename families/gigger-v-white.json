@@ -1,0 +1,160 @@
+{
+  "id": "gigger-v-white",
+  "title": "Gigger v. White (Ga. 2003)",
+  "set": "held-out",
+  "seen_before_freeze": false,
+  "rules_sha256_at_encoding": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
+  "encoded_by": "held-out agent",
+  "opinion": {
+    "source": "cap-ga-277-68",
+    "cite": "Gigger v. White, 277 Ga. 68 (2003)"
+  },
+  "people": [
+    {
+      "id": "gigger-decedent",
+      "name": "the decedent (mother of the appellants)",
+      "named": false,
+      "sex": "F",
+      "born": null,
+      "born_by": null,
+      "died": [
+        "1988-01-01",
+        "1988-12-31"
+      ],
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "shortly after the death of their mother"
+        ],
+        "died": [
+          "who died intestate in 1988"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion."
+    },
+    {
+      "id": "gigger-husband",
+      "name": "her husband (stepfather of her children)",
+      "named": false,
+      "sex": "M",
+      "born": null,
+      "born_by": null,
+      "died": [
+        "1994-01-01",
+        "1994-12-31"
+      ],
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "who was the stepfather of her children"
+        ],
+        "died": [
+          "died in 1994"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. His own death is not settled here (the figure is dated before it)."
+    },
+    {
+      "id": "gigger-son",
+      "name": "a son of the decedent (appellant)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "2001-01-01",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "counterclaimed for equitable partition, requesting sale of the property",
+          "until this litigation commenced in 2001"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. The three children counterclaimed in this suit, begun in 2001; entered as alive on January 1, 2001."
+    },
+    {
+      "id": "gigger-daughter-1",
+      "name": "a daughter of the decedent (appellant, 1 of 2)",
+      "named": false,
+      "sex": "F",
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "2001-01-01",
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "neither daughter lived in the house after that"
+        ],
+        "alive_on": [
+          "counterclaimed for equitable partition, requesting sale of the property",
+          "until this litigation commenced in 2001"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Entered as alive on January 1, 2001, as for her brother."
+    },
+    {
+      "id": "gigger-daughter-2",
+      "name": "a daughter of the decedent (appellant, 2 of 2)",
+      "named": false,
+      "sex": "F",
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "2001-01-01",
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "neither daughter lived in the house after that"
+        ],
+        "alive_on": [
+          "counterclaimed for equitable partition, requesting sale of the property",
+          "until this litigation commenced in 2001"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Entered as alive on January 1, 2001, as for her brother."
+    }
+  ],
+  "children": [
+    {
+      "child": "gigger-son",
+      "parent": "gigger-decedent",
+      "quote": "are the children of"
+    },
+    {
+      "child": "gigger-daughter-1",
+      "parent": "gigger-decedent",
+      "quote": "are the children of"
+    },
+    {
+      "child": "gigger-daughter-2",
+      "parent": "gigger-decedent",
+      "quote": "are the children of"
+    }
+  ],
+  "marriages": [
+    {
+      "a": "gigger-decedent",
+      "b": "gigger-husband",
+      "quote": "At her death, decedent was married to"
+    }
+  ],
+  "holdings": [
+    {
+      "person": "gigger-decedent",
+      "tract": "dekalb-house-and-land",
+      "tract_name": "a parcel of real property located in DeKalb County, Georgia (a house and land)",
+      "share": [
+        1,
+        1
+      ],
+      "quote": "Decedent owned the subject property, which consisted of a house and land"
+    }
+  ],
+  "deaths": [
+    "gigger-decedent"
+  ],
+  "note": "The husband was the stepfather of her three children, so they are not his children. A footnote says the children were all adults at the time, aged 29 to 36. White later took title by prescription."
+}

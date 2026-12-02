@@ -1,0 +1,265 @@
+{
+  "id": 1120977,
+  "name": "PAYTON v. JOHNSON et al.",
+  "name_abbreviation": "Payton v. Johnson",
+  "decision_date": "1972-03-09",
+  "docket_number": "26985",
+  "first_page": "810",
+  "last_page": "813",
+  "citations": [
+    {
+      "type": "official",
+      "cite": "228 Ga. 810"
+    }
+  ],
+  "court": {
+    "name_abbreviation": "Ga.",
+    "id": 8796,
+    "name": "Supreme Court of Georgia"
+  },
+  "jurisdiction": {
+    "id": 3,
+    "name_long": "Georgia",
+    "name": "Ga."
+  },
+  "cites_to": [
+    {
+      "cite": "186 SE2d 883",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.2d",
+      "opinion_index": 0
+    },
+    {
+      "cite": "228 Ga. 548",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        1121118,
+        1120911
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/228/0548-02",
+        "/ga/228/0548-01"
+      ]
+    },
+    {
+      "cite": "121 SE 310",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.",
+      "opinion_index": 0
+    },
+    {
+      "cite": "157 Ga. 183",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        107225
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/157/0183-01"
+      ]
+    },
+    {
+      "cite": "58 SE 346",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.",
+      "opinion_index": 0
+    },
+    {
+      "cite": "128 Ga. 737",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        437022
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/128/0737-01"
+      ]
+    },
+    {
+      "cite": "62 Ga. 257",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        21735
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/62/0257-01"
+      ]
+    },
+    {
+      "cite": "54 Ga. 567",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        873169
+      ],
+      "weight": 2,
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/54/0567-01"
+      ]
+    },
+    {
+      "cite": "156 SE 584",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.",
+      "opinion_index": 0
+    },
+    {
+      "cite": "171 Ga. 651",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        152241
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/171/0651-01"
+      ]
+    },
+    {
+      "cite": "122 SE 595",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.",
+      "opinion_index": 0
+    },
+    {
+      "cite": "158 Ga. 81",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        110606
+      ],
+      "pin_cites": [
+        {
+          "page": "84"
+        }
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/158/0081-01"
+      ]
+    },
+    {
+      "cite": "108 SE 448",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.",
+      "opinion_index": 0
+    },
+    {
+      "cite": "152 Ga. 18",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        93786
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/152/0018-01"
+      ]
+    },
+    {
+      "cite": "92 SE 205",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.",
+      "opinion_index": 0
+    },
+    {
+      "cite": "146 Ga. 719",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        1075180,
+        1075350
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/146/0719-01",
+        "/ga/146/0719-02"
+      ]
+    },
+    {
+      "cite": "79 SE 772",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.",
+      "opinion_index": 0
+    },
+    {
+      "cite": "140 Ga. 691",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        556698
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/140/0691-01"
+      ]
+    },
+    {
+      "cite": "22 SE 580",
+      "category": "reporters:state_regional",
+      "reporter": "S.E.",
+      "opinion_index": 0
+    },
+    {
+      "cite": "98 Ga. 522",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        384057
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/98/0522-01"
+      ]
+    }
+  ],
+  "analysis": {
+    "cardinality": 453,
+    "char_count": 6899,
+    "ocr_confidence": 0.767,
+    "pagerank": {
+      "raw": 6.497341544922815e-08,
+      "percentile": 0.3996883602094176
+    },
+    "sha256": "ff215667843927f3096a4de130d66fc3dc1a94532bb76d9e87877dbfc40f4e34",
+    "simhash": "1:b37320d60625884a",
+    "word_count": 1219
+  },
+  "last_updated": "2024-02-27T23:24:10.360263+00:00",
+  "provenance": {
+    "date_added": "2019-08-29",
+    "source": "Harvard",
+    "batch": "2018"
+  },
+  "casebody": {
+    "judges": [
+      "All the Justices concur."
+    ],
+    "parties": [
+      "PAYTON v. JOHNSON et al."
+    ],
+    "opinions": [
+      {
+        "text": "Almand, Chief Justice.\nThis appeal is from a judgment of the Bibb Superior Court awarding appellees a sum of money and a l/12th undivided interest in a contested tract of land.\nThe factual situation is somewhat involved, but essentially is as follows:\nJames Payton, Sr., died intestate in 1941 owning a farm consisting of approximately 103 acres in Bibb County. He was survived by his widow, Rena Payton, and by two adult children who were born of a previous marriage. Both the widow, who was in her 60\u2019s, and one of the children, James Payton, Jr., continued to live and work on the farm. No administration was sought on the estate of James Payton, Sr. The widow never made application for dower, nor did she formally claim a child\u2019s part of the estate.\nRena Payton died intestate in 1950, survived by two sisters, one of whom was Cora Bell Johnson. Cora Bell Johnson died intestate in 1953, survived by four children two of whom are the appellees, Walter Johnson and Fanny Johnson Finney.\nJames Payton, Jr., continued to occupy the farm until his death in 1970. He was survived by his widow, Elizabeth Payton, who is the appellant.\nAfter the death of James Payton, Jr., the appellees brought suit against his widow. They alleged that, prior to the death of James Payton, Jr., they each owned a l/24th undivided interest in the farm and were tenants in common with him, as the per stirpes heirs of Rena Payton. They further asserted that in 1967 they had executed to James Payton, Jr., quitclaim deeds to the farm, but that such deeds were void and \"unless so held by this court of equity to be void it would constitute a fraud\u201d against them. Their prayers were (1) that they have judgment against appellant in a total of l/12th of the sale price of two portions of the farm which had been sold by James Payton, Jr.; and (2) that a l/24th undivided interest in the remaining land be decreed to be in each of them.\nAppellant denied the essential elements of the complaint, and asserted that appellees were estopped from making their claims by reason of the quitclaim deeds, which were \"for full and valuable consideration\u201d and \"given freely and voluntarily to James Payton, Jr., with the intent of having said James Payton, Jr., hold, possess and own the property described in said deeds to do with as he wished.\u201d\nThe case was tried before a judge without a jury, and the court found in favor of the appellees, awarding to them a sum of money and fee simple title to a l/12th undivided interest in the remainder of the farm. This appeal is from that judgment.\nAppellant asserts as enumerated error No. 4 that the trial court erred in failing to find that appellees had, by quitclaim deeds, conveyed to James Payton, Jr., any interest they may have had in the farm.\nAt the trial of the case there was conflicting evidence as to the circumstances surrounding the execution of the quitclaim deeds, some of which would have justified a finding that they were procured by fraud. However, this enumeration of error was not supported in appellant\u2019s brief by citation of authority or by argument, and accordingly it is deemed to have been abandoned, pursuant to Rule 18 (c) (2) of this court.\nEnumerations of error Nos. 3 and 5 are likewise deemed to have been abandoned.\nAppellant asserts as enumerated error No. 1 the court\u2019s finding that appellees had an interest in the farm, \"where the objective evidence showed that said Rena Payton, during her lifetime, did no acts by which it could be reasonably inferred that she elected to take a child\u2019s part in her husband\u2019s realty.\u201d\nThe controlling question before us is this: Was there evidence to support a finding that Rena Payton during her lifetime evinced an intention to take a child\u2019s part of her husband\u2019s estate, thus making her the fee simple owner of one-third of the estate?\n\"When a man dies intestate, leaving a widow and children, the title to his realty vests in the latter, subject only to the former\u2019s right to take a child\u2019s part or have dower assigned therein; and unless it affirmatively appears that, within the time prescribed by law, she elected to take a child\u2019s part, no presumption will arise that.she ever had any vested estate in fee in such realty. Snipes v. Parker, 98 Ga. 522 (22 SE 580); Hanvy v. Moore, 140 Ga. 691 (79 SE 772).\u2019 Heard v. Kenney, 146 Ga. 719 (92 SE 205); Harris v. McDonald, 152 Ga. 18 (108 SE 448); Bird v. Dyke, 158 Ga. 81, 84 (122 SE 595).\u201d Darnell v. Williams, 171 Ga. 651 (2) (156 SE 584).\n\"While it must affirmatively appear that the widow elected to take a child\u2019s part within the time prescribed by law, it is not necessary that her election be evidenced by a writing, duly signed, filed, and recorded in the office of the ordinary. This is one method of proving the fact of her election. Nor is it necessary to show her election by some declaration made within the time prescribed by law. Such declaration is one method of proving her election. The fact of election may be shown by circumstances establishing the same, as well as by direct evidence, such as a writing, or express declaration evincing such election. Sewell v. Smith, 54 Ga. 567; Brown v. Cantrell, 62 Ga. 257; Rountree v. Gaulden, 128 Ga. 737 (58 SE 346).\u2019 Reed v. Norman, 157 Ga. 183 (3a) (121 SE 310).\u201d Helmly v. Savannah Bank & Trust Co., 228 Ga. 548 (186 SE2d 883).\n\"Where a widow was entitled to dower or a child\u2019s part in certain land, and she remained in possession of the same until long after her right to dower was barred, without making any election, the legal presumption is that she elected to take a child\u2019s part, and this is especially true where such course was manifestly the most beneficial to her interest.\u201d Sewell v. Smith, 54 Ga. 567.\nAt the trial of the case evidence was adduced relative to who operated and controlled the farm after the death of James Payton, Sr., for the purpose of showing whether there were circumstances sufficient to show an election on the part of the widow to take a child\u2019s part. While the evidence certainly did not demand a finding that the widow took a child\u2019s part, yet it was sufficient to justify such a finding, and accordingly the judgment of the trial court in favor of appellees shows no reversible error.\nAppellant asserts as enumerated error No. 2 that the trial court erred in failing to recognize the doctrine of laches and in permitting appellees to come into court 20 years after the death of Rena Payton, through whom they made their claim.\nThis argument is without merit, as the doctrine of laches is an affirmative defense (Code Ann. \u00a781A-108 (c)) which was not pleaded or made an issue by appellant.\nJudgment affirmed.\nAll the Justices concur.",
+        "type": "majority",
+        "author": "Almand, Chief Justice."
+      }
+    ],
+    "attorneys": [
+      "Thomas M. Jackson, for appellant.",
+      "Melton, McKenna & House, Andrew W. McKenna, Charles R. Free, for appellees."
+    ],
+    "corrections": "",
+    "head_matter": "26985.\nPAYTON v. JOHNSON et al.\nArgued February 14, 1972\nDecided March 9, 1972\nRehearing denied March 23, 1972.\nThomas M. Jackson, for appellant.\nMelton, McKenna & House, Andrew W. McKenna, Charles R. Free, for appellees."
+  },
+  "file_name": "0810-01",
+  "first_page_order": 856,
+  "last_page_order": 859
+}

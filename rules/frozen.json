@@ -1,0 +1,69 @@
+{
+  "file": "rules/georgia.json",
+  "sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
+  "frozen_on": "2026-12-02",
+  "reason": "Appends the 1969-1982 amendment search result to ga-1969-widow-takes's note. The note is outside the rule digest, so no rule value or person check changes.",
+  "note": "Families encoded under this hash, after this freeze, count as held out. Change the rules, then re-freeze deliberately: every earlier family stops counting as held out.",
+  "history": [
+    {
+      "sha256": "482dc9c5d7a860ebb3520a3429eb2667604c6468c114320cf49b87c670ab94fb",
+      "frozen_on": "2026-12-02",
+      "reason": "first freeze: the 53-2-1 era quoted from Code release 85"
+    },
+    {
+      "sha256": "fb842f23e9565128538dd214bd03cf65760d46fd76a4a721c00bc9ca8600b056",
+      "frozen_on": "2026-12-02",
+      "reason": "effective-date quote replaced: the old one was an editor's note in the Code file, not statute text; it now quotes O.C.G.A. 53-1-1(b). Added the subsection cite to each quote."
+    },
+    {
+      "sha256": "46f0f1d594570f975b88e1f5e7a473b3b453349fbc19a1514491ad226d0b78a1",
+      "frozen_on": "2026-12-02",
+      "reason": "recorded two person checks on the 53-2-1 era: the orchestrator's delegated cross-check of all five quotes, and Stephen's own read of the four 53-2-1 quotes"
+    },
+    {
+      "sha256": "30a764dd8af4c3ce5f920117a49452d011aef14d19a0c8d699fdf5c537b2aaa2",
+      "frozen_on": "2026-12-02",
+      "reason": "added the pre-1998 eras from the Code of 1863 and 1933 scans and the 1968 and 1969 acts: before 1863 (unverified), 1863 to April 7, 1968 (widow elects), the disputed 1968-69 gap, July 1969 to October 1982 (widow takes), and November 1982 to 1997 (unverified); quotes may now be date-only"
+    },
+    {
+      "sha256": "f40dbf809c2a9926a615bcc8cda436db1910dcecc3de6d902a404dffc1da1fc2",
+      "frozen_on": "2026-12-02",
+      "reason": "Person checks now also record rule_sha256, the digest of the era's executable values and quoted source files (Codex review item 1). The two existing ga-ocga-53-2-1 checks get the digest of the era as it stood when they were recorded in 6108259; the era and its source digests are unchanged since then."
+    },
+    {
+      "sha256": "72787db96f4dba5e335bca2fca13babb48ca659a3cd9511a5a75b15268377b8e",
+      "frozen_on": "2026-12-02",
+      "reason": "Session-law extracts re-cut to operative sections only (Codex review item 8, cross-check fix 3). The 1968 gap era's date quote moves to the act's approval line, now its own annotation extract. No rule value changed."
+    },
+    {
+      "sha256": "15d91a160ad3538871fa4f5b632e5d5b15c40b7bba828f3c3ea764e0047acfc7",
+      "frozen_on": "2026-12-02",
+      "reason": "Adds the survivorship list with O.C.G.A. 53-10-2 (simultaneous deaths) from 1998-01-01, quoted verbatim from the pinned r85 source and not yet person-checked. No era changed."
+    },
+    {
+      "sha256": "2c38e52b41010ae702c120bad34a112e70c2979ff2e607b599f39d03c5e17e0e",
+      "frozen_on": "2026-12-02",
+      "reason": "The 1863 era's start now rests on Code section 2 (Revised Code of 1867 and Code of 1873 text layers) instead of the reviser's note; cross-check fix 2. No share rule changed."
+    },
+    {
+      "sha256": "e29c4b88caf59bd5607fc1fedbec9d75113585a77d48b6dfd81d167325964914",
+      "frozen_on": "2026-12-02",
+      "reason": "Records the delegated person check on all eight quotes of ga-1863-widow-elects (pre-1998 cross-check). No rule value changed."
+    },
+    {
+      "sha256": "217d56b3ab675c00317f5af02e67f93b75c14bfcb1c3c7d413908bdd3574858f",
+      "frozen_on": "2026-12-02",
+      "reason": "Records the delegated person check on survivorship rule ga-ocga-53-10-2 and notes that amendments after 2024-03-28 are not verified. No rule value changed."
+    },
+    {
+      "sha256": "4ec92726571497adb51fc3da5a2b733629f5890f3aaf6ee3c44a76282580670d",
+      "frozen_on": "2026-12-02",
+      "reason": "Records the delegated person check on all five quotes of ga-1969-widow-takes, with the orchestrator's limits verbatim. No rule value changed."
+    },
+    {
+      "sha256": "b737e902d198b2a3e6d5f8163ffa48f99a8ce73a1a1c888461d94880719e70e7",
+      "frozen_on": "2026-12-02",
+      "reason": "Dates ga-1969-widow-takes from the default effective-date rule (Ga. L. 1968, p. 1364, Section 1, as restated by Ga. L. 1969, p. 7) and the dower act's approval line, start_basis statute, and re-records its delegated person check. The start date itself is unchanged (1969-07-01)."
+    }
+  ]
+}

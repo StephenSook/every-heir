@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One group per commit, so a later push never cancels the run that would give an earlier
+# commit its verdict.
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # The relate CLI sends no usage metrics from CI.
+      DO_NOT_TRACK: "1"
+      RELATE_TELEMETRY: "off"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          version: "0.11.17"
+          enable-cache: true
+          python-version: "3.13"
+
+      - name: Install (locked)
+        run: uv sync --frozen
+
+      - name: Install the relate CLI 1.5.0 (checksum-pinned)
+        env:
+          RELATE_VERSION: 1.5.0
+          RELATE_SHA256: fc4eec69a6bd1d6ece7a08fb058171d932aeee0ab4c53b6b8be194263a59dd1c
+        run: |
+          mkdir -p "$RUNNER_TEMP/relate-bin"
+          curl -sSfL -o "$RUNNER_TEMP/relate-bin/relate" \
+            "https://github.com/relatedb/relate/releases/download/v${RELATE_VERSION}/relate-linux-amd64"
+          echo "${RELATE_SHA256}  $RUNNER_TEMP/relate-bin/relate" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/relate-bin/relate"
+          echo "$RUNNER_TEMP/relate-bin" >> "$GITHUB_PATH"
+
+      - name: Lint
+        run: uv run ruff check
+
+      - name: Format check
+        run: uv run ruff format --check
+
+      - name: Types
+        run: uv run mypy
+
+      - name: Tests
+        run: uv run pytest
+
+      - name: Relate version is 1.5.0 (package and CLI)
+        run: uv run python -I scripts/relate_version_assert.py --cli relate
+
+      - name: No AI attribution lines in history
+        run: scripts/no_ai_trailers.sh
+
+      - name: No private research in the repo
+        run: scripts/research_leak_guard.sh
+
+      - name: Secret scan over full history
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --log-opts=--all .

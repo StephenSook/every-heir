@@ -1,0 +1,473 @@
+{
+  "id": "reed-v-norman",
+  "title": "Reed v. Norman (Ga. 1924)",
+  "set": "development",
+  "seen_before_freeze": true,
+  "rules_sha256_at_encoding": "46f0f1d594570f975b88e1f5e7a473b3b453349fbc19a1514491ad226d0b78a1",
+  "encoded_by": "builder session",
+  "opinion": {
+    "source": "cap-ga-157-183",
+    "cite": "Reed v. Norman, 157 Ga. 183 (1924)"
+  },
+  "people": [
+    {
+      "id": "jj-reed",
+      "name": "J. J. Reed",
+      "named": true,
+      "sex": "M",
+      "born": null,
+      "born_by": null,
+      "died": [
+        "1898-01-01",
+        "1899-12-31"
+      ],
+      "alive_on": null,
+      "spouse_election": "child_part",
+      "evidence": {
+        "sex": [
+          "He left surviving him only his widow, Rachel Norman Reed, and his son, J. C. Reed."
+        ],
+        "died": [
+          "J. J. Reed died intestate in 1898 or 1899, seized and possessed of the premises in dispute."
+        ],
+        "spouse_election": [
+          "She told the administrator she would take a child’s part, as there were only two of them.",
+          "The jury returned a verdict in favor of plaintiffs.",
+          "1. The verdict was not contrary to law, and is supported by the evidence."
+        ]
+      },
+      "note": "Rachel Norman Reed's election in his estate is the jury's finding: the court charged that the only question was whether she elected a child's part, the jury found for the plaintiffs, and the Supreme Court affirmed."
+    },
+    {
+      "id": "rachel-norman-reed",
+      "name": "Rachel Norman Reed",
+      "named": true,
+      "sex": "F",
+      "born": null,
+      "born_by": null,
+      "died": [
+        "1920-01-01",
+        "1920-12-31"
+      ],
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "He left surviving him only his widow, Rachel Norman Reed, and his son, J. C. Reed."
+        ],
+        "died": [
+          "Said widow and son continued to live on the premises in dispute until her death in 1920."
+        ]
+      }
+    },
+    {
+      "id": "jc-reed",
+      "name": "J. C. Reed",
+      "named": true,
+      "sex": "M",
+      "born": [
+        "1883-03-01",
+        "1883-03-31"
+      ],
+      "born_by": null,
+      "died": null,
+      "alive_on": "1923-01-27",
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "He left surviving him only his widow, Rachel Norman Reed, and his son, J. C. Reed."
+        ],
+        "born": [
+          "J. 0. Reed, in his own behalf, testified that he was born in March, 1883."
+        ],
+        "alive_on": [
+          "Complaint for land. Before Judge Tarver. Catoosa superior court. January 27, 1923.",
+          "The defendant’s motion for a new trial was overruled, and to this judgment the defendant excepted."
+        ]
+      },
+      "note": "The scan prints his initials as \"J. 0.\" and \"J. G.\" in places; the opinion's own statement of the parties names J. C. Reed."
+    },
+    {
+      "id": "elizabeth-norman-reed",
+      "name": "Elizabeth Norman Reed",
+      "named": true,
+      "sex": "F",
+      "born": null,
+      "born_by": null,
+      "died": [
+        "1902-01-01",
+        "1902-12-31"
+      ],
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "In 1902 Elizabeth Norman Reed, a daughter of said widow by a former marriage, died in Texas"
+        ],
+        "died": [
+          "In 1902 Elizabeth Norman Reed, a daughter of said widow by a former marriage, died in Texas"
+        ]
+      }
+    },
+    {
+      "id": "jb-norman",
+      "name": "J. B. Norman",
+      "named": true,
+      "sex": "M",
+      "born": null,
+      "born_by": "1899-12-31",
+      "died": null,
+      "alive_on": "1923-01-27",
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "J. B. Norman testified that he was the son of Rachel Norman Reed"
+        ],
+        "born_by": [
+          "This was just after the death of the intestate."
+        ],
+        "alive_on": [
+          "Complaint for land. Before Judge Tarver. Catoosa superior court. January 27, 1923.",
+          "brought their complaint against said J. G. Reed to recover their respective interests"
+        ]
+      },
+      "note": "He testified he was present when his mother spoke with the administrator just after J. J. Reed's death (1898 or 1899), so he was born by then. Alive on the date of the judgment below: the opinion names them as living plaintiffs in the suit decided on January 27, 1923."
+    },
+    {
+      "id": "dj-norman",
+      "name": "a son of Rachel Norman Reed by her first marriage",
+      "named": false,
+      "sex": "M",
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1923-01-27",
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "J. B. Norman and D. J. Norman are children of said Rachel Norman Reed by a former marriage"
+        ],
+        "alive_on": [
+          "Complaint for land. Before Judge Tarver. Catoosa superior court. January 27, 1923.",
+          "brought their complaint against said J. G. Reed to recover their respective interests"
+        ]
+      },
+      "note": "The record gives no birth date for him, so he is entered by role. Alive on the date of the judgment below: the opinion names them as living plaintiffs in the suit decided on January 27, 1923."
+    },
+    {
+      "id": "grandchild-1",
+      "name": "Pranthia Robinson",
+      "named": true,
+      "sex": null,
+      "born": null,
+      "born_by": "1903-12-31",
+      "died": null,
+      "alive_on": "1923-01-27",
+      "spouse_election": null,
+      "evidence": {
+        "born_by": [
+          "leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed."
+        ],
+        "alive_on": [
+          "Complaint for land. Before Judge Tarver. Catoosa superior court. January 27, 1923.",
+          "brought their complaint against said J. G. Reed to recover their respective interests"
+        ]
+      },
+      "note": "Named as Elizabeth's heirs at law at her death in 1902, so born by the end of 1903 at the latest. Alive on the date of the judgment below: the opinion names them as living plaintiffs in the suit decided on January 27, 1923."
+    },
+    {
+      "id": "grandchild-2",
+      "name": "Fannie Middleton",
+      "named": true,
+      "sex": null,
+      "born": null,
+      "born_by": "1903-12-31",
+      "died": null,
+      "alive_on": "1923-01-27",
+      "spouse_election": null,
+      "evidence": {
+        "born_by": [
+          "leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed."
+        ],
+        "alive_on": [
+          "Complaint for land. Before Judge Tarver. Catoosa superior court. January 27, 1923.",
+          "brought their complaint against said J. G. Reed to recover their respective interests"
+        ]
+      },
+      "note": "Named as Elizabeth's heirs at law at her death in 1902, so born by the end of 1903 at the latest. Alive on the date of the judgment below: the opinion names them as living plaintiffs in the suit decided on January 27, 1923."
+    },
+    {
+      "id": "grandchild-3",
+      "name": "Ruth Davis",
+      "named": true,
+      "sex": null,
+      "born": null,
+      "born_by": "1903-12-31",
+      "died": null,
+      "alive_on": "1923-01-27",
+      "spouse_election": null,
+      "evidence": {
+        "born_by": [
+          "leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed."
+        ],
+        "alive_on": [
+          "Complaint for land. Before Judge Tarver. Catoosa superior court. January 27, 1923.",
+          "brought their complaint against said J. G. Reed to recover their respective interests"
+        ]
+      },
+      "note": "Named as Elizabeth's heirs at law at her death in 1902, so born by the end of 1903 at the latest. Alive on the date of the judgment below: the opinion names them as living plaintiffs in the suit decided on January 27, 1923."
+    },
+    {
+      "id": "grandchild-4",
+      "name": "Roland Reed",
+      "named": true,
+      "sex": null,
+      "born": null,
+      "born_by": "1903-12-31",
+      "died": null,
+      "alive_on": "1923-01-27",
+      "spouse_election": null,
+      "evidence": {
+        "born_by": [
+          "leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed."
+        ],
+        "alive_on": [
+          "Complaint for land. Before Judge Tarver. Catoosa superior court. January 27, 1923.",
+          "brought their complaint against said J. G. Reed to recover their respective interests"
+        ]
+      },
+      "note": "Named as Elizabeth's heirs at law at her death in 1902, so born by the end of 1903 at the latest. Alive on the date of the judgment below: the opinion names them as living plaintiffs in the suit decided on January 27, 1923."
+    },
+    {
+      "id": "grandchild-5",
+      "name": "Norman Reed",
+      "named": true,
+      "sex": null,
+      "born": null,
+      "born_by": "1903-12-31",
+      "died": null,
+      "alive_on": "1923-01-27",
+      "spouse_election": null,
+      "evidence": {
+        "born_by": [
+          "leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed."
+        ],
+        "alive_on": [
+          "Complaint for land. Before Judge Tarver. Catoosa superior court. January 27, 1923.",
+          "brought their complaint against said J. G. Reed to recover their respective interests"
+        ]
+      },
+      "note": "Named as Elizabeth's heirs at law at her death in 1902, so born by the end of 1903 at the latest. Alive on the date of the judgment below: the opinion names them as living plaintiffs in the suit decided on January 27, 1923."
+    }
+  ],
+  "children": [
+    {
+      "child": "jc-reed",
+      "parent": "jj-reed",
+      "quote": "He left surviving him only his widow, Rachel Norman Reed, and his son, J. C. Reed."
+    },
+    {
+      "child": "jc-reed",
+      "parent": "rachel-norman-reed",
+      "quote": "J. 0. Reed was the only child of Rachel Norman Reed by her marriage- to J. J. Reed."
+    },
+    {
+      "child": "jb-norman",
+      "parent": "rachel-norman-reed",
+      "quote": "J. B. Norman and D. J. Norman are children of said Rachel Norman Reed by a former marriage to one Norman"
+    },
+    {
+      "child": "dj-norman",
+      "parent": "rachel-norman-reed",
+      "quote": "J. B. Norman and D. J. Norman are children of said Rachel Norman Reed by a former marriage to one Norman"
+    },
+    {
+      "child": "elizabeth-norman-reed",
+      "parent": "rachel-norman-reed",
+      "quote": "Elizabeth Norman Reed, a daughter of said widow by a former marriage"
+    },
+    {
+      "child": "grandchild-1",
+      "parent": "elizabeth-norman-reed",
+      "quote": "Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed, children of Elizabeth Norman Reed"
+    },
+    {
+      "child": "grandchild-2",
+      "parent": "elizabeth-norman-reed",
+      "quote": "Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed, children of Elizabeth Norman Reed"
+    },
+    {
+      "child": "grandchild-3",
+      "parent": "elizabeth-norman-reed",
+      "quote": "Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed, children of Elizabeth Norman Reed"
+    },
+    {
+      "child": "grandchild-4",
+      "parent": "elizabeth-norman-reed",
+      "quote": "Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed, children of Elizabeth Norman Reed"
+    },
+    {
+      "child": "grandchild-5",
+      "parent": "elizabeth-norman-reed",
+      "quote": "Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed, children of Elizabeth Norman Reed"
+    }
+  ],
+  "marriages": [
+    {
+      "a": "jj-reed",
+      "b": "rachel-norman-reed",
+      "quote": "He left surviving him only his widow, Rachel Norman Reed, and his son, J. C. Reed."
+    }
+  ],
+  "holdings": [
+    {
+      "person": "jj-reed",
+      "tract": "reed-premises",
+      "tract_name": "the premises in dispute, Catoosa County",
+      "share": [
+        1,
+        1
+      ],
+      "quote": "J. J. Reed died intestate in 1898 or 1899, seized and possessed of the premises in dispute."
+    }
+  ],
+  "deaths": [
+    "jj-reed",
+    "rachel-norman-reed"
+  ],
+  "expected": [
+    {
+      "tract": "reed-premises",
+      "as_of": "1923-01-27",
+      "owners": [
+        "jb-norman"
+      ],
+      "share": [
+        1,
+        8
+      ],
+      "figure_kind": "claim_upheld",
+      "quote": "were each entitled to an undivided one-eighth interest in said premises",
+      "note": "Alleged by the plaintiffs; the jury found for them and the Supreme Court affirmed."
+    },
+    {
+      "tract": "reed-premises",
+      "as_of": "1923-01-27",
+      "owners": [
+        "dj-norman"
+      ],
+      "share": [
+        1,
+        8
+      ],
+      "figure_kind": "claim_upheld",
+      "quote": "were each entitled to an undivided one-eighth interest in said premises",
+      "note": "Alleged by the plaintiffs; the jury found for them and the Supreme Court affirmed."
+    },
+    {
+      "tract": "reed-premises",
+      "as_of": "1923-01-27",
+      "owners": [
+        "grandchild-1"
+      ],
+      "share": [
+        1,
+        40
+      ],
+      "figure_kind": "claim_upheld",
+      "quote": "were each entitled to an undivided one-fortieth",
+      "note": "Alleged by the plaintiffs; the jury found for them and the Supreme Court affirmed."
+    },
+    {
+      "tract": "reed-premises",
+      "as_of": "1923-01-27",
+      "owners": [
+        "grandchild-2"
+      ],
+      "share": [
+        1,
+        40
+      ],
+      "figure_kind": "claim_upheld",
+      "quote": "were each entitled to an undivided one-fortieth",
+      "note": "Alleged by the plaintiffs; the jury found for them and the Supreme Court affirmed."
+    },
+    {
+      "tract": "reed-premises",
+      "as_of": "1923-01-27",
+      "owners": [
+        "grandchild-3"
+      ],
+      "share": [
+        1,
+        40
+      ],
+      "figure_kind": "claim_upheld",
+      "quote": "were each entitled to an undivided one-fortieth",
+      "note": "Alleged by the plaintiffs; the jury found for them and the Supreme Court affirmed."
+    },
+    {
+      "tract": "reed-premises",
+      "as_of": "1923-01-27",
+      "owners": [
+        "grandchild-4"
+      ],
+      "share": [
+        1,
+        40
+      ],
+      "figure_kind": "claim_upheld",
+      "quote": "were each entitled to an undivided one-fortieth",
+      "note": "Alleged by the plaintiffs; the jury found for them and the Supreme Court affirmed."
+    },
+    {
+      "tract": "reed-premises",
+      "as_of": "1923-01-27",
+      "owners": [
+        "grandchild-5"
+      ],
+      "share": [
+        1,
+        40
+      ],
+      "figure_kind": "claim_upheld",
+      "quote": "were each entitled to an undivided one-fortieth",
+      "note": "Alleged by the plaintiffs; the jury found for them and the Supreme Court affirmed."
+    },
+    {
+      "tract": "reed-premises",
+      "as_of": "1923-01-27",
+      "owners": [
+        "jc-reed"
+      ],
+      "share": [
+        5,
+        8
+      ],
+      "figure_kind": "claim_upheld",
+      "quote": "was entitled to an 'undivided five-eighths interest therein",
+      "note": "Alleged by the plaintiffs; the jury found for them and the Supreme Court affirmed."
+    },
+    {
+      "tract": "reed-premises",
+      "as_of": "1923-01-27",
+      "owners": [
+        "jb-norman",
+        "dj-norman",
+        "grandchild-1",
+        "grandchild-2",
+        "grandchild-3",
+        "grandchild-4",
+        "grandchild-5"
+      ],
+      "share": [
+        3,
+        8
+      ],
+      "figure_kind": "court",
+      "quote": "If she did, the plaintiffs in this ease are entitled to recover a three-eighths interest in the land in question.",
+      "note": "The trial court's charge, which the Supreme Court held 'was a correct principle of law applicable to the facts'."
+    }
+  ],
+  "note": "Elizabeth Norman Reed left no property in Georgia, so her own death is not settled; her children take her place in her mother's estate. Rachel's former marriage ended before she married J. J. Reed, so it is not entered as a marriage."
+}

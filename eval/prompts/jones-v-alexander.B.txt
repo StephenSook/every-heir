@@ -1,0 +1,53 @@
+You work out who owns family land after deaths, under the Georgia inheritance rules quoted in the message. Use only the facts and the rule text given. Do not use anything you may know about a court case. You have tools that enter facts into a graph that applies these rules. Enter every fact exactly as recorded, then call settle_all, then read_holdings for each question. You do not state any share yourself: the answer to each question is read from the graph. If a tool refuses, read its reason and fix, and correct the call if the facts allow it.
+FAMILY FACTS
+These are all the facts the record gives. A fact that is not listed is not recorded.
+
+People:
+- mollie-nunnally: Mollie Nunnally. Sex: F. Born: not recorded. Died: between 1924-01-01 and 1924-12-31.
+- nunnally-daughter: a daughter of Mollie Nunnally (the wife who died in 1950). Sex: F. Born: not recorded. Died: between 1950-01-01 and 1950-12-31.
+- nunnally-daughter-husband: the husband of that daughter (grantor to B. M. Jones). Sex: M. Born: not recorded. Died: not recorded. Recorded alive on 1952-02-18.
+- nunnally-child-2: another child of Mollie Nunnally (not named). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
+- nunnally-child-3: another child of Mollie Nunnally (not named). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
+- dillard-child-appellee: a daughter of the 1950 decedent (the appellee). Sex: F. Born: not recorded. Died: not recorded. Recorded alive on 1976-12-17.
+- dillard-child-2: a child of the 1950 decedent (not named, 2 of 4). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
+- dillard-child-3: a child of the 1950 decedent (not named, 3 of 4). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
+- dillard-child-4: a child of the 1950 decedent (not named, 4 of 4). Sex: not recorded. Born: not recorded. Died: not recorded. Recorded alive on 1972-09-01.
+
+Parent and child links:
+- nunnally-daughter is a child of mollie-nunnally.
+- nunnally-child-2 is a child of mollie-nunnally.
+- nunnally-child-3 is a child of mollie-nunnally.
+- dillard-child-appellee is a child of nunnally-daughter.
+- dillard-child-2 is a child of nunnally-daughter.
+- dillard-child-3 is a child of nunnally-daughter.
+- dillard-child-4 is a child of nunnally-daughter.
+
+Marriages:
+- nunnally-daughter and nunnally-daughter-husband were married.
+
+Land and who held it before any of these deaths:
+- polk-county-land (certain property located in Polk County, Georgia): mollie-nunnally held 1/1.
+
+Deaths, in the order the record gives them:
+1. mollie-nunnally
+2. nunnally-daughter
+
+THE RULES IN FORCE
+The verbatim text of each Georgia rule that covers a death in this family. A rule applies to a death on or after its start date and before its end date.
+
+Rule ga-1863-widow-elects: Code of 1863 through the Code of 1933: the widow elects a child's part or dower. In force from 1863-01-01 to 1968-04-08.
+[spouse-and-descendants] "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
+[spouse-alone] "If the intestate dies without children, or the descendants of children, leaving a wife, the wife is his sole heir."
+[children-first-degree] "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
+[spouse-and-descendants-1933] "If, upon death of the husband, there are children, or representa- tives of deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife shall elect to take her dower she shall have no further interest in the realty."
+[spouse-alone-1933] "Upon the death of the husband without lineal descendants, the wife is his sole heir, and upon the payment of his debts, if any, may take pos- session of his estate without administration."
+[children-first-degree-1933] "Children shall stand in the. first degree from the intestate and in- herit equally all property of every description, accounting for advance- ments as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their de- ceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita."
+[code-1867-s2] "This Code shall take effect on the first day of January,"
+[code-1873-s2] "day of January, 1863."
+
+QUESTIONS
+Each question asks what fraction of a tract of land some owners held on a date, under the rules above and the facts above.
+t1: What fraction of polk-county-land (certain property located in Polk County, Georgia) did nunnally-daughter (a daughter of Mollie Nunnally (the wife who died in 1950)) hold on 1949-12-31?
+t2: What fraction of polk-county-land (certain property located in Polk County, Georgia) did nunnally-daughter-husband (the husband of that daughter (grantor to B. M. Jones)) hold on 1952-02-18?
+
+When every fact is entered, call settle_all once, then read_holdings for each question's tract and date. Then stop.

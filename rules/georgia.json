@@ -1,0 +1,554 @@
+{
+  "jurisdiction": "Georgia",
+  "note": "Each era is the intestacy rule for deaths inside [from, to). An era is usable only if every quote is found verbatim in its committed primary source and every parameter is stated in one of those quotes. That check runs every time the rules load; there is no hand-set verified flag.",
+  "eras": [
+    {
+      "id": "ga-before-1863",
+      "title": "Georgia law before the Code of 1863 (not verified)",
+      "from": "1700-01-01",
+      "to": "1863-01-01",
+      "to_reason": "The verified sources begin with the Code of 1863, in force January 1, 1863.",
+      "spouse": null,
+      "descendants": null,
+      "quotes": []
+    },
+    {
+      "id": "ga-1863-widow-elects",
+      "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+      "from": "1863-01-01",
+      "to": "1968-04-08",
+      "start_basis": "coverage",
+      "start_note": "The child's-part rule is older than the Code (the Code of 1933 cites an act of 1845). The era starts where the verified Code text starts: section 2 of the Code, \"This Code shall take effect on the first day of January, 1863.\" No scan text layer holds that sentence cleanly, so it is quoted in two parts. The Revised Code of 1867 part comes from the text layer of the second University of Georgia copy (Internet Archive codeofstateofgeo1867clar), which ends the line at \"January,\" and garbles the year in the margin (\"lS6o\"); the first copy (codeofstateofgeo00clar) reads \"January^\" and also garbles the year. The year comes from the Code of 1873, which reprints the section as its section 2 (\"(2.)\"); its text layer (codeofstateofgeo00prep) garbles the start of the sentence and reads \"day of January, 1863.\" cleanly. The full sentence was read on the 1867 page image (codeofstateofgeo1867clar, printed page 2) in the independent cross-check.",
+      "to_reason": "Ga. L. 1968, p. 1093 (Act No. 1048), approved April 8, 1968, ended the widow's election. The date it took effect is disputed; see ga-1968-gap.",
+      "note": "The same rule is quoted from the first and last Codes of the era, 1863 and 1933. The Revised Code of 1868, the Codes of 1873 and 1882, and the Civil Codes of 1895 and 1910 carry it too; their page images are for the person check. A widow takes a child's part only where the record shows she elected it (Reed v. Norman, 1924; Jones v. Federal Land Bank, 1939); after dower, or no election, the fee is the children's.",
+      "spouse": {
+        "mode": "child_part_if_elected",
+        "floor": [
+          1,
+          5
+        ],
+        "requires_election": true,
+        "applies_to": "widow",
+        "unsettled_line_counts": [
+          5
+        ]
+      },
+      "descendants": "per_stirpes",
+      "quotes": [
+        {
+          "id": "spouse-and-descendants",
+          "source": "ia-code-1861",
+          "file": "sources/ia/code-1861/2452-3.txt",
+          "cite": "Code of 1863 § 2452(3)",
+          "text": "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
+        },
+        {
+          "id": "spouse-alone",
+          "source": "ia-code-1861",
+          "file": "sources/ia/code-1861/2452-2.txt",
+          "cite": "Code of 1863 § 2452(2)",
+          "text": "If the intestate dies without children, or the descendants of children, leaving a wife, the wife is his sole heir."
+        },
+        {
+          "id": "children-first-degree",
+          "source": "ia-code-1861",
+          "file": "sources/ia/code-1861/2452-4.txt",
+          "cite": "Code of 1863 § 2452(4)",
+          "text": "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
+        },
+        {
+          "id": "spouse-and-descendants-1933",
+          "source": "ia-code-1933",
+          "file": "sources/ia/code-1933/113-903-3.txt",
+          "cite": "Code of 1933 § 113-903(3)",
+          "text": "If, upon death of the husband, there are children, or representa- tives of deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife shall elect to take her dower she shall have no further interest in the realty."
+        },
+        {
+          "id": "spouse-alone-1933",
+          "source": "ia-code-1933",
+          "file": "sources/ia/code-1933/113-903-1.txt",
+          "cite": "Code of 1933 § 113-903(1)",
+          "text": "Upon the death of the husband without lineal descendants, the wife is his sole heir, and upon the payment of his debts, if any, may take pos- session of his estate without administration."
+        },
+        {
+          "id": "children-first-degree-1933",
+          "source": "ia-code-1933",
+          "file": "sources/ia/code-1933/113-903-4.txt",
+          "cite": "Code of 1933 § 113-903(4)",
+          "text": "Children shall stand in the. first degree from the intestate and in- herit equally all property of every description, accounting for advance- ments as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their de- ceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita."
+        },
+        {
+          "id": "code-1867-s2",
+          "source": "ia-code-1867-copy2",
+          "file": "sources/ia/code-1867-copy2/section-2.txt",
+          "cite": "Revised Code of 1867 § 2",
+          "text": "This Code shall take effect on the first day of January,"
+        },
+        {
+          "id": "code-1873-s2",
+          "source": "ia-code-1873",
+          "file": "sources/ia/code-1873/section-2.txt",
+          "cite": "Code of 1873 § 2",
+          "text": "day of January, 1863."
+        }
+      ],
+      "evidence": {
+        "from": [
+          {
+            "quote": "code-1867-s2",
+            "says": "This Code shall take effect on the first day of January"
+          },
+          {
+            "quote": "code-1873-s2",
+            "says": "January, 1863"
+          }
+        ],
+        "spouse.mode": [
+          {
+            "quote": "spouse-and-descendants",
+            "says": "the wife shall have a child's part"
+          },
+          {
+            "quote": "spouse-and-descendants-1933",
+            "says": "the wife shall have a child's part"
+          }
+        ],
+        "spouse.floor": [
+          {
+            "quote": "spouse-and-descendants",
+            "says": "in which case the wife shall have one-fifth part of the estate"
+          },
+          {
+            "quote": "spouse-and-descendants-1933",
+            "says": "in which case the wife shall have one-fifth part of the estate"
+          }
+        ],
+        "spouse.requires_election": [
+          {
+            "quote": "spouse-and-descendants",
+            "says": "If the wife elects to take Her dower, she has no farther interest in the realty"
+          },
+          {
+            "quote": "spouse-and-descendants-1933",
+            "says": "If the wife shall elect to take her dower she shall have no further interest in the realty"
+          }
+        ],
+        "spouse.applies_to": [
+          {
+            "quote": "spouse-alone",
+            "says": "leaving a wife, the wife is his sole heir"
+          },
+          {
+            "quote": "spouse-and-descendants-1933",
+            "says": "If, upon death of the husband"
+          }
+        ],
+        "descendants": [
+          {
+            "quote": "children-first-degree",
+            "says": "the distribution is per stirpe and not per capita"
+          },
+          {
+            "quote": "children-first-degree-1933",
+            "says": "the distribution is per stirpes and not per capita"
+          }
+        ],
+        "spouse.unsettled_line_counts": [
+          {
+            "quote": "spouse-and-descendants",
+            "says": "unless the shares exceed five in number"
+          },
+          {
+            "quote": "spouse-and-descendants-1933",
+            "says": "unless the shares exceed five in number"
+          }
+        ]
+      },
+      "person_checks": [
+        {
+          "checked_by": "Claude orchestrator (delegated by Stephen)",
+          "delegation_words": "Do this yourself. Have confidence in yourself.",
+          "checked_at": "2026-12-02",
+          "method": "Independent second-copy verbatim cross-check of the pre-1998 quotes (report CROSSCHECK-PRE1998, 2026-12-02, kept outside the repo). Code of 1863 section 2452(2) to (4): exact against the Duke copy of the 1861 Code (Internet Archive codeofstateofgeo00geor, pages 467 to 468, page images). Code of 1933 section 113-903(1), (3) and (4): exact in the rule words against court opinions that quote it (Fleming 1940, Hardin 1946, Thornton 1951, Seymour 1977) and a 1936 Code Annotated snippet; the section's source notes were not seen and are not in these quotes. Start date: Code section 2 read on the Revised Code page image (codeofstateofgeo1867clar, printed page 2), \"This Code shall take effect on the first day of January, 1863.\", with the same date in the Code of 1873 section 2. These quotes keep the scan text layer verbatim; their differences from the checked wording all pass on meaning: line-break hyphens (for example \"chil- dren\"), \"Her dower\" where the page reads \"her dower\" (1863 section 2452(3)), and \"in the. first degree\" where the page reads \"in the first degree\" (1933 section 113-903(4)). The builder session mapped each quote here onto the checked quotes and sent the mapping to the orchestrator. The era's end stays a gap (ga-1968-gap).",
+          "quotes": [
+            "spouse-and-descendants",
+            "spouse-alone",
+            "children-first-degree",
+            "spouse-and-descendants-1933",
+            "spouse-alone-1933",
+            "children-first-degree-1933",
+            "code-1867-s2",
+            "code-1873-s2"
+          ],
+          "quotes_sha256": "b6692b3a861587256cb34ac8c28a12b17c05867a32498dfab4c860269c16710a",
+          "rule_sha256": "93794202ef3b433759955aa0551add4bcab78584a0eaafb27480e7c154e8ad08"
+        }
+      ]
+    },
+    {
+      "id": "ga-1968-gap",
+      "title": "April 8, 1968 to June 30, 1969: the start of the 1968 change is disputed",
+      "from": "1968-04-08",
+      "to": "1969-07-01",
+      "gap": {
+        "code": "rule_date_disputed",
+        "reason": "the 1968 act ending the widow's election was approved April 8, 1968 and has no effective-date section, while Seymour v. Presley (1977) applies the old rule to every widow whose husband died before July 1, 1969"
+      },
+      "spouse": null,
+      "descendants": null,
+      "quotes": [
+        {
+          "id": "act-approved",
+          "source": "dlg-ga-laws-1968",
+          "file": "sources/dlg/ga-laws-1968/act-1048-approved.txt",
+          "cite": "Ga. L. 1968, p. 1094",
+          "text": "Approved April 8, 1968.",
+          "use": "date"
+        },
+        {
+          "id": "seymour-date",
+          "source": "cap-ga-239-572",
+          "file": "sources/cap/ga-239-572-seymour-v-presley.json",
+          "cite": "Seymour v. Presley, 239 Ga. 572 (1977)",
+          "text": "The above quoted section relates to all elections of widows whose husbands died intestate prior to July 1, 1969.",
+          "use": "date"
+        }
+      ]
+    },
+    {
+      "id": "ga-1969-widow-takes",
+      "title": "1969 to 1982: the widow takes a child's part with no election",
+      "from": "1969-07-01",
+      "to": "1982-11-01",
+      "start_basis": "statute",
+      "start_note": "The 1969 dower act (Ga. L. 1969, p. 123) has no effective-date section: its last section repeals conflicting laws, and it was approved March 26, 1969. Section 1 of Ga. L. 1968, p. 1364, as restated by Ga. L. 1969, p. 7, makes an Act with no effective date that is approved January 1 to June 30 take effect July 1, so the act took effect July 1, 1969. Seymour v. Presley (1977) agrees: it applies the old election rule to widows whose husbands died before July 1, 1969. The 1968 act's own start is not used; the months before July 1, 1969 are the gap era.",
+      "to_reason": "The Official Code of Georgia Annotated took effect in November 1982. Its wording of these rules has not been read, so deaths from then on are not covered here.",
+      "note": "Rules 1 and 4 of Code of 1933 § 113-903 stayed in force; the 1968 act replaced rule 3. Dower was abolished by Ga. L. 1969, p. 123, approved March 26, 1969, so no widow in this era could elect it. Amendment search completed 2026-12-02: no act 1969-07-01 to 1982-10-31 changes the spouse share (AMEND-1969-1982, kept outside the repo).",
+      "spouse": {
+        "mode": "share_with_child_lines",
+        "floor": [
+          1,
+          5
+        ],
+        "requires_election": false,
+        "applies_to": "widow",
+        "unsettled_line_counts": [
+          5
+        ]
+      },
+      "descendants": "per_stirpes",
+      "quotes": [
+        {
+          "id": "spouse-and-descendants",
+          "source": "dlg-ga-laws-1968",
+          "file": "sources/dlg/ga-laws-1968/act-1048.txt",
+          "cite": "Code of 1933 § 113-903(3), as enacted by Ga. L. 1968, p. 1093",
+          "text": "(3) If, upon the death of the husband, there are children, or representatives of deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. No election by the wife shall be necessary to entitle her to such portion of the husband's estate, but she shall be entitled thereto as a matter of law, unless she shall, within twelve months from the death of the husband, notify the administrator that she elects to take her dower, or, if there be no administrator, file such notice in the office of the ordinary of the county. If such notice is given, the wife shall have no interest in the realty beyond her dower rights, but such election shall not affect her rights under this section with respect to the personal property of the decedent."
+        },
+        {
+          "id": "spouse-alone",
+          "source": "ia-code-1933",
+          "file": "sources/ia/code-1933/113-903-1.txt",
+          "cite": "Code of 1933 § 113-903(1)",
+          "text": "Upon the death of the husband without lineal descendants, the wife is his sole heir, and upon the payment of his debts, if any, may take pos- session of his estate without administration."
+        },
+        {
+          "id": "children-first-degree",
+          "source": "ia-code-1933",
+          "file": "sources/ia/code-1933/113-903-4.txt",
+          "cite": "Code of 1933 § 113-903(4)",
+          "text": "Children shall stand in the. first degree from the intestate and in- herit equally all property of every description, accounting for advance- ments as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their de- ceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita."
+        },
+        {
+          "id": "dower-abolished",
+          "source": "dlg-ga-laws-1969",
+          "file": "sources/dlg/ga-laws-1969/act-139.txt",
+          "cite": "Ga. L. 1969, p. 123, § 1",
+          "text": "Section 1. The right of dower is hereby abolished."
+        },
+        {
+          "id": "seymour-date",
+          "source": "cap-ga-239-572",
+          "file": "sources/cap/ga-239-572-seymour-v-presley.json",
+          "cite": "Seymour v. Presley, 239 Ga. 572 (1977)",
+          "text": "The above quoted section relates to all elections of widows whose husbands died intestate prior to July 1, 1969.",
+          "use": "date"
+        },
+        {
+          "id": "default-date-1968",
+          "source": "dlg-ga-laws-1968",
+          "file": "sources/dlg/ga-laws-1968/act-1170.txt",
+          "cite": "Ga. L. 1968, pp. 1364-1365, Section 1",
+          "text": "Section 1. Unless a different effective date is specified in an Act, any Act approved by the Governor or becoming law without his approval on or after the first day of January and prior to the first day of July of a calendar year, shall become effective on said first day of July, and any Act approved by the Governor or becoming law without his approval on or after the first day of July and prior to the first day of January of the immediately succeeding calendar year, shall become effective on said first day of January."
+        },
+        {
+          "id": "default-date-1969",
+          "source": "dlg-ga-laws-1969",
+          "file": "sources/dlg/ga-laws-1969/act-1.txt",
+          "cite": "Ga. L. 1969, pp. 7-8, Section 1 as restated",
+          "text": "Section 1. Unless a different effective date is specified in an Act, any Act approved by the Governor or becoming law without his approval on or after the first day of January and prior to the first day of July of a calendar year, shall become effective on said first day of July, and any Act approved by the Governor or becoming law without out his approval on or after the first day of July and prior to the first day of January of the immediately succeeding calendar year, shall become effective on said first day of January. The provisions of this section shall not apply to local legislation nor to resolutions intended to have the effect of law."
+        },
+        {
+          "id": "dower-repealer",
+          "source": "dlg-ga-laws-1969",
+          "file": "sources/dlg/ga-laws-1969/act-139.txt",
+          "cite": "Ga. L. 1969, p. 124, § 3",
+          "text": "Section 3. All laws and parts of laws in conflict with this Act are hereby repealed."
+        },
+        {
+          "id": "dower-approved",
+          "source": "dlg-ga-laws-1969",
+          "file": "sources/dlg/ga-laws-1969/act-139-approved.txt",
+          "cite": "Ga. L. 1969, p. 124",
+          "text": "Approved March 26, 1969.",
+          "use": "date"
+        }
+      ],
+      "evidence": {
+        "from": [
+          {
+            "quote": "default-date-1968",
+            "says": "shall become effective on said first day of July"
+          },
+          {
+            "quote": "default-date-1969",
+            "says": "shall become effective on said first day of July"
+          },
+          {
+            "quote": "dower-repealer",
+            "says": "All laws and parts of laws in conflict with this Act are hereby repealed"
+          },
+          {
+            "quote": "dower-approved",
+            "says": "Approved March 26, 1969"
+          }
+        ],
+        "spouse.mode": {
+          "quote": "spouse-and-descendants",
+          "says": "the wife shall have a child's part"
+        },
+        "spouse.floor": {
+          "quote": "spouse-and-descendants",
+          "says": "in which case the wife shall have one-fifth part of the estate"
+        },
+        "spouse.requires_election": [
+          {
+            "quote": "spouse-and-descendants",
+            "says": "No election by the wife shall be necessary to entitle her to such portion"
+          },
+          {
+            "quote": "dower-abolished",
+            "says": "The right of dower is hereby abolished"
+          }
+        ],
+        "spouse.applies_to": {
+          "quote": "spouse-and-descendants",
+          "says": "If, upon the death of the husband"
+        },
+        "descendants": {
+          "quote": "children-first-degree",
+          "says": "the distribution is per stirpes and not per capita"
+        },
+        "spouse.unsettled_line_counts": {
+          "quote": "spouse-and-descendants",
+          "says": "unless the shares exceed five in number"
+        }
+      },
+      "person_checks": [
+        {
+          "checked_by": "Claude orchestrator (delegated by Stephen)",
+          "words": "Orchestrator cross-check 2026-12-02: the 1969-07-01 start follows from Ga. L. 1968, p. 1364, Section 1 as restated by Ga. L. 1969, p. 7 (Acts with no effective date that are approved January 1 to June 30 take effect July 1) and the dower act's approval on March 26, 1969 with no effective-date section, all read in the DLG text layer of the official session laws; Seymour v. Presley's 'prior to July 1, 1969' agrees. Amendments to Code 113-902 and 113-903 between 1969 and 1982 were not yet searched when this check was recorded. Delegated check, not read by Stephen.",
+          "delegation_words": "Do this yourself. Have confidence in yourself.",
+          "checked_at": "2026-12-02",
+          "method": "Independent second-copy verbatim cross-check of the pre-1998 quotes (report CROSSCHECK-PRE1998, 2026-12-02, kept outside the repo), with the builder session's quote mapping, plus the 1982-1997 lane's primary session-law reading of the default effective-date rule. 1968 act, new Code 113-903(3): passed with a minor difference; the committed extract holds the operative sections only, and the DLG layer drops the act's quotation marks around the new subparagraph. Code of 1933 section 113-903(1) and (4): exact in the rule words against court opinions that quote it; the section's source notes were not seen and are not in these quotes; text-layer differences are line-break hyphens and \"in the. first degree\" for \"in the first degree\". 1969 dower act sections 1 and 3 and its approval line: read in the DLG text layer of Ga. L. 1969, pp. 123-124. Default effective-date rule: Ga. L. 1968, pp. 1364-1365, Section 1, and Ga. L. 1969, pp. 7-8, Section 1 as restated, both read in the DLG text layer of the official session laws (page images not compared); the 1969 text layer reads \"without out his approval\" across a page break. The era ends 1982-11-01, the verified O.C.G.A. effective date. Seymour v. Presley is a development case, so any court check of this era on Seymour is development evidence, not independent.",
+          "quotes": [
+            "spouse-and-descendants",
+            "spouse-alone",
+            "children-first-degree",
+            "dower-abolished",
+            "seymour-date",
+            "default-date-1968",
+            "default-date-1969",
+            "dower-repealer",
+            "dower-approved"
+          ],
+          "quotes_sha256": "044b41330a00ed5afdaa95a1ef64b359b7467ac6b1936fb4c1be4a8fefe074b4",
+          "rule_sha256": "14e5cf57a3689653eb03c33ee52e279c29943251d482464551615cca4f5eafe6"
+        }
+      ]
+    },
+    {
+      "id": "ga-1982-unread",
+      "title": "November 1982 to 1997 (not verified)",
+      "from": "1982-11-01",
+      "to": "1998-01-01",
+      "to_reason": "The Revised Probate Code (O.C.G.A. 53-2-1) takes effect January 1, 1998.",
+      "note": "The 1982 Official Code wording of the inheritance rules has not been read. The 1985 act (Ga. L. 1985, p. 1257) that gave either spouse a child's part, at least one-fourth, is read, but it only covers deaths that leave a spouse, and the rule for children alone in these years is in the unread 1982 wording. So these deaths are refused until that text is read.",
+      "spouse": null,
+      "descendants": null,
+      "quotes": []
+    },
+    {
+      "id": "ga-ocga-53-2-1",
+      "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+      "from": "1998-01-01",
+      "to": "2022-07-01",
+      "to_reason": "The Code text checked here is release 85, dated 2022.07. A death on or after 2022-07-01 may fall under a later amendment that has not been read, so it is refused.",
+      "spouse": {
+        "mode": "share_with_child_lines",
+        "floor": [
+          1,
+          3
+        ],
+        "requires_election": false,
+        "applies_to": "either"
+      },
+      "descendants": "per_stirpes",
+      "quotes": [
+        {
+          "id": "spouse-and-descendants",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(1)",
+          "text": "If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child’s share, per stirpes; provided, however, that the spouse’s portion shall not be less than a one-third share;"
+        },
+        {
+          "id": "spouse-alone",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(1)",
+          "text": "Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir."
+        },
+        {
+          "id": "children-first-degree",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(3)",
+          "text": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;"
+        },
+        {
+          "id": "after-born-children",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(b)(1)",
+          "text": "Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;"
+        },
+        {
+          "id": "effective-date",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-1-1.txt",
+          "cite": "O.C.G.A. 53-1-1(b)",
+          "text": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired."
+        }
+      ],
+      "evidence": {
+        "from": {
+          "quote": "effective-date",
+          "says": "shall be effective on January 1, 1998"
+        },
+        "spouse.floor": {
+          "quote": "spouse-and-descendants",
+          "says": "shall not be less than a one-third share"
+        },
+        "spouse.mode": {
+          "quote": "spouse-and-descendants",
+          "says": "the spouse shall share equally with the children"
+        },
+        "spouse.requires_election": {
+          "quote": "spouse-and-descendants",
+          "says": "the spouse shall share equally"
+        },
+        "spouse.applies_to": {
+          "quote": "spouse-alone",
+          "says": "survived by a spouse"
+        },
+        "descendants": {
+          "quote": "children-first-degree",
+          "says": "taking, per stirpes, the share that child would have taken if in life"
+        }
+      },
+      "person_checks": [
+        {
+          "checked_by": "Claude orchestrator (delegated by Stephen)",
+          "delegation_words": "Do this yourself. Have confidence in yourself.",
+          "checked_at": "2026-12-02",
+          "method": "Independent verbatim cross-check of each quote's wording against a second copy of the Code (FindLaw, current as of March 28, 2024), not the committed release-85 file the machine check uses. Quotes 1 to 4 matched exactly. The first effective-date quote was found to be an editor's note and was replaced with O.C.G.A. 53-1-1(b), whose wording matched. FindLaw prints a straight apostrophe where the committed source prints a curly one. Changes after March 28, 2024 are not verified.",
+          "quotes": [
+            "spouse-and-descendants",
+            "spouse-alone",
+            "children-first-degree",
+            "after-born-children",
+            "effective-date"
+          ],
+          "quotes_sha256": "68e2b3efacc87ad15845ea469b9ede9c8a1cbc278b6f8ee74f3ed99ca409a50f",
+          "rule_sha256": "9faabadcda2312b86bcd37fb620c6097e6459f2596cc3fa5081af1c0a1aef1ba"
+        },
+        {
+          "checked_by": "Stephen Sookra",
+          "words": "oh i also read them and they were good",
+          "checked_at": "2026-12-02",
+          "method": "Read the quotes himself, as relayed by the orchestrator session. Covers the four 53-2-1 quotes only, not the replacement effective-date quote.",
+          "quotes": [
+            "spouse-and-descendants",
+            "spouse-alone",
+            "children-first-degree",
+            "after-born-children"
+          ],
+          "quotes_sha256": "9b37fa87581e15533a06f54f4028e46a8d3f6ab77356cd5eca1f547affe42e04",
+          "rule_sha256": "9faabadcda2312b86bcd37fb620c6097e6459f2596cc3fa5081af1c0a1aef1ba"
+        }
+      ]
+    }
+  ],
+  "survivorship": [
+    {
+      "id": "ga-ocga-53-10-2",
+      "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
+      "from": "1998-01-01",
+      "to": null,
+      "rule": "each_as_if_survived",
+      "note": "Applies only when the family file records the opinion's evidence that the order of two deaths cannot be known. Each person's property then passes as if that person survived the other. No older simultaneous-death rule has been read, so such a pair of deaths before 1998 is refused. The quote is checked against a copy current as of 2024-03-28; amendments after that date are not verified.",
+      "quotes": [
+        {
+          "id": "simultaneous-death",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-10-2.txt",
+          "cite": "O.C.G.A. 53-10-2",
+          "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter."
+        },
+        {
+          "id": "effective-date",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-1-1.txt",
+          "cite": "O.C.G.A. 53-1-1(b)",
+          "text": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired."
+        }
+      ],
+      "evidence": {
+        "from": {
+          "quote": "effective-date",
+          "says": "Chapters 2 through 11 of this title shall be effective on January 1, 1998"
+        },
+        "rule": {
+          "quote": "simultaneous-death",
+          "says": "the property of each individual shall be disposed of as if that individual had survived"
+        }
+      },
+      "person_checks": [
+        {
+          "checked_by": "Claude orchestrator (delegated by Stephen)",
+          "words": "Orchestrator cross-check 2026-12-02: the 53-10-2 extract matches FindLaw's O.C.G.A. 53-10-2 (current as of 2024-03-28) word for word after whitespace collapse; the start date rests on the 53-1-1(b) quote already checked. Delegated check, not read by Stephen.",
+          "delegation_words": "Do this yourself. Have confidence in yourself.",
+          "checked_at": "2026-12-02",
+          "method": "Independent second-copy verbatim cross-check (report CROSSCHECK-53-10-2, 2026-12-02, kept outside the repo): FindLaw's copy of O.C.G.A. 53-10-2, current as of March 28, 2024, 51 words each, identical after whitespace collapse. The start-date quote, O.C.G.A. 53-1-1(b), is the same text already cross-checked for era ga-ocga-53-2-1. Amendments after March 28, 2024 are not verified.",
+          "quotes": [
+            "simultaneous-death",
+            "effective-date"
+          ],
+          "quotes_sha256": "9d4ee54c3f855b784b9196277073c0399fd8a4f21e44f25f103ac27a3422b8af",
+          "rule_sha256": "256c237bea2ac508cccb8bde2f6994962498dc7bc7eab47dfb1366f9aaac43a7"
+        }
+      ]
+    }
+  ]
+}

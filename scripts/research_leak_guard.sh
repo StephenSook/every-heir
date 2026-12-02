@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# Fail if the repo (tracked or untracked-but-not-ignored files, plus the index) holds private
+# material: research or private folders, raw logs, home-folder paths, vault or agent-memory
+# references, email addresses, phone numbers, or a mock switch on the judged path.
+# --selftest plants each violation in a scratch repo and must see every one reported.
+set -euo pipefail
+
+if [[ ${1:-} == --selftest && $# == 1 ]]; then
+    self=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/$(basename -- "${BASH_SOURCE[0]}")
+    scratch=$(mktemp -d)
+    trap 'rm -rf -- "$scratch"' EXIT
+    git init -q "$scratch/repo"
+    cd "$scratch/repo"
+    printf '%s\n' '# Public project' 'Contact: someone@example.invalid' >README.md
+    mkdir -p eval/records
+    printf '%s\n' '{"run": 1}' >eval/records/run1.jsonl
+    git add -- README.md eval/records/run1.jsonl
+    "$self"
+    echo 'PASS public files, an example.invalid address and eval/records JSONL accepted'
+
+    mkdir research src
+    printf '%s\n' 'Private plan' >research/brief.md
+    printf '%s\n' 'Line kept in ~/''Documents/Obsidian Vault/private.md' >notes.md
+    git add -- notes.md
+    printf '%s\n' 'Clean working copy' >notes.md
+    printf '%s\n' 'raw output' >agent.log
+    printf '%s\n' '{"raw": 1}' >transcript.jsonl
+    printf '%s\n' 'see /Users''/someone/dev/x' >paths.md
+    printf '%s\n' 'write to person''@realmail.org' >mail.md
+    printf '%s\n' 'call 404''-555-0134' >phone.md
+    printf '%s\n' 'USE_''MOCK = True' >src/flag.py
+    status=0
+    "$self" >"$scratch/bad.log" 2>&1 || status=$?
+    [[ $status == 1 ]]
+    for want in 'research/brief.md' 'notes.md (index)' 'Raw log: agent.log' \
+        'Raw log: transcript.jsonl' 'Home path: paths.md' 'Email address: mail.md' \
+        'Phone number: phone.md' 'Mock switch: src/flag.py'; do
+        grep -Fq "$want" "$scratch/bad.log" || { echo "MISSED: $want"; exit 1; }
+    done
+    echo "PASS rejected all eight planted violations (exit $status)"
+    exit 0
+fi
+
+if (( $# != 0 )); then
+    echo 'Usage: research_leak_guard.sh [--selftest]' >&2
+    exit 2
+fi
+
+python3 - "${BASH_SOURCE[0]}" <<'PY'
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args])
+
+
+private_path = re.compile(
+    r"(?:^|/)(?:research|sandbox|private|submission-drafts|"
+    r"ai-transcripts|rival-grades|\.claude|\.codex)(?:/|$)|"
+    r"(?:^|/)(?:event-facts|extra-mile|handoff-to-ideation|all-grades|"
+    r"top20-verified|kickoff-prompt)\.md$",
+    re.IGNORECASE,
+)
+raw_log = re.compile(r"\.(?:log|err)$|^(?!eval/records/)(?:.*/)?[^/]+\.jsonl$", re.IGNORECASE)
+judged_path = re.compile(r"^(?:src|cypher|scripts)/")
+content_rules = [
+    ("Private reference", re.compile(
+        rb"(?:~/|/Users/[^/\s]+/)(?:Documents/Obsidian Vault/|\.claude/projects/)|"
+        rb"(?:^|[\s`(])research/private/",
+        re.IGNORECASE,
+    ), None),
+    ("Home path", re.compile(rb"/(?:Users|home)/[A-Za-z0-9._-]+/"), None),
+    ("Email address", re.compile(
+        rb"[A-Za-z0-9._%+-]+@(?!example\.(?:invalid|com|org)\b)"
+        rb"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"
+    ), None),
+    ("Phone number", re.compile(rb"(?<![\w.-])\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}(?![\w-])"), None),
+    ("Mock switch", re.compile(rb"\b(?:USE_MOCK|MOCK_MODE|use_mock|mock_mode)\b"), judged_path),
+]
+
+
+def problems(name, data):
+    if b"\0" in data[:8192]:
+        return []
+    found = []
+    for label, rule, only in content_rules:
+        if only is not None and not only.search(name):
+            continue
+        if rule.search(data):
+            found.append(label)
+    return found
+
+
+guard = os.path.realpath(sys.argv[1])
+root = Path(os.fsdecode(git("rev-parse", "--show-toplevel").rstrip(b"\n")))
+os.chdir(root)
+own = os.path.relpath(guard, os.path.realpath(root))
+pathspec = ["--", "."] if own.startswith("..") else ["--", ".", f":(exclude){own}"]
+listed = git("ls-files", "-z", "--cached", "--others", "--exclude-standard", *pathspec)
+paths = {os.fsdecode(path) for path in listed.split(b"\0") if path}
+if not paths:
+    sys.exit("No project files found to scan")
+violations = []
+for name in sorted(paths):
+    if private_path.search(name):
+        violations.append(f"Private path: {name}")
+        continue
+    if raw_log.search(name):
+        violations.append(f"Raw log: {name}")
+        continue
+    path = Path(name)
+    if path.is_file() and not path.is_symlink():
+        for label in problems(name, path.read_bytes()):
+            violations.append(f"{label}: {name} (working tree)")
+staged = git("diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z")
+for entry in filter(None, staged.split(b"\0")):
+    name = os.fsdecode(entry)
+    if name == own or private_path.search(name) or raw_log.search(name):
+        continue
+    for label in problems(name, git("show", f":{name}")):
+        violations.append(f"{label}: {name} (index)")
+if violations:
+    sys.exit("\n".join(violations))
+print(f"Leak guard checked {len(paths)} paths")
+PY
