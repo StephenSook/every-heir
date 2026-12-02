@@ -106,10 +106,11 @@ struct Export: Decodable, Sendable {
         return try JSONDecoder().decode(Seeded.self, from: Data(contentsOf: url))
     }
 
-    /// Every family's export, by family id order.
+    /// Every family's export, by family id order. rules-only.json is the rules-only store's
+    /// export: it holds the rules and no family.
     static func all() throws -> [Export] {
         let names = try FileManager.default.contentsOfDirectory(atPath: try folder.path)
-            .filter { $0.hasSuffix(".json") && $0 != "schema.json" }
+            .filter { $0.hasSuffix(".json") && $0 != "schema.json" && $0 != "rules-only.json" }
             .sorted()
         return try names.map { try load(String($0.dropLast(".json".count))) }
     }
