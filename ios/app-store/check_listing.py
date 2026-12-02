@@ -2,7 +2,7 @@
 
     uv run python ios/app-store/check_listing.py             # check; the copies must be current
     uv run python ios/app-store/check_listing.py --write     # write STORE-TEXT.md, review-notes.txt
-    uv run python ios/app-store/check_listing.py --final     # also: URLs set, screenshots present
+    uv run python ios/app-store/check_listing.py --final     # also: the support and privacy URLs
     uv run python ios/app-store/check_listing.py --controls  # prove each check can fail
 
 listing.json holds every sentence of the store text with its evidence, so a sentence cannot
@@ -15,11 +15,17 @@ claim what the app does not do:
 - {"court_people_by": date}: every person in the court family is known alive on, or died by,
   that date, so each was born by then.
 
-Only a line that ends in ":" (a lead-in to steps) may carry no evidence. The checks also hold
-Apple's limits (name and subtitle 30, promotional text 170, description 4000, keywords 100,
-review notes 4000), keep out dashes, curly quotes, semicolons and the AI-tone words, and allow
-"legal advice" only as "Not legal advice" or "not legal advice". Screenshots must be 1320 x 2868
-PNGs, 8-bit RGB with no alpha. It exits 1 on any problem.
+Only a line that ends in ":" (a lead-in to steps) may carry no evidence. Evidence is lexical:
+it proves the named text, pattern or figure is there, not that the sentence means what the code
+does, so a person still reads each sentence against its evidence (docs/mobile-test.md, item 6).
+
+The checks also hold Apple's limits (name and subtitle 30, promotional text 170, description
+4000, keywords 100, review notes 4000), keep out dashes, curly quotes, semicolons and the AI-tone
+words, and allow "legal advice" only as "Not legal advice" or "not legal advice". There must be
+at least MIN_SHOTS screenshots, each a whole PNG (every chunk's CRC, the image data inflating to
+exactly 1320 x 2868 rows of 8-bit RGB, no alpha, and an IEND). With --final, the support and
+privacy URLs must be https URLs with a host and a path, and the app's About sheet must link the
+same privacy URL. It exits 1 on any problem.
 """
 
 from __future__ import annotations
@@ -31,10 +37,12 @@ import re
 import struct
 import sys
 import tempfile
+import zlib
 from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -43,11 +51,13 @@ STORE_TEXT = HERE / "STORE-TEXT.md"
 REVIEW_NOTES = HERE / "review-notes.txt"
 EXPORT = REPO / "data" / "export" / "reed-v-norman.json"
 PRIVACY_MANIFEST = Path("ios/EveryHeir/PrivacyInfo.xcprivacy")
+ABOUT_SHEET = Path("ios/EveryHeir/Screens/AboutSheet.swift")
 
 LIMITS = {"name": 30, "subtitle": 30, "promotional_text": 170, "description": 4000}
 KEYWORDS_LIMIT = 100
 REVIEW_LIMIT = 4000
 SHOT_SIZE = (1320, 2868)
+MIN_SHOTS = 3
 BANNED_CHARS = {
     chr(0x2014): "em dash",
     chr(0x2013): "en dash",
@@ -146,11 +156,50 @@ def tone(where: str, text: str) -> Problems:
 
 
 def png_shape(path: Path) -> tuple[int, int, int, int]:
-    head = path.read_bytes()[:33]
-    if head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
+    """Reads the whole PNG: the signature, every chunk with its CRC, IHDR first and IEND last,
+    and the image data, which must inflate to exactly the rows IHDR states (non-interlaced)."""
+    data = path.read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("not a PNG")
-    width, height, depth, color = struct.unpack(">IIBB", head[16:26])
+    at, chunks, idat = 8, [], b""
+    while at < len(data):
+        if at + 12 > len(data):
+            raise ValueError("a chunk is cut off")
+        (length,) = struct.unpack(">I", data[at : at + 4])
+        kind, body = data[at + 4 : at + 8], data[at + 8 : at + 8 + length]
+        if len(body) != length or at + 12 + length > len(data):
+            raise ValueError(f"the {kind!r} chunk is cut off")
+        (crc,) = struct.unpack(">I", data[at + 8 + length : at + 12 + length])
+        if zlib.crc32(kind + body) != crc:
+            raise ValueError(f"the {kind!r} chunk fails its CRC")
+        chunks.append(kind)
+        if kind == b"IDAT":
+            idat += body
+        at += 12 + length
+    if not chunks or chunks[0] != b"IHDR" or chunks[-1] != b"IEND":
+        raise ValueError("IHDR is not first or IEND is not last")
+    width, height, depth, color, _, _, interlace = struct.unpack(">IIBBBBB", data[16:29])
+    bytes_per_pixel = {2: 3, 6: 4}.get(color, 0)
+    if depth != 8 or not bytes_per_pixel or interlace:
+        return width, height, depth, color
+    try:
+        raw = zlib.decompress(idat)
+    except zlib.error as error:
+        raise ValueError(f"the image data does not inflate: {error}") from error
+    if len(raw) != height * (1 + width * bytes_per_pixel):
+        raise ValueError(f"the image data is {len(raw)} bytes, not {width}x{height} rows")
     return width, height, depth, color
+
+
+def url_problem(key: str, value: object) -> str | None:
+    """An https URL with a host that has a dot and a path past "/"."""
+    parts = urlsplit(str(value or ""))
+    host = parts.hostname or ""
+    if parts.scheme != "https" or "." not in host.strip("."):
+        return f"{key} is not an https URL with a host: {value!r}"
+    if parts.path.strip("/") == "" or parts.username or parts.password:
+        return f"{key} has no page path, or carries a user name: {value!r}"
+    return None
 
 
 def problems(listing: Listing, root: Path = REPO, final: bool = False) -> Problems:
@@ -197,11 +246,12 @@ def problems(listing: Listing, root: Path = REPO, final: bool = False) -> Proble
     for where, text in (("name", texts["name"]), ("keywords", keywords)):
         found += tone(where, text)
 
+    if len(listing["screenshots"]) < MIN_SHOTS:
+        found.append(f"{len(listing['screenshots'])} screenshots listed, fewer than {MIN_SHOTS}")
     for shot in listing["screenshots"]:
         path = root / shot["file"]
         if not path.is_file():
-            if final:
-                found.append(f"no screenshot {shot['file']}")
+            found.append(f"no screenshot {shot['file']}")
             continue
         try:
             width, height, depth, color = png_shape(path)
@@ -215,8 +265,13 @@ def problems(listing: Listing, root: Path = REPO, final: bool = False) -> Proble
             )
     if final:
         for key in ("support_url", "privacy_policy_url"):
-            if not str(listing.get(key) or "").startswith("https://"):
-                found.append(f"{key} is not set to an https URL")
+            if (why := url_problem(key, listing.get(key))) is not None:
+                found.append(why)
+    privacy = listing.get("privacy_policy_url")
+    if privacy:
+        about = root / ABOUT_SHEET
+        if not about.is_file() or f'"{privacy}"' not in about.read_text(encoding="utf-8"):
+            found.append(f"{ABOUT_SHEET} does not link the privacy policy URL {privacy}")
     return found
 
 
@@ -276,13 +331,20 @@ def controls(listing: Listing) -> int:
         print(f"{'ok  ' if caught else 'MISS'} control {label}: {caught[0] if caught else 'none'}")
         return 0 if caught else 1
 
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+        )
+
     def png(path: Path, width: int, height: int, color: int) -> None:
+        """A whole, valid PNG of that size: blank rows of 8-bit RGB (2) or RGBA (6)."""
         path.parent.mkdir(parents=True, exist_ok=True)
+        row = b"\x00" + bytes(width * {2: 3, 6: 4}[color])
         path.write_bytes(
             b"\x89PNG\r\n\x1a\n"
-            + b"\x00\x00\x00\x0dIHDR"
-            + struct.pack(">IIBB", width, height, 8, color)
-            + bytes(7)
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, color, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(row * height))
+            + chunk(b"IEND", b"")
         )
 
     def edit(change: Callable[[Listing], None]) -> Listing:
@@ -339,6 +401,7 @@ def controls(listing: Listing) -> int:
             REPO,
         ),
         ("keywords over 100", edit(lambda x: x.update(keywords=x["keywords"] + ",a" * 60)), REPO),
+        ("two screenshots", edit(lambda x: x.update(screenshots=x["screenshots"][:2])), REPO),
     ]
     missed = 0
     with tempfile.TemporaryDirectory() as tmp:
@@ -357,6 +420,10 @@ def controls(listing: Listing) -> int:
                         target = root / f.relative_to(REPO)
                         target.parent.mkdir(parents=True, exist_ok=True)
                         target.write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
+        for kept in (ABOUT_SHEET, PRIVACY_MANIFEST):
+            target = root / kept
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((REPO / kept).read_bytes())
         shots = [root / s["file"] for s in listing["screenshots"]]
         for shot in shots:
             png(shot, *SHOT_SIZE, 2)
@@ -372,6 +439,15 @@ def controls(listing: Listing) -> int:
         caught = problems(listing, root)
         missed += report("a screenshot with alpha", caught)
         png(shots[0], *SHOT_SIZE, 2)
+        whole = shots[0].read_bytes()
+        shots[0].write_bytes(whole[: len(whole) // 2] + whole[-12:])
+        missed += report("a cut-off screenshot", problems(listing, root))
+        shots[0].write_bytes(whole[:-12])
+        missed += report("a screenshot with no IEND", problems(listing, root))
+        shots[0].write_bytes(whole)
+        shots[1].unlink()
+        missed += report("a missing screenshot", problems(listing, root))
+        png(shots[1], *SHOT_SIZE, 2)
         planted_manifest = root / PRIVACY_MANIFEST
         clean_manifest = planted_manifest.read_bytes()
         info = plistlib.loads(clean_manifest)
@@ -379,9 +455,28 @@ def controls(listing: Listing) -> int:
         planted_manifest.write_bytes(plistlib.dumps(info))
         missed += report("a manifest that collects data", problems(listing, root))
         planted_manifest.write_bytes(clean_manifest)
-        caught = problems(listing, root, final=True)
-        url_caught = [p for p in caught if "url" in p]
-        missed += report("--final with no URLs", url_caught)
+        url_plants: list[tuple[str, dict[str, str | None]]] = [
+            ("--final with no URLs", {"support_url": None, "privacy_policy_url": None}),
+            ("a bare https://", {"support_url": "https://"}),
+            ("an http URL", {"support_url": "http://every-heir-privacy.vercel.app/support"}),
+            ("a URL with no page path", {"support_url": "https://every-heir-privacy.vercel.app/"}),
+        ]
+        for label, urls in url_plants:
+
+            def set_urls(x: Listing, u: dict[str, str | None] = urls) -> None:
+                x.update(u)
+
+            planted = edit(set_urls)
+            caught = [p for p in problems(planted, root, final=True) if "url" in p]
+            missed += report(label, caught)
+        about = root / ABOUT_SHEET
+        clean_about = about.read_text(encoding="utf-8")
+        about.write_text('let privacyPolicy = URL(string: "https://example.com/other")!\n')
+        linked = edit(
+            lambda x: x.update(privacy_policy_url="https://every-heir-privacy.vercel.app/privacy")
+        )
+        missed += report("an About sheet that links another page", problems(linked, root))
+        about.write_text(clean_about, encoding="utf-8")
     return missed
 
 
