@@ -38,34 +38,51 @@ android {
 }
 
 /**
- * Copies the engine's shared statements (the repo's cypher/ folder) into the app's assets as
- * cypher/, byte for byte. The app runs no Cypher that is not in this folder.
+ * Copies files into one folder of a variant's assets, byte for byte. The app's copy is the
+ * engine's shared statements (the repo's cypher/ folder) as cypher/: the app runs no Cypher
+ * that is not in that folder.
  */
-abstract class BundleCypher : DefaultTask() {
+abstract class CopyIntoAssets : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NAME_ONLY)
-    abstract val statements: ConfigurableFileCollection
+    abstract val files: ConfigurableFileCollection
+
+    @get:Input
+    abstract val folder: Property<String>
 
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
     @TaskAction
     fun copy() {
-        val dir = outputDir.get().asFile.resolve("cypher")
+        val dir = outputDir.get().asFile.resolve(folder.get())
         dir.deleteRecursively()
         dir.mkdirs()
-        statements.files.forEach { it.copyTo(dir.resolve(it.name)) }
+        files.files.forEach { it.copyTo(dir.resolve(it.name)) }
     }
 }
 
 val repoCypher = rootDir.resolve("../cypher")
-val bundleCypher = tasks.register<BundleCypher>("bundleCypher") {
-    statements.from(fileTree(repoCypher) { include("*.cypher") })
+val bundleCypher = tasks.register<CopyIntoAssets>("bundleCypher") {
+    files.from(fileTree(repoCypher) { include("*.cypher") })
+    folder.set("cypher")
+}
+
+// The N1 contract spike's input, for the instrumented tests only: a store the Python engine
+// wrote and settled, with the figures it read back, from the folder -PeveryheirFixtureDir names.
+// Without it the spike tests fail; they do not skip.
+val spikeFixtures = tasks.register<CopyIntoAssets>("stageSpikeFixtures") {
+    providers.gradleProperty("everyheirFixtureDir").orNull?.let { dir ->
+        files.from(fileTree(dir) { include("*.rl", "*.json") })
+    }
+    folder.set("fixtures")
 }
 
 androidComponents {
     onVariants { variant ->
-        variant.sources.assets?.addGeneratedSourceDirectory(bundleCypher, BundleCypher::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(bundleCypher, CopyIntoAssets::outputDir)
+        variant.androidTest?.sources?.assets
+            ?.addGeneratedSourceDirectory(spikeFixtures, CopyIntoAssets::outputDir)
     }
 }
 
