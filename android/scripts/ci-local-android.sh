@@ -56,10 +56,13 @@ check app-build android/scripts/build-android.sh assembleDebug
 check apk-permissions android/scripts/check-apk.sh
 
 # The app's instrumented tests on the emulator: the N1 contract spike, parity on Relate and
-# the screens. The spike reads a store the Python engine wrote, built here and checked against
-# its pinned digest the same way the iPhone tests get it (ios/scripts/build-ios.sh).
+# the screens. The spike reads the store the Python engine wrote into ios/build/fixtures, the
+# one the iPhone tests open (ios/scripts/build-ios.sh). Relate names its segment files at
+# random, so --check does not rebuild it: it checks that folder against the recorded digest
+# (ios/EveryHeirCore/Tests/Vectors/fixture-store.sha256) and that the engine still writes the
+# recorded court.json. A missing or different folder fails here, before the tests.
 if [ "$emu" -eq 1 ]; then
-  fixtures="$repo/android/build/fixtures"
+  fixtures="$repo/ios/build/fixtures"
   check fixture-store uv run --frozen python ios/scripts/build_fixture_store.py "$fixtures" --check
   serial="$("${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb" devices | awk '$1 ~ /^emulator-/ && $2 == "device" {print $1; exit}')"
   if [ -n "$serial" ]; then
