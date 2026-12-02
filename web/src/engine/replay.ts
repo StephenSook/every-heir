@@ -1,17 +1,14 @@
 import { RelateDb } from '@relate/relate-wasm';
 import { isWasmTrap } from '@relate/relate-wasm/trap.js';
 import type { FamilyExport } from './export-types';
+import { pathReader, type HoldingPaths, type StoreLink, type StoreNode } from './paths';
 import { loadCypher } from './queries';
 import { parseExactJson, parseShare } from './rational';
+import { ruleParameters } from './rule-book';
 import type { Holding } from './verify';
 
 type Param = string | boolean | null | bigint | Param[] | { [name: string]: Param };
 type Death = FamilyExport['deaths'][number];
-
-type StoreLink =
-  | { type: 'SETTLED_UNDER'; start: string; end: string }
-  | { type: 'PASSED_TO'; start: string; end: string; props: { num: bigint; den: bigint; quote: string } }
-  | { type: 'HELD' | 'CHILD_OF' | 'MARRIED' | 'DIED_WITH' | 'QUOTES'; start: string; end: string };
 
 // Relate's wire accepts decimal JSON integer tokens. Keep them out of Number on the write path too.
 function bind(value: Param): string {
@@ -77,6 +74,7 @@ function reportedDeaths(links: StoreLink[], recorded: Death[]): Death[] {
 
 export class Replay {
   private db: RelateDb;
+  private pathsFor: ReturnType<typeof pathReader>;
   readonly deaths: Death[];
 
   constructor(readonly family: FamilyExport, mustSettle: ReadonlySet<string> = new Set()) {
@@ -108,14 +106,7 @@ export class Replay {
           throw new Error(`Invalid recorded settlement: ${death.person}`);
         }
         if (!eras.has(death.era)) {
-          // Replay consumes recorded settlements. These Rule nodes link to their era IDs.
-          // The export does not contain the full verified rule book needed to settle an edit.
-          query(db, 'load_rule', {
-            id: death.era, title: death.era, start: null, end_before: null, verified: null,
-            problems: [], person_checked: null, person_problems: [], spouse_mode: null,
-            floor_num: null, floor_den: null, requires_election: null, applies_to: null,
-            unsettled_line_counts: [], gap_code: null, gap_reason: null, descendants: null, quotes: [],
-          });
+          query(db, 'load_rule', ruleParameters(death.era, death.person_checked));
           eras.add(death.era);
         }
         writeDeath(db, death);
@@ -124,7 +115,9 @@ export class Replay {
       for (const person of mustSettle) {
         if (!settled.has(person)) throw new ReplayRefusal(person, ['no_death_date']);
       }
-      this.deaths = reportedDeaths(query<StoreLink>(db, 'store_relationships'), family.deaths);
+      const links = query<StoreLink>(db, 'store_relationships');
+      this.deaths = reportedDeaths(links, family.deaths);
+      this.pathsFor = pathReader(links, query<StoreNode>(db, 'store_nodes'));
     } catch (error) {
       if (!isWasmTrap(error)) db.free();
       throw error;
@@ -132,7 +125,7 @@ export class Replay {
     this.db = db;
   }
 
-  holdings(asof: string): { rows: Holding[]; unclear: string[] } {
+  holdings(asof: string): { rows: Holding[]; unclear: string[]; paths: HoldingPaths[] } {
     const tracts = [...this.family.facts.tracts].sort((a, b) => a.id.localeCompare(b.id, 'en'));
     const rows: Holding[] = [];
     const unclear = new Set<string>();
@@ -144,7 +137,7 @@ export class Replay {
       })));
       for (const { id } of query<{ id: string }>(this.db, 'holdings_unclear', params)) unclear.add(id);
     }
-    return { rows, unclear: [...unclear] };
+    return { rows, unclear: [...unclear], paths: rows.map((row) => this.pathsFor(row, asof)) };
   }
 
   close() {

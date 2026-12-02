@@ -39,10 +39,13 @@ async function fetchBytes(path: string, base: string): Promise<ArrayBuffer> {
 async function checkBytes(path: string, digest: string, base: string): Promise<ArrayBuffer> {
   if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error(`No valid SHA-256 for ${path}.`);
   const bytes = await fetchBytes(path, base);
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  const actual = Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  if (actual !== digest) throw new Error(`${path} did not match its build hash.`);
+  if (await sha256Hex(bytes) !== digest) throw new Error(`${path} did not match its build hash.`);
   return bytes;
+}
+
+export async function sha256Hex(bytes: BufferSource): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 export async function verifiedAssets(base: string, buildSha: string) {

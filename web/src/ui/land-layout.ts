@@ -1,3 +1,4 @@
+import { gcd } from '../engine/rational';
 import type { Holding } from '../engine/verify';
 
 type Slice = { row: Holding; weight: bigint };
@@ -5,11 +6,6 @@ export type LandSegment =
   | ({ kind: 'owner' } & Slice)
   | { kind: 'tail'; weight: bigint; members: Slice[] }
   | { kind: 'unrecorded'; weight: bigint };
-
-function gcd(a: bigint, b: bigint): bigint {
-  while (b) [a, b] = [b, a % b];
-  return a;
-}
 
 export function layoutLandBar(rows: Holding[], width: number) {
   const denominator = rows.reduce((lcd, { den }) => lcd / gcd(lcd, den) * den, 1n);

@@ -1,6 +1,18 @@
 const decimalInteger = /^-?[0-9]+$/;
 const jsonInteger = /^-?(?:0|[1-9][0-9]*)$/;
 
+export type Share = { num: bigint; den: bigint };
+
+export function gcd(a: bigint, b: bigint): bigint {
+  while (b) [a, b] = [b, a % b];
+  return a;
+}
+
+export function reducedShare(num: bigint, den: bigint): Share {
+  const divisor = gcd(num, den);
+  return { num: num / divisor, den: den / divisor };
+}
+
 function sharePart(value: unknown, name: string): bigint {
   if (typeof value !== 'string' || !decimalInteger.test(value)) {
     throw new TypeError(`The share ${name} must be a base-10 integer string.`);

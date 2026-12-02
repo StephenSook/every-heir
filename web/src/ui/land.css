@@ -78,7 +78,9 @@
 
 .date-slider button,
 .tail-toggle,
-.land-owners button {
+.land-owners button,
+.family button,
+.path-view button {
   min-height: var(--tap);
   border: 1px solid var(--rule);
   background: var(--paper);
@@ -90,16 +92,26 @@
 
 .date-slider button:not(:disabled),
 .tail-toggle,
-.land-owners button { cursor: pointer; }
+.land-owners button,
+.family button,
+.path-view button { cursor: pointer; }
 .date-slider button:disabled { color: var(--quiet); background: var(--soft); }
 .tail-toggle { margin-block-start: var(--s-3); }
 
+.land-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 31%);
+  grid-template-areas: "family owners";
+  gap: var(--s-5);
+  margin-block-start: var(--s-5);
+  align-items: start;
+}
+
+.land-rail { grid-area: owners; min-width: 0; }
 .land-owners {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-  gap: var(--s-3);
-  margin-block: var(--s-5) 0;
+  gap: var(--s-2);
+  margin: 0;
   padding: 0;
 }
 
@@ -115,16 +127,103 @@
 
 .land-owners button strong { font: 500 var(--fs-label) / 1.3 var(--mono); }
 .land-owners button[aria-expanded="true"] { background: var(--lime); border-color: var(--ink); }
-.land-sources,
-.land-owners .original-holding { margin: 0; padding: var(--s-3); background: var(--soft); }
-.land-sources li { list-style: none; }
-.land-sources li + li { margin-block-start: var(--s-4); }
-.land-sources cite { font: 500 var(--fs-micro) / 1.5 var(--mono); }
-.land-sources p { margin-block-start: var(--s-2); }
+
+.family { grid-area: family; min-width: 0; }
+.panel-heading {
+  margin: 0 0 var(--s-3);
+  font: 700 var(--fs-d3) / 1 var(--display);
+  letter-spacing: var(--ls-display);
+}
+
+.family-chart { position: relative; }
+.family-edges { position: absolute; inset: 0; width: 100%; height: 100%; }
+.family-edges polyline { fill: none; stroke: var(--rule); }
+.family-edges .line-active { stroke: var(--green); stroke-width: 2; }
+.family ul { margin: 0; padding: 0; list-style: none; }
+.family-chart li { position: absolute; }
+.family button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s-1);
+  width: 100%;
+  height: 100%;
+  border-block-start: 2px dotted var(--rule);
+  font: 700 var(--fs-label) / 1.15 var(--display);
+  overflow-wrap: anywhere;
+}
+.family button[data-dead] { background: var(--soft); }
+.family button[data-line] { box-shadow: inset 0 -4px var(--lime), inset 0 0 0 1px var(--ink); }
+.family button[aria-expanded="true"] { border-color: var(--ink); background: var(--lime); }
+.family-card-value { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); }
+.family small,
+.family strong { font: 500 var(--fs-micro) / 1.25 var(--mono); }
+.family-card-value small { margin-inline-start: auto; }
+.family-list h3 {
+  margin: var(--s-3) 0 var(--s-2);
+  font: 500 var(--fs-micro) / 1.3 var(--mono);
+}
+.family-list ul { display: grid; gap: var(--s-2); border-inline-start: 1px solid var(--rule); padding-inline-start: var(--s-3); }
+.family-list > div + div { margin-inline-start: var(--s-3); }
+
+.path-view {
+  position: static;
+  width: 100%;
+  max-width: none;
+  margin: 0 0 var(--s-3);
+  border: var(--edge);
+  padding: var(--s-4);
+  background: var(--paper);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.path-header { display: flex; align-items: start; justify-content: space-between; gap: var(--s-3); }
+.path-view p { margin: var(--s-2) 0; }
+.path-view button { flex: none; font: 500 var(--fs-micro) / 1.3 var(--mono); }
+.path-result,
+.path-sum { font: 500 var(--fs-label) / 1.3 var(--mono); }
+.path-result strong { margin-inline-end: var(--s-2); font-size: 1.6em; }
+.path-line { margin-block-start: var(--s-4); padding-block-start: var(--s-3); border-block-start: 1px solid var(--rule); }
+.path-line h3 { margin: 0; font: 700 var(--fs-label) / 1.3 var(--display); }
+.path-line strong { font: 500 var(--fs-label) / 1.3 var(--mono); white-space: nowrap; }
+.path-line ol { margin: 0; padding-inline-start: var(--s-3); list-style: none; border-inline-start: 1px solid var(--rule); }
+.path-view .path-origin,
+.path-view .path-step,
+.path-view .path-product { display: flex; justify-content: space-between; gap: var(--s-2); }
+.path-rule { padding: var(--s-2) var(--s-3) var(--s-3); margin-block-end: var(--s-3); background: var(--soft); }
+.path-rule a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--green);
+  font: 500 var(--fs-micro) / 1.3 var(--mono);
+}
+.path-rule blockquote { margin: 0 0 var(--s-3); font: 500 var(--fs-micro) / 1.55 var(--mono); }
+.path-rule dl,
+.path-rule pre { font: 500 var(--fs-micro) / 1.4 var(--mono); }
+.path-rule dd { margin: 0 0 var(--s-2); }
+.path-rule pre { white-space: pre-wrap; }
+.path-sum { padding: var(--s-3); background: var(--lime); }
 
 @media (max-width: 899px) {
   .land-strip { height: 56px; margin-block-start: var(--s-5); }
   .date-slider { grid-template-columns: 1fr 1fr; gap: var(--s-2); }
   .date-track { grid-column: 1 / -1; }
-  .land-owners { grid-template-columns: 1fr; }
+  .land-details { grid-template-columns: 1fr; grid-template-areas: "owners" "family"; }
+  .path-view:modal {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(100vw, 34rem);
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding-bottom: max(var(--s-5), env(safe-area-inset-bottom));
+  }
+  .path-view::backdrop { background: rgb(15 21 19 / 60%); }
+}
+
+@media (forced-colors: active) {
+  .family button[data-line] { border: 2px solid Highlight; }
+  .family-edges .line-active { stroke: Highlight; }
 }

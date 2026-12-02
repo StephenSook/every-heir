@@ -5,6 +5,7 @@ import type { FamilyExport } from './export-types';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 import { loadCypher } from './queries';
 import { Replay, ReplayRefusal } from './replay';
+import { checkRuleBook } from './rule-book';
 import { parseExport } from './verify';
 import { readRelateVersion } from './version';
 import refusalText from '../../../docs/refusals.json';
@@ -48,8 +49,10 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
 
   if (data.kind === 'load_family') {
     candidate = undefined;
-    candidate = parseExport(data.export);
-    return { kind: 'loaded', familyId: candidate.family_id };
+    const family = parseExport(data.export);
+    await checkRuleBook(family.rules_sha256);
+    candidate = family;
+    return { kind: 'loaded', familyId: family.family_id };
   }
   if (data.kind === 'replay') {
     const family = candidate ?? current?.family;

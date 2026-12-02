@@ -88,10 +88,12 @@ finally:
       await expect(page.locator('.asof-note')).toContainText(expected[date].unclear.join(', '));
     } else await expect(page.locator('.asof-note')).toHaveCount(0);
   }
-  const share = page.getByRole('button', { name: /J\. C\. Reed/ });
+  const share = page.locator('[data-owner="jc-reed"] button');
   await share.click();
   await expect(share).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByText(/§ 2452\(4\)/)).toBeVisible();
+  const citations = page.locator('[data-share-path]').getByRole('link', { name: /§ 2452\(4\)/ });
+  await expect(citations).toHaveCount(2);
+  for (const citation of await citations.all()) await expect(citation).toBeVisible();
   expect(requests.slice(before)).toEqual([]);
   await expectAccessible(page, testInfo);
 });
