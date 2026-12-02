@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -195,3 +198,113 @@ def test_the_real_ci_is_green_only_with_both_jobs() -> None:
     only = mg.verdict([check()], [push()], ci.jobs, 1, "main", {1: jobs_of("checks")})
     assert any("floor is 2" in p for p in only)
     assert any("job web" in p for p in only)
+
+
+def git(repo: Path, *args: str) -> str:
+    out = subprocess.run(
+        ["git", "-C", str(repo), *args], check=True, capture_output=True, text=True
+    )
+    return out.stdout.strip()
+
+
+ONE_JOB = """name: CI
+
+on:
+  push:
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-24.04
+"""
+TWO_JOBS = (
+    ONE_JOB
+    + """  web:
+    name: web
+    runs-on: ubuntu-24.04
+"""
+)
+
+
+def test_an_older_sha_is_judged_by_its_own_workflows_from_a_newer_tree(tmp_path: Path) -> None:
+    """The floor comes from the workflow committed at the SHA, not from the working tree: a
+    tree that has since gained a job still judges the older commit on one job."""
+    repo = tmp_path / "repo"
+    folder = repo / ".github" / "workflows"
+    folder.mkdir(parents=True)
+    git(repo.parent, "init", "-q", str(repo))
+    (folder / "ci.yml").write_text(ONE_JOB, encoding="utf-8")
+    git(repo, "add", ".")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "one")
+    older = git(repo, "rev-parse", "HEAD")
+    (folder / "ci.yml").write_text(TWO_JOBS, encoding="utf-8")
+    (folder / "e2e.yml").write_text(E2E_PUBLIC, encoding="utf-8")
+    git(repo, "add", ".")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "two")
+    newer = git(repo, "rev-parse", "HEAD")
+    # The working tree is the newer commit; both SHAs are judged from it.
+    assert mg.workflows(folder)[0].jobs == ["checks", "web"]
+    (old_ci,) = mg.workflows_at(older, repo)
+    assert old_ci == mg.Workflow("CI", ["checks"], True, "ci.yml")
+    assert mg.verdict_all([check()], [push()], [old_ci], 1, "main", GREEN_JOBS) == []
+    new_ci, new_e2e = mg.workflows_at(newer, repo)
+    assert new_ci.jobs == ["checks", "web"] and new_e2e.file == "e2e.yml"
+    short = mg.verdict_all([check()], [push()], [new_ci], 1, "main", GREEN_JOBS)
+    assert any("floor is 2" in p for p in short)
+
+
+def test_a_sha_that_cannot_be_read_fails_and_never_reads_as_no_workflows(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    git(tmp_path, "init", "-q", str(repo))
+    (repo / "README.md").write_text("x\n", encoding="utf-8")
+    git(repo, "add", ".")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "no ci")
+    with pytest.raises(ValueError, match=r"no \.github/workflows/ci\.yml"):
+        mg.workflows_at(git(repo, "rev-parse", "HEAD"), repo)
+    with pytest.raises(ValueError, match="can't read"):
+        mg.workflows_at("0" * 40, repo)
+    folder = repo / ".github" / "workflows"
+    folder.mkdir(parents=True)
+    (folder / "e2e.yml").write_text(E2E_PUBLIC, encoding="utf-8")
+    git(repo, "add", ".")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "e2e only")
+    with pytest.raises(ValueError, match=r"no \.github/workflows/ci\.yml"):
+        mg.workflows_at(git(repo, "rev-parse", "HEAD"), repo)
+
+
+def test_the_real_repo_judges_the_commit_before_the_web_job_on_one_job() -> None:
+    added = git(
+        ROOT, "log", "-n1", "--format=%H", "-S", "\n  web:\n", "--", ".github/workflows/ci.yml"
+    )
+    assert added
+    (before,) = [w for w in mg.workflows_at(f"{added}^", ROOT) if w.file == "ci.yml"]
+    assert before.jobs == ["checks"]
+    (now,) = [w for w in mg.workflows_at(added, ROOT) if w.file == "ci.yml"]
+    assert now.jobs == REAL_JOBS
+
+
+def test_main_reads_the_floor_from_the_sha_it_judges(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """End to end with GitHub faked: one green checks job passes the commit before the web job
+    and fails the commit that added it, from the same working tree."""
+    added = git(
+        ROOT, "log", "-n1", "--format=%H", "-S", "\n  web:\n", "--", ".github/workflows/ci.yml"
+    )
+    older = git(ROOT, "rev-parse", f"{added}^")
+
+    def github(path: str) -> dict[str, Any]:
+        if "/check-runs" in path:
+            return {"check_runs": [check()]}
+        if "/jobs" in path:
+            return {"jobs": jobs_of("checks")}
+        return {"workflow_runs": [push()]}
+
+    monkeypatch.setattr(mg, "gh_json", github)
+    monkeypatch.chdir(ROOT)
+    monkeypatch.setattr(sys, "argv", ["main_green.py", older])
+    assert mg.main() == 0
+    assert "floor 1," in capsys.readouterr().out
+    monkeypatch.setattr(sys, "argv", ["main_green.py", added])
+    assert mg.main() == 1
+    assert "floor is 2" in capsys.readouterr().out

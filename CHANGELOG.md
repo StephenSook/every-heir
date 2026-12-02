@@ -2399,3 +2399,30 @@ One entry per change: what changed, why, and how it was checked.
   the skip widened to every step, a web step dropped from the gate or from ci.yml, Node left
   unpinned, and the floor no longer counting jobs. Node is blocked in my workspace, so the web
   commands weren't run here. The web job's first run on GitHub is their first run.
+
+### Judge each commit by the workflows it was committed with
+
+- What: `scripts/main_green.py` reads ci.yml and e2e.yml as committed at the SHA it judges,
+  through `git ls-tree` and `git show <sha>:.github/workflows/<file>`, instead of from the
+  working tree. A SHA git can't read and a commit with no ci.yml both raise an error, never an
+  empty list of workflows. `workflows()` still reads a folder, for the tests.
+- Why: the floor comes from the jobs in ci.yml. Judged from a tree that had gained the web
+  job, the commit before it read "1 CI check-runs, floor is 2" and "no job web" though its
+  own CI had one job and it passed. A newer tree judging an older commit, or the other way
+  round, got the wrong floor.
+- Checked: new tests in `tests/test_main_green.py` ran red first. They cover:
+  - a throwaway repo where the older commit has one job and the newer one two, judged from
+    the newer tree, with the older commit green on one check-run and the newer one failing
+    on "floor is 2";
+  - an unreadable SHA, a commit with no workflows folder and a commit with only e2e.yml,
+    each raising;
+  - this repo's own commit before the web job reading as one job, and the one that added it
+    as two;
+  - `main()` end to end with GitHub faked, passing the older commit and failing the newer
+    one from the same tree.
+
+  Five mutants each failed a test: reading HEAD instead of the SHA, an unreadable SHA
+  returning no workflows, a missing ci.yml not raising, the error text changed, and `main()`
+  calling `workflows()` again. A sixth survived: a guard on a failed `git show` that
+  `workflow_info` already covers. I removed that guard. The tests need the full history,
+  which CI's checkout fetches (`fetch-depth: 0`).
