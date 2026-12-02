@@ -126,6 +126,19 @@ final class FamilySessionTests: XCTestCase {
         XCTAssertFalse(ids.contains("added-2"))
     }
 
+    /// A read that fails after an edit commits: the store may hold the edit and the snapshot
+    /// does not, so the session shows neither. No snapshot, a failed stage, and no worksheet.
+    func testAFailedRefreshAfterACommitShowsNothing() async throws {
+        let session = try await opened()
+        session.failNextRefreshForTests = true
+        await session.add(try preset(session))
+        guard case .failed = session.stage else { return XCTFail("\(session.stage)") }
+        XCTAssertNil(session.snapshot)
+        XCTAssertFalse(session.busy)
+        let made = try await session.worksheet()
+        XCTAssertNil(made)
+    }
+
     /// The worksheet reads its owners from the store and its lines from the snapshot, so it must
     /// not mix two states. While an edit is settling it refuses; when an edit starts during its
     /// read it throws; once the edit is published, the added child has a line for every path.
@@ -145,18 +158,18 @@ final class FamilySessionTests: XCTestCase {
         }
         await first.value
 
-        // An edit that starts while the worksheet reads: the read is thrown away.
+        // An edit that starts and finishes while the worksheet's read waits: busy is false again,
+        // so only the generation check can throw, and the read is thrown away.
         var second = relative
         second.name = "a second child nobody listed"
-        let sheet = Task { try await session.worksheet() }
-        let edit = Task { await session.add(second) }
         do {
-            _ = try await sheet.value
+            _ = try await session.worksheet(afterRead: { await session.add(second) })
             XCTFail("a worksheet was made across an edit")
         } catch {
             XCTAssertEqual(error as? FamilySession.Failure, .settling)
         }
-        await edit.value
+        guard case .added? = session.report else { return XCTFail("the second edit did not commit") }
+        XCTAssertFalse(session.busy)
 
         // Settled: every owner, the added children included, has a line for each path.
         let last = try XCTUnwrap(session.snapshot?.moments.last)

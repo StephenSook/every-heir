@@ -132,6 +132,10 @@ final class FamilySession: ObservableObject {
     private var directory: URL?
     private let workRoot: URL
     let refusals: Refusals?
+    #if DEBUG
+        /// Tests only: make the next read after a committed edit fail, as a store error would.
+        var failNextRefreshForTests = false
+    #endif
 
     init(workRoot: URL? = nil) {
         self.workRoot =
@@ -197,6 +201,12 @@ final class FamilySession: ObservableObject {
             }
             added += 1
             committed.append(changes)
+            #if DEBUG
+                if failNextRefreshForTests {
+                    failNextRefreshForTests = false
+                    throw Failure.noTract
+                }
+            #endif
             let next = try await Self.read(database, plans: outcome.settled)
             let newAsOf = (next.moments.last?.asOf ?? last.asOf).description
             let after = try await database.read { tx in try StoreHoldings.owners(of: tract, asOf: newAsOf, in: tx) }
@@ -204,6 +214,9 @@ final class FamilySession: ObservableObject {
             selected = max(0, next.moments.count - 1)
             report = .added(EditReport.Change(name: relative.name, before: before, after: after))
         } catch {
+            // The store may hold a committed edit the snapshot does not show, so nothing is
+            // shown from either: no owners, no worksheet.
+            self.snapshot = nil
             stage = .failed(String(describing: error))
         }
     }
@@ -221,6 +234,7 @@ final class FamilySession: ObservableObject {
             committed = keep
             report = nil
         } catch {
+            self.snapshot = nil
             stage = .failed(String(describing: error))
         }
     }
@@ -230,9 +244,9 @@ final class FamilySession: ObservableObject {
     /// The worksheet for the selected date. Its owners come from the store and its lines of
     /// descent from the snapshot's plans, so both must be one state: it refuses to start while an
     /// edit or Undo is settling, and throws if one started during the read.
-    func worksheet(made: Date = Date()) async throws -> Worksheet? {
+    func worksheet(made: Date = Date(), afterRead: (() async -> Void)? = nil) async throws -> Worksheet? {
         guard !busy else { throw Failure.settling }
-        guard let database, let snapshot, let moment else { return nil }
+        guard case .ready = stage, let database, let snapshot, let moment else { return nil }
         let started = generation
         let tract = snapshot.tract
         let asOf = moment.asOf.description
@@ -243,6 +257,8 @@ final class FamilySession: ObservableObject {
                     .decode(UnclearRow.self)
             )
         }
+        // Tests run an edit here, while the read's results wait, to prove the check below.
+        await afterRead?()
         guard !busy, generation == started else { throw Failure.settling }
         return Worksheet.build(
             snapshot: snapshot, owners: owners, unclear: unclear, asOf: moment.asOf, made: made,
