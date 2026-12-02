@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
   await expectReady(page);
 });
 
-test('four_presets_each_refuse_with_code', async ({ page }, testInfo) => {
+test('each_preset_refuses_with_the_catalog_wording', async ({ page }, testInfo) => {
   await page.getByRole('button', { name: 'Edit family' }).click();
   const sheet = page.getByRole('dialog', { name: 'Edit family' });
   await sheet.getByRole('tab', { name: 'Try to break it' }).click();
@@ -17,6 +17,7 @@ test('four_presets_each_refuse_with_code', async ({ page }, testInfo) => {
     ['Child born before parent', 'child_born_before_parent'],
     ['Same person twice', 'duplicate_person'],
     ["Remove widow's election", 'election_unknown'],
+    ['Marry a parent', 'married_in_line'],
   ]) {
     await sheet.getByRole('button', { name: label, exact: true }).click();
     const toast = sheet.getByRole('alert').first();

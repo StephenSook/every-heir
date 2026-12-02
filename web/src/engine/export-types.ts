@@ -72,6 +72,14 @@ export type FamilyExport = {
       quote_id: string;
     }>;
   }>;
+  quotes: Array<{
+    era: string;
+    id: string;
+    cite: string;
+    text: string;
+    reading_text: string;
+    url: string;
+  }>;
   expected: Record<Date, Array<{
     tract: Id;
     owner: Id;

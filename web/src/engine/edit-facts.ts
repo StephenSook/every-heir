@@ -61,12 +61,15 @@ export function applyChange(db: RelateDb, facts: Facts, change: EditChange) {
     }
     case 'add_child': {
       const { child, parent } = change;
-      const [guard] = query<{ cycle: boolean; born_before_parent: boolean; already_linked: boolean }>(
+      const [guard] = query<{
+        cycle: boolean; born_before_parent: boolean; already_linked: boolean; married_in_line: boolean;
+      }>(
         db, 'guard_add_child', { child, parent });
       if (!guard) refuse('unknown_person');
       if (guard.cycle) refuse('cycle');
       if (guard.born_before_parent) refuse('child_born_before_parent');
       if (guard.already_linked) refuse('already_linked');
+      if (guard.married_in_line) refuse('married_in_line');
       query(db, 'add_child', { child, parent });
       facts.child_of.push({ child, parent });
       return;
@@ -76,6 +79,8 @@ export function applyChange(db: RelateDb, facts: Facts, change: EditChange) {
       if (a === b) refuse('bad_value');
       const [{ n }] = query<{ n: bigint }>(db, 'count_people', { ids: [a, b] });
       if (n !== 2n) refuse('unknown_person');
+      const [guard] = query<{ married_in_line: boolean }>(db, 'guard_add_marriage', { a, b });
+      if (guard.married_in_line) refuse('married_in_line');
       query(db, 'add_marriage', { a, b });
       facts.married.push({ a, b });
       return;

@@ -33,6 +33,8 @@ The browser checks edit guards and replays the previously settled deaths in a
 separate Relate graph. It keeps its current graph until the edit succeeds.
 After a rule change, refresh the browser's release checks with
 `python3 -I web/scripts/generate-rule-checks.py` from the repo root.
+After a store change, regenerate `web/src/evidence/store.json` with
+`uv run --frozen python -I web/scripts/store-evidence.py` from the repo root.
 
 Workbox 7.4.1 brings in the deprecated build-time dependency `glob` 11.1.0. The lockfile keeps the warning and omits its upstream contact address to pass the repo's leak guard.
 
@@ -41,6 +43,6 @@ Workbox 7.4.1 brings in the deprecated build-time dependency `glob` 11.1.0. The 
 <!-- WEB-CLAIMS:START -->
 - **Embedded WASM.** Relate replays the family in a worker in this tab. The worker imports `@relate/relate-wasm`.
 - **Shared cypher/ files.** The web worker and the CLI use the same holdings query. See `cypher/holdings.cypher`.
-- **Ontology: 96 constraints.** The native engine applies 96 constraints when it builds the store. See `cypher/ontology_apply.cypher`.
+- **Ontology.** The count comes from the committed store. See `cypher/store_constraints.cypher`.
 - **Sealed court check.** The sealed record holds the engine answers from before the court answers were added. See `results/held-out-sealed.json`.
 <!-- WEB-CLAIMS:END -->

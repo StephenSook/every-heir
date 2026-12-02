@@ -1,12 +1,10 @@
-import manifest from '../../../data/MANIFEST.sha256?raw';
+import store from '../evidence/store.json';
 import type { FamilyExport, Person } from '../engine/export-types';
 import type { Snapshot } from '../engine/protocol';
 import type { Share } from '../engine/rational';
 import { dateText } from './answer';
 import { ActionBlock } from './ActionBlock';
 import { ownerStatus, signatureLimit } from './SignatureList';
-
-const storeHash = manifest.split('\n').find((line) => line.endsWith('  data/every-heir.rl'))?.split(' ')[0];
 
 function decimal({ num, den }: Share) {
   const whole = num / den;
@@ -34,7 +32,7 @@ export function Worksheet({ family, people, asof, snapshot, failed, edited }: {
       <p class="case-label">{family.title}{edited && ' · Edited family'}</p>
       <h1 tabIndex={-1}>Worksheet</h1>
       <p>As of <time dateTime={asof}>{dateText(asof)}</time></p>
-      <p class="record-label">Relate {family.relate_version} · Source store SHA-256 <code>{storeHash}</code></p>
+      <p class="record-label">Relate {family.relate_version} · Source store SHA-256 <code>{store.sha256}</code></p>
       <p>Information, not legal advice. Bring this worksheet to a lawyer.</p>
       {snapshot && <ActionBlock class="record-action" onClick={() => window.print()}>Print worksheet</ActionBlock>}
     </header>

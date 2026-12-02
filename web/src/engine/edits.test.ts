@@ -6,6 +6,7 @@ import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import type { FamilyExport } from './export-types';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 import { parseExport } from './verify';
+import refusalText from '../../../docs/refusals.json';
 
 type Span = [string, string];
 type Expected = { committed: true; settled: Record<string, Record<string, string>>; unsettled: string[] }
@@ -84,6 +85,38 @@ test('every_edit_matches_the_engine_vectors', async () => {
         expect(shares, label).toEqual(wanted.settled);
         expect(deaths.filter(({ settled }) => !settled), label).toEqual(family.deaths.filter(({ settled }) => !settled));
       }
+    }
+  });
+}, 15000);
+
+test('marriage_and_parent_edits_refuse_a_marriage_in_one_line', async () => {
+  const refusal = refusalText.refusals.find(({ code }) => code === 'married_in_line')!;
+  const x = { id: 'x', name: 'parent' };
+  const c = { id: 'c', name: 'child' };
+  // Test fixtures, not evidence. Enter the same invalid graph in both orders.
+  const cases = [
+    { children: [['c', 'x']], marriages: [], change: { kind: 'add_marriage', a: 'x', b: 'c' } },
+    { children: [], marriages: [['x', 'c']], change: { kind: 'add_child', child: 'c', parent: 'x' } },
+  ] as const;
+
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });
+    for (const { children, marriages, change } of cases) {
+      const family = initialFamily({
+        id: 'test-marriage-in-line', people: [x, c], settle: [], edits: [],
+        children: children.map(([child, parent]) => [child, parent]),
+        marriages: marriages.map(([a, b]) => [a, b]),
+      });
+      expect(await send({ kind: 'load_family', export: JSON.stringify(family) })).toMatchObject({ kind: 'loaded' });
+      expect(await send({ kind: 'replay' })).toEqual({ kind: 'replayed', deaths: [] });
+      const before = await send({ kind: 'holdings', asof });
+      const { code, reason, fix } = refusal;
+      expect(await send({ kind: 'edit', changes: [change], asof }), change.kind).toMatchObject({
+        kind: 'refused', code, reason, fix, reasons: [{ code, reason, fix }],
+        detail: { codes: [code], death: null },
+      });
+      expect(await send({ kind: 'holdings', asof })).toEqual({ ...before, queryMs: expect.any(Number) });
+      expect(await send({ kind: 'undo', asof })).toMatchObject({ kind: 'fatal' });
     }
   });
 }, 15000);

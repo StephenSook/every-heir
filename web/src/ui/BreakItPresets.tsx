@@ -7,6 +7,7 @@ const presets: { label: string; change: EditChange }[] = [
   } },
   { label: 'Same person twice', change: { kind: 'add_person', id: 'jj-reed', name: 'J. J. Reed' } },
   { label: "Remove widow's election", change: { kind: 'forget_election', id: 'jj-reed' } },
+  { label: 'Marry a parent', change: { kind: 'add_marriage', a: 'jc-reed', b: 'jj-reed' } },
 ];
 
 export function BreakItPresets({ busy, apply }: { busy: boolean; apply: (changes: EditChange[]) => void }) {

@@ -5,7 +5,9 @@ import init from '@relate/relate-wasm';
 import type { Plugin } from 'vite';
 import { readRelateVersion } from '../src/engine/version.ts';
 import type { BuildReceipt } from '../src/engine/verify.ts';
+import store from '../src/evidence/store.json' with { type: 'json' };
 
+const repo = new URL('../../', import.meta.url);
 const exportsDir = new URL('../../data/export/', import.meta.url);
 const versionQuery = new URL('../../cypher/engine_version.cypher', import.meta.url);
 const devWasmPath = 'node_modules/@relate/relate-wasm/relate_bg.wasm';
@@ -15,10 +17,23 @@ function sha256(bytes: Uint8Array): string {
 }
 
 function readExports() {
+  const manifest = readFileSync(new URL('data/MANIFEST.sha256', repo), 'utf8');
+  const pins = new Map(manifest.trimEnd().split('\n').map((line) => {
+    const [hash, path] = line.split('  ');
+    return [path, hash];
+  }));
+  const storePath = 'data/every-heir.rl';
+  if (store.sha256 !== pins.get(storePath) || store.sha256 !== sha256(readFileSync(new URL(storePath, repo)))) {
+    throw new Error('The source store evidence does not match the pinned store.');
+  }
   const files = readdirSync(exportsDir)
     .filter((name) => name.endsWith('.json') && name !== 'schema.json').sort();
   if (files.length === 0) throw new Error('No family exports to ship.');
-  return files.map((name) => ({ path: `exports/${name}`, bytes: readFileSync(new URL(name, exportsDir)) }));
+  return files.map((name) => {
+    const bytes = readFileSync(new URL(name, exportsDir));
+    if (sha256(bytes) !== pins.get(`data/export/${name}`)) throw new Error(`The export ${name} does not match its manifest pin.`);
+    return { path: `exports/${name}`, bytes };
+  });
 }
 
 export function buildSha(): string {
