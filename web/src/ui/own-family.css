@@ -1,0 +1,47 @@
+.own-family { max-inline-size: 72rem; }
+.own-family > p { margin-block-start: var(--s-4); color: var(--quiet); }
+.own-family form { display: grid; gap: var(--s-4); margin-block-start: var(--s-6); }
+
+.own-family fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--s-3) var(--s-4) var(--s-4);
+  border: 1px solid var(--rule);
+}
+
+.own-family legend {
+  padding-inline: var(--s-2);
+  font: 700 1.5rem / 1.2 var(--display);
+  text-transform: uppercase;
+}
+
+.own-family label { display: grid; min-inline-size: 0; gap: var(--s-2); }
+
+.own-family :is(input, select, button:not(.action-block)) {
+  min-block-size: var(--tap);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.own-family :is(input, select) { min-inline-size: 0; inline-size: 100%; }
+.own-family button:not(:disabled) { cursor: pointer; }
+.own-family fieldset:disabled { color: var(--quiet); }
+.own-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--s-3); }
+.own-family .own-row { margin-block-end: var(--s-3); background: var(--soft); }
+.own-row legend { font-size: 1.125rem; }
+.own-row > button, .own-eligibility { margin-block-start: var(--s-3); }
+.own-eligibility select { max-inline-size: 13rem; }
+.own-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.own-family .own-actions .action-block { background: var(--green); color: var(--paper); }
+.own-family .own-actions .action-block:is(:hover, :focus-visible) { background: var(--lime); color: var(--ink); }
+.own-family :is(input, select):disabled, .own-family button:disabled { opacity: .7; }
+.own-tract { overflow-wrap: anywhere; }
+
+@media (max-width: 599px) {
+  .own-family form { margin-block-start: var(--s-5); }
+  .own-family fieldset { padding-inline: var(--s-3); }
+}

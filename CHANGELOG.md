@@ -2280,3 +2280,181 @@ One entry per change: what changed, why, and how it was checked.
   engine, and a "this commit" row that isn't the newest. Four mutants each failed a test: the
   "didn't change the engine" check removed, any pending row covering every commit, the
   "newest row only" check removed, and the resolver returning HEAD.
+
+### Pin the engine on 32 edge cases, settled and refused
+
+- What: `tests/test_edge_cases.py` builds role-named families (test fixtures, not evidence) at
+  the engine's edges. Nine settle to an answer the rule quotes fix, each under its named era
+  and citing quote ids of that era: the 53-2-1 one-third floor with three and four children,
+  the first day of 53-2-1 and the last day of release 85, the first day the widow takes with
+  no election (1969-07-01), the first day of the 1863 Code, a 1940 widow who elected a child's
+  part and one who took dower (the children take the fee), and six children where the widow
+  takes 1/5 under either count. Twenty are refused with a pinned code because the quotes don't
+  settle them: one heir through two lines, after-born children, exactly five child lines,
+  the disputed April 1968 to June 1969 window, the day before the 1863 Code, the 1982 to 1997
+  window (unread wording), the day after release 85, every child predeceased with no spouse,
+  an unknown election, a death range across April 8, 1968, two surviving spouses, a surviving
+  husband before 1998, and no spouse or descendant. Three tests follow two deaths each:
+  simultaneous deaths under 53-10-2, a spouse who dies one day later (she survives, and her
+  third passes on), and a child who dies after the parent (title vested at the death).
+- Why: an outside list of edge cases, run against the engine, to find any case where it gives
+  a fraction the quotes don't support. It found none: every case either gives the quoted
+  answer or refuses. Some cases the engine can't see at all (a child born outside marriage, an
+  adoption, a slayer, a divorce, a later deed) are reported to the orchestrator, not tested,
+  because the family has no field for them.
+- Checked: 32 pass. Four engine mutants each failed tests here: the spouse floor removed (4
+  failed), a 5-day survival margin for spouses (1), a death on an era's first day sent to the
+  era before (5), and a 60-day survival margin for children (1).
+
+### Say what the engine can't see: child links, deeds, and a client question before each link
+
+- What: settle now states one assumption for each child link a share passes through: "<child>
+  is treated as a birth child able to inherit from <parent>: not adopted out, not born outside
+  the marriage without proof, not the parent's killer, as entered". A child who died first
+  with no issue carries no share and gets no line. `Holdings` gains `assumptions`, and every
+  holdings read carries "no sale or gift by an heir is recorded, and deeds are not read", which
+  the `holdings` command prints under each tract. `docs/refusals.json` gains
+  `inheritance_unconfirmed` (when: entry), a code the client raises, never the engine.
+  `docs/family-format.md` makes the client step required on the from-empty path: before every
+  `add_child`, ask "Is <child> a birth child able to inherit from <parent>: not adopted out,
+  not born outside the marriage without proof, not the parent's killer?", and refuse with
+  `inheritance_unconfirmed` unless the answer is yes. The minimum-facts list gains that yes as
+  its fifth fact. The README's Limits now name a year's support and deeds. No family file
+  changed, so the sealed digests didn't move. The seal log names 3f896f5 and adds this row.
+- Why: the edge-case sweep found facts with no field in a family (an adoption, a birth outside
+  the marriage, a parent's killer, a later deed, a year's support) that change who inherits
+  with no refusal and no warning. Court families follow their opinions, but a person filling in
+  the "Start your own family" form doesn't. The orchestrator approved both halves: say the
+  assumption in every result, and ask before every link.
+- Checked: `tests/test_inheritance_assumptions.py` ran red first (no `DEEDS_NOT_READ`). It
+  checks the exact link lines for a family with a spouse, a living child, a predeceased child
+  with a grandchild and a predeceased child with no issue (links in heir order, the marriage
+  line still first, no line for the child with no issue), the deeds line on every holdings
+  read and once per tract in the command, the new code in the committed list with when
+  "entry", that the engine never raises it and no court result names it, the question in the
+  required step, and year's support in Limits. Four mutants each failed a test: links stop at
+  the first parent, no deeds line on a read, no deeds line printed, and the code taken out of
+  the required step. The engine digest changed, so results, exports and vectors were
+  regenerated: all equal HEAD apart from the digest, both stores kept their content, and
+  `docs/refusals.json` differs only by the new row.
+
+### Say that the eligibility question over-refuses a mother link
+
+- What: `docs/family-format.md` (in the required step) and the README Limits now say that the
+  eligibility question also refuses a child born outside the marriage who's linked to the
+  mother, though Georgia lets that child inherit from the mother, and that this rule's text
+  isn't encoded yet. No code changed.
+- Why: the question asks "not born outside the marriage without proof" for every parent. For a
+  mother link that refuses more than the law does. It never gives a wrong fraction, so the
+  orchestrator kept the over-refusal and asked for it to be stated.
+- Checked: `test_the_mother_link_over_refusal_is_stated_in_both_docs` ran red first, then
+  passed. Changing the README line made it fail.
+
+### Put the README on the organizers' template, with a claims check
+
+- What: the README follows the template's headings in order: a first screen with the pitch,
+  "Georgia only. A worksheet to bring to a lawyer, not legal advice.", a three-step judge
+  itinerary that uses only commands that work today, and what's different. Then `## Use case`,
+  `## How it uses Relate` (mode, why this mode, what the graph models, and `### Relate
+  primitives` with a table and a CLAIMS block), `## Setup and run` (unchanged quick start),
+  `## Where the data lives` (store path, inspect and rebuild commands, a sources table with
+  licenses, then the existing Ask the store yourself and Rebuild the data text), `### Where
+  this comes from`, `### Related work`, `### Limits` and `### License`. The pitch no longer
+  promises a split you can watch or whose signature a piece needs, since neither exists yet.
+  `scripts/claims_grep.py` is the submission kit's script, copied in with type annotations
+  and its logic unchanged. Five template sections wait for their surface: AI use and earlier
+  work, What changed porting to Relate, Run the page without the host, Browser support and
+  Phone apps.
+- Why: the plan's D9 deliverable. Every primitive the README names has to be found in the
+  application code, not only in docs or tests.
+- Checked: four new tests in `tests/test_readme.py`. Run on the previous README, all four
+  failed. On the new one: the `##` headings are exactly the template's, every template heading
+  that's present is in order and only the five held ones are missing, the first screen says
+  "not legal advice", `claims_grep.py` finds all 18 literals in `src/` or `cypher/` and its
+  self-test passes, and the table's first column names exactly the CLAIMS literals. Four
+  mutants each failed a test: two sections swapped, a claim with no code behind it, a claim
+  dropped from the block, and the legal line moved off the first screen. Every link in Where
+  this comes from and Related work was fetched, and each line was checked against the page.
+  196 lines. No dashes, semicolons or curly quotes in the prose.
+
+### Run the page's checks in CI as a second job
+
+- What: `.github/workflows/ci.yml` gains a `web` job beside `checks`, as the web lane wrote it:
+  ubuntu-24.04, Node 22.14.0 through a commit-pinned `actions/setup-node`, then `npm --prefix
+  web ci`, lint, typecheck, unit tests and build. `scripts/ci_local.sh` runs the same five
+  commands after the Python steps and before gitleaks, so the local gate still mirrors CI in
+  order. Where Node can't run, `CI_LOCAL_SKIP_WEB=1` makes each web step print NOT RUN instead
+  of running, and the summary says CI's web job is their only check. Only steps named web*
+  can be skipped, and only with that exact value. `scripts/main_green.py` already takes its
+  floor from the jobs in ci.yml, so a commit's verdict now needs both jobs' check-runs and a
+  push run holding both jobs, each a success. Its tests read the real workflow's jobs as
+  checks and web.
+- Why: CI ran only the Python job, so a web regression never failed CI.
+- Checked: the new tests in `tests/test_ci_config.py` and `tests/test_main_green.py` ran red
+  first. They check that ci.yml has exactly the checks and web jobs, that the web job pins
+  Node 22.14.0 and runs its five commands in order, that the local gate runs CI's commands in
+  CI's order, that a web step is skipped only with CI_LOCAL_SKIP_WEB=1 and prints NOT RUN
+  while a non-web step never is, and that the real CI is green only with both jobs (one job's
+  record fails on the floor of 2 and on the missing web job). Five mutants each failed a test:
+  the skip widened to every step, a web step dropped from the gate or from ci.yml, Node left
+  unpinned, and the floor no longer counting jobs. Node is blocked in my workspace, so the web
+  commands weren't run here. The web job's first run on GitHub is their first run.
+
+### Judge each commit by the workflows it was committed with
+
+- What: `scripts/main_green.py` reads ci.yml and e2e.yml as committed at the SHA it judges,
+  through `git ls-tree` and `git show <sha>:.github/workflows/<file>`, instead of from the
+  working tree. A SHA git can't read and a commit with no ci.yml both raise an error, never an
+  empty list of workflows. `workflows()` still reads a folder, for the tests.
+- Why: the floor comes from the jobs in ci.yml. Judged from a tree that had gained the web
+  job, the commit before it read "1 CI check-runs, floor is 2" and "no job web" though its
+  own CI had one job and it passed. A newer tree judging an older commit, or the other way
+  round, got the wrong floor.
+- Checked: new tests in `tests/test_main_green.py` ran red first. They cover:
+  - a throwaway repo where the older commit has one job and the newer one two, judged from
+    the newer tree, with the older commit green on one check-run and the newer one failing
+    on "floor is 2";
+  - an unreadable SHA, a commit with no workflows folder and a commit with only e2e.yml,
+    each raising;
+  - this repo's own commit before the web job reading as one job, and the one that added it
+    as two;
+  - `main()` end to end with GitHub faked, passing the older commit and failing the newer
+    one from the same tree.
+
+  Five mutants each failed a test: reading HEAD instead of the SHA, an unreadable SHA
+  returning no workflows, a missing ci.yml not raising, the error text changed, and `main()`
+  calling `workflows()` again. A sixth survived: a guard on a failed `git show` that
+  `workflow_info` already covers. I removed that guard. The tests need the full history,
+  which CI's checkout fetches (`fetch-depth: 0`).
+
+### Export the rules-only store as JSON, so no build step opens a .rl file
+
+- What: `scripts/build_store.py` now also writes `data/export/rules-only.json`. It uses the
+  family export format with no family in it: facts, deaths, quotes and expected are empty,
+  `set` and `family_id` are `rules-only`, and it carries `engine_sha256` and `rules_sha256`.
+  A new `store` section holds what `data/rules-only.rl` holds, read with the store check's own
+  queries: the ontology, every constraint (its internal id left out), every node (labels,
+  properties, and dates kept apart since JSON can't tell a date from a string) and every
+  relationship (type, the ids at each end, properties). Integers are JSON integers, and the
+  writer refuses any value it can't carry exactly (a float or an unsafe integer). The schema
+  allows `rules-only` as a set and `store` only on that file, and requires everything else
+  there to be empty. `--check` compares the file with a fresh export byte for byte and checks
+  that the committed `data/rules-only.rl` holds exactly that content. The manifest pins it.
+  The README's Rebuild the data section says so.
+- Why: the page's build opened `data/rules-only.rl` with the native Relate Node package, whose
+  library needs GLIBC_2.39, and Vercel's build image doesn't have it. With this file the page
+  builds its empty graph in the browser, the same way it replays Reed, and no build step loads
+  native Relate. The web lane switches to it.
+- Checked: `tests/test_rules_only_export.py` ran red first (no file, no functions). It checks
+  that the file equals a fresh export, that it matches the schema and holds no family, that
+  its store section equals what the committed `.rl` returns when opened read-only (node,
+  relationship and constraint counts taken from the store, never written in the test, and the
+  `.rl` bytes unchanged), that every relationship end names exactly one node, that dates sit
+  apart exactly where the store's own property-type constraints say DATE, that the schema
+  refuses a store on a family, a rules-only file without one or with a family's facts, deaths
+  or expected, or a float, that the writer refuses a float and 2^53, that no family file takes
+  the name, and that the check flags a store that disagrees with the export. Six mutants each
+  failed a test: dates left with the properties, floats allowed, the store comparison turned
+  off, the schema's else branch and the empty-deaths rule removed, and the build no longer
+  writing the file. Both `.rl` files kept their bytes and pins, and every family export came
+  out the same. The engine digest didn't change.

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,7 +26,7 @@ def test_the_local_gate_runs_the_same_commands_as_ci_in_the_same_order() -> None
     local = local_commands()
     assert local[-1] == f"gitleaks {GITLEAKS_ARGS}"
     assert ci_commands() == local[:-1]
-    assert len(local) >= 9
+    assert len(local) >= 14
 
 
 def test_ci_and_the_local_gate_scan_the_same_history() -> None:
@@ -50,3 +52,49 @@ def test_every_action_is_pinned_to_a_commit() -> None:
 def test_the_uv_version_is_pinned() -> None:
     text = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert re.search(r'version: "\d+\.\d+\.\d+"', text)
+
+
+def ci_text() -> str:
+    return (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+
+
+def test_ci_runs_the_python_checks_and_the_web_job() -> None:
+    jobs = ci_text().split("\njobs:\n", 1)[1]
+    assert re.findall(r"(?m)^  ([a-z][a-z-]*):$", jobs) == ["checks", "web"]
+
+
+def test_the_web_job_pins_node_and_runs_the_page_checks_on_a_locked_install() -> None:
+    web = ci_text().split("\n  web:\n", 1)[1]
+    assert 'node-version: "22.14.0"' in web
+    assert re.findall(r"(?m)^\s+run: (.+)$", web) == [
+        "npm --prefix web ci",
+        "npm --prefix web run lint",
+        "npm --prefix web run typecheck",
+        "npm --prefix web test",
+        "npm --prefix web run build",
+    ]
+
+
+def test_the_local_gate_skips_web_steps_only_when_told_to_and_says_so(tmp_path: Path) -> None:
+    """Where Node can't run, CI_LOCAL_SKIP_WEB=1 lets the local gate pass without the web
+    steps, and prints NOT RUN for each, so CI's web job is their only check. Nothing else
+    skips them, and no other step can be skipped."""
+    text = (ROOT / "scripts" / "ci_local.sh").read_text(encoding="utf-8")
+    start = text.index("step() {")
+    body = text[start : text.index("\n}\n", start) + 3]
+
+    def run(skip: str, name: str, command: str) -> str:
+        script = f"logs={tmp_path}; failed=0; skipped=0\n{body}\nstep {name} {command}\n"
+        script += 'echo "failed=$failed skipped=$skipped"'
+        env = {**os.environ, "CI_LOCAL_SKIP_WEB": skip}
+        return subprocess.run(
+            ["bash", "-c", script], env=env, capture_output=True, text=True, check=True
+        ).stdout
+
+    assert "failed=1 skipped=0" in run("", "webtests", "false")
+    assert "failed=0 skipped=0" in run("", "webtests", "true")
+    skipped = run("1", "webtests", "false")
+    assert "failed=0 skipped=1" in skipped and "NOT RUN" in skipped
+    assert "failed=1 skipped=0" in run("1", "tests", "false")
+    assert "failed=1 skipped=0" in run("yes", "webtests", "false")
+    assert "NOT RUN" in text[text.index("\n}\n", start) :]

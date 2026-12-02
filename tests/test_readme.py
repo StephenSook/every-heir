@@ -8,6 +8,7 @@ import hashlib
 import os
 import re
 import subprocess
+import sys
 
 import pytest
 
@@ -81,3 +82,75 @@ def test_every_other_command_runs_and_leaves_the_store_as_it_was() -> None:
     assert row in outputs[2].splitlines()
     assert hashlib.sha256(store.STORE.read_bytes()).hexdigest() == before
     assert sorted(p.name for p in store.STORE.parent.iterdir()) == files
+
+
+# The organizers' template headings, in order. A heading may be missing only while the surface
+# it describes isn't live; one that's there must sit in this order.
+TEMPLATE = (
+    "## Use case",
+    "## How it uses Relate",
+    "### Relate primitives",
+    "## Setup and run",
+    "## Where the data lives",
+    "### AI use and earlier work",
+    "### What changed porting to Relate",
+    "### Run the page without the host",
+    "### Browser support",
+    "### Phone apps",
+    "### Where this comes from",
+    "### Related work",
+    "### Limits",
+    "### License",
+)
+HELD = {
+    "### AI use and earlier work",
+    "### What changed porting to Relate",
+    "### Run the page without the host",
+    "### Browser support",
+    "### Phone apps",
+}
+
+
+def headings(readme: str) -> list[str]:
+    body = re.sub(r"(?ms)^```.*?^```$", "", readme)
+    return [line for line in body.splitlines() if re.match(r"#{1,3} ", line)]
+
+
+def test_heading_order_matches_template() -> None:
+    found = headings(text())
+    assert found[0] == "# Every Heir"
+    assert [h for h in found if h.startswith("## ")] == [h for h in TEMPLATE if h.startswith("## ")]
+    present = [h for h in found if h in TEMPLATE]
+    assert present == [h for h in TEMPLATE if h in present]
+    assert set(TEMPLATE) - set(present) <= HELD
+
+
+def test_readme_says_not_legal_advice() -> None:
+    first_screen = text().split("\n## ", 1)[0]
+    assert "not legal advice" in first_screen
+    assert "Georgia only." in first_screen
+
+
+def test_every_claim_is_in_application_code() -> None:
+    script = str(REPO_ROOT / "scripts" / "claims_grep.py")
+    for args in ([], ["--selftest"]):
+        run = subprocess.run(
+            [sys.executable, "-I", script, *args],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        assert run.returncode == 0, f"{args}\n{run.stdout}\n{run.stderr}"
+    assert len(run.stdout.splitlines()) == 2
+
+
+def test_the_primitives_table_names_exactly_the_claims() -> None:
+    readme = text()
+    block = readme.split("<!-- CLAIMS:START -->", 1)[1].split("<!-- CLAIMS:END -->", 1)[0]
+    claims = re.findall(r"(?m)^- `([^`]+)`$", block)
+    table = readme.split("### Relate primitives", 1)[1].split("\n\n", 2)[1]
+    rows = [line for line in table.splitlines() if line.startswith("| `")]
+    named = [lit for row in rows for lit in re.findall(r"`([^`]+)`", row.split(" | ", 1)[0])]
+    assert len(rows) >= 10
+    assert named == claims
