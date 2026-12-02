@@ -7,7 +7,7 @@
         "settle"
       ],
       "reason": "Every child died before this person and no spouse survived. The rule for that case, where the nearest relatives take, is not built yet.",
-      "fix": "Nothing in the family file changes this. The engine stops here instead of guessing."
+      "fix": "Nothing you can add changes this. The engine stops here instead of guessing."
     },
     {
       "code": "already_linked",
@@ -22,8 +22,8 @@
       "when": [
         "settle"
       ],
-      "reason": "This death is already settled; its shares are written.",
-      "fix": "Nothing to do. To change a fact, make it as an edit, which replays every settled death."
+      "reason": "This death's shares are already worked out.",
+      "fix": "To change a fact, make it as an edit; every worked-out death is then replayed."
     },
     {
       "code": "bad_date_range",
@@ -39,7 +39,7 @@
         "entry"
       ],
       "reason": "A value is not in the form the engine takes.",
-      "fix": "Check the field against docs/family-format.md."
+      "fix": "Check this entry's format."
     },
     {
       "code": "birth_unclear",
@@ -63,7 +63,7 @@
         "settle"
       ],
       "reason": "A share would pass through more than 30 deaths in a row, more than the engine follows.",
-      "fix": "Nothing in the family file changes this. The engine stops rather than cut a share's path short."
+      "fix": "Nothing you can add changes this. The engine stops rather than cut a share's path short."
     },
     {
       "code": "child_born_before_parent",
@@ -95,7 +95,7 @@
         "settle"
       ],
       "reason": "Someone sits more than 30 generations below this person, more than the engine follows.",
-      "fix": "Nothing in the family file changes this. The engine stops rather than leave someone out."
+      "fix": "Nothing you can add changes this. The engine stops rather than leave someone out."
     },
     {
       "code": "duplicate_holding",
@@ -142,8 +142,8 @@
       "when": [
         "entry"
       ],
-      "reason": "A death is already settled, so facts cannot be added directly.",
-      "fix": "Make the change as an edit, which replays every settled death."
+      "reason": "Shares are already worked out, so this needs to be an edit.",
+      "fix": "An edit replays every worked-out death."
     },
     {
       "code": "no_death_date",
@@ -159,7 +159,7 @@
         "settle"
       ],
       "reason": "No rule has been entered for a death on these dates.",
-      "fix": "Nothing in the family file changes this. This period is not covered yet."
+      "fix": "Nothing you can add changes this. This period is not covered yet."
     },
     {
       "code": "no_heirs_in_scope",
@@ -167,7 +167,7 @@
         "settle"
       ],
       "reason": "No spouse or descendant survived. Other relatives, such as parents and siblings, are not covered yet.",
-      "fix": "Nothing in the family file changes this. This case is not built yet."
+      "fix": "Nothing you can add changes this. This case is not built yet."
     },
     {
       "code": "no_living_descendants",
@@ -175,7 +175,7 @@
         "settle"
       ],
       "reason": "No descendant is shown living, so the equal-split comparison has no one to split among.",
-      "fix": "Add an alive_on date for a living descendant if the record shows one."
+      "fix": "Add a date when they were known to be alive, if the record shows one."
     },
     {
       "code": "not_person_checked",
@@ -183,7 +183,7 @@
         "settle"
       ],
       "reason": "A person has not checked this rule's quotes yet, so results do not use it.",
-      "fix": "Nothing in the family file changes this. A person has to check the rule first."
+      "fix": "Nothing you can add changes this. A person has to check the rule first."
     },
     {
       "code": "posthumous_child",
@@ -191,15 +191,15 @@
         "settle"
       ],
       "reason": "A child was born after this person died. Children born after a death are not built yet.",
-      "fix": "Nothing in the family file changes this. This case is not built yet."
+      "fix": "Nothing you can add changes this. This case is not built yet."
     },
     {
       "code": "rule_date_disputed",
       "when": [
         "settle"
       ],
-      "reason": "The date this rule started is disputed: the 1968 act ending the widow's election was approved April 8, 1968 and has no effective-date section, while Seymour v. Presley (1977) applies the old rule to every widow whose husband died before July 1, 1969.",
-      "fix": "Nothing in the family file changes this. The engine does not settle deaths in this period."
+      "reason": "The start date of this rule is disputed: the 1968 act has no effective date, and Seymour v. Presley (1977) applies the old rule to deaths before July 1, 1969.",
+      "fix": "Nothing you can add changes this. The engine does not settle deaths in this period."
     },
     {
       "code": "share_arithmetic_out_of_range",
@@ -207,7 +207,7 @@
         "settle"
       ],
       "reason": "A share's numbers grew too large to work out exactly.",
-      "fix": "Nothing in the family file changes this. The engine stops rather than round."
+      "fix": "Nothing you can add changes this. The engine stops rather than round."
     },
     {
       "code": "share_out_of_bounds",
@@ -215,7 +215,7 @@
         "settle"
       ],
       "reason": "A worked-out share is not above 0 and at most 1, so the rule's values cannot be right.",
-      "fix": "Nothing in the family file changes this. The rule needs fixing."
+      "fix": "Nothing you can add changes this. The rule needs fixing."
     },
     {
       "code": "shares_count_unsettled",
@@ -223,7 +223,7 @@
         "settle"
       ],
       "reason": "The law is not settled on whether the spouse counts as one of the shares here, and the two readings give different shares.",
-      "fix": "Nothing in the family file changes this. The engine will not pick a reading."
+      "fix": "Nothing you can add changes this. The engine will not pick a reading."
     },
     {
       "code": "shares_do_not_sum",
@@ -231,7 +231,7 @@
         "settle"
       ],
       "reason": "The shares for this death do not add up to exactly 1.",
-      "fix": "Nothing in the family file changes this. This is the engine checking its own work."
+      "fix": "Nothing you can add changes this. This is the engine checking its own work."
     },
     {
       "code": "simultaneous_death_rule_unread",
@@ -239,7 +239,7 @@
         "settle"
       ],
       "reason": "No evidence shows who died first, and no rule for deaths in that order has been read for this date.",
-      "fix": "Nothing in the family file changes this. A rule for this period has to be read first."
+      "fix": "Nothing you can add changes this. A rule for this period has to be read first."
     },
     {
       "code": "spouse_not_covered",
@@ -255,7 +255,7 @@
         "settle"
       ],
       "reason": "The record does not show whether someone outlived the person who died.",
-      "fix": "Add a date that places them alive, or dead, after the death, if the record shows one."
+      "fix": "Add a date when they were known to be alive, if the record shows one."
     },
     {
       "code": "tract_over_one",
@@ -271,7 +271,7 @@
         "settle"
       ],
       "reason": "Someone descends from this person by more than one line. That case is not built yet.",
-      "fix": "Nothing in the family file changes this. This case is not built yet."
+      "fix": "Nothing you can add changes this. This case is not built yet."
     },
     {
       "code": "two_spouses",
@@ -295,7 +295,7 @@
         "settle"
       ],
       "reason": "This rule's quotes do not check against their source.",
-      "fix": "Nothing in the family file changes this. The rule has to check first."
+      "fix": "Nothing you can add changes this. The rule has to check first."
     },
     {
       "code": "unverified_survivorship_rule",
@@ -303,7 +303,7 @@
         "settle"
       ],
       "reason": "This survivorship rule's quote does not check against its source.",
-      "fix": "Nothing in the family file changes this. The rule has to check first."
+      "fix": "Nothing you can add changes this. The rule has to check first."
     }
   ]
 }

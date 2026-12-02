@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 import subprocess
 import sys
 
@@ -106,3 +107,52 @@ def test_when_is_a_flat_list_of_strings_in_the_committed_file() -> None:
     ]
     planted += [{"code": "z", "when": ["settle", "entry"]}, {"code": "w", "when": []}]
     assert len(when_problems(planted)) == 4
+
+
+# Wording the orchestrator set for screens people type into (2026-12-02).
+ALIVE_FIX = "Add a date when they were known to be alive, if the record shows one."
+SET_WORDING = {
+    "survivorship_unclear": (None, ALIVE_FIX),
+    "no_living_descendants": (None, ALIVE_FIX),
+    "bad_value": (None, "Check this entry's format."),
+    "already_settled": (
+        "This death's shares are already worked out.",
+        "To change a fact, make it as an edit; every worked-out death is then replayed.",
+    ),
+    "facts_frozen": (
+        "Shares are already worked out, so this needs to be an edit.",
+        "An edit replays every worked-out death.",
+    ),
+    "rule_date_disputed": (
+        "The start date of this rule is disputed: the 1968 act has no effective date, and"
+        " Seymour v. Presley (1977) applies the old rule to deaths before July 1, 1969.",
+        None,
+    ),
+}  # fmt: skip
+
+
+def test_the_set_wording_is_used() -> None:
+    rows = {r["code"]: r for r in refusals.table()}
+    for code, (reason, fix) in SET_WORDING.items():
+        if reason is not None:
+            assert rows[code]["reason"] == reason, code
+        if fix is not None:
+            assert rows[code]["fix"] == fix, code
+    assert rows["rule_date_disputed"]["fix"] == refusals.GAP_FIX
+    assert refusals.NO_FAMILY_FIX == "Nothing you can add changes this."
+    assert sum(r["fix"].startswith(refusals.NO_FAMILY_FIX) for r in rows.values()) >= 10
+
+
+def test_no_screen_text_names_a_field_or_a_file() -> None:
+    for row in refusals.table():
+        for text in (row["reason"], row["fix"]):
+            assert "family file" not in text, row["code"]
+            assert not re.search(r"\b[a-z]+_[a-z_]+\b|docs/|\.md\b|\.json\b", text), (
+                row["code"],
+                text,
+            )
+
+
+def test_gap_wording_for_a_code_that_is_not_a_gap_stops_the_build() -> None:
+    with pytest.raises(refusals.WordingError, match="not_a_gap"):
+        refusals.table(gap_reasons={"not_a_gap": "a reason"})

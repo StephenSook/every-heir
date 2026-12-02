@@ -1342,3 +1342,26 @@ One entry per change: what changed, why, and how it was checked.
   which turned out to be a printing error on the reader's side; the file was flat all along.
 - Checked: the committed file passes. Four planted bad rows all fail the check: a nested
   list, a bare string, an unsorted list and an empty list.
+
+### Plainer refusal wording for the page and the phones
+
+- What: refusal wording in src/everyheir/refusals.py, and docs/refusals.json regenerated.
+  - Every "Nothing in the family file changes this." now reads "Nothing you can add
+    changes this."
+  - survivorship_unclear and no_living_descendants say "Add a date when they were known to
+    be alive, if the record shows one." instead of naming a field.
+  - bad_value says "Check this entry's format."
+  - already_settled and facts_frozen use the "worked out" wording, split into reason and fix
+    as approved.
+  - rule_date_disputed takes its reason from a new GAP_REASONS table in refusals.py instead of
+    the rules file's gap_reason. table() refuses gap wording for a code that is not a gap era.
+- Why: the orchestrator's wording pass. People type into screens and never see a file, so the
+  screen text names no field and no file. Overriding the gap reason in refusals.py leaves
+  rules/georgia.json, and so the frozen rules hash, unchanged.
+- Checked: tests written first (they failed on the old wording, on "family file" in the fix
+  text, and on the missing gap_reasons argument).
+  - Every row's reason and fix contains no snake_case field name, no "docs/" and no ".md" or
+    ".json".
+  - write_refusals.py --check passes, and the full test suite passes (360).
+  - The engine digest is 552ba1d7...589962 before and after. refusals.py is outside it, and
+    the results files did not change.
