@@ -301,3 +301,20 @@ def test_every_numerator_and_denominator_leaves_cypher_as_a_string() -> None:
     assert returned == []
     held_total = (Path(__file__).parents[1] / "cypher" / "held_total.cypher").read_text()
     assert "[toString(h.num), toString(h.den)]" in held_total
+
+
+def test_the_store_names_its_engine_version_in_one_row(store: Path) -> None:
+    import relate
+
+    g = Graph.open(store)
+    try:
+        rows = g.query(query("engine_version"))
+    finally:
+        g.close()
+    assert rows == [{"version": relate.__version__}]
+    assert relate.__version__ == "1.5.0"
+
+
+@pytest.mark.parametrize("leg", [through_python, through_cli, through_mcp])
+def test_every_surface_reads_the_same_engine_version(store: Path, leg: Any) -> None:
+    assert leg(store, "engine_version", {}) == [{"version": "1.5.0"}]

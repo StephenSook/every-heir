@@ -697,3 +697,13 @@ One entry per change: what changed, why, and how it was checked.
   exactly) were written after the function. The cousin-marriage fixture through holdings
   (three paths, 2/13) already existed and still passes. Reed still matches 9 of 9. Full local
   gate exit 0.
+
+### cypher/engine_version.cypher: the store names its Relate version
+
+- What: one read, `CALL dbms.components()` filtered to the Relate component, returning
+  `version`. Tests check it returns exactly one row equal to `relate.__version__` (1.5.0), and
+  the same row through Python, the CLI and MCP.
+- Why: mobile and page lane request R0. Both show the engine version from the store, and every
+  statement they run must be a file in cypher/.
+- Checked: the three surface tests and the one-row test failed first (no such file) and pass
+  now. Full local gate exit 0.
