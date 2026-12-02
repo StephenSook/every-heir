@@ -7,19 +7,21 @@
 It uses only the engine's public API (build_graph, settle, holdings) and runs no Cypher of its
 own. It writes into the folder:
 
-- court.rl: the family entered and its deaths settled in order, as the engine settles them.
-- court-ontology.rl: the same store with `preview: [ontology]` stored in the file, written by
-  a writable Relate open with relate.yaml beside it.
+- court: the Reed v. Norman family entered and its deaths settled in order, as the engine
+  settles them, in a Relate store folder written by Graph.new(path=...). The engine puts the
+  ontology's preview opt-in in the store's own relate.yaml and applies the ontology, so the
+  store carries its constraints with it.
 - court.json: what the engine says about that store (settlements and holdings), which the
   tests compare with what the phone reads.
 
-It prints the SHA-256 of each file, and --record writes them to
-ios/EveryHeirCore/Tests/Vectors/fixture-store.sha256. Relate names a store's node segments with
-random ids (nodes/0-262144-<random hex>), so two builds of court.rl differ in those names and
-hash differently; court.json is the same every time. So --check does not rebuild the folder:
-it checks that the folder holds exactly the recorded files, then builds again in a temporary
-folder and checks that the engine still writes the recorded court.json. It exits 1 if either
-differs.
+It prints a SHA-256 for each: for court.json the file's own; for the court folder, the SHA-256
+of its listing, one line per file holding the file's SHA-256 and its path, in path order.
+--record writes them to ios/EveryHeirCore/Tests/Vectors/fixture-store.sha256. Relate names a
+store's segment files with random ids (nodes/0-262144-<random hex>.parquet) and its manifest
+lists them, so two builds of the store differ and hash differently; court.json is the same every
+time. So --check does not rebuild the folder: it checks that the folder holds exactly the
+recorded store and file, then builds again in a temporary folder and checks that the engine
+still writes the recorded court.json. It exits 1 if either differs.
 """
 
 from __future__ import annotations
@@ -33,26 +35,26 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-import relate
-
 from everyheir.engine import Refusal, Settlement
 from everyheir.families import build_graph, date_range, family_paths, load_family
 from everyheir.rules import load_rules
 
 REPO = Path(__file__).resolve().parents[2]
 RECORD = REPO / "ios/EveryHeirCore/Tests/Vectors/fixture-store.sha256"
-FILES = ("court.rl", "court-ontology.rl", "court.json")
+FILES = ("court", "court.json")
+# The court family the contract tests read. Other committed families (the held-out court
+# opinions) are covered by the core vectors.
+COURT_FAMILY = "reed-v-norman.json"
 # The "today" the holdings are read at. Fixed, so the fixture does not change with the clock.
 TODAY = date(2026, 12, 2)
-ONTOLOGY_CONFIG = "version: 1\npreview: [ontology]\n"
 
 
 def build_court(out: Path) -> dict[str, Any]:
-    paths = family_paths()
+    paths = [p for p in family_paths() if p.name == COURT_FAMILY]
     if len(paths) != 1:
-        raise SystemExit(f"expected one committed family, found {[p.name for p in paths]}")
+        raise SystemExit(f"expected the committed family {COURT_FAMILY}, found {paths}")
     raw = load_family(paths[0])
-    graph = build_graph(raw, load_rules(), development=True, path=out / "court.rl")
+    graph = build_graph(raw, load_rules(), development=True, path=out / "court")
 
     outcomes: list[dict[str, Any]] = []
     settlements: list[dict[str, Any]] = []
@@ -109,23 +111,15 @@ def build_court(out: Path) -> dict[str, Any]:
     }
 
 
-def store_ontology_config(out: Path) -> None:
-    """Copy court.rl and store the ontology opt-in inside the copy: a writable open reads the
-    relate.yaml beside the file and keeps it in the store."""
-    with tempfile.TemporaryDirectory() as stage_dir:
-        stage = Path(stage_dir)
-        shutil.copyfile(out / "court.rl", stage / "court-ontology.rl")
-        (stage / "relate.yaml").write_text(ONTOLOGY_CONFIG, encoding="utf-8")
-        relate.Database(str(stage / "court-ontology.rl")).close()
-        shutil.copyfile(stage / "court-ontology.rl", out / "court-ontology.rl")
-
-
 def build(out: Path) -> dict[str, str]:
     out.mkdir(parents=True, exist_ok=True)
     for name in FILES:
-        (out / name).unlink(missing_ok=True)
+        path = out / name
+        if path.is_dir():
+            shutil.rmtree(path)
+        else:
+            path.unlink(missing_ok=True)
     fixture = build_court(out)
-    store_ontology_config(out)
     (out / "court.json").write_text(json.dumps(fixture, indent=2) + "\n", encoding="utf-8")
     return {name: digest(out / name) for name in FILES}
 
@@ -136,7 +130,20 @@ def recorded() -> dict[str, str]:
 
 
 def digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else "missing"
+    """A file's SHA-256, or a folder's: the SHA-256 of its listing (each file's SHA-256 and
+    path, in path order)."""
+    if path.is_file():
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    if not path.is_dir():
+        return "missing"
+    files = sorted(f for f in path.rglob("*") if f.is_file())
+    if not files:
+        return "empty"
+    listing = "".join(
+        f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.relative_to(path).as_posix()}\n"
+        for f in files
+    )
+    return hashlib.sha256(listing.encode("utf-8")).hexdigest()
 
 
 def check(out: Path) -> int:

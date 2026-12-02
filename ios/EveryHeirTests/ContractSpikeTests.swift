@@ -8,10 +8,11 @@ import XCTest
 
 /// The N1 contract spike: what the phone app needs from Relate 1.5.0, asked on the Simulator.
 ///
-/// Input: a store the Python engine wrote and settled from the committed court family, the
-/// figures the engine read back from it, and the same store with the ontology opt-in stored in
-/// the file. They sit in the folder named by EVERYHEIR_FIXTURE_DIR (xcodebuild passes it as
-/// TEST_RUNNER_EVERYHEIR_FIXTURE_DIR). Every statement here is a bundled one from cypher/.
+/// Input: a store the Python engine wrote and settled from the committed Reed v. Norman family
+/// (a Relate store folder, carrying the ontology the engine applied and its preview opt-in), and
+/// the figures the engine read back from it. They sit in the folder named by
+/// EVERYHEIR_FIXTURE_DIR (xcodebuild passes it as TEST_RUNNER_EVERYHEIR_FIXTURE_DIR). Every
+/// statement here is a bundled one from cypher/.
 final class ContractSpikeTests: XCTestCase {
     struct Owner: Decodable, Equatable, Sendable {
         let owner: String
@@ -66,7 +67,7 @@ final class ContractSpikeTests: XCTestCase {
     private func fixtureDir() throws -> URL {
         let dir = try XCTUnwrap(
             ProcessInfo.processInfo.environment["EVERYHEIR_FIXTURE_DIR"],
-            "set TEST_RUNNER_EVERYHEIR_FIXTURE_DIR to the folder holding court.rl and court.json")
+            "set TEST_RUNNER_EVERYHEIR_FIXTURE_DIR to the folder holding court and court.json")
         return URL(fileURLWithPath: dir)
     }
 
@@ -75,7 +76,7 @@ final class ContractSpikeTests: XCTestCase {
         return try JSONDecoder().decode(Fixture.self, from: data)
     }
 
-    /// A private copy of a fixture store, so a test may write to it.
+    /// A private copy of the fixture store folder, so a test may write to it.
     private func workingCopy(of name: String) throws -> URL {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("spike-\(UUID().uuidString)", isDirectory: true)
@@ -136,11 +137,11 @@ final class ContractSpikeTests: XCTestCase {
             settled: try fx.settlements.map { try settled(tx, $0.x) })
     }
 
-    // MARK: - (a) a copied .rl opens writable
+    // MARK: - (a) a copied store opens writable
 
     func testACopiedStoreOpensWritableAndCommitsAWrite() async throws {
         let fx = try fixture()
-        let db = try Database(path: try workingCopy(of: "court.rl").path)
+        let db = try Database(path: try workingCopy(of: "court").path)
         let before = try await db.read { tx in try Self.snapshot(tx, fx) }
         XCTAssertEqual(before.today, try fx.holding("today").owners)
         XCTAssertEqual(before.settled, fx.settlements.map { _ in true })
@@ -154,7 +155,7 @@ final class ContractSpikeTests: XCTestCase {
 
     func testABundledStatementRunsWithParametersAtBothDates() async throws {
         let fx = try fixture()
-        let db = try Database(readOnlyPath: try workingCopy(of: "court.rl").path)
+        let db = try Database(readOnlyPath: try workingCopy(of: "court").path)
         let tract = fx.tracts[0]
         let today = try fx.holding("today")
         let between = try fx.holding("between")
@@ -169,7 +170,7 @@ final class ContractSpikeTests: XCTestCase {
 
     func testDeleteAndRecreateInOneTransactionSeesItsOwnWrites() async throws {
         let fx = try fixture()
-        let db = try Database(path: try workingCopy(of: "court.rl").path)
+        let db = try Database(path: try workingCopy(of: "court").path)
         let expected = Snapshot(
             today: try fx.holding("today").owners, between: try fx.holding("between").owners,
             settled: fx.settlements.map { _ in true })
@@ -192,7 +193,7 @@ final class ContractSpikeTests: XCTestCase {
 
     func testAThrowInsideTheWriteLeavesTheStoreUnchanged() async throws {
         let fx = try fixture()
-        let db = try Database(path: try workingCopy(of: "court.rl").path)
+        let db = try Database(path: try workingCopy(of: "court").path)
         let before = try await db.read { tx in try Self.snapshot(tx, fx) }
 
         do {
@@ -208,30 +209,51 @@ final class ContractSpikeTests: XCTestCase {
         XCTAssertEqual(after, before)
     }
 
-    // MARK: - (f) a store with the ontology opt-in inside the file opens
+    // MARK: - (f) the store carries its ontology: it opens both ways and its constraints hold
 
-    func testAStoreWithTheOntologyOptInOpensReadOnlyAndWritable() async throws {
+    /// The bundled add_person statement, for a person with only an id and a name.
+    private static func addPerson(id: String) throws -> Statement {
+        try BundledCypher.statement(
+            named: "add_person",
+            [
+                "id": .string(id), "name": .string("a second entry"), "born_from": .null,
+                "born_to": .null, "died_from": .null, "died_to": .null, "alive_on": .null,
+                "sex": .null, "spouse_election": .null,
+            ])
+    }
+
+    func testTheStoreCarriesItsOntologyOpensBothWaysAndKeepsItsConstraints() async throws {
         let fx = try fixture()
         let tract = fx.tracts[0]
         let today = try fx.holding("today")
-        let readOnly = try Database(readOnlyPath: try workingCopy(of: "court-ontology.rl").path)
+        let readOnly = try Database(readOnlyPath: try workingCopy(of: "court").path)
         let viaReadOnly = try await readOnly.read { tx in try Self.holdings(tx, tract, today.asOf) }
         XCTAssertEqual(viaReadOnly, today.owners)
 
-        let writable = try Database(path: try workingCopy(of: "court-ontology.rl").path)
+        let writable = try Database(path: try workingCopy(of: "court").path)
         let rewritten = try await writable.write { tx in
             try Self.clearDerived(tx)
             for settlement in fx.settlements { try Self.writeShares(tx, settlement) }
             return try Self.holdings(tx, tract, today.asOf)
         }
         XCTAssertEqual(rewritten, today.owners)
+
+        // The ontology's uniqueness constraint on a person's id is what refuses a second person
+        // with an id already entered: the engine's duplicate_person. It must hold on the phone.
+        let entered = try XCTUnwrap(fx.settlements.first?.x)
+        do {
+            try await writable.write { tx in try tx.run(Self.addPerson(id: entered)) }
+            XCTFail("a second person with the id \(entered) was written")
+        } catch RelateError.engine(let error) {
+            XCTAssertEqual(error.code, EngineError.StatusCode.constraintValidationFailed, "\(error)")
+        }
     }
 
     // MARK: - (c) @LiveQuery: bundled statement, parameters, re-run on as-of change and on commit
 
     @MainActor func testLiveQueryRunsTheBundledStatementAndRerunsOnAsOfAndOnCommit() async throws {
         let fx = try fixture()
-        let db = try Database(path: try workingCopy(of: "court.rl").path)
+        let db = try Database(path: try workingCopy(of: "court").path)
         let tract = fx.tracts[0]
         let today = try fx.holding("today")
         let between = try fx.holding("between")
