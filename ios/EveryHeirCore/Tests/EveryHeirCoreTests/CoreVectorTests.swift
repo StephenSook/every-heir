@@ -1,0 +1,356 @@
+import BigInt
+import Foundation
+import XCTest
+
+@testable import EveryHeirCore
+
+/// The core against the Python engine's own output (Tests/Vectors/core-vectors.json, written by
+/// make_core_vectors.py from a run of the engine). No expected value here is computed by hand.
+final class CoreVectorTests: XCTestCase {
+    // MARK: - The vectors file
+
+    struct Vectors: Decodable {
+        let engineSha256: String
+        let rulesSha256: String
+        let int64Max: String
+        let deaths: [FamilyCase]
+        let rationals: Rationals
+    }
+
+    struct FamilyCase: Decodable {
+        let family: String
+        let committed: Bool
+        let deaths: [DeathCase]
+    }
+
+    struct DeathCase: Decodable {
+        let decedent: String
+        let development: Bool
+        let context: ContextRow
+        let eras: [EraRow]
+        let survivorship: [SurvivorshipRow]
+        let spouses: [KinRow]?
+        let descendants: [KinRow]?
+        let written: [ShareRow]?
+        let settled: SettledRow?
+        let refused: [ReasonRow]?
+    }
+
+    struct ContextRow: Decodable {
+        let id: String
+        let name: String
+        let diedFrom: String?
+        let diedTo: String?
+        let election: String?
+        let settled: Bool
+        let eraIds: [String]
+    }
+
+    struct SpouseRuleRow: Decodable {
+        let mode: String
+        let floorNum: Int
+        let floorDen: Int
+        let requiresElection: Bool
+        let appliesTo: String
+        let unsettledLineCounts: [Int]
+    }
+
+    struct EraRow: Decodable {
+        let id: String
+        let title: String
+        let start: String
+        let endBefore: String?
+        let verified: Bool
+        let problems: [String]
+        let personChecked: Bool
+        let personProblems: [String]
+        let gapCode: String?
+        let gapReason: String
+        let descendants: String?
+        let spouse: SpouseRuleRow?
+    }
+
+    struct QuoteRow: Decodable {
+        let id: String
+        let text: String
+        let url: String
+    }
+
+    struct SurvivorshipRow: Decodable {
+        let id: String
+        let start: String
+        let endBefore: String?
+        let cite: String
+        let verified: Bool
+        let problems: [String]
+        let personChecked: Bool
+        let personProblems: [String]
+        let quote: QuoteRow
+    }
+
+    struct KinRow: Decodable {
+        let id: String
+        let name: String
+        let status: String
+        let parent: String?
+        let depth: Int?
+        let sex: String?
+        let birthUnrecorded: Bool?
+    }
+
+    struct ShareRow: Decodable, Equatable {
+        let heir: String
+        let num: String
+        let den: String
+        let quote: String
+    }
+
+    struct SettledRow: Decodable {
+        let eraId: String
+        let shares: [ShareRow]
+        let assumptions: [String]
+        let personChecked: Bool
+    }
+
+    struct ReasonRow: Decodable {
+        let code: String
+        let message: String
+    }
+
+    struct Fraction: Decodable {
+        let num: String
+        let den: String
+    }
+
+    struct Operation: Decodable {
+        let a: Fraction
+        let b: Fraction
+        let k: Int
+        let sum: Fraction
+        let difference: Fraction
+        let product: Fraction
+        let aOverK: Fraction
+        let compare: Int
+        let max: Fraction
+        let aFits: Bool
+        let bFits: Bool
+        let sumFits: Bool
+        let reciprocalKPlus1: Fraction
+    }
+
+    struct Unreduced: Decodable {
+        let num: String
+        let den: String
+        let reduced: Fraction
+    }
+
+    struct WireInt: Decodable {
+        let text: String
+        let value: String?
+    }
+
+    struct Rationals: Decodable {
+        let operations: [Operation]
+        let unreduced: [Unreduced]
+        let wireInt: [WireInt]
+    }
+
+    private static let vectorsURL = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()  // Tests/EveryHeirCoreTests
+        .deletingLastPathComponent()  // Tests
+        .appendingPathComponent("Vectors/core-vectors.json")
+
+    private func vectors() throws -> Vectors {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode(Vectors.self, from: Data(contentsOf: Self.vectorsURL))
+    }
+
+    // MARK: - Rows to core types
+
+    private func date(_ text: String?) throws -> CivilDate? {
+        guard let text else { return nil }
+        return try XCTUnwrap(CivilDate(iso: text), "not a date: \(text)")
+    }
+
+    private func era(_ row: EraRow) throws -> Era {
+        Era(
+            id: row.id, title: row.title, start: try XCTUnwrap(date(row.start)),
+            endBefore: try date(row.endBefore), verified: row.verified, problems: row.problems,
+            personChecked: row.personChecked, personProblems: row.personProblems,
+            gapCode: row.gapCode, gapReason: row.gapReason, descendants: row.descendants,
+            spouse: row.spouse.map {
+                SpouseRule(
+                    mode: $0.mode, floorNum: $0.floorNum, floorDen: $0.floorDen,
+                    requiresElection: $0.requiresElection, appliesTo: $0.appliesTo,
+                    unsettledLineCounts: $0.unsettledLineCounts)
+            })
+    }
+
+    private func survivorship(_ row: SurvivorshipRow) throws -> SurvivorshipRule {
+        SurvivorshipRule(
+            id: row.id, start: try XCTUnwrap(date(row.start)), endBefore: try date(row.endBefore),
+            cite: row.cite, verified: row.verified, problems: row.problems,
+            personChecked: row.personChecked, personProblems: row.personProblems,
+            quoteText: row.quote.text, quoteURL: row.quote.url)
+    }
+
+    private func kin(_ row: KinRow) -> Kin {
+        Kin(
+            id: row.id, name: row.name, status: row.status, parent: row.parent,
+            depth: row.depth ?? 0, sex: row.sex, birthUnrecorded: row.birthUnrecorded ?? false)
+    }
+
+    private func share(_ planned: PlannedShare) -> ShareRow {
+        ShareRow(
+            heir: planned.heir, num: String(planned.share.num), den: String(planned.share.den),
+            quote: planned.quote)
+    }
+
+    /// Run one death through the core's two steps, then compare with what the engine did.
+    /// Returns the codes compared, so the caller can count them.
+    @discardableResult
+    private func check(_ c: DeathCase, in family: String) throws -> [String] {
+        let label = "\(family)/\(c.decedent)"
+        let ctx = DeathContext(
+            id: c.context.id, name: c.context.name, diedFrom: try date(c.context.diedFrom),
+            diedTo: try date(c.context.diedTo), election: c.context.election,
+            settled: c.context.settled, eras: try c.eras.map(era))
+        XCTAssertEqual(c.eras.map(\.id), c.context.eraIds, label)
+
+        let outcome: Outcome<Plan>
+        switch Settle.era(for: ctx, development: c.development) {
+        case .refused(let reasons):
+            XCTAssertNil(c.spouses, "\(label): the engine read the family, the core stopped")
+            outcome = .refused(reasons)
+        case .ok(let found):
+            let spouses = try XCTUnwrap(c.spouses, "\(label): the core read on, the engine stopped")
+            let descendants = try XCTUnwrap(c.descendants, label)
+            outcome = try Settle.plan(
+                context: ctx, era: found, spouses: spouses.map(kin),
+                descendants: descendants.map(kin), survivorship: try c.survivorship.map(survivorship),
+                development: c.development)
+        }
+
+        switch outcome {
+        case .ok(let plan):
+            let written = try XCTUnwrap(c.written, "\(label): the core planned, the engine refused \(c.refused ?? [])")
+            XCTAssertEqual(plan.shares.map(share), written, "\(label): shares")
+            for s in plan.shares {
+                XCTAssertTrue(s.share.fitsInt64, "\(label): a planned share must fit 64 bits")
+            }
+            if let settled = c.settled {
+                XCTAssertEqual(plan.shares.map(share), settled.shares, "\(label): settled shares")
+                XCTAssertEqual(plan.eraID, settled.eraId, label)
+                XCTAssertEqual(plan.assumptions, settled.assumptions, "\(label): assumptions")
+                XCTAssertEqual(plan.personChecked, settled.personChecked, label)
+                return []
+            }
+            // The engine refused after writing (its sum or chain check, in Cypher): the
+            // core's part, the planned shares, still had to match.
+            return try XCTUnwrap(c.refused, label).map(\.code)
+        case .refused(let reasons):
+            XCTAssertNil(c.written, "\(label): the engine wrote shares, the core refused \(reasons)")
+            let expected = try XCTUnwrap(c.refused, "\(label): the engine settled, the core refused \(reasons)")
+            XCTAssertEqual(reasons.map(\.code), expected.map(\.code), "\(label): codes")
+            XCTAssertEqual(reasons.map(\.message), expected.map(\.message), "\(label): messages")
+            return reasons.map(\.code)
+        }
+    }
+
+    // MARK: - Deaths
+
+    func testTheCourtFamilySharesEqualTheEngine() throws {
+        let committed = try vectors().deaths.filter(\.committed)
+        XCTAssertFalse(committed.isEmpty, "no committed family in the vectors")
+        var settled = 0
+        for family in committed {
+            for c in family.deaths {
+                try check(c, in: family.family)
+                if c.settled != nil { settled += 1 }
+            }
+        }
+        XCTAssertGreaterThan(settled, 0, "the court family settled no death")
+    }
+
+    func testEveryDeathMatchesTheEngine() throws {
+        let v = try vectors()
+        var compared = 0
+        var codes = Set<String>()
+        var expectedCodes = Set<String>()
+        for family in v.deaths {
+            for c in family.deaths {
+                codes.formUnion(try check(c, in: family.family))
+                expectedCodes.formUnion((c.refused ?? []).map(\.code))
+                compared += 1
+            }
+        }
+        XCTAssertEqual(compared, v.deaths.map(\.deaths.count).reduce(0, +))
+        XCTAssertEqual(codes, expectedCodes, "every refusal code in the vectors was compared")
+        XCTAssertTrue(codes.contains(Settle.outOfRange), "the vectors reach a share past 64 bits")
+    }
+
+    func testInt64MaxIsTheEngines() throws {
+        XCTAssertEqual(try vectors().int64Max, String(Int64.max))
+    }
+
+    // MARK: - Rationals
+
+    private func rational(_ f: Fraction) throws -> Rational {
+        try Rational(wireNum: f.num, wireDen: f.den)
+    }
+
+    private func assertSame(_ r: Rational, _ f: Fraction, _ what: String) {
+        XCTAssertEqual(String(r.num), f.num, what)
+        XCTAssertEqual(String(r.den), f.den, what)
+    }
+
+    func testArithmeticEqualsPythonFractions() throws {
+        let ops = try vectors().rationals.operations
+        XCTAssertFalse(ops.isEmpty)
+        for (i, op) in ops.enumerated() {
+            let a = try rational(op.a)
+            let b = try rational(op.b)
+            assertSame(a + b, op.sum, "#\(i) sum")
+            assertSame(a - b, op.difference, "#\(i) difference")
+            assertSame(a * b, op.product, "#\(i) product")
+            assertSame(a.divided(by: op.k), op.aOverK, "#\(i) a/k")
+            assertSame(Rational.reciprocal(op.k + 1), op.reciprocalKPlus1, "#\(i) 1/(k+1)")
+            assertSame(max(a, b), op.max, "#\(i) max")
+            XCTAssertEqual(a < b ? -1 : (a == b ? 0 : 1), op.compare, "#\(i) compare")
+            XCTAssertEqual(a.fitsInt64, op.aFits, "#\(i) a fits")
+            XCTAssertEqual(b.fitsInt64, op.bFits, "#\(i) b fits")
+            XCTAssertEqual((a + b).fitsInt64, op.sumFits, "#\(i) sum fits")
+            XCTAssertEqual(a.int64Parts != nil, op.aFits && a.num >= BigInt(Int64.min), "#\(i) parts")
+        }
+    }
+
+    func testFractionsAreKeptInLowestTerms() throws {
+        let cases = try vectors().rationals.unreduced
+        XCTAssertFalse(cases.isEmpty)
+        for c in cases {
+            assertSame(try Rational(wireNum: c.num, wireDen: c.den), c.reduced, "\(c.num)/\(c.den)")
+        }
+    }
+
+    func testWireIntegersParseExactlyAsTheEngineDoes() throws {
+        let cases = try vectors().rationals.wireInt
+        XCTAssertTrue(cases.contains { $0.value == nil }, "the vectors hold refused texts")
+        XCTAssertTrue(cases.contains { $0.value != nil }, "the vectors hold accepted texts")
+        for c in cases {
+            if let value = c.value {
+                XCTAssertEqual(String(try Rational.wireInteger(c.text)), value, c.text.debugDescription)
+            } else {
+                XCTAssertThrowsError(try Rational.wireInteger(c.text), c.text.debugDescription) { error in
+                    XCTAssertEqual(error as? Rational.Failure, .notAnInteger(c.text))
+                }
+            }
+        }
+    }
+
+    func testAZeroDenominatorIsRefusedNotACrash() {
+        XCTAssertThrowsError(try Rational(wireNum: "1", wireDen: "0")) { error in
+            XCTAssertEqual(error as? Rational.Failure, .zeroDenominator)
+        }
+    }
+}
