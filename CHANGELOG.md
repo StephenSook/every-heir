@@ -3050,3 +3050,22 @@ One entry per change: what changed, why, and how it was checked.
   was read.
 - Checked: the records name d897c19 as the registration commit, and `model-test --check` passes
   with no key on both record sets. Neither record file contains an API key.
+
+### Freeze the model test's results into FACTS, the full run beside the pilot
+
+- What: scripts/make_facts.py adds 35 model-test facts, rebuilt from the committed records the way
+  `model-test --check` re-scores them, and only once that check passes. For the full run and the
+  pilot each: runs, runs per case, dollars, infrastructure errors, runs not made, right and scored
+  answers per arm for the held-out set and for Reed v. Norman, arm A's court figures given where
+  the recorded facts don't decide one, and arm B's answers lost to a wrongly entered fact. Also the
+  registration commit and the held-out target and family counts. The full run is labelled the
+  headline and the pilot the pilot. The full run's source says it ran as the registered command
+  plus --label, because the pilot holds the date's default folder. A record set the sheet doesn't
+  name stops the build.
+- Why: the FACTS freeze in the finish plan. Every public number must come from this sheet.
+- Checked: the new tests ran red first (no such facts). They match every right and scored count
+  against the per-target lines `model-test --check` prints, the court-figure and entry counts
+  against its per-run lines, and runs and dollars against runs.json and summary.json. They check
+  the labels and the disclosure, and that an unnamed record set fails. `make_facts.py --check`
+  passes. Full run: held-out arm A 20 of 35, arm B 35 of 35, Reed v. Norman 45 of 45 for both
+  arms, $3.06, no infrastructure errors.
