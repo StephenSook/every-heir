@@ -484,3 +484,17 @@
   proof: "FAIL: the APK requests android.permission.INTERNET"
   in: ["android/scripts/check-apk.sh"]
   status: WIRED
+- id: heirs-property-extent
+  surface: "README.md"
+  says: "A 2023 USDA Forest Service paper estimated how much there is from parcel records: \"The method estimated 444,172 heirs’ parcels for the U.S., not including territories.\" ([Dobbs and Johnson Gaither, 2023](https://research.fs.usda.gov/treesearch/66881))"
+  technology: "cited source"
+  proof: "The method estimated 444,172 heirs’ parcels for the U.S., not including territories."
+  in: ["docs/cited.json"]
+  status: WIRED
+- id: heirs-property-extent-checked
+  surface: "README.md"
+  says: "A 2023 USDA Forest Service paper estimated how much there is from parcel records: \"The method estimated 444,172 heirs’ parcels for the U.S., not including territories.\" ([Dobbs and Johnson Gaither, 2023](https://research.fs.usda.gov/treesearch/66881))"
+  technology: "cited source"
+  proof: "the quote is not in the PDF's text"
+  in: ["scripts/check_cited.py"]
+  status: WIRED

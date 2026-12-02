@@ -2891,3 +2891,18 @@ One entry per change: what changed, why, and how it was checked.
   docs/mobile-test.md.
 - Checked: the heading test and a new test that every sentence in the section is a WIRED README
   row ran red first. A planted unledgered sentence fails the new test. The claims grep exits 0.
+
+### Cite how much heirs' property there is, with a checked source record
+
+- What: the README's use case now quotes, word for word, the sentence from Dobbs and Johnson
+  Gaither (2023) that estimates 444,172 heirs' parcels in the U.S., linked to the USDA Forest
+  Service Treesearch page. `docs/cited.json`
+  records the paper, its page and PDF URLs, the PDF's SHA-256 and size, the quote and where it
+  is. `scripts/check_cited.py` checks every record is whole and its quote is in the README in
+  quotes beside its link. With `--fetch` it downloads the PDF again and checks the hash, the
+  size and that the PDF's text holds the quote. Two claims.yml rows.
+- Why: a rival audit found the use case named the problem without a source.
+- Checked: the cited tests ran red first (no script). `check_cited.py --fetch` passed against
+  the live PDF on 2026-12-02 (1,633,017 bytes, the quote on page 1). Planted changes to the
+  number, the link, a missing field, a bad hash, non-PDF bytes and a wrong number in the PDF
+  text each fail. The claims grep exits 0.
