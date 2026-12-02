@@ -182,6 +182,7 @@ def _block(runs: list[dict[str, Any]], found: tuple[Case, ...]) -> dict[str, Any
                         targets[answer["target"]],
                         _fraction(answer["share"]),
                         tuple(answer["codes"]),
+                        not r.get("fact_differences"),
                     )
                     scored.append(result)
                     right[result.target] += result.right
@@ -260,7 +261,8 @@ def _headline(row: dict[str, Any]) -> str:
         f"{row['matched']} of {row['decided']} court figures the facts decide: matched;"
         f" {row['refused_accepted']} of {row['undecided']} the recorded facts don't decide:"
         f" refused with an accepted reason; {row['other']} other. Stated the court's figure"
-        f" where the recorded facts don't decide: {row['court_figure_stated']}."
+        f" where the recorded facts don't decide: {row['court_figure_stated']}. Facts not"
+        f" entered as recorded: {row['entry_errors']}."
     )
 
 

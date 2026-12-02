@@ -1174,3 +1174,70 @@ def test_the_prereg_states_the_smoke_runs_measured_figures() -> None:
         f"{turns} tool turns",
     ):
         assert figure in prereg, figure
+
+
+def run_b(case: cases.Case, calls: list[tuple[str, dict[str, Any]]]) -> runner.Run:
+    """An arm B run whose model makes these tool calls in one turn, then stops."""
+    client = Fake(
+        [reply(tool_uses(calls), stop="tool_use"), reply([{"type": "text", "text": "done"}])]
+    )
+    return run_one(case, "B", client)
+
+
+def test_arm_b_gets_no_credit_for_entering_the_answer_as_an_opening_holding() -> None:
+    """Review finding 1: entering only the target owner with the court's share as an opening
+    holding, and settling no death, read back the right share. It must earn nothing."""
+    case = case_named("frady-v-irvin")
+    raw = facts.presented(case)
+    person = next(c for n, c in _calls(raw) if n == "add_person" and c["id"] == "frady-son")
+    holding = next(h for h in raw["holdings"])
+    gamed = [
+        ("add_person", person),
+        ("set_first_owner", {"person": "frady-son", "tract": holding["tract"],
+                             "tract_name": holding["tract_name"], "num": 1, "den": 6}),
+        ("settle_all", {"deaths": []}),
+    ]  # fmt: skip
+    record = run_b(case, gamed)
+    assert record.status == "scored"
+    assert record.answers[0]["share"] == "1/6"
+    assert [s["outcome"] for s in record.scored] == ["facts_not_as_recorded"] * len(case.targets)
+    assert not any(s["right"] for s in record.scored)
+    text = " ".join(record.fact_differences)
+    assert "holdings" in text and "deaths" in text and "missing" in text
+
+
+def test_arm_b_gets_no_credit_for_an_invented_or_missing_fact() -> None:
+    case = case_named("frady-v-irvin")
+    raw = facts.presented(case)
+    honest = run_b(case, _calls(raw))
+    assert honest.fact_differences == []
+    assert all(s["right"] for s in honest.scored)
+    blank = {"sex": None, "born_from": None, "born_to": None, "died_from": None,
+             "died_to": None, "alive_on": None}  # fmt: skip
+    extra = _calls(raw)
+    extra[-1:-1] = [("add_person", {"id": "invented", "name": "Invented", **blank})]
+    invented = run_b(case, extra)
+    assert "invented" in " ".join(invented.fact_differences)
+    assert {s["outcome"] for s in invented.scored} == {"facts_not_as_recorded"}
+    link = next(c for n, c in _calls(raw) if n == "add_child_link")
+    missing = run_b(case, [c for c in _calls(raw) if c != ("add_child_link", link)])
+    assert "child links" in " ".join(missing.fact_differences)
+    assert {s["outcome"] for s in missing.scored} == {"facts_not_as_recorded"}
+    calls = _calls(raw)
+    first = next(i for i, (n, _) in enumerate(calls) if n == "add_person")
+    flipped = "F" if calls[first][1]["sex"] == "M" else "M"
+    calls[first] = ("add_person", {**calls[first][1], "sex": flipped})
+    wrong = run_b(case, calls)
+    assert any("sex not as recorded" in d for d in wrong.fact_differences)
+
+
+def test_entry_errors_are_counted_and_rescored_from_the_record() -> None:
+    case = case_named("frady-v-irvin")
+    listed = cases.CaseList((case,), (), ())
+    raw = facts.presented(case)
+    bad = run_b(case, [c for c in _calls(raw) if c[0] != "add_marriage"])
+    assert bad.fact_differences
+    again = records.recompute([records.run_json(bad)], listed)["held_out"]["B"]
+    assert again["per_run"][0]["entry_errors"] == len(case.targets) == 1
+    assert again["per_run"][0]["matched"] == 0
+    assert "Facts not entered as recorded: 1." in again["headline"][0]

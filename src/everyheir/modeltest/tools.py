@@ -335,6 +335,12 @@ class Session:
         }
         return {p: found.get(p, (date.min, date.min)) for p in self.raw["deaths"]} | found
 
+    def differences(self, registered: dict[str, Any]) -> list[str]:
+        """How the facts entered differ from the registered facts, as the engine reads them:
+        people with their dates, sex and elections, links, marriages, opening holdings and
+        the order of deaths. Names don't count. Empty means every fact went in as recorded."""
+        return fact_differences(self.raw, registered)
+
     def answer(self, target: Any) -> tuple[Fraction | None, tuple[str, ...]]:
         """The graph's answer to one target, by the court check's own rule (_share_on): the
         owners' total share, or the codes that stop it. (None, ()) if nothing was settled."""
@@ -344,3 +350,68 @@ class Session:
             target.tract, target.as_of, target.owners, None, None, target.figure_kind, ""
         )
         return cc._share_on(self.graph, self.outcomes, self._died(), figure)
+
+
+def _person_facts(person: dict[str, Any]) -> tuple[Any, ...]:
+    return (
+        person.get("sex"),
+        date_range(person.get("born")),
+        date_range(person.get("died")),
+        person.get("alive_on"),
+        person.get("spouse_election"),
+    )
+
+
+PERSON_FIELDS = ("sex", "born", "died", "alive_on", "spouse_election")
+
+
+def _counted(items: list[Any]) -> list[Any]:
+    return sorted(items, key=repr)
+
+
+def fact_differences(entered: dict[str, Any], registered: dict[str, Any]) -> list[str]:
+    """Every way the entered facts differ from the registered ones (see Session.differences)."""
+    found: list[str] = []
+    mine = [p["id"] for p in entered["people"]]
+    theirs = {p["id"]: p for p in registered["people"]}
+    missing = [p for p in theirs if p not in mine]
+    invented = sorted({p for p in mine if p not in theirs})
+    if missing:
+        found.append(f"people missing: {', '.join(missing)}")
+    if invented:
+        found.append(f"people not in the facts: {', '.join(invented)}")
+    for person in entered["people"]:
+        given = theirs.get(person["id"])
+        if given is None:
+            continue
+        wrong = [
+            name
+            for name, a, b in zip(
+                PERSON_FIELDS, _person_facts(person), _person_facts(given), strict=True
+            )
+            if a != b
+        ]
+        if wrong:
+            found.append(f"{person['id']}: {', '.join(wrong)} not as recorded")
+
+    def links(raw: dict[str, Any]) -> list[Any]:
+        return _counted([(c["child"], c["parent"]) for c in raw["children"]])
+
+    def marriages(raw: dict[str, Any]) -> list[Any]:
+        return _counted([tuple(sorted((m["a"], m["b"]))) for m in raw["marriages"]])
+
+    def holdings(raw: dict[str, Any]) -> list[Any]:
+        return _counted([(h["person"], h["tract"], Fraction(*h["share"])) for h in raw["holdings"]])
+
+    if links(entered) != links(registered):
+        found.append("child links differ from the facts")
+    if marriages(entered) != marriages(registered):
+        found.append("marriages differ from the facts")
+    if holdings(entered) != holdings(registered):
+        found.append("opening holdings differ from the facts")
+    if list(entered["deaths"]) != list(registered["deaths"]):
+        found.append(
+            f"deaths differ from the facts: entered {entered['deaths']},"
+            f" the facts give {registered['deaths']}"
+        )
+    return found

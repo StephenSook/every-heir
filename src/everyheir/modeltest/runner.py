@@ -167,6 +167,8 @@ class Run:
     seconds: float = 0.0
     tool_turns: int = 0
     recovered: int = 0
+    # Arm B: how the entered facts differ from the registered ones. Empty means as recorded.
+    fact_differences: list[str] = field(default_factory=list)
     answers: list[dict[str, Any]] = field(default_factory=list)
     scored: list[dict[str, Any]] = field(default_factory=list)
     output: Any = None
@@ -234,7 +236,7 @@ def _fraction(value: Fraction | None) -> str | None:
 
 def _score(record: Run, case: Case, found: list[scoring.Answer]) -> None:
     for target, (share, codes) in zip(case.targets, found, strict=True):
-        result = scoring.score(target, share, codes)
+        result = scoring.score(target, share, codes, not record.fact_differences)
         difference = None
         if share is not None and target.truth_share is not None:
             difference = _fraction(share - target.truth_share)
@@ -318,6 +320,7 @@ def run_once(
                 messages.append({"role": "user", "content": results})
             record.recovered = session.recovered
             record.output = session.log
+            record.fact_differences = session.differences(facts.presented(case))
             _score(record, case, [session.answer(t) for t in case.targets])
     except Ceiling as ceiling:
         record.status = "infra_error"

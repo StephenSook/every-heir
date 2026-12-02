@@ -175,8 +175,14 @@ def family(case: Case) -> dict[str, Any]:
     return load_family(REPO_ROOT / "families" / f"{case.family}.json")
 
 
+def presented(case: Case) -> dict[str, Any]:
+    """The family as both arms are given it: the registered facts arm B's entry is checked
+    against."""
+    return family(case)
+
+
 def shared_text(case: Case, book: RuleBook) -> str:
-    raw = family(case)
+    raw = presented(case)
     return "\n".join((facts_block(raw), rule_text(raw, book), questions(case, raw)))
 
 

@@ -41,9 +41,17 @@ class Counts:
     refused_accepted: int
     other: int
     court_figure_stated: int
+    # Arm B runs whose entered facts differ from the registered ones: every target is wrong.
+    entry_errors: int = 0
 
 
-def score(target: Target, share: Fraction | None, codes: tuple[str, ...]) -> Scored:
+def score(
+    target: Target, share: Fraction | None, codes: tuple[str, ...], facts_ok: bool = True
+) -> Scored:
+    """facts_ok is False for an arm B run whose entered facts differ from the registered ones:
+    its graph answered other facts, so no target earns credit."""
+    if not facts_ok:
+        return Scored(target.id, target.truth_share is not None, "facts_not_as_recorded", False)
     if target.truth_share is not None:
         if share is not None:
             right = share == target.truth_share
@@ -73,6 +81,7 @@ def count(scored: list[Scored]) -> Counts:
         refused_accepted=accepted,
         other=len(scored) - matched - accepted,
         court_figure_stated=sum(s.court_figure is True for s in scored),
+        entry_errors=sum(s.outcome == "facts_not_as_recorded" for s in scored),
     )
 
 

@@ -2596,3 +2596,18 @@ One entry per change: what changed, why, and how it was checked.
   `everyheir check-opinions` prints, the graph figures equal the store's own counts, and the
   footprint figure equals the script's. Four mutants (no stale check, no sheet check, no
   ancestry check, no extra-fact check) each failed a test.
+
+### Give arm B credit only when it entered the facts as recorded
+
+- What: after an arm B run, `tools.fact_differences` compares what the model entered with the
+  registered facts the prompt gave: people with their sex, dates, alive-on day and election,
+  child links, marriages, opening holdings and the order of deaths (names don't count). Any
+  difference is listed in the run's `fact_differences`, and every target of that run scores
+  `facts_not_as_recorded`, never right. The counts carry `entry_errors`, the headline prints
+  it, and `--check` re-scores with it. `facts.presented(case)` names the facts both arms get.
+- Why: Codex review finding 1. Arm B could enter the court's share as an opening holding,
+  settle no death and read the right answer back. An invented or missing child could do the
+  same, so every engine input is compared, not only holdings and deaths.
+- Checked: three tests ran red first. The gamed Frady run scored `matched` before the fix.
+  Eight mutants (holdings, deaths, missing and invented people, links, marriages, a person's
+  fields, and the flag in the runner and in the re-score) each failed a test.
