@@ -592,6 +592,30 @@ def test_turn_cap_and_timeout_are_errors_not_wrong_answers() -> None:
     assert cut.status == "infra_error" and "max_tokens" in str(cut.error)
 
 
+class Rejected(Exception):
+    """Shaped like the SDK's status errors: a status code and the API's own message."""
+
+    def __init__(self, status_code: int, message: str) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.message = message
+
+
+LOW = "Error code: 400 - {'error': {'message': 'Your credit balance is too low.'}}"
+
+
+def test_a_rejected_call_records_the_status_and_the_apis_message() -> None:
+    """A run error names the reply's status and what the API said, so it can be fixed."""
+    case = case_named("frady-v-irvin")
+    rejected = run_one(case, "A", Fake([Rejected(400, LOW)]))
+    assert rejected.status == "infra_error"
+    assert rejected.error == f"the API call failed: Rejected 400: {LOW}"
+    long = run_one(case, "A", Fake([Rejected(400, "x" * 1000)]))
+    assert long.error is not None and len(long.error) < 400
+    plain = run_one(case, "A", Fake([ValueError("no status")]))
+    assert plain.error == "the API call failed: ValueError"
+
+
 def test_runner_stops_at_max_usd() -> None:
     found = [c for c in all_cases() if c.set == "held-out"]
     client = Fake(lambda _: text_reply({"answers": []}, tokens=(10_000, 2_000)))

@@ -112,6 +112,16 @@ def request(case: Case, arm: str, book: RuleBook, model: str = MODEL) -> dict[st
     return body
 
 
+def describe(error: Exception) -> str:
+    """An error's class and, for a reply from the API, its status and the API's own message,
+    cut to 300 characters. A bare class name can't say why every call was refused."""
+    text = type(error).__name__
+    status = getattr(error, "status_code", None)
+    if isinstance(status, int):
+        text += f" {status}: {str(getattr(error, 'message', '') or '')[:300]}"
+    return text
+
+
 def sha256_json(value: Any) -> str:
     text = json.dumps(value, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -193,7 +203,7 @@ class Caller:
                     break
                 except Exception as error:
                     if not self.retryable(error) or attempt == RETRIES:
-                        raise Ceiling(f"the API call failed: {type(error).__name__}") from error
+                        raise Ceiling(f"the API call failed: {describe(error)}") from error
                     self.sleep(random.uniform(1.0, 2.0) * 2**attempt)
             used = _usage(response)
             cost = usd(used)

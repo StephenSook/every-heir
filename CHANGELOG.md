@@ -2458,3 +2458,16 @@ One entry per change: what changed, why, and how it was checked.
   off, the schema's else branch and the empty-deaths rule removed, and the build no longer
   writing the file. Both `.rl` files kept their bytes and pins, and every family export came
   out the same. The engine digest didn't change.
+
+### Record why the API refused a model-test call
+
+- What: when a model-test call fails for good, the run's error now names the reply's status
+  and the API's own message, cut to 300 characters (`runner.describe`), not just the error's
+  class. An error with no status still reads "the API call failed: ValueError".
+- Why: the first smoke run made six calls and every one came back as "BadRequestError" with
+  nothing else, so there was no way to tell a wrong request from an account that can't be
+  billed. It spent $0.00.
+- Checked: `test_a_rejected_call_records_the_status_and_the_apis_message` ran red first. It
+  uses an error shaped like the SDK's (status code plus message), so it runs without the
+  model-test extra, and covers a 400, a 1,000-character message and an error with no status.
+  Mutants that drop the message, drop the status or drop the cut each failed it.
