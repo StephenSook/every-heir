@@ -471,6 +471,22 @@ def test_the_1969_era_is_person_checked_on_every_quote_with_its_limits() -> None
     assert "development evidence, not independent" in check["method"]
 
 
+AMENDMENT_SEARCH_1969 = (
+    "Amendment search completed 2026-12-02: no act 1969-07-01 to 1982-10-31 changes the spouse"
+    " share (AMEND-1969-1982, kept outside the repo)."
+)
+
+
+def test_the_1969_era_records_the_amendment_search_without_touching_its_check() -> None:
+    """The search result is appended to the era's note, which the rule digest leaves out, so
+    the recorded check words and the person check both stand."""
+    raw = era_raw("ga-1969-widow-takes")
+    assert raw["note"].endswith(" " + AMENDMENT_SEARCH_1969)
+    (check,) = raw["person_checks"]
+    assert check["words"] == CHECK_1969
+    assert load_rules().era("ga-1969-widow-takes").person_checked
+
+
 def test_the_1969_era_starts_on_the_default_effective_date_rule() -> None:
     raw = era_raw("ga-1969-widow-takes")
     assert raw["start_basis"] == "statute" and raw["from"] == "1969-07-01"

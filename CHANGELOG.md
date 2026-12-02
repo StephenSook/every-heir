@@ -975,3 +975,17 @@ One entry per change: what changed, why, and how it was checked.
   first draft also counted earlier_death_refused 9 times, which the JSON test caught. A third
   test pins that a run with no refusal prints no reasons. Results regenerated. Full local gate
   exit 0.
+
+### The 1969 era records the completed amendment search, and the rules are re-frozen
+
+- What: ga-1969-widow-takes's note now ends "Amendment search completed 2026-12-02: no act
+  1969-07-01 to 1982-10-31 changes the spouse share (AMEND-1969-1982, kept outside the
+  repo)." The recorded check words, which say the search had not been done when the check
+  was recorded, are unchanged. The rules are re-frozen at b0593d53b97e.
+- Why: the orchestrator's legal lane finished the search of all 30 session-law volumes
+  1969 to 1982. Two acts amend Code 113-903 by name (Ga. L. 1971, p. 403; Ga. L. 1972,
+  p. 880); neither touches a spouse paragraph, and no act names 113-902.
+- Checked: a test written first (it failed) requires the note to end with that sentence,
+  the check words to equal the recorded words, and the era to stay person-checked. The note
+  is outside the rule digest (UNBOUND_ERA_FIELDS), so no person check moved. Results
+  regenerated. Full local gate exit 0.

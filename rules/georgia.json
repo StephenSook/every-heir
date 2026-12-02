@@ -223,7 +223,7 @@
       "start_basis": "statute",
       "start_note": "The 1969 dower act (Ga. L. 1969, p. 123) has no effective-date section: its last section repeals conflicting laws, and it was approved March 26, 1969. Section 1 of Ga. L. 1968, p. 1364, as restated by Ga. L. 1969, p. 7, makes an Act with no effective date that is approved January 1 to June 30 take effect July 1, so the act took effect July 1, 1969. Seymour v. Presley (1977) agrees: it applies the old election rule to widows whose husbands died before July 1, 1969. The 1968 act's own start is not used; the months before July 1, 1969 are the gap era.",
       "to_reason": "The Official Code of Georgia Annotated took effect in November 1982. Its wording of these rules has not been read, so deaths from then on are not covered here.",
-      "note": "Rules 1 and 4 of Code of 1933 § 113-903 stayed in force; the 1968 act replaced rule 3. Dower was abolished by Ga. L. 1969, p. 123, approved March 26, 1969, so no widow in this era could elect it.",
+      "note": "Rules 1 and 4 of Code of 1933 § 113-903 stayed in force; the 1968 act replaced rule 3. Dower was abolished by Ga. L. 1969, p. 123, approved March 26, 1969, so no widow in this era could elect it. Amendment search completed 2026-12-02: no act 1969-07-01 to 1982-10-31 changes the spouse share (AMEND-1969-1982, kept outside the repo).",
       "spouse": {
         "mode": "share_with_child_lines",
         "floor": [

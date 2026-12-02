@@ -1,8 +1,8 @@
 {
   "file": "rules/georgia.json",
-  "sha256": "b737e902d198b2a3e6d5f8163ffa48f99a8ce73a1a1c888461d94880719e70e7",
+  "sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
   "frozen_on": "2026-12-02",
-  "reason": "Dates ga-1969-widow-takes from the default effective-date rule (Ga. L. 1968, p. 1364, Section 1, as restated by Ga. L. 1969, p. 7) and the dower act's approval line, start_basis statute, and re-records its delegated person check. The start date itself is unchanged (1969-07-01).",
+  "reason": "Appends the 1969-1982 amendment search result to ga-1969-widow-takes's note. The note is outside the rule digest, so no rule value or person check changes.",
   "note": "Families encoded under this hash, after this freeze, count as held out. Change the rules, then re-freeze deliberately: every earlier family stops counting as held out.",
   "history": [
     {
@@ -59,6 +59,11 @@
       "sha256": "4ec92726571497adb51fc3da5a2b733629f5890f3aaf6ee3c44a76282580670d",
       "frozen_on": "2026-12-02",
       "reason": "Records the delegated person check on all five quotes of ga-1969-widow-takes, with the orchestrator's limits verbatim. No rule value changed."
+    },
+    {
+      "sha256": "b737e902d198b2a3e6d5f8163ffa48f99a8ce73a1a1c888461d94880719e70e7",
+      "frozen_on": "2026-12-02",
+      "reason": "Dates ga-1969-widow-takes from the default effective-date rule (Ga. L. 1968, p. 1364, Section 1, as restated by Ga. L. 1969, p. 7) and the dower act's approval line, start_basis statute, and re-records its delegated person check. The start date itself is unchanged (1969-07-01)."
     }
   ]
 }
