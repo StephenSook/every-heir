@@ -2577,3 +2577,22 @@ One entry per change: what changed, why, and how it was checked.
   untracked store doesn't count and a tracked one does; a walk of no files fails; and this
   repo meets its own count. Four mutants each failed a test. On this repo it finds 11 of 24
   over 129 files: families 1 to 7, 12, 13, 15 and 19, the plan's core set.
+
+### Build the fact sheet from a real run, with --check
+
+- What: `scripts/make_facts.py` writes `facts/FACTS.json` and its readable view
+  `docs/FACTS.md`: 30 facts, each tagged MEASURED with what it counts and the command or file
+  it came from. They cover the sealed blind result (3 of 7 court-decided held-out figures
+  matched, 0 mismatched, 4 refused, with each refusal reason), the not-blind rerun's
+  equal-split baseline, the development set, the committed store's size, the Reed v. Norman
+  figures read from the store (8 owners, smallest share 1/40, 5/8 through two lines, the
+  court's 3/8 total), the Relate footprint and the rules file. `--check` fails on a stale or
+  hand-edited row, a missing or extra fact, a sheet that doesn't match the JSON, and a build
+  commit that isn't HEAD or before it.
+- Why: every number on a public surface has to come from one sheet that a fresh run
+  reproduces. The model test has no result yet and its smoke run's figures are fixtures, so
+  nothing comes from eval/.
+- Checked: `tests/test_facts.py` ran red first. The sealed figures equal what
+  `everyheir check-opinions` prints, the graph figures equal the store's own counts, and the
+  footprint figure equals the script's. Four mutants (no stale check, no sheet check, no
+  ancestry check, no extra-fact check) each failed a test.
