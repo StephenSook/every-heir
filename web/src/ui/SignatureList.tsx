@@ -41,9 +41,9 @@ export function SignatureList({ snapshot, people }: {
       <caption>Owners on {dateText(snapshot.asof)}</caption>
       <thead><tr><th scope="col">Owner</th><th scope="col">Share</th><th scope="col">Status</th></tr></thead>
       <tbody>{snapshot.rows.map((row) => {
-        const { status } = ownerStatus(row, people.get(row.owner), snapshot);
+        const { status, missing } = ownerStatus(row, people.get(row.owner), snapshot);
         return <tr key={`${row.tract}/${row.owner}`}><th scope="row">{people.get(row.owner)?.name ?? row.owner}</th>
-          <td>{row.num}/{row.den}</td><td>{status}</td></tr>;
+          <td>{row.num}/{row.den}</td><td>{status}{missing && <small>{missing}</small>}</td></tr>;
       })}</tbody>
     </table> : <p>No recorded owners.</p>}
     <a class="record-action" href="#/worksheet">Print worksheet</a>

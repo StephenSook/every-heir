@@ -6,7 +6,6 @@ import { prerender } from './plugins/prerender.ts';
 import vercel from '../vercel.json' with { type: 'json' };
 
 const [allPaths, hashedAssets, serviceWorker] = vercel.headers;
-const offlineShell = 'index.html?__eh_offline=1';
 
 const sha = buildSha();
 
@@ -63,29 +62,11 @@ export default defineConfig(({ command }) => ({
         inlineWorkboxRuntime: true,
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,wasm,woff,woff2,json,png,rl,svg,webmanifest}'],
-        navigateFallback: null,
-        ignoreURLParametersMatching: [],
-        manifestTransforms: [
-          (entries) => ({
-            // The offline copy has its own cache key. Workbox must try the
-            // network for navigation before falling back to that copy.
-            manifest: entries.map((entry) => entry.url === 'index.html'
-              ? { ...entry, url: offlineShell }
-              : entry),
-          }),
-        ],
-        runtimeCaching: [{
-          urlPattern: ({ request, url, sameOrigin }) => {
-            const scope = new URL((self as unknown as ServiceWorkerGlobalScope).registration.scope);
-            return request.mode === 'navigate' && sameOrigin
-              && (url.pathname === scope.pathname || url.pathname === `${scope.pathname}index.html`);
-          },
-          handler: 'NetworkOnly',
-          options: {
-            fetchOptions: { cache: 'no-cache' },
-            precacheFallback: { fallbackURL: offlineShell },
-          },
-        }],
+        // Serve the shell from the same precache as its receipt and assets.
+        // Navigation misses, including bare queries, use that cached shell too.
+        navigateFallback: 'index.html',
+        directoryIndex: 'index.html',
+        ignoreURLParametersMatching: [/.*/],
       },
     }),
   ],

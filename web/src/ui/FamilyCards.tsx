@@ -14,15 +14,19 @@ export function FamilyCards({ facts, asof, rows, selected, highlighted, replayHi
   choose: (owner: string, button: HTMLButtonElement) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
-  const [diagram, setDiagram] = useState(false);
+  const [fits, setFits] = useState(false);
+  const [expanded, setExpanded] = useState<ReadonlySet<number>>(() => new Set());
   const chart = useMemo(() => layoutFamily(facts), [facts]);
   const people = useMemo(() => new Map(facts.people.map((person) => [person.id, person])), [facts]);
   const shares = new Map(rows.map((holding) => [holding.owner, holding]));
+  const folded = facts.people.length > 300;
+  const diagram = fits && !folded;
   useLayoutEffect(() => {
-    const observer = new ResizeObserver(([entry]) => {
-      setDiagram(matchMedia('(min-width: 900px)').matches && entry.contentRect.width >= chart.width);
-    });
-    observer.observe(container.current!);
+    const element = container.current!;
+    const measure = (width: number) => setFits(matchMedia('(min-width: 900px)').matches && width >= chart.width);
+    measure(element.getBoundingClientRect().width);
+    const observer = new ResizeObserver(([entry]) => measure(entry.contentRect.width));
+    observer.observe(element);
     return () => observer.disconnect();
   }, [chart.width]);
 
@@ -39,9 +43,8 @@ export function FamilyCards({ facts, asof, rows, selected, highlighted, replayHi
         </svg>}
         {chart.generations.map((generation, i) => {
           const label = `Generation ${i + 1}, ${generation.length} ${generation.length === 1 ? 'person' : 'people'}`;
-          return <div key={i}>
-            {!diagram && <h3>Generation {i + 1}</h3>}
-            <ul role="list" aria-label={label}>
+          const open = expanded.has(i);
+          const cards = (!folded || open) && <ul role="list" aria-label={label}>
               {generation.map(({ id, x, y }) => {
                 const person = people.get(id)!;
                 const holding = shares.get(id);
@@ -64,7 +67,24 @@ export function FamilyCards({ facts, asof, rows, selected, highlighted, replayHi
                   </button>
                 </li>;
               })}
-            </ul>
+          </ul>;
+          if (folded) return <details class="record-disclosure" key={i}
+            onToggle={(event) => {
+              const show = event.currentTarget.open;
+              setExpanded((previous) => {
+                if (previous.has(i) === show) return previous;
+                const next = new Set(previous);
+                if (show) next.add(i);
+                else next.delete(i);
+                return next;
+              });
+            }}>
+            <summary>{label}</summary>
+            {cards}
+          </details>;
+          return <div key={i}>
+            {!diagram && <h3>Generation {i + 1}</h3>}
+            {cards}
           </div>;
         })}
       </div>
