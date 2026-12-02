@@ -55,11 +55,16 @@ check core-tests android/scripts/build-android.sh :core:test --rerun
 check app-build android/scripts/build-android.sh assembleDebug
 check apk-permissions android/scripts/check-apk.sh
 
-# The app's instrumented tests on the emulator: parity on Relate and the screens.
+# The app's instrumented tests on the emulator: the N1 contract spike, parity on Relate and
+# the screens. The spike reads a store the Python engine wrote, built here and checked against
+# its pinned digest the same way the iPhone tests get it (ios/scripts/build-ios.sh).
 if [ "$emu" -eq 1 ]; then
+  fixtures="$repo/android/build/fixtures"
+  check fixture-store uv run --frozen python ios/scripts/build_fixture_store.py "$fixtures" --check
   serial="$("${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb" devices | awk '$1 ~ /^emulator-/ && $2 == "device" {print $1; exit}')"
   if [ -n "$serial" ]; then
-    check emulator-tests env ANDROID_SERIAL="$serial" android/scripts/build-android.sh connectedDebugAndroidTest
+    check emulator-tests env ANDROID_SERIAL="$serial" android/scripts/build-android.sh \
+      connectedDebugAndroidTest "-PeveryheirFixtureDir=$fixtures"
   else
     printf '%-22s exit=1 (no running emulator)\n' emulator-tests >>"$summary"
     failed=1
