@@ -38,8 +38,9 @@ final class FromEmptyTests: XCTestCase {
         var person: String?
         var tract: String?
         var tract_name: String?
-        var num: Int?
-        var den: Int?
+        /// As text: one denominator is past Int64, so `vector()` quotes both parts first.
+        var num: String?
+        var den: String?
         var a: String?
         var b: String?
         var child: String?
@@ -63,7 +64,18 @@ final class FromEmptyTests: XCTestCase {
         let url = try XCTUnwrap(
             Bundle(for: Marker.self).url(forResource: "vectors", withExtension: nil), "no vectors folder"
         ).appendingPathComponent("from-empty.json")
-        return try JSONDecoder().decode(Vector.self, from: Data(contentsOf: url))
+        // A JSON number past Int64 does not decode as an integer, so quote every holding's parts
+        // and read them as the text the engine wrote.
+        let raw = try String(contentsOf: url, encoding: .utf8)
+        let quoted = raw.replacingOccurrences(
+            of: #""(num|den)": (-?[0-9]+)"#, with: #""$1": "$2""#, options: .regularExpression)
+        XCTAssertNotEqual(quoted, raw, "the vector has no holding parts to read as text")
+        return try JSONDecoder().decode(Vector.self, from: Data(quoted.utf8))
+    }
+
+    /// The entry steps the vector accepts before its first read: the family as entered.
+    private func acceptedEntries(_ vector: Vector) -> [Step] {
+        vector.steps.prefix { $0.call.hasPrefix("add_") }.filter { $0.expect.refused == nil }
     }
 
     /// A copy of the shipped rules-only store, opened for writing.
@@ -112,8 +124,7 @@ final class FromEmptyTests: XCTestCase {
             return .holding(
                 Edit.Holding(
                     person: try XCTUnwrap(a.person), tract: try XCTUnwrap(a.tract),
-                    tractName: try XCTUnwrap(a.tract_name), num: String(try XCTUnwrap(a.num)),
-                    den: String(try XCTUnwrap(a.den))))
+                    tractName: try XCTUnwrap(a.tract_name), num: try XCTUnwrap(a.num), den: try XCTUnwrap(a.den)))
         case "add_marriage":
             return .marriage(a: try XCTUnwrap(a.a), b: try XCTUnwrap(a.b))
         case "add_child":
@@ -135,6 +146,8 @@ final class FromEmptyTests: XCTestCase {
         XCTAssertEqual(vector.store, StoreCheck.rulesOnlyPath)
         XCTAssertEqual(vector.mode, "release")
         XCTAssertEqual(vector.relate_version, "1.5.0")
+        XCTAssertTrue(
+            vector.steps.contains { $0.args.den == "9223372036854775808" }, "the part past Int64 was not read exactly")
 
         let db = try rulesOnlyCopy()
         let empty = try await state(db)
@@ -180,10 +193,11 @@ final class FromEmptyTests: XCTestCase {
                 XCTFail("\(label): a call the test does not know")
             }
         }
-        XCTAssertEqual(vector.steps.count, 14)
+        XCTAssertEqual(vector.steps.count, 16)
         XCTAssertEqual(
             counts,
-            ["add_person": 5, "add_holding": 1, "add_marriage": 2, "add_child": 3, "holdings": 2, "settle": 1])
+            ["add_person": 5, "add_holding": 3, "add_marriage": 2, "add_child": 3, "holdings": 2, "settle": 1])
+        XCTAssertEqual(vector.steps.compactMap(\.expect.refused), ["bad_value", "unknown_person", "married_in_line"])
     }
 
     /// After a death settles, the store's facts are frozen: every entry call is refused with
@@ -191,7 +205,9 @@ final class FromEmptyTests: XCTestCase {
     func testEntryAfterASettledDeathIsRefused() async throws {
         let vector = try vector()
         let db = try rulesOnlyCopy()
-        for step in vector.steps.prefix(10) {
+        let entries = acceptedEntries(vector)
+        XCTAssertEqual(entries.count, 10)
+        for step in entries {
             let entry = try XCTUnwrap(try call(step))
             let reason = try await StoreEntry.enter(entry, on: db)
             XCTAssertNil(reason, "\(step.call): \(reason?.message ?? "")")

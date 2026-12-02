@@ -26,8 +26,20 @@ class FromEmptyTest {
     private val runner = StoreRunner(app.assets)
     private val queries = StoreQueries(app.assets)
 
-    private fun vector(): JSONObject =
-        fixtures.open("vectors/from-empty.json").bufferedReader().use { JSONObject(it.readText()) }
+    /**
+     * The vector, with every holding's parts quoted first: org.json reads a number past Long as a
+     * double and rounds it, so the parts are read as the text the engine wrote.
+     */
+    private fun vector(): JSONObject {
+        val raw = fixtures.open("vectors/from-empty.json").bufferedReader().use { it.readText() }
+        val quoted = Regex(""""(num|den)": (-?[0-9]+)""").replace(raw) { """"${it.groupValues[1]}": "${it.groupValues[2]}"""" }
+        assertNotEquals("the vector has no holding parts to read as text", raw, quoted)
+        return JSONObject(quoted)
+    }
+
+    /** The entry steps the vector accepts before its first read: the family as entered. */
+    private fun acceptedEntries(steps: List<JSONObject>): List<JSONObject> =
+        steps.takeWhile { it.text("call").startsWith("add_") }.filter { !it.getJSONObject("expect").has("refused") }
 
     private fun withRulesOnlyCopy(body: (Database) -> Unit) {
         val directory = java.nio.file.Files.createTempDirectory(app.cacheDir.toPath(), "from-empty-").toFile()
@@ -65,7 +77,7 @@ class FromEmptyTest {
                 ),
             )
             "add_holding" -> StoreRunner.Entry.Holding(
-                Edit.Holding(a.text("person"), a.text("tract"), a.text("tract_name"), a.getLong("num").toString(), a.getLong("den").toString()),
+                Edit.Holding(a.text("person"), a.text("tract"), a.text("tract_name"), a.text("num"), a.text("den")),
             )
             "add_marriage" -> StoreRunner.Entry.Marriage(a.text("a"), a.text("b"))
             "add_child" -> StoreRunner.Entry.Child(a.text("child"), a.text("parent"))
@@ -90,7 +102,11 @@ class FromEmptyTest {
         assertEquals("release", vector.text("mode"))
         assertEquals("1.5.0", vector.text("relate_version"))
         val steps = vector.getJSONArray("steps").objects()
-        assertEquals(14, steps.size)
+        assertEquals(16, steps.size)
+        assertTrue(
+            "the part past Long was not read exactly",
+            steps.any { it.getJSONObject("args").optString("den") == "9223372036854775808" },
+        )
         val counts = mutableMapOf<String, Int>()
         withRulesOnlyCopy { db ->
             val empty = state(db)
@@ -139,8 +155,12 @@ class FromEmptyTest {
             }
         }
         assertEquals(
-            mapOf("add_person" to 5, "add_holding" to 1, "add_marriage" to 2, "add_child" to 3, "holdings" to 2, "settle" to 1),
+            mapOf("add_person" to 5, "add_holding" to 3, "add_marriage" to 2, "add_child" to 3, "holdings" to 2, "settle" to 1),
             counts,
+        )
+        assertEquals(
+            listOf("bad_value", "unknown_person", "married_in_line"),
+            steps.mapNotNull { it.getJSONObject("expect").optString("refused").ifEmpty { null } },
         )
     }
 
@@ -149,7 +169,9 @@ class FromEmptyTest {
     fun entryAfterASettledDeathIsRefused() {
         val steps = vector().getJSONArray("steps").objects()
         withRulesOnlyCopy { db ->
-            for (step in steps.take(10)) {
+            val entries = acceptedEntries(steps)
+            assertEquals(10, entries.size)
+            for (step in entries) {
                 val reason = runner.enter(db, requireNotNull(step.entry()))
                 assertNull("${step.text("call")}: ${reason?.message}", reason)
             }
