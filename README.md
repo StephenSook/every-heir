@@ -168,6 +168,30 @@ To point your own agent at the store, add this to your MCP client's config. It n
 
 Ask it for `read_cypher` with the text of `cypher/holdings.cypher` as the statement and `{"tract": "reed-premises", "as_of": "1920-12-31"}` as the parameters, and you get the same eight rows as the `relate` line.
 
+### Check it yourself with the relate CLI
+
+These lines open the committed store read-only and pass values in as parameters. The last one tries a write. Each needs the relate CLI 1.5.0 and runs from the repo root.
+
+```bash
+DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --param id=jc-reed 'MATCH (c:Person {id: $id})-[:CHILD_OF]->(p:Person) RETURN p.name AS parent ORDER BY parent'
+DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl 'MATCH (d:Person)-[:SETTLED_UNDER]->(r:Rule) RETURN d.name AS died, toString(d.died_from) AS on, r.id AS rule ORDER BY on'
+DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only "MATCH (p:Person {id: 'jc-reed'}) SET p.name = 'Someone else'" 2> /dev/null || echo "refused, exit $?"
+```
+
+They print:
+
+```text
+{"parent":"J. J. Reed"}
+{"parent":"Rachel Norman Reed"}
+{"died":"J. J. Reed","on":"1898-01-01","rule":"ga-1863-widow-elects"}
+{"died":"Rachel Norman Reed","on":"1920-01-01","rule":"ga-1863-widow-elects"}
+refused, exit 6
+```
+
+- The first line passes J. C. Reed's id as `$id` and follows his `CHILD_OF` links to both parents. That's why his share comes down two paths.
+- The second line lists each death the store settled and the rule era it was settled under.
+- The third line tries to rename J. C. Reed. The same statement works on a copy opened for writing, but a read-only open refuses it with exit code 6 (`WriteOnReadOnlyAccessDatabase`), and the store file stays byte for byte the same.
+
 ### Rebuild the data
 
 The committed data is built from the family files, the Georgia rules and the engine. `data/every-heir.rl` holds Reed v. Norman with every death settled, and `data/export/` holds one export per family, plus `rules-only.json`. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family. It's where you start your own family: copy it, open the copy for writing, and make the calls in [docs/family-format.md](docs/family-format.md#start-your-own-family-from-the-rules-only-store) in order. `data/export/rules-only.json` holds the same content as JSON, so a client can build its empty graph without opening a `.rl` file.

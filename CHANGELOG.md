@@ -2953,3 +2953,21 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: the new test ran red twice, first on the manifest and size-check script, then on the
   store once it also read build-time paths. `docker build --target web-build` failed before the
   fix and passed after (31 precache entries, the size check within budget).
+
+### Add "Check it yourself with the relate CLI" to the README, run as printed
+
+- What: three lines a judge can paste against `data/every-heir.rl`, each a read-only open. The
+  first passes J. C. Reed's id as a parameter and prints both parents. The second prints each
+  settled death and its rule era. The third tries to rename J. C. Reed, and the read-only open
+  refuses with exit code 6 (`WriteOnReadOnlyAccessDatabase`). The README shows their exact
+  output. Three claims.yml rows. relate_footprint.py is unchanged, because none of its 24
+  families covers a read-only open or parameters.
+- Why: the GraphAcademy "Get Started with Relate" course's read-only, parameterized pattern,
+  on the shipped store.
+- Checked: the block's tests ran red first (no section). They run every line from the README
+  text, compare the output byte for byte, and check the store's SHA-256 and the files beside
+  it are unchanged. They check the write exits 6 with WriteOnReadOnlyAccessDatabase, and that
+  the same statement exits 0 on a writable copy and changes the name there, so the read-only
+  open is the only reason for the refusal. My first draft used `CREATE (:Person {id:
+  'nobody'})`. It also exited 6, but only because a constraint rejected it, and that last test
+  is what caught it.
