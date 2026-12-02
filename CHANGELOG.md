@@ -519,3 +519,13 @@ One entry per change: what changed, why, and how it was checked.
   the same quote after sealing, a family encoded under other rules, answers other than the
   sealed ones, and a sealed prediction that differs from the replay. A fifth test shows an
   untouched seal is blind with no reasons. Full local gate exit 0.
+
+### README: a Limits section
+
+- What: the README gets a Limits section with one line: a family file's facts are not
+  machine-bound to their quotes; the court check and the sealed digests catch edits.
+- Why: the second half of Codex review item 2 is accepted as a known gap, not fixed. A
+  development family edited under the same quote fails its court figures, and a held-out family
+  edited after sealing loses blind (b98ea06).
+- Checked: both catches have tests (the court check mismatch, and
+  `test_a_held_out_file_edited_after_sealing_is_not_blind`). Full local gate exit 0.
