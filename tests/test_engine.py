@@ -18,7 +18,7 @@ from fractions import Fraction
 
 import pytest
 
-from everyheir.engine import Graph, Refusal, Refused, Settlement
+from everyheir.engine import DateRange, Graph, Refusal, Refused, Settlement
 from everyheir.rules import RuleBook, load_rules
 
 DIED = (date(2010, 5, 1), date(2010, 5, 1))
@@ -499,3 +499,59 @@ def test_a_tract_cannot_be_held_more_than_once_over() -> None:
         g.add_holding("c1", "home", "home place", 1, 2)
     assert caught.value.code == "tract_over_one"
     g.add_holding("c1", "home", "home place", 1, 3)
+
+
+SAME_DAY_1975 = (date(1975, 3, 1), date(1975, 3, 1))
+
+
+def simultaneous_family(development: bool, died: DateRange = DIED) -> Graph:
+    """x and child c2 die together with no evidence of order; c2 leaves g; c1 survives."""
+    g = Graph.new(development=development)
+    g.add_person("x", "decedent", died=died, sex="M")
+    g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
+    g.add_child("c1", "x")
+    g.add_person("c2", "child 2", died=died)
+    g.add_child("c2", "x")
+    g.add_person("g", "grandchild through child 2", alive_on=ALIVE_LATER)
+    g.add_child("g", "c2")
+    g.add_simultaneous_death("x", "c2")
+    return g
+
+
+def test_a_simultaneous_death_from_1998_treats_the_other_as_dying_first() -> None:
+    """53-10-2: x's property passes as if x survived c2, so c2's line takes by representation."""
+    result = simultaneous_family(development=True).settle("x")
+    assert shares(result) == {"c1": Fraction(1, 2), "g": Fraction(1, 2)}
+    assert isinstance(result, Settlement)
+    assert any(
+        "53-10-2" in a and "as if that individual had survived" in a for a in result.assumptions
+    )
+
+
+def test_a_simultaneous_death_rule_no_person_has_checked_is_refused_on_release() -> None:
+    assert codes(simultaneous_family(development=False).settle("x")) == {"not_person_checked"}
+
+
+def test_a_simultaneous_death_before_1998_is_refused_by_name() -> None:
+    result = simultaneous_family(development=True, died=SAME_DAY_1975).settle("x")
+    assert codes(result) == {"simultaneous_death_rule_unread"}
+
+
+def test_a_simultaneous_spouse_takes_nothing_from_1998() -> None:
+    g = Graph.new(development=True)
+    g.add_person("x", "decedent", died=DIED, sex="M")
+    g.add_person("s", "spouse", died=DIED, sex="F")
+    g.add_marriage("x", "s")
+    g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
+    g.add_child("c1", "x")
+    g.add_simultaneous_death("s", "x")
+    assert shares(g.settle("x")) == {"c1": Fraction(1)}
+
+
+def test_a_simultaneous_death_needs_dates_that_show_no_order() -> None:
+    g = family(spouse=False, children=1)
+    g.add_person("c2", "child 2", died=(date(2010, 5, 3), date(2010, 5, 3)))
+    g.add_child("c2", "x")
+    with pytest.raises(Refused) as caught:
+        g.add_simultaneous_death("x", "c2")
+    assert caught.value.code == "deaths_ordered"

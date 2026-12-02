@@ -7,6 +7,7 @@ RETURN s.id AS id, s.name AS name, s.sex AS sex,
     WHEN s.died_to IS NOT NULL AND s.died_to < x.died_from THEN 'predeceased'
     WHEN s.died_from IS NOT NULL AND s.died_from > x.died_to THEN 'survives'
     WHEN s.alive_on IS NOT NULL AND s.alive_on > x.died_to THEN 'survives'
+    WHEN EXISTS { (s)-[:DIED_WITH]-(x) } THEN 'simultaneous'
     ELSE 'unclear'
   END AS status
 ORDER BY id

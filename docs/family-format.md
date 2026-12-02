@@ -43,6 +43,7 @@ the text fails the load.
 | `marriages` | Rows with `a`, `b` (person ids) and `quote`: marriages that could leave a surviving spouse. |
 | `holdings` | Rows with `person`, `tract`, `tract_name`, `share` and `quote`: land held before the first death. `share` is `[numerator, denominator]`, `[1, 1]` for the whole tract. `tract` is an id; `tract_name` is how the opinion names the land. |
 | `deaths` | Person ids whose estates are settled, earliest death first. List only estates that held the land. |
+| `simultaneous_deaths` | Optional. Rows with `people` (two person ids) and `quote`: the opinion's statement that there is no evidence which of the two died first. See Dates. |
 | `expected` | The court's figures. Development families only. A held-out family has no `expected` key: its figures stay sealed (see the end of this page). |
 | `note` | Optional. Anything a reader needs, in plain words. |
 
@@ -84,8 +85,16 @@ support several facts.
   or their `alive_on` (either one is enough, so an `alive_on` narrows a broad `died` range).
   There is no margin: Georgia's 120-hour clause (O.C.G.A. 53-2-1(a)(1)) is about a child born
   after the death surviving birth, not one death after another. If the dates overlap or fall
-  on the same day, the death is refused as `survivorship_unclear`. Give an `alive_on` that the record supports, such as the date of
-  the judgment in a suit where the person is a living party, and say so in `note`.
+  on the same day, the death is refused as `survivorship_unclear`. Give an `alive_on` that the
+  record supports, such as the date of the judgment in a suit where the person is a living
+  party, and say so in `note`.
+- Simultaneous deaths: when the opinion says there is no evidence which of two people died
+  first, add a row to `simultaneous_deaths` with that quote. For deaths from 1998-01-01 the
+  engine applies O.C.G.A. 53-10-2: in each person's estate the other is treated as dying first,
+  so the other's descendants take by representation, and the result quotes the statute. No
+  older simultaneous-death rule has been read, so before 1998 the death is refused as
+  `simultaneous_death_rule_unread`. The loader refuses a pair whose dates already show which
+  person died first.
 - A child whose birth is not recorded is treated as born before the death, and the result
   says so. A child born after a death is refused (`posthumous_child`, `born_after`). A birth
   range that overlaps the death is refused (`birth_unclear`).
@@ -138,6 +147,8 @@ A refusal is a result, not an error: the engine never guesses. These codes can a
   `rule_date_disputed`.
 - `survivorship_unclear`, `two_spouses`, `two_lines_of_descent`, `posthumous_child`,
   `born_after`, `birth_unclear`.
+- `simultaneous_death_rule_unread` (a simultaneous death before 1998), and
+  `unverified_survivorship_rule`.
 - `no_heirs_in_scope` (no spouse or descendant survived: other relatives are not modeled),
   `all_children_predeceased`.
 - `spouse_not_covered` (for example a widower in an era whose rule covers widows only),

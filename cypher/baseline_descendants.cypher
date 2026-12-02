@@ -11,6 +11,7 @@ RETURN d.id AS id, d.name AS name,
     WHEN d.died_to IS NOT NULL AND d.died_to < x.died_from THEN 'predeceased'
     WHEN d.died_from IS NOT NULL AND d.died_from > x.died_to THEN 'survives'
     WHEN d.alive_on IS NOT NULL AND d.alive_on > x.died_to THEN 'survives'
+    WHEN EXISTS { (d)-[:DIED_WITH]-(x) } THEN 'simultaneous'
     ELSE 'unclear'
   END AS status
 ORDER BY id

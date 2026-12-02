@@ -388,3 +388,16 @@ def test_a_development_fact_edited_under_the_same_quote_fails_its_court_figures(
     check = cc.check_family(raw, load_rules(), development=True)
     assert check.verdict == "mismatched"
     assert {f.verdict for f in check.figures if f.figure_kind in cc.DECIDED} == {"mismatched"}
+
+
+def test_the_baseline_leaves_out_a_descendant_who_died_with_the_decedent() -> None:
+    g = Graph.new(book=BASELINE_BOOK)
+    g.add_person("x", "decedent", died=DIED)
+    g.add_person("c1", "living child", alive_on=ALIVE)
+    g.add_child("c1", "x")
+    g.add_person("c2", "child who died with the decedent", died=DIED)
+    g.add_child("c2", "x")
+    g.add_person("k", "living grandchild", alive_on=ALIVE)
+    g.add_child("k", "c2")
+    g.add_simultaneous_death("x", "c2")
+    assert baseline_shares(g.settle_baseline("x")) == {"c1": Fraction(1, 2), "k": Fraction(1, 2)}

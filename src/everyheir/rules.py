@@ -97,6 +97,7 @@ class SurvivorshipRule:
     end: date | None
     rule: str
     quote: Quote
+    cite: str
     verified: bool
     problems: tuple[str, ...] = field(default=())
     person_checked: bool = False
@@ -390,6 +391,7 @@ def _survivorship_from_raw(raw: dict[str, Any], root: Path) -> SurvivorshipRule:
         end=date.fromisoformat(raw["to"]) if raw.get("to") else None,
         rule=raw.get("rule") or "",
         quote=_quote(stated, files),
+        cite=stated.get("cite") or "",
         verified=verified,
         problems=tuple(problems),
         person_checked=person_checked,

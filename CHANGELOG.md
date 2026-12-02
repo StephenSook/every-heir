@@ -600,3 +600,28 @@ One entry per change: what changed, why, and how it was checked.
   not cover 1975, awaits a person check, refuses a phrase its quote does not state, and refuses
   a rule the engine does not apply. The 53-2-1 era stays person-checked. The engine does not use
   the rule yet. Full local gate exit 0.
+
+### Simultaneous deaths: 53-10-2 from 1998, refused by name before
+
+- What: a family file can list `simultaneous_deaths`, pairs of people with the opinion's quote
+  that there is no evidence which died first. The loader refuses a pair with an unknown or
+  undated person, or whose dates already show the order (`deaths_ordered`, shared with the
+  engine). `Graph.add_simultaneous_death` records the pair and refuses the same cases. The
+  descendant, spouse and equal-split queries mark such a person `simultaneous`, and a
+  descendant walk may pass through them. At settlement the engine looks up the survivorship
+  rule covering the death:
+  - from 1998, O.C.G.A. 53-10-2 treats the other person as dying first, so their line takes by
+    representation, and the result carries the quote and its source;
+  - before 1998 the death is refused as `simultaneous_death_rule_unread`;
+  - an unverified rule refuses as `unverified_survivorship_rule`;
+  - on the release path, a rule no person has checked refuses as `not_person_checked`, and a
+    development settlement that used one is marked not person-checked.
+  The equal-split baseline leaves such a person out and counts their living descendants. Docs
+  updated.
+- Why: the orchestrator's survival fix. Overlapping or same-day deaths still refuse unless the
+  record carries the evidence the statute needs.
+- Checked: nine tests, all failing before the change: five engine tests (the 1998 split, the
+  release refusal, the 1975 refusal, a spouse, ordered dates), three loader tests, and the
+  docs-sync test. A baseline test was written after its Cypher line, so I removed that line,
+  watched the test fail with `survivorship_unclear`, and restored it. Same-day deaths with no
+  recorded pair still refuse. Reed still matches 9 of 9. Full local gate exit 0.

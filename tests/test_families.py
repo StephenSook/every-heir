@@ -124,6 +124,7 @@ def test_the_format_page_names_every_key_and_value_the_loader_accepts() -> None:
         | fam.CHILD_KEYS
         | fam.MARRIAGE_KEYS
         | fam.HOLDING_KEYS
+        | fam.SIMULTANEOUS_KEYS
         | fam.EXPECTED_KEYS
         | fam.FIGURE_KINDS
         | set(fam.EVIDENCED_FACTS)
@@ -182,3 +183,30 @@ def test_a_holding_whose_person_is_not_a_string_is_a_problem_not_a_crash() -> No
     raw = reed()
     raw["holdings"][0]["person"] = ["jj-reed"]
     assert any("holdings[0].person" in p for p in problems(raw))
+
+
+def with_simultaneous_pair(raw: dict[str, Any], a: str, b: str) -> dict[str, Any]:
+    raw["simultaneous_deaths"] = [{"people": [a, b], "quote": raw["holdings"][0]["quote"]}]
+    return raw
+
+
+def test_a_simultaneous_death_pair_loads_and_reaches_the_graph() -> None:
+    raw = reed()
+    person(raw, "elizabeth-norman-reed")["died"] = ["1920-01-01", "1920-12-31"]
+    with_simultaneous_pair(raw, "rachel-norman-reed", "elizabeth-norman-reed")
+    assert problems(raw) == []
+    graph = fam.build_graph(raw, load_rules(), development=True)
+    found = graph.query("MATCH (:Person)-[e:DIED_WITH]->(:Person) RETURN count(e) AS n")
+    assert found[0]["n"] == 1
+
+
+def test_a_simultaneous_death_pair_needs_two_known_people_who_died() -> None:
+    found = problems(with_simultaneous_pair(reed(), "jj-reed", "nobody"))
+    assert any("simultaneous_deaths[0]" in p and "nobody" in p for p in found)
+    found = problems(with_simultaneous_pair(reed(), "jj-reed", "jc-reed"))
+    assert any("simultaneous_deaths[0]" in p and "date of death" in p for p in found)
+
+
+def test_a_simultaneous_death_pair_whose_dates_show_an_order_is_refused() -> None:
+    found = problems(with_simultaneous_pair(reed(), "jj-reed", "rachel-norman-reed"))
+    assert any("simultaneous_deaths[0]" in p and "died first" in p for p in found)

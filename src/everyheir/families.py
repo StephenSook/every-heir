@@ -16,7 +16,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-from everyheir.engine import ELECTIONS, SEXES, Graph
+from everyheir.engine import ELECTIONS, SEXES, Graph, deaths_ordered
 from everyheir.quotes import check_quote, manifest_files
 from everyheir.rules import REPO_ROOT, RuleBook
 
@@ -34,11 +34,12 @@ FAMILY_KEYS = frozenset(
         "marriages",
         "holdings",
         "deaths",
+        "simultaneous_deaths",
         "expected",
         "note",
     }
 )
-REQUIRED_FAMILY_KEYS = FAMILY_KEYS - {"expected", "note"}
+REQUIRED_FAMILY_KEYS = FAMILY_KEYS - {"expected", "note", "simultaneous_deaths"}
 OPINION_KEYS = frozenset({"source", "cite"})
 PERSON_KEYS = frozenset(
     {
@@ -60,6 +61,7 @@ EVIDENCED_FACTS = ("sex", "born", "born_by", "died", "alive_on", "spouse_electio
 CHILD_KEYS = frozenset({"child", "parent", "quote", "note"})
 MARRIAGE_KEYS = frozenset({"a", "b", "quote", "note"})
 HOLDING_KEYS = frozenset({"person", "tract", "tract_name", "share", "quote", "note"})
+SIMULTANEOUS_KEYS = frozenset({"people", "quote", "note"})
 EXPECTED_KEYS = frozenset(
     {"tract", "as_of", "owners", "share", "death", "figure_kind", "quote", "note"}
 )
@@ -183,6 +185,7 @@ def check_family(raw: Any, root: Path = REPO_ROOT, filename: str | None = None) 
 
     people: dict[str, dict[str, Any]] = {}
     died: dict[str, tuple[date, date]] = {}
+    alive: dict[str, date] = {}
     for n, person in enumerate(raw["people"]):
         label = f"people[{n}]"
         if not _keys(person, PERSON_KEYS, label, problems):
@@ -208,6 +211,8 @@ def check_family(raw: Any, root: Path = REPO_ROOT, filename: str | None = None) 
         death = _range(person.get("died"), f"{label}.died", problems)
         born_by = _date(person.get("born_by"), f"{label}.born_by", problems)
         alive_on = _date(person.get("alive_on"), f"{label}.alive_on", problems)
+        if alive_on is not None:
+            alive[pid] = alive_on
         if death is not None:
             died[pid] = death
             if alive_on is not None and alive_on > death[1]:
@@ -288,6 +293,28 @@ def check_family(raw: Any, root: Path = REPO_ROOT, filename: str | None = None) 
             problems.append(
                 f"holdings: {tract!r} adds up to {total.numerator}/{total.denominator},"
                 " more than the whole tract"
+            )
+
+    for n, pair in enumerate(raw.get("simultaneous_deaths") or []):
+        label = f"simultaneous_deaths[{n}]"
+        if not _keys(pair, SIMULTANEOUS_KEYS, label, problems):
+            continue
+        quoted(pair.get("quote"), label)
+        ids = pair.get("people")
+        if not (isinstance(ids, list) and len(ids) == 2 and ids[0] != ids[1]):
+            problems.append(f"{label}.people: give two different people")
+            continue
+        if not all(known(pid, f"{label}.people") for pid in ids):
+            continue
+        undated = [pid for pid in ids if pid not in died]
+        if undated:
+            problems.append(f"{label}.people: {undated} have no date of death")
+            continue
+        a, b = ((*died[pid], alive.get(pid)) for pid in ids)
+        if deaths_ordered(a, b):
+            problems.append(
+                f"{label}: the dates show which of {ids[0]!r} and {ids[1]!r} died first;"
+                " record a simultaneous death only where they cannot"
             )
 
     for pid, person in people.items():
@@ -406,6 +433,8 @@ def build_graph(raw: dict[str, Any], book: RuleBook, development: bool = False) 
         graph.add_child(link["child"], link["parent"])
     for link in raw["marriages"]:
         graph.add_marriage(link["a"], link["b"])
+    for pair in raw.get("simultaneous_deaths") or []:
+        graph.add_simultaneous_death(*pair["people"])
     for holding in raw["holdings"]:
         num, den = holding["share"]
         graph.add_holding(holding["person"], holding["tract"], holding["tract_name"], num, den)

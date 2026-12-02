@@ -10,7 +10,7 @@ record cannot settle is refused with a reason, and a refusal writes nothing.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from fractions import Fraction
 from pathlib import Path
@@ -19,7 +19,7 @@ from typing import Any
 import relate
 
 from everyheir.cypher import query, statements
-from everyheir.rules import RuleBook, RuleEra, load_rules
+from everyheir.rules import RuleBook, RuleEra, SurvivorshipRule, load_rules
 
 DateRange = tuple[date, date]
 SEXES = frozenset({"F", "M"})
@@ -191,6 +191,17 @@ def sums_to_one(plan: list[PlannedShare]) -> bool:
     return sum((p.share for p in plan), Fraction(0)) == 1
 
 
+def deaths_ordered(a: tuple[date, date, date | None], b: tuple[date, date, date | None]) -> bool:
+    """Do the dates show which of two people died first? Each is (died_from, died_to, alive_on).
+    One outlived the other when they died, or were alive, on a later day than the other's last
+    possible death day."""
+
+    def outlived(u: tuple[date, date, date | None], v: tuple[date, date, date | None]) -> bool:
+        return u[0] > v[1] or (u[2] is not None and u[2] > v[1])
+
+    return outlived(a, b) or outlived(b, a)
+
+
 def _check_range(label: str, value: DateRange | None) -> tuple[date | None, date | None]:
     if value is None:
         return None, None
@@ -349,6 +360,32 @@ class Graph:
             raise Refused("unknown_person", f"{a!r} or {b!r} has not been entered")
         self.query(query("add_marriage"), a=a, b=b)
 
+    def add_simultaneous_death(self, a: str, b: str) -> None:
+        """Record the opinion's evidence that the order of two deaths cannot be known. Refused
+        when the dates already show who died first."""
+        self._check_open()
+        if a == b:
+            raise Refused("bad_value", "a death cannot be simultaneous with itself")
+        rows = self.query(
+            "MATCH (p:Person) WHERE p.id IN $ids "
+            "RETURN p.id AS id, p.died_from AS f, p.died_to AS t, p.alive_on AS alive",
+            ids=[a, b],
+        )
+        if len(rows) != 2:
+            raise Refused("unknown_person", f"{a!r} or {b!r} has not been entered")
+        if any(r["f"] is None for r in rows):
+            raise Refused("bad_value", f"{a!r} and {b!r} both need a recorded date of death")
+        first, second = ((r["f"], r["t"], r["alive"]) for r in rows)
+        if deaths_ordered(first, second):
+            raise Refused(
+                "deaths_ordered",
+                f"the dates show which of {a!r} and {b!r} died first; a simultaneous death"
+                " needs dates that cannot",
+            )
+        self.query(
+            "MATCH (p:Person {id: $a}), (q:Person {id: $b}) CREATE (p)-[:DIED_WITH]->(q)", a=a, b=b
+        )
+
     def add_holding(self, person: str, tract: str, tract_name: str, num: int, den: int) -> None:
         self._check_open()
         if not 0 < num <= den:
@@ -437,6 +474,17 @@ class Graph:
             )
             for r in self.query(query("descendants"), x=x)
         ]
+        together = {k.id: k for k in [*spouses, *descendants] if k.status == "simultaneous"}
+        survivorship: SurvivorshipRule | None = None
+        if together:
+            found = self._survivorship_for(ctx, name, [k.name for k in together.values()])
+            if isinstance(found, Reason):
+                return refuse(found)
+            survivorship = found
+            spouses = [replace(k, status="predeceased") if k.id in together else k for k in spouses]
+            descendants = [
+                replace(k, status="predeceased") if k.id in together else k for k in descendants
+            ]
         spouse, reasons = check_family(era, name, ctx["election"], spouses, descendants, x)
         if reasons:
             return refuse(*reasons)
@@ -484,6 +532,14 @@ class Graph:
             assumptions.insert(
                 0, f"{spouse.name} is treated as married to {name} at the death, as entered"
             )
+        if survivorship is not None:
+            for kin in together.values():
+                assumptions.append(
+                    f"no evidence shows whether {kin.name} or {name} died first, so under"
+                    f" {survivorship.cite} {kin.name} is treated"
+                    f' as dying before {name} in {name}\'s estate: "{survivorship.quote.text}"'
+                    f" ({survivorship.quote.url})"
+                )
         if spouse is not None and not takes:
             if ctx["election"] == "dower":
                 assumptions.append(
@@ -512,8 +568,37 @@ class Graph:
                 for p in plan
             ),
             assumptions=tuple(assumptions),
-            person_checked=era.person_checked,
+            person_checked=era.person_checked
+            and (survivorship is None or survivorship.person_checked),
         )
+
+    def _survivorship_for(
+        self, ctx: dict[str, Any], name: str, others: list[str]
+    ) -> SurvivorshipRule | Reason:
+        """The simultaneous-death rule for this death, or the reason there is none to apply."""
+        died_from: date = ctx["died_from"]
+        died_to: date = ctx["died_to"]
+        span = f"{died_from}" if died_from == died_to else f"{died_from} to {died_to}"
+        who = ", ".join(sorted(others))
+        found = self.book.survivorship_covering(died_from, died_to)
+        if len(found) != 1:
+            return Reason(
+                "simultaneous_death_rule_unread",
+                f"no evidence shows whether {who} or {name} died first, and no single"
+                f" simultaneous-death rule has been read for a death on {span}",
+            )
+        rule = found[0]
+        if not rule.verified:
+            problems = "; ".join(rule.problems) or "not verified"
+            return Reason(
+                "unverified_survivorship_rule", f"rule {rule.id} is not verified: {problems}"
+            )
+        if not rule.person_checked and not self.development:
+            problems = "; ".join(rule.person_problems) or "not person-checked"
+            return Reason(
+                "not_person_checked", f"rule {rule.id} is not checked by a person: {problems}"
+            )
+        return rule
 
     def _settle_baseline(self, x: str) -> Settlement | Refusal:
         rows = self.query(query("death_context"), x=x)
