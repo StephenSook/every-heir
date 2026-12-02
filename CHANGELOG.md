@@ -948,3 +948,15 @@ One entry per change: what changed, why, and how it was checked.
   check now re-freezes its copy. Results regenerated. Full local gate exit 0.
 - Correction to the previous entry: its three CLI tests were written in the same step as the
   CLI wiring, not before it. All three were then shown to fail against the previous cli.py.
+
+### The quote checker is tested on a real OCR error (item 5c)
+
+- What: tests/test_quotes.py pins that a quote is matched against the committed source with
+  only whitespace collapsed. Reed v. Norman's CAP text reads "the plaintiffs in this ease"
+  where the printed opinion means "case": the quote that keeps "ease" matches; the corrected
+  "case" is refused as not found verbatim; changing case or a hyphen is refused too.
+- Why: deep-dive item 5(c). A checker that quietly repaired OCR, spelling or case would let a
+  quote say something the source file does not.
+- Checked: the checker already behaved this way, so the tests passed when written. A mutation
+  that lowercases the normaliser fails one test, and one that repairs "ease" to "case" fails
+  two. Full local gate exit 0.
