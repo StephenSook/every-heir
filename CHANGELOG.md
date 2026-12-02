@@ -2518,3 +2518,15 @@ One entry per change: what changed, why, and how it was checked.
   faked so the list is empty but the check-runs name run 5, fetches run 5 and returns 0, and
   doesn't fetch it again when the list has it. Four mutants each failed a test. Live,
   `ef784b9` now reads GREEN: 2 check-runs on a floor of 2.
+
+### Record the model-test smoke run
+
+- What: `eval/smoke/2026-12-02/` holds the smoke run's records, `runs.json` (every run's
+  answers, tool calls, tokens, seconds and dollars) and `summary.json`. Every person in its three
+  families is named by a role, and the folder is labelled a test fixture, not evidence. No
+  held-out case was sent.
+- Why: the pre-registration's ceilings, concurrency and dollar caps rest on these numbers, so
+  they're published beside it rather than only quoted.
+- Checked: run with the key injected in the one command, never echoed or written. All 6 runs
+  were scored with no infrastructure errors, in 81 s for $0.26. The command's own leak scan of
+  both files passed, and `research_leak_guard` passes over the tree.
