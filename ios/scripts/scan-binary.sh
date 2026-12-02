@@ -15,8 +15,17 @@ archive="${1:?give the .xcarchive path}"
 app="$archive/Products/Applications/EveryHeir.app"
 exe="$app/EveryHeir"
 [ -f "$exe" ] || { echo "scan-binary: no executable at $exe" >&2; exit 2; }
-dsym="$(find "$archive/dSYMs" -path '*DWARF/*' -type f 2>/dev/null | head -1)"
-[ -n "$dsym" ] || { echo "scan-binary: no dSYM in $archive" >&2; exit 2; }
+# The dSYM whose Mach-O UUID is the executable's: symbols from any other build would describe
+# a different binary.
+exe_uuid="$(dwarfdump --uuid "$exe" | awk '{print $2}')"
+[ "$(printf '%s\n' "$exe_uuid" | grep -c .)" -eq 1 ] \
+  || { echo "scan-binary: expected one UUID in the executable, got: $exe_uuid" >&2; exit 2; }
+dsym=""
+while IFS= read -r candidate; do
+  [ "$(dwarfdump --uuid "$candidate" | awk '{print $2}')" = "$exe_uuid" ] && dsym="$candidate"
+done < <(find "$archive/dSYMs" -path '*DWARF/*' -type f 2>/dev/null)
+[ -n "$dsym" ] || { echo "scan-binary: no dSYM in $archive has the executable's UUID $exe_uuid" >&2; exit 2; }
+echo "executable and dSYM UUID: $exe_uuid"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT

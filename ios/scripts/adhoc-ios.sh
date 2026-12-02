@@ -50,6 +50,23 @@ app="$work/Payload/EveryHeir.app"
 got="$(plutil -extract CFBundleShortVersionString raw -o - "$app/Info.plist") ($(plutil -extract CFBundleVersion raw -o - "$app/Info.plist"))"
 [ "$got" = "$version ($build)" ] || { echo "adhoc-ios: the IPA is $got, not $version ($build)" >&2; exit 1; }
 codesign --verify --strict "$app" || { echo "adhoc-ios: signature does not verify" >&2; exit 1; }
+# The same build as the archive, and as the App Store export when there is one. Signing changes
+# the file's bytes, so the check is the Mach-O UUID, which the linker writes and signing keeps.
+uuid_of() { dwarfdump --uuid "$1" | awk '{print $2}'; }
+want_uuid="$(uuid_of "$archive/Products/Applications/EveryHeir.app/EveryHeir")"
+got_uuid="$(uuid_of "$app/EveryHeir")"
+[ -n "$want_uuid" ] && [ "$got_uuid" = "$want_uuid" ] \
+  || { echo "adhoc-ios: the IPA's executable UUID $got_uuid is not the archive's $want_uuid" >&2; exit 1; }
+store_ipa="$ios_dir/build/export/EveryHeir-$version-$build/EveryHeir.ipa"
+if [ -s "$store_ipa" ]; then
+  mkdir "$work/store" && (cd "$work/store" && unzip -q "$store_ipa")
+  store_uuid="$(uuid_of "$work/store/Payload/EveryHeir.app/EveryHeir")"
+  [ "$store_uuid" = "$want_uuid" ] \
+    || { echo "adhoc-ios: the App Store IPA's UUID $store_uuid is not the archive's $want_uuid" >&2; exit 1; }
+  echo "adhoc-ios: executable UUID $got_uuid, the same in the archive and the App Store IPA"
+else
+  echo "adhoc-ios: executable UUID $got_uuid, the same as the archive (no App Store IPA to compare)"
+fi
 echo "adhoc-ios: $ipa ($got)"
 
 [ -n "$udid" ] || exit 0
