@@ -48,6 +48,7 @@ final class EditVectorTests: XCTestCase {
 
     struct Vectors: Decodable {
         let edits: [JSON]
+        let holdings: [JSON]
         let deaths_ordered: [JSON]
         let repr: [JSON]
     }
@@ -243,6 +244,53 @@ final class EditVectorTests: XCTestCase {
         }
         XCTAssertGreaterThan(committed, 0, "no edit committed")
         XCTAssertGreaterThan(codes.count, 5, "the vectors reach few refusal codes: \(codes)")
+    }
+
+    // MARK: - Holdings, as a client enters its own family
+
+    /// Each add_holding case: the open check on `settled_count`, then the fraction, then
+    /// `tract_holders` only once the fraction passes, deciding as the engine did.
+    func testEveryHoldingDecidesAsTheEngine() throws {
+        let cases = try vectors().holdings
+        XCTAssertGreaterThan(cases.count, 10)
+        var codes = Set<String>()
+        var accepted = 0
+        for (i, c) in cases.enumerated() {
+            let h = try XCTUnwrap(c["holding"], "case \(i)")
+            let holding = Edit.Holding(
+                person: try XCTUnwrap(h["person"]?.string), tract: try XCTUnwrap(h["tract"]?.string),
+                tractName: try XCTUnwrap(h["tract_name"]?.string), num: try XCTUnwrap(h["num"]?.string),
+                den: try XCTUnwrap(h["den"]?.string))
+            let label = "\(c["family"]?.string ?? "?") #\(i) \(holding.person) \(holding.num)/\(holding.den)"
+            let reads = Reads(c["reads"]?.array ?? [], label)
+
+            let settled = try reads.next("settled_count")
+            let n = try XCTUnwrap(settled["rows"]?.array?.first?["n"]?.int, "\(label): settled_count")
+            var got = Edit.checkOpen(settledCount: n)
+            if got == nil {
+                got = try Edit.checkHolding(holding) {
+                    let rows = try reads.next("tract_holders")["rows"]?.array ?? []
+                    return try rows.map { row in
+                        guard let person = row["person"]?.string, let num = row["num"]?.string,
+                            let den = row["den"]?.string
+                        else { throw Bad(description: "bad tract_holders row \(row)") }
+                        return Edit.Holder(person: person, share: try Rational(wireNum: num, wireDen: den))
+                    }
+                }
+            }
+            XCTAssertEqual(reads.left, 0, "\(label): the engine made reads the core did not ask for")
+            let want = try XCTUnwrap(c["result"], label)
+            if want["ok"]?.bool == true {
+                XCTAssertNil(got, "\(label): the engine accepted it")
+                accepted += 1
+            } else {
+                XCTAssertEqual(got?.code, want["code"]?.string, "\(label): code")
+                XCTAssertEqual(got?.message, want["message"]?.string, "\(label): message")
+                codes.formUnion([want["code"]?.string ?? "?"])
+            }
+        }
+        XCTAssertEqual(codes, ["bad_value", "duplicate_holding", "facts_frozen", "tract_over_one"])
+        XCTAssertGreaterThan(accepted, 3, "few accepted holdings")
     }
 
     func testDeathsOrderedIsTheEngines() throws {
