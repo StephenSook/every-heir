@@ -3007,3 +3007,13 @@ One entry per change: what changed, why, and how it was checked.
   before and after. The committed store, the exports, the rules hash and the engine digest
   didn't change. The tests run relate with a plain-shell env, and the full suite ran with
   `CLAUDECODE` and `AI_AGENT` unset, as in CI.
+
+### Move the model test's pilot and full run earlier in the pre-registration
+
+- What: eval/PREREG.md now runs the pilot on Wed Dec 2, right after this change is pushed, and the
+  full run right after the pilot's summary is read. Before, they were set for Dec 3 and Dec 4. A
+  paragraph in "Changes before any held-out call" says why and that nothing else moved.
+- Why: each step now starts when the one before it finishes, instead of waiting on a date.
+- Checked: no held-out case has been sent to a model, and eval/ has no records yet. The cases,
+  arms, prompts, scoring, model, settings, ceilings and hash table are unchanged, and
+  `model-test --check` passes with this commit as the registration commit.
