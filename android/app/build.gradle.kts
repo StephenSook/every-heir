@@ -165,12 +165,24 @@ val cypherDigests = tasks.register<DigestAssets>("stageCypherDigests") {
     statements.from(fileTree(repoCypher) { include("*.cypher") })
 }
 
-// The N1 contract spike's input, for the instrumented tests only: a store the Python engine
-// wrote and settled, with the figures it read back, from the folder -PeveryheirFixtureDir names.
-// Without it the spike tests fail; they do not skip.
+// The N1 contract spike's input, for the instrumented tests only, from the folder
+// -PeveryheirFixtureDir names (ios/scripts/build_fixture_store.py writes it): court, the Relate
+// store folder the Python engine wrote and settled from the Reed v. Norman family, with its
+// ontology and opt-in inside, and court.json, the figures the engine read back. The store goes
+// in as one zip because asset packaging drops dotfiles and the store keeps its schema in
+// .relate/. Without the property the spike tests fail; they do not skip.
+val spikeFixtureDir: String? = providers.gradleProperty("everyheirFixtureDir").orNull
+val zipSpikeStore = tasks.register<Zip>("zipSpikeStore") {
+    if (spikeFixtureDir != null) from(spikeFixtureDir) { include("court/**") }
+    archiveFileName.set("court.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("spike-store"))
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
+}
 val spikeFixtures = tasks.register<CopyIntoAssets>("stageSpikeFixtures") {
-    providers.gradleProperty("everyheirFixtureDir").orNull?.let { dir ->
-        files.from(fileTree(dir) { include("*.rl", "*.json") })
+    if (spikeFixtureDir != null) {
+        files.from(zipSpikeStore)
+        files.from(fileTree(spikeFixtureDir) { include("court.json") })
     }
     folder.set("fixtures")
 }

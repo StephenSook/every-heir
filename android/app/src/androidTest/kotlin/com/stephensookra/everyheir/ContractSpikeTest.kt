@@ -1,26 +1,31 @@
 package com.stephensookra.everyheir
 
 import ai.relatedb.Database
+import ai.relatedb.RelateException
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.stephensookra.everyheir.engine.BundledCypher
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.UUID
+import java.util.zip.ZipInputStream
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
  * The N1 contract spike: what the phone app needs from relate-android, asked on the emulator.
  *
- * Input: a store the Python engine wrote and settled from the committed court family, the
- * figures the engine read back from it, and the same store with the ontology opt-in stored in
- * the file. The build copies them into this test APK's assets from -PeveryheirFixtureDir.
- * Every statement here is a bundled one from cypher/.
+ * Input: a store the Python engine wrote and settled from the committed Reed v. Norman family
+ * (a Relate store folder, carrying the ontology the engine applied and its preview opt-in), and
+ * the figures the engine read back from it. The build puts them in this test APK's assets from
+ * -PeveryheirFixtureDir, the store folder as court.zip. Every statement here is a bundled one
+ * from cypher/.
  */
 @RunWith(AndroidJUnit4::class)
 class ContractSpikeTest {
@@ -101,14 +106,30 @@ class ContractSpikeTest {
         return Fixture(JSONObject(text))
     }
 
-    /** A private copy of a fixture store, so a test may write to it. */
-    private fun workingCopy(name: String): String {
+    /** A private copy of the fixture store folder, unpacked from court.zip, so a test may write to it. */
+    private fun workingCopy(): String {
         val dir = File(instrumentation.targetContext.cacheDir, "spike-${UUID.randomUUID()}")
         check(dir.mkdirs())
         workDirs += dir
-        val copy = File(dir, name)
-        testAssets.open("fixtures/$name").use { input -> copy.outputStream().use { input.copyTo(it) } }
-        return copy.absolutePath
+        val root = dir.canonicalFile
+        var files = 0
+        ZipInputStream(testAssets.open("fixtures/court.zip")).use { zip ->
+            generateSequence { zip.nextEntry }.forEach { entry ->
+                val target = File(root, entry.name).canonicalFile
+                check(target.path.startsWith(root.path + File.separator)) { "a zip entry outside the copy: ${entry.name}" }
+                if (entry.isDirectory) {
+                    target.mkdirs()
+                } else {
+                    checkNotNull(target.parentFile).mkdirs()
+                    target.outputStream().use { zip.copyTo(it) }
+                    files++
+                }
+            }
+        }
+        val store = File(root, "court")
+        check(files > 0) { "court.zip holds no files" }
+        check(File(store, ".relate/schema/ontology.json").isFile) { "the copy lost the store's schema" }
+        return store.absolutePath
     }
 
     private fun statement(name: String) = BundledCypher.text(appAssets, name)
@@ -158,12 +179,12 @@ class ContractSpikeTest {
             database.close()
         }
 
-    // (a) a copied .rl opens writable
+    // (a) a copied store opens writable
 
     @Test
     fun aCopiedStoreOpensWritableAndCommitsAWrite() {
         val fx = fixture()
-        withConnection(Database.open(workingCopy("court.rl"))) { conn ->
+        withConnection(Database.open(workingCopy())) { conn ->
             val before = snapshot(conn, fx)
             assertEquals(fx.holding("today").owners, before.today)
             assertEquals(fx.settlements.map { true }, before.settled)
@@ -181,7 +202,7 @@ class ContractSpikeTest {
         val today = fx.holding("today")
         val between = fx.holding("between")
         assertNotEquals("the two dates must differ for this to prove anything", today.owners, between.owners)
-        withConnection(Database.openReadOnly(workingCopy("court.rl"))) { conn ->
+        withConnection(Database.openReadOnly(workingCopy())) { conn ->
             assertEquals(today.owners, holdings(conn, fx.tract, today.asOf))
             assertEquals(between.owners, holdings(conn, fx.tract, between.asOf))
         }
@@ -194,7 +215,7 @@ class ContractSpikeTest {
         val fx = fixture()
         val expected =
             Snapshot(fx.holding("today").owners, fx.holding("between").owners, fx.settlements.map { true })
-        withConnection(Database.open(workingCopy("court.rl"))) { conn ->
+        withConnection(Database.open(workingCopy())) { conn ->
             conn.begin()
             clearDerived(conn)
             val cleared = snapshot(conn, fx)
@@ -214,7 +235,7 @@ class ContractSpikeTest {
     @Test
     fun aThrowInsideTheWriteLeavesTheStoreUnchanged() {
         val fx = fixture()
-        withConnection(Database.open(workingCopy("court.rl"))) { conn ->
+        withConnection(Database.open(workingCopy())) { conn ->
             val before = snapshot(conn, fx)
             conn.begin()
             try {
@@ -228,22 +249,37 @@ class ContractSpikeTest {
         }
     }
 
-    // (f) a store with the ontology opt-in inside the file opens
+    // (f) the store carries its ontology: it opens both ways and its constraints hold
 
     @Test
-    fun aStoreWithTheOntologyOptInOpensReadOnlyAndWritable() {
+    fun theStoreCarriesItsOntologyOpensBothWaysAndKeepsItsConstraints() {
         val fx = fixture()
         val today = fx.holding("today")
-        withConnection(Database.openReadOnly(workingCopy("court-ontology.rl"))) { conn ->
+        withConnection(Database.openReadOnly(workingCopy())) { conn ->
             assertEquals(today.owners, holdings(conn, fx.tract, today.asOf))
         }
-        withConnection(Database.open(workingCopy("court-ontology.rl"))) { conn ->
+        withConnection(Database.open(workingCopy())) { conn ->
             conn.begin()
             clearDerived(conn)
             fx.settlements.forEach { writeShares(conn, it) }
             val rewritten = holdings(conn, fx.tract, today.asOf)
             conn.commit()
             assertEquals(today.owners, rewritten)
+
+            // The ontology's uniqueness constraint on a person's id is what refuses a second
+            // person with an id already entered: the engine's duplicate_person. It must hold here.
+            val entered = fx.settlements.first().x
+            val error = assertThrows(RelateException::class.java) {
+                conn.query(statement("add_person"), addPerson(entered))
+            }
+            assertTrue(error.code, error.code.endsWith(".ConstraintValidationFailed"))
         }
     }
+
+    /** The bundled add_person statement's parameters, for a person with only an id and a name. */
+    private fun addPerson(id: String): Map<String, Any?> = mapOf(
+        "id" to id, "name" to "a second entry", "born_from" to null, "born_to" to null,
+        "died_from" to null, "died_to" to null, "alive_on" to null, "sex" to null,
+        "spouse_election" to null,
+    )
 }
