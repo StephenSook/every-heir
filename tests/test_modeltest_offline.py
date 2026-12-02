@@ -984,6 +984,19 @@ def test_the_cli_routes_model_test(
     assert "No model-test run is recorded yet." in capsys.readouterr().out
 
 
+def test_check_passes_on_the_committed_records(
+    keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Every committed record set rebuilds from its own replies and tool logs, with no key."""
+    folder = REPO_ROOT / records.RECORDS
+    recorded = sorted(p.name for p in folder.iterdir() if p.is_dir()) if folder.is_dir() else []
+    assert recorded
+    code, out = model_test(capsys, "--check")
+    assert code == 0, out
+    for name in recorded:
+        assert f"{records.RECORDS}/{name} (" in out, name
+
+
 def test_a_prompt_changed_after_registration_is_caught(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

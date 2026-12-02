@@ -3027,3 +3027,13 @@ One entry per change: what changed, why, and how it was checked.
   that whatever the repo holds.
 - Checked: with the pilot's records in the working tree, all three failed before this change and
   pass after it. The full suite is green.
+
+### Record the model test's pilot run
+
+- What: eval/records/2026-12-02 holds the pilot's 12 runs (R = 1 per case per arm, 6 cases, 2
+  arms) and their summary, as `model-test --runs 1 --max-usd 10` wrote them on Dec 2. It spent
+  $0.68 of the $10 cap in 178 s, with no infrastructure failures and no run left unmade.
+- Why: the pilot the pre-registration at d897c19 schedules.
+- Checked: the records name d897c19 as the registration commit. `model-test --check` passes with
+  no key, and a new test runs it on every committed record set. That test failed with
+  eval/records moved aside and passes with it. Neither record file contains an API key.
