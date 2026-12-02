@@ -28,7 +28,7 @@ body {
   inset-block-start: 0;
   z-index: var(--z-header);
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr) 60px;
   min-height: var(--bar);
   border-block-end: var(--edge);
   background: var(--panel);
@@ -100,6 +100,11 @@ body {
 main {
   flex: 1;
   padding: var(--s-8) var(--gutter);
+}
+
+#land[data-prerendered] {
+  /* Keep the footer below the first screen while the graph is loading. */
+  min-block-size: calc(100svh - var(--bar));
 }
 
 h1 {

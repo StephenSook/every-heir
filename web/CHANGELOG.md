@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- Keep the header, loader, and footer in place during startup, and size the family chart before it paints. The Chromium startup check measures layout shift at both widths and enforces the 0.02 budget.
 - Families above 300 people render the cards in each generation when it opens. A 301-person test fixture checks this in all three browsers.
 - The update button appears only for a distinct installed worker. The browser tests verify that the first version keeps control until the update is accepted.
 - The desktop share path scrolls inside its panel. The holdings-query test now passes its target-size audit in every browser.

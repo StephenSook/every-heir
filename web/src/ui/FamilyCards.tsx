@@ -22,10 +22,11 @@ export function FamilyCards({ facts, asof, rows, selected, highlighted, replayHi
   const folded = facts.people.length > 300;
   const diagram = fits && !folded;
   useLayoutEffect(() => {
-    const observer = new ResizeObserver(([entry]) => {
-      setFits(matchMedia('(min-width: 900px)').matches && entry.contentRect.width >= chart.width);
-    });
-    observer.observe(container.current!);
+    const element = container.current!;
+    const measure = (width: number) => setFits(matchMedia('(min-width: 900px)').matches && width >= chart.width);
+    measure(element.getBoundingClientRect().width);
+    const observer = new ResizeObserver(([entry]) => measure(entry.contentRect.width));
+    observer.observe(element);
     return () => observer.disconnect();
   }, [chart.width]);
 
