@@ -132,6 +132,32 @@ object Settle {
         "$child is treated as a birth child able to inherit from $parent: not adopted out," +
             " not born outside the marriage without proof, not the parent's killer, as entered"
 
+    /** A child link as entered: [child] is a child of [parent]. */
+    data class ChildLink(val child: String, val parent: String)
+
+    /**
+     * The child links of one share's line of descent, from the person who gave it ([from]) down
+     * to the heir ([to]), top first, as the web's `childLineAssumptions` finds them. Empty when
+     * [to] is [from] or is not below [from] (a spouse).
+     */
+    fun childLinks(from: String, to: String, links: List<ChildLink>): List<ChildLink> {
+        val visited = mutableSetOf<String>()
+        fun line(child: String): List<ChildLink>? {
+            if (child == from) return emptyList()
+            if (!visited.add(child)) return null
+            for (link in links) {
+                if (link.child != child) continue
+                line(link.parent)?.let { return it + link }
+            }
+            return null
+        }
+        return line(to).orEmpty()
+    }
+
+    /** The link sentences for one share's line ([childLinks]), each name from [names], or the id. */
+    fun childLine(from: String, to: String, links: List<ChildLink>, names: Map<String, String>): List<String> =
+        childLinks(from, to, links).map { linkAssumption(names[it.child] ?: it.child, names[it.parent] ?: it.parent) }
+
     private fun survivorshipRule(
         name: String,
         from: CivilDate,
