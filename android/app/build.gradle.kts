@@ -31,6 +31,36 @@ android {
         testInstrumentationRunnerArguments["relateLockVersion"] = relateLockVersion
     }
 
+    // The release key comes from the environment only: android/scripts/release-android.sh sets
+    // these three from the keystore outside the repo and its password in the Keychain. No file in
+    // the repo names the keystore's path or holds its password. A release package without them
+    // fails (see the doFirst below), so an unsigned release is never mistaken for a signed one.
+    val releaseStore: String? = System.getenv("EVERY_HEIR_RELEASE_STORE_FILE")
+    val releasePassword: String? = System.getenv("EVERY_HEIR_RELEASE_STORE_PASSWORD")
+    val releaseAlias: String? = System.getenv("EVERY_HEIR_RELEASE_KEY_ALIAS")
+    signingConfigs {
+        if (releaseStore != null && releasePassword != null && releaseAlias != null) {
+            create("release") {
+                storeFile = file(releaseStore)
+                storePassword = releasePassword
+                keyAlias = releaseAlias
+                // A PKCS12 store has one password for the store and its key.
+                keyPassword = releasePassword
+                storeType = "pkcs12"
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.findByName("release")
+            // No shrinking: the engine library reaches its native code through JNA by name, and
+            // every test ran on unshrunk code.
+            isMinifyEnabled = false
+            isShrinkResources = false
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -185,6 +215,19 @@ val spikeFixtures = tasks.register<CopyIntoAssets>("stageSpikeFixtures") {
         files.from(fileTree(spikeFixtureDir) { include("court.json") })
     }
     folder.set("fixtures")
+}
+
+// A release APK or AAB is only ever built signed with the release key.
+tasks.configureEach {
+    if (name == "packageRelease" || name == "signReleaseBundle") {
+        doFirst {
+            check(System.getenv("EVERY_HEIR_RELEASE_STORE_FILE") != null &&
+                System.getenv("EVERY_HEIR_RELEASE_STORE_PASSWORD") != null &&
+                System.getenv("EVERY_HEIR_RELEASE_KEY_ALIAS") != null) {
+                "no release key: build a release with android/scripts/release-android.sh"
+            }
+        }
+    }
 }
 
 androidComponents {
