@@ -9,7 +9,7 @@ build), **PENDING** (not yet run, with who runs it), **FAIL**.
 | 1 | NG1 green: every core and edit vector matches (`num`, `den`, path count, refusal code) | PASS at `cc7bc97` | `ci-local-ios.sh`: core-tests, core-vectors, edit-vectors, hash-vectors and the app's parity tests all exit 0; CI push run 46882700439 green |
 | 2 | The three screens pass their UI tests | PASS (local gate) | `ThreeScreensUITests`: launch headline, preset child, break-it stop card (now also: the keyboard is away), worksheet with "Not legal advice" and a cite link |
 | 3 | One real edit and one refusal ran on the iPhone 17 Pro | PENDING: Stephen | Steps below. Install with the Ad Hoc build; record the date, the build and what showed |
-| 4 | The exported IPA passes its checks: signature, no `get-task-allow`, the icon name, the privacy manifest, the build number | PASS on build 2; PENDING on build 3 | `check-ipa.sh` (run by `archive-ios.sh`), then `scan-binary.sh` |
+| 4 | The exported IPA passes its checks: signature, no `get-task-allow`, the icon name, the privacy manifest, the build number | PASS on builds 2 and 3 (build 3 VALID in App Store Connect) | `check-ipa.sh` (run by `archive-ios.sh`), then `scan-binary.sh` |
 | 5 | The privacy and support page answers signed out | PENDING: the orchestrator's page | `check_listing.py --final` fails until `support_url` and `privacy_policy_url` in `ios/app-store/listing.json` are https URLs |
 | 6 | Every sentence of the store text is found in the app | PASS, with one note | `check_listing.py`: 41 sentences, each with its evidence, 0 problems; `--controls`: 15 planted faults, each caught |
 | 7 | No open P0 or P1 from one second-model review of the diff | PENDING | Codex review of the lane's diff since build 2 |

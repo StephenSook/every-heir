@@ -263,6 +263,7 @@ capture, is in `docs/mobile-test.md`.
 |---|---|---|---|---|
 | 1.0 | 1 | 2026-12-02 (altool: "UPLOAD SUCCEEDED with no errors") | `processingState` VALID | `ios/scripts/asc_status.py <key id> builds` |
 | 1.0 | 2 | 2026-12-02 (altool: "UPLOAD SUCCEEDED with no errors"; the three screens, fonts, icon) | `processingState` VALID | `ios/scripts/asc_status.py <key id> builds` |
+| 1.0 | 3 | 2026-12-02 (altool: "UPLOAD SUCCEEDED with no errors"; cited quotes in the worksheet, the keyboard fix; `check-ipa.sh` and `scan-binary.sh` pass, `cypher/` 36 files) | `processingState` VALID | `ios/scripts/asc_status.py <key id> builds` |
 
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
 Uploading delivers a build for processing only: these scripts submit nothing for review and
