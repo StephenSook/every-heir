@@ -465,3 +465,58 @@ def test_the_1969_era_is_person_checked_on_every_quote_with_its_limits() -> None
     (check,) = raw["person_checks"]
     assert LIMITS_1969 in check["method"]
     assert "development evidence, not independent" in check["method"]
+
+
+DEFAULT_DATE_1969 = {
+    "id": "default-date-1969",
+    "source": "dlg-ga-laws-1969",
+    "file": "sources/dlg/ga-laws-1969/act-1.txt",
+    "cite": "Ga. L. 1969, pp. 7-8, Section 1",
+    "text": (
+        "Section 1. Unless a different effective date is specified in an Act, any Act approved"
+        " by the Governor or becoming law without his approval on or after the first day of"
+        " January and prior to the first day of July of a calendar year, shall become effective"
+        " on said first day of July,"
+    ),
+}
+DOWER_APPROVED = {
+    "id": "dower-approved",
+    "source": "dlg-ga-laws-1969",
+    "file": "sources/dlg/ga-laws-1969/act-139-approved.txt",
+    "cite": "Ga. L. 1969, p. 124",
+    "text": "Approved March 26, 1969.",
+    "use": "date",
+}
+
+
+def statute_started(raw: dict[str, Any]) -> dict[str, Any]:
+    """The 1969 era dated from the default effective-date rule and the act's approval line."""
+    raw["start_basis"] = "statute"
+    have = {q["id"] for q in raw["quotes"]}
+    raw["quotes"] += [q for q in (DEFAULT_DATE_1969, DOWER_APPROVED) if q["id"] not in have]
+    raw["evidence"]["from"] = [
+        {"quote": "default-date-1969", "says": "shall become effective on said first day of July"},
+        {"quote": "dower-approved", "says": "Approved March 26, 1969"},
+    ]
+    return raw
+
+
+def test_a_session_law_approval_line_dates_a_statute_start() -> None:
+    verified, problems = verify_era(statute_started(era_raw("ga-1969-widow-takes")), REPO_ROOT)
+    assert verified, problems
+
+
+def test_a_court_date_still_cannot_date_a_statute_start() -> None:
+    raw = statute_started(era_raw("ga-1969-widow-takes"))
+    raw["evidence"]["from"][1] = {"quote": "seymour-date", "says": "prior to July 1, 1969"}
+    verified, problems = verify_era(raw, REPO_ROOT)
+    assert not verified
+    assert any("from: names quote seymour-date, a date quote" in p for p in problems)
+
+
+def test_an_approval_line_cannot_support_a_rule_parameter() -> None:
+    raw = statute_started(era_raw("ga-1969-widow-takes"))
+    raw["evidence"]["spouse.floor"] = {"quote": "dower-approved", "says": "Approved March 26"}
+    verified, problems = verify_era(raw, REPO_ROOT)
+    assert not verified
+    assert any("spouse.floor: names quote dower-approved, a date quote" in p for p in problems)

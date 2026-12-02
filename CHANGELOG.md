@@ -811,3 +811,19 @@ One entry per change: what changed, why, and how it was checked.
   the fetch script writes. Each file's hash equals its manifest entry. The two Section 1 texts
   match the 1982-1997 lane's verified passages word for word, including the 1969 text layer's
   "without out his approval". Full local gate exit 0.
+
+### An approval line in the official session laws may date a statute start
+
+- What: verify_era lets a date quote whose source is a session-law volume (an act's approval
+  line) support the era's `from` date when `start_basis` is "statute". Court opinions and
+  editors' notes still cannot date a statute start, and no date quote can support a rule
+  parameter.
+- Why: a default effective-date rule ("approved January 1 to June 30, effective July 1")
+  dates an act only together with the act's approval date, and that date is printed in the
+  session laws as an approval line, which this repo stores as an annotation span, not statute
+  text. Needed to date the 1969 era from statute, as the orchestrator approved.
+- Checked: three tests written first, on the 1969 era with the new default-date and approval
+  quotes added: the statute start verifies (it failed before with "from: names quote
+  dower-approved, a date quote"); a court date in its place is still refused; the approval line
+  cannot support spouse.floor. Results regenerated for the new engine digest. Full local gate
+  exit 0.
