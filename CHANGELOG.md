@@ -1400,3 +1400,29 @@ One entry per change: what changed, why, and how it was checked.
   - Reed ends with J. C. Reed at 5/8 and the Normans at 1/8 each.
   - A planted wrong share made three tests and `--check` fail; restored.
   - The engine digest is 552ba1d7...589962 before and after; no engine or Cypher file changed.
+
+### The committed store and its manifest (E8, part 2)
+
+- What: src/everyheir/store.py, data/every-heir.rl, data/MANIFEST.sha256, tests/test_store.py,
+  a README section on rebuilding the data, and build_store.py now writes the store and the
+  manifest too.
+  - The store holds Reed v. Norman with every death settled in release mode. It is built as a
+    folder store by the unchanged Graph.new, which applies the ontology and writes the preview
+    opt-in in-band, then copied into one .rl with `relate clone`. engine.py is untouched, so
+    the sealed engine digest stays as it was.
+  - MANIFEST.sha256 lists the .rl as built, every file in data/export and rules/georgia.json.
+  - `--check` compares the exports byte for byte, a rebuilt folder store's node and
+    relationship counts, labels and types against the committed .rl, and the manifest
+    against the committed files. It never compares the .rl's bytes and needs no relate CLI.
+- Why: E8. The page, both phones, the CLI and MCP open one committed store. A Relate 1.5.0 .rl
+  is not byte-reproducible (node segment names are random), so the manifest pins the file as
+  built and every rebuild check compares content.
+- Checked: tests written first (they failed: no module).
+  - A read-only open refuses a write and leaves the file's SHA-256 unchanged.
+  - A fresh process with no RELATE_PREVIEW opens it with the ontology and 96 constraints.
+  - Its holdings at each as-of date equal the Reed export's.
+  - A rebuilt folder store has the committed counts. Two .rl builds differ in bytes and hold
+    the same counts.
+  - Every manifest hash matches its file.
+  - A planted wrong store hash in the manifest failed two tests and `--check`; restored.
+  - The engine digest is 552ba1d7...589962 before and after.
