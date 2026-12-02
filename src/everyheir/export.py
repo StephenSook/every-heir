@@ -126,14 +126,29 @@ def build(raw: dict[str, Any], book: RuleBook) -> dict[str, Any]:
     problems = check_family(raw)
     if problems:
         raise ExportError(f"{raw.get('id')}: " + "; ".join(problems))
+    return document(
+        raw,
+        book,
+        note=NOTE.format(id=raw["id"]),
+        family_id=raw["id"],
+        title=raw["title"],
+        set_name=raw["set"],
+    )
+
+
+def document(
+    raw: dict[str, Any], book: RuleBook, *, note: str, family_id: str, title: str, set_name: str
+) -> dict[str, Any]:
+    """Enter the family, settle its deaths in release mode and write the export. The caller
+    has already checked the family: build() for a family file, vectors.py for a test vector."""
     graph = build_graph(raw, book)
     try:
         deaths = replay(graph, raw)
         return {
-            "note": NOTE.format(id=raw["id"]),
-            "family_id": raw["id"],
-            "title": raw["title"],
-            "set": raw["set"],
+            "note": note,
+            "family_id": family_id,
+            "title": title,
+            "set": set_name,
             "mode": "release",
             "relate_version": version("relate-db"),
             "rules_sha256": book.sha256,

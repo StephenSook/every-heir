@@ -1453,3 +1453,13 @@ One entry per change: what changed, why, and how it was checked.
     the store's SHA-256 stayed a1d7d325...a6e76 and nothing under data/ changed.
   - scripts/ci_local.sh exit 0.
   - Engine digest unchanged.
+
+### Split the export writer so test vectors can share it
+
+- What: export.build now checks the family file and hands off to a new export.document, which
+  enters the family, settles its deaths in release mode and writes the export. A caller that
+  has checked its family another way (the test vectors) uses document directly.
+- Why: the vectors must come from the very code that writes data/export, not a copy of it, so
+  the page and the phones test against one format.
+- Checked: no change in output. `build_store.py` rewrote all nine exports byte for byte the
+  same and kept the store. The export tests pass. Engine digest unchanged.
