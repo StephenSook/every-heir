@@ -156,17 +156,28 @@ final class EditVectorTests: XCTestCase {
             let rows = try reads.next("guard_add_child")["rows"]?.array ?? []
             let guardRow = try rows.first.map { row -> Edit.ChildGuard in
                 guard let cycle = row["cycle"]?.bool, let born = row["born_before_parent"]?.bool,
-                    let linked = row["already_linked"]?.bool
+                    let linked = row["already_linked"]?.bool, let inLine = row["married_in_line"]?.bool
                 else { throw Bad(description: "bad guard_add_child row \(row)") }
-                return Edit.ChildGuard(cycle: cycle, bornBeforeParent: born, alreadyLinked: linked)
+                return Edit.ChildGuard(cycle: cycle, bornBeforeParent: born, alreadyLinked: linked, marriedInLine: inLine)
             }
             return Edit.checkChild(child: child, parent: parent, guard: guardRow)
         case .addMarriage(let a, let b):
-            return try Edit.checkMarriage(a: a, b: b) {
-                let entry = try reads.next("count_people")
-                guard let n = entry["rows"]?.array?.first?["n"]?.int else { throw Bad(description: "bad count_people \(entry)") }
-                return n
-            }
+            return try Edit.checkMarriage(
+                a: a, b: b,
+                countPeople: {
+                    let entry = try reads.next("count_people")
+                    guard let n = entry["rows"]?.array?.first?["n"]?.int else {
+                        throw Bad(description: "bad count_people \(entry)")
+                    }
+                    return n
+                },
+                inLine: {
+                    let entry = try reads.next("guard_add_marriage")
+                    guard let inLine = entry["rows"]?.array?.first?["married_in_line"]?.bool else {
+                        throw Bad(description: "bad guard_add_marriage \(entry)")
+                    }
+                    return inLine
+                })
         case .moveDates(let m):
             let outcome = try Edit.moveDates(
                 m,

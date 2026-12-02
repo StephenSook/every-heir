@@ -4294,7 +4294,8 @@
       {
        "already_linked": false,
        "born_before_parent": false,
-       "cycle": false
+       "cycle": false,
+       "married_in_line": false
       }
      ]
     },
@@ -4405,7 +4406,8 @@
       {
        "already_linked": false,
        "born_before_parent": false,
-       "cycle": false
+       "cycle": false,
+       "married_in_line": false
       }
      ]
     },
@@ -4538,7 +4540,8 @@
       {
        "already_linked": false,
        "born_before_parent": false,
-       "cycle": false
+       "cycle": false,
+       "married_in_line": false
       }
      ]
     },
@@ -4768,7 +4771,8 @@
       {
        "already_linked": false,
        "born_before_parent": true,
-       "cycle": true
+       "cycle": true,
+       "married_in_line": false
       }
      ]
     }
@@ -5265,7 +5269,8 @@
       {
        "already_linked": false,
        "born_before_parent": false,
-       "cycle": true
+       "cycle": true,
+       "married_in_line": false
       }
      ]
     }
@@ -5310,7 +5315,8 @@
       {
        "already_linked": false,
        "born_before_parent": true,
-       "cycle": true
+       "cycle": true,
+       "married_in_line": false
       }
      ]
     }
@@ -5355,7 +5361,8 @@
       {
        "already_linked": true,
        "born_before_parent": false,
-       "cycle": false
+       "cycle": false,
+       "married_in_line": false
       }
      ]
     }
@@ -5451,7 +5458,8 @@
       {
        "already_linked": false,
        "born_before_parent": true,
-       "cycle": false
+       "cycle": false,
+       "married_in_line": false
       }
      ]
     }
@@ -5624,6 +5632,18 @@
      ]
     },
     {
+     "params": {
+      "a": "x",
+      "b": "w"
+     },
+     "read": "guard_add_marriage",
+     "rows": [
+      {
+       "married_in_line": false
+      }
+     ]
+    },
+    {
      "params": {},
      "read": "deaths",
      "rows": [
@@ -5653,6 +5673,629 @@
     "message": "the edit would leave decedent's settled death unsettled: survivorship_unclear: the record does not show whether widow outlived decedent: no date places them alive, or dead, on a day after decedent's last possible death day",
     "replayed": [],
     "unsettled": []
+   }
+  },
+  {
+   "change": {
+    "a": "x",
+    "b": "c1",
+    "kind": "add_marriage"
+   },
+   "family": "married-in-line-at-marriage",
+   "reads": [
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": true
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "x",
+       "c1"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 2
+      }
+     ]
+    },
+    {
+     "params": {
+      "a": "x",
+      "b": "c1"
+     },
+     "read": "guard_add_marriage",
+     "rows": [
+      {
+       "married_in_line": true
+      }
+     ]
+    }
+   ],
+   "result": {
+    "codes": [
+     "married_in_line"
+    ],
+    "committed": false,
+    "death": null,
+    "message": "'x' and 'c1' are in one line of descent",
+    "replayed": [],
+    "unsettled": []
+   }
+  },
+  {
+   "change": {
+    "a": "c1",
+    "b": "x",
+    "kind": "add_marriage"
+   },
+   "family": "married-in-line-at-marriage",
+   "reads": [
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": true
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "c1",
+       "x"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 2
+      }
+     ]
+    },
+    {
+     "params": {
+      "a": "c1",
+      "b": "x"
+     },
+     "read": "guard_add_marriage",
+     "rows": [
+      {
+       "married_in_line": true
+      }
+     ]
+    }
+   ],
+   "result": {
+    "codes": [
+     "married_in_line"
+    ],
+    "committed": false,
+    "death": null,
+    "message": "'c1' and 'x' are in one line of descent",
+    "replayed": [],
+    "unsettled": []
+   }
+  },
+  {
+   "change": {
+    "alive_on": "2012-01-01",
+    "born": [
+     "1985-01-01",
+     "1985-01-01"
+    ],
+    "id": "g1",
+    "kind": "add_person",
+    "name": "grandchild 1",
+    "sex": "F"
+   },
+   "family": "married-in-line-at-marriage",
+   "reads": [
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": true
+      }
+     ]
+    },
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": false
+      }
+     ]
+    },
+    {
+     "refused": null,
+     "settle": "x"
+    }
+   ],
+   "result": {
+    "codes": [],
+    "committed": true,
+    "death": null,
+    "message": "",
+    "replayed": [
+     "x"
+    ],
+    "unsettled": []
+   }
+  },
+  {
+   "change": {
+    "child": "g1",
+    "kind": "add_child",
+    "parent": "c1"
+   },
+   "family": "married-in-line-at-marriage",
+   "reads": [
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": true
+      }
+     ]
+    },
+    {
+     "params": {
+      "child": "g1",
+      "parent": "c1"
+     },
+     "read": "guard_add_child",
+     "rows": [
+      {
+       "already_linked": false,
+       "born_before_parent": false,
+       "cycle": false,
+       "married_in_line": false
+      }
+     ]
+    },
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": false
+      }
+     ]
+    },
+    {
+     "refused": null,
+     "settle": "x"
+    }
+   ],
+   "result": {
+    "codes": [],
+    "committed": true,
+    "death": null,
+    "message": "",
+    "replayed": [
+     "x"
+    ],
+    "unsettled": []
+   }
+  },
+  {
+   "change": {
+    "a": "g1",
+    "b": "x",
+    "kind": "add_marriage"
+   },
+   "family": "married-in-line-at-marriage",
+   "reads": [
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": true
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "g1",
+       "x"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 2
+      }
+     ]
+    },
+    {
+     "params": {
+      "a": "g1",
+      "b": "x"
+     },
+     "read": "guard_add_marriage",
+     "rows": [
+      {
+       "married_in_line": true
+      }
+     ]
+    }
+   ],
+   "result": {
+    "codes": [
+     "married_in_line"
+    ],
+    "committed": false,
+    "death": null,
+    "message": "'g1' and 'x' are in one line of descent",
+    "replayed": [],
+    "unsettled": []
+   }
+  },
+  {
+   "change": {
+    "child": "s",
+    "kind": "add_child",
+    "parent": "c1"
+   },
+   "family": "married-in-line-at-link",
+   "reads": [
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": true
+      }
+     ]
+    },
+    {
+     "params": {
+      "child": "s",
+      "parent": "c1"
+     },
+     "read": "guard_add_child",
+     "rows": [
+      {
+       "already_linked": false,
+       "born_before_parent": false,
+       "cycle": false,
+       "married_in_line": true
+      }
+     ]
+    }
+   ],
+   "result": {
+    "codes": [
+     "married_in_line"
+    ],
+    "committed": false,
+    "death": null,
+    "message": "linking 's' to 'c1' would put a married couple in one line",
+    "replayed": [],
+    "unsettled": []
+   }
+  },
+  {
+   "change": {
+    "child": "s",
+    "kind": "add_child",
+    "parent": "x"
+   },
+   "family": "married-in-line-at-link",
+   "reads": [
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": true
+      }
+     ]
+    },
+    {
+     "params": {
+      "child": "s",
+      "parent": "x"
+     },
+     "read": "guard_add_child",
+     "rows": [
+      {
+       "already_linked": false,
+       "born_before_parent": false,
+       "cycle": false,
+       "married_in_line": true
+      }
+     ]
+    }
+   ],
+   "result": {
+    "codes": [
+     "married_in_line"
+    ],
+    "committed": false,
+    "death": null,
+    "message": "linking 's' to 'x' would put a married couple in one line",
+    "replayed": [],
+    "unsettled": []
+   }
+  },
+  {
+   "change": {
+    "child": "x",
+    "kind": "add_child",
+    "parent": "s"
+   },
+   "family": "married-in-line-at-link",
+   "reads": [
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": true
+      }
+     ]
+    },
+    {
+     "params": {
+      "child": "x",
+      "parent": "s"
+     },
+     "read": "guard_add_child",
+     "rows": [
+      {
+       "already_linked": false,
+       "born_before_parent": false,
+       "cycle": false,
+       "married_in_line": true
+      }
+     ]
+    }
+   ],
+   "result": {
+    "codes": [
+     "married_in_line"
+    ],
+    "committed": false,
+    "death": null,
+    "message": "linking 'x' to 's' would put a married couple in one line",
+    "replayed": [],
+    "unsettled": []
+   }
+  },
+  {
+   "change": {
+    "a": "x",
+    "b": "s",
+    "kind": "add_marriage"
+   },
+   "family": "cousins-still-marry",
+   "reads": [
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "gp",
+       "name": "grandparent",
+       "settled": false
+      },
+      {
+       "id": "ps",
+       "name": "s's parent",
+       "settled": false
+      },
+      {
+       "id": "px",
+       "name": "x's parent",
+       "settled": false
+      },
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": true
+      }
+     ]
+    },
+    {
+     "params": {
+      "ids": [
+       "x",
+       "s"
+      ]
+     },
+     "read": "count_people",
+     "rows": [
+      {
+       "n": 2
+      }
+     ]
+    },
+    {
+     "params": {
+      "a": "x",
+      "b": "s"
+     },
+     "read": "guard_add_marriage",
+     "rows": [
+      {
+       "married_in_line": false
+      }
+     ]
+    },
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "gp",
+       "name": "grandparent",
+       "settled": false
+      },
+      {
+       "id": "ps",
+       "name": "s's parent",
+       "settled": false
+      },
+      {
+       "id": "px",
+       "name": "x's parent",
+       "settled": false
+      },
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": false
+      }
+     ]
+    },
+    {
+     "refused": null,
+     "settle": "x"
+    }
+   ],
+   "result": {
+    "codes": [],
+    "committed": true,
+    "death": null,
+    "message": "",
+    "replayed": [
+     "x"
+    ],
+    "unsettled": [
+     "gp",
+     "ps",
+     "px"
+    ]
+   }
+  },
+  {
+   "change": {
+    "child": "k",
+    "kind": "add_child",
+    "parent": "s"
+   },
+   "family": "cousins-still-marry",
+   "reads": [
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "gp",
+       "name": "grandparent",
+       "settled": false
+      },
+      {
+       "id": "ps",
+       "name": "s's parent",
+       "settled": false
+      },
+      {
+       "id": "px",
+       "name": "x's parent",
+       "settled": false
+      },
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": true
+      }
+     ]
+    },
+    {
+     "params": {
+      "child": "k",
+      "parent": "s"
+     },
+     "read": "guard_add_child",
+     "rows": [
+      {
+       "already_linked": false,
+       "born_before_parent": false,
+       "cycle": false,
+       "married_in_line": false
+      }
+     ]
+    },
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "gp",
+       "name": "grandparent",
+       "settled": false
+      },
+      {
+       "id": "ps",
+       "name": "s's parent",
+       "settled": false
+      },
+      {
+       "id": "px",
+       "name": "x's parent",
+       "settled": false
+      },
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": false
+      }
+     ]
+    },
+    {
+     "refused": null,
+     "settle": "x"
+    }
+   ],
+   "result": {
+    "codes": [],
+    "committed": true,
+    "death": null,
+    "message": "",
+    "replayed": [
+     "x"
+    ],
+    "unsettled": [
+     "gp",
+     "ps",
+     "px"
+    ]
    }
   },
   {
@@ -6446,7 +7089,8 @@
       {
        "already_linked": false,
        "born_before_parent": false,
-       "cycle": false
+       "cycle": false,
+       "married_in_line": false
       }
      ]
     },
@@ -6591,7 +7235,8 @@
       {
        "already_linked": false,
        "born_before_parent": false,
-       "cycle": false
+       "cycle": false,
+       "married_in_line": false
       }
      ]
     },
@@ -6633,7 +7278,7 @@
    }
   }
  ],
- "engine_sha256": "98c29844860070c93d19427d78f22252fa5fb12151d403c69f4847758bcba8d7",
+ "engine_sha256": "7458752c6071589cbbac63d3840ed2cb15bfb9bc0bc85c1c09892e1cc35dfbb2",
  "generator": "ios/EveryHeirCore/Tests/Vectors/make_edit_vectors.py",
  "repr": [
   {

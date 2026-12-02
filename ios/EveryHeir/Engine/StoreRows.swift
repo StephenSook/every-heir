@@ -192,10 +192,18 @@ struct ChildGuardRow: Decodable, Sendable {
     let cycle: Bool
     let born_before_parent: Bool
     let already_linked: Bool
+    let married_in_line: Bool
 
     var check: Edit.ChildGuard {
-        Edit.ChildGuard(cycle: cycle, bornBeforeParent: born_before_parent, alreadyLinked: already_linked)
+        Edit.ChildGuard(
+            cycle: cycle, bornBeforeParent: born_before_parent, alreadyLinked: already_linked,
+            marriedInLine: married_in_line)
     }
+}
+
+/// The `guard_add_marriage` row.
+struct MarriageGuardRow: Decodable, Sendable {
+    let married_in_line: Bool
 }
 
 /// The `count_people` row.

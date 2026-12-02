@@ -114,11 +114,14 @@ public enum Edit {
         public let cycle: Bool
         public let bornBeforeParent: Bool
         public let alreadyLinked: Bool
+        /// The link would put a married couple in one line of descent.
+        public let marriedInLine: Bool
 
-        public init(cycle: Bool, bornBeforeParent: Bool, alreadyLinked: Bool) {
+        public init(cycle: Bool, bornBeforeParent: Bool, alreadyLinked: Bool, marriedInLine: Bool) {
             self.cycle = cycle
             self.bornBeforeParent = bornBeforeParent
             self.alreadyLinked = alreadyLinked
+            self.marriedInLine = marriedInLine
         }
     }
 
@@ -135,17 +138,24 @@ public enum Edit {
         if row.alreadyLinked {
             return Reason("already_linked", "\(repr(child)) is already a child of \(repr(parent))")
         }
+        if row.marriedInLine {
+            return Reason(
+                "married_in_line", "linking \(repr(child)) to \(repr(parent)) would put a married couple in one line")
+        }
         return nil
     }
 
     /// `add_marriage`: `countPeople` runs the `count_people` read for both ids, and only when the
-    /// two ids differ.
+    /// two ids differ; `inLine` runs `guard_add_marriage`, and only when both are entered.
     public static func checkMarriage<E: Error>(
-        a: String, b: String, countPeople: () throws(E) -> Int
+        a: String, b: String, countPeople: () throws(E) -> Int, inLine: () throws(E) -> Bool
     ) throws(E) -> Reason? {
         if a == b { return Reason("bad_value", "a person cannot marry themselves") }
         if try countPeople() != 2 {
             return Reason("unknown_person", "\(repr(a)) or \(repr(b)) has not been entered")
+        }
+        if try inLine() {
+            return Reason("married_in_line", "\(repr(a)) and \(repr(b)) are in one line of descent")
         }
         return nil
     }
