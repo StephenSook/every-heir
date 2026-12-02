@@ -46,15 +46,8 @@ final class CoreVectorTests: XCTestCase {
         let eraIds: [String]
     }
 
-    struct SpouseRuleRow: Decodable {
-        let mode: String
-        let floorNum: Int
-        let floorDen: Int
-        let requiresElection: Bool
-        let appliesTo: String
-        let unsettledLineCounts: [Int]
-    }
-
+    /// An era as death_context returns it from the store (contract request R4): the spouse
+    /// rule's fields are flat, and null when the era has no spouse rule.
     struct EraRow: Decodable {
         let id: String
         let title: String
@@ -65,9 +58,15 @@ final class CoreVectorTests: XCTestCase {
         let personChecked: Bool
         let personProblems: [String]
         let gapCode: String?
-        let gapReason: String
+        let gapReason: String?
         let descendants: String?
-        let spouse: SpouseRuleRow?
+        let spouseMode: String?
+        let floorNum: Int?
+        let floorDen: Int?
+        let requiresElection: Bool?
+        let appliesTo: String?
+        let unsettledLineCounts: [Int]?
+        let quoteIds: [String]
     }
 
     struct QuoteRow: Decodable {
@@ -174,17 +173,20 @@ final class CoreVectorTests: XCTestCase {
     }
 
     private func era(_ row: EraRow) throws -> Era {
-        Era(
+        var spouse: SpouseRule?
+        if let mode = row.spouseMode {
+            spouse = SpouseRule(
+                mode: mode, floorNum: try XCTUnwrap(row.floorNum), floorDen: try XCTUnwrap(row.floorDen),
+                requiresElection: try XCTUnwrap(row.requiresElection),
+                appliesTo: try XCTUnwrap(row.appliesTo),
+                unsettledLineCounts: row.unsettledLineCounts ?? [])
+        }
+        return Era(
             id: row.id, title: row.title, start: try XCTUnwrap(date(row.start)),
             endBefore: try date(row.endBefore), verified: row.verified, problems: row.problems,
             personChecked: row.personChecked, personProblems: row.personProblems,
-            gapCode: row.gapCode, gapReason: row.gapReason, descendants: row.descendants,
-            spouse: row.spouse.map {
-                SpouseRule(
-                    mode: $0.mode, floorNum: $0.floorNum, floorDen: $0.floorDen,
-                    requiresElection: $0.requiresElection, appliesTo: $0.appliesTo,
-                    unsettledLineCounts: $0.unsettledLineCounts)
-            })
+            gapCode: row.gapCode, gapReason: row.gapReason ?? "", descendants: row.descendants,
+            spouse: spouse)
     }
 
     private func survivorship(_ row: SurvivorshipRow) throws -> SurvivorshipRule {

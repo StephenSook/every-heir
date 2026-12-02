@@ -29,26 +29,34 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "widow",
        "descendants": "per_stirpes",
        "end_before": "1968-04-08",
+       "floor_den": 5,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "widow",
-        "floor_den": 5,
-        "floor_num": 1,
-        "mode": "child_part_if_elected",
-        "requires_election": true,
-        "unsettled_line_counts": [
-         5
-        ]
-       },
+       "quote_ids": [
+        "children-first-degree",
+        "children-first-degree-1933",
+        "code-1867-s2",
+        "code-1873-s2",
+        "spouse-alone",
+        "spouse-alone-1933",
+        "spouse-and-descendants",
+        "spouse-and-descendants-1933"
+       ],
+       "requires_election": true,
+       "spouse_mode": "child_part_if_elected",
        "start": "1863-01-01",
        "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+       "unsettled_line_counts": [
+        5
+       ],
        "verified": true
       }
      ],
@@ -81,24 +89,7 @@
        "status": "survives"
       }
      ],
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": [
       {
        "den": "2",
@@ -204,26 +195,34 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "widow",
        "descendants": "per_stirpes",
        "end_before": "1968-04-08",
+       "floor_den": 5,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "widow",
-        "floor_den": 5,
-        "floor_num": 1,
-        "mode": "child_part_if_elected",
-        "requires_election": true,
-        "unsettled_line_counts": [
-         5
-        ]
-       },
+       "quote_ids": [
+        "children-first-degree",
+        "children-first-degree-1933",
+        "code-1867-s2",
+        "code-1873-s2",
+        "spouse-alone",
+        "spouse-alone-1933",
+        "spouse-and-descendants",
+        "spouse-and-descendants-1933"
+       ],
+       "requires_election": true,
+       "spouse_mode": "child_part_if_elected",
        "start": "1863-01-01",
        "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+       "unsettled_line_counts": [
+        5
+       ],
        "verified": true
       }
      ],
@@ -298,24 +297,7 @@
        "status": "predeceased"
       }
      ],
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": [
       {
        "den": "4",
@@ -407,26 +389,34 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "widow",
        "descendants": "per_stirpes",
        "end_before": "1968-04-08",
+       "floor_den": 5,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "widow",
-        "floor_den": 5,
-        "floor_num": 1,
-        "mode": "child_part_if_elected",
-        "requires_election": true,
-        "unsettled_line_counts": [
-         5
-        ]
-       },
+       "quote_ids": [
+        "children-first-degree",
+        "children-first-degree-1933",
+        "code-1867-s2",
+        "code-1873-s2",
+        "spouse-alone",
+        "spouse-alone-1933",
+        "spouse-and-descendants",
+        "spouse-and-descendants-1933"
+       ],
+       "requires_election": true,
+       "spouse_mode": "child_part_if_elected",
        "start": "1863-01-01",
        "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+       "unsettled_line_counts": [
+        5
+       ],
        "verified": true
       }
      ],
@@ -467,24 +457,7 @@
        "status": "survives"
       }
      ],
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": [
       {
        "den": "3",
@@ -546,26 +519,34 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "widow",
        "descendants": "per_stirpes",
        "end_before": "1968-04-08",
+       "floor_den": 5,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "widow",
-        "floor_den": 5,
-        "floor_num": 1,
-        "mode": "child_part_if_elected",
-        "requires_election": true,
-        "unsettled_line_counts": [
-         5
-        ]
-       },
+       "quote_ids": [
+        "children-first-degree",
+        "children-first-degree-1933",
+        "code-1867-s2",
+        "code-1873-s2",
+        "spouse-alone",
+        "spouse-alone-1933",
+        "spouse-and-descendants",
+        "spouse-and-descendants-1933"
+       ],
+       "requires_election": true,
+       "spouse_mode": "child_part_if_elected",
        "start": "1863-01-01",
        "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+       "unsettled_line_counts": [
+        5
+       ],
        "verified": true
       }
      ],
@@ -601,24 +582,7 @@
        "status": "survives"
       }
      ],
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": [
       {
        "den": "2",
@@ -674,26 +638,34 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "widow",
        "descendants": "per_stirpes",
        "end_before": "1968-04-08",
+       "floor_den": 5,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "widow",
-        "floor_den": 5,
-        "floor_num": 1,
-        "mode": "child_part_if_elected",
-        "requires_election": true,
-        "unsettled_line_counts": [
-         5
-        ]
-       },
+       "quote_ids": [
+        "children-first-degree",
+        "children-first-degree-1933",
+        "code-1867-s2",
+        "code-1873-s2",
+        "spouse-alone",
+        "spouse-alone-1933",
+        "spouse-and-descendants",
+        "spouse-and-descendants-1933"
+       ],
+       "requires_election": true,
+       "spouse_mode": "child_part_if_elected",
        "start": "1863-01-01",
        "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+       "unsettled_line_counts": [
+        5
+       ],
        "verified": true
       }
      ],
@@ -729,24 +701,7 @@
        "status": "survives"
       }
      ],
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": [
       {
        "den": "2",
@@ -802,26 +757,34 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "widow",
        "descendants": "per_stirpes",
        "end_before": "1968-04-08",
+       "floor_den": 5,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "widow",
-        "floor_den": 5,
-        "floor_num": 1,
-        "mode": "child_part_if_elected",
-        "requires_election": true,
-        "unsettled_line_counts": [
-         5
-        ]
-       },
+       "quote_ids": [
+        "children-first-degree",
+        "children-first-degree-1933",
+        "code-1867-s2",
+        "code-1873-s2",
+        "spouse-alone",
+        "spouse-alone-1933",
+        "spouse-and-descendants",
+        "spouse-and-descendants-1933"
+       ],
+       "requires_election": true,
+       "spouse_mode": "child_part_if_elected",
        "start": "1863-01-01",
        "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+       "unsettled_line_counts": [
+        5
+       ],
        "verified": true
       }
      ],
@@ -839,24 +802,7 @@
        "status": "survives"
       }
      ],
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": null
     }
    ],
@@ -915,26 +861,34 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "widow",
        "descendants": "per_stirpes",
        "end_before": "1968-04-08",
+       "floor_den": 5,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "widow",
-        "floor_den": 5,
-        "floor_num": 1,
-        "mode": "child_part_if_elected",
-        "requires_election": true,
-        "unsettled_line_counts": [
-         5
-        ]
-       },
+       "quote_ids": [
+        "children-first-degree",
+        "children-first-degree-1933",
+        "code-1867-s2",
+        "code-1873-s2",
+        "spouse-alone",
+        "spouse-alone-1933",
+        "spouse-and-descendants",
+        "spouse-and-descendants-1933"
+       ],
+       "requires_election": true,
+       "spouse_mode": "child_part_if_elected",
        "start": "1863-01-01",
        "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+       "unsettled_line_counts": [
+        5
+       ],
        "verified": true
       }
      ],
@@ -989,24 +943,7 @@
        "status": "survives"
       }
      ],
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": [
       {
        "den": "5",
@@ -1104,26 +1041,34 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "widow",
        "descendants": "per_stirpes",
        "end_before": "1968-04-08",
+       "floor_den": 5,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "widow",
-        "floor_den": 5,
-        "floor_num": 1,
-        "mode": "child_part_if_elected",
-        "requires_election": true,
-        "unsettled_line_counts": [
-         5
-        ]
-       },
+       "quote_ids": [
+        "children-first-degree",
+        "children-first-degree-1933",
+        "code-1867-s2",
+        "code-1873-s2",
+        "spouse-alone",
+        "spouse-alone-1933",
+        "spouse-and-descendants",
+        "spouse-and-descendants-1933"
+       ],
+       "requires_election": true,
+       "spouse_mode": "child_part_if_elected",
        "start": "1863-01-01",
        "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+       "unsettled_line_counts": [
+        5
+       ],
        "verified": true
       }
      ],
@@ -1141,24 +1086,7 @@
        "status": "survives"
       }
      ],
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": null
     }
    ],
@@ -1184,26 +1112,34 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "widow",
        "descendants": "per_stirpes",
        "end_before": "1968-04-08",
+       "floor_den": 5,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "widow",
-        "floor_den": 5,
-        "floor_num": 1,
-        "mode": "child_part_if_elected",
-        "requires_election": true,
-        "unsettled_line_counts": [
-         5
-        ]
-       },
+       "quote_ids": [
+        "children-first-degree",
+        "children-first-degree-1933",
+        "code-1867-s2",
+        "code-1873-s2",
+        "spouse-alone",
+        "spouse-alone-1933",
+        "spouse-and-descendants",
+        "spouse-and-descendants-1933"
+       ],
+       "requires_election": true,
+       "spouse_mode": "child_part_if_elected",
        "start": "1863-01-01",
        "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+       "unsettled_line_counts": [
+        5
+       ],
        "verified": true
       }
      ],
@@ -1230,24 +1166,7 @@
        "status": "survives"
       }
      ],
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": [
       {
        "den": "1",
@@ -1289,26 +1208,35 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "widow",
        "descendants": "per_stirpes",
        "end_before": "1982-11-01",
+       "floor_den": 5,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1969-widow-takes",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "widow",
-        "floor_den": 5,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": [
-         5
-        ]
-       },
+       "quote_ids": [
+        "children-first-degree",
+        "default-date-1968",
+        "default-date-1969",
+        "dower-abolished",
+        "dower-approved",
+        "dower-repealer",
+        "seymour-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1969-07-01",
        "title": "1969 to 1982: the widow takes a child's part with no election",
+       "unsettled_line_counts": [
+        5
+       ],
        "verified": true
       }
      ],
@@ -1342,24 +1270,7 @@
        "status": "survives"
       }
      ],
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": [
       {
        "den": "2",
@@ -1407,26 +1318,35 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "widow",
        "descendants": "per_stirpes",
        "end_before": "1982-11-01",
+       "floor_den": 5,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1969-widow-takes",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "widow",
-        "floor_den": 5,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": [
-         5
-        ]
-       },
+       "quote_ids": [
+        "children-first-degree",
+        "default-date-1968",
+        "default-date-1969",
+        "dower-abolished",
+        "dower-approved",
+        "dower-repealer",
+        "seymour-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1969-07-01",
        "title": "1969 to 1982: the widow takes a child's part with no election",
+       "unsettled_line_counts": [
+        5
+       ],
        "verified": true
       }
      ],
@@ -1444,24 +1364,7 @@
        "status": "survives"
       }
      ],
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": null
     }
    ],
@@ -1512,24 +1415,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -1590,6 +1498,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -1686,24 +1595,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -1757,6 +1671,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -1845,24 +1760,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -1886,6 +1806,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -1916,24 +1837,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -1957,6 +1883,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -1987,24 +1914,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -2041,6 +1973,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -2104,24 +2037,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -2145,6 +2083,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -2192,24 +2131,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -2233,6 +2177,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -2288,24 +2233,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -2329,6 +2279,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -2376,24 +2327,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -2417,6 +2373,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -2464,24 +2421,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -2516,6 +2478,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -2563,24 +2526,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -2619,6 +2587,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -2666,24 +2635,7 @@
       }
      ],
      "spouses": null,
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": null
     }
    ],
@@ -2718,24 +2670,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -2768,6 +2725,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -2799,24 +2757,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -2840,6 +2803,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -2870,8 +2834,11 @@
      "development": false,
      "eras": [
       {
+       "applies_to": null,
        "descendants": null,
        "end_before": "1863-01-01",
+       "floor_den": null,
+       "floor_num": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-before-1863",
@@ -2882,9 +2849,12 @@
        "problems": [
         "no quote from a primary source"
        ],
-       "spouse": null,
+       "quote_ids": [],
+       "requires_election": null,
+       "spouse_mode": null,
        "start": "1700-01-01",
        "title": "Georgia law before the Code of 1863 (not verified)",
+       "unsettled_line_counts": [],
        "verified": false
       }
      ],
@@ -2895,24 +2865,7 @@
       }
      ],
      "spouses": null,
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": null
     }
    ],
@@ -2938,8 +2891,11 @@
      "development": false,
      "eras": [
       {
+       "applies_to": null,
        "descendants": null,
        "end_before": "1969-07-01",
+       "floor_den": null,
+       "floor_num": null,
        "gap_code": "rule_date_disputed",
        "gap_reason": "the 1968 act ending the widow's election was approved April 8, 1968 and has no effective-date section, while Seymour v. Presley (1977) applies the old rule to every widow whose husband died before July 1, 1969",
        "id": "ga-1968-gap",
@@ -2948,9 +2904,15 @@
         "no person has checked quotes ['act-approved', 'seymour-date']"
        ],
        "problems": [],
-       "spouse": null,
+       "quote_ids": [
+        "act-approved",
+        "seymour-date"
+       ],
+       "requires_election": null,
+       "spouse_mode": null,
        "start": "1968-04-08",
        "title": "April 8, 1968 to June 30, 1969: the start of the 1968 change is disputed",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -2961,24 +2923,7 @@
       }
      ],
      "spouses": null,
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": null
     }
    ],
@@ -3005,8 +2950,11 @@
      "development": false,
      "eras": [
       {
+       "applies_to": null,
        "descendants": null,
        "end_before": "1863-01-01",
+       "floor_den": null,
+       "floor_num": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-before-1863",
@@ -3017,32 +2965,43 @@
        "problems": [
         "no quote from a primary source"
        ],
-       "spouse": null,
+       "quote_ids": [],
+       "requires_election": null,
+       "spouse_mode": null,
        "start": "1700-01-01",
        "title": "Georgia law before the Code of 1863 (not verified)",
+       "unsettled_line_counts": [],
        "verified": false
       },
       {
+       "applies_to": "widow",
        "descendants": "per_stirpes",
        "end_before": "1968-04-08",
+       "floor_den": 5,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "widow",
-        "floor_den": 5,
-        "floor_num": 1,
-        "mode": "child_part_if_elected",
-        "requires_election": true,
-        "unsettled_line_counts": [
-         5
-        ]
-       },
+       "quote_ids": [
+        "children-first-degree",
+        "children-first-degree-1933",
+        "code-1867-s2",
+        "code-1873-s2",
+        "spouse-alone",
+        "spouse-alone-1933",
+        "spouse-and-descendants",
+        "spouse-and-descendants-1933"
+       ],
+       "requires_election": true,
+       "spouse_mode": "child_part_if_elected",
        "start": "1863-01-01",
        "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+       "unsettled_line_counts": [
+        5
+       ],
        "verified": true
       }
      ],
@@ -3053,24 +3012,7 @@
       }
      ],
      "spouses": null,
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": null
     }
    ],
@@ -3096,8 +3038,11 @@
      "development": false,
      "eras": [
       {
+       "applies_to": null,
        "descendants": null,
        "end_before": "1998-01-01",
+       "floor_den": null,
+       "floor_num": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1982-unread",
@@ -3108,9 +3053,12 @@
        "problems": [
         "no quote from a primary source"
        ],
-       "spouse": null,
+       "quote_ids": [],
+       "requires_election": null,
+       "spouse_mode": null,
        "start": "1982-11-01",
        "title": "November 1982 to 1997 (not verified)",
+       "unsettled_line_counts": [],
        "verified": false
       }
      ],
@@ -3121,24 +3069,7 @@
       }
      ],
      "spouses": null,
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": null
     }
    ],
@@ -3181,6 +3112,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -3215,24 +3147,7 @@
       }
      ],
      "spouses": null,
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": null
     }
    ],
@@ -3275,26 +3190,34 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "widow",
        "descendants": "per_stirpes",
        "end_before": "1968-04-08",
+       "floor_den": 5,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "widow",
-        "floor_den": 5,
-        "floor_num": 1,
-        "mode": "child_part_if_elected",
-        "requires_election": true,
-        "unsettled_line_counts": [
-         5
-        ]
-       },
+       "quote_ids": [
+        "children-first-degree",
+        "children-first-degree-1933",
+        "code-1867-s2",
+        "code-1873-s2",
+        "spouse-alone",
+        "spouse-alone-1933",
+        "spouse-and-descendants",
+        "spouse-and-descendants-1933"
+       ],
+       "requires_election": true,
+       "spouse_mode": "child_part_if_elected",
        "start": "1863-01-01",
        "title": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower",
+       "unsettled_line_counts": [
+        5
+       ],
        "verified": true
       }
      ],
@@ -3321,24 +3244,7 @@
       ]
      },
      "spouses": [],
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": [
       {
        "den": "2",
@@ -3377,8 +3283,11 @@
      "development": false,
      "eras": [
       {
+       "applies_to": null,
        "descendants": null,
        "end_before": "1969-07-01",
+       "floor_den": null,
+       "floor_num": null,
        "gap_code": "rule_date_disputed",
        "gap_reason": "the 1968 act ending the widow's election was approved April 8, 1968 and has no effective-date section, while Seymour v. Presley (1977) applies the old rule to every widow whose husband died before July 1, 1969",
        "id": "ga-1968-gap",
@@ -3387,9 +3296,15 @@
         "no person has checked quotes ['act-approved', 'seymour-date']"
        ],
        "problems": [],
-       "spouse": null,
+       "quote_ids": [
+        "act-approved",
+        "seymour-date"
+       ],
+       "requires_election": null,
+       "spouse_mode": null,
        "start": "1968-04-08",
        "title": "April 8, 1968 to June 30, 1969: the start of the 1968 change is disputed",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -3400,24 +3315,7 @@
       }
      ],
      "spouses": null,
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": null
     }
    ],
@@ -3460,24 +3358,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -3525,6 +3428,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -3579,24 +3483,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -3644,6 +3553,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -3712,24 +3622,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -3770,6 +3685,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -3816,24 +3732,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -3866,6 +3787,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -3912,26 +3834,35 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "widow",
        "descendants": "per_stirpes",
        "end_before": "1982-11-01",
+       "floor_den": 5,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1969-widow-takes",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "widow",
-        "floor_den": 5,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": [
-         5
-        ]
-       },
+       "quote_ids": [
+        "children-first-degree",
+        "default-date-1968",
+        "default-date-1969",
+        "dower-abolished",
+        "dower-approved",
+        "dower-repealer",
+        "seymour-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1969-07-01",
        "title": "1969 to 1982: the widow takes a child's part with no election",
+       "unsettled_line_counts": [
+        5
+       ],
        "verified": true
       }
      ],
@@ -3949,24 +3880,7 @@
        "status": "simultaneous"
       }
      ],
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": null
     },
     {
@@ -3995,26 +3909,35 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "widow",
        "descendants": "per_stirpes",
        "end_before": "1982-11-01",
+       "floor_den": 5,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1969-widow-takes",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "widow",
-        "floor_den": 5,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": [
-         5
-        ]
-       },
+       "quote_ids": [
+        "children-first-degree",
+        "default-date-1968",
+        "default-date-1969",
+        "dower-abolished",
+        "dower-approved",
+        "dower-repealer",
+        "seymour-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1969-07-01",
        "title": "1969 to 1982: the widow takes a child's part with no election",
+       "unsettled_line_counts": [
+        5
+       ],
        "verified": true
       }
      ],
@@ -4032,24 +3955,7 @@
        "status": "simultaneous"
       }
      ],
-     "survivorship": [
-      {
-       "cite": "O.C.G.A. 53-10-2",
-       "end_before": null,
-       "id": "ga-ocga-53-10-2",
-       "person_checked": true,
-       "person_problems": [],
-       "problems": [],
-       "quote": {
-        "id": "simultaneous-death",
-        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
-        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
-       },
-       "start": "1998-01-01",
-       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
-       "verified": true
-      }
-     ],
+     "survivorship": [],
      "written": null
     }
    ],
@@ -5012,24 +4918,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -5608,6 +5519,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -7074,24 +6986,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -7115,6 +7032,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -7145,8 +7063,11 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -7155,16 +7076,18 @@
         "a test edit"
        ],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -7188,6 +7111,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -7227,8 +7151,11 @@
      "development": true,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -7237,16 +7164,18 @@
         "a test edit"
        ],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -7287,6 +7216,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -7333,24 +7263,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -7383,6 +7318,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": true
@@ -7422,24 +7358,29 @@
      "development": false,
      "eras": [
       {
+       "applies_to": "either",
        "descendants": "per_stirpes",
        "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
        "person_checked": true,
        "person_problems": [],
        "problems": [],
-       "spouse": {
-        "applies_to": "either",
-        "floor_den": 3,
-        "floor_num": 1,
-        "mode": "share_with_child_lines",
-        "requires_election": false,
-        "unsettled_line_counts": []
-       },
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
        "start": "1998-01-01",
        "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
        "verified": true
       }
      ],
@@ -7472,6 +7413,7 @@
         "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
         "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
        },
+       "rule": "each_as_if_survived",
        "start": "1998-01-01",
        "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
        "verified": false
@@ -7483,7 +7425,7 @@
    "family": "survivorship-unverified"
   }
  ],
- "engine_sha256": "2367f588c1471bf7bf03236e59efa4e90982624dbf36012d7e9f411eafea4c56",
+ "engine_sha256": "e06dae95f8fcde1a1b33ab63069cf302713452a08a33e8aa42a40028a96c0f3b",
  "generator": "ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py",
  "int64_max": "9223372036854775807",
  "rationals": {
@@ -23978,5 +23920,5 @@
    }
   ]
  },
- "rules_sha256": "4ec92726571497adb51fc3da5a2b733629f5890f3aaf6ee3c44a76282580670d"
+ "rules_sha256": "b737e902d198b2a3e6d5f8163ffa48f99a8ce73a1a1c888461d94880719e70e7"
 }

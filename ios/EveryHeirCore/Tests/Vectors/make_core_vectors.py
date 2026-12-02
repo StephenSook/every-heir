@@ -1,7 +1,8 @@
 """Write the phone cores' row-level vectors by running the Python engine.
 
 Each death case holds what the shared Cypher reads returned inside the engine's own settle
-(death_context, spouses, descendants), the rule eras and survivorship rules it used, and what
+(death_context, spouses, descendants), the survivorship_rule rows for the death's dates (the
+engine looks those up in its rule book, so the generator checks the stored rows equal it), and what
 the engine decided: the shares it passed to write_shares, in order, and its final result (the
 settlement with its assumptions, or its reasons). The rational cases come from Python's
 fractions.Fraction and the engine's wire_int, the arithmetic and parsing the engine uses.
@@ -102,6 +103,49 @@ def survivorship_json(rule: SurvivorshipRule) -> dict[str, Any]:
     }
 
 
+def store_era(row: dict[str, Any], book_era: RuleEra) -> dict[str, Any]:
+    """An era as the phone reads it: the death_context row, with the quotes cut to their ids.
+    Refuses to go on if the store and the book the engine settles from disagree."""
+    era = jsonable({k: v for k, v in row.items() if k != "quotes"})
+    # COLLECT gives no order, and the settle never depends on it: record the ids sorted.
+    era["quote_ids"] = sorted(q["id"] for q in row["quotes"])
+    book = era_json(book_era)
+    spouse = book.pop("spouse")
+    flat = book | {
+        "spouse_mode": spouse and spouse["mode"],
+        "floor_num": spouse and spouse["floor_num"],
+        "floor_den": spouse and spouse["floor_den"],
+        "requires_election": spouse and spouse["requires_election"],
+        "applies_to": spouse and spouse["applies_to"],
+        "unsettled_line_counts": spouse["unsettled_line_counts"] if spouse else [],
+        "quote_ids": sorted(q.id for q in book_era.quotes),
+    }
+    if era != flat:
+        diff = sorted(k for k in set(era) | set(flat) if era.get(k) != flat.get(k))
+        raise RuntimeError(f"store era {row['id']} differs from the rule book on {diff}")
+    return era
+
+
+def store_survivorship(graph: Recording, ctx: dict[str, Any]) -> list[dict[str, Any]]:
+    """The survivorship_rule rows the phone reads for this death's range, checked against the
+    rule book's own lookup."""
+    if ctx["died_from"] is None:
+        return []
+    rows = graph.query(
+        query("survivorship_rule"),
+        died_from=ctx["died_from"].isoformat(),
+        died_to=ctx["died_to"].isoformat(),
+    )
+    stored = [jsonable(r) for r in rows]
+    for r in stored:
+        r["quote"] = {k: r["quote"][k] for k in ("id", "text", "url")}
+    book = [survivorship_json(r) for r in graph.book.survivorship_covering(ctx["died_from"], ctx["died_to"])]
+    trimmed = [{k: r[k] for k in b} for r, b in zip(stored, book)]
+    if len(stored) != len(book) or trimmed != book:
+        raise RuntimeError(f"stored survivorship rules for {ctx['id']} differ from the rule book")
+    return stored
+
+
 def one(capture: dict[str, Any], name: str) -> dict[str, Any] | None:
     calls = capture.get(name, [])
     if len(calls) > 1:
@@ -125,8 +169,8 @@ def settle_case(graph: Recording, x: str) -> dict[str, Any]:
         "decedent": x,
         "development": graph.development,
         "context": jsonable({k: v for k, v in ctx.items() if k != "eras"} | {"era_ids": era_ids}),
-        "eras": [era_json(graph.book.era(i)) for i in era_ids],
-        "survivorship": [survivorship_json(r) for r in graph.book.survivorship],
+        "eras": [store_era(row, graph.book.era(row["id"])) for row in ctx["eras"]],
+        "survivorship": store_survivorship(graph, ctx),
         "spouses": None if spouses is None else jsonable(spouses["rows"]),
         "descendants": None if descendants is None else jsonable(descendants["rows"]),
         "written": None
