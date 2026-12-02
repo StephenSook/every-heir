@@ -46,7 +46,12 @@ Its tests compare it with the Python engine's own output, never with a number ty
   engine's SHA-256 and the rules' SHA-256 it came from. It holds 56 deaths in 50 families: 23
   settle and 33 refuse, across 22 refusal codes. They include a line 30 generations deep that
   settles and one 31 deep that is refused. (The message of commit 6d6fad7 says 15 and 30;
-  those counts came from a run before a fix to the test families and are wrong.) Count them:
+  those counts came from a run before a fix to the test families and are wrong.) Each settled
+  share also carries its line of child links from the decedent down, walked the way the engine
+  walks it, and the generator refuses to write unless those lines, joined in share order, give
+  exactly the engine's link sentences. The core tests compare each phone line with it link for
+  link: 198 settled shares, 191 with a line and 144 through two links or more. A planted control
+  that gives the son's line to the daughter and hers to the son fails on both phones. Count them:
 
       python3 -c 'import json; d=json.load(open("ios/EveryHeirCore/Tests/Vectors/core-vectors.json")); x=[c for f in d["deaths"] for c in f["deaths"]]; print(len(x), sum("settled" in c for c in x), sum("refused" in c for c in x))'
 
@@ -199,7 +204,10 @@ transaction, and reads the owners at the same dates. The engine cell reads
 `RELATE 1.5.0 / VERIFIED ON THIS PHONE` only when every death settled again, every figure is
 equal, and there was at least one date to compare. Otherwise it reads `THIS COPY DID NOT VERIFY`
 and edits are off. The version is the `dbms.components()` row named `Relate`. A planted test
-changes one figure, refuses one death, and empties the comparison; each fails to verify.
+changes one figure, refuses one death, and empties the comparison; each fails to verify. The
+launch holds the session busy like every other action, so a family worked out on the form can't
+be shown and then replaced by the court family (a test runs **Work out shares** while the launch
+replay finishes; it failed before this hold).
 
 **Land**: the engine cell; the tract's name from the store; the as-of date (the end of the
 selected death's date range); the headline (owner count, smallest share); the land bar (one lime
@@ -210,8 +218,10 @@ Georgia court case, clears what you add the next time it opens, and collects no 
 legal advice" and a **Privacy policy** link (`AboutSheet.swift`; App Review asks for a privacy
 link inside the app, and `check_listing.py` checks it is the store's privacy URL). The headline,
 bar and list are a `@LiveQuery` over the shared `holdings` statement (`OwnersPanel`), so a
-committed edit redraws them with no reload call. A share too large for the store shows the
-`share_arithmetic_out_of_range` stop card instead of a crash.
+committed edit redraws them with no reload call. While a changed query reads (another date, or
+another family's store), the panel shows "Reading the store", never the rows it read before. A
+share too large for the store shows the `share_arithmetic_out_of_range` stop card instead of a
+crash.
 
 **Add a relative**: a preset, "A child nobody listed" (a child of the last person whose death
 settled, alive on the record's latest date), and a short form (name or role, child of, born
@@ -275,7 +285,11 @@ until **Work out shares**. Then the app checks the form as the web does, with th
 copies the shipped `rules-only.rl` (checked against `data/MANIFEST.sha256`), enters the calls in
 the form's order (the first holder, their holding, each heir, each marriage, each child link),
 settles the first holder's death and reads the owners. A refusal shows the stop card under
-"Shares stopped" and the family shown stays. On success the entered family is shown, the engine
+"Shares stopped" and the family shown stays. That includes owners that settle but don't fit 64
+bits (`share_arithmetic_out_of_range`, as the engine stops reading them), and each date is
+refused at its own call, in the engine's order: a first holder's death range that runs backwards
+is `bad_date_range` at the first call, ahead of an heir's evidence date that is not a real day
+(`bad_value` at that heir's call). On success the entered family is shown, the engine
 cell reads `RULES VERIFIED ON THIS PHONE`, edits are off, and the worksheet words each child link
 under every share it passes through. **Back to court family** checks the shipped store again.
 One field differs from the web: the phone's evidence date is typed, so the phone also refuses a
