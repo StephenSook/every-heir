@@ -2937,3 +2937,19 @@ One entry per change: what changed, why, and how it was checked.
   were no Docker path.
 - Why: README clarity, found while writing the clean-clone gate.
 - Checked: the README tests and the claims grep pass. No ledger row quoted the old line.
+
+### Copy the files the page build reads into the Docker web stage
+
+- What: the Dockerfile's web stage now copies `data/MANIFEST.sha256`, `data/every-heir.rl` and
+  `web/scripts/`. The page build reads the first two (rules-store.ts imports the manifest, and
+  the build-json plugin checks the store against its pin), and `npm run build` runs
+  `scripts/size-check.mjs`. `tests/test_dockerfile.py` reads the web code's relative imports,
+  the repo-root paths its build-time plugins read and the build script's `node` commands, and
+  checks each one is under a COPY of the web stage.
+- Why: the clean-clone gate's Docker half failed at `npm run build` on 1e1e5b3. CI builds the
+  page from a full checkout, so only the README's `docker compose up --build` broke. The PWA
+  plugin's error ("Couldn't find configuration for either precaching or runtime caching")
+  hid the first missing file.
+- Checked: the new test ran red twice, first on the manifest and size-check script, then on the
+  store once it also read build-time paths. `docker build --target web-build` failed before the
+  fix and passed after (31 precache entries, the size check within budget).
