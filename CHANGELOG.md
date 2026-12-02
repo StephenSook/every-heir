@@ -776,3 +776,21 @@ One entry per change: what changed, why, and how it was checked.
   and asserts no derived edge is left, every node and every fact edge with its properties is
   unchanged, and a replay gives the same shares. Results regenerated for the new engine
   digest. Full local gate exit 0.
+
+### Person check recorded on the 1969 era
+
+- What: a delegated person check covers all five quotes of ga-1969-widow-takes (1969-07-01 to
+  1982-11-01), bound to their text and the era's rule values, with Stephen's delegation words
+  verbatim. The check note maps each quote to the pre-1998 cross-check report (kept outside
+  the repo) and carries the orchestrator's limits verbatim: the start rests on Seymour v.
+  Presley's date and the 1969 dower act's default effective date, not the 1968 act's own
+  start; the DLG layer drops the act's quotation marks; amendments to Code 113-902 and
+  113-903 between 1969 and 1982 were not yet searched. It also says Seymour v. Presley is a
+  development case, so a court check of this era on it is development evidence, not
+  independent. Rules re-frozen. The 1968 gap era still refuses by name.
+- Why: the orchestrator approved the check; the era avoids both reasons the report blocked
+  the lane's 1968 to 1985 era (the disputed 1968 start and the unverified 1985 end).
+- Checked: a test that the era is person-checked on every quote with the limits in its note
+  failed first and passes now, plus a test that a 1975 death settles on release. Two tests
+  that used this era as their unchecked example now take the check away themselves. Full
+  local gate exit 0.

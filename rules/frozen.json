@@ -1,8 +1,8 @@
 {
   "file": "rules/georgia.json",
-  "sha256": "217d56b3ab675c00317f5af02e67f93b75c14bfcb1c3c7d413908bdd3574858f",
+  "sha256": "4ec92726571497adb51fc3da5a2b733629f5890f3aaf6ee3c44a76282580670d",
   "frozen_on": "2026-12-02",
-  "reason": "Records the delegated person check on survivorship rule ga-ocga-53-10-2 and notes that amendments after 2024-03-28 are not verified. No rule value changed.",
+  "reason": "Records the delegated person check on all five quotes of ga-1969-widow-takes, with the orchestrator's limits verbatim. No rule value changed.",
   "note": "Families encoded under this hash, after this freeze, count as held out. Change the rules, then re-freeze deliberately: every earlier family stops counting as held out.",
   "history": [
     {
@@ -49,6 +49,11 @@
       "sha256": "e29c4b88caf59bd5607fc1fedbec9d75113585a77d48b6dfd81d167325964914",
       "frozen_on": "2026-12-02",
       "reason": "Records the delegated person check on all eight quotes of ga-1863-widow-elects (pre-1998 cross-check). No rule value changed."
+    },
+    {
+      "sha256": "217d56b3ab675c00317f5af02e67f93b75c14bfcb1c3c7d413908bdd3574858f",
+      "frozen_on": "2026-12-02",
+      "reason": "Records the delegated person check on survivorship rule ga-ocga-53-10-2 and notes that amendments after 2024-03-28 are not verified. No rule value changed."
     }
   ]
 }

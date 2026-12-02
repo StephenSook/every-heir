@@ -169,8 +169,20 @@ def test_death_in_an_unverified_era_is_refused() -> None:
     assert codes(g.settle("x")) == {"unverified_era"}
 
 
+def book_without_check(era_id: str = "ga-1969-widow-takes") -> RuleBook:
+    """The rule book with one era's person check taken away, for tests of the release gate."""
+    book = load_rules()
+    eras = tuple(
+        replace(e, person_checked=False, person_problems=("no person check, for this test",))
+        if e.id == era_id
+        else e
+        for e in book.eras
+    )
+    return replace(book, eras=eras)
+
+
 def test_death_in_a_verified_era_no_person_has_checked_is_refused_on_release() -> None:
-    g = Graph.new()
+    g = Graph.new(book=book_without_check())
     g.add_person("x", "decedent", died=(date(1975, 2, 1), date(1975, 2, 1)))
     g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
     g.add_child("c1", "x")
@@ -309,8 +321,16 @@ def test_settling_twice_is_refused() -> None:
     assert codes(g.settle("x")) == {"already_settled"}
 
 
-def test_a_refusal_writes_nothing() -> None:
+def test_a_death_in_the_checked_1969_era_settles_on_release() -> None:
     g = Graph.new()
+    g.add_person("x", "decedent", died=(date(1975, 2, 1), date(1975, 2, 1)))
+    g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
+    g.add_child("c1", "x")
+    assert shares(g.settle("x")) == {"c1": Fraction(1)}
+
+
+def test_a_refusal_writes_nothing() -> None:
+    g = Graph.new(book=book_without_check())
     g.add_person("x", "decedent", died=(date(1975, 2, 1), date(1975, 2, 1)))
     g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
     g.add_child("c1", "x")

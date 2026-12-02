@@ -310,7 +310,24 @@
           "quote": "spouse-and-descendants",
           "says": "unless the shares exceed five in number"
         }
-      }
+      },
+      "person_checks": [
+        {
+          "checked_by": "Claude orchestrator (delegated by Stephen)",
+          "delegation_words": "Do this yourself. Have confidence in yourself.",
+          "checked_at": "2026-12-02",
+          "method": "Independent second-copy verbatim cross-check of the pre-1998 quotes (report CROSSCHECK-PRE1998, 2026-12-02, kept outside the repo), with the builder session's quote mapping. 1968 act, new Code 113-903(3): passed with a minor difference (DIFFERS MINOR); the committed extract holds the operative sections only, with no heading or sidenotes. Code of 1933 section 113-903(1) and (4): exact in the rule words against court opinions that quote it; the section's source notes were not seen and are not in these quotes; text-layer differences are line-break hyphens and \"in the. first degree\" for \"in the first degree\". 1969 dower act section 1: exact in the rule words; the approval line was not seen as printed and is not in this quote. Seymour v. Presley (1977), July 1, 1969 date: exact. The era avoids both reasons the report blocks the lane's 1968 to 1985 era: it starts 1969-07-01 (the 1968-04-08 to 1969-06-30 span refuses as ga-1968-gap) and ends 1982-11-01, the verified O.C.G.A. effective date, instead of the unverified 1985 end. Seymour v. Presley is a development case, so any court check of this era on Seymour is development evidence, not independent. Limits, in the orchestrator's words: Start rests on Seymour v. Presley's date and the 1969 dower act's default effective date; the 1968 act's own start is not used. The DLG layer drops the act's quotation marks. Amendments to Code 113-902 and 113-903 between 1969 and 1982 were not yet searched when this check was recorded.",
+          "quotes": [
+            "spouse-and-descendants",
+            "spouse-alone",
+            "children-first-degree",
+            "dower-abolished",
+            "seymour-date"
+          ],
+          "quotes_sha256": "c62b7ef8d1c8dd0279f80bfb6d3e0af0cfe15ab742b0bc33194c0b3e2ad61148",
+          "rule_sha256": "468151a070fda44d147d72a6375a1d9bbbd1b975724890a3eb10f88d44b89a50"
+        }
+      ]
     },
     {
       "id": "ga-1982-unread",

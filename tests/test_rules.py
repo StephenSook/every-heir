@@ -223,12 +223,12 @@ def era_raw(era_id: str) -> dict[str, Any]:
     return copy.deepcopy(next(e for e in raw_eras() if e["id"] == era_id))
 
 
-def test_the_pre_1998_eras_verify_and_only_the_1863_era_is_person_checked() -> None:
+def test_the_pre_1998_eras_verify_and_all_but_the_gap_are_person_checked() -> None:
     book = load_rules()
     for era_id in ("ga-1863-widow-elects", "ga-1968-gap", "ga-1969-widow-takes"):
         era = book.era(era_id)
         assert era.verified, (era_id, era.problems)
-        assert era.person_checked == (era_id == "ga-1863-widow-elects"), era_id
+        assert era.person_checked == (era_id != "ga-1968-gap"), era_id
     widow = book.era("ga-1863-widow-elects")
     assert widow.spouse is not None
     assert widow.spouse.requires_election and widow.spouse.unsettled_line_counts == (5,)
@@ -446,3 +446,22 @@ def test_the_1863_era_is_person_checked_on_every_quote() -> None:
     raw = era_raw("ga-1863-widow-elects")
     checked = {q for c in raw["person_checks"] for q in c["quotes"]}
     assert checked == {q["id"] for q in raw["quotes"]}
+
+
+LIMITS_1969 = (
+    "Start rests on Seymour v. Presley's date and the 1969 dower act's default effective date; "
+    "the 1968 act's own start is not used. The DLG layer drops the act's quotation marks. "
+    "Amendments to Code 113-902 and 113-903 between 1969 and 1982 were not yet searched when "
+    "this check was recorded."
+)
+
+
+def test_the_1969_era_is_person_checked_on_every_quote_with_its_limits() -> None:
+    era = load_rules().era("ga-1969-widow-takes")
+    assert era.person_checked, era.person_problems
+    raw = era_raw("ga-1969-widow-takes")
+    checked = {q for c in raw["person_checks"] for q in c["quotes"]}
+    assert checked == {q["id"] for q in raw["quotes"]}
+    (check,) = raw["person_checks"]
+    assert LIMITS_1969 in check["method"]
+    assert "development evidence, not independent" in check["method"]
