@@ -1521,3 +1521,28 @@ One entry per change: what changed, why, and how it was checked.
   - Exports and vectors are equal apart from engine_sha256, and the store was kept (content
     current).
   - 416 tests pass; build_store.py --check is current.
+
+### Graph.new takes a .rl path, and refuses a path it cannot use by name (post-seal engine change)
+
+- What: Graph.new(path="x.rl") makes a single-file store.
+  - The .rl is made in a private temporary folder beside the target that holds a relate.yaml,
+    so Relate stores the ontology preview opt-in in-band. The ontology is applied, the file is
+    closed and moved into place. Nothing is left beside it, and no relate CLI is needed.
+  - A folder named *.rl is refused with StorePathError ("... is a folder"). So is a path that
+    already holds a store of either kind ("... already holds a store"): Graph.new loads the
+    rule eras, which an existing store already holds, so it could only ever make a new store
+    (a second call failed on the Rule id uniqueness constraint). Graph.open reads an existing
+    store.
+  - Engine digest 17930a2f...b7bab16 becomes 566c6ec0...56b09a, so results/, data/export/,
+    vectors/random.json and the manifest are regenerated.
+- Why: since 3dc7dd2, Graph.new made a folder at any path to hold relate.yaml, so a .rl path
+  failed with "storage error: ... is a directory; .rl URIs require a file". The mobile lane
+  found it; the tests used folder paths only.
+- Checked: the failure reproduced on the old engine first. tests/test_graph_paths.py failed
+  first (no StorePathError).
+  - A new .rl under a missing folder is one file with nothing beside it. A fresh process with
+    no RELATE_PREVIEW reads 96 constraints and the person written.
+  - Both kinds of existing store and a folder named .rl are refused by name. A folder path
+    still makes a folder store.
+  - No result changed: only the 11 engine_sha256 lines in results/ and data/export/ and the
+    vectors' digests differ. The store was kept. 420 tests pass.
