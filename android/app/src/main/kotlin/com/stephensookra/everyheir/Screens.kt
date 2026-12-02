@@ -66,6 +66,7 @@ internal const val nothingMissing = "None under the facts entered here."
 @Composable
 internal fun EveryHeir(model: FamilyViewModel) {
     var adding by rememberSaveable { mutableStateOf(false) }
+    var about by rememberSaveable { mutableStateOf(false) }
     var reading by rememberSaveable { mutableStateOf(false) }
     var pathOwner by rememberSaveable { mutableStateOf<String?>(null) }
     val snapshot = model.snapshot
@@ -84,16 +85,17 @@ internal fun EveryHeir(model: FamilyViewModel) {
             LandScreen(snapshot, land, model, {
                 model.clearReport()
                 adding = true
-            }, { reading = true }, { pathOwner = it })
+            }, { reading = true }, { about = true }, { pathOwner = it })
         }
     }
     if (adding && snapshot != null) AddRelativeSheet(snapshot, model) { adding = false }
+    if (about) AboutSheet { about = false }
 }
 
 @Composable
 private fun LandScreen(
     snapshot: FamilySnapshot?, land: Land?, model: FamilyViewModel, family: () -> Unit, worksheet: () -> Unit,
-    sharePaths: (String) -> Unit,
+    about: () -> Unit, sharePaths: (String) -> Unit,
 ) {
     Column {
         Column(
@@ -101,7 +103,16 @@ private fun LandScreen(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             EngineCell(snapshot, model.failure)
-            Title("EVERY HEIR", 24, color = Palette.green)
+            Row(
+                Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Title("EVERY HEIR", 24, color = Palette.green)
+                TextButton(onClick = about, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .testTag("open-about")) {
+                    Text("About", color = Palette.green, style = mono, textDecoration = TextDecoration.Underline)
+                }
+            }
             when {
                 model.failure != null -> Text("The store did not open: ${model.failure}", color = Palette.stop)
                 snapshot?.verificationFailure != null -> Column(
@@ -133,6 +144,47 @@ private fun LandScreen(
         BottomActions {
             Action("Add a relative", family, Modifier.weight(1f).testTag("add-relative"), Palette.ink, model.canEdit)
             Action("Worksheet", worksheet, Modifier.weight(1f).testTag("open-worksheet"), Palette.slate, land != null)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AboutSheet(close: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RectangleShape, containerColor = Palette.paper, contentColor = Palette.ink,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Title("About Every Heir", 30)
+            Text(
+                "Every Heir shows how Georgia law splits a family's land after each death. It covers Georgia law only.",
+                Modifier.testTag("about-georgia"),
+            )
+            Text(
+                "It opens on a real family from a 1924 Georgia court case. You can add a relative the record left out and see every share change.",
+                Modifier.testTag("about-court"),
+            )
+            Text(
+                "What you add stays on this phone and is cleared the next time the app opens. It leaves the phone only if you share or print the worksheet.",
+                Modifier.testTag("about-cleared"),
+            )
+            Text("The app collects no data. It has no account and sends nothing anywhere.", Modifier.testTag("about-no-data"))
+            Text(legalFooter, Modifier.testTag("about-legal"), fontWeight = FontWeight.Bold)
+            val underlined = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
+            val privacy = buildAnnotatedString {
+                withLink(LinkAnnotation.Url("https://every-heir-privacy.vercel.app/privacy", underlined)) {
+                    append("Privacy policy")
+                }
+            }
+            Text(
+                privacy, Modifier.testTag("privacy-link").semantics { contentDescription = "Opens the privacy policy" },
+                color = Palette.green, style = mono,
+            )
+            Action("Close", close, Modifier.fillMaxWidth().testTag("close-about"))
         }
     }
 }

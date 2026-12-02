@@ -69,6 +69,38 @@ class FamilyScreensTest {
     }
 
     @Test
+    fun aboutShowsGeorgiaCourtAndPrivacyDetails() {
+        assertTargets("open-about")
+        tag("open-about").assertTextEquals("About")
+        click("open-about")
+        ui.onNodeWithText("About Every Heir").assertIsDisplayed()
+        capture("about")
+
+        tag("about-georgia").assertTextEquals(
+            "Every Heir shows how Georgia law splits a family's land after each death. It covers Georgia law only.",
+        )
+        tag("about-court").assertTextEquals(
+            "It opens on a real family from a 1924 Georgia court case. You can add a relative the record left out and see every share change.",
+        )
+        tag("about-cleared").assertTextEquals(
+            "What you add stays on this phone and is cleared the next time the app opens. It leaves the phone only if you share or print the worksheet.",
+        )
+        tag("about-no-data").assertTextEquals("The app collects no data. It has no account and sends nothing anywhere.")
+        tag("about-legal").assertTextEquals("A worksheet to bring to a lawyer. Not legal advice.")
+        tag("privacy-link").assertContentDescriptionEquals("Opens the privacy policy")
+            .assert(SemanticsMatcher("privacy policy label and link destination") { node ->
+                node.config[SemanticsProperties.Text].any { line ->
+                    val destination = line.getLinkAnnotations(0, line.length).singleOrNull()?.item as? LinkAnnotation.Url
+                    line.text == "Privacy policy" && destination?.url == "https://every-heir-privacy.vercel.app/privacy"
+                }
+            })
+        tag("close-about").assertTextEquals("Close")
+        click("close-about")
+        ui.onNodeWithText("About Every Heir").assertDoesNotExist()
+        tag("open-about").assertIsDisplayed()
+    }
+
+    @Test
     fun presetChildChangesTheOwnerCountAndUndoRestoresIt() {
         openPreset()
         tag("field-name").assertTextContains("a child nobody listed")

@@ -11,6 +11,12 @@
 - Verified the quote flow on API 36 and compared quote fields across all nine exports and
   all 500 seeded vectors.
 
+### Add the About sheet
+
+- Match iOS `062939f` with Georgia scope, the court case, what stays on the phone,
+  the worksheet legal line, and the privacy policy.
+- Check the exact words, link destination, dismiss action, and 48 dp About button on API 36.
+
 ### Match the iOS N5 phone screens
 
 - Land shows the selected death, exact shares, and the working copy's verification status.
