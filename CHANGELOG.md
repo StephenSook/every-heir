@@ -119,3 +119,18 @@ One entry per change: what changed, why, and how it was checked.
   PR checks only against a two-run floor, an ignored cron failure, job names from the real
   workflow). Against real commits: 08977c3 (the known red one) exits 1 NOT GREEN; 46dc8ff,
   d8bd600 and e99de08 exit 0 GREEN.
+
+### Pin the CI actions and uv, add `make ci`, and test that the local gate mirrors CI
+
+- What: `actions/checkout` and `astral-sh/setup-uv` pinned to commit SHAs; uv pinned to 0.11.17;
+  a `Makefile` whose `ci` target runs `scripts/ci_local.sh`; `tests/test_ci_config.py` checks that
+  the local gate runs the same commands as `ci.yml` in the same order, that both scan the full
+  history with the same gitleaks arguments, that every job runs on `ubuntu-24.04`, and that every
+  action is pinned to a commit.
+- Why: a moving runner image or action tag can turn a frozen repo red during judging, and a
+  local gate that drifts from CI lets a commit pass here and fail there.
+- Minutes: the first two CI runs took 17 s and 18 s of wall time for one job each, so about one
+  billed Linux minute per push. The heavy job (browser e2e, judge path) is added when those
+  checks exist, and then runs on the batch PR and on main only.
+- Checked: 5 passed; four planted violations (`ubuntu-latest`, an unpinned `@v4`, a step dropped
+  from the local gate, a CI command changed) each fail one test.
