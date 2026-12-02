@@ -2280,3 +2280,28 @@ One entry per change: what changed, why, and how it was checked.
   engine, and a "this commit" row that isn't the newest. Four mutants each failed a test: the
   "didn't change the engine" check removed, any pending row covering every commit, the
   "newest row only" check removed, and the resolver returning HEAD.
+
+### Pin the engine on 32 edge cases, settled and refused
+
+- What: `tests/test_edge_cases.py` builds role-named families (test fixtures, not evidence) at
+  the engine's edges. Nine settle to an answer the rule quotes fix, each under its named era
+  and citing quote ids of that era: the 53-2-1 one-third floor with three and four children,
+  the first day of 53-2-1 and the last day of release 85, the first day the widow takes with
+  no election (1969-07-01), the first day of the 1863 Code, a 1940 widow who elected a child's
+  part and one who took dower (the children take the fee), and six children where the widow
+  takes 1/5 under either count. Twenty are refused with a pinned code because the quotes don't
+  settle them: one heir through two lines, after-born children, exactly five child lines,
+  the disputed April 1968 to June 1969 window, the day before the 1863 Code, the 1982 to 1997
+  window (unread wording), the day after release 85, every child predeceased with no spouse,
+  an unknown election, a death range across April 8, 1968, two surviving spouses, a surviving
+  husband before 1998, and no spouse or descendant. Three tests follow two deaths each:
+  simultaneous deaths under 53-10-2, a spouse who dies one day later (she survives, and her
+  third passes on), and a child who dies after the parent (title vested at the death).
+- Why: an outside list of edge cases, run against the engine, to find any case where it gives
+  a fraction the quotes don't support. It found none: every case either gives the quoted
+  answer or refuses. Some cases the engine can't see at all (a child born outside marriage, an
+  adoption, a slayer, a divorce, a later deed) are reported to the orchestrator, not tested,
+  because the family has no field for them.
+- Checked: 32 pass. Four engine mutants each failed tests here: the spouse floor removed (4
+  failed), a 5-day survival margin for spouses (1), a death on an era's first day sent to the
+  era before (5), and a 60-day survival margin for children (1).
