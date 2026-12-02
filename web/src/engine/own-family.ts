@@ -2,7 +2,7 @@ import { isWasmTrap } from '@relate/relate-wasm/trap.js';
 import type { RelateDb } from '@relate/relate-wasm';
 import type { FamilyExport } from './export-types';
 import { applyChange, date, type EditChange } from './edit-facts';
-import { execute, query, ReplayRefusal, type Death } from './graph';
+import { query, ReplayRefusal, type Death } from './graph';
 import { holdingsParameters } from './holdings-parameters';
 import { bind, type Param } from './parameters';
 import { pathReader, type StoreLink, type StoreNode } from './paths';
@@ -46,8 +46,7 @@ export class OwnFamily {
   readonly deaths: Death[] = [];
 
   electionEras() {
-    return execute<ElectionEra>(this.db, `MATCH (r:Rule {requires_election: true})
-      RETURN toString(r.start) AS start, toString(r.end_before) AS end`, {});
+    return query<ElectionEra>(this.db, 'election_eras');
   }
 
   private enter(db: RelateDb, facts: FamilyExport['facts'], step: EntryStep) {
