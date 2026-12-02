@@ -27,7 +27,7 @@ function readExports() {
     throw new Error('The source store evidence does not match the pinned store.');
   }
   const files = readdirSync(exportsDir)
-    .filter((name) => name.endsWith('.json') && name !== 'schema.json').sort();
+    .filter((name) => name.endsWith('.json') && name !== 'schema.json' && name !== 'rules-only.json').sort();
   if (files.length === 0) throw new Error('No family exports to ship.');
   return files.map((name) => {
     const bytes = readFileSync(new URL(name, exportsDir));

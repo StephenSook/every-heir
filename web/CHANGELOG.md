@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- Item 18 keeps the rules-only seed out of family listings and regenerates the web export types from the engine schema. The build receipt test checks all nine family exports and confirms that the seed is absent from the output family directory.
 - Item 14 adds the private family form and shows the result in Land, Path and Worksheet. Playwright checks the entry order, child-link refusal, widow election, and absence of traffic or storage changes in Chromium, WebKit and Firefox.
 - Item 14 starts each new family in a fresh memory graph copied from the MANIFEST-checked rules-only store. The worker test runs all 14 Python vector calls and checks the refused marriage against the node and relationship reads.
 - The land headline, strip, year, family cards and signatures now use the same checked date. The review reported mixed dates during the 1920 split. Playwright samples all five parts on each animation frame.

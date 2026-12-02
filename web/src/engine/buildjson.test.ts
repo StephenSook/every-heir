@@ -20,8 +20,9 @@ test('hashes_equal_the_files_in_dist', async () => {
       exports: Record<string, string>;
     };
     const expectedFiles = (await readdir(new URL('../../../data/export/', import.meta.url)))
-      .filter((file) => file.endsWith('.json') && file !== 'schema.json');
+      .filter((file) => file.endsWith('.json') && file !== 'schema.json' && file !== 'rules-only.json');
     expect(expectedFiles).toHaveLength(9);
+    expect(await readdir(join(outDir, 'exports'))).not.toContain('rules-only.json');
     expect(Object.keys(receipt).sort()).toEqual(['build_sha', 'engine_wasm', 'exports', 'relate_version']);
     expect(Object.keys(receipt.exports).sort()).toEqual(expectedFiles.map((file) => `exports/${file}`).sort());
     expect(receipt.build_sha).toBe(execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim());
