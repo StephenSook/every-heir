@@ -358,8 +358,12 @@ def load_family(path: Path, root: Path = REPO_ROOT) -> dict[str, Any]:
     return raw
 
 
+# The sealed held-out answers live beside the families once revealed. They are not a family.
+ANSWERS_FILENAME = "held-out-answers.json"
+
+
 def family_paths(root: Path = REPO_ROOT) -> list[Path]:
-    return sorted((root / "families").glob("*.json"))
+    return sorted(p for p in (root / "families").glob("*.json") if p.name != ANSWERS_FILENAME)
 
 
 def _pair(value: list[str] | None) -> tuple[date, date] | None:

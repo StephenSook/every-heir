@@ -29,6 +29,7 @@ from typing import Any
 
 from everyheir.engine import BASELINE_BOOK, Graph, Refusal, ShareRangeError
 from everyheir.families import (
+    ANSWERS_FILENAME,
     Expected,
     FamilyError,
     build_graph,
@@ -47,7 +48,7 @@ KIND_LABELS = {
     "narrative": "stated in the facts, not decided",
     "left_open": "left open by the court",
 }
-ANSWERS = "families/held-out-answers.json"
+ANSWERS = f"families/{ANSWERS_FILENAME}"
 ANSWERS_SHA256 = "families/held-out-answers.sha256"
 SEALED_RECORD = "results/held-out-sealed.json"
 RESULTS = {

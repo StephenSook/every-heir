@@ -12,6 +12,7 @@ import argparse
 import sys
 from collections.abc import Sequence
 from fractions import Fraction
+from pathlib import Path
 
 from everyheir import court_check as cc
 from everyheir.rules import REPO_ROOT
@@ -90,9 +91,9 @@ def summary_lines(result: cc.Run) -> list[str]:
     return lines
 
 
-def check_opinions(development: bool, write: bool, seal: bool) -> int:
+def check_opinions(development: bool, write: bool, seal: bool, root: Path = REPO_ROOT) -> int:
     try:
-        result = cc.run(REPO_ROOT, development=development)
+        result = cc.run(root, development=development)
     except cc.AnswersError as error:
         print(f"held-out answers refused: {error}", file=sys.stderr)
         return 2
@@ -111,18 +112,18 @@ def check_opinions(development: bool, write: bool, seal: bool) -> int:
     for refused in result.load_errors:
         print(f"family file refused by the loader: {refused}", file=sys.stderr)
     if write:
-        print(f"wrote {cc.write_results(REPO_ROOT, result).relative_to(REPO_ROOT)}")
+        print(f"wrote {cc.write_results(root, result).relative_to(root)}")
     if seal:
         try:
-            path = cc.write_sealed_record(REPO_ROOT, result)
+            path = cc.write_sealed_record(root, result)
         except cc.AnswersError as error:
             print(f"not sealed: {error}", file=sys.stderr)
             return 2
-        print(f"wrote {path.relative_to(REPO_ROOT)}")
+        print(f"wrote {path.relative_to(root)}")
     return 1 if result.load_errors else 0
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
     parser = argparse.ArgumentParser(prog="everyheir")
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser(
@@ -132,7 +133,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     check.add_argument("--write", action="store_true", help="write results/ for this mode")
     check.add_argument("--seal", action="store_true", help="record the held-out replay")
     args = parser.parse_args(argv)
-    return check_opinions(args.development, args.write, args.seal)
+    return check_opinions(args.development, args.write, args.seal, root)
 
 
 if __name__ == "__main__":

@@ -384,3 +384,14 @@ One entry per change: what changed, why, and how it was checked.
   `tests/test_properties.py` now draws up to 20 children. On the old Cypher, the property
   test and five arithmetic tests fail. Results files regenerated (engine digest changed).
   Full local gate exit 0.
+
+### The revealed answers file is not read as a family
+
+- What: `family_paths` now skips `families/held-out-answers.json`. Before, the documented
+  reveal step made the loader read the answers as a family, record a schema error, and exit 1.
+  `everyheir check-opinions` and `main` take a root folder, so the CLI tests run on a
+  temporary copy and a real committed hash can sit beside green CI.
+- Why: Codex review item 5.
+- Checked: written first and failing: the reveal test now asserts no load errors, and a new
+  CLI test runs seal and then reveal on a temporary root and expects exit 0 with "blind: yes".
+  The sealing-refused test moved to a temporary root. Full local gate exit 0.

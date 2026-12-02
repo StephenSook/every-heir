@@ -207,6 +207,7 @@ def test_revealed_answers_are_blind_when_engine_and_rules_match_the_sealed_repla
     cc.write_sealed_record(root, sealed)
     (root / cc.ANSWERS).write_bytes(body)
     run = cc.run(root, load_rules(root), development=True)
+    assert run.load_errors == ()
     (family,) = run.families
     assert family.answers == "revealed"
     assert family.blind is True

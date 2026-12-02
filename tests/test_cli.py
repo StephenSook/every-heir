@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
 from everyheir import cli
 from everyheir import court_check as cc
 from everyheir.rules import REPO_ROOT
+from test_court_check import held_out_root, seal
 
 
 @pytest.mark.parametrize("development", [False, True])
@@ -42,9 +44,22 @@ def test_release_mode_refuses_eras_no_person_has_checked(
 
 
 def test_sealing_is_refused_before_the_answers_hash_is_committed(
-    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert not (REPO_ROOT / cc.ANSWERS_SHA256).exists()
-    assert cli.main(["check-opinions", "--seal"]) == 2
+    root, _, _ = held_out_root(tmp_path)
+    assert cli.main(["check-opinions", "--seal"], root=root) == 2
     assert "commit the answers hash" in capsys.readouterr().err
-    assert not (REPO_ROOT / cc.SEALED_RECORD).exists()
+    assert not (root / cc.SEALED_RECORD).exists()
+
+
+def test_the_documented_reveal_exits_cleanly(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root, _, answers = held_out_root(tmp_path)
+    body = seal(root, answers)
+    assert cli.main(["check-opinions", "--development", "--seal"], root=root) == 0
+    (root / cc.ANSWERS).write_bytes(body)
+    assert cli.main(["check-opinions", "--development"], root=root) == 0
+    captured = capsys.readouterr()
+    assert "refused by the loader" not in captured.err
+    assert "answers revealed; blind: yes" in captured.out
