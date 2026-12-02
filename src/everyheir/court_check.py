@@ -39,6 +39,7 @@ from everyheir.families import (
     FamilyError,
     build_graph,
     check_expected,
+    date_range,
     expected_figures,
     family_paths,
     load_family,
@@ -171,9 +172,7 @@ def engine_sha256(code_root: Path = REPO_ROOT) -> str:
 
 def _death_ranges(raw: dict[str, Any]) -> dict[str, tuple[date, date]]:
     return {
-        p["id"]: (date.fromisoformat(p["died"][0]), date.fromisoformat(p["died"][1]))
-        for p in raw["people"]
-        if p.get("died")
+        p["id"]: found for p in raw["people"] if (found := date_range(p.get("died"))) is not None
     }
 
 

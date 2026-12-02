@@ -1001,3 +1001,31 @@ One entry per change: what changed, why, and how it was checked.
   child before 1969-07-01 as a child.
 - Checked: grep finds no adoption field or code anywhere in src/ or cypher/, and the loader's
   CHILD_KEYS are child, parent, quote and note. Full local gate exit 0.
+
+### Family dates can be a day, month, year, range or event bound (item 5a)
+
+- What: `born` and `died` in a family file now take:
+  - a date at the precision the opinion gives (`"1920-05-03"`, `"1920-05"`, `"1920"`),
+    covering all of it;
+  - a `[from, to]` pair at any of those precisions, from the first day of `from` to the last
+    day of `to`;
+  - `{"after": ..., "before": ...}` for a death or birth placed only before or after an event
+    the opinion dates. Both bounds leave out the event's own date, and a missing side is open
+    (0001-01-01 or 9999-12-31).
+
+  The loader, build_graph and the court check share one parser (families.date_range). A
+  death range that crosses the start of a rule era is refused as `era_span`: this is the
+  DATE_SPANS_ERAS refusal, and it already existed, so the code keeps its name. A one-sided
+  bound is refused as `era_span` or `no_era`. docs/family-format.md describes every form.
+- Why: deep-dive item 5(a). Opinions date deaths as "in 1920", "1898 or 1899" or "before the
+  suit was filed", and the format took only full-day pairs.
+- Checked: tests written first, 13 failing before the change.
+  - Nine forms parse to the expected first and last days.
+  - Ten malformed values are loader problems.
+  - Reed written with short dates ("1898" to "1899", "1920", "1902", "1883-03") builds the
+    same people and settles each death identically.
+  - "1969", after 1920, and before 1924-03-01 are each refused as era_span.
+  - A named person whose death has no upper bound fails the long-dead name rule.
+  - The format page must name `after` and `before`.
+
+  Results regenerated. Full local gate exit 0.
