@@ -72,6 +72,8 @@ def _text_of(path: Path, digest: str) -> str:
 
 def check_quote(root: Path, file: str, source_id: str, text: str) -> list[str]:
     """Return the problems with one quote; an empty list means it was found verbatim."""
+    if not normalise(text):
+        return ["the quote is empty, and an empty string is inside every text"]
     files = manifest_files(root)
     entry = files.get(file)
     if entry is None:

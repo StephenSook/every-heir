@@ -541,3 +541,12 @@ One entry per change: what changed, why, and how it was checked.
   that had been run by hand only. This pins it.
 - Checked: the test passes on the current engine, as expected for a characterisation test. Full
   local gate exit 0.
+
+### An empty quote or an empty evidence phrase never verifies
+
+- What: `check_quote` refuses a quote that is empty after whitespace is collapsed, for rule
+  eras and family files alike. `verify_era` refuses an evidence entry whose `says` is empty.
+- Why: Codex review item 8 (second half). An empty string is inside every text, so a blank
+  quote with a blank evidence phrase verified an era.
+- Checked: a test written first failed (the blanked 1969 era verified). It now reports both
+  problems. Full local gate exit 0.

@@ -330,3 +330,18 @@ def test_a_check_without_a_rule_digest_does_not_count() -> None:
     checked, problems = check_people(raw, REPO_ROOT)
     assert not checked
     assert any("rule_sha256" in p for p in problems)
+
+
+def test_a_blank_quote_with_a_blank_evidence_phrase_does_not_verify() -> None:
+    """An empty string is inside every text, so blank must be refused by name."""
+    raw = era_raw("ga-1969-widow-takes")
+    quote = next(q for q in raw["quotes"] if q["id"] == "dower-abolished")
+    quote["text"] = "  "
+    for item in raw["evidence"].values():
+        for entry in item if isinstance(item, list) else [item]:
+            if entry["quote"] == "dower-abolished":
+                entry["says"] = ""
+    verified, problems = verify_era(raw, REPO_ROOT)
+    assert not verified
+    assert any("dower-abolished" in p and "empty" in p for p in problems)
+    assert any("says nothing" in p for p in problems)

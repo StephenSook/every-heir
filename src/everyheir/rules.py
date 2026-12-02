@@ -171,6 +171,11 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
             if parameter == "from" and start_basis != "statute":
                 usable.update(date_text)
             for item in items:
+                if not normalise(item.get("says") or ""):
+                    problems.append(
+                        f"{parameter}: evidence from quote {item['quote']} says nothing"
+                    )
+                    continue
                 quote_text = usable.get(item["quote"])
                 if quote_text is None:
                     why = "a date quote" if item["quote"] in date_text else "which the era lacks"
