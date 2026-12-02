@@ -3,6 +3,16 @@ import { fillOwnFamily } from './own-family-fixture';
 import { expectAccessible, expectReady } from './privacy';
 import { sizedFacts } from '../fixtures/sized-family';
 
+test('the engine button name includes its visible verification text', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const cell = page.locator('#engine-status');
+  const status = await cell.getByRole('status').innerText();
+  const button = cell.getByRole('button').filter({ hasText: status });
+  const store = await button.getByText(/^Store /).textContent();
+  await expect(button).toHaveAccessibleName(`${status} ${store}`);
+});
+
 test('keyboard opens and closes the menu and its state is announced', async ({ page }, testInfo) => {
   await page.goto('./');
   await expectReady(page);
@@ -25,7 +35,7 @@ test('keyboard opens and closes the menu and its state is announced', async ({ p
   await expect(page.getByText(/iPhone.*Share.*Add to Home Screen/)).toBeVisible();
   await expect(page.getByText(/Android.*Chrome.*Install/)).toBeVisible();
 
-  await page.locator('#engine-status').getByRole('button', { name: 'Under the hood' }).click();
+  await page.locator('#engine-status').getByRole('button', { name: /^Relate .*Verified in this tab/ }).click();
   await expect(page.getByRole('region', { name: 'Under the hood' }).locator('details').first()).toHaveAttribute('open', '');
 });
 
