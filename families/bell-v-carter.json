@@ -1,0 +1,179 @@
+{
+  "id": "bell-v-carter",
+  "title": "Bell v. Carter (Ga. 1912)",
+  "set": "held-out",
+  "seen_before_freeze": false,
+  "rules_sha256_at_encoding": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
+  "encoded_by": "held-out agent",
+  "opinion": {
+    "source": "cap-ga-138-530",
+    "cite": "Bell v. Carter, 138 Ga. 530 (1912)"
+  },
+  "people": [
+    {
+      "id": "mary-a-carter",
+      "name": "Mary A. Carter",
+      "named": true,
+      "sex": "F",
+      "born": null,
+      "born_by": null,
+      "died": [
+        "1909-01-01",
+        "1909-12-31"
+      ],
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "Mrs. Mary A. Carter, the mother of the defendant in fi. fa., died intestate in 1909, leaving six children, all of age ami under no legal disability, among them the defendant in fi. fa."
+        ],
+        "died": [
+          "Mrs. Mary A. Carter, the mother of the defendant in fi. fa., died intestate in 1909, leaving six children, all of age ami under no legal disability, among them the defendant in fi. fa."
+        ]
+      },
+      "note": "No husband appears in the record; she held a homestead in 1885 as head of a family."
+    },
+    {
+      "id": "james-t-carter",
+      "name": "James T. Carter",
+      "named": true,
+      "sex": null,
+      "born": null,
+      "born_by": "1888-12-31",
+      "died": null,
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "born_by": [
+          "Mrs. Mary A. Carter, the mother of the defendant in fi. fa., died intestate in 1909, leaving six children, all of age ami under no legal disability, among them the defendant in fi. fa."
+        ]
+      },
+      "note": "The defendant in fi. fa. Born by the end of 1888: all six children were of age in 1909. No date after the death shows him alive."
+    },
+    {
+      "id": "laura-e-carter",
+      "name": "Laura E. Carter",
+      "named": true,
+      "sex": "F",
+      "born": null,
+      "born_by": "1888-12-31",
+      "died": null,
+      "alive_on": "1911-09-07",
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "her dependent and .infirm daughter, Miss Laura E. Carter"
+        ],
+        "born_by": [
+          "Mrs. Mary A. Carter, the mother of the defendant in fi. fa., died intestate in 1909, leaving six children, all of age ami under no legal disability, among them the defendant in fi. fa."
+        ],
+        "alive_on": [
+          "Miss Laura E. Carter filed her claim",
+          "Claim. Before Judge J. B. Park. Morgan superior court. September 7, 1911."
+        ]
+      },
+      "note": "The claimant. Alive at the trial of her claim on September 7, 1911."
+    },
+    {
+      "id": "carter-child-3",
+      "name": "one of the six children of Mary A. Carter (not named, 3 of 6)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {},
+      "note": "The opinion counts six children but names only two. No date after the death shows this child alive."
+    },
+    {
+      "id": "carter-child-4",
+      "name": "one of the six children of Mary A. Carter (not named, 4 of 6)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {},
+      "note": "The opinion counts six children but names only two. No date after the death shows this child alive."
+    },
+    {
+      "id": "carter-child-5",
+      "name": "one of the six children of Mary A. Carter (not named, 5 of 6)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {},
+      "note": "The opinion counts six children but names only two. No date after the death shows this child alive."
+    },
+    {
+      "id": "carter-child-6",
+      "name": "one of the six children of Mary A. Carter (not named, 6 of 6)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {},
+      "note": "The opinion counts six children but names only two. No date after the death shows this child alive."
+    }
+  ],
+  "children": [
+    {
+      "child": "james-t-carter",
+      "parent": "mary-a-carter",
+      "quote": "the mother of the defendant in fi. fa."
+    },
+    {
+      "child": "laura-e-carter",
+      "parent": "mary-a-carter",
+      "quote": "her dependent and .infirm daughter, Miss Laura E. Carter"
+    },
+    {
+      "child": "carter-child-3",
+      "parent": "mary-a-carter",
+      "quote": "leaving six children, all of age ami under no legal disability"
+    },
+    {
+      "child": "carter-child-4",
+      "parent": "mary-a-carter",
+      "quote": "leaving six children, all of age ami under no legal disability"
+    },
+    {
+      "child": "carter-child-5",
+      "parent": "mary-a-carter",
+      "quote": "leaving six children, all of age ami under no legal disability"
+    },
+    {
+      "child": "carter-child-6",
+      "parent": "mary-a-carter",
+      "quote": "leaving six children, all of age ami under no legal disability"
+    }
+  ],
+  "marriages": [],
+  "holdings": [
+    {
+      "person": "mary-a-carter",
+      "tract": "carter-152-acres",
+      "tract_name": "152 acres of land (Morgan County homestead lands)",
+      "share": [
+        1,
+        1
+      ],
+      "quote": "At the time of her death Mrs. Carter owned the title to 152 acres of land"
+    }
+  ],
+  "deaths": [
+    "mary-a-carter"
+  ],
+  "note": "A homestead was set apart in 1885; the court held it ended at the mother's death, so the land passed to her six children as heirs at law."
+}

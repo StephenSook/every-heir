@@ -1173,3 +1173,195 @@ One entry per change: what changed, why, and how it was checked.
     death, so the text says so.
 
   Full local gate exit 0.
+
+### The schema is now an ontology file applied by Relate (item 4)
+
+- What: ontology/every-heir.yaml (Neo4j ontology graph spec 1.1.0) replaces the hand-written
+  graph type and its constraints in cypher/schema.cypher, which is deleted.
+  - Graph.new runs cypher/ontology_set.cypher (`CALL db.ontology.set($ontology)`) and
+    cypher/ontology_apply.cypher (`CALL db.ontology.apply()`) on relate-db 1.5.0 and keeps the
+    apply row as `Graph.applied`: "Every Heir", 96 constraints created, 0 dropped, and only
+    aliases and descriptions skipped.
+  - The 96 constraints cover seven kinds: node key, node and relationship property existence,
+    node and relationship property type, and relationship source and target label.
+  - The file declares five labels (the label Rule is kept; other words for it are aliases
+    only), nine relationship types and every property the Cypher files read or write,
+    including the list-valued `problems`, `person_problems` and `unsettled_line_counts`.
+  - A new store gets `relate.yaml` ("version: 1", "preview: [ontology]") before its first open,
+    so later opens enable the ontology with no RELATE_PREVIEW variable. A folder with no
+    manifest.json counts as new.
+  - The ontology file joins the engine digest.
+- Why: the orchestrator's item 4. The ontology travels inside the store, so the CLI, MCP and
+  the WASM clients enforce the same schema the Python engine applies.
+- Checked: tests written first (they failed: no ONTOLOGY in everyheir.cypher, then the
+  empty-folder store test failed with "preview feature 'ontology' is not enabled").
+  - The apply row, and that the constraint kinds equal the seven above.
+  - One refused write per constraint kind, each raising ConstraintValidationFailed.
+  - Applying over a node that breaks the ontology is refused and names the element.
+  - Every label, type and property the Cypher files use is in the ontology, and the reverse.
+    Removing one declared property, or declaring an unused one, failed the test (both tried,
+    then restored byte for byte).
+  - A store made by Graph.new, in a new or an existing empty folder, opens read-only in a
+    fresh `python -I` with RELATE_PREVIEW removed and returns the ontology; a writable copy
+    refuses a Person with no name.
+  - Editing the ontology file changes the engine digest.
+  - The `sex`, MARRIED and Rule descriptions were corrected against the code before commit
+    (the engine takes F, M or no value; divorce is not modeled; release needs a person check).
+  - Both committed court-check results regenerated (engine digest only).
+
+### The eight held-out opinions, fetched from the Caselaw Access Project
+
+- What: eight entries in sources/manifest.json, copied from the cap-ga-157-183 (Reed v. Norman)
+  pattern, and the eight CAP bulk JSON files they name under sources/cap/:
+  - Bell v. Carter, 138 Ga. 530 (1912)
+  - Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)
+  - Frady v. Irvin, 245 Ga. 307 (1980)
+  - Gigger v. White, 277 Ga. 68 (2003)
+  - Hughes v. Heard, 215 Ga. 156 (1959)
+  - Jones v. Alexander, 163 Ga. App. 278 (1982)
+  - Payton v. Johnson, 228 Ga. 810 (1972)
+  - Roach v. Roach, 285 Ga. 389 (2009)
+- Why: the held-out family files quote these opinions, so the loader needs the pinned bytes
+  before the families are added. The entries name opinions only.
+- Checked: scripts/fetch_sources.py exit 0.
+  - All 24 sources are ok: every download passed its content check, and the 16 existing
+    sources show no drift.
+  - For all eight new opinions, the recorded SHA-256 and byte count equal the cross-check
+    values taken from the same URLs on 2026-12-02. So do the files on disk.
+  - The opinion texts were not opened.
+  - Full test suite passes.
+
+### The eight held-out family files, one commit each
+
+- What: the eight held-out family files from the sealing agent, copied byte for byte into
+  families/. They hold facts only, and each one is committed on its own.
+- Why: the held-out court test. Each file is committed before any check-opinions run on it, so
+  its facts cannot be tuned to the engine's output. The answers stay sealed by SHA-256 until
+  the sealed replay is committed.
+- Checked: for each file, its SHA-256 equals the sealing agent's digest list. Its id matches
+  its file name, its set is held-out, and its rules_sha256_at_encoding equals the frozen rules
+  hash b0593d53b97e. The committed blob was re-hashed after each commit.
+  - Bell v. Carter, 138 Ga. 530 (1912)
+  - Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)
+  - Frady v. Irvin, 245 Ga. 307 (1980)
+  - Gigger v. White, 277 Ga. 68 (2003)
+  - Hughes v. Heard, 215 Ga. 156 (1959)
+  - Jones v. Alexander, 163 Ga. App. 278 (1982)
+  - Payton v. Johnson, 228 Ga. 810 (1972)
+  - Roach v. Roach, 285 Ga. 389 (2009)
+
+### The held-out family digests and the sealed answers hash
+
+- What: two files, copied byte for byte from the sealing agent.
+  - families/held-out-families.sha256: one "<sha256>  <file name>" line per held-out family.
+  - families/held-out-answers.sha256: the hash of held-out-answers.json, which stays absent.
+- Why: `check-opinions --seal` refuses unless both are committed and every held-out family
+  file matches its listed digest. The answers file can only be revealed against this hash.
+- Checked: both files equal the sealing agent's files (cmp). The digest list equals the list
+  in the sealing agent's message. The answers hash is bf201ce37e99, unchanged.
+
+### The sealed held-out replay
+
+- What: results/held-out-sealed.json and the refreshed results/check-opinions-release.json, both
+  from one release-mode run of
+  `everyheir check-opinions --seal --write --engine 552ba1d7edfc...`.
+  - The record names rules b0593d53b97e, engine 552ba1d7edfc and answers hash bf201ce37e99.
+  - It holds the eight held-out families, each with its file SHA-256 and every predicted
+    death and holding.
+  - Of the nine held-out deaths, 3 settle and 6 are refused, each with its refusal code.
+- Why: the predictions are fixed in git before the answers file is revealed, so the comparison
+  that follows is blind.
+- Checked:
+  - The seal gate passed (exit 0, nothing on stderr). That gate requires all of these:
+    no answers file present, the answers hash committed, release mode, no load errors,
+    the engine digest equal to the one given, the rules equal to rules/frozen.json, every
+    held-out file equal to its listed digest, and every family encoded under the frozen rules.
+  - The loader and a release-mode graph build accepted all eight files first.
+  - The engine digest was printed just before the run: 552ba1d7...589962.
+
+### Development results with the held-out families
+
+- What: results/check-opinions-development.json regenerated with
+  `everyheir check-opinions --development --write`, run after the sealed record was committed.
+- Why: the committed results must equal a fresh run, and the held-out families now load. The
+  sealed record is release mode only and does not change.
+- Checked: the command exited 0 with nothing on stderr. The development summary is unchanged
+  at 9 of 9 decided figures matched. Held-out figures stay sealed (0 of 0). Full test suite
+  passes (356).
+
+### Held-out answers revealed and compared, blind
+
+- What: families/held-out-answers.json, copied from the sealing agent after the sealed record
+  (2da54fc) was on GitHub, and results/check-opinions-release.json from
+  `everyheir check-opinions --write` in release mode. The engine digest was printed just
+  before the run: 552ba1d7...589962. All eight held-out families compare as blind.
+- Result, as printed:
+  - held-out set: 8 families; figures a court decided: 3 of 7 matched, 0 mismatched,
+    4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the
+    equal split matched 1 of 7
+  - families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17;
+    left open by the court 0
+  - The refusal counts are per code, not per figure: one figure carries both
+    spouse_not_covered and election_unknown.
+- Why: the held-out court test. The predictions were committed before the answers existed in
+  the repo. Nothing is tuned after this; any later rule or engine change makes a labelled
+  rerun, not a blind result.
+- Checked: the answers file's SHA-256 equals the committed bf201ce37e99... before use (and cmp
+  equals the source). The run exited 0 with nothing on stderr, and every held-out family
+  printed "answers revealed; blind".
+
+### Development results after the reveal
+
+- What: results/check-opinions-development.json regenerated with
+  `everyheir check-opinions --development --write` after the answers were committed.
+- Why: the committed results must equal a fresh run. The sealed record is release mode, so in
+  development mode all eight held-out families are labelled "rerun, not blind" and kept out of
+  the held-out counts; the release comparison stands as the blind result.
+- Checked: exit 0, nothing on stderr. The development set is unchanged at 9 of 9 decided
+  figures matched. The held-out line reads 0 families, with "8 rerun, not blind, kept out of
+  these counts; the sealed record stands".
+
+### The require-match test after the reveal
+
+- What: test_require_match_fails_while_any_decided_figure_is_not_matched now runs its
+  release-versus-development check on a copy holding Reed v. Norman alone. Its last line asserts
+  the true post-reveal answer: `everyheir check-opinions --require-match` on the repo exits 1
+  with "not every figure a court decided matched".
+- Why: the test assumed Reed's were the only decided figures. After the reveal, 4 held-out
+  figures a court decided are refused, so exit 1 is the honest result. No engine, rule or CLI
+  code changed; nothing in CI runs --require-match.
+- Checked: the clean-worktree gate on the reveal commits failed on this one test and pushed
+  nothing. The changed test passes, and the full suite passes (356).
+
+### A shape test for the refusal list's `when` field
+
+- What: test_when_is_a_flat_list_of_strings_in_the_committed_file reads docs/refusals.json as
+  written. It asserts that every `when` is a flat, sorted, non-empty list of distinct strings
+  from entry, settle and court_check.
+- Why: the orchestrator asked for a test on the shape. A nested `[["settle"]]` was reported,
+  which turned out to be a printing error on the reader's side; the file was flat all along.
+- Checked: the committed file passes. Four planted bad rows all fail the check: a nested
+  list, a bare string, an unsorted list and an empty list.
+
+### Plainer refusal wording for the page and the phones
+
+- What: refusal wording in src/everyheir/refusals.py, and docs/refusals.json regenerated.
+  - Every "Nothing in the family file changes this." now reads "Nothing you can add
+    changes this."
+  - survivorship_unclear and no_living_descendants say "Add a date when they were known to
+    be alive, if the record shows one." instead of naming a field.
+  - bad_value says "Check this entry's format."
+  - already_settled and facts_frozen use the "worked out" wording, split into reason and fix
+    as approved.
+  - rule_date_disputed takes its reason from a new GAP_REASONS table in refusals.py instead of
+    the rules file's gap_reason. table() refuses gap wording for a code that is not a gap era.
+- Why: the orchestrator's wording pass. People type into screens and never see a file, so the
+  screen text names no field and no file. Overriding the gap reason in refusals.py leaves
+  rules/georgia.json, and so the frozen rules hash, unchanged.
+- Checked: tests written first (they failed on the old wording, on "family file" in the fix
+  text, and on the missing gap_reasons argument).
+  - Every row's reason and fix contains no snake_case field name, no "docs/" and no ".md" or
+    ".json".
+  - write_refusals.py --check passes, and the full test suite passes (360).
+  - The engine digest is 552ba1d7...589962 before and after. refusals.py is outside it, and
+    the results files did not change.

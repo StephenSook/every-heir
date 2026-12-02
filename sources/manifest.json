@@ -415,6 +415,110 @@
           "sha256": "c83b52283d156500ae35df6e4e5dd5fc06e47fadf07d24751e2a8fb7c98b995f"
         }
       ]
+    },
+    {
+      "id": "cap-ga-138-530",
+      "title": "Bell v. Carter, 138 Ga. 530 (1912), Caselaw Access Project bulk JSON",
+      "url": "https://static.case.law/ga/138/cases/0530-01.json",
+      "license": "CC0-1.0 (Caselaw Access Project bulk data, case.law terms)",
+      "kind": "court-opinion",
+      "content_check": "json-casebody",
+      "store": "whole",
+      "path": "sources/cap/ga-138-530-bell-v-carter.json",
+      "sha256": "f6da0803f65d4a3c0deab64f84700bd00bd3f93c0f4d00d1d8ddebe411e0c219",
+      "bytes": 13946,
+      "span": "opinion"
+    },
+    {
+      "id": "cap-ga-174-1",
+      "title": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931), Caselaw Access Project bulk JSON",
+      "url": "https://static.case.law/ga/174/cases/0001-01.json",
+      "license": "CC0-1.0 (Caselaw Access Project bulk data, case.law terms)",
+      "kind": "court-opinion",
+      "content_check": "json-casebody",
+      "store": "whole",
+      "path": "sources/cap/ga-174-1-brittain-bros-v-davis.json",
+      "sha256": "164ae96f830933db0ebc77773539bb56be802c3dc24d1e6765f209a6798a52b3",
+      "bytes": 36212,
+      "span": "opinion"
+    },
+    {
+      "id": "cap-ga-245-307",
+      "title": "Frady v. Irvin, 245 Ga. 307 (1980), Caselaw Access Project bulk JSON",
+      "url": "https://static.case.law/ga/245/cases/0307-01.json",
+      "license": "CC0-1.0 (Caselaw Access Project bulk data, case.law terms)",
+      "kind": "court-opinion",
+      "content_check": "json-casebody",
+      "store": "whole",
+      "path": "sources/cap/ga-245-307-frady-v-irvin.json",
+      "sha256": "111de12f491e2a5fd4f3d261d14e262585bcb0f02c3ba94d3c1e42efcff70716",
+      "bytes": 22032,
+      "span": "opinion"
+    },
+    {
+      "id": "cap-ga-277-68",
+      "title": "Gigger v. White, 277 Ga. 68 (2003), Caselaw Access Project bulk JSON",
+      "url": "https://static.case.law/ga/277/cases/0068-01.json",
+      "license": "CC0-1.0 (Caselaw Access Project bulk data, case.law terms)",
+      "kind": "court-opinion",
+      "content_check": "json-casebody",
+      "store": "whole",
+      "path": "sources/cap/ga-277-68-gigger-v-white.json",
+      "sha256": "140c95666f6b0f9d9ff63148cbebdfa4ac4b53690f766622bdfdf2b16adc710c",
+      "bytes": 17467,
+      "span": "opinion"
+    },
+    {
+      "id": "cap-ga-215-156",
+      "title": "Hughes v. Heard, 215 Ga. 156 (1959), Caselaw Access Project bulk JSON",
+      "url": "https://static.case.law/ga/215/cases/0156-01.json",
+      "license": "CC0-1.0 (Caselaw Access Project bulk data, case.law terms)",
+      "kind": "court-opinion",
+      "content_check": "json-casebody",
+      "store": "whole",
+      "path": "sources/cap/ga-215-156-hughes-v-heard.json",
+      "sha256": "d01cdd609d94c488bb62740dc20f886cfd0ce05e1a8739be4e60c2ea92a5ca05",
+      "bytes": 14971,
+      "span": "opinion"
+    },
+    {
+      "id": "cap-ga-app-163-278",
+      "title": "Jones v. Alexander, 163 Ga. App. 278 (1982), Caselaw Access Project bulk JSON",
+      "url": "https://static.case.law/ga-app/163/cases/0278-01.json",
+      "license": "CC0-1.0 (Caselaw Access Project bulk data, case.law terms)",
+      "kind": "court-opinion",
+      "content_check": "json-casebody",
+      "store": "whole",
+      "path": "sources/cap/ga-app-163-278-jones-v-alexander.json",
+      "sha256": "a83a1adaa1557a84ca9134d9f81d2fe71eb6935bd39975e8d1ddd6a169516bcd",
+      "bytes": 11877,
+      "span": "opinion"
+    },
+    {
+      "id": "cap-ga-228-810",
+      "title": "Payton v. Johnson, 228 Ga. 810 (1972), Caselaw Access Project bulk JSON",
+      "url": "https://static.case.law/ga/228/cases/0810-01.json",
+      "license": "CC0-1.0 (Caselaw Access Project bulk data, case.law terms)",
+      "kind": "court-opinion",
+      "content_check": "json-casebody",
+      "store": "whole",
+      "path": "sources/cap/ga-228-810-payton-v-johnson.json",
+      "sha256": "ca9346276467eafd11d337a0df84ea1bd539d9b6da2677c1ebdc2a0102fdb505",
+      "bytes": 12547,
+      "span": "opinion"
+    },
+    {
+      "id": "cap-ga-285-389",
+      "title": "Roach v. Roach, 285 Ga. 389 (2009), Caselaw Access Project bulk JSON",
+      "url": "https://static.case.law/ga/285/cases/0389-01.json",
+      "license": "CC0-1.0 (Caselaw Access Project bulk data, case.law terms)",
+      "kind": "court-opinion",
+      "content_check": "json-casebody",
+      "store": "whole",
+      "path": "sources/cap/ga-285-389-roach-v-roach.json",
+      "sha256": "aa81138ea78bb07a35a6e9f70b0538bcad1b06699179de0acda9ba20d8c4d90e",
+      "bytes": 5945,
+      "span": "opinion"
     }
   ]
 }

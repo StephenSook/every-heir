@@ -71,6 +71,7 @@ ENGINE_FILES = (
     "src/everyheir/quotes.py",
     "src/everyheir/cypher.py",
     "src/everyheir/court_check.py",
+    "ontology/every-heir.yaml",
 )
 
 

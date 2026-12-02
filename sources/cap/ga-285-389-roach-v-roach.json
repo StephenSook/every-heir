@@ -1,0 +1,104 @@
+{
+  "id": 12162181,
+  "name": "ROACH et al. v. ROACH",
+  "name_abbreviation": "Roach v. Roach",
+  "decision_date": "2009-05-04",
+  "docket_number": "S09A0854",
+  "first_page": "389",
+  "last_page": "391",
+  "citations": [
+    {
+      "type": "official",
+      "cite": "285 Ga. 389"
+    },
+    {
+      "type": "parallel",
+      "cite": "677 S.E.2d 118"
+    }
+  ],
+  "court": {
+    "name_abbreviation": "Ga.",
+    "id": 8796,
+    "name": "Supreme Court of Georgia"
+  },
+  "jurisdiction": {
+    "id": 3,
+    "name_long": "Georgia",
+    "name": "Ga."
+  },
+  "cites_to": [
+    {
+      "cite": "281 Ga. 535",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        5720870
+      ],
+      "weight": 2,
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/281/0535-01"
+      ]
+    },
+    {
+      "cite": "278 Ga. 334",
+      "category": "reporters:state",
+      "reporter": "Ga.",
+      "case_ids": [
+        3757748
+      ],
+      "weight": 2,
+      "pin_cites": [
+        {
+          "page": "336"
+        }
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ga/278/0334-01"
+      ]
+    }
+  ],
+  "analysis": {
+    "cardinality": 270,
+    "char_count": 3693,
+    "ocr_confidence": 0.912,
+    "pagerank": {
+      "raw": 6.380125665320789e-08,
+      "percentile": 0.3952408036144192
+    },
+    "sha256": "db3f645029b90320512ca05442e2390e4e6fedb86e82041d1cfa08cc6b6f2a8d",
+    "simhash": "1:81230832325d004a",
+    "word_count": 629
+  },
+  "last_updated": "2024-02-27T21:18:59.846448+00:00",
+  "provenance": {
+    "date_added": "2019-08-29",
+    "source": "Harvard",
+    "batch": "2018"
+  },
+  "casebody": {
+    "judges": [
+      "All the Justices concur."
+    ],
+    "parties": [
+      "ROACH et al. v. ROACH."
+    ],
+    "opinions": [
+      {
+        "text": "Melton, Justice.\nThis case involves the passage of certain real property to the descendants of Joseph S. Roach, Sr., through intestacy. On the date of his intestate death, Joseph S. Roach, Sr., was survived by his wife and eight children, including his sons Joseph S. Roach, Jr., and John Ellison Roach. Joseph S. Roach, Jr., had six children, Joseph S. Roach III, Gwendolyn Roach Anderson, Sandra Roach Simms, Otha D. Roach, Patricia Roach Hulsey, and Deborah Roach McEver. John Ellison Roach had two children, Ronnie D. Roach and R Wayne Roach.\nAt his death on February 28, 1942, Joseph S. Roach, Sr., owned all of Land Lot 174 in the 23rd District and 3rd Section of Floyd County. On May 7, 1968, John Ellison Roach, as administrator of his father\u2019s estate, issued an administrator\u2019s deed conveying a 76.57-acre tract of the property to Joseph S. Roach, Jr., who later died intestate himself on September 13, 1998. The property now in contention is an approximately 3.3-acre tract located within the 76.57 acres. Joseph S. Roach, Jr.\u2019s estate was never administered, and John Ellison Roach also died intestate on September 26, 1988. In December 1993, Joseph S. Roach III drafted a quitclaim deed naming his deceased father, Joseph S. Roach, Jr., as the grantor. This deed purported to transfer a one-half undivided interest in the disputed property to R Wayne Roach. Joseph S. Roach III signed his father\u2019s name to the deed, but he did not sign his own name. On November 29, 1994, the six children of Joseph S. Roach, Jr., recorded a quitclaim deed in which they, as the heirs at law of their father, deeded the property to themselves. Thereafter, E Wayne Roach executed a quitclaim deed dated May 21, 2004 transferring all of his interest in the property to his brother, Ronnie D. Roach.\nOn August 23, 2004, Ronnie Roach filed a petition to quiet title with regard to the disputed property, and the matter was referred to a special master. After a hearing at which no transcript was taken, the special master determined that: (1) each of Joseph S. Roach, Jr.\u2019s children had an equal interest in the disputed property through intestacy and the November 29, 1994 quitclaim deed; (2) in the December 1993 deed, Joseph S. Roach III transferred all of his one-sixth interest in the disputed property to E Wayne Roach, despite the fact that the deed purported to be from the deceased Joseph S. Roach, Jr.; (3) E Wayne Roach then deeded this one-sixth interest to Ronnie Roach; and (4) as a result, Ronnie Roach and all of the children of Joseph S. Roach, Jr., except Joseph S. Roach III held an equal one-sixth interest in the disputed property. The special master did not include any explanation for his rulings in his report. The trial court later adopted this finding of the special master.\nThe children of Joseph S. Roach, Jr., have appealed from this finding, contending, among other things, that the special master and the trial court erred by reforming the deed signed by Joseph S. Roach III in his deceased father\u2019s name rather than declaring it void outright. \u201cHowever, since no transcript was made of the proceeding before the special master in which the facts of the case were established, the special master\u2019s findings on which the trial court\u2019s judgment was based cannot be reviewed.\u201d (Citation omitted.) Johnson v. Red Hill Assoc., 278 Ga. 334, 336 (3) (602 SE2d 572) (2004). See also Watkins v. Rutland, 281 Ga. 535 (640 SE2d 289) (2007).\nDecided May 4, 2009.\nMcRae, Stegall, Peek, Harman, Smith & Manning, Virginia B. Harmon, Wesley J. Knight, for appellants.\nJim M. Foss, for appellee.\nJudgment affirmed.\nAll the Justices concur.",
+        "type": "majority",
+        "author": "Melton, Justice."
+      }
+    ],
+    "attorneys": [
+      "McRae, Stegall, Peek, Harman, Smith & Manning, Virginia B. Harmon, Wesley J. Knight, for appellants.",
+      "Jim M. Foss, for appellee."
+    ],
+    "corrections": "",
+    "head_matter": "S09A0854.\nROACH et al. v. ROACH.\n(677 SE2d 118)"
+  },
+  "file_name": "0389-01",
+  "first_page_order": 415,
+  "last_page_order": 417
+}

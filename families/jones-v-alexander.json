@@ -1,0 +1,252 @@
+{
+  "id": "jones-v-alexander",
+  "title": "Jones v. Alexander (Ga. Ct. App. 1982)",
+  "set": "held-out",
+  "seen_before_freeze": false,
+  "rules_sha256_at_encoding": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
+  "encoded_by": "held-out agent",
+  "opinion": {
+    "source": "cap-ga-app-163-278",
+    "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)"
+  },
+  "people": [
+    {
+      "id": "mollie-nunnally",
+      "name": "Mollie Nunnally",
+      "named": true,
+      "sex": "F",
+      "born": null,
+      "born_by": null,
+      "died": [
+        "1924-01-01",
+        "1924-12-31"
+      ],
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "through a deed to her maternal grandmother, Mollie Nunnally"
+        ],
+        "died": [
+          "In 1924 Mollie Nunnally died leaving no will; thus, her interest in the property passed by intestacy to her only heirs, her three survivng children."
+        ]
+      },
+      "note": "No husband appears; the opinion names her three surviving children as her only heirs."
+    },
+    {
+      "id": "nunnally-daughter",
+      "name": "a daughter of Mollie Nunnally (the wife who died in 1950)",
+      "named": false,
+      "sex": "F",
+      "born": null,
+      "born_by": null,
+      "died": [
+        "1950-01-01",
+        "1950-12-31"
+      ],
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "Mollie Nunnally’s daughter, was married to"
+        ],
+        "died": [
+          "at the time of her death in 1950. She left no will."
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. The opinion does not say whether the land was her separate estate."
+    },
+    {
+      "id": "nunnally-daughter-husband",
+      "name": "the husband of that daughter (grantor to B. M. Jones)",
+      "named": false,
+      "sex": "M",
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1952-02-18",
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "In addition to her husband, the only heirs of"
+        ],
+        "alive_on": [
+          "In a warranty deed dated February 18,1952 and recorded March 4, 1960"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Alive on February 18, 1952, the date of the deed he signed."
+    },
+    {
+      "id": "nunnally-child-2",
+      "name": "another child of Mollie Nunnally (not named)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1972-09-01",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "In September, 1972 warranty deeds were conveyed to",
+          "by the two surviving children of Mollie Nunnally"
+        ]
+      },
+      "note": "Alive in September 1972, when the two surviving children of Mollie Nunnally signed deeds; entered as alive on September 1, 1972."
+    },
+    {
+      "id": "nunnally-child-3",
+      "name": "another child of Mollie Nunnally (not named)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1972-09-01",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "In September, 1972 warranty deeds were conveyed to",
+          "by the two surviving children of Mollie Nunnally"
+        ]
+      },
+      "note": "Alive in September 1972, when the two surviving children of Mollie Nunnally signed deeds; entered as alive on September 1, 1972."
+    },
+    {
+      "id": "dillard-child-appellee",
+      "name": "a daughter of the 1950 decedent (the appellee)",
+      "named": false,
+      "sex": "F",
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1976-12-17",
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "Additionally, she sought damages and attorney fees."
+        ],
+        "alive_on": [
+          "filed suit on December 17,1976 to remove a cloud from the title"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Alive on December 17, 1976, when she filed suit."
+    },
+    {
+      "id": "dillard-child-2",
+      "name": "a child of the 1950 decedent (not named, 2 of 4)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1972-09-01",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "In September, 1972 warranty deeds were conveyed to",
+          "and by the remaining three surviving children of"
+        ]
+      },
+      "note": "Alive in September 1972, when the three other surviving children signed deeds; entered as alive on September 1, 1972."
+    },
+    {
+      "id": "dillard-child-3",
+      "name": "a child of the 1950 decedent (not named, 3 of 4)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1972-09-01",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "In September, 1972 warranty deeds were conveyed to",
+          "and by the remaining three surviving children of"
+        ]
+      },
+      "note": "Alive in September 1972, when the three other surviving children signed deeds; entered as alive on September 1, 1972."
+    },
+    {
+      "id": "dillard-child-4",
+      "name": "a child of the 1950 decedent (not named, 4 of 4)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1972-09-01",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "In September, 1972 warranty deeds were conveyed to",
+          "and by the remaining three surviving children of"
+        ]
+      },
+      "note": "Alive in September 1972, when the three other surviving children signed deeds; entered as alive on September 1, 1972."
+    }
+  ],
+  "children": [
+    {
+      "child": "nunnally-daughter",
+      "parent": "mollie-nunnally",
+      "quote": "Mollie Nunnally’s daughter, was married to"
+    },
+    {
+      "child": "nunnally-child-2",
+      "parent": "mollie-nunnally",
+      "quote": "her three survivng children"
+    },
+    {
+      "child": "nunnally-child-3",
+      "parent": "mollie-nunnally",
+      "quote": "her three survivng children"
+    },
+    {
+      "child": "dillard-child-appellee",
+      "parent": "nunnally-daughter",
+      "quote": "were her four surviving children, one of whom is appellee"
+    },
+    {
+      "child": "dillard-child-2",
+      "parent": "nunnally-daughter",
+      "quote": "were her four surviving children, one of whom is appellee"
+    },
+    {
+      "child": "dillard-child-3",
+      "parent": "nunnally-daughter",
+      "quote": "were her four surviving children, one of whom is appellee"
+    },
+    {
+      "child": "dillard-child-4",
+      "parent": "nunnally-daughter",
+      "quote": "were her four surviving children, one of whom is appellee"
+    }
+  ],
+  "marriages": [
+    {
+      "a": "nunnally-daughter",
+      "b": "nunnally-daughter-husband",
+      "quote": "Mollie Nunnally’s daughter, was married to"
+    }
+  ],
+  "holdings": [
+    {
+      "person": "mollie-nunnally",
+      "tract": "polk-county-land",
+      "tract_name": "certain property located in Polk County, Georgia",
+      "share": [
+        1,
+        1
+      ],
+      "quote": "her interest in the property passed by intestacy to her only heirs, her three survivng children",
+      "note": "A 1907 deed gave her a life estate with remainder to her children; the trial court held that deed violated the Rule Against Perpetuities, and the opinion treats her interest as passing by intestacy. Entered as the whole tract; the opinion does not give her fraction in words."
+    }
+  ],
+  "deaths": [
+    "mollie-nunnally",
+    "nunnally-daughter"
+  ],
+  "note": "Later deeds (1952 to B. M. Jones, 1972 to the appellee) are not inheritance and are not entered."
+}

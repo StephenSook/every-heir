@@ -8,6 +8,11 @@ from functools import cache
 from everyheir.rules import REPO_ROOT
 
 CYPHER_DIR = REPO_ROOT / "cypher"
+# The graph's schema: set and applied by db.ontology.set and db.ontology.apply() (relate-db
+# 1.5.0), which needs the "ontology" preview. A store's relate.yaml turns it on in-band.
+ONTOLOGY = REPO_ROOT / "ontology" / "every-heir.yaml"
+PREVIEW = "ontology"
+IN_BAND_CONFIG = "version: 1\npreview: [ontology]\n"
 
 
 @cache

@@ -1,0 +1,247 @@
+{
+  "id": "hughes-v-heard",
+  "title": "Hughes v. Heard (Ga. 1959)",
+  "set": "held-out",
+  "seen_before_freeze": false,
+  "rules_sha256_at_encoding": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
+  "encoded_by": "held-out agent",
+  "opinion": {
+    "source": "cap-ga-215-156",
+    "cite": "Hughes v. Heard, 215 Ga. 156 (1959)"
+  },
+  "people": [
+    {
+      "id": "tiskie-lindsey",
+      "name": "Tiskie Lindsey",
+      "named": true,
+      "sex": "F",
+      "born": null,
+      "born_by": null,
+      "died": [
+        "1936-10-25",
+        "1936-10-25"
+      ],
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "nine children of Mrs. Tiskie Lindsey, who died intestate on October 25, 1936."
+        ],
+        "died": [
+          "nine children of Mrs. Tiskie Lindsey, who died intestate on October 25, 1936."
+        ]
+      },
+      "note": "No husband appears in the record."
+    },
+    {
+      "id": "hughes-plaintiff-1",
+      "name": "a daughter of Tiskie Lindsey (the first-named plaintiff)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1955-02-01",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "On February 1, 1955,",
+          "and four others filed a suit in the Superior Court of Fulton County against"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Alive on February 1, 1955, when the plaintiffs filed suit."
+    },
+    {
+      "id": "hughes-plaintiff-2",
+      "name": "a child of Tiskie Lindsey (plaintiff, not named, 2 of 5)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1955-02-01",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "On February 1, 1955,",
+          "and four others filed a suit in the Superior Court of Fulton County against"
+        ]
+      },
+      "note": "Alive on February 1, 1955, when the plaintiffs filed suit."
+    },
+    {
+      "id": "hughes-plaintiff-3",
+      "name": "a child of Tiskie Lindsey (plaintiff, not named, 3 of 5)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1955-02-01",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "On February 1, 1955,",
+          "and four others filed a suit in the Superior Court of Fulton County against"
+        ]
+      },
+      "note": "Alive on February 1, 1955, when the plaintiffs filed suit."
+    },
+    {
+      "id": "hughes-plaintiff-4",
+      "name": "a child of Tiskie Lindsey (plaintiff, not named, 4 of 5)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1955-02-01",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "On February 1, 1955,",
+          "and four others filed a suit in the Superior Court of Fulton County against"
+        ]
+      },
+      "note": "Alive on February 1, 1955, when the plaintiffs filed suit."
+    },
+    {
+      "id": "hughes-plaintiff-5",
+      "name": "a child of Tiskie Lindsey (plaintiff, not named, 5 of 5)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1955-02-01",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "On February 1, 1955,",
+          "and four others filed a suit in the Superior Court of Fulton County against"
+        ]
+      },
+      "note": "Alive on February 1, 1955, when the plaintiffs filed suit."
+    },
+    {
+      "id": "heard-defendant",
+      "name": "a daughter of Tiskie Lindsey (the defendant)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": "1938-05-05",
+      "spouse_election": null,
+      "evidence": {
+        "alive_on": [
+          "On May 5, 1938, the defendant filed for record and caused to be recorded"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Alive on May 5, 1938, when she recorded the deed."
+    },
+    {
+      "id": "lindsey-child-7",
+      "name": "a child of Tiskie Lindsey who is not a party (not named, 7 of 9)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {},
+      "note": "The opinion counts nine children; three are not parties. No date after the death shows them alive."
+    },
+    {
+      "id": "lindsey-child-8",
+      "name": "a child of Tiskie Lindsey who is not a party (not named, 8 of 9)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {},
+      "note": "The opinion counts nine children; three are not parties. No date after the death shows them alive."
+    },
+    {
+      "id": "lindsey-child-9",
+      "name": "a child of Tiskie Lindsey who is not a party (not named, 9 of 9)",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": null,
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {},
+      "note": "The opinion counts nine children; three are not parties. No date after the death shows them alive."
+    }
+  ],
+  "children": [
+    {
+      "child": "hughes-plaintiff-1",
+      "parent": "tiskie-lindsey",
+      "quote": "The plaintiffs and the defendant are six of the nine children of"
+    },
+    {
+      "child": "hughes-plaintiff-2",
+      "parent": "tiskie-lindsey",
+      "quote": "The plaintiffs and the defendant are six of the nine children of"
+    },
+    {
+      "child": "hughes-plaintiff-3",
+      "parent": "tiskie-lindsey",
+      "quote": "The plaintiffs and the defendant are six of the nine children of"
+    },
+    {
+      "child": "hughes-plaintiff-4",
+      "parent": "tiskie-lindsey",
+      "quote": "The plaintiffs and the defendant are six of the nine children of"
+    },
+    {
+      "child": "hughes-plaintiff-5",
+      "parent": "tiskie-lindsey",
+      "quote": "The plaintiffs and the defendant are six of the nine children of"
+    },
+    {
+      "child": "heard-defendant",
+      "parent": "tiskie-lindsey",
+      "quote": "The plaintiffs and the defendant are six of the nine children of"
+    },
+    {
+      "child": "lindsey-child-7",
+      "parent": "tiskie-lindsey",
+      "quote": "the nine children of"
+    },
+    {
+      "child": "lindsey-child-8",
+      "parent": "tiskie-lindsey",
+      "quote": "the nine children of"
+    },
+    {
+      "child": "lindsey-child-9",
+      "parent": "tiskie-lindsey",
+      "quote": "the nine children of"
+    }
+  ],
+  "marriages": [],
+  "holdings": [
+    {
+      "person": "tiskie-lindsey",
+      "tract": "fulton-county-10-acres",
+      "tract_name": "a described tract of land in Fulton County, Georgia, containing 10 acres, more or less",
+      "share": [
+        1,
+        1
+      ],
+      "quote": "At the time of her death, she owned and had possession of a described tract of land in Fulton County, Georgia, containing 10 acres, more or less, and title to all of it passed to her heirs at law."
+    }
+  ],
+  "deaths": [
+    "tiskie-lindsey"
+  ],
+  "note": "The defendant claimed the land by a deed from her mother and by prescription; the jury found for her by direction and the Supreme Court affirmed."
+}

@@ -21,7 +21,8 @@ from everyheir import engine
 from everyheir.rules import REPO_ROOT, RuleBook, load_rules
 
 OUTPUT = "docs/refusals.json"
-NO_FAMILY_FIX = "Nothing in the family file changes this."
+NO_FAMILY_FIX = "Nothing you can add changes this."
+ALIVE_FIX = "Add a date when they were known to be alive, if the record shows one."
 
 # code -> (reason, fix)
 WORDING: dict[str, tuple[str, str]] = {
@@ -35,8 +36,8 @@ WORDING: dict[str, tuple[str, str]] = {
         "Enter each child link once.",
     ),
     "already_settled": (
-        "This death is already settled; its shares are written.",
-        "Nothing to do. To change a fact, make it as an edit, which replays every settled death.",
+        "This death's shares are already worked out.",
+        "To change a fact, make it as an edit; every worked-out death is then replayed.",
     ),
     "bad_date_range": (
         "A date range ends before it starts.",
@@ -44,7 +45,7 @@ WORDING: dict[str, tuple[str, str]] = {
     ),
     "bad_value": (
         "A value is not in the form the engine takes.",
-        "Check the field against docs/family-format.md.",
+        "Check this entry's format.",
     ),
     "birth_unclear": (
         "A descendant's birth dates overlap the death, so the record does not show whether they"
@@ -99,8 +100,8 @@ WORDING: dict[str, tuple[str, str]] = {
         "Narrow the death dates if the record supports it.",
     ),
     "facts_frozen": (
-        "A death is already settled, so facts cannot be added directly.",
-        "Make the change as an edit, which replays every settled death.",
+        "Shares are already worked out, so this needs to be an edit.",
+        "An edit replays every worked-out death.",
     ),
     "no_death_date": (
         "This person has no recorded date of death.",
@@ -117,7 +118,7 @@ WORDING: dict[str, tuple[str, str]] = {
     ),
     "no_living_descendants": (
         "No descendant is shown living, so the equal-split comparison has no one to split among.",
-        "Add an alive_on date for a living descendant if the record shows one.",
+        ALIVE_FIX,
     ),
     "not_person_checked": (
         "A person has not checked this rule's quotes yet, so results do not use it.",
@@ -155,7 +156,7 @@ WORDING: dict[str, tuple[str, str]] = {
     ),
     "survivorship_unclear": (
         "The record does not show whether someone outlived the person who died.",
-        "Add a date that places them alive, or dead, after the death, if the record shows one.",
+        ALIVE_FIX,
     ),
     "tract_over_one": (
         "This tract would be held as more than one whole.",
@@ -183,6 +184,14 @@ WORDING: dict[str, tuple[str, str]] = {
     ),
 }
 GAP_FIX = NO_FAMILY_FIX + " The engine does not settle deaths in this period."
+# A gap era's reason comes from its gap_reason in rules/georgia.json unless it is set here.
+# Setting it here changes the screen words without changing the frozen rules file.
+GAP_REASONS: dict[str, str] = {
+    "rule_date_disputed": (
+        "The start date of this rule is disputed: the 1968 act has no effective date, and"
+        " Seymour v. Presley (1977) applies the old rule to deaths before July 1, 1969."
+    ),
+}
 
 
 class WordingError(ValueError):
@@ -211,9 +220,12 @@ def engine_codes() -> dict[str, set[str]]:
 
 
 def table(
-    wording: dict[str, tuple[str, str]] | None = None, book: RuleBook | None = None
+    wording: dict[str, tuple[str, str]] | None = None,
+    book: RuleBook | None = None,
+    gap_reasons: dict[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     wording = WORDING if wording is None else wording
+    gap_reasons = GAP_REASONS if gap_reasons is None else gap_reasons
     book = load_rules() if book is None else book
     when = engine_codes()
     when["earlier_death_refused"] = {"court_check"}
@@ -222,6 +234,9 @@ def table(
     unknown = sorted(set(wording) - set(when))
     if missing or unknown:
         raise WordingError(f"codes with no wording: {missing}; wording for no code: {unknown}")
+    not_gaps = sorted(set(gap_reasons) - set(gaps))
+    if not_gaps:
+        raise WordingError(f"gap wording for codes that are not gap eras: {not_gaps}")
     rows = [
         {"code": code, "when": sorted(when[code]), "reason": reason, "fix": fix}
         for code, (reason, fix) in wording.items()
@@ -230,7 +245,7 @@ def table(
         {
             "code": code,
             "when": ["settle"],
-            "reason": f"The date this rule started is disputed: {reason}.",
+            "reason": gap_reasons.get(code, f"The date this rule started is disputed: {reason}."),
             "fix": GAP_FIX,
         }
         for code, reason in gaps.items()

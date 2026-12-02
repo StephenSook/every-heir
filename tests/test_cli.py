@@ -160,7 +160,14 @@ def test_require_match_fails_while_any_decided_figure_is_not_matched(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     root = unchecked_root(tmp_path)
+    # Reed alone: release refuses the unchecked era, development lets it through.
+    for path in (root / "families").iterdir():
+        if path.name != "reed-v-norman.json":
+            path.unlink()
     assert cli.main(["check-opinions", "--require-match"], root=root) == 1
     assert "not every figure a court decided matched" in capsys.readouterr().err
     assert cli.main(["check-opinions", "--development", "--require-match"], root=root) == 0
-    assert cli.main(["check-opinions", "--require-match"]) == 0
+    capsys.readouterr()
+    # The repo itself after the reveal: 4 held-out figures a court decided are refused.
+    assert cli.main(["check-opinions", "--require-match"]) == 1
+    assert "not every figure a court decided matched" in capsys.readouterr().err
