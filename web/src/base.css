@@ -129,7 +129,20 @@ footer {
   }
 
   main {
+    min-inline-size: 0;
     padding-block: var(--s-7);
+  }
+
+  :is(button, input, select, textarea, summary, a[href]) {
+    min-block-size: var(--tap);
+    min-inline-size: var(--tap);
+  }
+
+  main a[href]:not(.record-action) {
+    display: inline-block;
+    align-content: center;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
   }
 }
 

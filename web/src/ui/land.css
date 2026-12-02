@@ -232,9 +232,17 @@
 .path-sum { padding: var(--s-3); background: var(--lime); }
 
 @media (max-width: 899px) {
-  .land-strip { height: 56px; margin-block-start: var(--s-5); }
-  .land-stage { margin-block-start: var(--s-5); }
-  .date-slider { grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+  :root { --phone-strip: 56px; }
+  html:has(.land-stage) { scroll-padding-top: calc(var(--bar) + var(--phone-strip) + var(--s-2)); }
+  .land-strip { height: var(--phone-strip); margin-block-start: var(--s-5); }
+  .land-stage {
+    position: sticky;
+    inset-block-start: var(--bar);
+    z-index: var(--z-sticky);
+    margin-block-start: var(--s-5);
+    background: var(--paper);
+  }
+  .date-slider { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
   .date-track { grid-column: 1 / -1; }
   .land-details { grid-template-columns: 1fr; grid-template-areas: "owners" "family"; }
   .path-view:modal {
