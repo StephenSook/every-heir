@@ -145,6 +145,22 @@ public enum Settle {
         var assumptions = planned.filter { unrecorded.contains($0.heir) }.map {
             "\(names[$0.heir]!)'s birth date is not recorded; treated as born before \(name) died"
         }
+        // Every child link a share passes through, each once, in the order the plan reaches
+        // them. Python's dict keeps the last row per id and keeps a nil parent, so this map
+        // stores `.some(nil)` rather than dropping the key; an empty parent means the decedent,
+        // as Python's `or x` reads it.
+        var parentOf: [String: String?] = [:]
+        for kin in descendants { parentOf[kin.id] = .some(kin.parent) }
+        var linked: [(child: String, parent: String)] = []
+        for part in planned {
+            var at = part.heir
+            while let up = parentOf[at], at != x {
+                let link = (child: at, parent: up.flatMap { $0.isEmpty ? nil : $0 } ?? x)
+                if !linked.contains(where: { $0 == link }) { linked.append(link) }
+                at = link.parent
+            }
+        }
+        assumptions += linked.map { linkAssumption(child: names[$0.child]!, parent: names[$0.parent] ?? name) }
         if let spouse {
             assumptions.insert(
                 "\(spouse.name) is treated as married to \(name) at the death, as entered", at: 0)
@@ -174,6 +190,13 @@ public enum Settle {
             Plan(
                 decedent: x, eraID: era.id, shares: planned, assumptions: assumptions,
                 personChecked: era.personChecked && (survivorship?.personChecked ?? true)))
+    }
+
+    /// The engine's `link_assumption`: what a settled share assumes about one child link. The
+    /// family has no field for adoption, birth outside the marriage or a killer, so it is stated.
+    public static func linkAssumption(child: String, parent: String) -> String {
+        "\(child) is treated as a birth child able to inherit from \(parent): not adopted out,"
+            + " not born outside the marriage without proof, not the parent's killer, as entered"
     }
 
     /// The engine's `_survivorship_for`.

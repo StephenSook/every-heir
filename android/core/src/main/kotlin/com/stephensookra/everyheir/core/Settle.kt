@@ -82,11 +82,26 @@ object Settle {
 
         val names = (spouses + descendants).associate { it.id to it.name }
         val unrecorded = descendants.filter { it.birthUnrecorded }.map { it.id }.toSet()
+        // Every child link a share passes through, each once, in the order the plan reaches them.
+        // As Python's dict, the last row per id wins and a null parent stays a key; an empty or
+        // null parent means the decedent, as Python's `or x` reads it.
+        val parentOf = HashMap<String, String?>()
+        for (kin in descendants) parentOf[kin.id] = kin.parent
+        val linked = mutableListOf<Pair<String, String>>()
+        for (part in planned) {
+            var at = part.heir
+            while (parentOf.containsKey(at) && at != ctx.id) {
+                val link = at to (parentOf[at]?.takeIf { it.isNotEmpty() } ?: ctx.id)
+                if (link !in linked) linked.add(link)
+                at = link.second
+            }
+        }
         val assumptions = buildList {
             if (spouse != null) add("${spouse.name} is treated as married to $name at the death, as entered")
             for (part in planned.filter { it.heir in unrecorded }) {
                 add("${names.getValue(part.heir)}'s birth date is not recorded; treated as born before $name died")
             }
+            for ((child, parent) in linked) add(linkAssumption(names.getValue(child), names[parent] ?: name))
             if (survivorship != null) {
                 for (kin in together.values) {
                     add(
@@ -108,6 +123,14 @@ object Settle {
         }
         return Outcome.Ok(Plan(ctx.id, era.id, planned, assumptions, era.personChecked && survivorship?.personChecked != false))
     }
+
+    /**
+     * The engine's `link_assumption`: what a settled share assumes about one child link. The
+     * family has no field for adoption, birth outside the marriage or a killer, so it is stated.
+     */
+    fun linkAssumption(child: String, parent: String): String =
+        "$child is treated as a birth child able to inherit from $parent: not adopted out," +
+            " not born outside the marriage without proof, not the parent's killer, as entered"
 
     private fun survivorshipRule(
         name: String,

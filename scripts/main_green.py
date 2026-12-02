@@ -1,8 +1,10 @@
 """Is this commit green? Read GitHub's own record for the SHA, never a watch command's exit code.
 
-The workflows read are ci.yml and, once it exists, e2e.yml. Each one that runs on push is
-required. One that does not (e2e.yml while the repo is private runs on workflow_dispatch and
-labelled PRs) is printed as a note, and its jobs are checked by name on that SHA.
+The workflows read are ci.yml and, once it exists, e2e.yml, as they were committed at the SHA
+being judged, never as the working tree has them: a tree that has since gained a job would
+otherwise judge an older commit on the wrong floor. Each one that runs on push is required.
+One that does not (e2e.yml while the repo is private runs on workflow_dispatch and labelled
+PRs) is printed as a note, and its jobs are checked by name on that SHA.
 
 Green means all of these, for the exact SHA and for each required workflow:
 - a push-event run of it exists for the SHA on the named branch (main by default), so a green
@@ -31,7 +33,8 @@ from pathlib import Path
 from typing import Any
 
 REPO = "StephenSook/every-heir"
-WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOWS = ROOT / ".github" / "workflows"
 WORKFLOW = WORKFLOWS / "ci.yml"
 WORKFLOW_NAME = "CI"
 # ci.yml must exist. e2e.yml joins when it is committed.
@@ -91,6 +94,32 @@ def workflows(folder: Path = WORKFLOWS) -> list[Workflow]:
         path = folder / file
         if path.is_file() or file == FILES[0]:
             found.append(workflow_info(path.read_text(encoding="utf-8"), file))
+    return found
+
+
+def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+
+
+def workflows_at(sha: str, repo: Path = ROOT) -> list[Workflow]:
+    """The workflows as committed at `sha`, in FILES order. ci.yml must exist there. A SHA
+    git can't read is an error, never an empty list."""
+    listed = _git(repo, "ls-tree", "--name-only", f"{sha}:.github/workflows")
+    if listed.returncode != 0:
+        if _git(repo, "cat-file", "-e", f"{sha}^{{commit}}").returncode != 0:
+            raise ValueError(f"can't read commit {sha}: {listed.stderr.strip()}")
+        raise ValueError(f"{sha[:12]} has no .github/workflows/{FILES[0]}")
+    present = set(listed.stdout.split())
+    found = []
+    for file in FILES:
+        if file not in present:
+            if file == FILES[0]:
+                raise ValueError(f"{sha[:12]} has no .github/workflows/{file}")
+            continue
+        # An unreadable or empty file fails in workflow_info: it has no top-level name.
+        found.append(
+            workflow_info(_git(repo, "show", f"{sha}:.github/workflows/{file}").stdout, file)
+        )
     return found
 
 
@@ -175,7 +204,7 @@ def main() -> int:
     sha = subprocess.run(
         ["git", "rev-parse", args.sha], check=True, capture_output=True, text=True
     ).stdout.strip()
-    found = workflows()
+    found = workflows_at(sha)
     required = [w for w in found if w.on_push]
     checks = gh_json(f"repos/{REPO}/commits/{sha}/check-runs?per_page=100")["check_runs"]
     wf_runs = gh_json(f"repos/{REPO}/actions/runs?head_sha={sha}&per_page=100")["workflow_runs"]
@@ -189,7 +218,7 @@ def main() -> int:
     ours = [c for c in checks if c["name"] in jobs]
     print(
         f"{sha[:12]}  on {args.branch}  check-runs {len(ours)} (floor {len(jobs) * args.runs},"
-        f" from {', '.join(w.file for w in required)})"
+        f" from {', '.join(w.file for w in required)} at that SHA)"
     )
     for line in notes(found):
         print(f"  NOTE: {line}")

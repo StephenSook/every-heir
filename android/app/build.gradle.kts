@@ -129,7 +129,8 @@ val bundleRefusals = tasks.register<CopyIntoAssets>("bundleRefusals") {
 }
 
 val parityExports = tasks.register<CopyIntoAssets>("stageParityExports") {
-    files.from(fileTree(rootDir.resolve("../data/export")) { include("*.json"); exclude("schema.json") })
+    // rules-only.json is the rules-only store's export: the rules and no family.
+    files.from(fileTree(rootDir.resolve("../data/export")) { include("*.json"); exclude("schema.json", "rules-only.json") })
     folder.set("export")
 }
 

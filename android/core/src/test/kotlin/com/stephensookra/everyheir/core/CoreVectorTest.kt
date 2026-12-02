@@ -101,7 +101,9 @@ class CoreVectorTest {
 
     @Test
     fun committedPlansMatchExports() {
-        val files = checkNotNull(repo.resolve("data/export").listFiles()).filter { it.extension == "json" && it.name != "schema.json" }
+        // rules-only.json is the rules-only store's export: the rules and no family.
+        val files = checkNotNull(repo.resolve("data/export").listFiles())
+            .filter { it.extension == "json" && it.name != "schema.json" && it.name != "rules-only.json" }
         val expectedFamilies = vectors.fieldsOf("deaths").filter { it.flag("committed") }.associateBy { it.text("family") }
         assertEquals(expectedFamilies.keys, files.map { it.nameWithoutExtension }.toSet())
         assertTrue(files.isNotEmpty())

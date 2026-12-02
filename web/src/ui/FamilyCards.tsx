@@ -1,0 +1,73 @@
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { FamilyExport } from '../engine/export-types';
+import type { Holding } from '../engine/verify';
+import { layoutFamily } from './family-layout';
+
+export function FamilyCards({ facts, asof, rows, selected, highlighted, replayHighlighted, choose, newHeir }: {
+  facts: FamilyExport['facts'];
+  asof: string;
+  rows: Holding[];
+  selected?: string;
+  newHeir?: string;
+  highlighted: ReadonlySet<string>;
+  replayHighlighted: ReadonlySet<string>;
+  choose: (owner: string, button: HTMLButtonElement) => void;
+}) {
+  const container = useRef<HTMLDivElement>(null);
+  const [diagram, setDiagram] = useState(false);
+  const chart = useMemo(() => layoutFamily(facts), [facts]);
+  const people = useMemo(() => new Map(facts.people.map((person) => [person.id, person])), [facts]);
+  const shares = new Map(rows.map((holding) => [holding.owner, holding]));
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      setDiagram(matchMedia('(min-width: 900px)').matches && entry.contentRect.width >= chart.width);
+    });
+    observer.observe(container.current!);
+    return () => observer.disconnect();
+  }, [chart.width]);
+
+  return <section class="family" aria-label="Family">
+    <h2 class="panel-heading">Family</h2>
+    <div ref={container}>
+      <div class={diagram ? 'family-chart' : 'family-list'}
+        style={diagram ? { width: chart.width, height: chart.height } : undefined}>
+        {diagram && <svg class="family-edges" viewBox={`0 0 ${chart.width} ${chart.height}`} aria-hidden="true">
+          {chart.edges.map(({ from, to, points }, i) =>
+            <polyline key={i} class={(highlighted.has(from) && highlighted.has(to)
+              || replayHighlighted.has(from) && replayHighlighted.has(to)) ? 'line-active' : undefined}
+              points={points.map(({ x, y }) => `${x},${y}`).join(' ')} />)}
+        </svg>}
+        {chart.generations.map((generation, i) => {
+          const label = `Generation ${i + 1}, ${generation.length} ${generation.length === 1 ? 'person' : 'people'}`;
+          return <div key={i}>
+            {!diagram && <h3>Generation {i + 1}</h3>}
+            <ul role="list" aria-label={label}>
+              {generation.map(({ id, x, y }) => {
+                const person = people.get(id)!;
+                const holding = shares.get(id);
+                const dead = !!person.died_to && person.died_to <= asof;
+                const born = person.born_to && person.born_to <= asof ? person.born_to.slice(0, 4) : null;
+                const years = [born && `b. ${born}`, dead && `d. ${person.died_to!.slice(0, 4)}`].filter(Boolean);
+                return <li key={id} style={diagram
+                  ? { left: x - chart.cardWidth / 2, top: y - chart.cardHeight / 2, width: chart.cardWidth, height: chart.cardHeight }
+                  : undefined}>
+                  <button type="button" aria-expanded={selected === id} data-line={highlighted.has(id) || undefined}
+                    data-replay-line={replayHighlighted.has(id) || undefined}
+                    data-dead={dead || undefined} data-new-heir={id === newHeir || undefined}
+                    data-person={id} onClick={(event) => choose(id, event.currentTarget)}>
+                    <span>{person.name}</span>
+                    {years.length > 0 && <small>{years.join(' · ')}</small>}
+                    {(holding || highlighted.has(id)) && <div class="family-card-value">
+                      {holding && <strong>{`${holding.num}/${holding.den}`}</strong>}
+                      {highlighted.has(id) && <small>Line</small>}
+                    </div>}
+                  </button>
+                </li>;
+              })}
+            </ul>
+          </div>;
+        })}
+      </div>
+    </div>
+  </section>;
+}
