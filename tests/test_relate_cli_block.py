@@ -28,7 +28,10 @@ def fences(language: str) -> list[str]:
 
 
 def run(line: str) -> subprocess.CompletedProcess[str]:
-    env = {k: v for k, v in os.environ.items() if k != "RELATE_PREVIEW"}
+    # relate prints errors differently when it thinks an agent is running it (CLAUDECODE or
+    # AI_AGENT set: stderr only) than in a plain shell or CI (JSON on stdout too). The lines run
+    # with only what a plain shell has, so a local run sees what CI and a judge see.
+    env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG") if k in os.environ}
     return subprocess.run(
         ["bash", "-euo", "pipefail", "-c", line],
         cwd=REPO_ROOT,
@@ -57,16 +60,16 @@ def test_the_block_prints_what_the_readme_shows_and_leaves_the_store_alone() -> 
 
 
 def test_the_refused_write_exits_6_and_says_why() -> None:
-    write = fences("bash")[0].splitlines()[-1].split(" 2> /dev/null")[0]
+    write = fences("bash")[0].splitlines()[-1].split(" > /dev/null")[0]
     assert " SET " in write
     result = run(write)
     assert result.returncode == 6
-    assert "WriteOnReadOnlyAccessDatabase" in result.stderr
+    assert "WriteOnReadOnlyAccessDatabase" in result.stdout + result.stderr
 
 
 def test_the_same_write_works_on_a_copy_opened_for_writing(tmp_path: Path) -> None:
     """So the read-only open is the only reason the README's write is refused."""
-    write = fences("bash")[0].splitlines()[-1].split(" 2> /dev/null")[0]
+    write = fences("bash")[0].splitlines()[-1].split(" > /dev/null")[0]
     copy = tmp_path / "copy.rl"
     shutil.copyfile(store.STORE, copy)
     writable = write.replace("data/every-heir.rl --read-only", f"'{copy}'")

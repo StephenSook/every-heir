@@ -2971,3 +2971,16 @@ One entry per change: what changed, why, and how it was checked.
   open is the only reason for the refusal. My first draft used `CREATE (:Person {id:
   'nobody'})`. It also exited 6, but only because a constraint rejected it, and that last test
   is what caught it.
+
+### Make the README's refused-write line print the same in CI as in an agent shell
+
+- What: the "Check it yourself with the relate CLI" block's last line now sends both output
+  streams to /dev/null (`> /dev/null 2>&1`), so it prints only `refused, exit 6` everywhere. The
+  block's tests run each line with only PATH, HOME, TMPDIR and LANG, and look for the error name
+  on either stream.
+- Why: d5116df went red in CI. relate prints a refused write's error as JSON on stdout in a plain
+  shell or CI, but only on stderr when it thinks an agent runs it (`CLAUDECODE` or `AI_AGENT`
+  set). My local runs had both set, so the shown output matched only there.
+- Checked: with the plain-shell env the test failed locally the same way CI did, then passed
+  after the fix. The block also prints exactly what the README shows from `env -i` with only
+  PATH and HOME. The full suite ran with `CLAUDECODE` and `AI_AGENT` unset.
