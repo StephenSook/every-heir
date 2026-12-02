@@ -188,6 +188,7 @@ internal class FamilyStore(
         for (entry in calls.entries) {
             runner.enter(db, entry)?.let { return OwnAttempt.Refused(stop(it)) }
         }
+        calls.stop?.let { code -> return OwnAttempt.Refused(stop(Reason(code, "an heir's evidence date is not a real day"))) }
         val plan = when (val outcome = runner.settle(db, calls.decedent)) {
             is Outcome.Refused -> return OwnAttempt.Refused(stop(outcome.reasons.first()))
             is Outcome.Ok -> outcome.value

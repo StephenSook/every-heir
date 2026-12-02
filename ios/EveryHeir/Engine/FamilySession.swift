@@ -488,6 +488,10 @@ final class FamilySession: ObservableObject {
                     return .refused([reason])
                 }
             }
+            if let code = calls.stop {
+                try? FileManager.default.removeItem(at: directory)
+                return .refused([Reason(code, "an heir's evidence date is not a real day")])
+            }
             switch try await StoreSettle.settle(calls.decedent, on: database) {
             case .refused(let reasons):
                 try? FileManager.default.removeItem(at: directory)

@@ -43,6 +43,11 @@ internal data class OwnFamilyEntry(
         val decedent: String,
         /** The day the owners are read: the last possible day of the death. */
         val asOf: String,
+        /**
+         * A refusal at the call after the entries: an heir's date in the right shape that is not a
+         * real day, refused as bad_value at that heir's call, after the calls before it.
+         */
+        val stop: String? = null,
     )
 
     sealed interface Checked {
@@ -154,7 +159,9 @@ internal data class OwnFamilyEntry(
 
     /**
      * The web's checks in the web's order, then the calls. A date in the right shape that is not
-     * a real day is refused as bad_value, as the engine refuses it at its call on the web.
+     * a real day is refused as bad_value at its own call, as the engine refuses it there: the
+     * first holder's dates at the first call, an heir's at that heir's call ([Calls.stop]), so a
+     * refusal at an earlier call comes first.
      */
     fun check(electionEras: List<ElectionEra>): Checked {
         if (!complete) return Checked.Incomplete
@@ -165,7 +172,6 @@ internal data class OwnFamilyEntry(
         if (children.any { it.eligible != true }) return Checked.Refused(ineligible)
         val from = civilDate(fromText) ?: return Checked.Refused("bad_value")
         val to = civilDate(toText) ?: return Checked.Refused("bad_value")
-        val days = heirs.associate { it.id to (civilDate(it.day) ?: return Checked.Refused("bad_value")) }
 
         val needed = electionNeeded(electionEras)
         val entries = mutableListOf<StoreRunner.Entry>(
@@ -179,17 +185,24 @@ internal data class OwnFamilyEntry(
                 Edit.Holding(holderId, tractId, tract.trim(), parts.groupValues[1], parts.groupValues[2]),
             ),
         )
+        var stop: String? = null
         for (heir in heirs) {
-            val day: CivilDate = days.getValue(heir.id)
+            val day: CivilDate? = civilDate(heir.day)
+            if (day == null) {
+                stop = "bad_value"
+                break
+            }
             val sex = marriages.firstOrNull { it.spouse == heir.id }?.sex
             entries += StoreRunner.Entry.Person(
                 if (heir.evidence == Evidence.Alive) Edit.Person(heir.id, heir.name.trim(), aliveOn = day, sex = sex)
                 else Edit.Person(heir.id, heir.name.trim(), died = Edit.DateRange(day, day), sex = sex),
             )
         }
-        entries += marriages.map { StoreRunner.Entry.Marriage(holderId, it.spouse) }
-        entries += children.map { StoreRunner.Entry.Child(it.child, it.parent) }
-        return Checked.Ready(Calls(entries, children.map { Settle.ChildLink(it.child, it.parent) }, holderId, toText))
+        if (stop == null) {
+            entries += marriages.map { StoreRunner.Entry.Marriage(holderId, it.spouse) }
+            entries += children.map { StoreRunner.Entry.Child(it.child, it.parent) }
+        }
+        return Checked.Ready(Calls(entries, children.map { Settle.ChildLink(it.child, it.parent) }, holderId, toText, stop))
     }
 
     companion object {

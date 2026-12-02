@@ -147,7 +147,10 @@ class OwnFamilyTest {
         assertEquals(Checked.Refused("inheritance_unconfirmed"), no.copy(death = "2010-02-30").check(emptyList()))
         assertEquals(Checked.Refused("inheritance_unconfirmed"), good.answer(good.children[2].id, null).check(emptyList()))
         assertEquals(Checked.Refused("bad_value"), good.copy(death = "2010-02-30").check(emptyList()))
-        assertEquals(Checked.Refused("bad_value"), heir(good, 0) { it.copy(day = "0000-01-01") }.check(emptyList()))
+        // An heir's date that is not a day stops at that heir's call, after the calls before it.
+        val late = ready(heir(good, 0) { it.copy(day = "0000-01-01") })
+        assertEquals("bad_value", late.stop)
+        assertEquals("the first holder and the holding", 2, late.entries.size)
         assertEquals("2010-06-30", ready(good.copy(death = "2010-05-01 to 2010-06-30")).asOf)
     }
 
@@ -330,6 +333,21 @@ class OwnFamilyTest {
         assertEquals("share_arithmetic_out_of_range", refused.stop.code)
         assertEquals(RefusalCopy.load(app.assets).getValue("share_arithmetic_out_of_range").reason, refused.stop.reason)
         assertEquals("the family shown changed", kept, files())
+    }
+
+    /**
+     * The first refusal is the one the engine gives first: a death range that runs backwards stops
+     * at the first holder's call, ahead of an heir's date that is not a day.
+     */
+    @Test
+    fun aRefusalComesAtItsOwnCallInTheEnginesOrder() {
+        val e = heir(fromEmpty().copy(death = "2010-05-01 to 2010-04-30"), 0) { it.copy(day = "2010-02-30") }
+        val first = store.startOwn(e, emptyList()) as? FamilyStore.OwnAttempt.Refused ?: return fail("not refused")
+        assertEquals("bad_date_range", first.stop.code)
+        val late = store.startOwn(e.copy(death = "2010-05-01"), emptyList()) as? FamilyStore.OwnAttempt.Refused
+            ?: return fail("not refused")
+        assertEquals("bad_value", late.stop.code)
+        assertEquals("a refused copy stayed", 0, root.listFiles().orEmpty().size)
     }
 
     @Test

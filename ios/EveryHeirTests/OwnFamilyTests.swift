@@ -172,9 +172,12 @@ final class OwnFamilyTests: XCTestCase {
         e = good
         e.death = "2010-02-30"
         XCTAssertEqual(e.check(electionEras: []), .refused("bad_value"))
+        // An heir's date that is not a day stops at that heir's call, after the calls before it.
         e = good
         e.heirs[0].day = "0000-01-01"
-        XCTAssertEqual(e.check(electionEras: []), .refused("bad_value"))
+        guard case .ready(let late) = e.check(electionEras: []) else { return XCTFail("stopped before any call") }
+        XCTAssertEqual(late.stop, "bad_value")
+        XCTAssertEqual(late.entries.count, 2, "the first holder and the holding")
         e = good
         e.death = "2010-05-01 to 2010-06-30"
         guard case .ready(let calls) = e.check(electionEras: []) else { return XCTFail("a range did not check") }
@@ -410,6 +413,22 @@ final class OwnFamilyTests: XCTestCase {
         let asOf = try XCTUnwrap(session.moment).asOf.description
         let rows = try await db.read { tx in try StoreHoldings.owners(of: "tract", asOf: asOf, in: tx) }
         return Dictionary(uniqueKeysWithValues: rows.map { ($0.name, "\($0.num)/\($0.den)") })
+    }
+
+    /// The first refusal is the one the engine gives first: a death range that runs backwards
+    /// stops at the first holder's call, ahead of an heir's date that is not a day.
+    func testARefusalComesAtItsOwnCallInTheEnginesOrder() async throws {
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        var e = fromEmpty()
+        e.death = "2010-05-01 to 2010-04-30"
+        e.heirs[0].day = "2010-02-30"
+        guard case .refused(let first)? = await session.startOwn(e, eras: []) else { return XCTFail("not refused") }
+        XCTAssertEqual(first.code, "bad_date_range")
+        e.death = "2010-05-01"
+        guard case .refused(let late)? = await session.startOwn(e, eras: []) else { return XCTFail("not refused") }
+        XCTAssertEqual(late.code, "bad_value")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path), [], "a refused copy stayed")
     }
 
     func testALinkNotAnsweredYesStopsWithTheWebsWords() async throws {

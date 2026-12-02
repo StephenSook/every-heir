@@ -212,6 +212,9 @@ struct OwnFamilyEntry: Equatable, Sendable {
         let decedent: String
         /// The day the owners are read: the last possible day of the death.
         let asOf: String
+        /// A refusal at the call after the entries: an heir's date in the right shape that is not
+        /// a real day, refused as bad_value at that heir's call, after the calls before it.
+        var stop: String? = nil
     }
 
     enum Checked: Equatable, Sendable {
@@ -225,7 +228,9 @@ struct OwnFamilyEntry: Equatable, Sendable {
     }
 
     /// The web's checks in the web's order, then the calls. A date in the right shape that is not
-    /// a real day is refused as bad_value, as the engine refuses it at its call on the web.
+    /// a real day is refused as bad_value at its own call, as the engine refuses it there: the
+    /// first holder's dates at the first call, an heir's at that heir's call (`Calls.stop`), so a
+    /// refusal at an earlier call comes first.
     func check(electionEras: [ElectionEra]) -> Checked {
         guard complete else { return .incomplete }
         if trim(holder).isEmpty || trim(tract).isEmpty || heirs.contains(where: { trim($0.name).isEmpty }) {
@@ -243,11 +248,6 @@ struct OwnFamilyEntry: Equatable, Sendable {
         }
         if children.contains(where: { $0.eligible != true }) { return .refused(Self.ineligible) }
         guard let from = Self.day(span.from), let to = Self.day(span.to) else { return .refused("bad_value") }
-        var days: [String: CivilDate] = [:]
-        for heir in heirs {
-            guard let day = Self.day(heir.day) else { return .refused("bad_value") }
-            days[heir.id] = day
-        }
 
         let needed = electionNeeded(eras: electionEras)
         var entries: [StoreEntry.Call] = [
@@ -259,8 +259,12 @@ struct OwnFamilyEntry: Equatable, Sendable {
                 Edit.Holding(
                     person: Self.holderID, tract: Self.tractID, tractName: trim(tract), num: parts[0], den: parts[1])),
         ]
+        var stop: String?
         for heir in heirs {
-            let day = days[heir.id]!
+            guard let day = Self.day(heir.day) else {
+                stop = "bad_value"
+                break
+            }
             let sex = marriages.first { $0.spouse == heir.id }?.sex
             entries.append(
                 .person(
@@ -269,12 +273,14 @@ struct OwnFamilyEntry: Equatable, Sendable {
                         : Edit.Person(
                             id: heir.id, name: trim(heir.name), died: Edit.DateRange(from: day, to: day), sex: sex)))
         }
-        entries += marriages.map { .marriage(a: Self.holderID, b: $0.spouse) }
-        entries += children.map { .child(child: $0.child, parent: $0.parent) }
+        if stop == nil {
+            entries += marriages.map { .marriage(a: Self.holderID, b: $0.spouse) }
+            entries += children.map { .child(child: $0.child, parent: $0.parent) }
+        }
         return .ready(
             Calls(
                 entries: entries, links: children.map { Settle.ChildLink(child: $0.child, parent: $0.parent) },
-                decedent: Self.holderID, asOf: span.to))
+                decedent: Self.holderID, asOf: span.to, stop: stop))
     }
 
     /// A real day, as the engine's `date` takes one: year 0000 is refused.
