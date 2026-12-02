@@ -41,7 +41,6 @@ export function Land({ family, initial, send, onRead, onError }: {
   onError: () => void;
 }) {
   const [snapshot, setSnapshot] = useState(initial);
-  const [year, setYear] = useState(Number(initial.asof.slice(0, 4)));
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<string>();
   const [facts, setFacts] = useState(family.facts);
@@ -60,7 +59,6 @@ export function Land({ family, initial, send, onRead, onError }: {
   const [notices, setNotices] = useState<Notice[]>([]);
   const [refusedLog, setRefusedLog] = useState<Notice[]>([]);
   const [route, setRoute] = useState(() => location.hash);
-  const [signaturesOpen, setSignaturesOpen] = useState(false);
   const [todayRead, setTodayRead] = useState<{ facts: FamilyExport['facts']; snapshot?: Snapshot }>();
   const opener = useRef<HTMLButtonElement>(null);
   const editOpener = useRef<HTMLButtonElement>(null);
@@ -73,7 +71,6 @@ export function Land({ family, initial, send, onRead, onError }: {
   const [routePath, query] = route.slice(1).split('?');
   const params = new URLSearchParams(query);
   const worksheetToday = routePath === '/worksheet' && params.get('date') === 'today';
-  const needsToday = worksheetToday || signaturesOpen;
   const today = new Date().toLocaleDateString('sv-SE');
   const todayResult = todayRead?.facts === facts ? todayRead : undefined;
   const settled = new Set(deaths.filter((death) => death.settled).map(({ person }) => person));
@@ -146,7 +143,6 @@ export function Land({ family, initial, send, onRead, onError }: {
       setFacts(reply.facts);
       setDeaths(reply.deaths);
       setSnapshot(reply.snapshot);
-      setYear(Number(reply.snapshot.asof.slice(0, 4)));
       setSelected(undefined);
       setFailed(false);
       setNotices([]);
@@ -164,10 +160,11 @@ export function Land({ family, initial, send, onRead, onError }: {
     }
   }
 
-  async function choose(nextYear: number, linkedDate?: string) {
+  async function choose(year: number | ((activeYear: number) => number), linkedDate?: string) {
     if (editing.current) return;
     setCrossing(undefined);
-    setYear(nextYear);
+    const activeDate = reading.current ? wanted.current : snapshot.asof;
+    const nextYear = typeof year === 'number' ? year : year(Number(activeDate.slice(0, 4)));
     const asof = linkedDate ?? ticksByYear.get(nextYear)?.asof ?? `${nextYear}-12-31`;
     wanted.current = asof;
     if (reading.current) return;
@@ -190,7 +187,6 @@ export function Land({ family, initial, send, onRead, onError }: {
         break;
       }
     } catch {
-      setYear(Number(snapshot.asof.slice(0, 4)));
       setFailed(true);
       onError();
     } finally {
@@ -214,7 +210,6 @@ export function Land({ family, initial, send, onRead, onError }: {
       if (link.hash === current) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
-    setSignaturesOpen(false);
     const owner = routePath.startsWith('/owner/') ? routePath.slice('/owner/'.length) : undefined;
     setSelected(owner && family.facts.people.some(({ id }) => id === owner) ? owner : undefined);
     const date = params.get('asof');
@@ -230,13 +225,13 @@ export function Land({ family, initial, send, onRead, onError }: {
   }, [route]);
 
   useEffect(() => {
-    if (!needsToday || todayRead?.facts === facts) return;
+    if (!worksheetToday || todayRead?.facts === facts) return;
     let stale = false;
     void send({ kind: 'holdings', asof: today }).then((result) => {
       if (!stale) setTodayRead({ facts, snapshot: result.kind === 'holdings' ? result : undefined });
     }, () => { if (!stale) setTodayRead({ facts }); });
     return () => { stale = true; };
-  }, [needsToday, facts, today, send, todayRead]);
+  }, [worksheetToday, facts, today, send, todayRead]);
 
   if (routePath === '/judge') return <JudgePage />;
   if (routePath === '/check') return <article class="record-page">
@@ -254,10 +249,9 @@ export function Land({ family, initial, send, onRead, onError }: {
       name={name} dismiss={() => dismissNotice(id)} />)}
   </>;
   const hasLateHeir = names.has(lateHeirId);
-  const headline = crossing?.before ?? snapshot;
 
   return <>
-    <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={headline.asof} rows={headline.rows} />
+    <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={snapshot.asof} rows={snapshot.rows} />
     <div class="edit-actions">
       <button type="button" ref={editOpener} onClick={() => setEditOpen(true)}>Edit family</button>
       <button type="button" class="late-heir-action" aria-disabled={busy || hasLateHeir} onClick={() => {
@@ -281,13 +275,12 @@ export function Land({ family, initial, send, onRead, onError }: {
     <LandBar rows={snapshot.rows} asof={snapshot.asof} names={names} newHeir={comparison?.newHeir}
       selected={selected} select={selectOwner} crossing={crossing} childLinks={facts.child_of} lightLines={setJoining}
       finishCrossing={finishCrossing}
-      signatures={<SignatureList snapshot={todayResult?.snapshot} people={people} load={setSignaturesOpen}
-        failed={!!todayResult && !todayResult.snapshot} />}
+      signatures={<SignatureList snapshot={snapshot} people={people} />}
       family={<FamilyCards facts={facts} asof={snapshot.asof} rows={snapshot.rows} newHeir={comparison?.newHeir}
         selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} choose={selectOwner} />}
       path={selected && <PathView key={selected} owner={selected} names={names} rows={snapshot.rows}
         paths={snapshot.paths} close={closePath} />}>
-      <DateSlider ticks={ticks} year={year} choose={(year) => { void choose(year); }} />
+      <DateSlider ticks={ticks} asof={snapshot.asof} choose={(year) => { void choose(year); }} />
     </LandBar>
     {refusedLog.length > 0 && <details class="refused-log">
       <summary>Refused edits ({refusedLog.length})</summary>

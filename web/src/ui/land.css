@@ -33,7 +33,11 @@
 .land-stage > .land-strip { margin-block-start: 0; }
 .land-motion { position: absolute; inset: 1px; overflow: hidden; pointer-events: none; }
 .land-motion:not([data-phase]) { display: none; }
-.land-motion[data-phase="crack"], .land-motion[data-phase="slide"] { background: var(--paper); }
+/* Keep the current proportions visible below the transition. */
+.land-motion[data-phase="crack"], .land-motion[data-phase="slide"] {
+  background: var(--paper);
+  clip-path: inset(0 0 25% 0);
+}
 .land-motion > span, .land-motion canvas { position: absolute; inset-block: 0; }
 .land-motion canvas { inset-inline-start: 0; width: 100%; height: 100%; }
 .land-motion [data-join-owner] { background: var(--lime); }
