@@ -2628,3 +2628,19 @@ One entry per change: what changed, why, and how it was checked.
   tract label, case name and cite, ran red on all six families first. Its planted control turns
   the aliases off and finds the strings Codex found. A third test shows the aliases keep every
   fact: entering the presented facts gives the engine's own answer for every target.
+
+### Gate every keyed run on a pushed registration and a hash table that pins every file
+
+- What: before any keyed call, smoke included, `records.registration` checks that the hash
+  table in `eval/PREREG.md` names every registered file (scoring, config, every prompt) with the
+  SHA-256 it has now, and nothing else, and that the commit that last changed a registered file
+  is on a remote branch. Each record stores that commit and the hashes, in its summary and in
+  every run. `--check` validates the hash table even when no record exists, requires the
+  registration to come strictly before the first record, and flags a record run under another
+  commit or other hashes.
+- Why: Codex review finding 2. Preflight and `--check` both passed with "draft, hashes TBD" in
+  place of PREREG, `--check` stopped before checking anything when no record existed, and it
+  accepted the registration and the first record in the same commit.
+- Checked: eight tests ran red first, including the "draft, hashes TBD" substitution, an
+  unpushed commit in a throwaway repo (green once pushed to a local bare remote), and a record
+  that names another registration commit. Ten mutants each failed a test.

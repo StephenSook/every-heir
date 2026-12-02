@@ -790,7 +790,7 @@ def test_the_summary_is_recomputed_from_the_records(tmp_path: Path) -> None:
     assert doc["development"]["A"]["per_run"][0]["matched"] == 9
     again = records.recompute([records.run_json(r) for r in batch.runs], listed)
     assert again == {k: doc[k] for k in ("held_out", "development")}
-    out = records.write(tmp_path, "2026-12-05", batch, listed)
+    out = records.write(tmp_path, "2026-12-05", batch, listed, ("c" * 40, {}))
     runs = json.loads((out / "runs.json").read_text())
     assert len(runs) == len(batch.runs) and runs[0]["model"] == runner.MODEL
     assert json.loads((out / "summary.json").read_text())["held_out"] == doc["held_out"]
@@ -901,6 +901,7 @@ def test_the_smoke_runs_role_named_test_families_only(
     root = throwaway(tmp_path)
     commit(root, {"README.md": "x\n"}, "one")
     keyless.setenv("ANTHROPIC_API_KEY", "placeholder-not-a-key")
+    keyless.setattr(records, "registration", lambda root: ([], "c" * 40, {}))
     fake = Fake(lambda _: text_reply({"answers": []}))
     keyless.setattr(client, "make_client", lambda: fake)
     code, out = model_test(capsys, "--smoke", "--max-usd", "5", "--label", "t", root=root)
@@ -918,6 +919,7 @@ def test_a_smoke_with_any_failed_run_exits_non_zero(
     root = throwaway(tmp_path)
     commit(root, {"README.md": "x\n"}, "one")
     keyless.setenv("ANTHROPIC_API_KEY", "placeholder-not-a-key")
+    keyless.setattr(records, "registration", lambda root: ([], "c" * 40, {}))
     keyless.setattr(client, "make_client", lambda: Fake(lambda _: Rejected(400, LOW)))
     code, out = model_test(capsys, "--smoke", "--max-usd", "5", "--label", "t", root=root)
     assert code == 1, out
@@ -941,6 +943,7 @@ def test_a_full_run_writes_records_and_prints_the_headline(
     keyless.setenv("ANTHROPIC_API_KEY", "placeholder-not-a-key")
     keyless.setattr(command, "preflight", lambda root, book: [])
     keyless.setattr(command, "tree_problem", lambda root: None)
+    keyless.setattr(records, "registration", lambda root: ([], "c" * 40, {}))
     keyless.setattr(cases, "case_list", lambda root, book=None: listed)
     fake = Fake(lambda _: text_reply({"answers": []}))
     keyless.setattr(client, "make_client", lambda: fake)
@@ -1318,3 +1321,109 @@ def test_aliases_keep_every_fact_and_answer() -> None:
         finally:
             session.close()
         assert got == [(t.graph, t.graph_codes) for t in case.targets], case.family
+
+
+def registered_copy(root: Path) -> Path:
+    """The registered files (eval/PREREG.md, scoring, config and prompts) copied under root."""
+    for name in [records.PREREG, cases.SCORING, records.CONFIG]:
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_bytes((REPO_ROOT / name).read_bytes())
+    (root / records.PROMPTS).mkdir(parents=True, exist_ok=True)
+    for path in (REPO_ROOT / records.PROMPTS).iterdir():
+        (root / records.PROMPTS / path.name).write_bytes(path.read_bytes())
+    return root
+
+
+def test_the_hash_table_must_pin_every_registered_file(tmp_path: Path) -> None:
+    """Review finding 2: the gate checked that PREREG existed, never its hash table."""
+    root = registered_copy(tmp_path)
+    assert records.table_problems(root) == []
+    prereg = root / records.PREREG
+    whole = prereg.read_text(encoding="utf-8")
+    prereg.write_text("draft, hashes TBD\n", encoding="utf-8")
+    assert any("no hash table" in p for p in records.table_problems(root))
+    prereg.write_text(whole.replace(records.sha256_file(root / records.CONFIG), "0" * 64))
+    assert any(records.CONFIG in p for p in records.table_problems(root))
+    prereg.write_text(whole, encoding="utf-8")
+    (root / records.PROMPTS / "roach-v-roach.A.txt").write_text("changed\n", encoding="utf-8")
+    assert any("roach-v-roach.A.txt" in p for p in records.table_problems(root))
+    (root / records.PROMPTS / "roach-v-roach.A.txt").unlink()
+    assert any("roach-v-roach.A.txt" in p for p in records.table_problems(root))
+
+
+def test_a_keyed_run_needs_its_registration_committed_and_pushed(tmp_path: Path) -> None:
+    root = registered_copy(throwaway(tmp_path))
+    git(root, "add", ".")
+    git(root, "commit", "-q", "-m", "register")
+    problems, commit, hashes = records.registration(root)
+    assert commit == git(root, "rev-parse", "HEAD")
+    assert hashes and any("pushed" in p for p in problems)
+    remote = tmp_path / "remote.git"
+    git(tmp_path, "init", "-q", "--bare", str(remote))
+    git(root, "remote", "add", "origin", str(remote))
+    git(root, "push", "-q", "origin", "HEAD:refs/heads/main")
+    problems, commit, hashes = records.registration(root)
+    assert problems == [] and commit == git(root, "rev-parse", "HEAD")
+    assert hashes == {
+        row.split(" | ")[0].removeprefix("| "): row.split(" | ")[1].removesuffix(" |")
+        for row in records.prereg_hash_rows(root)
+    }
+
+
+@pytest.mark.parametrize("flag", [[], ["--smoke"]])
+def test_no_keyed_call_without_a_clean_registration(
+    flag: list[str],
+    keyless: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    root = throwaway(tmp_path)
+    commit(root, {"README.md": "x\n"}, "one")
+    keyless.setenv("ANTHROPIC_API_KEY", "placeholder-not-a-key")
+    keyless.setattr(command, "preflight", lambda root, book: [])
+    keyless.setattr(
+        records, "registration", lambda root: (["the registration is not pushed"], "c" * 40, {})
+    )
+    code, out = model_test(capsys, *flag, "--runs", "1", "--label", "t", root=root)
+    assert code == 2 and "not pushed" in out
+
+
+def test_check_needs_the_registration_strictly_before_the_first_record(tmp_path: Path) -> None:
+    same = throwaway(tmp_path / "same")
+    commit(same, {**PREREG_FILES, "eval/records/2026-12-05/runs.json": "[]\n"}, "both at once")
+    assert any("strictly before" in p for p in records.order_problems(same))
+
+
+def test_each_record_names_the_registration_it_ran_under(tmp_path: Path) -> None:
+    listed = cases.case_list(REPO_ROOT)
+    batch = fake_batch([*listed.held_out, *listed.development])
+    hashes = {"eval/config.json": "a" * 64}
+    out = records.write(tmp_path, "2026-12-05", batch, listed, ("c" * 40, hashes))
+    doc = json.loads((out / "summary.json").read_text())
+    runs = json.loads((out / "runs.json").read_text())
+    assert doc["registered"] == {"commit": "c" * 40, "hashes": hashes}
+    assert {r["registered_commit"] for r in runs} == {"c" * 40}
+    assert records.registered_record_problems("x", runs, doc, "c" * 40, hashes) == []
+    assert records.registered_record_problems("x", runs, doc, "d" * 40, hashes)
+    assert records.registered_record_problems("x", runs, doc, "c" * 40, {"other": "b" * 64})
+    runs[0]["registered_commit"] = "e" * 40
+    assert records.registered_record_problems("x", runs, doc, "c" * 40, hashes)
+
+
+def test_check_validates_the_hash_table_with_no_records(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(records, "table_problems", lambda root: ["the table is stale"])
+    problems, lines = records.check(REPO_ROOT, cases.case_list(REPO_ROOT), load_rules())
+    assert "No model-test run is recorded yet." in lines
+    assert "the table is stale" in problems
+
+
+def test_check_flags_a_record_run_under_another_registration(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    listed = cases.case_list(REPO_ROOT)
+    batch = fake_batch([*listed.held_out, *listed.development])
+    folder = tmp_path / "records"
+    monkeypatch.setattr(records, "RECORDS", str(folder))
+    records.write(REPO_ROOT, "2026-12-05", batch, listed, ("d" * 40, {}))
+    problems, _ = records.check(REPO_ROOT, listed, load_rules())
+    assert any("ran under dddddddddddd" in p for p in problems), problems

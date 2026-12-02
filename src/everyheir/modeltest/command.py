@@ -148,8 +148,12 @@ def main(argv: Sequence[str] | None, root: Path = REPO_ROOT) -> int:
     if dirty:
         print(dirty)
         return 2
+    unregistered, commit, hashes = records.registration(root)
+    if unregistered:
+        print("\n".join(unregistered))
+        return 2
     if args.smoke:
-        return _smoke(root, book, args)
+        return _smoke(root, book, args, (commit, hashes))
     problems = preflight(root, book)
     if problems:
         print("\n".join(problems))
@@ -169,7 +173,7 @@ def main(argv: Sequence[str] | None, root: Path = REPO_ROOT) -> int:
         client.retryable,
         args.concurrency,
     )
-    out = records.write(root, args.label, batch, listed)
+    out = records.write(root, args.label, batch, listed, (commit, hashes))
     leak = _leak_problem([out / "runs.json", out / "summary.json"])
     if leak:
         print(leak)
@@ -197,7 +201,9 @@ def main(argv: Sequence[str] | None, root: Path = REPO_ROOT) -> int:
     return 0
 
 
-def _smoke(root: Path, book: RuleBook, args: argparse.Namespace) -> int:
+def _smoke(
+    root: Path, book: RuleBook, args: argparse.Namespace, registered: tuple[str, dict[str, str]]
+) -> int:
     out = root / SMOKE / args.label
     if out.exists():
         print(f"{out.relative_to(root)} already exists: pick another --label")
@@ -209,9 +215,15 @@ def _smoke(root: Path, book: RuleBook, args: argparse.Namespace) -> int:
     )
     took = time.monotonic() - started
     out.mkdir(parents=True)
-    runs = [records.run_json(r) for r in batch.runs]
+    commit, hashes = registered
+    runs = [records.run_json(r) | {"registered_commit": commit} for r in batch.runs]
     (out / "runs.json").write_text(records._pretty(runs), encoding="utf-8")
-    doc = {"label": smoke.LABEL, "batch_seconds": round(took, 3), "spent_usd": batch.spent}
+    doc = {
+        "label": smoke.LABEL,
+        "batch_seconds": round(took, 3),
+        "spent_usd": batch.spent,
+        "registered": {"commit": commit, "hashes": hashes},
+    }
     (out / "summary.json").write_text(records._pretty(doc), encoding="utf-8")
     leak = _leak_problem([out / "runs.json", out / "summary.json"])
     if leak:

@@ -3,14 +3,17 @@
 Each run is written to eval/records/<date>/runs.json, and summary.json beside it holds the
 counts. `model-test --check` needs no key: it re-scores every recorded answer against
 eval/scoring.json and compares the result with summary.json, checks that every record's prompt
-hash equals the committed prompt file, and checks by git ancestry that the last change to
-eval/prompts/, eval/scoring.json or eval/PREREG.md came before the first record was committed.
+hash equals the committed prompt file, checks that PREREG's hash table pins every registered
+file (even before any record exists), and checks by git ancestry that the last change to
+eval/prompts/, eval/scoring.json, eval/config.json or eval/PREREG.md came strictly before the
+first record was committed. Every record names the commit and the hashes it ran under.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import re
 import statistics
 import subprocess
 from collections import Counter
@@ -141,12 +144,82 @@ def order_problems(root: Path) -> list[str]:
         return [f"records were committed in {first[:7]} with no {PREREG} before them"]
     if _git(root, "cat-file", "-e", f"{first}:{PREREG}")[0] != 0:
         return [f"{PREREG} was not committed before the first record ({first[:7]})"]
-    if _git(root, "merge-base", "--is-ancestor", last, first)[0] != 0:
+    if last == first or _git(root, "merge-base", "--is-ancestor", last, first)[0] != 0:
         return [
-            f"the last change to {', '.join(WATCHED)} ({last[:7]}) was not committed before"
-            f" the first record ({first[:7]})"
+            f"the last change to {', '.join(WATCHED)} ({last[:7]}) was not committed strictly"
+            f" before the first record ({first[:7]})"
         ]
     return []
+
+
+TABLE_ROW = re.compile(r"^\| (eval/\S+) \| ([0-9a-f]{64}) \|$")
+
+
+def _table(lines: list[str]) -> dict[str, str]:
+    found = (TABLE_ROW.match(line) for line in lines)
+    return {m.group(1): m.group(2) for m in found if m}
+
+
+def table_problems(root: Path) -> list[str]:
+    """Empty when PREREG's hash table names every registered file, and nothing else, with the
+    SHA-256 each file has now."""
+    path = root / PREREG
+    if not path.is_file():
+        return [f"{PREREG} is missing: pre-register before any keyed run"]
+    pinned = _table(path.read_text(encoding="utf-8").splitlines())
+    if not pinned:
+        return [f"{PREREG} has no hash table"]
+    actual = _table(prereg_hash_rows(root))
+    found = []
+    for name in sorted(set(pinned) | set(actual)):
+        if name not in actual:
+            found.append(f"{PREREG} pins {name}, which is not a registered file now")
+        elif name not in pinned:
+            found.append(f"{PREREG} does not pin {name}")
+        elif pinned[name] != actual[name]:
+            found.append(f"{name} has changed since {PREREG} pinned it")
+    return found
+
+
+def registered_commit(root: Path) -> str:
+    """The last commit that changed a registered file or PREREG ("" if none did)."""
+    return _git(root, "log", "-1", "--format=%H", "--", *WATCHED)[1]
+
+
+def registration(root: Path) -> tuple[list[str], str, dict[str, str]]:
+    """(problems, commit, hashes) for a keyed run: the hash table must pin every registered
+    file, and the commit that registered them must be pushed. The tree is clean when this is
+    called, so the files are the ones that commit holds."""
+    problems = table_problems(root)
+    commit = registered_commit(root)
+    if not commit:
+        problems.append(f"{PREREG} is not committed: pre-register before any keyed run")
+    elif not _git(root, "branch", "-r", "--contains", commit)[1]:
+        problems.append(
+            f"the registration commit {commit[:12]} is not pushed: push it before any keyed run"
+        )
+    hashes = (
+        _table((root / PREREG).read_text(encoding="utf-8").splitlines())
+        if (root / PREREG).is_file()
+        else {}
+    )
+    return problems, commit, hashes
+
+
+def registered_record_problems(
+    name: str, runs: list[dict[str, Any]], doc: dict[str, Any], commit: str, hashes: dict[str, str]
+) -> list[str]:
+    """A record must name the registration commit and hashes in force, in its summary and in
+    every run."""
+    found = []
+    registered = doc.get("registered") or {}
+    if registered.get("commit") != commit:
+        found.append(f"{name}: ran under {str(registered.get('commit'))[:12]}, not {commit[:12]}")
+    if registered.get("hashes") != hashes:
+        found.append(f"{name}: ran under other registered hashes than {PREREG} pins")
+    if any(r.get("registered_commit") != registered.get("commit") for r in runs):
+        found.append(f"{name}: a run names another registration commit than its summary")
+    return found
 
 
 def run_json(record: runner.Run) -> dict[str, Any]:
@@ -299,11 +372,19 @@ def summary(runs: list[runner.Run], listed: CaseList, batch: runner.Batch) -> di
     }
 
 
-def write(root: Path, label: str, batch: runner.Batch, listed: CaseList) -> Path:
+def write(
+    root: Path,
+    label: str,
+    batch: runner.Batch,
+    listed: CaseList,
+    registered: tuple[str, dict[str, str]],
+) -> Path:
     out = root / RECORDS / label
     out.mkdir(parents=True, exist_ok=True)
-    runs = [run_json(r) for r in batch.runs]
+    commit, hashes = registered
+    runs = [run_json(r) | {"registered_commit": commit} for r in batch.runs]
     doc = summary(batch.runs, listed, batch)
+    doc["registered"] = {"commit": commit, "hashes": hashes}
     scoring_file = root / SCORING
     if scoring_file.is_file():
         doc["scoring_sha256"] = sha256_file(scoring_file)
@@ -318,6 +399,13 @@ def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list
     """(problems, lines): re-score every record and compare with its summary, compare every
     prompt hash with the committed prompt files, and check the commit order. No key."""
     problems = order_problems(root) + prompt_problems(root, book) + config_problems(root)
+    problems += table_problems(root)
+    commit = registered_commit(root)
+    pinned = (
+        _table((root / PREREG).read_text(encoding="utf-8").splitlines())
+        if (root / PREREG).is_file()
+        else {}
+    )
     lines: list[str] = []
     committed = {
         name: hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -329,7 +417,8 @@ def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list
     for folder in folders:
         runs = json.loads((folder / "runs.json").read_text(encoding="utf-8"))
         doc = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
-        name = folder.relative_to(root).as_posix()
+        name = f"{RECORDS}/{folder.name}"
+        problems += registered_record_problems(name, runs, doc, commit, pinned)
         for r in runs:
             expected = committed.get(f"{PROMPTS}/{r['family']}.{r['arm']}.txt")
             if r["prompt_sha256"] != expected:
