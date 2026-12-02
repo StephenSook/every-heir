@@ -53,6 +53,26 @@ dropping `--check`):
     uv run python ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py \
         ios/EveryHeirCore/Tests/Vectors/core-vectors.json --check
 
+### Edits
+
+`Edit` in the core holds every decision of an edit after deaths have settled, ported from
+`Graph.edit` and its helpers: the checks on a new person, a new child link, a marriage and moved
+dates, with the engine's codes and sentences; `deaths_ordered`; and the replay rule. The app
+runs one write transaction per edit: read `deaths`, run `clear_derived`, apply the change (its
+guard reads, then its write), read `deaths` again, settle again every death that was settled
+before, in that order, and commit only if each one still settles. A death that was not settled
+before stays as it was and is listed.
+
+`make_edit_vectors.py` runs the engine's `Graph.edit` on the seven families of `vectors/edits.json`
+and on small test families that reach every guard code, and writes `edit-vectors.json`: each
+change, every read the engine made for it in order, the result of each death it settled again,
+and its result. The core test feeds the core those reads and fails if the core asks for a read
+the engine did not make next, or leaves one unasked. 45 edits, 14 committed, 12 refusal codes,
+plus `deaths_ordered` on 324 date pairs and Python's `repr` of the ids the engine quotes.
+
+    uv run python ios/EveryHeirCore/Tests/Vectors/make_edit_vectors.py \
+        ios/EveryHeirCore/Tests/Vectors/edit-vectors.json --check
+
 ## The app's tests and their store
 
 `ios/scripts/build-ios.sh test` runs the app's tests on the Simulator. The contract tests open
