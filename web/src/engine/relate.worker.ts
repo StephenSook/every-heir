@@ -6,6 +6,9 @@ import type { Snapshot, WorkerRequest, WorkerResponse } from './protocol';
 import { loadCypher } from './queries';
 import { Replay } from './replay';
 import { ReplayRefusal } from './graph';
+import { OwnFamily } from './own-family';
+import { rulesStoreSha } from './rules-store';
+import { childEligibility } from './child-eligibility';
 import { checkRuleBook } from './rule-book';
 import { parseExport } from './verify';
 import { readRelateVersion } from './version';
@@ -13,6 +16,8 @@ import refusalText from '../../../docs/refusals.json';
 
 const worker = self as unknown as DedicatedWorkerGlobalScope;
 const wordingByCode = new Map(refusalText.refusals.map(({ code, reason, fix }) => [code, { code, reason, fix }]));
+const { code, reason, fix } = childEligibility;
+if (!wordingByCode.has(code)) wordingByCode.set(code, { code, reason, fix });
 
 async function start(wasm?: ArrayBuffer): Promise<WorkerResponse> {
   const before = performance.now();
@@ -43,9 +48,10 @@ let startup: Promise<WorkerResponse> | undefined;
 let candidate: FamilyExport | undefined;
 let current: Replay | undefined;
 let undo: Replay | undefined;
+let own: OwnFamily | undefined;
 let fatal = false;
 
-function snapshot(graph: Replay, asof: string): Snapshot {
+function snapshot(graph: Pick<Replay, 'holdings'>, asof: string): Snapshot {
   const before = performance.now();
   return { kind: 'holdings', asof, ...graph.holdings(asof), queryMs: performance.now() - before };
 }
@@ -66,6 +72,23 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
   const ready = await startup;
   if (ready.kind !== 'ready' || data.kind === 'init') return ready;
   if (fatal) return { kind: 'fatal', message: 'The engine stopped. Reload to start it again.' };
+
+  if (data.kind === 'own_begin' || data.kind === 'own_clear') {
+    own?.close();
+    own = undefined;
+    if (data.kind === 'own_clear') return { kind: 'own_cleared' };
+    own = new OwnFamily();
+    return { kind: 'own_started', sha256: rulesStoreSha, electionEras: own.electionEras() };
+  }
+  if (data.kind === 'own_call' || data.kind === 'own_view') {
+    if (!own) throw new Error('Start a family before entering facts.');
+    if (data.kind === 'own_view') return { kind: 'own_view', facts: own.facts, deaths: own.deaths,
+      snapshot: snapshot(own, data.asof), sha256: rulesStoreSha };
+    const outcome = own.call(data.step, data.eligible);
+    const codes = 'refused' in outcome ? [outcome.refused] : 'refused_codes' in outcome ? outcome.refused_codes : [];
+    const refusal = codes.length ? reportFailure(new ReplayRefusal(null, codes)) : undefined;
+    return { kind: 'own_step', outcome, ...(refusal?.kind === 'refused' ? { refusal } : {}) };
+  }
 
   if (data.kind === 'load_family') {
     candidate = undefined;

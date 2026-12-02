@@ -36,6 +36,10 @@ After a rule change, refresh the browser's release checks with
 After a store change, regenerate `web/src/evidence/store.json` with
 `uv run --frozen python -I web/scripts/store-evidence.py` from the repo root.
 
+The web build uses `@relate/relate` to open the MANIFEST-checked `data/rules-only.rl`
+read-only. It bundles the ontology, rules and quotes for the browser worker.
+Relate WASM opens a fresh in-memory copy for each new family.
+
 Workbox 7.4.1 brings in the deprecated build-time dependency `glob` 11.1.0. The lockfile keeps the warning and omits its upstream contact address to pass the repo's leak guard.
 
 ## Web claims

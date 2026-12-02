@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { buildJson, buildSha } from './plugins/build-json.ts';
 import { prerender } from './plugins/prerender.ts';
+import { rulesStore } from './plugins/rules-store.ts';
 import vercel from '../vercel.json' with { type: 'json' };
 
 const [allPaths, hashedAssets, serviceWorker] = vercel.headers;
@@ -28,8 +29,9 @@ export default defineConfig(({ command }) => ({
   preview: {
     headers: Object.fromEntries(allPaths.headers.map(({ key, value }) => [key, value])),
   },
-  worker: { format: 'es' },
+  worker: { format: 'es', plugins: () => [rulesStore()] },
   plugins: [
+    rulesStore(),
     prerender(sha),
     buildJson(sha),
     {

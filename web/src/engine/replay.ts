@@ -10,7 +10,7 @@ import { editRuleParameters, ruleParameters } from './rule-book';
 import { settle } from './settle';
 import type { Holding } from './verify';
 
-function writeDeath(db: RelateDb, death: Death) {
+export function writeDeath(db: RelateDb, death: Death) {
   const shares = death.shares.map((share) => ({ heir: share.heir, quote: share.quote_id, ...parseShare(share) }));
   const { person: x, era: rule } = death;
   let total: { num: string; den: string } | undefined;
@@ -28,6 +28,14 @@ function writeDeath(db: RelateDb, death: Death) {
   }
   const [chain] = query<{ over: boolean }>(db, 'chain_over_bound');
   if (chain.over) throw new ReplayRefusal(death.person, ['chain_too_deep']);
+}
+
+export function readHoldings(db: RelateDb, tract: string, asof: string) {
+  const params = holdingsParameters(tract, asof);
+  const owners = query<Omit<Holding, 'tract' | 'num' | 'den'> & { num: string; den: string }>(db, 'holdings', params);
+  return owners.map(({ owner, died_unsettled, paths, num, den }) => ({
+    tract, owner, died_unsettled, paths, ...parseShare({ num, den }),
+  }));
 }
 
 function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[]): Death[] {
@@ -148,12 +156,8 @@ export class Replay {
     const rows: Holding[] = [];
     const unclear = new Set<string>();
     for (const { id: tract } of tracts) {
-      const params = holdingsParameters(tract, asof);
-      const owners = query<Omit<Holding, 'tract' | 'num' | 'den'> & { num: string; den: string }>(this.db, 'holdings', params);
-      rows.push(...owners.map(({ owner, died_unsettled, paths, num, den }) => ({
-        tract, owner, died_unsettled, paths, ...parseShare({ num, den }),
-      })));
-      for (const { id } of query<{ id: string }>(this.db, 'holdings_unclear', params)) unclear.add(id);
+      rows.push(...readHoldings(this.db, tract, asof));
+      for (const { id } of query<{ id: string }>(this.db, 'holdings_unclear', holdingsParameters(tract, asof))) unclear.add(id);
     }
     return { rows, unclear: [...unclear], paths: rows.map((row) => this.pathsFor(row, asof)) };
   }
