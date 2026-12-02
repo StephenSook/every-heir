@@ -208,9 +208,11 @@ def url_problem(key: str, value: object) -> str | None:
     """An https URL with a lowercase DNS host, a page path, no user info and no whitespace. The
     message never repeats a URL that carries user info, so a pasted password is not printed."""
     text = str(value or "")
+    # Checked on the whole string, before any message repeats it: a password with a "/" in it
+    # would put the "@" in the path, not the host part.
+    if "@" in text:
+        return f"{key} carries an @, so it may hold a user name or password (not shown)"
     parts = urlsplit(text)
-    if "@" in parts.netloc:
-        return f"{key} carries a user name or password (not shown)"
     if any(ch.isspace() for ch in text) or parts.scheme != "https":
         return f"{key} is not an https URL without spaces: {text!r}"
     if not HOST.fullmatch(parts.netloc):
@@ -534,10 +536,17 @@ def controls(listing: Listing) -> int:
             caught = [p for p in problems(planted, root, final=True) if "url" in p]
             missed += report(label, caught)
         secret = "s3cr3t-7f3a"
-        with_user = edit(lambda x: x.update(support_url=f"https://me:{secret}@example.com/s"))
-        caught = [p for p in problems(with_user, root, final=True) if "url" in p]
-        leaked = any(secret in p for p in caught)
-        missed += report("a URL with a password, not printed", [] if leaked else caught)
+        for label, url in (
+            ("a URL with a password, not printed", f"https://me:{secret}@example.com/s"),
+            ("a password with a slash, not printed", f"https://me:{secret}/x@example.com/s"),
+        ):
+
+            def set_support(x: Listing, u: str = url) -> None:
+                x.update(support_url=u)
+
+            caught = [p for p in problems(edit(set_support), root, final=True) if "url" in p]
+            leaked = any(secret in p for p in caught)
+            missed += report(label, [] if leaked else caught)
 
         about = root / ABOUT_SHEET
         clean_about = about.read_text(encoding="utf-8")
