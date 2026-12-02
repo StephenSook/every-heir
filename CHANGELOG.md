@@ -1309,3 +1309,14 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: the answers file's SHA-256 equals the committed bf201ce37e99... before use (and cmp
   equals the source). The run exited 0 with nothing on stderr, and every held-out family
   printed "answers revealed; blind".
+
+### Development results after the reveal
+
+- What: results/check-opinions-development.json regenerated with
+  `everyheir check-opinions --development --write` after the answers were committed.
+- Why: the committed results must equal a fresh run. The sealed record is release mode, so in
+  development mode all eight held-out families are labelled "rerun, not blind" and kept out of
+  the held-out counts; the release comparison stands as the blind result.
+- Checked: exit 0, nothing on stderr. The development set is unchanged at 9 of 9 decided
+  figures matched. The held-out line reads 0 families, with "8 rerun, not blind, kept out of
+  these counts; the sealed record stands".

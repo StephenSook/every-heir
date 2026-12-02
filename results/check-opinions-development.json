@@ -23,11 +23,11 @@
     },
     "held-out": {
       "set": "held-out",
-      "families": 8,
+      "families": 0,
       "families_matched": 0,
       "families_mismatched": 0,
       "families_refused": 0,
-      "families_without_decided_figures": 8,
+      "families_without_decided_figures": 0,
       "decided_total": 0,
       "decided_matched": 0,
       "decided_mismatched": 0,
@@ -35,7 +35,7 @@
       "baseline_matched": 0,
       "other_figures": 0,
       "left_open": 0,
-      "not_blind": 0,
+      "not_blind": 8,
       "refused_codes": {}
     }
   },
@@ -45,11 +45,13 @@
       "cite": "Bell v. Carter, 138 Ga. 530 (1912)",
       "set": "held-out",
       "seen_before_freeze": false,
-      "verdict": "no decided figures",
-      "answers": "sealed",
-      "blind": null,
-      "blind_label": null,
-      "not_blind_because": [],
+      "verdict": "refused",
+      "answers": "revealed",
+      "blind": false,
+      "blind_label": "rerun, not blind",
+      "not_blind_because": [
+        "the mode differs from the sealed run"
+      ],
       "deaths": [
         {
           "person": "mary-a-carter",
@@ -86,7 +88,44 @@
         ]
       },
       "holdings_after_each_death": [],
-      "figures": []
+      "figures": [
+        {
+          "figure_kind": "court",
+          "tract": "carter-152-acres",
+          "as_of": "1911-09-07",
+          "owners": [
+            "laura-e-carter"
+          ],
+          "death": null,
+          "court": "1/6",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "survivorship_unclear"
+          ],
+          "equal_split": null,
+          "equal_split_verdict": "refused",
+          "engine_settled": null
+        },
+        {
+          "figure_kind": "court",
+          "tract": "carter-152-acres",
+          "as_of": "1911-09-07",
+          "owners": [
+            "james-t-carter"
+          ],
+          "death": null,
+          "court": "1/6",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "survivorship_unclear"
+          ],
+          "equal_split": null,
+          "equal_split_verdict": "refused",
+          "engine_settled": null
+        }
+      ]
     },
     {
       "id": "brittain-bros-v-davis",
@@ -94,10 +133,12 @@
       "set": "held-out",
       "seen_before_freeze": false,
       "verdict": "no decided figures",
-      "answers": "sealed",
-      "blind": null,
-      "blind_label": null,
-      "not_blind_because": [],
+      "answers": "revealed",
+      "blind": false,
+      "blind_label": "rerun, not blind",
+      "not_blind_because": [
+        "the mode differs from the sealed run"
+      ],
       "deaths": [
         {
           "person": "jw-davis",
@@ -128,18 +169,147 @@
         ]
       },
       "holdings_after_each_death": [],
-      "figures": []
+      "figures": [
+        {
+          "figure_kind": "claim",
+          "tract": "davis-half-interest",
+          "as_of": "1927-03-18",
+          "owners": [
+            "mary-h-davis-widow"
+          ],
+          "death": null,
+          "court": "1/7",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "election_unknown"
+          ],
+          "equal_split": "0/1",
+          "equal_split_verdict": "mismatched",
+          "engine_settled": null
+        },
+        {
+          "figure_kind": "claim",
+          "tract": "davis-half-interest",
+          "as_of": "1927-03-18",
+          "owners": [
+            "jc-davis"
+          ],
+          "death": null,
+          "court": "1/7",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "election_unknown"
+          ],
+          "equal_split": "1/6",
+          "equal_split_verdict": "mismatched",
+          "engine_settled": null
+        },
+        {
+          "figure_kind": "claim",
+          "tract": "davis-half-interest",
+          "as_of": "1927-03-18",
+          "owners": [
+            "wt-davis-petitioner"
+          ],
+          "death": null,
+          "court": "1/7",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "election_unknown"
+          ],
+          "equal_split": "1/6",
+          "equal_split_verdict": "mismatched",
+          "engine_settled": null
+        },
+        {
+          "figure_kind": "claim",
+          "tract": "davis-half-interest",
+          "as_of": "1927-03-18",
+          "owners": [
+            "davis-daughter-1"
+          ],
+          "death": null,
+          "court": "1/7",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "election_unknown"
+          ],
+          "equal_split": "1/6",
+          "equal_split_verdict": "mismatched",
+          "engine_settled": null
+        },
+        {
+          "figure_kind": "claim",
+          "tract": "davis-half-interest",
+          "as_of": "1927-03-18",
+          "owners": [
+            "davis-daughter-2"
+          ],
+          "death": null,
+          "court": "1/7",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "election_unknown"
+          ],
+          "equal_split": "1/6",
+          "equal_split_verdict": "mismatched",
+          "engine_settled": null
+        },
+        {
+          "figure_kind": "claim",
+          "tract": "davis-half-interest",
+          "as_of": "1927-03-18",
+          "owners": [
+            "davis-daughter-3"
+          ],
+          "death": null,
+          "court": "1/7",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "election_unknown"
+          ],
+          "equal_split": "1/6",
+          "equal_split_verdict": "mismatched",
+          "engine_settled": null
+        },
+        {
+          "figure_kind": "claim",
+          "tract": "davis-half-interest",
+          "as_of": "1927-03-18",
+          "owners": [
+            "davis-daughter-4"
+          ],
+          "death": null,
+          "court": "1/7",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "election_unknown"
+          ],
+          "equal_split": "1/6",
+          "equal_split_verdict": "mismatched",
+          "engine_settled": null
+        }
+      ]
     },
     {
       "id": "frady-v-irvin",
       "cite": "Frady v. Irvin, 245 Ga. 307 (1980)",
       "set": "held-out",
       "seen_before_freeze": false,
-      "verdict": "no decided figures",
-      "answers": "sealed",
-      "blind": null,
-      "blind_label": null,
-      "not_blind_because": [],
+      "verdict": "matched",
+      "answers": "revealed",
+      "blind": false,
+      "blind_label": "rerun, not blind",
+      "not_blind_because": [
+        "the mode differs from the sealed run"
+      ],
       "deaths": [
         {
           "person": "frady-decedent",
@@ -197,7 +367,40 @@
           }
         }
       ],
-      "figures": []
+      "figures": [
+        {
+          "figure_kind": "court",
+          "tract": "bertie-green-place",
+          "as_of": "1972-01-01",
+          "owners": [
+            "frady-son"
+          ],
+          "death": null,
+          "court": "1/6",
+          "graph": "1/6",
+          "verdict": "matched",
+          "codes": [],
+          "equal_split": "1/4",
+          "equal_split_verdict": "mismatched",
+          "engine_settled": null
+        },
+        {
+          "figure_kind": "narrative",
+          "tract": "bertie-green-place",
+          "as_of": "1972-01-01",
+          "owners": [
+            "frady-widow"
+          ],
+          "death": null,
+          "court": "2/3",
+          "graph": "2/3",
+          "verdict": "matched",
+          "codes": [],
+          "equal_split": "1/2",
+          "equal_split_verdict": "mismatched",
+          "engine_settled": null
+        }
+      ]
     },
     {
       "id": "gigger-v-white",
@@ -205,10 +408,12 @@
       "set": "held-out",
       "seen_before_freeze": false,
       "verdict": "no decided figures",
-      "answers": "sealed",
-      "blind": null,
-      "blind_label": null,
-      "not_blind_because": [],
+      "answers": "revealed",
+      "blind": false,
+      "blind_label": "rerun, not blind",
+      "not_blind_because": [
+        "the mode differs from the sealed run"
+      ],
       "deaths": [
         {
           "person": "gigger-decedent",
@@ -239,7 +444,80 @@
         ]
       },
       "holdings_after_each_death": [],
-      "figures": []
+      "figures": [
+        {
+          "figure_kind": "narrative",
+          "tract": "dekalb-house-and-land",
+          "as_of": "1990-12-11",
+          "owners": [
+            "gigger-husband"
+          ],
+          "death": null,
+          "court": "1/4",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "unverified_era"
+          ],
+          "equal_split": "0/1",
+          "equal_split_verdict": "mismatched",
+          "engine_settled": null
+        },
+        {
+          "figure_kind": "narrative",
+          "tract": "dekalb-house-and-land",
+          "as_of": "1990-12-11",
+          "owners": [
+            "gigger-son"
+          ],
+          "death": null,
+          "court": "1/4",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "unverified_era"
+          ],
+          "equal_split": "1/3",
+          "equal_split_verdict": "mismatched",
+          "engine_settled": null
+        },
+        {
+          "figure_kind": "narrative",
+          "tract": "dekalb-house-and-land",
+          "as_of": "1990-12-11",
+          "owners": [
+            "gigger-daughter-1"
+          ],
+          "death": null,
+          "court": "1/4",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "unverified_era"
+          ],
+          "equal_split": "1/3",
+          "equal_split_verdict": "mismatched",
+          "engine_settled": null
+        },
+        {
+          "figure_kind": "narrative",
+          "tract": "dekalb-house-and-land",
+          "as_of": "1990-12-11",
+          "owners": [
+            "gigger-daughter-2"
+          ],
+          "death": null,
+          "court": "1/4",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "unverified_era"
+          ],
+          "equal_split": "1/3",
+          "equal_split_verdict": "mismatched",
+          "engine_settled": null
+        }
+      ]
     },
     {
       "id": "hughes-v-heard",
@@ -247,10 +525,12 @@
       "set": "held-out",
       "seen_before_freeze": false,
       "verdict": "no decided figures",
-      "answers": "sealed",
-      "blind": null,
-      "blind_label": null,
-      "not_blind_because": [],
+      "answers": "revealed",
+      "blind": false,
+      "blind_label": "rerun, not blind",
+      "not_blind_because": [
+        "the mode differs from the sealed run"
+      ],
       "deaths": [
         {
           "person": "tiskie-lindsey",
@@ -285,18 +565,111 @@
         ]
       },
       "holdings_after_each_death": [],
-      "figures": []
+      "figures": [
+        {
+          "figure_kind": "claim",
+          "tract": "fulton-county-10-acres",
+          "as_of": "1955-02-01",
+          "owners": [
+            "hughes-plaintiff-1"
+          ],
+          "death": null,
+          "court": "1/9",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "survivorship_unclear"
+          ],
+          "equal_split": null,
+          "equal_split_verdict": "refused",
+          "engine_settled": null
+        },
+        {
+          "figure_kind": "claim",
+          "tract": "fulton-county-10-acres",
+          "as_of": "1955-02-01",
+          "owners": [
+            "hughes-plaintiff-2"
+          ],
+          "death": null,
+          "court": "1/9",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "survivorship_unclear"
+          ],
+          "equal_split": null,
+          "equal_split_verdict": "refused",
+          "engine_settled": null
+        },
+        {
+          "figure_kind": "claim",
+          "tract": "fulton-county-10-acres",
+          "as_of": "1955-02-01",
+          "owners": [
+            "hughes-plaintiff-3"
+          ],
+          "death": null,
+          "court": "1/9",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "survivorship_unclear"
+          ],
+          "equal_split": null,
+          "equal_split_verdict": "refused",
+          "engine_settled": null
+        },
+        {
+          "figure_kind": "claim",
+          "tract": "fulton-county-10-acres",
+          "as_of": "1955-02-01",
+          "owners": [
+            "hughes-plaintiff-4"
+          ],
+          "death": null,
+          "court": "1/9",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "survivorship_unclear"
+          ],
+          "equal_split": null,
+          "equal_split_verdict": "refused",
+          "engine_settled": null
+        },
+        {
+          "figure_kind": "claim",
+          "tract": "fulton-county-10-acres",
+          "as_of": "1955-02-01",
+          "owners": [
+            "hughes-plaintiff-5"
+          ],
+          "death": null,
+          "court": "1/9",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "survivorship_unclear"
+          ],
+          "equal_split": null,
+          "equal_split_verdict": "refused",
+          "engine_settled": null
+        }
+      ]
     },
     {
       "id": "jones-v-alexander",
       "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)",
       "set": "held-out",
       "seen_before_freeze": false,
-      "verdict": "no decided figures",
-      "answers": "sealed",
-      "blind": null,
-      "blind_label": null,
-      "not_blind_because": [],
+      "verdict": "refused",
+      "answers": "revealed",
+      "blind": false,
+      "blind_label": "rerun, not blind",
+      "not_blind_because": [
+        "the mode differs from the sealed run"
+      ],
       "deaths": [
         {
           "person": "mollie-nunnally",
@@ -371,18 +744,56 @@
           }
         }
       ],
-      "figures": []
+      "figures": [
+        {
+          "figure_kind": "court",
+          "tract": "polk-county-land",
+          "as_of": "1949-12-31",
+          "owners": [
+            "nunnally-daughter"
+          ],
+          "death": null,
+          "court": "1/3",
+          "graph": "1/3",
+          "verdict": "matched",
+          "codes": [],
+          "equal_split": "1/7",
+          "equal_split_verdict": "mismatched",
+          "engine_settled": null
+        },
+        {
+          "figure_kind": "court",
+          "tract": "polk-county-land",
+          "as_of": "1952-02-18",
+          "owners": [
+            "nunnally-daughter-husband"
+          ],
+          "death": null,
+          "court": "1/15",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "spouse_not_covered",
+            "election_unknown"
+          ],
+          "equal_split": "0/1",
+          "equal_split_verdict": "mismatched",
+          "engine_settled": null
+        }
+      ]
     },
     {
       "id": "payton-v-johnson",
       "cite": "Payton v. Johnson, 228 Ga. 810 (1972)",
       "set": "held-out",
       "seen_before_freeze": false,
-      "verdict": "no decided figures",
-      "answers": "sealed",
-      "blind": null,
-      "blind_label": null,
-      "not_blind_because": [],
+      "verdict": "refused",
+      "answers": "revealed",
+      "blind": false,
+      "blind_label": "rerun, not blind",
+      "not_blind_because": [
+        "the mode differs from the sealed run"
+      ],
       "deaths": [
         {
           "person": "james-payton-sr",
@@ -415,7 +826,26 @@
         ]
       },
       "holdings_after_each_death": [],
-      "figures": []
+      "figures": [
+        {
+          "figure_kind": "court",
+          "tract": "bibb-county-farm",
+          "as_of": "1949-12-31",
+          "owners": [
+            "rena-payton"
+          ],
+          "death": null,
+          "court": "1/3",
+          "graph": null,
+          "verdict": "refused",
+          "codes": [
+            "survivorship_unclear"
+          ],
+          "equal_split": null,
+          "equal_split_verdict": "refused",
+          "engine_settled": null
+        }
+      ]
     },
     {
       "id": "reed-v-norman",
@@ -712,11 +1142,13 @@
       "cite": "Roach v. Roach, 285 Ga. 389 (2009)",
       "set": "held-out",
       "seen_before_freeze": false,
-      "verdict": "no decided figures",
-      "answers": "sealed",
-      "blind": null,
-      "blind_label": null,
-      "not_blind_because": [],
+      "verdict": "matched",
+      "answers": "revealed",
+      "blind": false,
+      "blind_label": "rerun, not blind",
+      "not_blind_because": [
+        "the mode differs from the sealed run"
+      ],
       "deaths": [
         {
           "person": "roach-decedent",
@@ -798,7 +1230,24 @@
           }
         }
       ],
-      "figures": []
+      "figures": [
+        {
+          "figure_kind": "court",
+          "tract": "floyd-county-tract",
+          "as_of": "1998-09-19",
+          "owners": [
+            "roach-child-1"
+          ],
+          "death": null,
+          "court": "1/6",
+          "graph": "1/6",
+          "verdict": "matched",
+          "codes": [],
+          "equal_split": "1/6",
+          "equal_split_verdict": "matched",
+          "engine_settled": null
+        }
+      ]
     }
   ],
   "load_errors": []
