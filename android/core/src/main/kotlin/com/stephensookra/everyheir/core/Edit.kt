@@ -156,6 +156,42 @@ object Edit {
         return Outcome.Ok(NewDates(bornFrom, bornTo, diedFrom, diedTo, alive))
     }
 
+    /** `_check_open`, the first check of every entry call: facts freeze once a death is settled. */
+    fun checkOpen(settledCount: Int): Reason? =
+        if (settledCount != 0) {
+            Reason("facts_frozen", "a death is already settled; enter the change in a new graph and replay")
+        } else null
+
+    /**
+     * A share of a tract, as `add_holding` takes it. The numerator and denominator are decimal
+     * integers ([Rational.wireInteger]), so the core is the only place they are numbers.
+     */
+    data class Holding(val person: String, val tract: String, val tractName: String, val num: String, val den: String)
+
+    /** A `tract_holders` row, its share already read with `wire_int`. */
+    data class Holder(val person: String, val share: Rational)
+
+    /**
+     * `add_holding` up to its write, after [checkOpen]. [holders] runs the `tract_holders` read,
+     * and only once the fraction passes. Text that is not a decimal integer is refused with the
+     * engine's sentence for a fraction out of range: the engine takes integers and never sees text.
+     */
+    fun checkHolding(holding: Holding, holders: () -> List<Holder>): Reason? {
+        val badValue = Reason("bad_value", "a holding must be a fraction above 0 and at most 1, not ${holding.num}/${holding.den}")
+        val num = runCatching { Rational.wireInteger(holding.num) }.getOrNull() ?: return badValue
+        val den = runCatching { Rational.wireInteger(holding.den) }.getOrNull() ?: return badValue
+        if (num.signum() <= 0 || num > den) return badValue
+        val rows = holders()
+        if (rows.any { it.person == holding.person }) {
+            return Reason("duplicate_holding", "${repr(holding.person)} already holds ${repr(holding.tract)}; enter it once")
+        }
+        val total = rows.fold(Rational.of(num, den)) { sum, row -> sum + row.share }
+        if (total > Rational.one) {
+            return Reason("tract_over_one", "${repr(holding.tract)} would be held $total, more than whole")
+        }
+        return null
+    }
+
     fun unknownKind(kind: String) = Reason("bad_value", "unknown change kind ${repr(kind)}")
 
     fun deathsOrdered(a: Triple<CivilDate, CivilDate, CivilDate?>, b: Triple<CivilDate, CivilDate, CivilDate?>): Boolean {

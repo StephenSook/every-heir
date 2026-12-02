@@ -141,6 +141,41 @@ class EditVectorTest {
         assertTrue(failure.message.orEmpty().contains("edit decision"))
     }
 
+    /**
+     * Each add_holding case, as a client enters its own family: the open check on settled_count,
+     * then the fraction, then tract_holders only once the fraction passes.
+     */
+    @Test
+    fun everyHoldingDecisionMatchesEngine() {
+        val cases = vectors.fieldsOf("holdings")
+        assertTrue(cases.size > 10)
+        val codes = mutableSetOf<String>()
+        var accepted = 0
+        for ((index, case) in cases.withIndex()) {
+            val h = case.required("holding")
+            val holding = Edit.Holding(h.text("person"), h.text("tract"), h.text("tract_name"), h.text("num"), h.text("den"))
+            val label = "${case.text("family")} #$index ${holding.person} ${holding.num}/${holding.den}"
+            val reads = Reads(case.fieldsOf("reads"), label)
+            val settled = reads.read("settled_count").fieldsOf("rows").single().integer("n").toInt()
+            val got = Edit.checkOpen(settled) ?: Edit.checkHolding(holding) {
+                reads.read("tract_holders").fieldsOf("rows").map {
+                    Edit.Holder(it.text("person"), Rational.fromWire(it.text("num"), it.text("den")))
+                }
+            }
+            reads.assertExhausted()
+            val want = case.required("result")
+            if (want.get("ok")?.asBoolean() == true) {
+                assertNull("$label: the engine accepted it", got)
+                accepted++
+            } else {
+                assertEquals("$label: refusal", Reason(want.text("code"), want.text("message")), got)
+                codes += want.text("code")
+            }
+        }
+        assertEquals(setOf("bad_value", "duplicate_holding", "facts_frozen", "tract_over_one"), codes)
+        assertTrue("few accepted holdings", accepted > 3)
+    }
+
     @Test
     fun deathOrderMatchesEngine() {
         fun side(row: JsonNode) = Triple(requireNotNull(row[0].day()), requireNotNull(row[1].day()), row[2].day())
