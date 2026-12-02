@@ -625,3 +625,17 @@ One entry per change: what changed, why, and how it was checked.
   docs-sync test. A baseline test was written after its Cypher line, so I removed that line,
   watched the test fail with `survivorship_unclear`, and restored it. Same-day deaths with no
   recorded pair still refuse. Reed still matches 9 of 9. Full local gate exit 0.
+
+### CI installs the relate CLI 1.5.0 and both gates check its version
+
+- What: CI downloads `relate-linux-amd64` from the relate v1.5.0 GitHub release, checks it
+  against the SHA-256 GitHub publishes for that asset, and puts it on PATH. CI sets
+  `DO_NOT_TRACK=1` and `RELATE_TELEMETRY=off`. The version step in CI and in
+  scripts/ci_local.sh now also checks the CLI (`--cli relate`). The local CLI was 1.4.0; it is
+  now 1.5.0, and its bytes match the digest GitHub publishes for `relate-darwin-arm64`.
+- Why: the date-parameter parity test (next commit) runs the same query through Python, the
+  CLI's `--param` and the MCP `read_cypher` tool, so CI needs the pinned CLI. The pin rule
+  covers the CLI, and nothing checked it before.
+- Checked: the version check passes locally for package and CLI, and exits 1 when the CLI path
+  does not exist. Full local gate exit 0. The CI step is checked by the first CI run on this
+  commit.
