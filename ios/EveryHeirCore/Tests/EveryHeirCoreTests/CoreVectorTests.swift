@@ -302,6 +302,26 @@ final class CoreVectorTests: XCTestCase {
         XCTAssertTrue(codes.contains(Settle.outOfRange), "the vectors reach a share past 64 bits")
     }
 
+    /// The engine orders death_context: eras by start, each era's quotes by id. The core keeps
+    /// the order it is given, so the vectors must carry it as the store returned it.
+    func testDeathContextArrivesInStoreOrder() throws {
+        var eras = 0
+        for family in try vectors().deaths {
+            for c in family.deaths {
+                let starts = c.eras.map(\.start)
+                XCTAssertEqual(starts, starts.sorted(), "\(family.family)/\(c.decedent): era order")
+                for era in c.eras {
+                    let ids = era.quoteIds.map { Array($0.unicodeScalars.map(\.value)) }
+                    XCTAssertEqual(
+                        ids, ids.sorted { $0.lexicographicallyPrecedes($1) },
+                        "\(family.family)/\(c.decedent): quotes of \(era.id)")
+                    eras += 1
+                }
+            }
+        }
+        XCTAssertGreaterThan(eras, 0, "no era was checked")
+    }
+
     func testTheDescentBoundIsReachedAndRefusedPastIt() throws {
         var over = 0
         var deepest = 0

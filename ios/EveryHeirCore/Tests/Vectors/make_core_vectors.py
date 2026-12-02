@@ -107,8 +107,10 @@ def store_era(row: dict[str, Any], book_era: RuleEra) -> dict[str, Any]:
     """An era as the phone reads it: the death_context row, with the quotes cut to their ids.
     Refuses to go on if the store and the book the engine settles from disagree."""
     era = jsonable({k: v for k, v in row.items() if k != "quotes"})
-    # COLLECT gives no order, and the settle never depends on it: record the ids sorted.
-    era["quote_ids"] = sorted(q["id"] for q in row["quotes"])
+    # Recorded in the order the store returns them; death_context orders quotes by id.
+    era["quote_ids"] = [q["id"] for q in row["quotes"]]
+    if era["quote_ids"] != sorted(era["quote_ids"]):
+        raise RuntimeError(f"death_context returned era {row['id']}'s quotes out of id order")
     book = era_json(book_era)
     spouse = book.pop("spouse")
     flat = book | {
@@ -167,6 +169,8 @@ def settle_case(graph: Recording, x: str) -> dict[str, Any]:
         raise RuntimeError(f"death_context for {x} did not return one row")
     ctx = ctx_call["rows"][0]
     era_ids = [e["id"] for e in ctx["eras"]]
+    if [e["start"] for e in ctx["eras"]] != sorted(e["start"] for e in ctx["eras"]):
+        raise RuntimeError(f"death_context returned {x}'s eras out of start order")
     descent = one(capture, "descent_over_bound")
     spouses = one(capture, "spouses")
     descendants = one(capture, "descendants")
