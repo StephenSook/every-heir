@@ -1687,3 +1687,29 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: a test written first failed on exactly that line. It runs check-opinions in the
   repo and in a copy with no git history, and now finds the sealed and rerun blocks identical.
   The full suite passes (446).
+
+### README: setup, the keyless quick start in the kit's JUDGE blocks, and three ways to ask the store
+
+- What: a "Setup and run" section before "Rebuild the data".
+  - JUDGE-QUICK-START holds `uv run everyheir check-opinions`. JUDGE-EXPECTED holds the
+    sealed blind result line. Both are one fenced line, the form the submission kit's smoke
+    test reads.
+  - The last nine lines the command prints are pasted below, from a run, and each block is
+    explained: Reed v. Norman, the sealed blind test, and the labelled rerun.
+  - "Ask the store yourself" prints three lines: `everyheir holdings`, `store_opens.py`, and a
+    relate CLI 1.5.0 line that runs cypher/holdings.cypher on data/every-heir.rl read-only,
+    with J. C. Reed's row (5/8 by two paths) pasted from its output.
+- Why: the judge path needs one keyless command with expected output, and a way to query the
+  committed store directly. The relate CLI line was a plan item marked not verified.
+- Checked: tests/test_readme.py, written first, failed with no section. It now checks:
+  - both JUDGE blocks with the kit's own pattern;
+  - the expected line is a line of a fresh check-opinions run, and the pasted lines are its
+    exact ending;
+  - each of the three printed commands exits 0 under `bash -euo pipefail`, holdings and
+    store_opens print what they claim, the relate CLI prints the pasted row, and the store's
+    SHA-256 and the data folder's files are unchanged afterward.
+  - The relate CLI line was run by hand on the committed store first. A bare date fails
+    ("invalid parameter JSON"), so the date is passed as a JSON string.
+  - The warm run took 0.3 s on this Mac. Python ">=3.12" is from pyproject.toml. 2da54fc is
+    an ancestor of 0d6fec7, the commit that first added families/held-out-answers.json.
+  - No em dash, en dash, curly quote, semicolon or listed AI word in the new prose.
