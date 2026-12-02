@@ -53,6 +53,8 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        # Phudu and Geist Mono, OFL; their licenses ship beside them in Fonts/.
+        UIAppFonts: [Phudu-Variable.ttf, GeistMono-Variable.ttf]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.stephensookra.everyheir
