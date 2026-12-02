@@ -217,6 +217,7 @@ Settle can answer only when the store holds these facts. Each one is one field t
 3. The decedent's date of death, as one day or a range.
 4. For each heir, survival evidence: a date they were known to be alive after the decedent
    died, or the date they died.
+5. For each child link, a yes to the question in Before each child link (required).
 
 Then the links that make someone an heir: each child to each parent, and each marriage that
 could leave a surviving spouse, with the spouse's sex. A death before July 1, 1969 with a widow
@@ -238,3 +239,20 @@ can't change once a death is settled (`facts_frozen`). After that, a change is a
 | 5 | `add_child`: each child to each parent | `guard_add_child.cypher`, `add_child.cypher` | `already_linked`, `child_born_before_parent`, `cycle`, `facts_frozen`, `married_in_line`, `unknown_person` |
 | 6 | `settle`: each death, earliest first | the settle reads | any code `docs/refusals.json` lists for settle |
 | 7 | `holdings`: the owners of a tract on a date | `holdings.cypher`, `holdings_unclear.cypher`, `held_total.cypher` | none: it reads only |
+
+### Before each child link (required)
+
+A family has no field for an adoption, a birth outside the marriage, or a child who killed the
+parent, and each one can change who inherits. So before every `add_child`, the client asks one
+question, yes or no:
+
+> Is <child> a birth child able to inherit from <parent>: not adopted out, not born outside the marriage without proof, not the parent's killer?
+
+If the answer isn't yes, the client doesn't call `add_child`. It refuses with
+`inheritance_unconfirmed`, whose reason and fix are in `docs/refusals.json` (when: entry). The
+engine never raises this code. It can't see these facts, so the question is the only check.
+
+A settled death then says what it assumed: one line for each child link a share passes
+through, "<child> is treated as a birth child able to inherit from <parent>: not adopted out,
+not born outside the marriage without proof, not the parent's killer, as entered". Every
+holdings read says "no sale or gift by an heir is recorded, and deeds are not read".

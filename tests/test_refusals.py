@@ -37,7 +37,7 @@ def raised_in_engine() -> set[str]:
 
 def test_the_list_holds_exactly_the_codes_the_engine_can_raise() -> None:
     gaps = {e.gap_code for e in load_rules().eras if e.gap_code}
-    want = raised_in_engine() | gaps | {"earlier_death_refused"}
+    want = raised_in_engine() | gaps | {"earlier_death_refused", "inheritance_unconfirmed"}
     assert len(want) >= 38 and "share_arithmetic_out_of_range" in want and gaps
     assert {row["code"] for row in refusals.table()} == want
 

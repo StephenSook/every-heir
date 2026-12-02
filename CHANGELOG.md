@@ -2305,3 +2305,35 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: 32 pass. Four engine mutants each failed tests here: the spouse floor removed (4
   failed), a 5-day survival margin for spouses (1), a death on an era's first day sent to the
   era before (5), and a 60-day survival margin for children (1).
+
+### Say what the engine can't see: child links, deeds, and a client question before each link
+
+- What: settle now states one assumption for each child link a share passes through: "<child>
+  is treated as a birth child able to inherit from <parent>: not adopted out, not born outside
+  the marriage without proof, not the parent's killer, as entered". A child who died first
+  with no issue carries no share and gets no line. `Holdings` gains `assumptions`, and every
+  holdings read carries "no sale or gift by an heir is recorded, and deeds are not read", which
+  the `holdings` command prints under each tract. `docs/refusals.json` gains
+  `inheritance_unconfirmed` (when: entry), a code the client raises, never the engine.
+  `docs/family-format.md` makes the client step required on the from-empty path: before every
+  `add_child`, ask "Is <child> a birth child able to inherit from <parent>: not adopted out,
+  not born outside the marriage without proof, not the parent's killer?", and refuse with
+  `inheritance_unconfirmed` unless the answer is yes. The minimum-facts list gains that yes as
+  its fifth fact. The README's Limits now name a year's support and deeds. No family file
+  changed, so the sealed digests didn't move. The seal log names 3f896f5 and adds this row.
+- Why: the edge-case sweep found facts with no field in a family (an adoption, a birth outside
+  the marriage, a parent's killer, a later deed, a year's support) that change who inherits
+  with no refusal and no warning. Court families follow their opinions, but a person filling in
+  the "Start your own family" form doesn't. The orchestrator approved both halves: say the
+  assumption in every result, and ask before every link.
+- Checked: `tests/test_inheritance_assumptions.py` ran red first (no `DEEDS_NOT_READ`). It
+  checks the exact link lines for a family with a spouse, a living child, a predeceased child
+  with a grandchild and a predeceased child with no issue (links in heir order, the marriage
+  line still first, no line for the child with no issue), the deeds line on every holdings
+  read and once per tract in the command, the new code in the committed list with when
+  "entry", that the engine never raises it and no court result names it, the question in the
+  required step, and year's support in Limits. Four mutants each failed a test: links stop at
+  the first parent, no deeds line on a read, no deeds line printed, and the code taken out of
+  the required step. The engine digest changed, so results, exports and vectors were
+  regenerated: all equal HEAD apart from the digest, both stores kept their content, and
+  `docs/refusals.json` differs only by the new row.

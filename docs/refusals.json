@@ -146,6 +146,14 @@
       "fix": "An edit replays every worked-out death."
     },
     {
+      "code": "inheritance_unconfirmed",
+      "when": [
+        "entry"
+      ],
+      "reason": "This person isn't confirmed as able to inherit from this parent.",
+      "fix": "Link them only if they're a birth child of this parent, not adopted out, not born outside the marriage without proof, and not the parent's killer. The engine can't check these facts, so it doesn't work out shares through this link."
+    },
+    {
       "code": "married_in_line",
       "when": [
         "entry"

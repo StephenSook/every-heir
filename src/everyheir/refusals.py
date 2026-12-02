@@ -1,8 +1,9 @@
 """Every refusal code the engine can raise, with one plain reason and one fix each.
 
 The codes come from engine.py itself: table() reads the source for every code handed to
-Reason, Refused or refuse, adds each gap era's code from the rule book and the court check's
-earlier_death_refused, and joins them to the wording below. It stops if a code has no wording
+Reason, Refused or refuse, adds each gap era's code from the rule book, the court check's
+earlier_death_refused and the client's inheritance_unconfirmed, and joins them to the wording
+below. It stops if a code has no wording
 or the wording names a code the engine cannot raise. scripts/write_refusals.py writes the
 result to docs/refusals.json, which the page and both phones read.
 
@@ -88,6 +89,12 @@ WORDING: dict[str, tuple[str, str]] = {
     "earlier_death_refused": (
         "An earlier death in this family was refused, so this one was not replayed.",
         "Fix the earlier death first.",
+    ),
+    "inheritance_unconfirmed": (
+        "This person isn't confirmed as able to inherit from this parent.",
+        "Link them only if they're a birth child of this parent, not adopted out, not born"
+        " outside the marriage without proof, and not the parent's killer. The engine can't"
+        " check these facts, so it doesn't work out shares through this link.",
     ),
     "election_unknown": (
         "The record does not say whether the widow took dower or a child's part, and this"
@@ -234,6 +241,8 @@ def table(
     book = load_rules() if book is None else book
     when = engine_codes()
     when["earlier_death_refused"] = {"court_check"}
+    # Raised by the client, before add_child, when the eligibility question isn't answered yes.
+    when["inheritance_unconfirmed"] = {"entry"}
     gaps = {e.gap_code: e.gap_reason or "" for e in book.eras if e.gap_code}
     missing = sorted(set(when) - set(wording))
     unknown = sorted(set(wording) - set(when))

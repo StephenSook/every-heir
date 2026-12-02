@@ -29,6 +29,18 @@ SEXES = frozenset({"F", "M"})
 # A widow's election where the era requires one: she took a child's part, she took dower, or
 # the record shows she made no election of a child's part. Unknown is None, and refuses.
 ELECTIONS = frozenset({"child_part", "dower", "none"})
+# Facts a family has no field for. Each one can change who inherits, so the result says it
+# assumed them: once per child link a share passes through, and once per holdings read.
+DEEDS_NOT_READ = "no sale or gift by an heir is recorded, and deeds are not read"
+
+
+def link_assumption(child: str, parent: str) -> str:
+    return (
+        f"{child} is treated as a birth child able to inherit from {parent}: not adopted out,"
+        " not born outside the marriage without proof, not the parent's killer, as entered"
+    )
+
+
 SPOUSE_WITH_DESCENDANTS = "spouse-and-descendants"
 SPOUSE_ALONE = "spouse-alone"
 DESCENDANTS = "children-first-degree"
@@ -166,6 +178,7 @@ class Holdings:
     owners: tuple[Holding, ...]
     unclear: tuple[str, ...]
     total: Fraction
+    assumptions: tuple[str, ...]
 
 
 def live_lines(parent: str, children: dict[str, list[Kin]]) -> list[Kin]:
@@ -803,6 +816,18 @@ class Graph:
             for p in plan
             if p.heir in unrecorded
         ]
+        parent_of = {k.id: k.parent for k in descendants}
+        linked: list[tuple[str, str]] = []
+        for p in plan:
+            at = p.heir
+            while at in parent_of and at != x:
+                link = (at, parent_of[at] or x)
+                if link not in linked:
+                    linked.append(link)
+                at = link[1]
+        assumptions += [
+            link_assumption(names[child], names.get(parent, name)) for child, parent in linked
+        ]
         if spouse is not None:
             assumptions.insert(
                 0, f"{spouse.name} is treated as married to {name} at the death, as entered"
@@ -1014,7 +1039,7 @@ class Graph:
         held = sum((Fraction(wire_int(n), wire_int(d)) for n, d in parts), Fraction(0))
         if total != held:
             raise RuntimeError(f"holdings of {tract} add up to {total}, but {held} was held")
-        return Holdings(tract, as_of, owners, unclear, total)
+        return Holdings(tract, as_of, owners, unclear, total, (DEEDS_NOT_READ,))
 
 
 class ShareRangeError(RuntimeError):
