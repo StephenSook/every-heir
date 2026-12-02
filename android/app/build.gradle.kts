@@ -257,6 +257,10 @@ dependencies {
 
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    // The Compose test library brings Espresso 3.5.0, which reflects on the hidden
+    // InputManager.getInstance. Android 17 removed it, so every Compose test failed on the Pixel
+    // 10 at setup. 3.7.0 (the same AndroidX Test release as runner 1.7.0) uses getSystemService.
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
     androidTestImplementation(platform("androidx.compose:compose-bom:2025.08.00"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
 }
