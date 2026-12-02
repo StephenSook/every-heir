@@ -139,9 +139,14 @@ def store_survivorship(graph: Recording, ctx: dict[str, Any]) -> list[dict[str, 
     stored = [jsonable(r) for r in rows]
     for r in stored:
         r["quote"] = {k: r["quote"][k] for k in ("id", "text", "url")}
-    book = [survivorship_json(r) for r in graph.book.survivorship_covering(ctx["died_from"], ctx["died_to"])]
-    trimmed = [{k: r[k] for k in b} for r, b in zip(stored, book)]
-    if len(stored) != len(book) or trimmed != book:
+    book = [
+        survivorship_json(r)
+        for r in graph.book.survivorship_covering(ctx["died_from"], ctx["died_to"])
+    ]
+    if (
+        len(stored) != len(book)
+        or [{k: r[k] for k in b} for r, b in zip(stored, book, strict=True)] != book
+    ):
         raise RuntimeError(f"stored survivorship rules for {ctx['id']} differ from the rule book")
     return stored
 
@@ -260,8 +265,12 @@ def test_families(book: RuleBook) -> list[tuple[str, Recording, list[str]]]:
             f"1863-widow-election-{election}",
             family(
                 book,
-                [dead("husband", "1920-05-01", sex="M", election=election), alive("widow", sex="F"),
-                 alive("child-1"), alive("child-2")],
+                [
+                    dead("husband", "1920-05-01", sex="M", election=election),
+                    alive("widow", sex="F"),
+                    alive("child-1"),
+                    alive("child-2"),
+                ],
                 kids("husband", "child-1", "child-2"),
                 [("husband", "widow")],
             ),
@@ -273,8 +282,11 @@ def test_families(book: RuleBook) -> list[tuple[str, Recording, list[str]]]:
             f"1863-widow-{n}-lines",
             family(
                 book,
-                [dead("husband", "1920-05-01", sex="M", election="child_part"), alive("widow", sex="F"),
-                 *[alive(i) for i in ids]],
+                [
+                    dead("husband", "1920-05-01", sex="M", election="child_part"),
+                    alive("widow", sex="F"),
+                    *[alive(i) for i in ids],
+                ],
                 kids("husband", *ids),
                 [("husband", "widow")],
             ),
@@ -282,100 +294,186 @@ def test_families(book: RuleBook) -> list[tuple[str, Recording, list[str]]]:
         )
     add(
         "1863-widow-alone",
-        family(book, [dead("husband", "1920-05-01", sex="M"), alive("widow", sex="F")],
-               marriages=[("husband", "widow")]),
+        family(
+            book,
+            [dead("husband", "1920-05-01", sex="M"), alive("widow", sex="F")],
+            marriages=[("husband", "widow")],
+        ),
         ["husband"],
     )
     # 1969 era: a widow takes with the child lines; a widower is not covered.
     add(
         "1969-widow-one-child",
-        family(book, [dead("husband", "1975-03-03", sex="M"), alive("widow", sex="F"), alive("child-1")],
-               kids("husband", "child-1"), [("husband", "widow")]),
+        family(
+            book,
+            [dead("husband", "1975-03-03", sex="M"), alive("widow", sex="F"), alive("child-1")],
+            kids("husband", "child-1"),
+            [("husband", "widow")],
+        ),
         ["husband"],
     )
     add(
         "1969-widower",
-        family(book, [dead("wife", "1975-03-03", sex="F"), alive("widower", sex="M"), alive("child-1")],
-               kids("wife", "child-1"), [("wife", "widower")]),
+        family(
+            book,
+            [dead("wife", "1975-03-03", sex="F"), alive("widower", sex="M"), alive("child-1")],
+            kids("wife", "child-1"),
+            [("wife", "widower")],
+        ),
         ["wife"],
     )
     # 1998 era: either spouse; per stirpes through a child who died first.
     add(
         "1998-widower-three-children",
-        family(book, [dead("wife", "2005-07-07", sex="F"), alive("widower", sex="M"),
-                      alive("child-1"), alive("child-2"), alive("child-3")],
-               kids("wife", "child-1", "child-2", "child-3"), [("wife", "widower")]),
+        family(
+            book,
+            [
+                dead("wife", "2005-07-07", sex="F"),
+                alive("widower", sex="M"),
+                alive("child-1"),
+                alive("child-2"),
+                alive("child-3"),
+            ],
+            kids("wife", "child-1", "child-2", "child-3"),
+            [("wife", "widower")],
+        ),
         ["wife"],
     )
     add(
         "1998-per-stirpes",
-        family(book, [dead("parent", "2005-07-07"), alive("child-1"), dead("child-2", "2001-01-01"),
-                      alive("grandchild-1"), alive("grandchild-2"), alive("grandchild-3")],
-               kids("parent", "child-1", "child-2") + kids("child-2", "grandchild-1", "grandchild-2",
-                                                            "grandchild-3")),
+        family(
+            book,
+            [
+                dead("parent", "2005-07-07"),
+                alive("child-1"),
+                dead("child-2", "2001-01-01"),
+                alive("grandchild-1"),
+                alive("grandchild-2"),
+                alive("grandchild-3"),
+            ],
+            kids("parent", "child-1", "child-2")
+            + kids("child-2", "grandchild-1", "grandchild-2", "grandchild-3"),
+        ),
         ["parent"],
     )
     add(
         "1998-all-children-predeceased",
-        family(book, [dead("parent", "2005-07-07"), dead("child-1", "2001-01-01"),
-                      dead("child-2", "2002-02-02"), alive("grandchild-1"), alive("grandchild-2")],
-               kids("parent", "child-1", "child-2") + kids("child-1", "grandchild-1")
-               + kids("child-2", "grandchild-2")),
+        family(
+            book,
+            [
+                dead("parent", "2005-07-07"),
+                dead("child-1", "2001-01-01"),
+                dead("child-2", "2002-02-02"),
+                alive("grandchild-1"),
+                alive("grandchild-2"),
+            ],
+            kids("parent", "child-1", "child-2")
+            + kids("child-1", "grandchild-1")
+            + kids("child-2", "grandchild-2"),
+        ),
         ["parent"],
     )
     add("1998-no-heirs", family(book, [dead("loner", "2005-07-07")]), ["loner"])
     add(
         "1998-two-spouses",
-        family(book, [dead("person", "2005-07-07", sex="M"), alive("spouse-1", sex="F"),
-                      alive("spouse-2", sex="F")],
-               marriages=[("person", "spouse-1"), ("person", "spouse-2")]),
+        family(
+            book,
+            [
+                dead("person", "2005-07-07", sex="M"),
+                alive("spouse-1", sex="F"),
+                alive("spouse-2", sex="F"),
+            ],
+            marriages=[("person", "spouse-1"), ("person", "spouse-2")],
+        ),
         ["person"],
     )
     add(
         "1998-two-lines-of-descent",
-        family(book, [dead("parent", "2005-07-07"), dead("child-1", "2001-01-01"),
-                      dead("child-2", "2001-02-02"), alive("grandchild")],
-               kids("parent", "child-1", "child-2") + [("grandchild", "child-1"),
-                                                         ("grandchild", "child-2")]),
+        family(
+            book,
+            [
+                dead("parent", "2005-07-07"),
+                dead("child-1", "2001-01-01"),
+                dead("child-2", "2001-02-02"),
+                alive("grandchild"),
+            ],
+            [
+                *kids("parent", "child-1", "child-2"),
+                ("grandchild", "child-1"),
+                ("grandchild", "child-2"),
+            ],
+        ),
         ["parent"],
     )
     add(
         "1998-posthumous-child",
-        family(book, [dead("parent", "2005-07-07"), alive("child-1"),
-                      alive("child-2", born="2006-01-01")],
-               kids("parent", "child-1", "child-2")),
+        family(
+            book,
+            [dead("parent", "2005-07-07"), alive("child-1"), alive("child-2", born="2006-01-01")],
+            kids("parent", "child-1", "child-2"),
+        ),
         ["parent"],
     )
     add(
         "1998-grandchild-born-after",
-        family(book, [dead("parent", "2005-07-07"), dead("child-1", "2001-01-01"),
-                      alive("grandchild-1", born="2006-01-01"), alive("child-2")],
-               kids("parent", "child-1", "child-2") + kids("child-1", "grandchild-1")),
+        family(
+            book,
+            [
+                dead("parent", "2005-07-07"),
+                dead("child-1", "2001-01-01"),
+                alive("grandchild-1", born="2006-01-01"),
+                alive("child-2"),
+            ],
+            kids("parent", "child-1", "child-2") + kids("child-1", "grandchild-1"),
+        ),
         ["parent"],
     )
     add(
         "1998-birth-unclear",
-        family(book, [dead("parent", "2005-07-07"), alive("child-1"),
-                      alive("child-2", born=("2005-01-01", "2006-01-01"))],
-               kids("parent", "child-1", "child-2")),
+        family(
+            book,
+            [
+                dead("parent", "2005-07-07"),
+                alive("child-1"),
+                alive("child-2", born=("2005-01-01", "2006-01-01")),
+            ],
+            kids("parent", "child-1", "child-2"),
+        ),
         ["parent"],
     )
     add(
         "1998-survivorship-unclear",
-        family(book, [dead("parent", "2005-07-07", sex="M"), {"id": "spouse", "sex": "F"},
-                      alive("child-1"), {"id": "child-2"}],
-               kids("parent", "child-1", "child-2"), [("parent", "spouse")]),
+        family(
+            book,
+            [
+                dead("parent", "2005-07-07", sex="M"),
+                {"id": "spouse", "sex": "F"},
+                alive("child-1"),
+                {"id": "child-2"},
+            ],
+            kids("parent", "child-1", "child-2"),
+            [("parent", "spouse")],
+        ),
         ["parent"],
     )
     add(
         "1998-birth-unrecorded-assumption",
-        family(book, [dead("parent", "2005-07-07", born="1940-01-01"), alive("child-1"),
-                      alive("child-2", born="1970-01-01")],
-               kids("parent", "child-1", "child-2")),
+        family(
+            book,
+            [
+                dead("parent", "2005-07-07", born="1940-01-01"),
+                alive("child-1"),
+                alive("child-2", born="1970-01-01"),
+            ],
+            kids("parent", "child-1", "child-2"),
+        ),
         ["parent"],
     )
-    add("no-death-date", family(book, [alive("person"), alive("child-1")], kids("person", "child-1")),
-        ["person"])
+    add(
+        "no-death-date",
+        family(book, [alive("person"), alive("child-1")], kids("person", "child-1")),
+        ["person"],
+    )
     add(
         "already-settled",
         family(book, [dead("parent", "2005-07-07"), alive("child-1")], kids("parent", "child-1")),
@@ -394,33 +492,58 @@ def test_families(book: RuleBook) -> list[tuple[str, Recording, list[str]]]:
     ):
         add(
             f"era-{name}",
-            family(book, [dead("parent", died), alive("child-1"), alive("child-2")],
-                   kids("parent", "child-1", "child-2")),
+            family(
+                book,
+                [dead("parent", died), alive("child-1"), alive("child-2")],
+                kids("parent", "child-1", "child-2"),
+            ),
             ["parent"],
         )
     # Two deaths whose order the record cannot show.
     add(
         "simultaneous-2010-spouses",
-        family(book, [dead("husband", "2010-04-04", sex="M"), dead("wife", "2010-04-04", sex="F"),
-                      alive("child-1"), alive("child-2")],
-               kids("husband", "child-1", "child-2") + kids("wife", "child-1", "child-2"),
-               [("husband", "wife")], [("husband", "wife")]),
+        family(
+            book,
+            [
+                dead("husband", "2010-04-04", sex="M"),
+                dead("wife", "2010-04-04", sex="F"),
+                alive("child-1"),
+                alive("child-2"),
+            ],
+            kids("husband", "child-1", "child-2") + kids("wife", "child-1", "child-2"),
+            [("husband", "wife")],
+            [("husband", "wife")],
+        ),
         ["husband", "wife"],
     )
     add(
         "simultaneous-2010-with-child",
-        family(book, [dead("parent", "2010-04-04"), dead("child-1", "2010-04-04"),
-                      alive("grandchild-1"), alive("child-2")],
-               kids("parent", "child-1", "child-2") + kids("child-1", "grandchild-1"),
-               simultaneous=[("parent", "child-1")]),
+        family(
+            book,
+            [
+                dead("parent", "2010-04-04"),
+                dead("child-1", "2010-04-04"),
+                alive("grandchild-1"),
+                alive("child-2"),
+            ],
+            kids("parent", "child-1", "child-2") + kids("child-1", "grandchild-1"),
+            simultaneous=[("parent", "child-1")],
+        ),
         ["parent", "child-1"],
     )
     add(
         "simultaneous-1975-no-rule",
-        family(book, [dead("husband", "1975-04-04", sex="M"), dead("wife", "1975-04-04", sex="F"),
-                      alive("child-1")],
-               kids("husband", "child-1") + kids("wife", "child-1"),
-               [("husband", "wife")], [("husband", "wife")]),
+        family(
+            book,
+            [
+                dead("husband", "1975-04-04", sex="M"),
+                dead("wife", "1975-04-04", sex="F"),
+                alive("child-1"),
+            ],
+            kids("husband", "child-1") + kids("wife", "child-1"),
+            [("husband", "wife")],
+            [("husband", "wife")],
+        ),
         ["husband", "wife"],
     )
     # Shares too small for 64 bits, and the largest that still fits: a line of predeceased
@@ -445,7 +568,9 @@ def edited_books(book: RuleBook) -> list[tuple[str, RuleBook, bool]]:
     era = book.era("ga-ocga-53-2-1")
     unchecked = dataclasses.replace(era, person_checked=False, person_problems=("a test edit",))
     surv = book.survivorship[0]
-    surv_unchecked = dataclasses.replace(surv, person_checked=False, person_problems=("a test edit",))
+    surv_unchecked = dataclasses.replace(
+        surv, person_checked=False, person_problems=("a test edit",)
+    )
     surv_unverified = dataclasses.replace(surv, verified=False, problems=("a test edit",))
 
     def with_era(e: RuleEra) -> RuleBook:
@@ -454,8 +579,16 @@ def edited_books(book: RuleBook) -> list[tuple[str, RuleBook, bool]]:
     return [
         ("era-not-person-checked", with_era(unchecked), False),
         ("era-not-person-checked-development", with_era(unchecked), True),
-        ("survivorship-not-person-checked", dataclasses.replace(book, survivorship=(surv_unchecked,)), False),
-        ("survivorship-unverified", dataclasses.replace(book, survivorship=(surv_unverified,)), False),
+        (
+            "survivorship-not-person-checked",
+            dataclasses.replace(book, survivorship=(surv_unchecked,)),
+            False,
+        ),
+        (
+            "survivorship-unverified",
+            dataclasses.replace(book, survivorship=(surv_unverified,)),
+            False,
+        ),
     ]
 
 
@@ -466,20 +599,36 @@ def death_cases() -> list[dict[str, Any]]:
         raw = load_family(path)
         base = build_graph(raw, book)
         graph = Recording(base.db, base.book, base.development)
-        cases.append({"family": path.stem, "committed": True,
-                      "deaths": [settle_case(graph, x) for x in raw["deaths"]]})
+        cases.append(
+            {
+                "family": path.stem,
+                "committed": True,
+                "deaths": [settle_case(graph, x) for x in raw["deaths"]],
+            }
+        )
         graph.close()
     for name, graph, deaths in test_families(book):
-        cases.append({"family": name, "committed": False,
-                      "deaths": [settle_case(graph, x) for x in deaths]})
+        cases.append(
+            {"family": name, "committed": False, "deaths": [settle_case(graph, x) for x in deaths]}
+        )
         graph.close()
     for name, edited, development in edited_books(book):
-        people = [dead("husband", "2010-04-04", sex="M"), dead("wife", "2010-04-04", sex="F"),
-                  alive("child-1")]
-        graph = family(edited, people, kids("husband", "child-1") + kids("wife", "child-1"),
-                       [("husband", "wife")], [("husband", "wife")], development)
-        cases.append({"family": name, "committed": False,
-                      "deaths": [settle_case(graph, "husband")]})
+        people = [
+            dead("husband", "2010-04-04", sex="M"),
+            dead("wife", "2010-04-04", sex="F"),
+            alive("child-1"),
+        ]
+        graph = family(
+            edited,
+            people,
+            kids("husband", "child-1") + kids("wife", "child-1"),
+            [("husband", "wife")],
+            [("husband", "wife")],
+            development,
+        )
+        cases.append(
+            {"family": name, "committed": False, "deaths": [settle_case(graph, "husband")]}
+        )
         graph.close()
     return cases
 
@@ -510,22 +659,52 @@ def rational_cases() -> dict[str, Any]:
         a = Fraction(pick() * rng.choice((1, 1, 1, -1)), pick())
         b = Fraction(pick(), pick())
         k = rng.randint(1, 97)
-        ops.append({
-            "a": text(a), "b": text(b), "k": k,
-            "sum": text(a + b), "difference": text(a - b), "product": text(a * b),
-            "a_over_k": text(a / k), "compare": (a > b) - (a < b), "max": text(max(a, b)),
-            "a_fits": fits(a), "b_fits": fits(b), "sum_fits": fits(a + b),
-            "reciprocal_k_plus_1": text(Fraction(1, k + 1)),
-        })
+        ops.append(
+            {
+                "a": text(a),
+                "b": text(b),
+                "k": k,
+                "sum": text(a + b),
+                "difference": text(a - b),
+                "product": text(a * b),
+                "a_over_k": text(a / k),
+                "compare": (a > b) - (a < b),
+                "max": text(max(a, b)),
+                "a_fits": fits(a),
+                "b_fits": fits(b),
+                "sum_fits": fits(a + b),
+                "reciprocal_k_plus_1": text(Fraction(1, k + 1)),
+            }
+        )
     unreduced = []
     for _ in range(100):
         n, d, g = pick(), pick(), rng.randint(1, 10**9)
         f = Fraction(n * g, d * g)
         unreduced.append({"num": str(n * g), "den": str(d * g), "reduced": text(f)})
     wire = []
-    for s in ["0", "1", "-1", "007", "9223372036854775807", "9223372036854775808",
-              "1267650600228229401496703205376", "", " 1", "1 ", "+1", "1.0", "1e3", "0x10",
-              "--1", "-", "1_000", "١٢", "１", "12a", "\n1"]:
+    for s in [
+        "0",
+        "1",
+        "-1",
+        "007",
+        "9223372036854775807",
+        "9223372036854775808",
+        "1267650600228229401496703205376",
+        "",
+        " 1",
+        "1 ",
+        "+1",
+        "1.0",
+        "1e3",
+        "0x10",
+        "--1",
+        "-",
+        "1_000",
+        "\u0661\u0662",  # Arabic-Indic digits one, two
+        "\uff11",  # fullwidth digit one
+        "12a",
+        "\n1",
+    ]:
         try:
             wire.append({"text": s, "value": str(wire_int(s))})
         except TypeError:
