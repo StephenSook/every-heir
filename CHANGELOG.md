@@ -2376,3 +2376,26 @@ One entry per change: what changed, why, and how it was checked.
   dropped from the block, and the legal line moved off the first screen. Every link in Where
   this comes from and Related work was fetched, and each line was checked against the page.
   196 lines. No dashes, semicolons or curly quotes in the prose.
+
+### Run the page's checks in CI as a second job
+
+- What: `.github/workflows/ci.yml` gains a `web` job beside `checks`, as the web lane wrote it:
+  ubuntu-24.04, Node 22.14.0 through a commit-pinned `actions/setup-node`, then `npm --prefix
+  web ci`, lint, typecheck, unit tests and build. `scripts/ci_local.sh` runs the same five
+  commands after the Python steps and before gitleaks, so the local gate still mirrors CI in
+  order. Where Node can't run, `CI_LOCAL_SKIP_WEB=1` makes each web step print NOT RUN instead
+  of running, and the summary says CI's web job is their only check. Only steps named web*
+  can be skipped, and only with that exact value. `scripts/main_green.py` already takes its
+  floor from the jobs in ci.yml, so a commit's verdict now needs both jobs' check-runs and a
+  push run holding both jobs, each a success. Its tests read the real workflow's jobs as
+  checks and web.
+- Why: CI ran only the Python job, so a web regression never failed CI.
+- Checked: the new tests in `tests/test_ci_config.py` and `tests/test_main_green.py` ran red
+  first. They check that ci.yml has exactly the checks and web jobs, that the web job pins
+  Node 22.14.0 and runs its five commands in order, that the local gate runs CI's commands in
+  CI's order, that a web step is skipped only with CI_LOCAL_SKIP_WEB=1 and prints NOT RUN
+  while a non-web step never is, and that the real CI is green only with both jobs (one job's
+  record fails on the floor of 2 and on the missing web job). Five mutants each failed a test:
+  the skip widened to every step, a web step dropped from the gate or from ci.yml, Node left
+  unpinned, and the floor no longer counting jobs. Node is blocked in my workspace, so the web
+  commands weren't run here. The web job's first run on GitHub is their first run.

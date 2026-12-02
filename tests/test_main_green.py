@@ -23,6 +23,8 @@ def load() -> ModuleType:
 
 mg = load()
 JOBS = ["checks"]
+# The jobs the real ci.yml defines: the Python checks and the page's web job.
+REAL_JOBS = ["checks", "web"]
 
 
 def check(name: str = "checks", conclusion: str = "success") -> dict[str, Any]:
@@ -95,7 +97,7 @@ def test_a_failed_job_on_the_push_run_is_not_green() -> None:
 
 def test_job_names_come_from_the_real_workflow() -> None:
     text = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    assert mg.ci_job_names(text) == JOBS
+    assert mg.ci_job_names(text) == REAL_JOBS
 
 
 E2E_PRIVATE = """name: E2E
@@ -170,7 +172,7 @@ def test_a_workflow_not_run_on_push_is_noted_and_not_required() -> None:
 
 def test_the_real_workflows_are_read_from_the_folder() -> None:
     found = mg.workflows(ROOT / ".github" / "workflows")
-    assert found[0] == mg.Workflow("CI", JOBS, True, "ci.yml")
+    assert found[0] == mg.Workflow("CI", REAL_JOBS, True, "ci.yml")
     assert all(w.file in mg.FILES for w in found)
 
 
@@ -184,3 +186,12 @@ def test_a_committed_e2e_workflow_is_read_beside_ci(tmp_path: Path) -> None:
         ("ci.yml", "CI", True),
         ("e2e.yml", "E2E", True),
     ]
+
+
+def test_the_real_ci_is_green_only_with_both_jobs() -> None:
+    (ci,) = [w for w in mg.workflows(ROOT / ".github" / "workflows") if w.file == "ci.yml"]
+    both = {1: jobs_of("checks", "web")}
+    assert mg.verdict([check(), check("web")], [push()], ci.jobs, 1, "main", both) == []
+    only = mg.verdict([check()], [push()], ci.jobs, 1, "main", {1: jobs_of("checks")})
+    assert any("floor is 2" in p for p in only)
+    assert any("job web" in p for p in only)
