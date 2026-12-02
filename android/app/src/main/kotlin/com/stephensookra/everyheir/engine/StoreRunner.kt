@@ -32,27 +32,36 @@ class StoreRunner(assets: AssetManager) {
 
     /** A refusal rolls back every fact and derived share written during this edit. */
     fun edit(db: Database, change: Edit.Change, development: Boolean = false): EditOutcome =
+        edit(db, listOf(change), development)
+
+    fun edit(
+        db: Database,
+        changes: List<Edit.Change>,
+        development: Boolean = false,
+        validate: (Database.Connection, List<Plan>) -> Unit = { _, _ -> },
+    ): EditOutcome =
         db.connect().use { conn ->
+            require(changes.isNotEmpty())
             transact(conn, { it.result.committed }) {
                 val before = deaths(conn)
                 queries.run(conn, "clear_derived")
-                val failure = apply(conn, change)
-                if (failure != null) {
-                    EditOutcome(Edit.Result.refused(failure), emptyList())
-                } else {
-                    val after = deaths(conn)
-                    val plans = mutableListOf<Plan>()
-                    val result = Edit.replay(before, after) { death ->
-                        when (val outcome = settleIn(conn, death.id, development)) {
-                            is Outcome.Refused -> outcome.reasons
-                            is Outcome.Ok -> {
-                                plans += outcome.value
-                                null
-                            }
+                for (change in changes) {
+                    val failure = apply(conn, change)
+                    if (failure != null) return@transact EditOutcome(Edit.Result.refused(failure), emptyList())
+                }
+                val after = deaths(conn)
+                val plans = mutableListOf<Plan>()
+                val result = Edit.replay(before, after) { death ->
+                    when (val outcome = settleIn(conn, death.id, development)) {
+                        is Outcome.Refused -> outcome.reasons
+                        is Outcome.Ok -> {
+                            plans += outcome.value
+                            null
                         }
                     }
-                    EditOutcome(result, if (result.committed) plans else emptyList())
                 }
+                if (result.committed) validate(conn, plans)
+                EditOutcome(result, if (result.committed) plans else emptyList())
             }
         }
 
