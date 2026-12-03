@@ -121,7 +121,7 @@ export function EditSheet({ people, busy, apply, close, cancel, feedback, hasFee
                 <option value="">No parent selected</option>{options}
               </select>
             </label>
-            {parentId && <label class="own-eligibility">{childEligibility.question(
+            {parentId && <label>{childEligibility.question(
               childName || 'this person', people.find(({ id }) => id === parentId)?.name ?? 'this parent',
             )}<select name="eligible" defaultValue="">
                 <option value="">Choose yes or no</option><option value="yes">Yes</option><option value="no">No</option>

@@ -27,6 +27,9 @@ test('adding_a_child_in_the_edit_sheet_asks_the_eligibility_question', async ({ 
     name: `Is ${child} a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer?`,
   });
   await expect(question).toHaveValue('');
+  // The answer box is as wide as the sheet's other fields.
+  const width = async (locator: typeof question) => (await locator.boundingBox())!.width;
+  expect(Math.abs(await width(question) - await width(sheet.getByLabel('Parent', { exact: true })))).toBeLessThanOrEqual(1);
   for (const answer of ['', 'no']) {
     await question.selectOption(answer);
     await sheet.getByRole('button', { name: 'Save and replay' }).click();
