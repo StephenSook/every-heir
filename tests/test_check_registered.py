@@ -176,3 +176,106 @@ def test_registration_code_that_skips_a_run_is_a_problem(
     assert problems[0].startswith(
         f"the registration commit's code did not check every run in {records.RECORDS}/"
     )
+
+
+def test_a_null_answer_for_a_listed_run_is_a_problem(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    name = f"{records.RECORDS}/2026-12-02"
+    child = tmp_path / "recheck.py"
+    child.write_text(
+        records.RECHECK.read_text(encoding="utf-8") + "\n\n_values = values\n\ndef values(*args):\n"
+        "    answer = _values(*args)\n"
+        f"    answer['runs'][{name!r}][:2] = [None, []]\n"
+        "    return answer\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(records, "RECHECK", child)
+    problems, _ = records.check_at_registration(REPO_ROOT)
+    label = f"{name}: bell-v-carter arm A run 1"
+    assert problems == [f"{label}: the registration commit's code skipped this run"]
+
+
+@pytest.mark.parametrize("change", ["del totals['held_out']", "totals['held_out'] = {}"])
+def test_a_re_score_missing_an_arm_is_a_problem(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str
+) -> None:
+    name = f"{records.RECORDS}/2026-12-02"
+    child = tmp_path / "recheck.py"
+    child.write_text(
+        records.RECHECK.read_text(encoding="utf-8") + "\n\n_values = values\n\ndef values(*args):\n"
+        "    answer = _values(*args)\n"
+        f"    totals = answer['rescored'][{name!r}]\n"
+        f"    {change}\n"
+        "    return answer\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(records, "RECHECK", child)
+    problems, _ = records.check_at_registration(REPO_ROOT)
+    assert f"{name}: the re-score has no totals for every arm in held_out" in problems
+
+
+def test_a_registration_tree_timeout_is_a_registration_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def timeout(*args: object, **kwargs: object) -> None:
+        raise subprocess.TimeoutExpired("git", 120)
+
+    monkeypatch.setattr(subprocess, "run", timeout)
+    with (
+        pytest.raises(records.RegistrationTreeError, match="timed out"),
+        records.registered_tree(tmp_path, "0" * 40),
+    ):
+        pass
+
+
+def test_a_registration_child_timeout_is_a_problem(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def timeout(*args: object, **kwargs: object) -> None:
+        raise subprocess.TimeoutExpired("python", 1800)
+
+    monkeypatch.setattr(subprocess, "run", timeout)
+    with pytest.raises(records.RegistrationTreeError, match="timed out"):
+        records.registered_values(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        [],
+        {"runs": [], "rescored": {}},
+        {"runs": {"pilot": {}}, "rescored": {}},
+        {"runs": {}, "rescored": []},
+        {"runs": {"pilot": [{}]}, "rescored": {"pilot": {}}},
+        {"runs": {"pilot": [""]}, "rescored": {"pilot": {}}},
+        {"runs": {"pilot": [0]}, "rescored": {"pilot": {}}},
+        {"runs": {"pilot": [[1]]}, "rescored": {"pilot": {}}},
+        {"runs": {"pilot": [None]}, "rescored": {"pilot": None}},
+    ],
+    ids=[
+        "non-object",
+        "runs-not-object",
+        "run-set-not-list",
+        "rescored-not-object",
+        "verdict-object",
+        "verdict-string",
+        "verdict-number",
+        "verdict-not-strings",
+        "rescored-set-null",
+    ],
+)
+def test_an_invalid_registration_child_answer_is_a_problem(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, answer: object
+) -> None:
+    if isinstance(answer, dict):
+        answer = {
+            "listed": {"held_out": [], "development": [], "left_out": []},
+            "prompts": {},
+            "config": {},
+            **answer,
+        }
+    result = subprocess.CompletedProcess(["python"], 0, stdout=json.dumps(answer), stderr="")
+    monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: result)
+    with pytest.raises(records.RegistrationTreeError):
+        records.registered_values(tmp_path)

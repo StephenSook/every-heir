@@ -1,8 +1,8 @@
 """Each refusal code has one plain reason and one fix.
 
 The table reads engine.py for codes passed to Reason, Refused or refuse. It adds codes from
-the rule book, client, court check, holdings reads and model tools. It checks that the wording
-matches those codes. The writer saves the table to docs/refusals.json for the page and phones.
+the rule book, client, court check, holdings reads, model tools and phone store check.
+It checks that the wording matches those codes. The writer saves the table to docs/refusals.json.
 
 The wording lives here, outside the engine digest, so fixing a sentence does not change the
 engine the held-out run was sealed against.
@@ -172,6 +172,11 @@ WORDING: dict[str, tuple[str, str]] = {
         "This era's rule covers widows only, and this spouse is not recorded as one.",
         "Check the spouse's sex in the record.",
     ),
+    "store_not_verified": (
+        "The family data that came with the app couldn't be checked against the manifest it"
+        " shipped with, so the app won't use it.",
+        "Delete the app, install it again, and open it.",
+    ),
     "survivorship_unclear": (
         "The record does not show whether someone outlived the person who died.",
         ALIVE_FIX,
@@ -262,6 +267,7 @@ def table(
     when["unknown_tool"] = {"model_tool"}
     # Raised by the client, before add_child, when the eligibility question isn't answered yes.
     when["inheritance_unconfirmed"] = {"entry"}
+    when["store_not_verified"] = {"phone_store"}
     gaps = {e.gap_code: e.gap_reason or "" for e in book.eras if e.gap_code}
     missing = sorted(set(when) - set(wording))
     unknown = sorted(set(wording) - set(when))

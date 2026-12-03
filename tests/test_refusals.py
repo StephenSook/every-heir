@@ -47,6 +47,20 @@ def literal_refusal_codes() -> set[str]:
     return codes
 
 
+def phone_refusal_codes(extension: str, *source_dirs: str) -> set[str]:
+    """Read literal code arguments in phone refusal calls, even across lines."""
+    call = re.compile(
+        r"\b(?:Reason|refuse|Refused|refused|Stop|StopCard)\s*\(\s*(?:code\s*[:=]\s*)?"
+        r'"([a-z][a-z0-9_]*)"\s*[,)]'
+    )
+    return {
+        code
+        for source_dir in source_dirs
+        for path in (REPO_ROOT / source_dir).rglob(f"*.{extension}")
+        for code in call.findall(path.read_text(encoding="utf-8"))
+    }
+
+
 def test_the_list_holds_every_shipped_refusal_code() -> None:
     schemas = sorted((REPO_ROOT / "eval" / "prompts").glob("*.A.schema.json"))
     assert schemas
@@ -58,6 +72,13 @@ def test_the_list_holds_every_shipped_refusal_code() -> None:
         assert codes, path
         registered.update(codes)
 
+    swift = phone_refusal_codes("swift", "ios/EveryHeir", "ios/EveryHeirCore/Sources")
+    kotlin = phone_refusal_codes(
+        "kt", "android/app/src/main/kotlin", "android/core/src/main/kotlin"
+    )
+    assert "store_not_verified" in swift, "Swift scan missed the store check"
+    assert "store_not_verified" in kotlin, "Kotlin scan missed the store check"
+
     gaps = {e.gap_code for e in load_rules().eras if e.gap_code}
     want = (
         literal_refusal_codes()
@@ -66,6 +87,8 @@ def test_the_list_holds_every_shipped_refusal_code() -> None:
         | TOOL_CODES.keys()
         | CHECK_CODES.keys()
         | registered
+        | swift
+        | kotlin
         | {"inheritance_unconfirmed"}
     )
     assert len(want) >= 38 and "share_arithmetic_out_of_range" in want and gaps
@@ -97,6 +120,7 @@ def test_every_row_has_a_reason_a_fix_and_when_it_happens() -> None:
     when = {r["code"]: r["when"] for r in rows}
     assert when["cycle"] == ["entry"] and when["era_span"] == ["settle"]
     assert when["earlier_death_refused"] == ["court_check"]
+    assert when["store_not_verified"] == ["phone_store"]
 
 
 def test_a_code_without_wording_stops_the_build() -> None:
@@ -119,7 +143,7 @@ def test_the_writer_checks_the_committed_file() -> None:
     assert run.returncode == 0, run.stderr
 
 
-WHENS = {"entry", "settle", "holdings", "court_check", "model_tool"}
+WHENS = {"entry", "settle", "holdings", "court_check", "model_tool", "phone_store"}
 
 
 def when_problems(rows: list[dict[str, object]]) -> list[str]:

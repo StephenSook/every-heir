@@ -7,9 +7,9 @@ Each fact is computed by the repo's own code from committed files: the sealed he
 (recomputed the way `everyheir check-opinions` prints it), a rerun with the current engine
 (labelled not blind), the committed store data/every-heir.rl, the rules file and the Relate
 footprint script. Every fact carries a tag, what it counts and the command or file it came
-from. The sheet also names the commit it was last built on top of, which must be this commit
-or one before it, and the day it was built. `--check` recomputes every row at the commit
-you're on, so a change that moves a number fails until the sheet is built again.
+from. The sheet names the day it was built and the commit it was built on.
+That commit must be HEAD or an ancestor. `--check` fails when a fact changes.
+It reads the quick start timings from their record without running the timer again.
 
 The model test's facts come from its committed records under eval/records, re-scored the way
 `everyheir model-test --check` does it, and only after that check passes. The full run is the
@@ -42,6 +42,7 @@ from everyheir.rules import load_rules
 ROOT = Path(__file__).resolve().parents[1]
 FACTS_JSON = Path("facts") / "FACTS.json"
 FACTS_MD = Path("docs") / "FACTS.md"
+TIMING_RECORD = Path("benchmarks/time-to-first-answer.json")
 TAGS = ("MEASURED", "SOURCED", "ESTIMATE", "NOT VERIFIED")
 STORE = Path("data") / "every-heir.rl"
 REED = "reed-v-norman"
@@ -264,14 +265,39 @@ def _model_test(root: Path) -> list[Fact]:
     """Model-test facts, read with the rules and families the record sets were registered under,
     the same tree `model-test --check` judges them by."""
     commit = mt_records.registered_commit(root)
-    with mt_records.registered_tree(root, commit) as tree:
-        return _model_test_facts(root, mt_records.registered_case_list(tree))
+    try:
+        with mt_records.registered_tree(root, commit) as tree:
+            listed = mt_records.registered_case_list(tree)
+    except mt_records.RegistrationTreeError as error:
+        raise FactsError(f"model-test --check fails: {error}") from error
+    return _model_test_facts(root, listed)
+
+
+def _record_files(root: Path) -> dict[str, tuple[Any, Any]]:
+    return {
+        name: tuple(
+            json.loads((folder / file).read_text(encoding="utf-8"))
+            for file in ("runs.json", "summary.json")
+        )
+        for name, folder in record_sets(root).items()
+    }
 
 
 def _model_test_facts(root: Path, listed: mt_cases.CaseList) -> list[Fact]:
+    # The facts below come from these reads, so they must be the files the check judged.
+    try:
+        read = _record_files(root)
+    except (OSError, ValueError) as error:
+        read, unreadable = {}, f"a model-test record could not be read: {error}"
+    else:
+        unreadable = ""
     problems, _ = mt_records.check_at_registration(root)
     if problems:
         raise FactsError("model-test --check fails: " + "; ".join(problems[:3]))
+    if unreadable:
+        raise FactsError(unreadable)
+    if _record_files(root) != read:
+        raise FactsError("a model-test record changed while it was being checked")
     commit = mt_records.registered_commit(root)
     facts = [
         Fact(
@@ -294,9 +320,7 @@ def _model_test_facts(root: Path, listed: mt_cases.CaseList) -> list[Fact]:
         ),
     ]
     for name, folder in record_sets(root).items():
-        runs = json.loads((folder / "runs.json").read_text(encoding="utf-8"))
-        doc = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
-        again = mt_records.recompute(runs, listed, doc.get("not_made") or [])
+        runs, doc = read[name]
         src = f"{MODEL_CHECK} ({mt_records.RECORDS}/{folder.name}"
         src += f", {FULL_NOTE})" if name == "full" else ")"
         what = SET_WHAT[name]
@@ -331,10 +355,19 @@ def _model_test_facts(root: Path, listed: mt_cases.CaseList) -> list[Fact]:
                 src,
             ),
         ]
-        answers = mt_records.outcomes(runs, listed)
-        for block in ("held_out", "development"):
+        # The registration check compared both score blocks with this summary.
+        for block, cases in (("held_out", listed.held_out), ("development", listed.development)):
             label = "held-out" if block == "held_out" else "Reed v. Norman (development)"
-            for arm, found in sorted(again[block].items()):
+            # The summary omits this count. The check verified the answers against each reply.
+            undecided = {t.id for case in cases for t in case.targets if t.truth_share is None}
+            stated = Counter(
+                r["arm"]
+                for r in runs
+                if r["status"] == "scored" and not r.get("fact_differences")
+                for answer in r["answers"]
+                if answer["target"] in undecided and answer["share"] is not None
+            )
+            for arm, found in sorted(doc[block].items()):
                 rows = found["per_run"]
                 key = f"model_test.{name}.{block}.{arm}"
                 right = sum(r["matched"] + r["refused_accepted"] for r in rows)
@@ -362,7 +395,7 @@ def _model_test_facts(root: Path, listed: mt_cases.CaseList) -> list[Fact]:
                     ),
                     Fact(
                         f"{key}.stated_where_undecided",
-                        answers[block].get(arm, Counter())["stated_where_undecided"],
+                        stated[arm],
                         f"{label} answers where arm {arm} gave a share the recorded facts don't"
                         f" decide, so the right answer was a refusal ({what})",
                         src,
@@ -383,7 +416,7 @@ def _model_test_facts(root: Path, listed: mt_cases.CaseList) -> list[Fact]:
         facts.append(
             Fact(
                 f"model_test.{name}.held_out.B.entry_errors",
-                sum(r["entry_errors"] for r in again["held_out"]["B"]["per_run"]),
+                sum(r["entry_errors"] for r in doc["held_out"]["B"]["per_run"]),
                 f"held-out answers scored wrong because arm B entered a fact that wasn't the one"
                 f" given ({what})",
                 src,
@@ -414,7 +447,83 @@ def _rules(root: Path) -> list[Fact]:
     ]
 
 
+def _timing_record(root: Path, record: Path) -> list[Fact]:
+    name = record.stem.removeprefix(TIMING_RECORD.stem).removeprefix("-") or "mac"
+    machine_key = f"quickstart.{name}"
+    source = (
+        f"{record.as_posix()}, written by scripts/time_first_answer.py."
+        " --check reads the record without running the timer again."
+    )
+    events = {
+        "first_answer_seconds": "its first figure row",
+        "sealed_line_seconds": 'its "Sealed blind result" line',
+        "total_seconds": "the end of the run",
+    }
+    try:
+        modes = json.loads((root / record).read_text(encoding="utf-8"))["cache"]
+        if not isinstance(modes, dict) or not modes:
+            raise ValueError("the cache object has no mode entries")
+        machine = next(iter(modes.values()))["machine"]
+        for entry in modes.values():
+            other = entry["machine"]
+            cpus, other_cpus = machine.get("cpus"), other.get("cpus")
+            if (machine | {"cpus": None}) != (other | {"cpus": None}) or (
+                cpus is not None and other_cpus is not None and cpus != other_cpus
+            ):
+                raise ValueError("the warm and cold entries name different machines")
+            if cpus is None:
+                machine = other
+        label = [machine["chip"]]
+        cpus = machine.get("cpus")
+        if cpus is not None:
+            label.append(f"{cpus} {'CPU' if cpus == 1 else 'CPUs'}")
+        label += [f"{machine['memory_gb']} GB", machine["os"]]
+        facts = [
+            Fact(f"{machine_key}.machine", ", ".join(label), "machine for the timings", source)
+        ]
+        for mode, entry in modes.items():
+            key = f"{machine_key}.{mode}"
+            for field, event in events.items():
+                facts.append(
+                    Fact(
+                        f"{key}.{field}",
+                        f"{entry['median'][field]:.1f}",
+                        f"median seconds from launching {entry['command']} in a fresh clone"
+                        f" to {event}, uv cache {mode}",
+                        source,
+                    )
+                )
+            loads = [run["load_1m_at_start"] for run in entry["runs"]]
+            facts += [
+                Fact(f"{key}.runs", len(entry["runs"]), f"timed runs, uv cache {mode}", source),
+                Fact(
+                    f"{key}.commit", entry["commit"][:7], f"timed commit, uv cache {mode}", source
+                ),
+                Fact(f"{key}.measured_on", entry["measured_on"], f"date, uv cache {mode}", source),
+                Fact(
+                    f"{key}.load_1m",
+                    f"{min(loads):.1f} to {max(loads):.1f}",
+                    f"lowest to highest one-minute load at the start, uv cache {mode}",
+                    source,
+                ),
+            ]
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        raise FactsError(
+            f"{record}: {error}. To make the record, run scripts/time_first_answer.py."
+        ) from error
+    return facts
+
+
+def _timing(root: Path) -> list[Fact]:
+    pattern = TIMING_RECORD.with_name(f"{TIMING_RECORD.stem}*.json")
+    records = sorted(root.glob(pattern.as_posix()))
+    if not records:
+        raise FactsError(f"{TIMING_RECORD} is missing. Run scripts/time_first_answer.py.")
+    return [fact for path in records for fact in _timing_record(root, path.relative_to(root))]
+
+
 def collect(root: Path = ROOT) -> dict[str, Fact]:
+    timing = _timing(root)
     result = cc.run(root)
     facts = [
         *_sealed(root),
@@ -423,6 +532,7 @@ def collect(root: Path = ROOT) -> dict[str, Fact]:
         *_footprint(root),
         *_rules(root),
         *_model_test(root),
+        *timing,
     ]
     out: dict[str, Fact] = {}
     for fact in facts:
@@ -446,7 +556,7 @@ def render_md(doc: dict[str, Any]) -> str:
     lines = [
         "# Facts",
         "",
-        "Every number on the README, the page, the write-up and the film comes from this sheet."
+        "Every test and store number comes from this sheet."
         " It's built by `uv run python scripts/make_facts.py` from the repo's own run, and"
         " `--check` fails when it's stale.",
         "",

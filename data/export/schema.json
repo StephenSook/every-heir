@@ -165,7 +165,45 @@
       "then": {
         "properties": {
           "facts": {
-            "properties": { "people": { "items": { "required": ["quote", "cite", "evidence"] } } },
+            "properties": { "people": { "items": {
+              "description": "Each recorded fact in the export needs evidence. Either end of a birth or death range needs evidence for that range. A born-by date is checked when the family loads and isn't exported.",
+              "required": ["quote", "cite", "evidence"],
+              "allOf": [
+                {
+                  "if": { "required": ["sex"], "properties": { "sex": { "type": "string" } } },
+                  "then": { "properties": { "evidence": { "required": ["sex"] } } }
+                },
+                {
+                  "if": {
+                    "anyOf": [
+                      { "required": ["born_from"], "properties": { "born_from": { "type": "string" } } },
+                      { "required": ["born_to"], "properties": { "born_to": { "type": "string" } } }
+                    ]
+                  },
+                  "then": { "properties": { "evidence": { "required": ["born"] } } }
+                },
+                {
+                  "if": {
+                    "anyOf": [
+                      { "required": ["died_from"], "properties": { "died_from": { "type": "string" } } },
+                      { "required": ["died_to"], "properties": { "died_to": { "type": "string" } } }
+                    ]
+                  },
+                  "then": { "properties": { "evidence": { "required": ["died"] } } }
+                },
+                {
+                  "if": { "required": ["alive_on"], "properties": { "alive_on": { "type": "string" } } },
+                  "then": { "properties": { "evidence": { "required": ["alive_on"] } } }
+                },
+                {
+                  "if": {
+                    "required": ["spouse_election"],
+                    "properties": { "spouse_election": { "type": "string" } }
+                  },
+                  "then": { "properties": { "evidence": { "required": ["spouse_election"] } } }
+                }
+              ]
+              } } },
             "additionalProperties": { "items": { "required": ["quote", "cite"] } }
           }
         }

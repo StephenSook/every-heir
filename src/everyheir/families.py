@@ -41,6 +41,9 @@ FAMILY_KEYS = frozenset(
     }
 )
 REQUIRED_FAMILY_KEYS = FAMILY_KEYS - {"expected", "note", "simultaneous_deaths"}
+LIST_KEYS = frozenset(
+    {"people", "children", "marriages", "holdings", "deaths", "expected", "simultaneous_deaths"}
+)
 OPINION_KEYS = frozenset({"source", "cite"})
 PERSON_KEYS = frozenset(
     {
@@ -197,6 +200,9 @@ def check_family(raw: Any, root: Path = REPO_ROOT, filename: str | None = None) 
     missing = sorted(REQUIRED_FAMILY_KEYS - set(raw))
     if missing:
         return [*problems, f"family: missing keys {missing}"]
+    not_lists = sorted(k for k in LIST_KEYS if k in raw and not isinstance(raw[k], list))
+    if not_lists:
+        return [*problems, *(f"{k}: must be a list" for k in not_lists)]
     family_id = raw["id"]
     if not (isinstance(family_id, str) and ID.match(family_id)):
         problems.append(f"id: {family_id!r} must be lowercase words joined by hyphens")

@@ -5,9 +5,11 @@ claims ledger, claims/claims.yml.
 Each ledger row names a claim a judge reads: the surface it's on, its exact wording, the
 technology, a proof literal and the files that must hold it, and a status. A WIRED row's wording
 must be on its surface and its proof in one of its files. A BLOCKED row needs a reason, and its
-wording must not be on its surface yet. Every literal in the README's CLAIMS block needs a WIRED
-row with that proof. Values are JSON strings or arrays, so any YAML 1.2 reader reads the file
-the same way; only `id` and `status` may be bare words.
+wording must not be on its surface yet. A WIRED row also names the test that checks it, as
+`path::name`, and that file must define a test of that name; a claim no test can check (a store
+record, a run on a real phone) says why in `untested` instead. Every literal in the README's
+CLAIMS block needs a WIRED row with that proof. Values are JSON strings or arrays, so any YAML
+1.2 reader reads the file the same way; only `id` and `status` may be bare words.
 """
 
 import argparse
@@ -80,7 +82,16 @@ def read_claims(readme: Path) -> list[str]:
 
 LEDGER = Path("claims") / "claims.yml"
 FIELDS = ("id", "surface", "says", "technology", "proof", "in", "status")
-OPTIONAL = ("reason",)
+OPTIONAL = ("reason", "test", "untested")
+# How each kind of test file defines a test named NAME. A ci-local script's `check NAME ...` line
+# is a named check that its script runs and reports.
+TEST_DEFINITIONS = {
+    ".py": r"^\s*(?:async\s+)?def NAME\(",
+    ".swift": r"^\s*func NAME\(",
+    ".kt": r"^\s*fun NAME\(",
+    ".ts": r"^\s*(?:test|it)\(\s*['\"]NAME['\"]",
+    ".sh": r"^\s*check NAME\s",
+}
 STATUSES = ("WIRED", "BLOCKED")
 LINE = re.compile(r"(- |  )([a-z_]+): (.+)")
 BARE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
@@ -160,6 +171,29 @@ def _holding(root: Path, proof: str, files: list[str]) -> list[str]:
     return result.stdout.splitlines()
 
 
+def _test_problem(root: Path, rid: object, row: dict[str, object]) -> str | None:
+    """Why a WIRED row's test field doesn't hold, or None when it does."""
+    test, untested = row.get("test"), row.get("untested")
+    if test and untested:
+        return f"{rid}: give a test or an untested reason, not both"
+    if untested:
+        return None
+    if not test:
+        return f'{rid}: name its test (test: "path::name") or say why none can (untested: "...")'
+    path, sep, name = str(test).partition("::")
+    if not sep or not path or not name:
+        return f"{rid}: test {test!r} is not path::name"
+    if not _in_repo(root, path):
+        return f"{rid}: test file {path} is not in the repo"
+    pattern = TEST_DEFINITIONS.get(Path(path).suffix)
+    if pattern is None:
+        return f"{rid}: no test syntax is known for {Path(path).suffix or path} files"
+    text = (root / path).read_text(encoding="utf-8")
+    if not re.search(pattern.replace("NAME", re.escape(name)), text, re.MULTILINE):
+        return f"{rid}: {path} defines no test named {name!r}"
+    return None
+
+
 def ledger_problems(root: Path, ledger: Path, readme: Path) -> tuple[list[str], list[str]]:
     """What's wrong with the ledger at `ledger`, and one line per row that holds."""
     if not ledger.is_file():
@@ -168,6 +202,7 @@ def ledger_problems(root: Path, ledger: Path, readme: Path) -> tuple[list[str], 
     problems: list[str] = []
     lines: list[str] = []
     seen: set[object] = set()
+    tested = untested = 0
     for row in rows:
         rid, surface, says = row["id"], str(row["surface"]), str(row["says"])
         if rid in seen:
@@ -199,10 +234,18 @@ def ledger_problems(root: Path, ledger: Path, readme: Path) -> tuple[list[str], 
             continue
         proof = str(row["proof"])
         hits = _holding(root, proof, files)
-        if hits:
-            lines.append(f"{rid}: WIRED, {proof} in {', '.join(hits)}")
-        else:
+        if not hits:
             problems.append(f"{rid}: {proof!r} is in none of {', '.join(files)}")
+            continue
+        problem = _test_problem(root, rid, row)
+        if problem:
+            problems.append(problem)
+            continue
+        checked = f"tested by {row['test']}" if row.get("test") else f"untested ({row['untested']})"
+        lines.append(f"{rid}: WIRED, {proof} in {', '.join(hits)}, {checked}")
+        tested += bool(row.get("test"))
+        untested += not row.get("test")
+    lines.append(f"WIRED rows: {tested} name their test, {untested} say why no test can check them")
     name = readme.resolve().relative_to(root.resolve()).as_posix()
     # A row whose status was already reported still counts here, so one fault is named once.
     proofs = {r["proof"] for r in rows if r["status"] != "BLOCKED" and r["surface"] == name}
@@ -264,18 +307,20 @@ def selftest() -> None:
         )
         (root / "src").mkdir()
         (root / "src" / "app.py").write_text("db.execute('MATCH (n) RETURN n')\n")
-        (root / "src" / "test_app.py").write_text("db.execute('TEST')\n")
+        (root / "src" / "test_app.py").write_text("def test_app():\n    db.execute('TEST')\n")
         (root / "claims").mkdir()
         row = (
             '- id: app\n  surface: "README.md"\n  says: "CLAIMS"\n  technology: "x"\n'
-            '  proof: "db.execute("\n  in: ["src/app.py"]\n  status: WIRED\n'
+            '  proof: "db.execute("\n  in: ["src/app.py"]\n  test: "src/test_app.py::test_app"\n'
+            "  status: WIRED\n"
         )
         (root / "claims" / "claims.yml").write_text(row)
         command = [sys.executable, str(Path(__file__).resolve())]
         good = subprocess.run(command, cwd=root, check=True, capture_output=True, text=True)
         if good.stdout.splitlines() != [
             "db.execute(: src/app.py",
-            "app: WIRED, db.execute( in src/app.py",
+            "app: WIRED, db.execute( in src/app.py, tested by src/test_app.py::test_app",
+            "WIRED rows: 1 name their test, 0 say why no test can check them",
         ]:
             raise ValueError(f"Unexpected code match: {good.stdout!r}")
         print("PASS application-code hit on an untracked file, and its ledger row")

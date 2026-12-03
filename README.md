@@ -1,8 +1,32 @@
 # Every Heir
 
-Families who inherited land with no will add each relative and watch the land split: who owns a piece today, how small each piece is, and whose signature it needs. Every Heir replays each death under the Georgia rule in force that day, and every share shows the statute line and source behind it.
+Families who inherited land with no will add each relative and watch the land split: who owns a piece today, how small each piece is, and whose signature it may need. Every Heir replays each death under the Georgia rule in force that day, and every share shows the statute line and source behind it.
 
 Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era and the statute text behind it is in [docs/law.md](docs/law.md).
+
+<!-- RESULTS:START -->
+### Answers the recorded facts support
+
+| Court check | Result |
+| --- | --- |
+| Sealed blind test: 8 held-out Georgia court cases, the engine's predictions committed in `2da54fc` before the court's answers were added | 3 of 7 court-decided figures matched, 0 mismatched, 4 refused |
+| An equal split among the descendants, on the same 7 figures | 1 of 7 matched |
+| Reed v. Norman, the development case | 9 of 9 court-decided figures matched |
+
+Claude Opus 5.5 (`claude-opus-5-5`) on 5 of those held-out families (7 court figures), 5 runs per case and arm, alone and entering the facts into the graph:
+
+| Held-out answers | Alone | With the graph |
+| --- | --- | --- |
+| Matched the court where the recorded facts decide | 15 of 15 | 15 of 15 |
+| Stopped where the recorded facts don't decide | 5 of 20 | 20 of 20 |
+| Gave a figure the recorded facts don't support | 15 | 0 |
+| Cost of the held-out runs | $0.51 | $1.82 |
+| Median seconds per run | 4.2 | 21.9 |
+
+On those 15, Claude alone gave the court's own figure. The facts it was given don't say who died first, so the right answer was to stop. With the graph it stopped on all 20 and named the reason.
+
+Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scripts/write_readme_results.py`, and its `--check` fails when they drift. The model test was registered in `d897c19` before any held-out call ([eval/PREREG.md](eval/PREREG.md)), and `uv run everyheir model-test --check` checks the committed records.
+<!-- RESULTS:END -->
 
 **Judge itinerary**
 
@@ -105,7 +129,7 @@ Each row is a question the CLI, the page or the apps ask the store, the pattern 
 | `CALL dbms.components()` | [engine_version.cypher](cypher/engine_version.cypher) | Reads the Relate version from the engine itself. |
 | `[cli, "clone", str(folder), str(dest)]` | [store.py](src/everyheir/store.py) | Copies a built store into one `.rl` file with `relate clone`. |
 
-`python3 scripts/claims_grep.py` checks that every literal below is in the application code, not only in docs or tests. It also checks [claims/claims.yml](claims/claims.yml), which names the file behind each claim in this README.
+`python3 scripts/claims_grep.py` checks that every literal below is in the application code, not only in docs or tests. It also checks [claims/claims.yml](claims/claims.yml), which names the file behind each claim in this README and the test that checks it, or says why no test can.
 
 <!-- CLAIMS:START -->
 - `relate.Database`
@@ -148,7 +172,7 @@ data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
 
 You need bash and Python 3.12 or later. [uv](https://docs.astral.sh/uv/getting-started/installation/) is the fast path, but you don't need it. You don't need a key, an account or Docker.
 
-`bash scripts/ci_local.sh` runs every check CI runs and prints each check's own exit code. CI runs the web checks as a second job beside the others, and pins gitleaks 8.30.1, while the local run uses the gitleaks on your PATH. If Node can't run, set `CI_LOCAL_SKIP_WEB=1` and the web steps print `NOT RUN`.
+`bash scripts/ci_local.sh` runs every check CI runs and prints each check's own exit code, and its web checks need Node 22.13 or later. CI runs the web checks as a second job beside the others, and pins gitleaks 8.30.1, while the local run uses the gitleaks on your PATH. If Node can't run, set `CI_LOCAL_SKIP_WEB=1` and the web steps print `NOT RUN`. The test suite runs on Python 3.13, which uv reads from `.python-version`. Argparse help text differs on 3.12, and one docs check compares it.
 
 ### Docker Compose
 
@@ -160,6 +184,10 @@ Compose prints the court check results, then serves the page at
 http://127.0.0.1:8080/. The commit SHA goes into the page's build receipt.
 
 ### Keyless quick start, without Docker
+
+```bash
+git clone https://github.com/StephenSook/every-heir.git && cd every-heir
+```
 
 In the cloned repo, run this one command. It replays every family's deaths under the Georgia rule in force on each date, then checks the shares against the court's own figures. If uv is installed, the script runs `uv run --frozen everyheir check-opinions`. If it isn't, the script makes a virtual environment in `.venv-pip` and installs `relate-db` 1.5.0 with pip from `requirements.txt`, which is exported from `uv.lock` with every wheel's hash. The first run installs the packages, so it takes longer. After that it takes under a second on my Mac.
 
@@ -176,6 +204,10 @@ Expected output
 Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused
 ```
 <!-- JUDGE-EXPECTED:END -->
+<!-- TIMING:START -->
+On a fresh clone the first answer prints in about 1 s with a warm uv cache and about 2 s with an empty one, measured on a busy Apple M5 Pro on 2026-12-03: [docs/benchmarks.md](docs/benchmarks.md).
+On a GitHub Actions ubuntu-24.04 runner it took about 2 s cold and about 1 s warm.
+<!-- TIMING:END -->
 
 The last lines it prints:
 
@@ -304,6 +336,8 @@ To point your own agent at the store, add this to your MCP client's config. It n
 
 Ask it for `read_cypher` with the text of `cypher/holdings.cypher` as the statement and `{"tract": "reed-premises", "as_of": "1920-12-31"}` as the parameters, and you get the same eight rows as the `relate` line.
 
+`uv run python scripts/mcp_config.py` prints both configs with this clone's absolute paths, so your client can start from any folder.
+
 Run `scripts/mcp_ask.py` with no agent to list the tools, ask for holdings, try a write and check the store's SHA-256.
 
 ```bash
@@ -336,6 +370,7 @@ DO_NOT_TRACK=1 relate serve --database :memory: --load data/every-heir.rl --bolt
 ```
 
 In a second terminal, use the official Neo4j Python driver to connect to `bolt://localhost:7687` with no authentication and ask for J. C. Reed's two paths.
+The query needs a date holdings can answer, and `everyheir holdings` checks the date first.
 
 ```bash
 uv run --no-project --with neo4j==6.4.1 python - <<'PY'
@@ -472,7 +507,7 @@ Writing a store needs the relate CLI 1.5.0, because each store is copied into on
 
 A `.rl` file isn't byte-for-byte reproducible. Relate 1.5.0 names a store's node segments at random, so two builds of the same store give different bytes. So the check compares the exports byte for byte, and for each store compares what it holds with a rebuild: every node and relationship, every constraint, and its ontology. It also checks that `data/rules-only.rl` holds exactly what `rules-only.json` says. It never compares a `.rl` hash. `data/MANIFEST.sha256` pins both committed `.rl` files as they were built, along with every file in `data/export/` and the rules file.
 
-`uv run python -m everyheir.fromempty` writes `vectors/from-empty.json`: a family with role names only, entered one call at a time into a copy of `data/rules-only.rl`, with what each call gives, one call the engine refuses, the settlement and the owners on two dates. It's a test fixture, not evidence. Add `--check` to compare without writing.
+`uv run python -m everyheir.fromempty` writes `vectors/from-empty.json`: a family with role names only, entered one call at a time into a copy of `data/rules-only.rl`, with what each call gives, 3 calls the engine refuses, the settlement and the owners on two dates. It's a test fixture, not evidence. Add `--check` to compare without writing.
 
 `uv run python -m everyheir.vectors` writes `vectors/random.json`: 500 made-up families from a fixed seed, in the same format as the exports, with the engine's own results. Each one is labelled as test data, not evidence. Add `--check` to compare without writing.
 

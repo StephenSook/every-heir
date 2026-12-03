@@ -227,7 +227,8 @@ def render(book: RuleBook) -> str:
         " isn't modeled.",
         "- The shares of each death must add up to exactly 1, or the death rolls back.",
         "",
-        "Every refusal code, with a plain reason and a fix, is in [refusals.json](refusals.json).",
+        "Every refusal code, with a plain reason and a fix, is on [refusals.md](refusals.md)"
+        " (data: [refusals.json](refusals.json)).",
         "",
         "| Era | From | Before | What the engine does | Status |",
         "| --- | --- | --- | --- | --- |",

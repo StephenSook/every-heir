@@ -599,9 +599,7 @@ def _score_answer(
 
 
 def outcomes(runs: list[dict[str, Any]], listed: CaseList) -> dict[str, dict[str, Counter[str]]]:
-    """Per block and arm, how many scored answers ended in each scoring outcome, with the same
-    scorer as the summaries. It isn't part of summary.json: FACTS reads it to say how many
-    answers gave a share where the recorded facts don't decide one."""
+    """Count each outcome by block and arm with this checkout's scorer."""
     out: dict[str, dict[str, Counter[str]]] = {}
     for block, found in (("held_out", listed.held_out), ("development", listed.development)):
         targets = {t.id: t for case in found for t in case.targets}
@@ -853,6 +851,7 @@ def _check(root: Path, produce: Produce) -> tuple[list[str], list[str]]:
     }
     if not folders:
         lines.append("No model-test run is recorded yet.")
+    listed_families = {case.family for case in (*listed.held_out, *listed.development)}
     for folder in folders:
         name = f"{RECORDS}/{folder.name}"
         if name not in loaded:
@@ -863,9 +862,11 @@ def _check(root: Path, produce: Produce) -> tuple[list[str], list[str]]:
         problems += registered_record_problems(name, runs, doc, commit, pinned)
         problems += schedule_problems(name, runs, doc, listed)
         for r, found in zip(runs, code["runs"][name], strict=True):
+            label = f"{name}: {r['family']} arm {r['arm']} run {r['run']}"
             if found is not None:
-                label = f"{name}: {r['family']} arm {r['arm']} run {r['run']}"
                 problems += [f"{label}: {p}" for p in found]
+            elif r["family"] in listed_families:
+                problems.append(f"{label}: the registration commit's code skipped this run")
             expected = committed.get(f"{PROMPTS}/{r['family']}.{r['arm']}.txt")
             if r["prompt_sha256"] != expected:
                 problems.append(f"{name}: {r['family']} arm {r['arm']} run {r['run']} used"
@@ -875,6 +876,20 @@ def _check(root: Path, produce: Produce) -> tuple[list[str], list[str]]:
         if doc.get("config_sha256") != sha256_file(root / CONFIG):
             problems.append(f"{name}: run with another {CONFIG}")
         again = code["rescored"][name]
+        blocks = (("held_out", listed.held_out), ("development", listed.development))
+        # Every arm that ran in a block needs its re-scored totals, or the compare below has
+        # nothing to compare for that block.
+        short = [
+            block
+            for block, found_cases in blocks
+            if (arms := {r["arm"] for r in runs if r["family"] in {c.family for c in found_cases}})
+            and not (isinstance(again.get(block), dict) and set(again[block]) == arms)
+        ]
+        if short:
+            problems.append(
+                f"{name}: the re-score has no totals for every arm in {', '.join(short)}"
+            )
+            continue
         if {k: doc.get(k) for k in again} != again:
             problems.append(f"{name}: summary.json does not match its re-scored records")
         lines.append(f"{name} ({doc.get('model')}, {len(runs)} runs):")
@@ -899,9 +914,14 @@ class RegistrationTreeError(RuntimeError):
 @contextmanager
 def registered_tree(root: Path, commit: str) -> Iterator[Path]:
     """The whole tree of the registration commit, unpacked into a temporary folder."""
-    run = subprocess.run(
-        ["git", "archive", "--format=tar", commit], cwd=root, capture_output=True, timeout=120
-    )
+    try:
+        run = subprocess.run(
+            ["git", "archive", "--format=tar", commit], cwd=root, capture_output=True, timeout=120
+        )
+    except subprocess.TimeoutExpired as error:
+        raise RegistrationTreeError(
+            f"reading the registration commit {commit[:12]} timed out"
+        ) from error
     if run.returncode != 0 or not run.stdout:
         raise RegistrationTreeError(
             f"could not read the registration commit {commit[:12]}: "
@@ -986,20 +1006,39 @@ def registered_values(
     """The case list and recheck.values, computed by the registration commit's own code in a
     fresh interpreter. Anything that stops it, or an answer of the wrong shape, is an error."""
     loaded = loaded or {}
-    run = subprocess.run(
-        [sys.executable, "-I", "-c", _REGISTERED_SCRIPT, str(tree), str(RECHECK)],
-        input=json.dumps(loaded), cwd=tree, capture_output=True, text=True, timeout=1800,
-    )  # fmt: skip
+    try:
+        run = subprocess.run(
+            [sys.executable, "-I", "-c", _REGISTERED_SCRIPT, str(tree), str(RECHECK)],
+            input=json.dumps(loaded), cwd=tree, capture_output=True, text=True, timeout=1800,
+        )  # fmt: skip
+    except subprocess.TimeoutExpired as error:
+        raise RegistrationTreeError("the registration commit's code timed out") from error
     if run.returncode != 0:
         tail = (run.stderr.strip().splitlines() or ["no output"])[-1]
         raise RegistrationTreeError(f"the registration commit's code could not run: {tail}")
     try:
         doc = json.loads(run.stdout.strip().splitlines()[-1])
+        if not isinstance(doc, dict):
+            raise RegistrationTreeError("the registration commit's code did not return an object")
         code = {key: doc[key] for key in ("prompts", "config", "runs", "rescored")}
     except (IndexError, KeyError, json.JSONDecodeError) as error:
         raise RegistrationTreeError(
             f"the registration commit's code gave no answer this code can read: {error!r}"
         ) from error
+    runs = code["runs"]
+    if not isinstance(runs, dict) or not all(isinstance(rows, list) for rows in runs.values()):
+        raise RegistrationTreeError("the registration commit's code gave invalid run lists")
+    for name, rows in runs.items():
+        for verdict in rows:
+            if verdict is not None and not (
+                isinstance(verdict, list) and all(isinstance(p, str) for p in verdict)
+            ):
+                raise RegistrationTreeError(
+                    f"the registration commit's code gave an invalid run verdict in {name}"
+                )
+    rescored = code["rescored"]
+    if not isinstance(rescored, dict) or not all(isinstance(t, dict) for t in rescored.values()):
+        raise RegistrationTreeError("the registration commit's code gave invalid re-scored totals")
     for name, data in loaded.items():
         if len(code["runs"].get(name) or []) != len(data["runs"]) or name not in code["rescored"]:
             raise RegistrationTreeError(

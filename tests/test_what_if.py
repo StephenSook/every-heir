@@ -8,6 +8,7 @@ import json
 from dataclasses import asdict, replace
 from datetime import date
 from fractions import Fraction
+from pathlib import Path
 from typing import Any
 from unittest.mock import Mock
 
@@ -16,6 +17,7 @@ import pytest
 from everyheir import cli
 from everyheir.cypher import query
 from everyheir.engine import Graph, Holdings, Refusal, Settlement
+from everyheir.families import date_range
 from everyheir.rules import REPO_ROOT, load_rules
 
 OLD = "ga-1969-widow-takes"
@@ -102,6 +104,136 @@ def test_both_orders_run_in_one_transaction_and_restore_all_facts() -> None:
     assert snapshot(g) == before
 
 
+@pytest.mark.parametrize("settled_child", [False, True])
+def test_both_orders_gives_the_same_scenarios_for_either_member(settled_child: bool) -> None:
+    g = pair()
+    if settled_child:
+        assert isinstance(g.settle("child"), Settlement)
+    before = snapshot(g)
+    expected = g.what_if(both_orders="parent").scenarios
+    assert len(expected) == 2
+    assert g.what_if(both_orders="child").scenarios == expected
+    assert snapshot(g) == before
+
+
+def test_both_orders_for_a_child_whose_own_estate_refuses_still_replays_the_parent() -> None:
+    """The child has no spouse or children, so its own estate refuses for its own reason. The
+    parent's estate still needs the order, and naming either of them gives its two orders."""
+    g = Graph.new()
+    day = date(1982, 10, 31)
+    for p in ("parent", "child"):
+        g.add_person(p, p, died=(day, day), alive_on=day)
+    g.add_person("sibling", "sibling", alive_on=DAY)
+    g.add_child("child", "parent")
+    g.add_child("sibling", "parent")
+    g.add_simultaneous_death("parent", "child")
+    before = snapshot(g)
+    expected = g.what_if(both_orders="parent").scenarios
+    assert [s.order for s in expected] == [("parent", "child"), ("child", "parent")]
+    assert g.what_if(both_orders="child").scenarios == expected
+    assert snapshot(g) == before
+
+
+def test_both_orders_refuses_a_person_in_two_pairs_with_no_known_order() -> None:
+    """The middle generation died with both its parent and its child. No one pair answers for
+    it, so both estates that need an order are refused. Each end of the chain is in one pair."""
+    g = Graph.new()
+    day = date(1975, 5, 1)
+    g.add_person("parent", "parent", died=(date(1975, 4, 29), date(1975, 5, 3)))
+    g.add_person("middle", "middle", died=(day, day))
+    g.add_person("child", "child", died=(day, day))
+    g.add_person("sibling", "sibling", alive_on=DAY)
+    g.add_person("grandchild", "grandchild", alive_on=DAY)
+    g.add_child("middle", "parent")
+    g.add_child("sibling", "parent")
+    g.add_child("child", "middle")
+    g.add_child("grandchild", "child")
+    g.add_simultaneous_death("parent", "middle")
+    g.add_simultaneous_death("middle", "child")
+    before = snapshot(g)
+    middle = g.what_if(both_orders="middle").scenarios
+    assert all(s.refusal for s in middle)
+    assert {s.refusal.decedent for s in middle if s.refusal} == {"parent", "middle"}
+    for s in middle:
+        assert s.refusal and [r.code for r in s.refusal.reasons] == [
+            "simultaneous_death_rule_unread"
+        ]
+    assert [s.order for s in g.what_if(both_orders="parent").scenarios] == [
+        ("parent", "middle"),
+        ("middle", "parent"),
+    ]
+    assert [s.order for s in g.what_if(both_orders="child").scenarios] == [
+        ("middle", "child"),
+        ("child", "middle"),
+    ]
+    assert snapshot(g) == before
+
+
+def test_both_orders_shows_each_parent_who_died_with_the_child() -> None:
+    """Both parents and their child died together, with no known order. Each parent's estate
+    needs it, so naming the child refuses both estates and drops neither."""
+    g = Graph.new()
+    day = date(1982, 10, 31)
+    g.add_person("father", "father", died=(day, day), sex="M")
+    g.add_person("mother", "mother", died=(day, day), sex="F")
+    g.add_person("child", "child", died=(day, day))
+    g.add_person("sibling", "sibling", alive_on=DAY)
+    g.add_marriage("father", "mother")
+    for parent in ("father", "mother"):
+        g.add_child("child", parent)
+        g.add_child("sibling", parent)
+    g.add_simultaneous_death("father", "mother")
+    g.add_simultaneous_death("father", "child")
+    g.add_simultaneous_death("mother", "child")
+    before = snapshot(g)
+    scenarios = g.what_if(both_orders="child").scenarios
+    assert {s.refusal.decedent for s in scenarios if s.refusal} == {"father", "mother"}
+    assert all(s.refusal for s in scenarios)
+    assert snapshot(g) == before
+
+
+def test_dies_tomorrow_with_an_empty_rule_book_refuses_no_era() -> None:
+    from everyheir.rules import RuleBook
+
+    book = load_rules()
+    g = Graph.new(book=RuleBook(eras=(), sha256=book.sha256, survivorship=book.survivorship))
+    g.add_person("owner", "owner", alive_on=date(2013, 1, 1))
+    g.add_holding("owner", "land", "land", 1, 1)
+    (scenario,) = g.what_if(dies_tomorrow="owner", tract="land", on=DAY).scenarios
+    assert scenario.refusal and [r.code for r in scenario.refusal.reasons] == ["no_era"]
+
+
+@pytest.mark.parametrize(
+    ("span", "order"),
+    [
+        ({"before": "1976"}, ("parent", "child")),
+        ({"after": "1974"}, ("child", "parent")),
+    ],
+)
+def test_both_orders_refuses_an_open_ended_date(
+    span: dict[str, str], order: tuple[str, str]
+) -> None:
+    g = Graph.new()
+    day = date(1975, 5, 1)
+    g.add_person("parent", "parent", died=(day, day))
+    g.add_person("child", "child", died=date_range(span))
+    g.add_person("grandchild", "grandchild", alive_on=DAY)
+    g.add_child("child", "parent")
+    g.add_child("grandchild", "child")
+    g.add_simultaneous_death("parent", "child")
+    real = g.settle("parent")
+    assert isinstance(real, Refusal)
+    assert [r.code for r in real.reasons] == ["simultaneous_death_rule_unread"]
+    before = snapshot(g)
+    scenarios = g.what_if(both_orders="parent").scenarios
+    assert {s.order for s in scenarios} == {order, order[::-1]}
+    refusal = next(s.refusal for s in scenarios if s.order == order)
+    assert refusal and refusal.decedent == "child"
+    (reason,) = refusal.reasons
+    assert reason.code == "bad_value" and "open-ended" in reason.message
+    assert snapshot(g) == before
+
+
 def test_an_inherited_share_passes_on_the_given_day_only_in_the_answer() -> None:
     g = owners()
     before, counts = snapshot(g), counted(g)
@@ -143,6 +275,20 @@ def test_only_a_living_owner_can_pass_a_share_under_a_known_rule(
     (scenario,) = answer.scenarios
     assert scenario.refusal and [r.code for r in scenario.refusal.reasons] == [code]
     assert scenario.holdings is None and answer.before == answer.after
+    assert snapshot(g) == before
+
+
+def test_a_death_past_the_newest_era_says_so_plainly() -> None:
+    newest = max(load_rules().eras, key=lambda e: e.start)
+    assert newest.end == date(2022, 7, 1)
+    g = owners()
+    before = snapshot(g)
+    (scenario,) = g.what_if(dies_tomorrow="owner", tract="land", on=date(2026, 12, 4)).scenarios
+    assert scenario.refusal
+    (reason,) = scenario.refusal.reasons
+    assert reason.code == "no_era"
+    assert reason.message.startswith("no rule era covers deaths after June 2022 yet")
+    assert newest.id in reason.message and "2026-12-04" in reason.message
     assert snapshot(g) == before
 
 
@@ -308,7 +454,68 @@ def test_cli_uses_tomorrow_at_each_call(
     assert cli.main(args) == 1
     out = capsys.readouterr().out
     assert "no_era" in out and "2023-01-01" in out
+    assert "no_era: no rule era covers deaths after June 2022 yet" in out
     assert all(line.startswith("hypothetical: ") for line in out.splitlines())
+
+
+def test_what_if_cli_marks_a_dead_co_owner(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    g = Graph.new()
+    g.add_person("dead", "dead", died=(date(2010, 1, 1), date(2010, 1, 1)))
+    g.add_person("owner", "owner", alive_on=date(2013, 1, 1))
+    g.add_person("child", "child", alive_on=date(2021, 1, 1))
+    g.add_child("child", "owner")
+    for holder in ("dead", "owner"):
+        g.add_holding(holder, "land", "land", 1, 2)
+    raw = {"holdings": [{"tract": "land", "tract_name": "land"}], "deaths": []}
+    lines, _ = cli._owner_lines(g, raw, DAY)
+    dead_row = next(line for line in lines if line.startswith("  dead"))
+    qualifier = dead_row[dead_row.index("  (died by this date") :]
+
+    monkeypatch.setattr(cli, "date", Mock(today=lambda: date(2015, 2, 2)))
+    monkeypatch.setattr(cli, "load_family", lambda *_: raw)
+    monkeypatch.setattr(cli, "build_graph", lambda *_: g)
+    args = ["what-if", "--family", "reed-v-norman", "--dies-tomorrow", "owner", "--tract", "land"]
+    assert cli.main(args) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert "hypothetical: dead holds 1/2" + qualifier in lines
+    assert "hypothetical: child holds 1/2" in lines
+
+
+def test_what_if_cli_exits_2_when_the_family_cannot_be_built(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from everyheir.engine import Refused
+
+    def cycle(*_: object) -> Graph:
+        raise Refused("cycle", "'jc-reed' would become their own ancestor")
+
+    monkeypatch.setattr(cli, "build_graph", cycle)
+    args = ["what-if", "--family", "reed-v-norman", "--both-orders", "jc-reed"]
+    assert cli.main(args) == 2
+    out = capsys.readouterr().out
+    assert "hypothetical: cycle: 'jc-reed' would become their own ancestor" in out
+    assert out and all(line.startswith("hypothetical: ") for line in out.splitlines())
+
+
+def test_what_if_cli_exits_2_on_a_family_of_the_wrong_shape(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    from everyheir import families
+
+    raw = json.loads((REPO_ROOT / "families" / "reed-v-norman.json").read_text(encoding="utf-8"))
+    raw["people"] = None
+    (tmp_path / "reed-v-norman.json").write_text(json.dumps(raw), encoding="utf-8")
+    real = families.load_family
+    monkeypatch.setattr(
+        cli, "load_family", lambda path, root=REPO_ROOT: real(tmp_path / path.name, root)
+    )
+    args = ["what-if", "--family", "reed-v-norman", "--both-orders", "jc-reed"]
+    assert cli.main(args) == 2
+    out = capsys.readouterr().out
+    assert "people: must be a list" in out
+    assert out and all(line.startswith("hypothetical: ") for line in out.splitlines())
 
 
 def test_cli_reports_counts_when_an_earlier_death_refuses(

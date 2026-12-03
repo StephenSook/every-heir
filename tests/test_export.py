@@ -58,6 +58,65 @@ def test_the_committed_schema_checks_the_fresh_exports(tmp_path: Path) -> None:
         validator.validate(reed)
 
 
+def court_people() -> list[dict[str, Any]]:
+    return [
+        person
+        for path in sorted(EXPORT_DIR.glob("*.json"))
+        if path.name != "schema.json"
+        for doc in [json.loads(path.read_text(encoding="utf-8"))]
+        if doc.get("set") in ("development", "held-out")
+        for person in doc["facts"]["people"]
+    ]
+
+
+def fires(condition: dict[str, Any], people: list[dict[str, Any]]) -> bool:
+    """True when the rule's own "if" holds for some exported person, judged by the validator."""
+    validator = jsonschema.Draft202012Validator(condition)
+    return any(validator.is_valid(person) for person in people)
+
+
+def test_every_court_evidence_rule_fires_on_a_committed_export() -> None:
+    """Each "if this fact is recorded, its evidence is required" rule holds for some person in a
+    committed court export, so no rule passes because it can never apply."""
+    court = SCHEMA["allOf"][0]["then"]["properties"]["facts"]["properties"]["people"]["items"]
+    people = court_people()
+    assert people and court["allOf"]
+    for rule in court["allOf"]:
+        assert fires(rule["if"], people), rule["if"]
+    # Positive control: a condition no export meets is caught, even on a field exports carry.
+    never = {"required": ["spouse_election"], "properties": {"spouse_election": {"const": "x"}}}
+    assert not fires(never, people)
+
+
+@pytest.mark.parametrize(
+    ("person_id", "missing_field"),
+    [
+        pytest.param("jj-reed", "spouse_election", id="missing-election"),
+        pytest.param("jj-reed", None, id="empty-evidence"),
+        pytest.param("jj-reed", "sex", id="missing-sex"),
+        pytest.param("jj-reed", "died", id="missing-death"),
+        pytest.param("jc-reed", "born", id="missing-birth"),
+        pytest.param("jc-reed", "alive_on", id="missing-alive-on"),
+    ],
+)
+def test_the_schema_requires_evidence_for_recorded_person_facts(
+    person_id: str, missing_field: str | None
+) -> None:
+    raw = next(r for r in FAMILIES if r["id"] == "reed-v-norman")
+    reed = export.build(raw, load_rules())
+    validator = jsonschema.Draft202012Validator(SCHEMA)
+    validator.validate(reed)
+
+    person = next(p for p in reed["facts"]["people"] if p["id"] == person_id)
+    if missing_field is None:
+        person["evidence"].clear()
+    else:
+        del person["evidence"][missing_field]
+    with pytest.raises(jsonschema.ValidationError, match="is a required property") as caught:
+        validator.validate(reed)
+    assert caught.value.path[-1] == "evidence"
+
+
 def test_the_schema_refuses_an_extra_key_and_a_number_written_as_an_int() -> None:
     doc = committed("reed-v-norman")
     with pytest.raises(jsonschema.ValidationError):

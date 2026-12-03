@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 from everyheir import cli, sealed, store
-from everyheir.modeltest import cases, records
+from everyheir.modeltest import cases, records, scoring
 from everyheir.rules import load_rules
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,12 +55,9 @@ def test_the_smoke_run_stays_out(fresh: dict[str, Any]) -> None:
     assert not [k for k, f in fresh.items() if "eval/smoke" in f.source]
 
 
-def check_section(name: str) -> tuple[list[str], set[str]]:
-    """The lines `model-test --check` prints for one record set, and the development target
-    ids, so held-out lines can be told apart from development lines."""
-    book = load_rules(ROOT)
-    listed = cases.case_list(ROOT, book)
-    problems, lines = records.check(ROOT, listed, book)
+def check_section(name: str) -> list[str]:
+    """The lines `model-test --check` prints for one record set."""
+    problems, lines = records.check_at_registration(ROOT)
     assert not problems
     head = f"{records.RECORDS}/{RECORD_SETS[name]} ("
     start = next(i for i, line in enumerate(lines) if line.startswith(head))
@@ -68,8 +65,7 @@ def check_section(name: str) -> tuple[list[str], set[str]]:
         (i for i in range(start + 1, len(lines)) if lines[i].startswith(f"{records.RECORDS}/")),
         len(lines),
     )
-    development = {t.id for case in listed.development for t in case.targets}
-    return lines[start + 1 : end], development
+    return lines[start + 1 : end]
 
 
 HEADLINE = re.compile(
@@ -81,9 +77,81 @@ HEADLINE = re.compile(
 SPLIT = ("decided_right", "decided_total", "open_refused", "open_total", "court_figure_stated")
 
 
+def test_a_later_scorer_does_not_change_the_model_test_facts(
+    mf: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    recompute = records.recompute
+
+    def changed_summary(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        summary = recompute(*args, **kwargs)
+        summary["held_out"]["A"]["per_run"][0]["matched"] += 1
+        return summary
+
+    def changed_score(target: cases.Target, *args: Any) -> scoring.Scored:
+        return scoring.Scored(target.id, target.truth_share is not None, "no_answer", False)
+
+    monkeypatch.setattr(records, "recompute", changed_summary)
+    monkeypatch.setattr(scoring, "score", changed_score)
+    published = {fact.key: fact.value for fact in mf._model_test(ROOT)}
+    registered = json.loads((ROOT / mf.FACTS_JSON).read_text(encoding="utf-8"))["facts"]
+    keys = [f"model_test.full.held_out.A.{k}" for k in ("decided_right", "stated_where_undecided")]
+    assert {k: published[k] for k in keys} == {k: registered[k]["value"] for k in keys}
+
+
+def test_a_registration_tree_error_is_a_facts_error(
+    mf: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def timeout(tree: Any) -> Any:
+        raise records.RegistrationTreeError("the registration commit's code timed out")
+
+    monkeypatch.setattr(records, "registered_case_list", timeout)
+    with pytest.raises(mf.FactsError, match="timed out"):
+        mf._model_test(ROOT)
+
+
+def test_a_record_that_changes_during_the_check_is_refused(
+    mf: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    copies = {}
+    for name, folder in mf.record_sets(ROOT).items():
+        copy = tmp_path / folder.name
+        copy.mkdir()
+        for file in ("runs.json", "summary.json"):
+            (copy / file).write_bytes((folder / file).read_bytes())
+        copies[name] = copy
+    monkeypatch.setattr(mf, "record_sets", lambda root: copies)
+    check = records.check_at_registration
+
+    def changed_during(root: Path) -> tuple[list[str], list[str]]:
+        found = check(root)
+        summary = next(iter(copies.values())) / "summary.json"
+        doc = json.loads(summary.read_text(encoding="utf-8"))
+        doc["held_out"]["A"]["per_run"][0]["matched"] += 40
+        summary.write_text(json.dumps(doc), encoding="utf-8")
+        return found
+
+    monkeypatch.setattr(records, "check_at_registration", changed_during)
+    with pytest.raises(mf.FactsError, match="changed while"):
+        mf._model_test(ROOT)
+
+
+def test_a_record_file_that_cannot_be_read_is_a_facts_error(
+    mf: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    copies = {}
+    for name, folder in mf.record_sets(ROOT).items():
+        copy = tmp_path / folder.name
+        copy.mkdir()
+        (copy / "runs.json").write_bytes((folder / "runs.json").read_bytes())
+        copies[name] = copy
+    monkeypatch.setattr(mf, "record_sets", lambda root: copies)
+    with pytest.raises(mf.FactsError, match="could not be read"):
+        mf._model_test(ROOT)
+
+
 @pytest.mark.parametrize("name", sorted(RECORD_SETS))
 def test_the_model_test_counts_are_what_check_prints(fresh: dict[str, Any], name: str) -> None:
-    section, _ = check_section(name)
+    section = check_section(name)
     totals: dict[tuple[str, str], list[int]] = {}
     for line in section:
         found = HEADLINE.match(line)
@@ -245,6 +313,99 @@ def test_the_footprint_fact_is_the_scripts_count(fresh: dict[str, Any]) -> None:
 
 def test_the_committed_sheet_is_fresh(mf: Any) -> None:
     assert mf.check(ROOT) == []
+
+
+MAC_TIMING = Path("benchmarks/time-to-first-answer.json")
+
+
+def test_quickstart_facts_match_the_timing_records(fresh: dict[str, Any]) -> None:
+    found = {key: fact for key, fact in fresh.items() if key.startswith("quickstart.")}
+    assert "quickstart.mac.machine" in found
+    seen: set[str] = set()
+    for path in (ROOT / "benchmarks").glob("time-to-first-answer*.json"):
+        modes = json.loads(path.read_text(encoding="utf-8"))["cache"]
+        name = "mac" if path.name == MAC_TIMING.name else path.stem.split("answer-", 1)[1]
+        expected: dict[str, int | str] = {}
+        for mode, entry in modes.items():
+            key = f"quickstart.{name}.{mode}"
+            expected.update(
+                {f"{key}.{field}": f"{value:.1f}" for field, value in entry["median"].items()}
+            )
+            loads = [run["load_1m_at_start"] for run in entry["runs"]]
+            expected[f"{key}.load_1m"] = f"{min(loads):.1f} to {max(loads):.1f}"
+            expected[f"{key}.measured_on"] = entry["measured_on"]
+            expected[f"{key}.runs"] = len(entry["runs"])
+            expected[f"{key}.commit"] = entry["commit"][:7]
+        machine = next(iter(modes.values()))["machine"]
+        cpus = next(
+            (entry["machine"]["cpus"] for entry in modes.values() if entry["machine"].get("cpus")),
+            None,
+        )
+        cpu_label = f"{cpus} {'CPU' if cpus == 1 else 'CPUs'}, " if cpus else ""
+        expected[f"quickstart.{name}.machine"] = (
+            f"{machine['chip']}, {cpu_label}{machine['memory_gb']} GB, {machine['os']}"
+        )
+        for key, value in expected.items():
+            fact = found[key]
+            assert fact.value == value
+            assert fact.tag == "MEASURED"
+            assert path.relative_to(ROOT).as_posix() in fact.source
+            assert "scripts/time_first_answer.py" in fact.source and "--check" in fact.source
+        seen.update(expected)
+    assert set(found) == seen
+
+
+def test_quickstart_facts_include_a_second_machine(mf: Any, tmp_path: Path) -> None:
+    path = tmp_path / MAC_TIMING
+    path.parent.mkdir()
+    path.write_bytes((ROOT / MAC_TIMING).read_bytes())
+    runner = json.loads(path.read_text(encoding="utf-8"))
+    runner_path = path.with_name("time-to-first-answer-github-ubuntu-24.04.json")
+    for entry in runner["cache"].values():
+        entry["machine"] = {"chip": "Test CPU", "cpus": 8, "memory_gb": 16, "os": "Linux"}
+    cold = runner["cache"]["cold"]
+    cold["measured_on"] = "2026-12-03"
+    sample = cold["runs"][0]
+    cold["runs"] = [dict(sample, load_1m_at_start=load) for load in (1.1, 2.2, 1.8)]
+    runner_path.write_text(json.dumps(runner), encoding="utf-8")
+
+    facts = {fact.key: fact for fact in mf._timing(tmp_path)}
+    assert facts["quickstart.mac.machine"].value.startswith("Apple M5 Pro, ")
+    key = "quickstart.github-ubuntu-24.04"
+    assert facts[f"{key}.machine"].value == "Test CPU, 8 CPUs, 16 GB, Linux"
+    assert facts[f"{key}.cold.measured_on"].value == runner["cache"]["cold"]["measured_on"]
+    assert facts[f"{key}.cold.load_1m"].value == "1.1 to 2.2"
+    assert facts[f"{key}.warm.runs"].value == len(runner["cache"]["warm"]["runs"])
+    assert runner_path.relative_to(tmp_path).as_posix() in facts[f"{key}.cold.load_1m"].source
+
+
+@pytest.mark.parametrize(
+    ("problem", "reason"),
+    [
+        ("missing file", "is missing"),
+        ("missing key", "first_answer_seconds"),
+        ("different machines", "the warm and cold entries name different machines"),
+        ("different CPU counts", "the warm and cold entries name different machines"),
+    ],
+)
+def test_bad_quickstart_record_stops_the_build(
+    mf: Any, tmp_path: Path, problem: str, reason: str
+) -> None:
+    record = json.loads((ROOT / MAC_TIMING).read_text(encoding="utf-8"))
+    path = tmp_path / MAC_TIMING
+    if problem == "missing key":
+        del record["cache"]["warm"]["median"]["first_answer_seconds"]
+    elif problem == "different machines":
+        record["cache"]["cold"]["machine"]["chip"] += " test"
+    elif problem == "different CPU counts":
+        record["cache"]["warm"]["machine"]["cpus"] = 8
+        record["cache"]["cold"]["machine"]["cpus"] = 4
+    if problem != "missing file":
+        path.parent.mkdir()
+        path.write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(mf.FactsError, match=reason) as error:
+        mf.collect(tmp_path)
+    assert "scripts/time_first_answer.py" in str(error.value)
 
 
 def sheet_copy(tmp_path: Path) -> tuple[Path, Path]:

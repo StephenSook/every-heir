@@ -290,6 +290,14 @@
       "fix": "Check the spouse's sex in the record."
     },
     {
+      "code": "store_not_verified",
+      "when": [
+        "phone_store"
+      ],
+      "reason": "The family data that came with the app couldn't be checked against the manifest it shipped with, so the app won't use it.",
+      "fix": "Delete the app, install it again, and open it."
+    },
+    {
       "code": "survivorship_unclear",
       "when": [
         "settle"

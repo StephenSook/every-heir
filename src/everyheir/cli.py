@@ -31,16 +31,19 @@ from typing import Any, Never
 
 from everyheir import court_check as cc
 from everyheir import export, sealed
-from everyheir.engine import Graph, LeftOut, Refusal, Settlement
+from everyheir.engine import Graph, LeftOut, Refusal, Refused, Settlement, unclear_date_message
 from everyheir.explain import explain
 from everyheir.families import FamilyError, build_graph, date_range, family_paths, load_family
 from everyheir.rules import REPO_ROOT, load_rules
 
 RELEASE = "release (only eras a person has checked)"
 DEVELOPMENT = "development (eras no person has checked yet are used, and marked)"
+DIED_UNSETTLED = "  (died by this date and the estate is not settled in this family file)"
 LEFT_OUT_WORDING = {
     "died_before": "died before this death, {}",
     "treated_as_died_before": "treated as dying before this death under {}",
+    "took_dower": "took dower, a life interest, in place of a share of the land",
+    "no_election": "the record shows she made no election of a child's part",
     "line_taken_by_closer": "{} took this line's share",
     "outside_the_line_that_took": "the estate went to {}",
     "unexplained": "the graph does not explain why",
@@ -63,7 +66,11 @@ def _death_line(outcome: cc.DeathOutcome, width: int) -> str:
 
 
 def family_lines(check: cc.FamilyCheck) -> list[str]:
-    seen = "seen before the rules froze" if check.seen_before_freeze else "not seen before"
+    seen = (
+        "seen before the held-out freeze (rules/frozen.json)"
+        if check.seen_before_freeze
+        else "not seen before"
+    )
     lines = [f"{check.cite}, {check.set} set, {seen}"]
     width = max((len(d.person) for d in check.deaths), default=0)
     lines.append("  deaths, under the rule eras:")
@@ -289,7 +296,10 @@ def _death_block(
     ]
     for relative in left_out:
         why = LEFT_OUT_WORDING[relative.reason].format(relative.detail)
-        lines.append(f"    took nothing: {relative.name} ({why})")
+        if relative.reason == "took_dower":
+            lines.append(f"    {relative.name} {why}")
+        else:
+            lines.append(f"    took nothing: {relative.name} ({why})")
     lines += [f"    assumed: {a}" for a in result.assumptions]
     return lines
 
@@ -300,18 +310,14 @@ def _owner_lines(graph: Graph, raw: dict[str, Any], as_of: date) -> tuple[list[s
     for tract, name in sorted({h["tract"]: h["tract_name"] for h in raw["holdings"]}.items()):
         held = graph.holdings(tract, as_of)
         if held.unclear:
-            who = ", ".join(held.unclear)
-            return lines, (
-                f"as_of_unclear: {who} died in a date range that includes {as_of}, so it is not"
-                " known whether the share had passed on that date"
-            )
+            return lines, f"as_of_unclear: {unclear_date_message(held.unclear, as_of)}"
         lines.append(f"{name} ({tract}), owners on {as_of}:")
         width = max((len(h.owner) for h in held.owners), default=0)
         paths = graph.owner_paths(tract, as_of)
         for h in held.owners:
             row = f"  {h.owner:<{width}}  {f'{h.num}/{h.den}':<6} {h.name}"
             if h.died_unsettled:
-                row += "  (died by this date; the estate is not settled in this family file)"
+                row += DIED_UNSETTLED
             lines.append(row)
             for path in paths[h.owner]:
                 if len(path) > 1:
@@ -493,7 +499,8 @@ def _what_if(args: argparse.Namespace, root: Path) -> int:
             held = scenario.holdings.value
             _hypothetical(f"owners of {held.tract} on {held.as_of}")
             for owner in held.owners:
-                _hypothetical(f"{owner.owner} holds {owner.num}/{owner.den}")
+                qualifier = DIED_UNSETTLED if owner.died_unsettled else ""
+                _hypothetical(f"{owner.owner} holds {owner.num}/{owner.den}{qualifier}")
     stages = (("before", answer.before), ("during", answer.during), ("after", answer.after))
     _hypothetical(
         "graph "
@@ -517,7 +524,7 @@ def _what_if_main(argv: list[str], root: Path) -> int:
     args = what.parse_args(argv)
     try:
         code = _what_if(args, root)
-    except (ValueError, KeyError) as error:
+    except (ValueError, KeyError, Refused) as error:
         _hypothetical(str(error))
         code = 2
     _hypothetical("the store was not changed.")
