@@ -209,21 +209,35 @@ def test_the_readme_says_the_mcp_entry_tools_skip_the_eligibility_question() -> 
     )
 
 
-def test_the_dies_tomorrow_block_is_what_the_command_prints_on_its_run_date(
+def test_the_what_if_blocks_are_what_the_commands_print(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The block's output is pinned to the date it was run, and the cutoff it names is the end
-    of the newest rule era in rules/georgia.json."""
+    """Both what-if blocks are real output, byte for byte. The past-death one is labelled a
+    hypothetical, since the court applied the 1863 rule. The dies-tomorrow one is pinned to the
+    date it was run, and the cutoff it names is the end of the newest era in the rules."""
     import shlex
     from datetime import date
 
+    from everyheir.rules import load_rules
+
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    section = readme.split("\n### If an owner died tomorrow\n", 1)[1].split("\n### ", 1)[0]
+    section = readme.split("\n### Ask what one death would change\n", 1)[1].split("\n### ", 1)[0]
     blocks = re.findall(r"```(\w+)\n(.*?)```", section, flags=re.DOTALL)
-    (command,) = [body.strip() for kind, body in blocks if kind == "bash"]
-    (printed,) = [body for kind, body in blocks if kind == "text"]
+    assert [kind for kind, _ in blocks] == ["bash", "text", "bash", "text"]
+    (past, past_out), (tomorrow, tomorrow_out) = [
+        (blocks[i][1].strip(), blocks[i + 1][1]) for i in (0, 2)
+    ]
+    flat = " ".join(section.split())
+    assert "if the 1969 rule had applied to his death" in flat
+    assert "The court applied the 1863 rule, so this isn't what happened." in flat
+
+    words = shlex.split(past)
+    assert words[:3] == ["uv", "run", "everyheir"] and "--death" in words
+    assert cli.main(words[3:]) == 0
+    assert capsys.readouterr().out == past_out
+
     ran = re.search(r"On (\d{4}-\d{2}-\d{2}) it printed:", section)
-    assert ran, "the block needs the date it was run"
+    assert ran, "the dies-tomorrow block needs the date it was run"
     run_day = date.fromisoformat(ran[1])
 
     class RunDay(date):
@@ -232,14 +246,12 @@ def test_the_dies_tomorrow_block_is_what_the_command_prints_on_its_run_date(
             return cls(run_day.year, run_day.month, run_day.day)
 
     monkeypatch.setattr(cli, "date", RunDay)
-    words = shlex.split(command)
-    assert words[:3] == ["uv", "run", "everyheir"]
+    words = shlex.split(tomorrow)
+    assert words[:3] == ["uv", "run", "everyheir"] and "--dies-tomorrow" in words
     assert cli.main(words[3:]) == 1
-    assert capsys.readouterr().out == printed
-    from everyheir.rules import load_rules
+    assert capsys.readouterr().out == tomorrow_out
 
     newest = max(load_rules(REPO_ROOT).eras, key=lambda era: era.start)
     assert newest.end is not None
-    flat = " ".join(section.split())
     assert f"A death dated on or after {newest.end.isoformat()}" in flat
     assert run_day < newest.end

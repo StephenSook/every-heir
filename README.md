@@ -402,12 +402,33 @@ J. J. Reed -> Rachel Norman Reed -> J. C. Reed
 
 Writes fail because the store is loaded read-only, and Ctrl-C stops the server.
 
-### If an owner died tomorrow
+### Ask what one death would change
 
-`everyheir what-if --dies-tomorrow` asks what would change if a living owner died tomorrow.
-It adds that death inside a transaction, asks the engine to settle it, and always rolls the transaction back, so the graph ends as it began.
+`everyheir what-if` asks what one death would change.
+It adds the death inside a transaction, asks the engine to settle it, and always rolls the transaction back, so the graph ends as it began.
 It runs on a graph built in memory from the family file, and `data/every-heir.rl` isn't opened.
 Every line starts with `hypothetical:`.
+
+This asks what J. J. Reed's estate would have been if the 1969 rule had applied to his death.
+The court applied the 1863 rule, so this isn't what happened.
+
+```bash
+uv run everyheir what-if --family reed-v-norman --death jj-reed --era ga-1969-widow-takes
+```
+
+It prints:
+
+```text
+hypothetical: jj-reed settled under ga-1969-widow-takes
+hypothetical: rachel-norman-reed receives 1/2 [spouse-and-descendants] https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text
+hypothetical: jc-reed receives 1/2 [children-first-degree] https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt
+hypothetical: graph before 76 nodes 67 relationships, during 76 nodes 70 relationships, after 76 nodes 67 relationships
+hypothetical: the store was not changed.
+```
+
+Under the 1969 rule the widow takes a child's part with no election, so Rachel Norman Reed and J. C. Reed would each take half. The counts show the rollback: 67 relationships before, 70 while the settlement was in, and 67 after.
+
+`--dies-tomorrow` asks the same about a living owner who dies tomorrow.
 A death dated on or after 2027-01-01, where the newest rule era in `rules/georgia.json` ends, is refused with `no_era`.
 
 ```bash
@@ -422,7 +443,7 @@ hypothetical: graph before 76 nodes 67 relationships, during 76 nodes 79 relatio
 hypothetical: the store was not changed.
 ```
 
-The record names no spouse or child for J. C. Reed, so it refuses instead of guessing. The counts show the rollback: 67 relationships before, 79 while the death was in, and 67 after.
+The record names no spouse or child for J. C. Reed, so it refuses instead of guessing. The counts show the rollback again: 67, 79 and 67.
 
 ### Enter a family with MCP
 

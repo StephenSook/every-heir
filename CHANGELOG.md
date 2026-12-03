@@ -3862,3 +3862,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: a new README section, "If an owner died tomorrow", shows `everyheir what-if --dies-tomorrow` on J. C. Reed with its real output from 2026-12-03. The death goes in inside a transaction that's always rolled back, and the graph counts show it: 67 relationships before, 79 during, 67 after. The record names no heir for him, so it refuses with `no_heirs_in_scope`. A death on or after 2027-01-01, where the newest rule era ends, is refused with `no_era`.
 - Why: the orchestrator lifted the hold on describing this once #25 was merged and green.
 - Checked: the new test failed first. It runs the command with the CLI's today() frozen to the run date, compares the block byte for byte, and checks the cutoff against the newest era's end in rules/georgia.json. The commands page already reads its cutoff from the rules.
+
+### The what-if section leads with a real settlement, labelled as a hypothetical
+
+- What: the README section is now "Ask what one death would change". It leads with `what-if --death jj-reed --era ga-1969-widow-takes` on Reed, which asks what J. J. Reed's estate would have been if the 1969 rule had applied. It says plainly that the court applied the 1863 rule, so this isn't what happened. It settles 1/2 each to Rachel Norman Reed and J. C. Reed, and the counts show the rollback (67, 70, 67). The dies-tomorrow refusal on J. C. Reed follows, then the 2027-01-01 cutoff.
+- Why: a refusal is a weak first example of the feature. Every example stays on real people from the 1924 opinion, as the project's real-data rule requires.
+- Checked: the test runs both commands and compares both blocks byte for byte, the dies-tomorrow one with today() frozen to its run date. It requires the hypothetical label. It failed against the README without the section.
