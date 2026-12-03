@@ -296,7 +296,6 @@ def _model_test_facts(root: Path, listed: mt_cases.CaseList) -> list[Fact]:
     for name, folder in record_sets(root).items():
         runs = json.loads((folder / "runs.json").read_text(encoding="utf-8"))
         doc = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
-        again = mt_records.recompute(runs, listed, doc.get("not_made") or [])
         src = f"{MODEL_CHECK} ({mt_records.RECORDS}/{folder.name}"
         src += f", {FULL_NOTE})" if name == "full" else ")"
         what = SET_WHAT[name]
@@ -331,10 +330,19 @@ def _model_test_facts(root: Path, listed: mt_cases.CaseList) -> list[Fact]:
                 src,
             ),
         ]
-        answers = mt_records.outcomes(runs, listed)
-        for block in ("held_out", "development"):
+        # The registration check compared both score blocks with this summary.
+        for block, cases in (("held_out", listed.held_out), ("development", listed.development)):
             label = "held-out" if block == "held_out" else "Reed v. Norman (development)"
-            for arm, found in sorted(again[block].items()):
+            # The summary omits this count. The check verified the answers against each reply.
+            undecided = {t.id for case in cases for t in case.targets if t.truth_share is None}
+            stated = Counter(
+                r["arm"]
+                for r in runs
+                if r["status"] == "scored" and not r.get("fact_differences")
+                for answer in r["answers"]
+                if answer["target"] in undecided and answer["share"] is not None
+            )
+            for arm, found in sorted(doc[block].items()):
                 rows = found["per_run"]
                 key = f"model_test.{name}.{block}.{arm}"
                 right = sum(r["matched"] + r["refused_accepted"] for r in rows)
@@ -362,7 +370,7 @@ def _model_test_facts(root: Path, listed: mt_cases.CaseList) -> list[Fact]:
                     ),
                     Fact(
                         f"{key}.stated_where_undecided",
-                        answers[block].get(arm, Counter())["stated_where_undecided"],
+                        stated[arm],
                         f"{label} answers where arm {arm} gave a share the recorded facts don't"
                         f" decide, so the right answer was a refusal ({what})",
                         src,
@@ -383,7 +391,7 @@ def _model_test_facts(root: Path, listed: mt_cases.CaseList) -> list[Fact]:
         facts.append(
             Fact(
                 f"model_test.{name}.held_out.B.entry_errors",
-                sum(r["entry_errors"] for r in again["held_out"]["B"]["per_run"]),
+                sum(r["entry_errors"] for r in doc["held_out"]["B"]["per_run"]),
                 f"held-out answers scored wrong because arm B entered a fact that wasn't the one"
                 f" given ({what})",
                 src,
