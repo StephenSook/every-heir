@@ -143,8 +143,8 @@ class OwnFamilyTest {
 
         // A link not answered yes stops it before any call, ahead of a date that is not a day.
         val no = good.answer(good.children[1].id, false)
-        assertEquals(Checked.Refused("inheritance_unconfirmed"), no.check(emptyList()))
-        assertEquals(Checked.Refused("inheritance_unconfirmed"), no.copy(death = "2010-02-30").check(emptyList()))
+        assertEquals(Checked.Refused("child_not_eligible"), no.check(emptyList()))
+        assertEquals(Checked.Refused("child_not_eligible"), no.copy(death = "2010-02-30").check(emptyList()))
         assertEquals(Checked.Refused("inheritance_unconfirmed"), good.answer(good.children[2].id, null).check(emptyList()))
         assertEquals(Checked.Refused("bad_value"), good.copy(death = "2010-02-30").check(emptyList()))
         // An heir's date that is not a day stops at that heir's call, after the calls before it.
@@ -534,7 +534,7 @@ class OwnFamilyTest {
 
     @Test
     fun aLinkNotAnsweredYesStopsWithTheWebsWords() {
-        val e = fromEmpty().let { it.answer(it.children[0].id, false) }
+        val e = fromEmpty().let { it.answer(it.children[0].id, null) }
         val refused = store.startOwn(e, emptyList()) as? FamilyStore.OwnAttempt.Refused ?: return fail("not refused")
         assertEquals("inheritance_unconfirmed", refused.stop.code)
         assertEquals("This person isn't confirmed as able to inherit from this parent.", refused.stop.reason)
@@ -550,5 +550,17 @@ class OwnFamilyTest {
             store.startOwn(e.copy(share = "x"), emptyList()),
         )
         assertNull("an incomplete form is not sent", store.startOwn(OwnFamilyEntry(), emptyList()))
+    }
+
+    @Test
+    fun answeringNoStopsTheOwnFamilyWithCatalogueCopy() {
+        val code = "child_not_eligible"
+        val copy = RefusalCopy.load(app.assets).getValue(code)
+        val e = fromEmpty().let { it.answer(it.children[0].id, false) }
+        val refused = store.startOwn(e, emptyList()) as? FamilyStore.OwnAttempt.Refused ?: return fail("not refused")
+        assertEquals(code, refused.stop.code)
+        assertEquals(copy.reason, refused.stop.reason)
+        assertEquals(copy.fix, refused.stop.fix)
+        assertEquals("nothing was copied", 0, root.listFiles().orEmpty().size)
     }
 }

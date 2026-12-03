@@ -118,11 +118,18 @@ class FamilyScreensTest {
         tag("eligible-no").assertTextEquals("No").assertIsNotSelected()
         tag("eligible-unknown").assertTextEquals("Unknown").assertIsNotSelected()
 
-        submitRelative()
-        assertStop("inheritance_unconfirmed")
-        tag("change-list").assertDoesNotExist()
-        tag("headline").assertTextEquals("${owners.size} owners")
-        assertEquals(before, ownerRows())
+        for ((button, code) in listOf(
+            null to "inheritance_unconfirmed", "eligible-no" to "child_not_eligible",
+            "eligible-unknown" to "inheritance_unconfirmed",
+        )) {
+            button?.let { click(it) }
+            submitRelative()
+            assertStop(code)
+            tag("change-list").assertDoesNotExist()
+            tag("close-sheet").assertTextEquals("Cancel")
+            tag("headline").assertTextEquals("${owners.size} owners")
+            assertEquals(before, ownerRows())
+        }
 
         click("eligible-yes")
         submitRelative()
@@ -470,9 +477,11 @@ class FamilyScreensTest {
     }
 
     private fun assertStop(code: String, detail: String? = null) {
-        waitForTag("stop-card")
         val copy = RefusalCopy.load(target.assets).getValue(code)
         val inCard = hasAnyAncestor(hasTestTag("stop-card"))
+        ui.waitUntil(timeoutMillis = 30_000) {
+            ui.onAllNodes(inCard and hasText(code), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
         for (text in listOfNotNull(code, copy.reason, copy.fix, detail, "Nothing was saved. The last good result stays.")) {
             ui.onNode(inCard and hasText(text, substring = text == detail), useUnmergedTree = true).assertExists()
         }

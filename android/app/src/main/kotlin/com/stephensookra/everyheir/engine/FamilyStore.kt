@@ -191,7 +191,8 @@ internal class FamilyStore(
         name: String, parent: String, bornYear: String, aliveOn: String, eligibility: ChildEligibility?,
     ): Attempt {
         if (eligibility != ChildEligibility.Yes) {
-            val code = OwnFamilyEntry.ineligible
+            val code = if (eligibility == ChildEligibility.No) OwnFamilyEntry.childNotEligible
+                else OwnFamilyEntry.inheritanceUnconfirmed
             return refuse(Reason(code, catalog[code]?.reason ?: code))
         }
         val trimmedName = name.trim()

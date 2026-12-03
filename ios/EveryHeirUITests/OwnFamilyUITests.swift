@@ -46,16 +46,28 @@ final class OwnFamilyUITests: XCTestCase {
 
         snap("own-form-filled")
 
+        let stop = element("stop-card")
+        app.buttons["work-out-shares"].tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 30))
+        XCTAssertTrue(stop.label.contains("inheritance_unconfirmed"), stop.label)
+
         // No: shares stop before anything is entered.
         choose("link-1-eligible", "No")
         app.buttons["work-out-shares"].tap()
-        let stop = element("stop-card")
         XCTAssertTrue(stop.waitForExistence(timeout: 30))
+        wait(for: stop, "label CONTAINS %@", "child_not_eligible")
         // The card shows under the fields: the form scrolls all of it into view.
         XCTAssertTrue(wholeOnScreen(stop), "the stop card is not wholly on screen: \(stop.frame)")
         snap("own-form-stopped")
-        XCTAssertTrue(stop.label.contains("inheritance_unconfirmed"), stop.label)
+        XCTAssertTrue(stop.label.contains("You answered No, so this child isn't counted in the shares."), stop.label)
+        let fix = "Remove this child's row to work out the shares without them, or answer Yes if they can inherit from this parent."
+        XCTAssertTrue(stop.label.contains(fix), stop.label)
         XCTAssertTrue(app.staticTexts["Shares stopped"].exists)
+
+        choose("link-1-eligible", "Choose yes or no")
+        app.buttons["work-out-shares"].tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 30))
+        wait(for: stop, "label CONTAINS %@", "inheritance_unconfirmed")
 
         // Yes: the shares are worked out and the entered family is shown.
         choose("link-1-eligible", "Yes")

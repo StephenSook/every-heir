@@ -163,9 +163,9 @@ final class OwnFamilyTests: XCTestCase {
         // A link not answered yes stops it before any call, ahead of a date that is not a day.
         e = good
         e.answer(e.children[1].id, eligible: false)
-        XCTAssertEqual(e.check(electionEras: []), .refused("inheritance_unconfirmed"))
+        XCTAssertEqual(e.check(electionEras: []), .refused("child_not_eligible"))
         e.death = "2010-02-30"
-        XCTAssertEqual(e.check(electionEras: []), .refused("inheritance_unconfirmed"))
+        XCTAssertEqual(e.check(electionEras: []), .refused("child_not_eligible"))
         e = good
         e.answer(e.children[2].id, eligible: nil)
         XCTAssertEqual(e.check(electionEras: []), .refused("inheritance_unconfirmed"))
@@ -708,7 +708,7 @@ final class OwnFamilyTests: XCTestCase {
         let (session, root) = session()
         defer { try? FileManager.default.removeItem(at: root) }
         var e = fromEmpty()
-        e.answer(e.children[0].id, eligible: false)
+        e.answer(e.children[0].id, eligible: nil)
         guard case .refused(let card)? = await session.startOwn(e, eras: []) else { return XCTFail("not refused") }
         XCTAssertEqual(card.code, "inheritance_unconfirmed")
         XCTAssertEqual(card.reason, "This person isn't confirmed as able to inherit from this parent.")
@@ -721,5 +721,20 @@ final class OwnFamilyTests: XCTestCase {
         e.share = "x"
         let message = await session.startOwn(e, eras: [])
         XCTAssertEqual(message, .message(OwnFamilyEntry.shareMessage))
+    }
+
+    func testAnsweringNoStopsTheOwnFamilyWithCatalogueCopy() async throws {
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let code = "child_not_eligible"
+        let copy = try XCTUnwrap(try Refusals.load().entry(code))
+        var e = fromEmpty()
+        e.answer(e.children[0].id, eligible: false)
+        guard case .refused(let card)? = await session.startOwn(e, eras: []) else { return XCTFail("not refused") }
+        XCTAssertEqual(card.code, code)
+        XCTAssertEqual(card.reason, copy.reason)
+        XCTAssertEqual(card.fix, copy.fix)
+        XCTAssertNil(session.snapshot)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.path), "nothing was copied")
     }
 }

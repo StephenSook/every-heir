@@ -287,17 +287,24 @@ final class FamilySessionTests: XCTestCase {
     }
 
     func testUnconfirmedInheritanceLeavesTheCourtStoreUntouched() async throws {
+        try await assertRefusedAnswersLeaveTheCourtStoreUntouched([nil, .unknown], code: "inheritance_unconfirmed")
+    }
+
+    func testAnsweringNoLeavesTheCourtStoreUntouched() async throws {
+        try await assertRefusedAnswersLeaveTheCourtStoreUntouched([.no], code: "child_not_eligible")
+    }
+
+    private func assertRefusedAnswersLeaveTheCourtStoreUntouched(_ answers: [Relative.Eligibility?], code: String) async throws {
         let session = try await opened()
         let snapshot = try XCTUnwrap(session.snapshot)
         let database = try XCTUnwrap(session.database)
         let last = try XCTUnwrap(snapshot.moments.last)
         let before = try await owners(session, at: last)
-        let entry = try XCTUnwrap(session.refusals?.entry("inheritance_unconfirmed"))
+        let entry = try XCTUnwrap(session.refusals?.entry(code))
         XCTAssertFalse(entry.reason.isEmpty)
         XCTAssertFalse(entry.fix.isEmpty)
 
-        let refusedAnswers: [Relative.Eligibility?] = [nil, .no, .unknown]
-        for answer in refusedAnswers {
+        for answer in answers {
             var relative = try preset(session)
             relative.eligibility = answer
             let label = answer?.rawValue ?? "unanswered"
@@ -306,7 +313,7 @@ final class FamilySessionTests: XCTestCase {
             guard case .refused(let card)? = session.report else {
                 return XCTFail("\(label) did not stop the edit")
             }
-            XCTAssertEqual(card.code, "inheritance_unconfirmed", label)
+            XCTAssertEqual(card.code, code, label)
             XCTAssertEqual(card.reason, entry.reason, label)
             XCTAssertEqual(card.fix, entry.fix, label)
             XCTAssertEqual(card.detail, entry.reason, label)

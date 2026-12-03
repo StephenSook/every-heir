@@ -523,10 +523,17 @@
         ]
       },
       {
-        "text": "Answering \"No\" instead, or leaving it on \"Choose yes or no\", stops under \"Shares stopped\" with inheritance_unconfirmed, and the facts stay in the form.",
+        "text": "Answering \"No\" instead stops under \"Shares stopped\" with child_not_eligible.",
         "evidence": [
           {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "[(\"\", \"Choose yes or no\"), (\"yes\", \"Yes\"), (\"no\", \"No\")]"},
-          {"file": "ios/EveryHeir/Engine/OwnFamily.swift", "has": "if children.contains(where: { $0.eligible != true }) { return .refused(Self.ineligible) }"},
+          {"file": "ios/EveryHeir/Engine/OwnFamily.swift", "has": "if children.contains(where: { $0.eligible == false }) { return .refused(Self.childNotEligible) }"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "StopCardView(card: card, heading: \"Shares stopped\", keptLine: false)"}
+        ]
+      },
+      {
+        "text": "Leaving it on \"Choose yes or no\" stops with inheritance_unconfirmed, and either way the facts stay in the form.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Engine/OwnFamily.swift", "has": "if children.contains(where: { $0.eligible == nil }) { return .refused(Self.inheritanceUnconfirmed) }"},
           {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "StopCardView(card: card, heading: \"Shares stopped\", keptLine: false)"}
         ]
       },

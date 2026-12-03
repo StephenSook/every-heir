@@ -902,7 +902,7 @@
   surface: "README.md"
   says: "and the phone apps ask it before every child link they add (a family you enter yourself and the Add a relative sheet)"
   technology: "child-eligibility question"
-  proof: "if children.contains(where: { $0.eligible != true }) { return .refused(Self.ineligible) }"
+  proof: "if children.contains(where: { $0.eligible == nil }) { return .refused(Self.inheritanceUnconfirmed) }"
   in: ["ios/EveryHeir/Engine/OwnFamily.swift"]
   test: "ios/EveryHeirTests/OwnFamilyTests.swift::testALinkNotAnsweredYesStopsWithTheWebsWords"
   status: WIRED
@@ -918,7 +918,7 @@
   surface: "README.md"
   says: "and the phone apps ask it before every child link they add (a family you enter yourself and the Add a relative sheet)"
   technology: "child-eligibility question"
-  proof: "if (children.any { it.eligible != true }) return Checked.Refused(ineligible)"
+  proof: "if (children.any { it.eligible == null }) return Checked.Refused(inheritanceUnconfirmed)"
   in: ["android/app/src/main/kotlin/com/stephensookra/everyheir/engine/OwnFamily.kt"]
   test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/OwnFamilyTest.kt::aLinkNotAnsweredYesStopsWithTheWebsWords"
   status: WIRED

@@ -738,7 +738,8 @@ final class FamilySession: ObservableObject {
     /// Check the inheritance answer and dates before building the person and child link.
     nonisolated static func changes(for relative: Relative, id: String) -> Outcome<[Edit.Change]> {
         guard relative.eligibility == .yes else {
-            return .refused([Reason(OwnFamilyEntry.ineligible, "")])
+            let code = relative.eligibility == .no ? OwnFamilyEntry.childNotEligible : OwnFamilyEntry.inheritanceUnconfirmed
+            return .refused([Reason(code, "")])
         }
         let name = relative.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else {

@@ -216,7 +216,8 @@ struct OwnFamilyEntry: Equatable, Sendable {
             + " without proof, not the parent's killer?"
     }
 
-    static let ineligible = "inheritance_unconfirmed"
+    static let inheritanceUnconfirmed = "inheritance_unconfirmed"
+    static let childNotEligible = "child_not_eligible"
 
     /// The death date, or two dates joined with "to", as the first and last possible day.
     var deathSpan: (from: String, to: String)? {
@@ -310,7 +311,8 @@ struct OwnFamilyEntry: Equatable, Sendable {
         guard heirs.allSatisfy({ $0.day.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil }) else {
             return .message(Self.dayMessage)
         }
-        if children.contains(where: { $0.eligible != true }) { return .refused(Self.ineligible) }
+        if children.contains(where: { $0.eligible == false }) { return .refused(Self.childNotEligible) }
+        if children.contains(where: { $0.eligible == nil }) { return .refused(Self.inheritanceUnconfirmed) }
         guard let from = Self.day(span.from), let to = Self.day(span.to) else { return .refused("bad_value") }
 
         let needed = electionNeeded(eras: electionEras)

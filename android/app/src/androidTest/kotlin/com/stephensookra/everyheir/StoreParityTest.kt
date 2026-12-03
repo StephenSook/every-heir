@@ -301,15 +301,18 @@ class StoreParityTest {
 
     @Test
     fun bundledRefusalCatalogHasThePinnedStopCopy() {
-        // 47: the engine digest added as_of_unclear, owner_estate_unsettled, settle_first,
-        // store_not_verified and unknown_tool, then the MCP tools added bad_arguments and tool_error.
-        assertEquals(47, refusalCopy.size)
+        // A definite No adds child_not_eligible to the entry refusals.
+        assertEquals(48, refusalCopy.size)
         assertEquals(RefusalCopy(
             "This person isn't confirmed as able to inherit from this parent.",
             "Link them only if they're a birth child of this parent, not adopted out, not born outside the" +
                 " marriage without proof, and not the parent's killer. The engine can't check these facts, so" +
                 " it doesn't work out shares through this link.",
         ), refusalCopy.getValue("inheritance_unconfirmed"))
+        assertEquals(RefusalCopy(
+            "You answered No, so this child isn't counted in the shares.",
+            "Remove this child's row to work out the shares without them, or answer Yes if they can inherit from this parent.",
+        ), refusalCopy.getValue("child_not_eligible"))
         assertEquals(RefusalCopy(
             "This would marry a person to their own ancestor or descendant.",
             "Check the marriage and the parent links in the record.",

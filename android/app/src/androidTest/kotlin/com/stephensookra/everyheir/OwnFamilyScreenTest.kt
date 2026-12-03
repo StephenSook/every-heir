@@ -12,6 +12,7 @@ import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.stephensookra.everyheir.core.Rational
+import com.stephensookra.everyheir.engine.RefusalCopy
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -68,20 +69,26 @@ class OwnFamilyScreenTest {
         ).assertExists()
         capture("own-form-filled")
 
+        click("work-out-shares")
+        assertEligibilityStop("inheritance_unconfirmed")
+
         // No: shares stop before anything is entered. Choosing from a menu closed the keyboard,
         // so the form fills the sheet and the card lands under the fold unless the form brings it
         // into view.
         choose("link-1-eligible", "no")
         click("work-out-shares")
-        waitForTag("stop-card")
+        assertEligibilityStop("child_not_eligible")
         // The card shows under the fields: the form scrolls all of it into view.
         ui.waitUntil(timeoutMillis = 5_000) { wholeInForm("stop-card") }
         capture("own-form-stopped")
         val inCard = hasAnyAncestor(hasTestTag("stop-card"))
-        ui.onNode(inCard and hasText("inheritance_unconfirmed"), useUnmergedTree = true).assertExists()
         ui.onNode(inCard and hasText("Shares stopped"), useUnmergedTree = true).assertExists()
         ui.onNode(inCard and hasText("Nothing was saved. The last good result stays."), useUnmergedTree = true)
             .assertDoesNotExist()
+
+        choose("link-1-eligible", "")
+        click("work-out-shares")
+        assertEligibilityStop("inheritance_unconfirmed")
 
         // Yes: the shares are worked out and the entered family is shown.
         choose("link-1-eligible", "yes")
@@ -407,6 +414,18 @@ class OwnFamilyScreenTest {
 
     private fun waitForTag(tag: String) = ui.waitUntil(timeoutMillis = 30_000) {
         ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun assertEligibilityStop(code: String) {
+        val copy = RefusalCopy.load(instrumentation.targetContext.assets).getValue(code)
+        val inCard = hasAnyAncestor(hasTestTag("stop-card"))
+        val codeInCard = inCard and hasText(code)
+        ui.waitUntil(timeoutMillis = 30_000) {
+            ui.onAllNodes(codeInCard, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        for (text in listOf(copy.reason, copy.fix)) {
+            ui.onNode(inCard and hasText(text), useUnmergedTree = true).assertExists()
+        }
     }
 
     private fun capture(name: String) {

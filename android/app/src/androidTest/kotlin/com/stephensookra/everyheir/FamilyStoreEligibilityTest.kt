@@ -16,6 +16,15 @@ import org.junit.runner.RunWith
 class FamilyStoreEligibilityTest {
     @Test
     fun onlyYesAddsAChildToTheCourtFamily() {
+        assertRefusedAnswersLeaveTheCourtStoreUntouched(listOf(null, ChildEligibility.Unknown), "inheritance_unconfirmed")
+    }
+
+    @Test
+    fun answeringNoLeavesTheCourtStoreUntouched() {
+        assertRefusedAnswersLeaveTheCourtStoreUntouched(listOf(ChildEligibility.No), "child_not_eligible")
+    }
+
+    private fun assertRefusedAnswersLeaveTheCourtStoreUntouched(answers: List<ChildEligibility?>, code: String) {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         val cache = Files.createTempDirectory(app.cacheDir.toPath(), "court-eligibility-test-").toFile()
         try {
@@ -24,13 +33,12 @@ class FamilyStoreEligibilityTest {
                 val land = initial.days.last()
                 val working = checkNotNull(cache.listFiles()).single().resolve("working.rl")
                 val before = working.readBytes()
-                val code = "inheritance_unconfirmed"
                 val copy = RefusalCopy.load(app.assets).getValue(code)
                 // The preset child is a test fixture.
                 val name = "a child nobody listed"
                 val alive = checkNotNull(initial.recordDate).toString()
 
-                for (answer in listOf(null, ChildEligibility.No, ChildEligibility.Unknown)) {
+                for (answer in answers) {
                     val attempt = store.addChild(name, land.moment.id, "", alive, answer)
                     assertTrue("Expected a refusal for $answer", attempt is FamilyStore.Attempt.Refused)
                     val stop = (attempt as FamilyStore.Attempt.Refused).stop

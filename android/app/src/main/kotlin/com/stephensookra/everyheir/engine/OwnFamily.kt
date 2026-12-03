@@ -230,7 +230,8 @@ internal data class OwnFamilyEntry(
         val (fromText, toText) = deathSpan ?: return Checked.Message(deathMessage)
         val parts = sharePattern.matchEntire(share.trim()) ?: return Checked.Message(shareMessage)
         if (heirs.any { !dayPattern.matches(it.day) }) return Checked.Message(dayMessage)
-        if (children.any { it.eligible != true }) return Checked.Refused(ineligible)
+        if (children.any { it.eligible == false }) return Checked.Refused(childNotEligible)
+        if (children.any { it.eligible == null }) return Checked.Refused(inheritanceUnconfirmed)
         val from = civilDate(fromText) ?: return Checked.Refused("bad_value")
         val to = civilDate(toText) ?: return Checked.Refused("bad_value")
 
@@ -271,7 +272,8 @@ internal data class OwnFamilyEntry(
         /** The person and tract ids the web uses. */
         const val holderId = "first-holder"
         const val tractId = "tract"
-        const val ineligible = "inheritance_unconfirmed"
+        const val inheritanceUnconfirmed = "inheritance_unconfirmed"
+        const val childNotEligible = "child_not_eligible"
 
         const val namesMessage = "Enter a name or role for each person and a name for the tract."
         const val deathMessage = "Enter the death date as YYYY-MM-DD, or join two dates with \"to\"."
