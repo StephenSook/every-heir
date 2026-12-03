@@ -310,6 +310,21 @@ finally:
   await expectAccessible(page, testInfo);
 });
 
+test('a heading focused by the page shows no focus box', async ({ page }) => {
+  // The page moves focus to the headline after a route change and after a replay, so a screen
+  // reader announces it; the heading is not a control, so it draws no outline for anyone.
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  const headline = page.locator('#land h1');
+  await headline.focus();
+  await expect(headline).toBeFocused();
+  await expect(headline).toHaveCSS('outline-style', 'none');
+  await page.getByRole('button', { name: /^Replay from/ }).click();
+  await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', '1920-12-31', { timeout: 30_000 });
+  await headline.focus();
+  await expect(headline).toHaveCSS('outline-style', 'none');
+});
+
 test('death_tick_marks_stand_clear_of_their_labels', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);
