@@ -62,6 +62,8 @@ test('the late heir button asks the eligibility question first', async ({ page, 
   await expect(dialog.getByRole('heading', { name: 'Add a late heir' })).toBeVisible();
   await expect(dialog).toHaveAccessibleDescription(question);
   await expect(dialog.getByText(question, { exact: true })).toBeFocused();
+  // Focused for screen readers, but not a control: no box over the sheet's header.
+  await expect(dialog.getByText(question, { exact: true })).toHaveCSS('outline-style', 'none');
   await expect(dialog.getByRole('group').getByRole('button')).toHaveText(['Yes', 'No', 'Unknown']);
   await expectAccessible(page, testInfo);
   await page.keyboard.press('Escape');
