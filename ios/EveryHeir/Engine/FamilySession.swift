@@ -13,6 +13,7 @@ struct Moment: Equatable, Sendable, Identifiable {
     let eras: [EraInfo]
     /// The codes of a stopped death. A settled death has none.
     var refusalCodes: [String]? = nil
+    var unclearRanges: [String] = []
 
     var settled: Bool { refusalCodes == nil }
 
@@ -98,6 +99,16 @@ struct StopCard: Equatable, Sendable {
     /// Extra detail when it differs from the reason.
     let detail: String
 
+    /// A card whose words come only from the bundled catalogue's row for `code`. A missing row
+    /// shows the code alone, and FamilySessionTests fails before a build ships without it.
+    init(catalogued code: String, refusals: Refusals?) {
+        let entry = refusals?.entry(code)
+        self.code = code
+        reason = entry?.reason ?? ""
+        fix = entry?.fix ?? ""
+        detail = reason
+    }
+
     init(code: String, detail: String, refusals: Refusals?, typedIn: Bool = false) {
         let entry = refusals?.entry(code)
         self.code = code
@@ -110,6 +121,17 @@ struct StopCard: Equatable, Sendable {
             self.fix = entry?.fix ?? ""
             self.detail = detail
         }
+    }
+}
+
+struct AsOfRefusal: Equatable, Sendable {
+    let ranges: [String]
+    let card: StopCard
+
+    init?(ranges: [String], refusals: Refusals?) {
+        guard !ranges.isEmpty else { return nil }
+        self.ranges = ranges
+        card = StopCard(catalogued: "as_of_unclear", refusals: refusals)
     }
 }
 
@@ -407,18 +429,17 @@ final class FamilySession: ObservableObject {
     /// The worksheet for the selected date. Its owners come from the store and its lines of
     /// descent from the snapshot's plans, so both must be one state: it refuses to start while an
     /// edit or Undo is settling, and throws if one started during the read.
-    func worksheet(made: Date = Date(), afterRead: (() async -> Void)? = nil) async throws -> Worksheet? {
+    func worksheet(asOf requestedDate: CivilDate? = nil, made: Date = Date(), afterRead: (() async -> Void)? = nil)
+        async throws -> Worksheet?
+    {
         guard !busy else { throw Failure.settling }
-        guard case .ready = stage, let database, let snapshot, let moment else { return nil }
+        guard case .ready = stage, let database, let snapshot, let asOf = requestedDate ?? moment?.asOf else { return nil }
         let started = generation
         let tract = snapshot.tract
-        let asOf = moment.asOf.description
-        let (owners, unclear) = try await database.read { tx in
-            (
-                try StoreHoldings.owners(of: tract, asOf: asOf, in: tx),
-                try tx.run(BundledCypher.statement(named: "holdings_unclear", ["tract": .string(tract), "as_of": .string(asOf)]))
-                    .decode(UnclearRow.self)
-            )
+        let (owners, ranges): ([OwnerRow], [String]) = try await database.read { tx in
+            let ranges = try Self.unclearRanges(tx, tract: tract, asOf: asOf, people: snapshot.people)
+            guard ranges.isEmpty else { return ([], ranges) }
+            return (try StoreHoldings.owners(of: tract, asOf: asOf.description, in: tx), ranges)
         }
         #if DEBUG
             // Tests run an edit here, while the read's results wait, to prove the check below.
@@ -426,7 +447,7 @@ final class FamilySession: ObservableObject {
         #endif
         guard !busy, generation == started else { throw Failure.settling }
         return try Worksheet.build(
-            snapshot: snapshot, owners: owners, unclear: unclear, asOf: moment.asOf, made: made,
+            snapshot: snapshot, owners: owners, unclearRanges: ranges, asOf: asOf, made: made,
             version: version, storeHash: storeHash, ownLinks: ownLinks, refusals: refusals)
     }
 
@@ -524,12 +545,14 @@ final class FamilySession: ObservableObject {
                 return .refused(stopped.reasons)
             }
             let snapshot = try await Self.read(database, plans: plans, stopped: stopped)
-            guard let asOf = snapshot.moments.last(where: \.settled)?.asOf.description else {
+            guard let moment = snapshot.moments.last(where: \.settled) else {
                 throw Failure.noDeathDate(OwnFamilyEntry.holderID)
             }
-            // Read the owners before showing the family. An out-of-range share stops the form.
-            _ = try await database.read { tx in
-                try StoreHoldings.owners(of: snapshot.tract, asOf: asOf, in: tx)
+            // Check the owners only when the date can be answered.
+            if moment.unclearRanges.isEmpty {
+                _ = try await database.read { tx in
+                    try StoreHoldings.owners(of: snapshot.tract, asOf: moment.asOf.description, in: tx)
+                }
             }
             return .ok(
                 Opened(
@@ -619,9 +642,28 @@ final class FamilySession: ObservableObject {
             }
             let quotes = try tx.run(BundledCypher.statement(named: "quotes_cited", ["cited": .list(cited)]))
                 .decode(CitedQuoteRow.self)
+            let moments = try layout.moments.map { moment in
+                var checked = moment
+                checked.unclearRanges = try Self.unclearRanges(tx, tract: layout.tract, asOf: moment.asOf, people: family.people)
+                return checked
+            }
             return Snapshot(
-                tract: layout.tract, tractName: layout.tractName, holders: holders, moments: layout.moments,
+                tract: layout.tract, tractName: layout.tractName, holders: holders, moments: moments,
                 people: family.people, children: family.children, plans: plans, quotes: quotes)
+        }
+    }
+
+    nonisolated private static func unclearRanges(
+        _ tx: Relate.Transaction, tract: String, asOf: CivilDate, people: [FamilyRow.PersonRow]
+    ) throws -> [String] {
+        let rows = try tx.run(
+            BundledCypher.statement(named: "holdings_unclear", ["tract": .string(tract), "as_of": .string(asOf.description)])
+        ).decode(UnclearRow.self)
+        return try rows.map { row in
+            guard let range = people.first(where: { $0.id == row.id })?.deathRange else {
+                throw Failure.noDeathDate(row.id)
+            }
+            return "\(row.name) died \(Worksheet.deathDateText(range))."
         }
     }
 

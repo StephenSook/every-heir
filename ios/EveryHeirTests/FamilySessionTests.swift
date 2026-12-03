@@ -1,6 +1,7 @@
 import CoreGraphics
 import EveryHeirCore
 import Foundation
+import PDFKit
 import Relate
 import UIKit
 import XCTest
@@ -61,6 +62,50 @@ final class FamilySessionTests: XCTestCase {
             let got = try await owners(session, at: moment)
             let want = try XCTUnwrap(export.expected[moment.asOf.description])
             XCTAssertEqual(lines(got), lines(want, tract: snapshot.tract), moment.asOf.description)
+        }
+    }
+
+    func testTheReedWorksheetRefusesADateInsideTheDeathRange() async throws {
+        let session = try await opened()
+        let range = "Rachel Norman Reed died between January 1, 1920 and December 31, 1920."
+        // The card's words are the bundled catalogue row, so a missing row fails here.
+        let entry = try XCTUnwrap(try Refusals.load().entry("as_of_unclear"), "the catalogue has no as_of_unclear row")
+        let reason = entry.reason
+        let fix = entry.fix
+        XCTAssertFalse(reason.isEmpty)
+        XCTAssertFalse(fix.isEmpty)
+        for date in ["1920-01-01", "1920-06-01"] {
+            let day = try XCTUnwrap(CivilDate(iso: date))
+            let read = try await session.worksheet(asOf: day)
+            let sheet = try XCTUnwrap(read)
+            XCTAssertEqual(sheet.asOf, date)
+            XCTAssertTrue(sheet.owners.isEmpty)
+            let refusal = try XCTUnwrap(sheet.asOfRefusal)
+            XCTAssertEqual(refusal.ranges, [range])
+            XCTAssertEqual(refusal.card.code, "as_of_unclear")
+            XCTAssertEqual(refusal.card.reason, reason)
+            XCTAssertEqual(refusal.card.fix, fix)
+            let block = [range, "as_of_unclear", reason, fix]
+            XCTAssertTrue(sheet.text.contains(block.joined(separator: "\n")))
+            XCTAssertFalse(sheet.text.contains("\nOWNERS\n"))
+            XCTAssertNil(sheet.text.range(of: #"\b\d+/\d+\b"#, options: .regularExpression))
+
+            let pdf = try XCTUnwrap(PDFDocument(data: sheet.pdf()))
+            // PDFKit reads the mono face's underscores out of line ("as of unclear _ _"), so both
+            // sides compare with underscores read as spaces.
+            func words(_ text: String) -> String {
+                text.replacingOccurrences(of: "_", with: " ").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            }
+            let pdfText = words(try XCTUnwrap(pdf.string))
+            XCTAssertTrue(pdfText.contains(words(block.joined(separator: " "))))
+            XCTAssertNil(pdfText.range(of: #"\b\d+/\d+\b"#, options: .regularExpression))
+        }
+        for date in ["1919-12-31", "1920-12-31"] {
+            let day = try XCTUnwrap(CivilDate(iso: date))
+            let read = try await session.worksheet(asOf: day)
+            let sheet = try XCTUnwrap(read)
+            XCTAssertNil(sheet.asOfRefusal)
+            XCTAssertFalse(sheet.owners.isEmpty)
         }
     }
 

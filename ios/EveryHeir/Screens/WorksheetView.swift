@@ -37,17 +37,21 @@ struct WorksheetView: View {
                     .foregroundStyle(Palette.ink)
                 Text("As of \(sheet.asOf)").font(Typeface.body()).foregroundStyle(Palette.ink)
             }
-            MicroLabel(text: "Owners")
-            ForEach(sheet.owners, id: \.id) { owner in ownerBlock(owner) }
-            MicroLabel(text: "Facts still missing")
-            if sheet.missing.isEmpty {
-                Text(Worksheet.nothingMissing).font(Typeface.body()).foregroundStyle(Palette.ink)
+            if let refusal = sheet.asOfRefusal {
+                AsOfRefusalView(refusal: refusal)
             } else {
-                ForEach(Array(sheet.missing.enumerated()), id: \.offset) { _, note in
-                    Text(note).font(Typeface.body()).foregroundStyle(Palette.ink)
+                MicroLabel(text: "Owners")
+                ForEach(sheet.owners, id: \.id) { owner in ownerBlock(owner) }
+                MicroLabel(text: "Facts still missing")
+                if sheet.missing.isEmpty {
+                    Text(Worksheet.nothingMissing).font(Typeface.body()).foregroundStyle(Palette.ink)
+                } else {
+                    ForEach(Array(sheet.missing.enumerated()), id: \.offset) { _, note in
+                        Text(note).font(Typeface.body()).foregroundStyle(Palette.ink)
+                    }
                 }
+                Text(Worksheet.limit).font(Typeface.body(14, relativeTo: .footnote)).foregroundStyle(Palette.quiet)
             }
-            Text(Worksheet.limit).font(Typeface.body(14, relativeTo: .footnote)).foregroundStyle(Palette.quiet)
             if sheet.own {
                 Text(Worksheet.deeds)
                     .font(Typeface.body(14, relativeTo: .footnote))

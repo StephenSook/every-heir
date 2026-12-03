@@ -42,12 +42,19 @@ struct LandView: View {
                         ForEach(notes, id: \.self) { note in
                             Text(note).font(Typeface.body()).foregroundStyle(Palette.stop)
                         }
-                        OwnersPanel(tract: snapshot.tract, asOf: moment.asOf.description)
+                        let refusal = AsOfRefusal(ranges: moment.unclearRanges, refusals: session.refusals)
+                        if let refusal {
+                            AsOfRefusalView(refusal: refusal)
+                        } else {
+                            OwnersPanel(tract: snapshot.tract, asOf: moment.asOf.description)
+                        }
                         stepper(count: snapshot.moments.count)
-                        Text(Worksheet.limit)
-                            .font(Typeface.body(14, relativeTo: .footnote))
-                            .foregroundStyle(Palette.quiet)
-                            .accessibilityIdentifier("limit-line")
+                        if refusal == nil {
+                            Text(Worksheet.limit)
+                                .font(Typeface.body(14, relativeTo: .footnote))
+                                .foregroundStyle(Palette.quiet)
+                                .accessibilityIdentifier("limit-line")
+                        }
                         if session.isOwn {
                             Text(Worksheet.deeds)
                                 .font(Typeface.body(14, relativeTo: .footnote))
@@ -135,6 +142,19 @@ struct LandView: View {
         .padding(.vertical, Space.s3)
         .background(Palette.paper)
         .overlay(alignment: .top) { Rectangle().fill(Palette.ink).frame(height: 1) }
+    }
+}
+
+struct AsOfRefusalView: View {
+    let refusal: AsOfRefusal
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s2) {
+            ForEach(Array(refusal.ranges.enumerated()), id: \.offset) { _, range in
+                Text(range).font(Typeface.body()).foregroundStyle(Palette.ink)
+            }
+            StopCardView(card: refusal.card, keptLine: false)
+        }
     }
 }
 

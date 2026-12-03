@@ -56,20 +56,24 @@ struct Worksheet: Equatable, Sendable {
         }
 
         var deathText: String {
-            let fromDate = Self.dateText(death.from)
-            let date = death.from == death.to ? fromDate : "between \(fromDate) and \(Self.dateText(death.to))"
+            let date = Worksheet.deathDateText(death)
             return "\(from) died \(date). \(era.title)."
         }
+    }
 
-        private static let monthNames: [String] = {
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "en_US")
-            return formatter.monthSymbols
-        }()
+    static func deathDateText(_ range: Edit.DateRange) -> String {
+        let fromDate = dateText(range.from)
+        return range.from == range.to ? fromDate : "between \(fromDate) and \(dateText(range.to))"
+    }
 
-        private static func dateText(_ date: CivilDate) -> String {
-            "\(monthNames[date.month - 1]) \(date.day), \(date.year)"
-        }
+    private static let monthNames: [String] = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US")
+        return formatter.monthSymbols
+    }()
+
+    private static func dateText(_ date: CivilDate) -> String {
+        "\(monthNames[date.month - 1]) \(date.day), \(date.year)"
     }
 
     /// One line of descent: its steps from the first holder, and the line written out step by step.
@@ -102,6 +106,7 @@ struct Worksheet: Equatable, Sendable {
     let storeHash: String
     let owners: [Owner]
     let missing: [String]
+    let asOfRefusal: AsOfRefusal?
     /// A family the person entered, not the court's.
     var own = false
 
@@ -115,10 +120,12 @@ struct Worksheet: Equatable, Sendable {
     static let deeds = "No sale or gift by an heir is recorded, and deeds are not read."
 
     static func build(
-        snapshot: Snapshot, owners: [OwnerRow], unclear: [UnclearRow], asOf: CivilDate, made: Date,
+        snapshot: Snapshot, owners: [OwnerRow], unclearRanges: [String], asOf: CivilDate, made: Date,
         version: String, storeHash: String, ownLinks: [Settle.ChildLink]? = nil, refusals: Refusals? = nil
     ) throws -> Worksheet {
-        let sheetOwners = try owners.map { row in
+        let refusal = AsOfRefusal(ranges: unclearRanges, refusals: refusals)
+        let readableOwners = refusal == nil ? owners : []
+        let sheetOwners = try readableOwners.map { row in
             let paths = try lines(to: row.owner, in: snapshot, asOf: asOf, ownLinks: ownLinks)
             var owner = Owner(
                 id: row.owner, name: row.name, share: "\(row.num)/\(row.den)",
@@ -134,18 +141,17 @@ struct Worksheet: Equatable, Sendable {
             return owner
         }
         let typedIn = ownLinks != nil
-        var missing = owners.filter(\.died_unsettled).flatMap { row -> [String] in
+        let missing = readableOwners.filter(\.died_unsettled).flatMap { row -> [String] in
             if let death = snapshot.moments.first(where: { $0.id == row.owner && !$0.settled }) {
                 return death.refusalNotes(refusals: refusals, typedIn: typedIn)
             }
             return [typedIn ? "Confirm the estate record and heirs." : "\(row.name) died. Their heirs are not entered."]
         }
-        missing += unclear.map { "\($0.name): the date of death is a range that includes \(asOf). A closer date settles it." }
         let day = ISO8601DateFormatter()
         day.formatOptions = [.withFullDate]
         return Worksheet(
             place: snapshot.tractName, asOf: asOf.description, made: day.string(from: made), version: version,
-            storeHash: storeHash, owners: sheetOwners, missing: missing, own: typedIn)
+            storeHash: storeHash, owners: sheetOwners, missing: missing, asOfRefusal: refusal, own: typedIn)
     }
 
     /// Every line of descent from the tract's first holders to `owner` on `asOf`: follow each
@@ -205,7 +211,22 @@ struct Worksheet: Equatable, Sendable {
 
     /// The sheet as plain text, in reading order: the PDF, the print and the tests read this.
     var text: String {
-        var out = ["EVERY HEIR WORKSHEET", place, "As of \(asOf)", "", "OWNERS"]
+        var out = ["EVERY HEIR WORKSHEET", place, "As of \(asOf)", ""]
+        if let refusal = asOfRefusal {
+            out += refusal.ranges + [refusal.card.code, refusal.card.reason, refusal.card.fix, ""]
+        } else {
+            out += ownershipTextLines
+        }
+        if own { out.append(Self.deeds) }
+        out += [
+            "Made \(made) on Relate \(version).", "Store SHA-256: \(storeHash)", "",
+            Self.legal,
+        ]
+        return out.joined(separator: "\n")
+    }
+
+    private var ownershipTextLines: [String] {
+        var out = ["OWNERS"]
         for owner in owners {
             out.append("\(owner.name): \(owner.share) (\(owner.words))")
             if let status = owner.status { out.append("  \(status)") }
@@ -228,12 +249,7 @@ struct Worksheet: Equatable, Sendable {
         out += ["", "FACTS STILL MISSING"]
         out += missing.isEmpty ? [Self.nothingMissing] : missing
         out += ["", Self.limit]
-        if own { out.append(Self.deeds) }
-        out += [
-            "Made \(made) on Relate \(version).", "Store SHA-256: \(storeHash)", "",
-            Self.legal,
-        ]
-        return out.joined(separator: "\n")
+        return out
     }
 
     /// The text set for paper: the mono face for figures and labels, the system face for words.
