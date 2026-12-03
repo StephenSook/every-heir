@@ -64,8 +64,10 @@ test('court_family_param_opens_each_export', async ({ page }) => {
       expect(errors).toEqual([]);
     });
   }
+  // The families whose exports settle no death. Gigger v. White settles one under the eras rule
+  // book (PR #25), so it left this list.
   expect(withoutSettledDeaths.sort()).toEqual([
-    'bell-v-carter', 'brittain-bros-v-davis', 'gigger-v-white', 'hughes-v-heard', 'payton-v-johnson',
+    'bell-v-carter', 'brittain-bros-v-davis', 'hughes-v-heard', 'payton-v-johnson',
   ]);
 });
 
