@@ -156,3 +156,12 @@ def test_the_derived_data_line_names_folders_that_exist() -> None:
     for words in ("public domain", "Caselaw Access Project", "attribution", "same terms"):
         assert words in line, words
     assert "keeps that source's license" in line
+
+
+def test_the_code_is_under_the_apache_license_the_readme_names() -> None:
+    section = license_section(README.read_text(encoding="utf-8"))
+    assert "The code is under the [Apache License 2.0](LICENSE)." in section
+    head = (REPO_ROOT / "LICENSE").read_text(encoding="utf-8").split()[:5]
+    assert head == ["Apache", "License", "Version", "2.0,", "January"]
+    project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert project["license"] == "Apache-2.0"

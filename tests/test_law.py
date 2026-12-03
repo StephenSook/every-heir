@@ -107,6 +107,12 @@ def test_every_refusal_code_the_page_names_exists() -> None:
     assert named and named <= codes, named - codes
 
 
+def test_the_page_links_the_refusals_page_and_its_data() -> None:
+    page = text()
+    assert "[refusals.md](refusals.md)" in page and "[refusals.json](refusals.json)" in page
+    assert (DOC.parent / "refusals.md").is_file() and (DOC.parent / "refusals.json").is_file()
+
+
 def test_the_page_says_georgia_only_and_not_legal_advice() -> None:
     first = text().split("\n## ", 1)[0]
     assert "Georgia only." in first and "not legal advice" in first

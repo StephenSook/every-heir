@@ -13,7 +13,7 @@ Under every era the engine works the same way:
 - When every child died first and no spouse survived, the death is refused (`all_children_predeceased`), because the statute's nearest-degree rule for that case isn't modeled.
 - The shares of each death must add up to exactly 1, or the death rolls back.
 
-Every refusal code, with a plain reason and a fix, is in [refusals.json](refusals.json).
+Every refusal code, with a plain reason and a fix, is on [refusals.md](refusals.md) (data: [refusals.json](refusals.json)).
 
 | Era | From | Before | What the engine does | Status |
 | --- | --- | --- | --- | --- |

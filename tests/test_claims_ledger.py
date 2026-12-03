@@ -1,11 +1,12 @@
 """claims/claims.yml: every claim a judge reads names the surface it's on, its exact wording, and
 the file that does it. scripts/claims_grep.py checks each row: the wording is on the surface, a
-WIRED row's proof is in the named files, a BLOCKED row's wording is on no surface yet, and every
-literal in the README's CLAIMS block has a row."""
+WIRED row's proof is in the named files and its named test is defined, a BLOCKED row's wording is
+on no surface yet, and every literal in the README's CLAIMS block has a row."""
 
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 import subprocess
 import sys
@@ -44,6 +45,7 @@ LEDGER = """# A test ledger.
   technology: "relate.Database"
   proof: "read_only=True"
   in: ["src/app.py"]
+  test: "tests/test_app.py::test_reads_only"
   status: WIRED
 - id: pin
   surface: "README.md"
@@ -51,6 +53,7 @@ LEDGER = """# A test ledger.
   technology: "relate-db"
   proof: "relate-db==1.5.0"
   in: ["pyproject.toml"]
+  untested: "a pin the package manager reads"
   status: WIRED
 - id: later
   surface: "README.md"
@@ -70,6 +73,7 @@ def repo(tmp_path: Path, **files: str) -> Path:
         "claims/claims.yml": LEDGER,
         "src/app.py": "db = relate.Database(path, read_only=True)\n",
         "pyproject.toml": 'dependencies = ["relate-db==1.5.0"]\n',
+        "tests/test_app.py": "def test_reads_only():\n    assert True\n",
     }
     for name, text in (base | files).items():
         path = tmp_path / name
@@ -87,7 +91,11 @@ def test_a_ledger_that_matches_its_surfaces_and_code_passes(cg: Any, tmp_path: P
     root = repo(tmp_path)
     found, lines = cg.ledger_problems(root, root / "claims/claims.yml", root / "README.md")
     assert found == []
-    assert "read-only: WIRED, read_only=True in src/app.py" in lines
+    tested = "tested by tests/test_app.py::test_reads_only"
+    assert f"read-only: WIRED, read_only=True in src/app.py, {tested}" in lines
+    untested = "untested (a pin the package manager reads)"
+    assert f"pin: WIRED, relate-db==1.5.0 in pyproject.toml, {untested}" in lines
+    assert "WIRED rows: 1 name their test, 1 say why no test can check them" in lines
     assert "later: BLOCKED (not built yet)" in lines
 
 
@@ -140,6 +148,67 @@ def test_a_readme_claim_with_no_ledger_row_fails(cg: Any, tmp_path: Path) -> Non
     assert problems(cg, root) == [
         "README.md CLAIMS literal 'begin_transaction' has no WIRED row with that proof"
     ]
+
+
+def test_a_wired_claim_names_its_test_or_says_why_none_can(cg: Any, tmp_path: Path) -> None:
+    ledger = LEDGER.replace('  untested: "a pin the package manager reads"\n', "")
+    assert problems(cg, repo(tmp_path, **{"claims/claims.yml": ledger})) == [
+        'pin: name its test (test: "path::name") or say why none can (untested: "...")'
+    ]
+
+
+def test_a_claim_cannot_both_name_a_test_and_say_it_has_none(cg: Any, tmp_path: Path) -> None:
+    both = '  untested: "a pin"\n  test: "tests/test_app.py::test_reads_only"\n'
+    ledger = LEDGER.replace('  untested: "a pin the package manager reads"\n', both)
+    assert problems(cg, repo(tmp_path, **{"claims/claims.yml": ledger})) == [
+        "pin: give a test or an untested reason, not both"
+    ]
+
+
+def test_the_named_test_must_be_defined_in_its_file(cg: Any, tmp_path: Path) -> None:
+    root = repo(tmp_path, **{"tests/test_app.py": "def test_reads_only_twice():\n    pass\n"})
+    assert problems(cg, root) == [
+        "read-only: tests/test_app.py defines no test named 'test_reads_only'"
+    ]
+
+
+def test_the_named_test_file_must_be_in_the_repo(cg: Any, tmp_path: Path) -> None:
+    root = repo(tmp_path)
+    (root / "tests" / "test_app.py").unlink()
+    assert problems(cg, root) == ["read-only: test file tests/test_app.py is not in the repo"]
+
+
+def test_a_test_is_a_path_and_a_name(cg: Any, tmp_path: Path) -> None:
+    ledger = LEDGER.replace('"tests/test_app.py::test_reads_only"', '"tests/test_app.py"')
+    assert problems(cg, repo(tmp_path, **{"claims/claims.yml": ledger})) == [
+        "read-only: test 'tests/test_app.py' is not path::name"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("path", "text", "name"),
+    [
+        ("ios/AppTests.swift", "    func testReadsOnly() throws {\n", "testReadsOnly"),
+        ("android/AppTest.kt", "    @Test\n    fun readsOnly() {\n", "readsOnly"),
+        ("web/app.e2e.ts", "test('reads_only', async ({ page }) => {\n", "reads_only"),
+        ("scripts/ci-local.sh", "check reads-only python3 -I guard.py\n", "reads-only"),
+    ],
+)
+def test_each_kind_of_test_file_is_read_by_its_own_syntax(
+    cg: Any, tmp_path: Path, path: str, text: str, name: str
+) -> None:
+    ledger = LEDGER.replace('"tests/test_app.py::test_reads_only"', json.dumps(f"{path}::{name}"))
+    root = repo(tmp_path / "a", **{"claims/claims.yml": ledger, path: text})
+    assert problems(cg, root) == []
+    other = ledger.replace(f"::{name}", f"::{name}X")
+    root = repo(tmp_path / "b", **{"claims/claims.yml": other, path: text})
+    assert problems(cg, root) == [f"read-only: {path} defines no test named '{name}X'"]
+
+
+def test_a_file_kind_with_no_known_test_syntax_is_refused(cg: Any, tmp_path: Path) -> None:
+    ledger = LEDGER.replace('"tests/test_app.py::test_reads_only"', '"docs/notes.md::reads"')
+    root = repo(tmp_path, **{"claims/claims.yml": ledger, "docs/notes.md": "reads\n"})
+    assert problems(cg, root) == ["read-only: no test syntax is known for .md files"]
 
 
 def test_ids_are_unique_and_statuses_known(cg: Any, tmp_path: Path) -> None:
@@ -204,3 +273,25 @@ def test_every_phone_apps_sentence_is_a_wired_readme_claim() -> None:
     assert len(sentences) >= 6
     loose = [s for s in sentences if s not in says and not s.startswith("The full record is in ")]
     assert not loose
+
+
+def test_only_claims_no_test_can_check_go_untested() -> None:
+    """Every literal in the README's CLAIMS block names a test. The rows with none are store
+    records, runs on real phones, a planned release, the Docker page and one guard branch with
+    no planted control: adding another needs this list changed on purpose."""
+    cg = load_claims_grep()
+    rows = cg.parse_ledger((ROOT / "claims" / "claims.yml").read_text(encoding="utf-8"))
+    literals = set(cg.read_claims(ROOT / "README.md"))
+    named = [r for r in rows if r["surface"] == "README.md" and r["proof"] in literals]
+    assert named and all(r.get("test") for r in named)
+    untested = {str(r["id"]) for r in rows if r["status"] == "WIRED" and not r.get("test")}
+    assert untested == {
+        "docker-compose-page",
+        "phone-ios-build6-uploaded",
+        "phone-ios-app-review",
+        "phone-ios-manual-release",
+        "phone-android-version",
+        "phone-ios-device",
+        "phone-android-devices",
+        "phone-apk-internet-fails",
+    }
