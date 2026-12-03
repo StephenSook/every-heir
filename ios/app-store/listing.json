@@ -174,13 +174,40 @@
   "review_notes": [
     [
       {
-        "text": "Every Heir needs no account and no sign-in.",
-        "evidence": [{"absent": "\\b(ASAuthorization\\w*|AuthenticationServices|SignInWithApple\\w*)\\b", "in": "ios/EveryHeir"}]
+        "text": "The app is free.",
+        "evidence": [
+          {"absent": "\\b(StoreKit|SKPaymentQueue|SKProductsRequest)\\b", "in": "ios/EveryHeir"},
+          {"file": "ios/app-store/listing.json", "has": "\"price\": \"Free\""}
+        ]
       },
       {
-        "text": "It has no network code, so it works the same in airplane mode.",
+        "text": "No account, no purchases.",
         "evidence": [
+          {"absent": "\\b(ASAuthorization\\w*|AuthenticationServices|SignInWithApple\\w*)\\b", "in": "ios/EveryHeir"},
+          {"absent": "\\b(StoreKit|SKPaymentQueue|SKProductsRequest)\\b", "in": "ios/EveryHeir"}
+        ]
+      },
+      {
+        "text": "Every Heir helps families who inherited land without a will see who owns a share.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "OwnersPanel(tract: snapshot.tract, asOf: moment.asOf.description)"},
+          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "passed \\(share) to \\(to) under \\(rule)."},
+          {"file": "data/export/reed-v-norman.json", "has": "Children stand in the first degree from the intestate"}
+        ]
+      },
+      {
+        "text": "The app has no network code.",
+        "evidence": [
+          {"absent": "\\b(URLSession|URLRequest|NWConnection)\\b", "in": "ios/EveryHeir"},
           {"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""},
+          {"file": "ios/scripts/scan-binary.sh", "has": "FAIL the app imports network calls"}
+        ]
+      },
+      {
+        "text": "The main flow works in airplane mode.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Engine/BundledStore.swift", "has": "bundle.url(forResource: name, withExtension: \"rl\")"},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "let outcome = try await StoreEdit.edit(changes, on: database)"},
           {"file": "ios/scripts/scan-binary.sh", "has": "FAIL the app imports network calls"}
         ]
       }
@@ -188,42 +215,40 @@
     [
       {
         "text": "The family the app opens on comes from a published 1924 Georgia court opinion, Reed v. Norman, 157 Ga. 183.",
-        "evidence": [{"file": "families/reed-v-norman.json", "has": "Reed v. Norman, 157 Ga. 183 (1924)"}]
+        "evidence": [
+          {"file": "families/reed-v-norman.json", "has": "Reed v. Norman, 157 Ga. 183 (1924)"},
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It opens on a real family from a 1924 Georgia court case."},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "let url = try BundledStore.verifiedURL()"}
+        ]
       },
       {
         "text": "The people in it are named in that opinion, and every one of them was born by 1923.",
         "evidence": [{"court_people_by": "1923-01-27"}]
       },
       {
-        "text": "A relative someone adds stays on the phone and is cleared the next time the app opens.",
+        "text": "Your facts stay on this phone unless you print, save or share the worksheet.",
         "evidence": [
-          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "try? FileManager.default.removeItem(at: workRoot)"},
-          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "is cleared the next time the app opens"}
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "static let privacy = \"Your facts stay on this phone unless you print, save or share the worksheet.\""},
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It leaves the phone only if you share or print the worksheet."},
+          {"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""}
         ]
       },
       {
-        "text": "A family someone enters with \"Start your own family\" also stays on the phone and is cleared the next time the app opens.",
+        "text": "By design, the app clears the relatives and families you enter the next time it opens.",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "\"Start your own family\""},
           {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "let directory = workRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)"},
           {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "try? FileManager.default.removeItem(at: workRoot)"},
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "static let privacy = \"Your facts stay on this phone unless you print, save or share the worksheet.\""}
-        ]
-      },
-      {
-        "text": "It leaves the phone only if they share or print the worksheet.",
-        "evidence": [
-          {"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""},
-          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "accessibilityIdentifier(\"share-pdf\")"},
-          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "accessibilityIdentifier(\"print-pdf\")"}
+          {"file": "ios/EveryHeir/App/EveryHeirApp.swift", "has": ".task { await session.open() }"},
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "is cleared the next time the app opens"}
         ]
       }
     ],
     [
       {
-        "text": "On guideline 5.1.1(viii): the app collects no data and sends nothing anywhere.",
+        "text": "For guideline 5.1.1(viii), the app collects no data and sends no facts to a server.",
         "evidence": [
-          {"file": "ios/EveryHeir/PrivacyInfo.xcprivacy", "has": "<key>NSPrivacyCollectedDataTypes</key>"},
+          {"file": "ios/EveryHeir/PrivacyInfo.xcprivacy", "has": "<key>NSPrivacyCollectedDataTypes</key>\n\t<array/>"},
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "The app collects no data."},
           {"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""}
         ]
       },
@@ -234,37 +259,24 @@
     ],
     [
       {
-        "text": "It is not legal advice.",
-        "evidence": [{"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "A worksheet to bring to a lawyer. Not legal advice."}]
+        "text": "The app covers Georgia law only.",
+        "evidence": [{"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It covers Georgia law only."}]
       },
       {
-        "text": "Every worksheet says \"A worksheet to bring to a lawyer. Not legal advice.\" and the app covers Georgia law only.",
+        "text": "Every worksheet says \"A worksheet to bring to a lawyer. Not legal advice.\"",
         "evidence": [
           {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "A worksheet to bring to a lawyer. Not legal advice."},
-          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It covers Georgia law only."}
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Text(Worksheet.legal)"}
         ]
       }
     ],
     [
       {
-        "text": "The \"About\" button on the first screen says the same and links the privacy policy.",
+        "text": "1. Open the app and wait for the line that ends with \"VERIFIED ON THIS PHONE\".",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button(\"About\")"},
-          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "Link(\"Privacy policy\", destination: Self.privacyPolicy)"},
-          {"file": "ios/EveryHeirUITests/ThreeScreensUITests.swift", "has": "func testTheAboutSheetSaysGeorgiaAndLinksThePrivacyPolicy()"}
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "VERIFIED ON THIS PHONE"},
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "EngineCell(line: session.engineLine, verified: session.verified)"}
         ]
-      }
-    ],
-    [
-      {
-        "text": "To see the main feature in three steps:",
-        "evidence": []
-      }
-    ],
-    [
-      {
-        "text": "1. Open the app and wait for the line that ends \"VERIFIED ON THIS PHONE\".",
-        "evidence": [{"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "VERIFIED ON THIS PHONE"}]
       }
     ],
     [
@@ -277,79 +289,276 @@
         ]
       },
       {
-        "text": "Every death settles again, and the list shows who got smaller and who is new.",
-        "evidence": [{"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "who got smaller, and who is new"}]
+        "text": "Every death settles again.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Every death settles again."},
+          {"file": "ios/EveryHeir/Engine/StoreEdit.swift", "has": "let result = try Edit.replay(before: before, after: after) { death in"}
+        ]
       },
       {
-        "text": "\"Undo\" puts it back.",
-        "evidence": [{"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(\"Undo\")"}]
+        "text": "The list below \"Add\" shows who got smaller and who is new.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "who got smaller, and who is new"},
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": ".accessibilityIdentifier(\"add-button\")\n                    report"},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "report = .added(EditReport.Change(name: relative.name, before: before, after: after))"}
+        ]
+      },
+      {
+        "text": "Tap \"Close\" to see the revised owner list.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(\"Close\") { dismiss() }"},
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "OwnersPanel(tract: snapshot.tract, asOf: moment.asOf.description)"},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "self.snapshot = next"}
+        ]
+      },
+      {
+        "text": "Tap \"Worksheet\" to see each owner's share and how the app worked it out.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "ArrowLabel(\"Worksheet\")"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Text(owner.share)"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Text(step.line)"},
+          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "passed \\(share) to \\(to) under \\(rule)."}
+        ]
+      },
+      {
+        "text": "Return to the first screen.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": ".navigationDestination(isPresented: $reading) { WorksheetView() }"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": ".toolbar(.visible, for: .navigationBar)"}
+        ]
       }
     ],
     [
       {
-        "text": "3. Tap \"Close\", then \"Worksheet\".",
+        "text": "3. Tap \"Previous death\", then \"Next death\" to move between dates.",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(\"Close\")"},
-          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "ArrowLabel(\"Worksheet\")"}
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button(\"Previous death\") { session.selected -= 1 }"},
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button(\"Next death\") { session.selected += 1 }"},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "return moments[selected]"}
         ]
       },
       {
-        "text": "It lists each owner and share, the words of the law for each step with a link to the source, and \"Share\" and \"Print\" for a PDF.",
+        "text": "Quit the app and open it again.",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Link(step.cite, destination: url)"},
-          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Text(\"Share\")"},
-          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Button(\"Print\")"}
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "try? FileManager.default.removeItem(at: workRoot)"},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "let opened = try await Self.open(replaying: [], workRoot: workRoot)"}
+        ]
+      },
+      {
+        "text": "Repeat the edit in step 2 and tap \"Undo\" below the change list.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "ChangeList(change: change)\n            Button(\"Undo\")"},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "let keep = Array(committed.dropLast())"}
+        ]
+      },
+      {
+        "text": "Tap \"Close\" to see the restored owner list.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(\"Close\") { dismiss() }"},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "adopt(try await Self.open(replaying: keep, workRoot: workRoot))"},
+          {"file": "ios/EveryHeirTests/FamilySessionTests.swift", "has": "func testThePresetChildCommitsAndUndoRestoresTheStore()"}
         ]
       }
     ],
     [
       {
-        "text": "To see a refusal: in \"Add a relative\", tap \"A child nobody listed\", type 1920 under Born, and tap \"Add\".",
+        "text": "4. Tap \"Add a relative\", then \"A child nobody listed\".",
         "evidence": [
-          {"file": "ios/EveryHeirUITests/ThreeScreensUITests.swift", "has": "born.typeText(\"1920\")"},
-          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "accessibilityIdentifier(\"field-born\")"}
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button(\"Add a relative\")"},
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(\"A child nobody listed\")"}
         ]
       },
       {
-        "text": "That child would be born in the year their parent died, so the app shows a stop card with the reason, and nothing is saved.",
+        "text": "Enter 1920 in \"Born (year, if known)\" and tap \"Add\".",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "field(\"Born (year, if known)\")"},
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "session.busy ? \"Settling\" : \"Add\""},
+          {"file": "ios/EveryHeirUITests/ThreeScreensUITests.swift", "has": "born.typeText(\"1920\")"}
+        ]
+      },
+      {
+        "text": "The stop card explains why the child's birth year needs more detail.",
         "evidence": [
           {"file": "ios/EveryHeirUITests/ThreeScreensUITests.swift", "has": "A child born in the year the parent died"},
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "StopCardView(card: card)"},
+          {"file": "ios/EveryHeir/Design/Components.swift", "has": "Text(card.reason)"}
+        ]
+      },
+      {
+        "text": "Nothing is saved, and the previous result stays.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "guard outcome.result.committed else {"},
+          {"file": "ios/EveryHeir/Engine/StoreEdit.swift", "has": "guard outcome.result.committed else { throw RolledBack(outcome: outcome) }"},
           {"file": "ios/EveryHeir/Design/Components.swift", "has": "Nothing was saved. The last good result stays."}
+        ]
+      },
+      {
+        "text": "Tap \"Close\".",
+        "evidence": [{"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(\"Close\") { dismiss() }"}]
+      }
+    ],
+    [
+      {
+        "text": "5. Tap \"Start your own family\", then \"Try the 1899 court death\".",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "\"Start your own family\""},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "static let courtExample = \"Try the 1899 court death\""},
+          {"file": "ios/EveryHeir/Engine/CourtExample.swift", "has": "bundle.url(forResource: \"reed-v-norman\", withExtension: \"json\")"}
+        ]
+      },
+      {
+        "text": "In \"Widow's election\", choose \"Child's part\".",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "Picker(\"Widow's election\", selection: $entry.election)"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "(\"child_part\", \"Child's part\")"}
+        ]
+      },
+      {
+        "text": "Tap \"Work out shares\".",
+        "evidence": [{"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "Button(session.busy ? \"Working out shares\" : \"Work out shares\") { workOut() }"}]
+      },
+      {
+        "text": "The owner list appears on the first screen.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "case .shown?: dismiss()"},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "ownLinks = calls.links"},
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "OwnersPanel(tract: snapshot.tract, asOf: moment.asOf.description)"}
         ]
       }
     ],
     [
       {
-        "text": "To start a family of your own, tap \"Start your own family\" on the first screen.",
-        "evidence": [{"file": "ios/EveryHeir/Screens/LandView.swift", "has": "\"Start your own family\""}]
+        "text": "6. Tap \"Start another family\" to open a blank form.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "ArrowLabel(session.isOwn ? \"Start another family\" : \"Start your own family\")"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "@State private var entry = OwnFamilyEntry()"}
+        ]
       },
       {
-        "text": "Fill in the first holder, the tract, a share such as 1/1 and a death date.",
+        "text": "For a test family, enter \"a first holder\" in \"First holder\" and \"the home place\" in \"Tract name\".",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "section(\"Land and first holder\")"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "text(\"First holder\", \"own-holder\""},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "text(\"Tract name\", \"own-tract\""},
+          {"file": "ios/EveryHeirUITests/OwnFamilyUITests.swift", "has": "type(\"own-holder\", \"a first holder\")"},
+          {"file": "ios/EveryHeirUITests/OwnFamilyUITests.swift", "has": "type(\"own-tract\", \"the home place\")"}
+        ]
+      },
+      {
+        "text": "Enter 1/1 in \"First holder share\".",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "text(\"First holder share\", \"own-share\", $entry.share, placeholder: \"1/1\""},
           {"file": "ios/EveryHeirUITests/OwnFamilyUITests.swift", "has": "type(\"own-share\", \"1/1\")"}
         ]
       },
       {
-        "text": "Tap \"Add an heir\" and give a name, \"Known alive on\" and a later date.",
+        "text": "Enter 2010-05-01 in \"Date of death or range\".",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "Button(\"Add an heir\")"},
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "(\"alive\", \"Known alive on\")"}
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Date of death or range\", \"own-death\""},
+          {"file": "ios/EveryHeirUITests/OwnFamilyUITests.swift", "has": "type(\"own-death\", \"2010-05-01\")"}
         ]
       },
       {
-        "text": "Tap \"Add a child link\", pick the heir and the first holder, and answer \"Yes\".",
+        "text": "Tap \"Add an heir\" and enter \"a child\" in \"Name or role\".",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "Button(\"Add a child link\")"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "Button(\"Add an heir\")"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Name or role\", \"heir-"},
+          {"file": "ios/EveryHeirUITests/OwnFamilyUITests.swift", "has": "type(\"heir-1-name\", \"a child\")"}
+        ]
+      },
+      {
+        "text": "Choose \"Known alive on\" and enter 2015-01-01 in \"Evidence date\".",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "(\"alive\", \"Known alive on\")"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Evidence date\", \"heir-"},
+          {"file": "ios/EveryHeirUITests/OwnFamilyUITests.swift", "has": "type(\"heir-1-day\", \"2015-01-01\")"}
+        ]
+      },
+      {
+        "text": "Tap \"Add a child link\".",
+        "evidence": [{"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "Button(\"Add a child link\")"}]
+      },
+      {
+        "text": "Choose \"a child\" for \"Child\" and \"a first holder\" for \"Parent\".",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Child\", \"link-"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Parent\", \"link-"},
+          {"file": "ios/EveryHeirUITests/OwnFamilyUITests.swift", "has": "choose(\"link-1-child\", \"a child\")"},
+          {"file": "ios/EveryHeirUITests/OwnFamilyUITests.swift", "has": "choose(\"link-1-parent\", \"a first holder\")"}
+        ]
+      },
+      {
+        "text": "Answer \"Yes\", then tap \"Work out shares\".",
+        "evidence": [
           {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "(\"yes\", \"Yes\")"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "Button(session.busy ? \"Working out shares\" : \"Work out shares\") { workOut() }"},
           {"file": "ios/EveryHeirUITests/OwnFamilyUITests.swift", "has": "choose(\"link-1-eligible\", \"Yes\")"}
         ]
       },
       {
-        "text": "Then tap \"Work out shares\" to see that family's owners and its worksheet.",
+        "text": "Check that \"a child\" appears in the owner list.",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Work out shares\""},
-          {"file": "ios/EveryHeirUITests/OwnFamilyUITests.swift", "has": "app.buttons[\"open-worksheet\"].tap()"}
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Text(owner.name)"},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "ownLinks = calls.links"},
+          {"file": "ios/EveryHeirUITests/OwnFamilyUITests.swift", "has": "XCTAssertTrue(element(\"owner-heir-1\").waitForExistence(timeout: 30))"}
+        ]
+      },
+      {
+        "text": "Tap \"Back to court family\" to return to the court case.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button { Task { await session.backToCourt() } } label: { ArrowLabel(\"Back to court family\") }"},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "adopt(try await Self.open(replaying: [], workRoot: workRoot))"}
+        ]
+      }
+    ],
+    [
+      {
+        "text": "7. Tap \"Worksheet\".",
+        "evidence": [{"file": "ios/EveryHeir/Screens/LandView.swift", "has": "ArrowLabel(\"Worksheet\")"}]
+      },
+      {
+        "text": "Each step shows the words of the law, with a link to the source.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "if !step.readingText.isEmpty"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Link(step.cite, destination: url)"},
+          {"file": "ios/EveryHeirTests/FamilySessionTests.swift", "has": "func testTheWorksheetQuotesAreTheExportsQuotes()"}
+        ]
+      },
+      {
+        "text": "Open \"Text as scanned\" where it appears.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Text(\"Text as scanned\")"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "if !step.exactText.isEmpty, step.exactText != step.readingText"}
+        ]
+      },
+      {
+        "text": "Tap a statute citation to open its source.",
+        "evidence": [{"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Link(step.cite, destination: url)"}]
+      },
+      {
+        "text": "Return to \"Worksheet\" and tap \"Share\" or \"Print\" for the PDF.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": ".navigationTitle(\"Worksheet\")"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Text(\"Share\")"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Button(\"Print\")"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "accessibilityIdentifier(\"share-pdf\")"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "accessibilityIdentifier(\"print-pdf\")"},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "try sheet.pdf().write(to: url, options: .atomic)"}
+        ]
+      }
+    ],
+    [
+      {
+        "text": "8. Return to the first screen and tap \"About\".",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": ".toolbar(.visible, for: .navigationBar)"},
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button(\"About\")"},
+          {"file": "ios/EveryHeirUITests/ThreeScreensUITests.swift", "has": "func testTheAboutSheetSaysGeorgiaAndLinksThePrivacyPolicy()"}
+        ]
+      },
+      {
+        "text": "Tap \"Privacy policy\".",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "Link(\"Privacy policy\", destination: Self.privacyPolicy)"}
         ]
       }
     ]
@@ -381,6 +590,14 @@
       {
         "text": "The worksheet says which child links it takes as you entered them.",
         "evidence": [{"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Settle.swift", "has": "is treated as a birth child able to inherit from"}]
+      },
+      {
+        "text": "Each worksheet step now shows who died, when they died, and which rule era applies.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "var deathText: String"},
+          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "return \"\\(from) died \\(date). \\(era.title).\""},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Text(step.deathText)"}
+        ]
       },
       {
         "text": "Your facts stay on this phone unless you print, save or share the worksheet.",
