@@ -74,6 +74,24 @@ final class OwnFamilyGenerationTests: XCTestCase {
         ])
     }
 
+    func testADeathIn2026MatchesTheSharedVector() async throws {
+        let (session, _) = try await verify("death_in_2026")
+        XCTAssertEqual(session.moment?.asOf.description, "2026-06-01")
+    }
+
+    func testADeathOn2027NewYearsDayIsRefusedAsTheSharedVectorSays() async throws {
+        let vector = try XCTUnwrap(try load().cases["death_on_2027_01_01"])
+        let (entry, holder) = try form(vector)
+        let expected = try XCTUnwrap(vector.settled.first)
+        XCTAssertEqual(vector.settled.count, 1)
+        XCTAssertEqual(expected.person, holder)
+        let result = await newSession().startOwn(entry, eras: [])
+        guard case .refused(let card)? = result else {
+            return XCTFail("2027: \(String(describing: result))")
+        }
+        XCTAssertEqual([card.code], expected.refused_codes)
+    }
+
     func testARefusalStopsAnotherShareHoldingDeath() async throws {
         let vectors = try load()
         let vector = try XCTUnwrap(vectors.cases["same_day_heirs"])
@@ -162,10 +180,14 @@ final class OwnFamilyGenerationTests: XCTestCase {
         return (form, holder)
     }
 
-    private func submit(_ form: OwnFamilyEntry) async -> FamilySession {
+    private func newSession() -> FamilySession {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("own-generations-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: root) }
-        let session = FamilySession(workRoot: root)
+        return FamilySession(workRoot: root)
+    }
+
+    private func submit(_ form: OwnFamilyEntry) async -> FamilySession {
+        let session = newSession()
         let result = await session.startOwn(form, eras: [])
         XCTAssertEqual(result, .shown)
         return session

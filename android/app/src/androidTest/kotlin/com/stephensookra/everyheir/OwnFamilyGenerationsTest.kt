@@ -59,7 +59,24 @@ class OwnFamilyGenerationsTest {
         ))
     }
 
-    private fun assertVector(name: String): FamilyStore.OwnAttempt.Shown {
+    @Test
+    fun aDeathIn2026SettlesUnderThe2022Era() {
+        val shown = assertVector("death_in_2026")
+        assertEquals("2026-06-01", shown.snapshot.days[shown.snapshot.latestSettledIndex].day.toString())
+    }
+
+    @Test
+    fun aDeathOn2027NewYearsDayHasNoEra() {
+        val (vector, holding, attempt) = start("death_on_2027_01_01")
+        val refused = attempt as? FamilyStore.OwnAttempt.Refused ?: throw AssertionError("2027: $attempt")
+        val expected = vector.getJSONArray("settled").objects().single()
+        assertEquals(holding.getString("person"), expected.getString("person"))
+        assertEquals(OwnFamilyEntry.holderId, refused.death?.person)
+        assertEquals(expected.refusalCodes(), listOf(refused.stop.code))
+    }
+
+    /** Checks the file is the one made with the bundled rules, then enters one case's family. */
+    private fun start(name: String): Triple<JSONObject, JSONObject, FamilyStore.OwnAttempt?> {
         assertEquals("test fixture, not evidence", vectors.getString("label"))
         assertEquals("release", vectors.getString("mode"))
         val manifest = app.assets.open("data/MANIFEST.sha256").bufferedReader().use { it.readText() }
@@ -67,10 +84,13 @@ class OwnFamilyGenerationsTest {
         val vector = vectors.getJSONObject("cases").getJSONObject(name)
         val entries = vector.getJSONArray("entries").objects()
         val holding = entries.single { it.getString("call") == "add_holding" }.getJSONObject("args")
+        return Triple(vector, holding, store.startOwn(formEntry(entries, holding), store.electionEras()))
+    }
+
+    private fun assertVector(name: String): FamilyStore.OwnAttempt.Shown {
+        val (vector, holding, attempt) = start(name)
         val holder = holding.getString("person")
         fun fixtureId(id: String) = if (id == OwnFamilyEntry.holderId) holder else id
-        val entry = formEntry(entries, holding)
-        val attempt = store.startOwn(entry, store.electionEras())
         val shown = attempt as? FamilyStore.OwnAttempt.Shown ?: throw AssertionError("$name: $attempt")
         val expectedDeaths = vector.getJSONArray("settled").objects()
 
@@ -105,8 +125,9 @@ class OwnFamilyGenerationsTest {
         val working = cache.listFiles().orEmpty().single().resolve("own-family.rl")
         Database.openReadOnly(working.path).use { db ->
             db.connect().use { conn ->
-                for (date in (dates + later).distinct()) {
-                    // The predeceased case gives only 2001. Its owners should still hold in 2005.
+                // The predeceased case gives only 2001. Its owners should still hold in 2005. A case
+                // whose first death comes after 2005 checks only its own dates.
+                for (date in (dates + later).distinct().filter { it >= dates.first() }) {
                     val expected = owners.getJSONObject(if (owners.has(date)) date else dates.last()).fractions()
                     val actual = runner.owners(conn, holding.getString("tract"), checkNotNull(civilDate(date)))
                     assertEquals("$name on $date", expected, actual.associate { fixtureId(it.id) to "${it.num}/${it.den}" })
