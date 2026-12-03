@@ -96,7 +96,7 @@ test('reduced_motion_shows_final_at_once', async ({ page }, testInfo) => {
 
 test('every_land_answer_agrees_through_the_1920_crossing', async ({ page }) => {
   const { slider } = await beforeCrossing(page);
-  await page.getByText('Whose signature', { exact: true }).click();
+  await page.locator('.signature-opener, .signatures > summary', { hasText: /^Whose signature \(\d+\)$/ }).click();
   await expect(page.locator('.signature-table tbody tr').first()).toBeVisible();
 
   const samples = await page.evaluate(async () => {
@@ -173,7 +173,7 @@ test('every_land_answer_agrees_through_the_1920_crossing', async ({ page }) => {
     expect(frame.signatures).toEqual(frame.bar);
     expect(frame.signatureDate).toBe(`Owners on December 31, ${frame.year}`);
   }
-  if (await page.getByRole('dialog', { name: 'Whose signature' }).isVisible()) await page.keyboard.press('Escape');
+  if (await page.getByRole('dialog', { name: /^Whose signature \(\d+\)$/ }).isVisible()) await page.keyboard.press('Escape');
   await slider.press('ArrowLeft');
   await expect(page.locator('[data-holdings-asof="1919-12-31"]')).toBeVisible();
 });

@@ -71,6 +71,12 @@
   margin-block-start: 0;
 }
 
+.signatures > summary > h2 {
+  display: inline;
+  margin: 0;
+  font: inherit;
+}
+
 .signature-opener {
   width: 100%;
   min-height: var(--tap);

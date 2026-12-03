@@ -5,6 +5,7 @@ import type { Snapshot } from '../engine/protocol';
 import type { Share } from '../engine/rational';
 import { dateText } from './answer';
 import { ActionBlock } from './ActionBlock';
+import { orderLandRows } from './land-layout';
 import { formatPathLine, fraction } from './path-text';
 import { ownerStatus, signatureLimit } from './SignatureList';
 import { StatuteQuote } from './StatuteQuote';
@@ -30,7 +31,7 @@ export function Worksheet({ family, people, asof, snapshot, failed, edited, ownS
   edited: boolean;
   ownStore?: string;
 }) {
-  const rows = snapshot?.rows ?? [];
+  const rows = orderLandRows(snapshot?.rows ?? []);
   const names = new Map(Array.from(people, ([id, { name }]) => [id, name]));
   return <article class="record-page worksheet" data-worksheet>
     <header class="worksheet-heading">

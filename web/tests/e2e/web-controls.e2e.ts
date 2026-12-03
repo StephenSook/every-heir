@@ -50,7 +50,7 @@ test('signature status names the facts a family still needs', async ({ page }) =
   const slider = page.getByRole('slider', { name: 'Year' });
   await slider.press('End');
   await expect(slider).toHaveValue('2011');
-  await page.getByText('Whose signature', { exact: true }).click();
+  await page.locator('.signature-opener, .signatures > summary', { hasText: /^Whose signature \(\d+\)$/ }).click();
   const signatures = page.getByRole('table', { name: /Owners on.*2011/ });
   await expect(signatures.getByRole('row', { name: /Child/ })).toContainText('Confirm whether the owner is living.');
 });

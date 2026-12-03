@@ -62,8 +62,8 @@ test('targets_are_44px', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);
   for (const [button, dialog] of [['Edit family', 'Edit family'], ['Whose signature', 'Whose signature'], ['Menu', 'Menu']]) {
-    await page.getByRole('button', { name: button, exact: true }).click();
-    const sheet = page.getByRole('dialog', { name: dialog });
+    await page.getByRole('button', { name: button === 'Whose signature' ? /^Whose signature \(\d+\)$/ : button, exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: dialog === 'Whose signature' ? /^Whose signature \(\d+\)$/ : dialog });
     await expect(sheet).toBeVisible();
     const inSheet = 'dialog[open] :is(button, input, select, summary, a[href])';
     expect(await smallTargets(page, inSheet), dialog).toEqual([]);

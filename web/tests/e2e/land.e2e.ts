@@ -209,12 +209,56 @@ finally:
   await expectAccessible(page, testInfo);
 });
 
+test('owners_read_in_one_order_everywhere', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('./');
+  await expectReady(page);
+  const owners = page.locator('.land-owners .land-owner-name');
+  await expect(owners).toHaveCount(reed.expected[dates.at(-1)!].length);
+  const names = await owners.allTextContents();
+  const label = `Whose signature (${names.length})`;
+  const summary = page.locator('.signatures > summary');
+  await expect(summary.locator('h2')).toHaveText(label);
+  await summary.click();
+  const signatures = page.getByRole('table', { name: `Owners on December 31, ${last}` });
+  await expect(signatures.getByRole('rowheader')).toHaveText(names);
+
+  await page.locator('.signatures').getByRole('link', { name: 'Print worksheet', exact: true }).click();
+  await expect(page).toHaveURL(/#\/worksheet$/);
+  const shares = page.getByRole('table', { name: 'Owner shares' });
+  await expect(shares.getByRole('rowheader')).toHaveText(names);
+  const sections = page.locator('[data-worksheet-owner]').getByRole('heading', { level: 2 });
+  await expect(sections).toHaveCount(names.length);
+  expect(await sections.evaluateAll((headings) => headings.map((heading) =>
+    Array.from(heading.childNodes)
+      .filter((node) => node.nodeType === Node.TEXT_NODE)
+      .map((node) => node.textContent).join('').trim(),
+  ))).toEqual(names);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./');
+  await expectReady(page);
+  await expect(owners).toHaveCount(names.length);
+  const opener = page.getByRole('button', { name: `Whose signature (${await owners.count()})`, exact: true });
+  await opener.click();
+  const dialog = page.getByRole('dialog', { name: /^Whose signature/ });
+  await expect(dialog.getByRole('heading', { level: 2 })).toHaveText(label);
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+
+  await page.getByRole('slider', { name: 'Year' }).press('Home');
+  await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', `${first - 1}-12-31`);
+  const earlierCount = await owners.count();
+  expect(earlierCount).toBeLessThan(names.length);
+  await expect(page.getByRole('button', { name: `Whose signature (${earlierCount})`, exact: true })).toBeVisible();
+});
+
 test('signature_list_shows_its_limit_line', async ({ page, viewport }, testInfo) => {
   await page.goto('./');
   await expectReady(page);
   const slider = page.getByRole('slider', { name: 'Year' });
   await expect(slider).toHaveValue(String(last));
-  await page.getByText('Whose signature', { exact: true }).click();
+  await page.locator('.signature-opener, .signatures > summary', { hasText: /^Whose signature \(\d+\)$/ }).click();
   const signers = page.getByRole('table', { name: `Owners on December 31, ${last}` });
   await expect(signers.locator('tbody tr')).toHaveCount(reed.expected[dates.at(-1)!].length);
   await expect(signers.getByRole('rowheader', { name: 'J. C. Reed' })).toBeVisible();
@@ -223,11 +267,11 @@ test('signature_list_shows_its_limit_line', async ({ page, viewport }, testInfo)
   await expect(page.getByText('Owners under the facts entered here. A lawyer confirms who must sign.')).toBeVisible();
   await expectAccessible(page, testInfo);
   if (viewport && viewport.width <= 899) {
-    const sheet = page.getByRole('dialog', { name: 'Whose signature' });
+    const sheet = page.getByRole('dialog', { name: /^Whose signature \(\d+\)$/ });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'Close signatures' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Whose signature' })).toBeFocused();
+    await expect(page.getByRole('button', { name: /^Whose signature \(\d+\)$/ })).toBeFocused();
   }
 });
