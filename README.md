@@ -325,6 +325,25 @@ DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --m
 
 He holds 5/8 by two paths: half of J. J. Reed's estate, and a quarter of Rachel Norman Reed's half.
 
+You don't need a clone for this one. With the relate CLI 1.5.0 and curl, this loads the store and the query straight from GitHub:
+
+```bash
+DO_NOT_TRACK=1 relate --load https://raw.githubusercontent.com/StephenSook/every-heir/main/data/every-heir.rl --mode jsonl --max-rows 0 --param tract=reed-premises --param 'as_of="1920-12-31"' "$(curl -fsSL https://raw.githubusercontent.com/StephenSook/every-heir/main/cypher/holdings.cypher)"
+```
+
+`--load` fetches the store to a private temporary copy, opens it in memory read-only, and keeps nothing. It prints all eight owners on 1920-12-31:
+
+```text
+{"owner":"dj-norman","name":"a son of Rachel Norman Reed by her first marriage","num":"1","den":"8","paths":1,"died_unsettled":false}
+{"owner":"grandchild-1","name":"Pranthia Robinson","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"grandchild-2","name":"Fannie Middleton","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"grandchild-3","name":"Ruth Davis","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"grandchild-4","name":"Roland Reed","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"grandchild-5","name":"Norman Reed","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"jb-norman","name":"J. B. Norman","num":"1","den":"8","paths":1,"died_unsettled":false}
+{"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
+```
+
 To point your own agent at the store, add this to your MCP client's config. It needs the relate CLI 1.5.0 and starts `relate serve` over stdio. Start the client from the repo root, or give `--database` the store's absolute path. The server has two tools, `read_cypher` and `get_schema`. `read_cypher` refuses any statement that writes, and the server opens the store read-only.
 
 ```json

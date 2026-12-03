@@ -3951,3 +3951,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: web/scripts/court-evidence.py finds its data from its own path instead of the installed package's.
 - Why: review round 2 on #32 (Astra) found its test could read a sibling checkout through a shared virtual environment.
 - Checked: the regenerated court.json is byte for byte the committed one, and its test passes.
+
+### The README has a zero-clone holdings line
+
+- What: under "Ask the store yourself", a relate CLI line loads the store and the holdings query straight from the repo's raw GitHub URLs with `--load` and `curl`, so a reader needs no clone. Its output, all eight owners on 1920-12-31, is in the README.
+- Why: a judge with only the relate CLI can check J. C. Reed's 5/8 by two paths without cloning.
+- Checked: the new test failed first. It runs the same line with the two raw URLs swapped for this checkout's files, compares the output byte for byte, and checks the store is unchanged. The raw URLs answer only once the repo is public, so they're checked live then.
