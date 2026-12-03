@@ -430,12 +430,14 @@ These are the builds recorded on December 2, 2026.
 | 1.0 | 5 | 2026-12-02. Refresh failure fix and PDF cleanup at launch. The IPA and binary checks passed. The archive and both IPAs had UUID `ED2E0EDB`. The iPhone read back the Ad Hoc install as 1.0 (5). | `processingState` VALID |
 | 1.0 | 6 | 2026-12-02. Round 3 fixes and engine `7b49e1c`. `upload-ios.sh` matched the archive UUID and checked the IPA it sent. The binary check passed. The archive and both IPAs had UUID `EEA533AA`. The iPhone read back the Ad Hoc install as 1.0 (6). | `processingState` VALID |
 | 1.1 | 7 | 2026-12-02. "Start your own family". See [the build 7 record](mobile-test.md#build-7-11-start-your-own-family). | `processingState` VALID |
+| 1.1 | 8 | 2026-12-03. The 1982, 1985 and 2022 to 2027 eras, every-death settling and the unclear-date card. `upload-ios.sh` matched the archive UUID `3A933435` and checked the IPA it sent, SHA-256 `2b23bfb00a3c05807cc4a15a8031e9e59e1706899fa499b8b565d41364a429ca`. The binary check passed. | `processingState` VALID |
 
-Build 6, the one in App Review in that record, came from `85fd9cc` with engine `7b49e1c`.
+Build 6, the build Apple approved, came from `85fd9cc` with engine `7b49e1c`.
 The archive was created at 08:52:40 EST. The next commit, `bafa4b4`, was at 08:54:36 EST.
 The archive predates engine `a63ae0a6` and its child-link sentences.
 
 Build 6 was submitted to App Review on December 2, 2026 at 12:52 PM ET (review submission ee034054), set for manual release.
+Apple approved build 6 on December 3, 2026. App Store Connect then read version 1.0 as `PENDING_DEVELOPER_RELEASE`, with manual release.
 
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
 Uploading delivers a build for processing. Review submission is a separate App Store Connect
