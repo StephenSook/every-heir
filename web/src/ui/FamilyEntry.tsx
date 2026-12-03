@@ -59,7 +59,7 @@ export function FamilyEntry({ family, initial, send, onRead, onError }: {
     <Land family={family} initial={initial} send={send} onRead={onRead} onError={onError}
       hidden={formVisible || ownVisible} startOwn={startOwn} />
     {entering && <div hidden={!formVisible}>
-      <OwnFamilyForm send={send} replacing={!!own} cancel={own ? cancelDraft : court} show={(result) => {
+      <OwnFamilyForm courtFacts={family.facts} send={send} replacing={!!own} cancel={own ? cancelDraft : court} show={(result) => {
         setOwn((previous) => ({ result, revision: (previous?.revision ?? 0) + 1 }));
         setEntering(false);
         onRead(result.snapshot);

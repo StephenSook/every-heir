@@ -1,7 +1,77 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { WorkerRequest } from '../../src/engine/protocol';
+import { parseExport } from '../../src/engine/verify';
 import { fillOwnFamily } from './own-family-fixture';
 import { expectAccessible, expectReady } from './privacy';
+
+const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
+
+test('fills the 1899 court death from the export', async ({ page }) => {
+  const { facts, expected } = reed;
+  const holding = facts.held[0];
+  const person = (id: string) => facts.people.find((entry) => entry.id === id)!;
+  const holder = person(holding.person);
+  const tract = facts.tracts.find(({ id }) => id === holding.tract)!;
+  const spouses = facts.married.flatMap(({ a, b }) => a === holder.id ? [b] : b === holder.id ? [a] : []);
+  const children = facts.child_of.filter(({ parent }) => parent === holder.id);
+  const heirs = [...new Set([...spouses, ...children.map(({ child }) => child)])];
+
+  await page.goto('./');
+  await expectReady(page);
+  await fillOwnFamily(page);
+  await page.getByLabel('First holder share').fill('1/3');
+  const url = page.url();
+  const example = page.getByRole('button', { name: 'Try the 1899 court death' });
+  await example.click();
+  await expect(page.getByLabel('First holder', { exact: true })).toHaveValue(holder.name);
+  await expect(page.getByLabel('Tract name')).toHaveValue(tract.name);
+  await expect(page.getByLabel('First holder share')).toHaveValue(`${holding.num}/${holding.den}`);
+  await expect(page.getByLabel('Date of death or range')).toHaveValue(`${holder.died_from} to ${holder.died_to}`);
+  await expect(page.getByRole('group', { name: /^Heir \d+$/ })).toHaveCount(heirs.length);
+  for (const [index, id] of heirs.entries()) {
+    const heir = person(id);
+    const row = page.getByRole('group', { name: `Heir ${index + 1}`, exact: true });
+    await expect(row.getByLabel('Name or role')).toHaveValue(heir.name);
+    await expect(row.getByLabel('Survival evidence')).toHaveValue(heir.died_from ? 'died' : 'alive');
+    await expect(row.getByLabel('Evidence date')).toHaveValue((heir.died_from ?? heir.alive_on)!);
+  }
+  await expect(page.getByRole('group', { name: /^Marriage \d+$/ })).toHaveCount(spouses.length);
+  for (const [index, id] of spouses.entries()) {
+    const row = page.getByRole('group', { name: `Marriage ${index + 1}`, exact: true });
+    await expect(row.getByLabel('Surviving spouse').locator('option:checked')).toHaveText(person(id).name);
+    await expect(row.getByLabel("Spouse's sex")).toHaveValue(person(id).sex!);
+  }
+  await expect(page.getByRole('group', { name: /^Child link \d+$/ })).toHaveCount(children.length);
+  for (const [index, link] of children.entries()) {
+    const row = page.getByRole('group', { name: `Child link ${index + 1}`, exact: true });
+    await expect(row.getByRole('combobox', { name: 'Child', exact: true }).locator('option:checked')).toHaveText(person(link.child).name);
+    await expect(row.getByRole('combobox', { name: 'Parent', exact: true }).locator('option:checked')).toHaveText(person(link.parent).name);
+    await expect(row.getByRole('combobox', { name: /^Is / })).toHaveValue('yes');
+  }
+  await expect(page).toHaveURL(url);
+  const election = page.getByRole('combobox', { name: "Widow's election" });
+  await expect(election).toBeFocused();
+  await expect(election).toHaveValue('');
+  await election.selectOption({ label: 'Dower' });
+  await example.click();
+  await expect(election).toBeFocused();
+  await expect(election).toHaveValue('');
+  await election.selectOption({ label: "Child's part" });
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+
+  const asof = holder.died_to!;
+  const owners = page.getByRole('list', { name: /^Owners of the tract on / });
+  await expect(owners).toBeVisible();
+  await expect(owners).toHaveAttribute('data-holdings-asof', asof);
+  const shares = expected[asof].filter(({ tract }) => tract === holding.tract);
+  await expect(owners.getByRole('listitem')).toHaveCount(shares.length);
+  for (const { owner, num, den } of shares) {
+    const row = owners.locator(`[data-owner="${owner}"]`);
+    await expect(row.locator('.land-owner-name')).toHaveText(person(owner).name);
+    await expect(row.locator('strong')).toHaveText(`${num}/${den}`);
+  }
+});
 
 test('shows the engine refusal card when owner shares overflow', async ({ page }) => {
   await page.goto('./');

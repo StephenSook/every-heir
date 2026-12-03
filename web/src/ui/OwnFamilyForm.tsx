@@ -1,15 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { childEligibility } from '../engine/child-eligibility';
+import type { FamilyExport } from '../engine/export-types';
 import type { ElectionEra, OwnStep } from '../engine/own-family';
 import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { ActionBlock } from './ActionBlock';
+import { courtExample, type Heir } from './court-example';
 import { runOwnSteps } from './own-family-steps';
 import { RefusalToast } from './RefusalToast';
 import './own-family.css';
 
 const holderId = 'first-holder';
 const tractId = 'tract';
-type Heir = { id: string; name: string; evidence: '' | 'alive' | 'died'; day: string };
 type Marriage = { id: string; spouse: string; sex: '' | 'F' | 'M' };
 type ChildLink = { id: string; child: string; parent: string; eligible: '' | 'yes' | 'no' };
 
@@ -31,13 +32,16 @@ function survivesInChildLine(heirs: Heir[], links: ChildLink[], death: string) {
   return find(holderId);
 }
 
-export function OwnFamilyForm({ send, show, cancel, replacing }: {
+export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
+  courtFacts: FamilyExport['facts'];
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   show: (reply: Extract<WorkerResponse, { kind: 'own_view' }>) => void;
   cancel: () => void;
   replacing: boolean;
 }) {
   const [holder, setHolder] = useState('');
+  const [tract, setTract] = useState('');
+  const [share, setShare] = useState('');
   const [death, setDeath] = useState('');
   const [heirs, setHeirs] = useState<Heir[]>([]);
   const [marriages, setMarriages] = useState<Marriage[]>([]);
@@ -46,7 +50,10 @@ export function OwnFamilyForm({ send, show, cancel, replacing }: {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [electionEras, setElectionEras] = useState<ElectionEra[]>();
+  const [exampleLoads, setExampleLoads] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
+  const election = useRef<HTMLSelectElement>(null);
+  const focusedExample = useRef(0);
   const Heading = replacing ? 'h2' : 'h1';
   useLayoutEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => {
@@ -68,6 +75,12 @@ export function OwnFamilyForm({ send, show, cancel, replacing }: {
     && selectedSpouses.some(({ sex, surviving }) => sex === 'F' && surviving)
     && survivesInChildLine(heirs, children, dates[1]);
 
+  useLayoutEffect(() => {
+    if (focusedExample.current === exampleLoads || !election.current) return;
+    election.current.focus();
+    focusedExample.current = exampleLoads;
+  }, [exampleLoads, electionNeeded]);
+
   const options = (includeHolder: boolean) => people.slice(includeHolder ? 0 : 1).filter(({ name }) => name.trim())
     .map(({ id, name }, i, list) => <option value={id} key={id}>{name.trim()}
       {list.filter((other) => other.name.trim() === name.trim()).length > 1 && ` (${i + 1})`}</option>);
@@ -79,6 +92,22 @@ export function OwnFamilyForm({ send, show, cancel, replacing }: {
   function clearConsent(person: string) {
     setChildren((links) => links.map((link) => link.child === person || link.parent === person
       ? { ...link, eligible: '' } : link));
+  }
+
+  function loadCourtExample() {
+    const example = courtExample(courtFacts);
+    if (!example) return;
+    setHolder(example.holder);
+    setTract(example.tract);
+    setShare(example.share);
+    setDeath(example.death);
+    setHeirs(example.heirs);
+    setMarriages(example.marriages.map(({ spouse, sex }, index) => ({ id: `marriage-${index}`, spouse, sex: sex ?? '' })));
+    // The 1899 court record treats each child in this example as the holder's heir.
+    setChildren(example.children.map(({ child }, index) => ({ id: `child-${index}`, child, parent: holderId, eligible: 'yes' })));
+    setRefusal(undefined);
+    setError('');
+    setExampleLoads((count) => count + 1);
   }
 
   async function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
@@ -134,15 +163,21 @@ export function OwnFamilyForm({ send, show, cancel, replacing }: {
 
   return <article class="own-family">
     <Heading ref={heading} tabIndex={-1}>{replacing ? 'Start another family' : 'Start your own family'}</Heading>
-    <p>Your facts stay in this tab unless you print or save the worksheet.</p>
+    <p>{exampleLoads ? "Filled from the 1899 court record. Answer the widow's election, then work out shares."
+      : 'Your facts stay in this tab unless you print or save the worksheet.'}</p>
     <form autoComplete="off" onSubmit={(event) => { void submit(event); }}>
+      <div class="own-actions">
+        <button type="button" disabled={busy} onClick={loadCourtExample}>Try the 1899 court death</button>
+      </div>
       <fieldset disabled={busy}>
         <legend>Land and first holder</legend>
         <div class="own-fields">
           <label>First holder <input value={holder} required maxLength={100}
             onInput={(event) => { setHolder(event.currentTarget.value); clearConsent(holderId); }} /></label>
-          <label>Tract name <input name="tract" required maxLength={100} /></label>
-          <label>First holder share <input name="share" required maxLength={45} placeholder="1/1" /></label>
+          <label>Tract name <input name="tract" value={tract} required maxLength={100}
+            onInput={(event) => setTract(event.currentTarget.value)} /></label>
+          <label>First holder share <input name="share" value={share} required maxLength={45} placeholder="1/1"
+            onInput={(event) => setShare(event.currentTarget.value)} /></label>
           <label>Date of death or range <input value={death} required maxLength={24} placeholder="YYYY-MM-DD or two dates"
             onInput={(event) => setDeath(event.currentTarget.value)} /></label>
         </div>
@@ -219,7 +254,7 @@ export function OwnFamilyForm({ send, show, cancel, replacing }: {
       </fieldset>
       {electionNeeded && <fieldset disabled={busy}>
         <legend>Election</legend>
-        <label>Widow's election <select key={JSON.stringify(selectedSpouses)} name="election">
+        <label>Widow's election <select key={`${exampleLoads}:${JSON.stringify(selectedSpouses)}`} name="election" ref={election}>
           <option value="">Unknown</option><option value="child_part">Child's part</option><option value="dower">Dower</option>
           <option value="none">No election of a child's part</option>
         </select></label>
