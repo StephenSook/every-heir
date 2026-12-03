@@ -24,7 +24,7 @@ This file is for an agent that reads the committed store and reports a share. To
 ## Holdings
 
 First run the text of [cypher/holdings_unclear.cypher](cypher/holdings_unclear.cypher) the same way, with the same parameters.
-It returns each person whose death date range includes `as_of`. The engine then treats that date as unclear, even when another fact, such as a day the person was known alive, shows the share hadn't passed yet.
+It returns each person whose death date range includes `as_of`, from its first day up to the day before its last. The engine then treats that date as unclear, even when another fact, such as a day the person was known alive, shows the share hadn't passed yet.
 If it returns a row, report `as_of_unclear` with that person's name, ask about a date before that death's range starts or on or after its last day, and don't report the holdings rows.
 These queries don't know the family file's earliest record. For a date before it, `everyheir holdings` exits 2 and names the earliest date, so check an early date there first.
 
@@ -82,7 +82,7 @@ The raw rows give the fraction. For the example date, use this command to see th
 uv run everyheir holdings --family reed-v-norman --asof 1920-12-31
 ```
 
-For a family you enter with the entry tools (below), **read_holdings** gives each owner's id, name and share, and whether their own estate is unsettled. It gives no statute line or source. **settle_all** gives each death's rule era. Report the statute lines and sources from the section of [docs/law.md](docs/law.md) that starts with that era's id, and say the tools don't name which line each share rests on.
+For a family you enter with the entry tools (below), **read_holdings** gives each owner's id, name and share, and whether their own estate is unsettled. It gives no statute line or source. **settle_all** gives each settled death's rule era. Report the statute lines and sources from the section of [docs/law.md](docs/law.md) that starts with that era's id, and say the tools don't name which line each share rests on.
 
 Never compute, adjust or round a share. Never add shares across tracts or dates.
 If the graph has no row, say so.
@@ -107,6 +107,6 @@ Report the code, reason and fix as written. Never guess a fact or a share.
 The entry tools are fixed for the model test, so these limits stay. Work around each one.
 
 - **settle_all** puts each death under `deaths`, with `settled` and `refused`. A refused death doesn't make the whole reply a refusal, so check every death's `refused` list and report it.
-- **settle_all** leaves out a death of someone who held no share then: not a first owner, and given nothing by an earlier death. There was nothing to settle.
-- After a death is refused, **read_holdings** refuses every date from the first day of that death's range. Ask about an earlier date instead.
+- **settle_all** leaves out a death of someone who never held a share: not a first owner, and given nothing by any settled death. There was nothing to settle. After a refusal, though, every death listed later comes back as `earlier_death_refused`, whether it held a share or not.
+- After a death is refused, **read_holdings** refuses every date from the first day of that death's range, and a refused death with no date stops every date. Ask about an earlier date, or fix the refused death and enter the family again.
 - **read_holdings** doesn't check the earliest record you entered. Don't ask about a date before the earliest birth, death or day known alive that you entered, because the tool would answer as if the first owner held the land then.

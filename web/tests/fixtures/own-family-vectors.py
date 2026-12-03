@@ -68,7 +68,9 @@ HOLDING = {
 
 def court_example() -> list[dict[str, Any]]:
     """The entries the court-example preset makes from the Reed export: the first holder, their
-    tract, and their spouses and children. Each death keeps the range the record gives."""
+    tract, and their spouses and children. Each death keeps the range the record gives. The
+    preset leaves the widow's election for the person to answer, and this answers it as the
+    record does (child_part), so J. J. Reed's death can settle."""
     facts = json.loads((REPO_ROOT / "data" / "export" / "reed-v-norman.json").read_text())["facts"]
     people = {p["id"]: p for p in facts["people"]}
     held = facts["held"][0]

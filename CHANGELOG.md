@@ -4213,3 +4213,16 @@ One entry per change: what changed, why, and how it was checked.
 - What: the iPhone's `StoreSettle.settleAll` and Android's `StoreRunner.settleAll` hold the death of someone with no share yet and settle it as soon as a settlement gives them one, in date order. A refusal still stops the rest.
 - Why: they skipped such a death for good, which left the share with a dead owner in the `child_range_starts_first` case. The phone form takes one date per heir, so it can't enter that family today, but the court example and later forms can carry ranges.
 - Checked: the mobile lane runs the phone device suites and ci-local on this commit for build 10. The Android app module doesn't compile here without their local relate-android build, and the iPhone app wasn't built here.
+
+### Doc fixes from the review of #43
+
+- What:
+  - AGENTS.md: a date is unclear from the first day of a death range up to the day before its last. settle_all gives each settled death's era and leaves out only a death that never held a share. After a refusal, every later death is listed as earlier_death_refused. A refused death with no date stops every date.
+  - docs/family-format.md: the loader checks keys, ids, dates and quotes, and that links name people in the file. A simultaneous-death partner counts like any heir who died first. The widow's election applies before April 8, 1968, and deaths from then through June 30, 1969 are refused as rule_date_disputed. The holdings read refuses only when a share doesn't fit in 64 bits.
+  - JUDGES.md: Edit family works every settled death out again.
+  - The court-example vector says it answers the widow's election as the record does, which the preset leaves to the person.
+- Two corrections to earlier entries:
+  - The strict-date entry above: the same check also covers a court figure's `as_of`, which the format already writes `YYYY-MM-DD`.
+  - The web refusal-order entry above: the worker's direct `settle` step can reach an undated person, so a web test can show the order. One follows.
+- Why: review round 1 on #43 (Astra) showed each of these sentences to be false or incomplete against the code.
+- Checked: the AGENTS, rules-only, guide, round-trip and law tests pass, and the AGENTS limits test pins the new sentences.

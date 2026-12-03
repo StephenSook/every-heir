@@ -6,7 +6,7 @@ Georgia rule in force that day. `check-opinions` then compares the result with t
 figures.
 
 One file per opinion, at `families/<id>.json`. `src/everyheir/families.py` checks each key,
-id, date, link and quote below when a file loads. If one check fails, the whole file is refused.
+id, date and quote below, and that each link names people in the file, when a file loads. If one check fails, the whole file is refused.
 A rule about what happens when a death settles is the engine's, and it refuses the death then.
 A test keeps this page and the loader's key lists in step.
 
@@ -103,8 +103,8 @@ support several facts.
 - Simultaneous deaths: when the opinion says there is no evidence which of two people died
   first, add a row to `simultaneous_deaths` with that quote. For deaths from 1998-01-01 the
   engine applies O.C.G.A. 53-10-2: in each person's estate the other is treated as dying first,
-  so the other takes nothing from it, and the result quotes the statute. If the other was the
-  decedent's descendant, the other's own descendants take that line by representation. No
+  so the other takes nothing from it, and the result quotes the statute. The other then
+  counts like any heir who died first. No
   older simultaneous-death rule has been read, so before 1998 the death is refused as
   `simultaneous_death_rule_unread`. The loader refuses a pair whose dates already show which
   person died first.
@@ -227,10 +227,11 @@ Settle can answer only when the store holds these facts. Each one is one field t
 5. For each child link, a yes to the question in Before each child link (required).
 
 Then the links that make someone an heir: each child to each parent, and each marriage that
-could leave a surviving spouse, with the spouse's sex. A death before July 1, 1969 with a widow
+could leave a surviving spouse, with the spouse's sex. A death before April 8, 1968 with a widow
 and a surviving child line also needs her election (see The widow's election). Without it the
 death is refused as `election_unknown`. A widow with no descendants takes the whole estate
-without one.
+without one. A death from April 8, 1968 through June 30, 1969 is refused as
+`rule_date_disputed`, whatever the family.
 
 ### Call order
 
@@ -249,9 +250,10 @@ is an edit.
 | 6 | `settle`: each death, earliest first | the settle reads | any code `docs/refusals.json` lists for settle |
 | 7 | `holdings`: the owners of a tract on a date | `holdings.cypher`, `holdings_unclear.cypher`, `held_total.cypher` | none: it reads only |
 
-The holdings read refuses nothing itself. It also returns the people whose death range in the
-tract's chain includes the date, and the CLI, the entry tools and the apps report that as
-`as_of_unclear`.
+The holdings read refuses only when a share doesn't fit in 64 bits
+(`share_arithmetic_out_of_range`). It also returns the people whose death range in the tract's
+chain includes the date, other than the range's last day, and the CLI, the entry tools and the
+apps report that as `as_of_unclear`.
 
 The `forget_election` edit clears the widow's election recorded for a death. Only the web page
 sends this edit.
