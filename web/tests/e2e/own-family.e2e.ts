@@ -176,6 +176,71 @@ test('fix this focuses the field the refusal names', async ({ page }) => {
   await expect(election).toBeFocused();
 });
 
+test('fix this goes only where a fix exists', async ({ page }) => {
+  const death = page.getByLabel('Date of death or range');
+  const submit = page.getByRole('button', { name: 'Work out shares' });
+  const card = page.getByRole('alert');
+  const fix = card.getByRole('button', { name: 'Fix this', exact: true });
+  const heir = (number: number) => page.getByRole('group', { name: `Heir ${number}`, exact: true });
+
+  await test.step("Five surviving children and a widow who elects a child's part", async () => {
+    await page.goto('./');
+    await expectReady(page);
+    const { eligibility } = await fillOwnFamily(page);
+    await death.fill('1920-01-04');
+    const aliveOn = '1921-01-01';
+    for (const number of [1, 2]) await heir(number).getByLabel('Evidence date').fill(aliveOn);
+    await eligibility.selectOption('yes');
+
+    for (let number = 2; number <= 5; number++) {
+      const name = `Child ${number}`;
+      await page.getByRole('button', { name: 'Add an heir' }).click();
+      const row = heir(number + 1);
+      await row.getByLabel('Name or role').fill(name);
+      await row.getByLabel('Survival evidence').selectOption('alive');
+      await row.getByLabel('Evidence date').fill(aliveOn);
+      await page.getByRole('button', { name: 'Add a child link' }).click();
+      const link = page.getByRole('group', { name: `Child link ${number}`, exact: true });
+      await link.getByRole('combobox', { name: 'Child', exact: true }).selectOption({ label: name });
+      await link.getByRole('combobox', { name: 'Parent', exact: true }).selectOption({ label: 'Parent' });
+      await link.getByRole('combobox', { name: /^Is / }).selectOption('yes');
+    }
+
+    await page.getByRole('combobox', { name: "Widow's election" }).selectOption({ label: "Child's part" });
+    await submit.click();
+    await expect(card.getByText('shares_count_unsettled', { exact: true })).toBeVisible();
+    await expect.soft(fix).toHaveCount(0);
+  });
+
+  await test.step('A child died within the death range of the first holder', async () => {
+    await page.reload();
+    await expectReady(page);
+    const { eligibility } = await fillOwnFamily(page);
+    await death.fill('1950-01-01 to 1950-12-31');
+    const evidenceDate = heir(1).getByLabel('Evidence date');
+    await heir(1).getByLabel('Survival evidence').selectOption('died');
+    await evidenceDate.fill('1950-06-01');
+    await heir(2).getByLabel('Evidence date').fill('1960-01-01');
+    await eligibility.selectOption('yes');
+
+    await page.getByRole('button', { name: 'Add an heir' }).click();
+    const grandchild = heir(3);
+    await grandchild.getByLabel('Name or role').fill('Grandchild');
+    await grandchild.getByLabel('Survival evidence').selectOption('alive');
+    await grandchild.getByLabel('Evidence date').fill('1960-01-01');
+    await page.getByRole('button', { name: 'Add a child link' }).click();
+    const link = page.getByRole('group', { name: 'Child link 2', exact: true });
+    await link.getByRole('combobox', { name: 'Child', exact: true }).selectOption({ label: 'Grandchild' });
+    await link.getByRole('combobox', { name: 'Parent', exact: true }).selectOption({ label: 'Child' });
+    await link.getByRole('combobox', { name: /^Is / }).selectOption('yes');
+
+    await submit.click();
+    await expect(card.getByText('survivorship_unclear', { exact: true })).toBeVisible();
+    await fix.click();
+    await expect(evidenceDate).toBeFocused();
+  });
+});
+
 test('does not ask the election when the engine will refuse survivorship', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);

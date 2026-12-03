@@ -100,15 +100,15 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
         const marriage = marriages.find(({ spouse: id }) => id === spouse?.id);
         return marriage ? `spouse-sex-${marriage.id}` : undefined;
       }
-      case 'survivorship_unclear':
+      case 'survivorship_unclear': {
+        const heir = status && [...status.spouses, ...status.descendants].find(({ status }) => status === 'unclear');
+        return heir ? `evidence-date-${heir.id}` : 'death';
+      }
       case 'no_death_date':
       case 'era_span':
       case 'no_era':
         return 'death';
       case 'share_arithmetic_out_of_range':
-      case 'share_out_of_bounds':
-      case 'shares_count_unsettled':
-      case 'shares_do_not_sum':
       case 'tract_over_one':
         return 'share';
       case 'bad_value':
@@ -271,7 +271,8 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
                 onChange={(event) => update({ evidence: event.currentTarget.value as Heir['evidence'] })}>
                 <option value="">Choose evidence</option><option value="alive">Known alive on</option><option value="died">Died on</option>
               </select></label>
-              <label>Evidence date <input type="date" required value={heir.day} min="0001-01-01" max="9999-12-31"
+              <label>Evidence date <input name={`evidence-date-${heir.id}`} type="date" required value={heir.day}
+                min="0001-01-01" max="9999-12-31"
                 onInput={(event) => update({ day: event.currentTarget.value })} /></label>
             </div>
             <button type="button" onClick={() => {
