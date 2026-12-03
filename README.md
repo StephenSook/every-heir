@@ -54,6 +54,7 @@ It's pinned to Relate 1.5.0: the `relate-db` Python package runs the engine, and
 - Why one file and not a folder: Relate builds a store as a folder, and `relate clone` copies it into one `.rl` file. One file has one SHA-256 for `data/MANIFEST.sha256` to pin, so `store_opens.py` and both phones check they have the committed store before they read it.
 - Why not only in memory: the committed file is the result a judge checks, so it opens with one read-only command and no build. Only the page rebuilds in memory, for the reasons in its row.
 - A whole MCP session against the committed file, request by request, from a scripted client with no model: [docs/mcp-session.md](docs/mcp-session.md).
+- What Relate 1.5.0 does that shaped the code (no gcd function, 64-bit integers, random segment names, read-only opens, safe mode) is in [docs/relate-notes.md](docs/relate-notes.md), each point measured again by a test. It also lists the seven issues I filed on Relate while building this: [#1131](https://github.com/relatedb/relate/issues/1131), [#1132](https://github.com/relatedb/relate/issues/1132), [#1133](https://github.com/relatedb/relate/issues/1133), [#1134](https://github.com/relatedb/relate/issues/1134), [#1194](https://github.com/relatedb/relate/issues/1194), [#1195](https://github.com/relatedb/relate/issues/1195), [#1196](https://github.com/relatedb/relate/issues/1196).
 
 ### J. C. Reed's two paths
 
