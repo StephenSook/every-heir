@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- Every view that shows shares says "Georgia only. Not legal advice." (the Land screen and the path view), and the worksheet says "Georgia only. A worksheet to bring to a lawyer. Not legal advice." on screen and in print, the same words as the phones.
 - On a date inside a death's date range (Reed v. Norman on 1920-06-01), the page refuses as the CLI does: the headline says "Shares are not known on this date.", a stop card with as_of_unclear names each such death with its recorded range and gives the catalogue's reason and fix ("Ask about a date before the range or from its last day onward."), no fraction shows on the land, family cards, signature list or path, and the worksheet prints no shares for that date.
 - A new test works out all 500 random vectors with the page's own settlement code (settle.ts) under the full release rule book and compares every settlement, refusal and owner fraction with the Python engine's results, so the web is tested as one of the runtimes that give the same shares.
 - The Check page's disclosure of command output is labelled "Last lines of everyheir check-opinions": it holds the summary that ends that command's output, not all of it.

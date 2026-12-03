@@ -318,8 +318,8 @@
   surface: "README.md"
   says: "A worksheet to bring to a lawyer, not legal advice."
   technology: "printable worksheet"
-  proof: "not legal advice. Bring this worksheet to a lawyer."
-  in: ["web/src/ui/Worksheet.tsx"]
+  proof: "A worksheet to bring to a lawyer. Not legal advice."
+  in: ["web/src/ui/limits.ts"]
   test: "web/tests/e2e/worksheet.e2e.ts::says_not_legal_advice"
   status: WIRED
 - id: license

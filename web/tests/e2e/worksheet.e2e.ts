@@ -58,6 +58,7 @@ test('print_css_has_every_owner_and_statute_line', async ({ page, browserName },
     const statutes = await page.locator('[data-worksheet-owner] [data-quote-key]').allTextContents();
     expect(statutes.length).toBeGreaterThan(0);
     for (const line of new Set(statutes)) expect(extracted).toContain(normalize(line));
+    expect(extracted).toContain(normalize('Georgia only. A worksheet to bring to a lawyer. Not legal advice.'));
     expect(execFileSync('pdfinfo', [file], { encoding: 'utf8' })).toMatch(/612 x 792 pts \(letter\)/);
   }
 });
@@ -65,5 +66,6 @@ test('print_css_has_every_owner_and_statute_line', async ({ page, browserName },
 test('says_not_legal_advice', async ({ page }) => {
   await page.goto('./#/worksheet');
   await expectReady(page);
-  await expect(page.getByRole('main').getByText('Information, not legal advice. Bring this worksheet to a lawyer.')).toBeVisible();
+  // The worksheet's own line says where the rules apply and what it is for (agreed with the phones).
+  await expect(page.getByRole('main').getByText('Georgia only. A worksheet to bring to a lawyer. Not legal advice.', { exact: true })).toBeVisible();
 });

@@ -7,6 +7,7 @@ import { holdingsParameters } from '../engine/holdings-parameters';
 import type { Snapshot } from '../engine/protocol';
 import { reedFamilyId } from '../engine/verify';
 import { ActionBlock } from './ActionBlock';
+import { shareLimit } from './limits';
 import { createHoldingsCommandFormatter } from './holdings-command';
 import { formatPathLine, fraction, pathDeathText } from './path-text';
 import { holdingsMatchExcerpt } from './query-excerpt';
@@ -78,6 +79,7 @@ export function PathView({ owner, snapshot, version, tracts, names, close, child
       <h2 class="panel-heading" tabIndex={-1} ref={title}>{name}</h2>
       <button type="button" onClick={close} aria-label="Close path">Close</button>
     </header>
+    <p class="record-limit" data-share-limit>{shareLimit}</p>
     {holdings.length === 0 && <p>No recorded share on this date.</p>}
     {holdings.map((holding) => {
       const lines = paths.find(({ owner, tract }) => owner === holding.owner && tract === holding.tract)!.lines;

@@ -5,6 +5,7 @@ import type { Snapshot } from '../engine/protocol';
 import type { Share } from '../engine/rational';
 import { dateText } from './answer';
 import { ActionBlock } from './ActionBlock';
+import { worksheetLimit } from './limits';
 import { AsOfRefusal } from './AsOfRefusal';
 import { orderLandRows } from './land-layout';
 import { formatPathLine, fraction, pathDeathText } from './path-text';
@@ -44,7 +45,7 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
       <p>{asof ? <>As of <time dateTime={asof}>{dateText(asof)}</time></> : 'Before any recorded death'}</p>
       <p class="record-label">Relate {family.relate_version} · {ownStore ? 'Rules export' : 'Source store'} SHA-256 <code>{ownStore ?? store.sha256}</code></p>
       {ownStore && <p class="own-tract">{family.facts.tracts[0].name}</p>}
-      <p>Information, not legal advice. Bring this worksheet to a lawyer.</p>
+      <p data-share-limit>{worksheetLimit}</p>
       {snapshot && !unclear && <ActionBlock class="record-action" onClick={() => window.print()}>Print worksheet</ActionBlock>}
     </header>
     {!snapshot ? <p>{failed ? 'The shares could not be read.' : 'Reading shares'}</p>
