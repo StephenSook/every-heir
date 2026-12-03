@@ -526,6 +526,20 @@
   proof: "def test_the_readme_block_runs_as_printed"
   in: ["tests/test_csv_import.py"]
   status: WIRED
+- id: csv-block-stops-on-failure
+  surface: "README.md"
+  says: "Each line runs only if the one before it worked, so a failed temp folder or import stops the block."
+  technology: "relate import"
+  proof: "def test_the_readme_block_stops_when_the_import_fails"
+  in: ["tests/test_csv_import.py"]
+  status: WIRED
+- id: csv-stored-types
+  surface: "README.md"
+  says: "It also checks every stored value and type against the engine's own store."
+  technology: "relate import"
+  proof: "def test_an_imported_family_stores_what_the_engine_stores"
+  in: ["tests/test_csv_import.py"]
+  status: WIRED
 - id: csv-exact-fractions
   surface: "README.md"
   says: "Shares import as whole-number numerators and denominators, and death dates as dates, so the fractions stay exact."

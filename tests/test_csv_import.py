@@ -136,6 +136,54 @@ def test_a_family_with_a_settled_death_has_its_shares_as_edges(wc: Any) -> None:
     assert "jj-reed,jc-reed,1,2," in text
 
 
+def readme_commands() -> str:
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("\n### Seed a store from CSV\n", 1)[1].split("\n### ", 1)[0]
+    (commands,) = re.findall(r"(?ms)^```bash\n(.*?)^```$", section)
+    return str(commands)
+
+
+def shimmed(tmp_path: Path, fail_on: str) -> tuple[dict[str, str], Path]:
+    """A PATH whose relate logs each call and exits 6 when its first argument is `fail_on`."""
+    shim = tmp_path / "shim"
+    shim.mkdir()
+    log = tmp_path / "relate-calls.log"
+    (shim / "relate").write_text(
+        "#!/bin/sh\n"
+        f'printf "%s\\n" "$*" >> "{log}"\n'
+        f'if [ "$1" = "{fail_on}" ]; then exit 6; fi\n'
+        "exit 0\n",
+        encoding="utf-8",
+    )
+    (shim / "relate").chmod(0o755)
+    return {**ENV, "PATH": f"{shim}:{ENV['PATH']}"}, log
+
+
+def test_the_readme_block_stops_when_the_temp_folder_fails(tmp_path: Path) -> None:
+    """Plain bash, no -e: a failed mktemp must not send the import to /reed.rl."""
+    env, log = shimmed(tmp_path, fail_on="none")
+    env["TMPDIR"] = str(tmp_path / "missing" / "folder")
+    run = subprocess.run(
+        ["bash", "-c", readme_commands()],
+        cwd=REPO_ROOT, capture_output=True, text=True, timeout=60, env=env,
+    )  # fmt: skip
+    assert run.returncode != 0
+    assert not log.exists(), log.read_text()
+    assert not Path("/reed.rl").exists()
+
+
+def test_the_readme_block_stops_when_the_import_fails(tmp_path: Path) -> None:
+    env, log = shimmed(tmp_path, fail_on="import")
+    env["TMPDIR"] = str(tmp_path)
+    run = subprocess.run(
+        ["bash", "-c", readme_commands()],
+        cwd=REPO_ROOT, capture_output=True, text=True, timeout=60, env=env,
+    )  # fmt: skip
+    assert run.returncode == 6
+    calls = log.read_text().splitlines()
+    assert len(calls) == 1 and calls[0].startswith("import --database "), calls
+
+
 def test_the_readme_block_runs_as_printed(tmp_path: Path) -> None:
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     section = readme.split("\n### Seed a store from CSV\n", 1)[1].split("\n### ", 1)[0]
@@ -144,7 +192,7 @@ def test_the_readme_block_runs_as_printed(tmp_path: Path) -> None:
     status = ["git", "status", "--porcelain", "--ignored"]
     before = subprocess.run(status, cwd=REPO_ROOT, capture_output=True, text=True).stdout
     run = subprocess.run(
-        ["bash", "-euo", "pipefail", "-c", commands],
+        ["bash", "-c", commands],
         cwd=REPO_ROOT, capture_output=True, text=True, timeout=300,
         env={**ENV, "TMPDIR": str(tmp_path)},
     )  # fmt: skip

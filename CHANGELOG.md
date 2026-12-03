@@ -3098,3 +3098,17 @@ One entry per change: what changed, why, and how it was checked.
   the same, and the property comparison only ran on Reed v. Norman.
 - Checked: all 9 families match on every carried label and type. Both planted changes fail the
   comparison.
+
+### Make the README's CSV block stop on a failed temp folder or import
+
+- What: the "Seed a store from CSV" block now chains its lines with `&&` and builds the store at
+  `"$dir/reed.rl"`, so a failed `mktemp` or a failed `relate import` stops it under plain bash.
+  The README says so in one bullet, and says the import test also compares stored values and
+  types. Both bullets have claims rows. The block's test now runs it with plain `bash -c`, not
+  `bash -euo pipefail`.
+- Why: Codex review of PR #14, finding 5. With `mktemp` failing, plain bash went on to import into
+  `/reed.rl`. The test's `-e` hid that.
+- Checked: two new tests failed first under plain bash with a logging `relate` shim on PATH. With
+  TMPDIR pointing at a missing folder, the block now exits non-zero and never calls relate. With
+  the shim failing `import`, it exits 6 after exactly one call, the import. The block still prints
+  the 8 rows shown.

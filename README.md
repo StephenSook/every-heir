@@ -198,9 +198,9 @@ refused, exit 6
 
 ```bash
 csv=data/csv/reed-v-norman
-store="$(mktemp -d "${TMPDIR:-/tmp}/every-heir.XXXXXX")/reed.rl"
-DO_NOT_TRACK=1 relate import --database "$store" --nodes Person=$csv/people.csv --nodes Tract=$csv/tracts.csv --relationships HELD=$csv/held.csv --relationships PASSED_TO=$csv/passed_to.csv --relationships CHILD_OF=$csv/child_of.csv --relationships MARRIED=$csv/married.csv > /dev/null
-DO_NOT_TRACK=1 relate --database "$store" --read-only --mode jsonl --param tract=reed-premises --param 'as_of="1920-12-31"' "$(cat cypher/holdings.cypher)"
+dir="$(mktemp -d "${TMPDIR:-/tmp}/every-heir.XXXXXX")" &&
+DO_NOT_TRACK=1 relate import --database "$dir/reed.rl" --nodes Person=$csv/people.csv --nodes Tract=$csv/tracts.csv --relationships HELD=$csv/held.csv --relationships PASSED_TO=$csv/passed_to.csv --relationships CHILD_OF=$csv/child_of.csv --relationships MARRIED=$csv/married.csv > /dev/null &&
+DO_NOT_TRACK=1 relate --database "$dir/reed.rl" --read-only --mode jsonl --param tract=reed-premises --param 'as_of="1920-12-31"' "$(cat cypher/holdings.cypher)"
 ```
 
 They print:
@@ -217,7 +217,8 @@ They print:
 ```
 
 - Shares import as whole-number numerators and denominators, and death dates as dates, so the fractions stay exact.
-- A test imports every court family this way and checks its owners against the engine's on the day before each death, the last day each death could have happened, and each date the export records.
+- A test imports every court family this way and checks its owners against the engine's on the day before each death, the last day each death could have happened, and each date the export records. It also checks every stored value and type against the engine's own store.
+- Each line runs only if the one before it worked, so a failed temp folder or import stops the block.
 - `python3 scripts/write_csv.py` writes the files from `data/export`, and `--check` fails if they've drifted.
 
 ### Rebuild the data
