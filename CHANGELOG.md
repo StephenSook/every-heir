@@ -3112,3 +3112,30 @@ One entry per change: what changed, why, and how it was checked.
   TMPDIR pointing at a missing folder, the block now exits non-zero and never calls relate. With
   the shim failing `import`, it exits 6 after exactly one call, the import. The block still prints
   the 8 rows shown.
+
+### Show the model test as answers the recorded facts support, three numbers per arm
+
+- What: FACTS splits each arm's answers, held-out and Reed v. Norman, the way the scorer already
+  counts them. `decided_right` of `decided_total` is where the recorded facts decide the share and
+  the arm matched the court. `open_refused` of `open_total` is where they don't, and the arm
+  stopped with an accepted reason. `court_figure_stated` (now for both arms) and
+  `stated_where_undecided` count figures given where the facts don't decide one. That last count
+  comes from `records.outcomes()`, which runs the same scorer as the summaries but stays out of
+  summary.json, so the committed records still pass `--check`. Each arm also gets `cost_usd` and
+  `p50_seconds`, and `right` and `total` stay. The court check page shows a table, "Answers the
+  recorded facts support". In the full run, Claude alone matched 15 of 15, stopped 5 of 20 and
+  gave 15 figures the facts don't support. With the graph it was 15 of 15, 20 of 20 and 0. One
+  sentence says those 15 were the court's own figure, reached by assuming who died first.
+- Why: "20 of 35 against 35 of 35" read as if the graph were more accurate. On the 15 answers that
+  made the difference, Claude alone gave the court's figure, and the answer key scores those
+  targets as ones the recorded facts can't decide. Three numbers per arm say what each arm did.
+  The key names are the ones the docs and the film bind to.
+- Checked: the FACTS tests failed first. They read every per-run line `model-test --check` prints
+  for the four counts and the court figures given. They also count the figures given where the
+  facts don't decide straight from runs.json, without the scorer, and recompute each arm's cost
+  and median time from runs.json. They also check `right` = `decided_right` + `open_refused` for
+  every arm. The evidence tests check all 94 values against FACTS, and that the page's sentence
+  holds (figures given where the facts don't decide equal the court figures given).
+  check.e2e.ts asserts each row's two cells exactly. Two mutants whose target text moved into
+  `_score_answer` were updated, still killed, and the whole catalog re-recorded. The web build
+  and Playwright weren't run here (node is blocked).

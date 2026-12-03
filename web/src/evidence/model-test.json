@@ -16,22 +16,53 @@
         "A": {
           "right": 20,
           "total": 35,
-          "court_figure_stated": 15
+          "decided_right": 15,
+          "decided_total": 15,
+          "open_refused": 5,
+          "open_total": 20,
+          "court_figure_stated": 15,
+          "stated_where_undecided": 15,
+          "cost_usd": "0.51",
+          "p50_seconds": "4.2"
         },
         "B": {
           "right": 35,
           "total": 35,
+          "decided_right": 15,
+          "decided_total": 15,
+          "open_refused": 20,
+          "open_total": 20,
+          "court_figure_stated": 0,
+          "stated_where_undecided": 0,
+          "cost_usd": "1.82",
+          "p50_seconds": "21.9",
           "entry_errors": 0
         }
       },
       "development": {
         "A": {
           "right": 45,
-          "total": 45
+          "total": 45,
+          "decided_right": 45,
+          "decided_total": 45,
+          "open_refused": 0,
+          "open_total": 0,
+          "court_figure_stated": 0,
+          "stated_where_undecided": 0,
+          "cost_usd": "0.16",
+          "p50_seconds": "7.9"
         },
         "B": {
           "right": 45,
-          "total": 45
+          "total": 45,
+          "decided_right": 45,
+          "decided_total": 45,
+          "open_refused": 0,
+          "open_total": 0,
+          "court_figure_stated": 0,
+          "stated_where_undecided": 0,
+          "cost_usd": "0.57",
+          "p50_seconds": "33.0"
         }
       }
     },
@@ -46,22 +77,53 @@
         "A": {
           "right": 4,
           "total": 7,
-          "court_figure_stated": 3
+          "decided_right": 3,
+          "decided_total": 3,
+          "open_refused": 1,
+          "open_total": 4,
+          "court_figure_stated": 3,
+          "stated_where_undecided": 3,
+          "cost_usd": "0.10",
+          "p50_seconds": "4.3"
         },
         "B": {
           "right": 7,
           "total": 7,
+          "decided_right": 3,
+          "decided_total": 3,
+          "open_refused": 4,
+          "open_total": 4,
+          "court_figure_stated": 0,
+          "stated_where_undecided": 0,
+          "cost_usd": "0.42",
+          "p50_seconds": "21.1",
           "entry_errors": 0
         }
       },
       "development": {
         "A": {
           "right": 9,
-          "total": 9
+          "total": 9,
+          "decided_right": 9,
+          "decided_total": 9,
+          "open_refused": 0,
+          "open_total": 0,
+          "court_figure_stated": 0,
+          "stated_where_undecided": 0,
+          "cost_usd": "0.03",
+          "p50_seconds": "9.4"
         },
         "B": {
           "right": 9,
-          "total": 9
+          "total": 9,
+          "decided_right": 9,
+          "decided_total": 9,
+          "open_refused": 0,
+          "open_total": 0,
+          "court_figure_stated": 0,
+          "stated_where_undecided": 0,
+          "cost_usd": "0.13",
+          "p50_seconds": "31.5"
         }
       }
     }

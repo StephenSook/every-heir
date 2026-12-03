@@ -15,9 +15,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SETS = ("full", "pilot")
 SET_KEYS = ("model", "runs", "runs_per_case", "usd", "infra_errors", "not_made")
+SPLIT = (
+    "right",
+    "total",
+    "decided_right",
+    "decided_total",
+    "open_refused",
+    "open_total",
+    "court_figure_stated",
+    "stated_where_undecided",
+    "cost_usd",
+    "p50_seconds",
+)
 ARM_KEYS = {
-    "held_out": {"A": ("right", "total", "court_figure_stated"), "B": ("right", "total", "entry_errors")},
-    "development": {"A": ("right", "total"), "B": ("right", "total")},
+    "held_out": {"A": SPLIT, "B": (*SPLIT, "entry_errors")},
+    "development": {"A": SPLIT, "B": SPLIT},
 }
 
 

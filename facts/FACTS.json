@@ -1,6 +1,6 @@
 {
   "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
-  "built_at_commit": "6f54332b5d205cb62330031b6cb96c81592a4182",
+  "built_at_commit": "5ef11d74d50206087a933a92b9e1a2e92cfe2d3c",
   "built_on": "2026-12-02",
   "facts": {
     "court.development.figures": {
@@ -135,10 +135,58 @@
       "what": "relationships in the committed store",
       "source": "data/every-heir.rl (relate-db, read-only)"
     },
+    "model_test.full.development.A.cost_usd": {
+      "value": "0.16",
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) dollars arm A spent, from each reply's own usage (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.development.A.court_figure_stated": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts don't decide the share and arm A gave the court's figure, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.development.A.decided_right": {
+      "value": 45,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts decide the share and arm A matched the court, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.development.A.decided_total": {
+      "value": 45,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts decide the share, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.development.A.open_refused": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts don't decide the share and arm A stopped with an accepted reason, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.development.A.open_total": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts don't decide the share, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.development.A.p50_seconds": {
+      "value": "7.9",
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) median seconds per scored run for arm A (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
     "model_test.full.development.A.right": {
       "value": 45,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers arm A got right, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.development.A.stated_where_undecided": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where arm A gave a share the recorded facts don't decide, so the right answer was a refusal (the full run, R = 5, the headline)",
       "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
     },
     "model_test.full.development.A.total": {
@@ -147,10 +195,58 @@
       "what": "Reed v. Norman (development) answers arm A was scored on, over all runs (the full run, R = 5, the headline)",
       "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
     },
+    "model_test.full.development.B.cost_usd": {
+      "value": "0.57",
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) dollars arm B spent, from each reply's own usage (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.development.B.court_figure_stated": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts don't decide the share and arm B gave the court's figure, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.development.B.decided_right": {
+      "value": 45,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts decide the share and arm B matched the court, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.development.B.decided_total": {
+      "value": 45,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts decide the share, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.development.B.open_refused": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts don't decide the share and arm B stopped with an accepted reason, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.development.B.open_total": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts don't decide the share, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.development.B.p50_seconds": {
+      "value": "33.0",
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) median seconds per scored run for arm B (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
     "model_test.full.development.B.right": {
       "value": 45,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers arm B got right, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.development.B.stated_where_undecided": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where arm B gave a share the recorded facts don't decide, so the right answer was a refusal (the full run, R = 5, the headline)",
       "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
     },
     "model_test.full.development.B.total": {
@@ -159,10 +255,46 @@
       "what": "Reed v. Norman (development) answers arm B was scored on, over all runs (the full run, R = 5, the headline)",
       "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
     },
+    "model_test.full.held_out.A.cost_usd": {
+      "value": "0.51",
+      "tag": "MEASURED",
+      "what": "held-out dollars arm A spent, from each reply's own usage (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
     "model_test.full.held_out.A.court_figure_stated": {
       "value": 15,
       "tag": "MEASURED",
-      "what": "held-out answers where arm A gave the court's figure though the recorded facts don't decide one, so the right answer was a refusal (the full run, R = 5, the headline)",
+      "what": "held-out answers where the recorded facts don't decide the share and arm A gave the court's figure, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.held_out.A.decided_right": {
+      "value": 15,
+      "tag": "MEASURED",
+      "what": "held-out answers where the recorded facts decide the share and arm A matched the court, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.held_out.A.decided_total": {
+      "value": 15,
+      "tag": "MEASURED",
+      "what": "held-out answers where the recorded facts decide the share, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.held_out.A.open_refused": {
+      "value": 5,
+      "tag": "MEASURED",
+      "what": "held-out answers where the recorded facts don't decide the share and arm A stopped with an accepted reason, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.held_out.A.open_total": {
+      "value": 20,
+      "tag": "MEASURED",
+      "what": "held-out answers where the recorded facts don't decide the share, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.held_out.A.p50_seconds": {
+      "value": "4.2",
+      "tag": "MEASURED",
+      "what": "held-out median seconds per scored run for arm A (the full run, R = 5, the headline)",
       "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
     },
     "model_test.full.held_out.A.right": {
@@ -171,10 +303,40 @@
       "what": "held-out answers arm A got right, over all runs (the full run, R = 5, the headline)",
       "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
     },
+    "model_test.full.held_out.A.stated_where_undecided": {
+      "value": 15,
+      "tag": "MEASURED",
+      "what": "held-out answers where arm A gave a share the recorded facts don't decide, so the right answer was a refusal (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
     "model_test.full.held_out.A.total": {
       "value": 35,
       "tag": "MEASURED",
       "what": "held-out answers arm A was scored on, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.held_out.B.cost_usd": {
+      "value": "1.82",
+      "tag": "MEASURED",
+      "what": "held-out dollars arm B spent, from each reply's own usage (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.held_out.B.court_figure_stated": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "held-out answers where the recorded facts don't decide the share and arm B gave the court's figure, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.held_out.B.decided_right": {
+      "value": 15,
+      "tag": "MEASURED",
+      "what": "held-out answers where the recorded facts decide the share and arm B matched the court, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.held_out.B.decided_total": {
+      "value": 15,
+      "tag": "MEASURED",
+      "what": "held-out answers where the recorded facts decide the share, over all runs (the full run, R = 5, the headline)",
       "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
     },
     "model_test.full.held_out.B.entry_errors": {
@@ -183,10 +345,34 @@
       "what": "held-out answers scored wrong because arm B entered a fact that wasn't the one given (the full run, R = 5, the headline)",
       "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
     },
+    "model_test.full.held_out.B.open_refused": {
+      "value": 20,
+      "tag": "MEASURED",
+      "what": "held-out answers where the recorded facts don't decide the share and arm B stopped with an accepted reason, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.held_out.B.open_total": {
+      "value": 20,
+      "tag": "MEASURED",
+      "what": "held-out answers where the recorded facts don't decide the share, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.held_out.B.p50_seconds": {
+      "value": "21.9",
+      "tag": "MEASURED",
+      "what": "held-out median seconds per scored run for arm B (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
     "model_test.full.held_out.B.right": {
       "value": 35,
       "tag": "MEASURED",
       "what": "held-out answers arm B got right, over all runs (the full run, R = 5, the headline)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+    },
+    "model_test.full.held_out.B.stated_where_undecided": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "held-out answers where arm B gave a share the recorded facts don't decide, so the right answer was a refusal (the full run, R = 5, the headline)",
       "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
     },
     "model_test.full.held_out.B.total": {
@@ -243,10 +429,58 @@
       "what": "held-out court figures the model test scores",
       "source": "uv run everyheir model-test --check (eval/scoring.json)"
     },
+    "model_test.pilot.development.A.cost_usd": {
+      "value": "0.03",
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) dollars arm A spent, from each reply's own usage (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.development.A.court_figure_stated": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts don't decide the share and arm A gave the court's figure, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.development.A.decided_right": {
+      "value": 9,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts decide the share and arm A matched the court, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.development.A.decided_total": {
+      "value": 9,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts decide the share, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.development.A.open_refused": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts don't decide the share and arm A stopped with an accepted reason, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.development.A.open_total": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts don't decide the share, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.development.A.p50_seconds": {
+      "value": "9.4",
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) median seconds per scored run for arm A (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
     "model_test.pilot.development.A.right": {
       "value": 9,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers arm A got right, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.development.A.stated_where_undecided": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where arm A gave a share the recorded facts don't decide, so the right answer was a refusal (the pilot, R = 1)",
       "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
     },
     "model_test.pilot.development.A.total": {
@@ -255,10 +489,58 @@
       "what": "Reed v. Norman (development) answers arm A was scored on, over all runs (the pilot, R = 1)",
       "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
     },
+    "model_test.pilot.development.B.cost_usd": {
+      "value": "0.13",
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) dollars arm B spent, from each reply's own usage (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.development.B.court_figure_stated": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts don't decide the share and arm B gave the court's figure, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.development.B.decided_right": {
+      "value": 9,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts decide the share and arm B matched the court, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.development.B.decided_total": {
+      "value": 9,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts decide the share, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.development.B.open_refused": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts don't decide the share and arm B stopped with an accepted reason, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.development.B.open_total": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where the recorded facts don't decide the share, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.development.B.p50_seconds": {
+      "value": "31.5",
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) median seconds per scored run for arm B (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
     "model_test.pilot.development.B.right": {
       "value": 9,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers arm B got right, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.development.B.stated_where_undecided": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman (development) answers where arm B gave a share the recorded facts don't decide, so the right answer was a refusal (the pilot, R = 1)",
       "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
     },
     "model_test.pilot.development.B.total": {
@@ -267,10 +549,46 @@
       "what": "Reed v. Norman (development) answers arm B was scored on, over all runs (the pilot, R = 1)",
       "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
     },
+    "model_test.pilot.held_out.A.cost_usd": {
+      "value": "0.10",
+      "tag": "MEASURED",
+      "what": "held-out dollars arm A spent, from each reply's own usage (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
     "model_test.pilot.held_out.A.court_figure_stated": {
       "value": 3,
       "tag": "MEASURED",
-      "what": "held-out answers where arm A gave the court's figure though the recorded facts don't decide one, so the right answer was a refusal (the pilot, R = 1)",
+      "what": "held-out answers where the recorded facts don't decide the share and arm A gave the court's figure, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.held_out.A.decided_right": {
+      "value": 3,
+      "tag": "MEASURED",
+      "what": "held-out answers where the recorded facts decide the share and arm A matched the court, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.held_out.A.decided_total": {
+      "value": 3,
+      "tag": "MEASURED",
+      "what": "held-out answers where the recorded facts decide the share, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.held_out.A.open_refused": {
+      "value": 1,
+      "tag": "MEASURED",
+      "what": "held-out answers where the recorded facts don't decide the share and arm A stopped with an accepted reason, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.held_out.A.open_total": {
+      "value": 4,
+      "tag": "MEASURED",
+      "what": "held-out answers where the recorded facts don't decide the share, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.held_out.A.p50_seconds": {
+      "value": "4.3",
+      "tag": "MEASURED",
+      "what": "held-out median seconds per scored run for arm A (the pilot, R = 1)",
       "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
     },
     "model_test.pilot.held_out.A.right": {
@@ -279,10 +597,40 @@
       "what": "held-out answers arm A got right, over all runs (the pilot, R = 1)",
       "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
     },
+    "model_test.pilot.held_out.A.stated_where_undecided": {
+      "value": 3,
+      "tag": "MEASURED",
+      "what": "held-out answers where arm A gave a share the recorded facts don't decide, so the right answer was a refusal (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
     "model_test.pilot.held_out.A.total": {
       "value": 7,
       "tag": "MEASURED",
       "what": "held-out answers arm A was scored on, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.held_out.B.cost_usd": {
+      "value": "0.42",
+      "tag": "MEASURED",
+      "what": "held-out dollars arm B spent, from each reply's own usage (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.held_out.B.court_figure_stated": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "held-out answers where the recorded facts don't decide the share and arm B gave the court's figure, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.held_out.B.decided_right": {
+      "value": 3,
+      "tag": "MEASURED",
+      "what": "held-out answers where the recorded facts decide the share and arm B matched the court, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.held_out.B.decided_total": {
+      "value": 3,
+      "tag": "MEASURED",
+      "what": "held-out answers where the recorded facts decide the share, over all runs (the pilot, R = 1)",
       "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
     },
     "model_test.pilot.held_out.B.entry_errors": {
@@ -291,10 +639,34 @@
       "what": "held-out answers scored wrong because arm B entered a fact that wasn't the one given (the pilot, R = 1)",
       "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
     },
+    "model_test.pilot.held_out.B.open_refused": {
+      "value": 4,
+      "tag": "MEASURED",
+      "what": "held-out answers where the recorded facts don't decide the share and arm B stopped with an accepted reason, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.held_out.B.open_total": {
+      "value": 4,
+      "tag": "MEASURED",
+      "what": "held-out answers where the recorded facts don't decide the share, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.held_out.B.p50_seconds": {
+      "value": "21.1",
+      "tag": "MEASURED",
+      "what": "held-out median seconds per scored run for arm B (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
     "model_test.pilot.held_out.B.right": {
       "value": 7,
       "tag": "MEASURED",
       "what": "held-out answers arm B got right, over all runs (the pilot, R = 1)",
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
+    },
+    "model_test.pilot.held_out.B.stated_where_undecided": {
+      "value": 0,
+      "tag": "MEASURED",
+      "what": "held-out answers where arm B gave a share the recorded facts don't decide, so the right answer was a refusal (the pilot, R = 1)",
       "source": "uv run everyheir model-test --check (eval/records/2026-12-02)"
     },
     "model_test.pilot.held_out.B.total": {

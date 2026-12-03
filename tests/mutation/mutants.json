@@ -54,8 +54,8 @@
     {
       "id": "records-01",
       "file": "src/everyheir/modeltest/records.py",
-      "old": "                        not r.get(\"fact_differences\"),",
-      "new": "                        True,",
+      "old": "        not run.get(\"fact_differences\"),",
+      "new": "        True,",
       "tests": [
         "tests/test_modeltest_offline.py"
       ],
@@ -592,8 +592,8 @@
     {
       "id": "records-30",
       "file": "src/everyheir/modeltest/records.py",
-      "old": "                        tuple(Fraction(s) for s in answer.get(\"stated\") or []),",
-      "new": "                        (),",
+      "old": "        tuple(Fraction(s) for s in answer.get(\"stated\") or []),",
+      "new": "        (),",
       "tests": [
         "tests/test_modeltest_offline.py"
       ]

@@ -1,38 +1,48 @@
 import evidence from '../evidence/model-test.json';
 
-type Score = { right: number; total: number };
+type Split = { decided_right: number; decided_total: number; open_refused: number; open_total: number };
 
 const { full, pilot } = evidence.sets;
-const score = ({ right, total }: Score) => `${right} of ${total}`;
+const matchedOf = ({ decided_right, decided_total }: Split) => `${decided_right} of ${decided_total}`;
+const stoppedOf = ({ open_refused, open_total }: Split) => `${open_refused} of ${open_total}`;
 
 export function ModelTestTable() {
+  const alone = full.held_out.A;
+  const graph = full.held_out.B;
   return <section class="model-test" data-model-test>
+    <h2>Model test</h2>
     <table class="record-table">
-      <caption>Model test</caption>
+      <caption>Answers the recorded facts support</caption>
       <thead>
         <tr>
-          <th scope="col">{full.model}</th>
-          <th scope="col">Held-out court figures</th>
-          <th scope="col">Reed v. Norman</th>
+          <th scope="col">{full.model}, held-out families</th>
+          <th scope="col">Alone</th>
+          <th scope="col">With the graph</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <th scope="row">Alone</th>
-          <td>{score(full.held_out.A)}</td>
-          <td>{score(full.development.A)}</td>
+          <th scope="row">Matched the court where the recorded facts decide</th>
+          <td>{matchedOf(alone)}</td>
+          <td>{matchedOf(graph)}</td>
         </tr>
         <tr>
-          <th scope="row">With the graph</th>
-          <td>{score(full.held_out.B)}</td>
-          <td>{score(full.development.B)}</td>
+          <th scope="row">Stopped where the recorded facts don't decide</th>
+          <td>{stoppedOf(alone)}</td>
+          <td>{stoppedOf(graph)}</td>
+        </tr>
+        <tr>
+          <th scope="row">Gave a figure the recorded facts don't support</th>
+          <td>{alone.stated_where_undecided}</td>
+          <td>{graph.stated_where_undecided}</td>
         </tr>
       </tbody>
     </table>
-    <p>Alone, it gave the court's figure on {full.held_out.A.court_figure_stated} held-out answers where
-      the recorded facts don't decide one. The right answer there was a refusal.</p>
-    <p>Full run: {full.runs} runs, {full.runs_per_case} per case and arm, {'$'}{full.usd}. Pilot: {pilot.runs_per_case} per case
-      and arm, alone {score(pilot.held_out.A)}, with the graph {score(pilot.held_out.B)}. Registered
-      in <code>{evidence.registration}</code>.</p>
+    <p>On those {alone.stated_where_undecided}, Claude alone gave the court's own figure by assuming who
+      died first. The facts it was given don't say. The graph stopped and named the missing fact.</p>
+    <p>Full run: {full.runs} runs, {full.runs_per_case} per case and arm, {'$'}{full.usd}. Pilot:
+      {' '}{pilot.runs_per_case} per case and arm, alone stopped {stoppedOf(pilot.held_out.A)}, with the
+      graph {stoppedOf(pilot.held_out.B)}. Reed v. Norman, kept apart: alone {matchedOf(full.development.A)},
+      with the graph {matchedOf(full.development.B)}. Registered in <code>{evidence.registration}</code>.</p>
   </section>;
 }

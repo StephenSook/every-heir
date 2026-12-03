@@ -344,6 +344,37 @@ def _fraction(text: str | None) -> Fraction | None:
     return None if text is None else Fraction(text)
 
 
+def _score_answer(
+    run: dict[str, Any], answer: dict[str, Any], targets: dict[str, Any]
+) -> scoring.Scored:
+    return scoring.score(
+        targets[answer["target"]],
+        _fraction(answer["share"]),
+        tuple(answer["codes"]),
+        not run.get("fact_differences"),
+        tuple(Fraction(s) for s in answer.get("stated") or []),
+    )
+
+
+def outcomes(runs: list[dict[str, Any]], listed: CaseList) -> dict[str, dict[str, Counter[str]]]:
+    """Per block and arm, how many scored answers ended in each scoring outcome, with the same
+    scorer as the summaries. It isn't part of summary.json: FACTS reads it to say how many
+    answers gave a share where the recorded facts don't decide one."""
+    out: dict[str, dict[str, Counter[str]]] = {}
+    for block, found in (("held_out", listed.held_out), ("development", listed.development)):
+        targets = {t.id: t for case in found for t in case.targets}
+        families = {case.family for case in found}
+        arms: dict[str, Counter[str]] = {}
+        for r in runs:
+            if r["family"] in families and r["status"] == "scored":
+                for answer in r["answers"]:
+                    arms.setdefault(r["arm"], Counter())[
+                        _score_answer(r, answer, targets).outcome
+                    ] += 1
+        out[block] = arms
+    return out
+
+
 def _block(
     runs: list[dict[str, Any]], found: tuple[Case, ...], not_made: list[Any]
 ) -> dict[str, Any]:
@@ -366,13 +397,7 @@ def _block(
                     errors.append(r["family"])
                     continue
                 for answer in r["answers"]:
-                    result = scoring.score(
-                        targets[answer["target"]],
-                        _fraction(answer["share"]),
-                        tuple(answer["codes"]),
-                        not r.get("fact_differences"),
-                        tuple(Fraction(s) for s in answer.get("stated") or []),
-                    )
+                    result = _score_answer(r, answer, targets)
                     scored.append(result)
                     right[result.target] += result.right
                     group = targets[answer["target"]].court_check

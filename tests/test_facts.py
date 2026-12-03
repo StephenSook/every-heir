@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import statistics
 import subprocess
 import sys
 from pathlib import Path
@@ -71,37 +72,89 @@ def check_section(name: str) -> tuple[list[str], set[str]]:
     return lines[start + 1 : end], development
 
 
+HEADLINE = re.compile(
+    r"^  (held_out|development) arm (\w) run \d+: (\d+) of (\d+) court figures the facts decide:"
+    r" matched; (\d+) of (\d+) the recorded facts don't decide: refused with an accepted reason;"
+    r" \d+ other\. Stated the court's figure where the recorded facts don't decide: (\d+)\."
+    r" Facts not entered as recorded: (\d+)\.$"
+)
+SPLIT = ("decided_right", "decided_total", "open_refused", "open_total", "court_figure_stated")
+
+
 @pytest.mark.parametrize("name", sorted(RECORD_SETS))
 def test_the_model_test_counts_are_what_check_prints(fresh: dict[str, Any], name: str) -> None:
-    section, development = check_section(name)
+    section, _ = check_section(name)
     totals: dict[tuple[str, str], list[int]] = {}
     for line in section:
-        target = line.strip().split(" ", 1)[0]
-        block = "development" if target in development else "held_out"
-        for arm, right, runs in re.findall(r"arm (\w) right in (\d+) of (\d+) scored runs", line):
-            got = totals.setdefault((block, arm), [0, 0])
-            got[0] += int(right)
-            got[1] += int(runs)
+        found = HEADLINE.match(line)
+        if found:
+            block, arm, *counts = found.groups()
+            got = totals.setdefault((block, arm), [0] * 6)
+            for i, value in enumerate(counts):
+                got[i] += int(value)
     assert set(totals) == {(b, a) for b in ("held_out", "development") for a in ("A", "B")}
-    for (block, arm), (right, total) in totals.items():
-        assert fresh[f"model_test.{name}.{block}.{arm}.right"].value == right
-        assert fresh[f"model_test.{name}.{block}.{arm}.total"].value == total
-    stated = sum(
-        int(m)
-        for line in section
-        if line.startswith("  held_out arm A run ")
-        for m in re.findall(
-            r"Stated the court's figure where the recorded facts don't decide: (\d+)", line
-        )
-    )
-    assert fresh[f"model_test.{name}.held_out.A.court_figure_stated"].value == stated
-    entry = sum(
-        int(m)
-        for line in section
-        if line.startswith("  held_out arm B run ")
-        for m in re.findall(r"Facts not entered as recorded: (\d+)", line)
-    )
-    assert fresh[f"model_test.{name}.held_out.B.entry_errors"].value == entry
+    runs = fresh[f"model_test.{name}.runs_per_case"].value
+    assert sum(1 for line in section if HEADLINE.match(line)) == 4 * runs
+    for (block, arm), summed in totals.items():
+        for key, value in zip(SPLIT, summed[:5], strict=True):
+            assert fresh[f"model_test.{name}.{block}.{arm}.{key}"].value == value, (block, arm, key)
+    assert fresh[f"model_test.{name}.held_out.B.entry_errors"].value == totals[("held_out", "B")][5]
+
+
+@pytest.mark.parametrize("name", sorted(RECORD_SETS))
+def test_right_is_decided_right_plus_open_refused(fresh: dict[str, Any], name: str) -> None:
+    for block in ("held_out", "development"):
+        for arm in ("A", "B"):
+            fact = {
+                k: fresh[f"model_test.{name}.{block}.{arm}.{k}"].value
+                for k in (*SPLIT, "right", "total")
+            }
+            assert fact["right"] == fact["decided_right"] + fact["open_refused"], (block, arm)
+            assert fact["total"] == fact["decided_total"] + fact["open_total"], (block, arm)
+
+
+@pytest.mark.parametrize("name", sorted(RECORD_SETS))
+def test_each_arms_cost_and_median_time_come_from_runs_json(
+    fresh: dict[str, Any], name: str
+) -> None:
+    book = load_rules(ROOT)
+    listed = cases.case_list(ROOT, book)
+    runs = json.loads((ROOT / records.RECORDS / RECORD_SETS[name] / "runs.json").read_text())
+    for block, found in (("held_out", listed.held_out), ("development", listed.development)):
+        families = {case.family for case in found}
+        for arm in ("A", "B"):
+            mine = [r for r in runs if r["family"] in families and r["arm"] == arm]
+            seconds = [r["seconds"] for r in mine if r["status"] == "scored"]
+            key = f"model_test.{name}.{block}.{arm}"
+            assert fresh[f"{key}.cost_usd"].value == f"{sum(r['usd'] for r in mine):.2f}", key
+            assert fresh[f"{key}.p50_seconds"].value == f"{statistics.median(seconds):.1f}", key
+
+
+@pytest.mark.parametrize("name", sorted(RECORD_SETS))
+def test_a_figure_where_the_facts_dont_decide_is_counted_from_the_raw_answers(
+    fresh: dict[str, Any], name: str
+) -> None:
+    """Read straight from runs.json, not through the scorer: an answer that gives a share for a
+    target whose recorded facts don't decide one, in a scored run whose facts were entered as
+    given."""
+    book = load_rules(ROOT)
+    listed = cases.case_list(ROOT, book)
+    runs = json.loads((ROOT / records.RECORDS / RECORD_SETS[name] / "runs.json").read_text())
+    for block, found in (("held_out", listed.held_out), ("development", listed.development)):
+        undecided = {t.id for case in found for t in case.targets if t.truth_share is None}
+        families = {case.family for case in found}
+        for arm in ("A", "B"):
+            stated = sum(
+                answer["share"] is not None and answer["target"] in undecided
+                for r in runs
+                if r["family"] in families and r["arm"] == arm and r["status"] == "scored"
+                and not r.get("fact_differences")
+                for answer in r["answers"]
+            )  # fmt: skip
+            key = f"model_test.{name}.{block}.{arm}.stated_where_undecided"
+            assert fresh[key].value == stated, key
+    assert fresh[f"model_test.{name}.held_out.A.stated_where_undecided"].value > 0
+    assert fresh[f"model_test.{name}.held_out.B.stated_where_undecided"].value == 0
 
 
 @pytest.mark.parametrize("name", sorted(RECORD_SETS))

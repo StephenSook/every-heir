@@ -52,17 +52,27 @@ def test_every_number_on_the_page_is_a_fact() -> None:
                 for key, value in block[part][arm].items():
                     assert value == sheet[f"model_test.{name}.{part}.{arm}.{key}"], (name, key)
                     checked += 1
-    assert checked == 2 * (6 + 10)
-    assert evidence["sets"]["full"]["held_out"]["A"] == {
+    assert checked == 2 * (6 + 10 + 11 + 10 + 10)
+    full = evidence["sets"]["full"]["held_out"]
+    assert full["A"] == {
         "right": 20,
         "total": 35,
+        "decided_right": 15,
+        "decided_total": 15,
+        "open_refused": 5,
+        "open_total": 20,
         "court_figure_stated": 15,
+        "stated_where_undecided": 15,
+        "cost_usd": "0.51",
+        "p50_seconds": "4.2",
     }
+    assert (full["B"]["decided_right"], full["B"]["open_refused"]) == (15, 20)
+    assert full["B"]["stated_where_undecided"] == 0
 
 
 def test_a_missing_fact_stops_the_script(tmp_path: Any) -> None:
     sheet = json.loads((REPO_ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))
-    del sheet["facts"]["model_test.full.held_out.A.right"]
+    del sheet["facts"]["model_test.full.held_out.A.decided_right"]
     broken = tmp_path / "FACTS.json"
     broken.write_text(json.dumps(sheet), encoding="utf-8")
     run = subprocess.run(
@@ -72,10 +82,18 @@ def test_a_missing_fact_stops_the_script(tmp_path: Any) -> None:
         timeout=60,
     )
     assert run.returncode != 0 and run.stdout == ""
-    assert "model_test.full.held_out.A.right" in run.stderr
+    assert "model_test.full.held_out.A.decided_right" in run.stderr
 
 
 def test_the_table_reads_the_evidence_and_no_longer_says_not_run() -> None:
     source = TABLE.read_text(encoding="utf-8")
     assert "from '../evidence/model-test.json'" in source
     assert "Not run yet" not in source
+    assert "<caption>Answers the recorded facts support</caption>" in source
+
+
+def test_the_sentence_about_the_15_is_true_of_the_evidence() -> None:
+    """The page says the shares arm A gave where the facts don't decide were all the court's own
+    figure. That holds only while the two counts are equal."""
+    held = json.loads(EVIDENCE.read_text(encoding="utf-8"))["sets"]["full"]["held_out"]["A"]
+    assert held["stated_where_undecided"] == held["court_figure_stated"] > 0

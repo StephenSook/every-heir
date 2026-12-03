@@ -24,6 +24,7 @@ import importlib.util
 import json
 import subprocess
 import sys
+from collections import Counter
 from dataclasses import dataclass, replace
 from datetime import date
 from fractions import Fraction
@@ -50,6 +51,25 @@ MODEL_CHECK = "uv run everyheir model-test --check"
 # stops the build, so a new run can't slip into the sheet unlabelled.
 RECORD_SETS = {"pilot": "2026-12-02", "full": "2026-12-02-full"}
 SET_WHAT = {"pilot": "the pilot, R = 1", "full": "the full run, R = 5, the headline"}
+# The three counts the scorer keeps per run, as each fact says them.
+# Each arm's answers, split the way the scorer counts them: fact key -> (per-run count, what it is).
+SPLIT = {
+    "decided_right": (
+        "matched",
+        "where the recorded facts decide the share and arm {arm} matched the court",
+    ),
+    "decided_total": ("decided", "where the recorded facts decide the share"),
+    "open_refused": (
+        "refused_accepted",
+        "where the recorded facts don't decide the share and arm {arm} stopped with an accepted"
+        " reason",
+    ),
+    "open_total": ("undecided", "where the recorded facts don't decide the share"),
+    "court_figure_stated": (
+        "court_figure_stated",
+        "where the recorded facts don't decide the share and arm {arm} gave the court's figure",
+    ),
+}
 FULL_NOTE = "the registered command plus --label, because the pilot holds the date's default folder"
 
 
@@ -231,6 +251,12 @@ def record_sets(root: Path) -> dict[str, Path]:
     return {name: folder / label for name, label in RECORD_SETS.items()}
 
 
+def _median(seconds: float | None, key: str) -> float:
+    if seconds is None:
+        raise FactsError(f"{key}: no scored runs to time")
+    return seconds
+
+
 def _model_test(root: Path) -> list[Fact]:
     book = load_rules(root)
     listed = mt_cases.case_list(root, book)
@@ -296,43 +322,64 @@ def _model_test(root: Path) -> list[Fact]:
                 src,
             ),
         ]
+        answers = mt_records.outcomes(runs, listed)
         for block in ("held_out", "development"):
             label = "held-out" if block == "held_out" else "Reed v. Norman (development)"
             for arm, found in sorted(again[block].items()):
                 rows = found["per_run"]
+                key = f"model_test.{name}.{block}.{arm}"
                 right = sum(r["matched"] + r["refused_accepted"] for r in rows)
-                total = sum(r["decided"] + r["undecided"] for r in rows)
                 facts += [
                     Fact(
-                        f"model_test.{name}.{block}.{arm}.right",
+                        f"{key}.right",
                         right,
                         f"{label} answers arm {arm} got right, over all runs ({what})",
                         src,
                     ),
                     Fact(
-                        f"model_test.{name}.{block}.{arm}.total",
-                        total,
+                        f"{key}.total",
+                        sum(r["decided"] + r["undecided"] for r in rows),
                         f"{label} answers arm {arm} was scored on, over all runs ({what})",
                         src,
                     ),
+                    *(
+                        Fact(
+                            f"{key}.{fact}",
+                            sum(r[count] for r in rows),
+                            f"{label} answers {said.format(arm=arm)}, over all runs ({what})",
+                            src,
+                        )
+                        for fact, (count, said) in SPLIT.items()
+                    ),
+                    Fact(
+                        f"{key}.stated_where_undecided",
+                        answers[block].get(arm, Counter())["stated_where_undecided"],
+                        f"{label} answers where arm {arm} gave a share the recorded facts don't"
+                        f" decide, so the right answer was a refusal ({what})",
+                        src,
+                    ),
+                    Fact(
+                        f"{key}.cost_usd",
+                        f"{found['usd']:.2f}",
+                        f"{label} dollars arm {arm} spent, from each reply's own usage ({what})",
+                        src,
+                    ),
+                    Fact(
+                        f"{key}.p50_seconds",
+                        f"{_median(found['seconds_p50'], key):.1f}",
+                        f"{label} median seconds per scored run for arm {arm} ({what})",
+                        src,
+                    ),
                 ]
-        held = again["held_out"]
-        facts += [
-            Fact(
-                f"model_test.{name}.held_out.A.court_figure_stated",
-                sum(r["court_figure_stated"] for r in held["A"]["per_run"]),
-                "held-out answers where arm A gave the court's figure though the recorded facts"
-                f" don't decide one, so the right answer was a refusal ({what})",
-                src,
-            ),
+        facts.append(
             Fact(
                 f"model_test.{name}.held_out.B.entry_errors",
-                sum(r["entry_errors"] for r in held["B"]["per_run"]),
+                sum(r["entry_errors"] for r in again["held_out"]["B"]["per_run"]),
                 f"held-out answers scored wrong because arm B entered a fact that wasn't the one"
                 f" given ({what})",
                 src,
-            ),
-        ]
+            )
+        )
     return facts
 
 
