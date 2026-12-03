@@ -109,7 +109,7 @@ export class Replay {
       const recorded = changes ? replayEdits(db, family, changes) : this.replayRecorded(db, mustSettle, peopleById);
       const links = query<StoreLink>(db, 'store_relationships');
       this.deaths = reportedDeaths(links, recorded);
-      this.pathsFor = pathReader(links, query<StoreNode>(db, 'store_nodes'), family.quotes, changes !== undefined);
+      this.pathsFor = pathReader(db, links, query<StoreNode>(db, 'store_nodes'), family.quotes, changes !== undefined);
     } catch (error) {
       if (!isWasmTrap(error)) db.free();
       throw error;
@@ -154,12 +154,15 @@ export class Replay {
   holdings(asof: string): { rows: Holding[]; unclear: string[]; paths: HoldingPaths[] } {
     const tracts = [...this.family.facts.tracts].sort((a, b) => a.id.localeCompare(b.id, 'en'));
     const rows: Holding[] = [];
+    const paths: HoldingPaths[] = [];
     const unclear = new Set<string>();
     for (const { id: tract } of tracts) {
-      rows.push(...readHoldings(this.db, tract, asof));
+      const holdings = readHoldings(this.db, tract, asof);
+      rows.push(...holdings);
+      paths.push(...this.pathsFor(tract, asof, holdings));
       for (const { id } of query<{ id: string }>(this.db, 'holdings_unclear', holdingsParameters(tract, asof))) unclear.add(id);
     }
-    return { rows, unclear: [...unclear], paths: rows.map((row) => this.pathsFor(row, asof)) };
+    return { rows, unclear: [...unclear], paths };
   }
 
   close() {
