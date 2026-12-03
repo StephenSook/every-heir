@@ -110,17 +110,20 @@ CASES: dict[str, dict[str, Any]] = {
         ],
         "dates": ["2026-06-01"],
     },
-    # The rule book has no era for a death on 2027-01-01, so it is refused and nothing passes.
+    # The first holder's 2026 death settles. The rule book has no era for a death on 2027-01-01,
+    # so child b's death is refused and b's share stays with b, whose estate is not worked out.
     "death_on_2027_01_01": {
         "entries": [
-            person("x", "first holder", died="2027-01-01", sex="M"),
+            person("x", "first holder", died="2026-06-01", sex="M"),
             HOLDING,
             person("a", "child a", alive="2027-06-01"),
             child("a", "x"),
-            person("b", "child b", alive="2027-06-01"),
+            person("b", "child b", died="2027-01-01"),
             child("b", "x"),
+            person("b1", "grandchild b1", alive="2027-06-01"),
+            child("b1", "b"),
         ],
-        "dates": ["2027-01-01"],
+        "dates": ["2026-06-01", "2027-01-01"],
     },
 }
 

@@ -80,16 +80,11 @@ final class OwnFamilyGenerationTests: XCTestCase {
     }
 
     func testADeathOn2027NewYearsDayIsRefusedAsTheSharedVectorSays() async throws {
-        let vector = try XCTUnwrap(try load().cases["death_on_2027_01_01"])
-        let (entry, holder) = try form(vector)
-        let expected = try XCTUnwrap(vector.settled.first)
-        XCTAssertEqual(vector.settled.count, 1)
-        XCTAssertEqual(expected.person, holder)
-        let result = await newSession().startOwn(entry, eras: [])
-        guard case .refused(let card)? = result else {
-            return XCTFail("2027: \(String(describing: result))")
-        }
-        XCTAssertEqual([card.code], expected.refused_codes)
+        let (session, _) = try await verify("death_on_2027_01_01")
+        XCTAssertEqual(session.moment?.asOf.description, "2026-06-01")
+        let snapshot = try XCTUnwrap(session.snapshot)
+        XCTAssertEqual(snapshot.moments.last?.asOf.description, "2027-01-01")
+        XCTAssertEqual(snapshot.moments.last?.refusalCodes, ["no_era"])
     }
 
     func testARefusalStopsAnotherShareHoldingDeath() async throws {

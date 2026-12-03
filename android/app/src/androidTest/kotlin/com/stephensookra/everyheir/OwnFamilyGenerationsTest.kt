@@ -67,12 +67,12 @@ class OwnFamilyGenerationsTest {
 
     @Test
     fun aDeathOn2027NewYearsDayHasNoEra() {
-        val (vector, holding, attempt) = start("death_on_2027_01_01")
-        val refused = attempt as? FamilyStore.OwnAttempt.Refused ?: throw AssertionError("2027: $attempt")
-        val expected = vector.getJSONArray("settled").objects().single()
-        assertEquals(holding.getString("person"), expected.getString("person"))
-        assertEquals(OwnFamilyEntry.holderId, refused.death?.person)
-        assertEquals(expected.refusalCodes(), listOf(refused.stop.code))
+        val shown = assertVector("death_on_2027_01_01")
+        val snapshot = shown.snapshot
+        assertEquals("2026-06-01", snapshot.days[snapshot.latestSettledIndex].day.toString())
+        val stopped = snapshot.days.last()
+        assertEquals("2027-01-01", stopped.day.toString())
+        assertEquals(listOf("no_era"), stopped.moment.refusals.map { it.code })
     }
 
     /** Checks the file is the one made with the bundled rules, then enters one case's family. */

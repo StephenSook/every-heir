@@ -378,8 +378,8 @@
             "id": "x",
             "name": "first holder",
             "died": [
-              "2027-01-01",
-              "2027-01-01"
+              "2026-06-01",
+              "2026-06-01"
             ],
             "sex": "M"
           }
@@ -414,7 +414,10 @@
           "args": {
             "id": "b",
             "name": "child b",
-            "alive_on": "2027-06-01"
+            "died": [
+              "2027-01-01",
+              "2027-01-01"
+            ]
           }
         },
         {
@@ -423,19 +426,47 @@
             "child": "b",
             "parent": "x"
           }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "b1",
+            "name": "grandchild b1",
+            "alive_on": "2027-06-01"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "b1",
+            "parent": "b"
+          }
         }
       ],
       "settled": [
         {
           "person": "x",
+          "era": "ga-ocga-53-2-1-2022",
+          "shares": {
+            "a": "1/2",
+            "b": "1/2"
+          }
+        },
+        {
+          "person": "b",
           "refused_codes": [
             "no_era"
           ]
         }
       ],
       "owners": {
+        "2026-06-01": {
+          "a": "1/2",
+          "b": "1/2"
+        },
         "2027-01-01": {
-          "x": "1/1"
+          "a": "1/2",
+          "b": "1/2"
         }
       }
     }
