@@ -49,6 +49,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stephensookra.everyheir.core.LandLayout
+import com.stephensookra.everyheir.core.PathArithmetic
 import com.stephensookra.everyheir.engine.FamilySnapshot
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.Holding
@@ -543,18 +544,38 @@ private fun HoldingPaths(holding: Holding, tag: String, assumptions: (Transfer) 
                 Modifier.clearAndSetSemantics { contentDescription = holding.share.spoken() }, Palette.ink, 15)
         }
         if (holding.owner.diedUnsettled) Text(diedStatus, color = Palette.stop, fontSize = 13.sp)
+        if (holding.paths.size > 1) {
+            // The total first, as the page's lime bar: each line's share adding to the owner's.
+            val products = holding.paths.map { it.share }
+            Label(
+                PathArithmetic.sum(products, holding.share),
+                Modifier.fillMaxWidth().background(Palette.lime).padding(8.dp).testTag("path-sum").clearAndSetSemantics {
+                    contentDescription = PathArithmetic.sum(products, holding.share, { it.spoken() }, "plus", "equals")
+                },
+                Palette.ink, 13,
+            )
+        }
         for ((index, path) in holding.paths.withIndex()) {
+            val arithmetic = path.arithmetic
+            val shown = arithmetic.transfers()
+            val said = arithmetic.transfers({ it.spoken() }, "times")
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 if (holding.paths.size > 1) Label("Line ${index + 1} of ${holding.paths.size}")
-                for (transfer in path.transfers) {
+                for ((step, transfer) in path.transfers.withIndex()) {
                     Text(transfer.passage(transfer.share.toString()), Modifier.clearAndSetSemantics {
                         contentDescription = transfer.passage(transfer.share.spoken())
                     }, fontSize = 14.sp)
+                    Label(shown[step], Modifier.testTag("path-step-arithmetic").clearAndSetSemantics {
+                        contentDescription = said[step]
+                    }, Palette.ink, 13)
                     QuoteExcerpt(transfer.statute.quote)
                     for (line in assumptions(transfer)) {
                         Text(line, Modifier.testTag("link-assumption"), color = Palette.quiet, fontSize = 13.sp)
                     }
                 }
+                Label(arithmetic.equation(), Modifier.testTag("path-equation").clearAndSetSemantics {
+                    contentDescription = arithmetic.equation({ it.spoken() }, "times", "equals")
+                }, Palette.ink, 13)
             }
         }
     }

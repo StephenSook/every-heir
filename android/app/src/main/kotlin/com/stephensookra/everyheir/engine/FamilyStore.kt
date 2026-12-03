@@ -5,6 +5,7 @@ import android.content.res.AssetManager
 import com.stephensookra.everyheir.core.CivilDate
 import com.stephensookra.everyheir.core.Edit
 import com.stephensookra.everyheir.core.Outcome
+import com.stephensookra.everyheir.core.PathArithmetic
 import com.stephensookra.everyheir.core.Plan
 import com.stephensookra.everyheir.core.Rational
 import com.stephensookra.everyheir.core.Reason
@@ -29,7 +30,11 @@ internal data class Transfer(
         "${death.name} (died ${death.died}) passed $shareText to $to under ${statute.title}."
 }
 
-internal data class SharePath(val share: Rational, val transfers: List<Transfer>)
+/** One line of descent: the first holder's [initial] share, each transfer on the way, and the [share] it ends on. */
+internal data class SharePath(val initial: Rational, val share: Rational, val transfers: List<Transfer>) {
+    /** The line written out step by step, as the page writes it. */
+    val arithmetic: PathArithmetic get() = PathArithmetic(initial, transfers.map { it.death.name to it.share })
+}
 internal data class Holding(val owner: StoreRunner.Owner, val share: Rational, val paths: List<SharePath>)
 internal sealed interface OwnerReadFailure {
     data class OutOfRange(val stop: FamilyStore.Stop) : OwnerReadFailure
@@ -410,16 +415,18 @@ internal class FamilyStore(
                 }
                 check(path.transfers.size < Settle.chainBound)
                 for ((transfer, heir) in outgoing) {
-                    walk(heir, SharePath(path.share * transfer.share, path.transfers + transfer))
+                    walk(heir, SharePath(path.initial, path.share * transfer.share, path.transfers + transfer))
                 }
             }
             for (holder in holders) {
-                walk(holder.text("person"), SharePath(Rational.fromWire(holder.text("num"), holder.text("den")), emptyList()))
+                val initial = Rational.fromWire(holder.text("num"), holder.text("den"))
+                walk(holder.text("person"), SharePath(initial, initial, emptyList()))
             }
             check(owners.map { it.id }.toSet() == paths.keys) { "The paths and holdings differ on $day." }
             val holdings = owners.map { owner ->
                 val share = Rational.fromWire(owner.num, owner.den)
-                val lines = paths.getValue(owner.id)
+                // Shortest line first, as the page orders them (web/src/engine/paths.ts); ties keep the walk's order.
+                val lines = paths.getValue(owner.id).sortedBy { it.transfers.size }
                 check(lines.size.toLong() == owner.paths && lines.fold(Rational.zero) { sum, line -> sum + line.share } == share) {
                     "The paths and holding differ for ${owner.id} on $day."
                 }

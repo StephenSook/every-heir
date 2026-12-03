@@ -180,6 +180,22 @@ class FamilyScreensTest {
         assertQuoteOn("share-paths")
     }
 
+    @Test
+    fun sharePathsShowTheArithmeticWithTheTotalFirst() {
+        click("owner-jc-reed")
+        val paths = hasAnyAncestor(hasTestTag("share-paths"))
+        val sum = ui.onNode(paths and hasTestTag("path-sum"))
+        sum.assertContentDescriptionEquals("one half plus one eighth equals five eighths")
+        ui.onAllNodes(paths and hasTestTag("path-step-arithmetic"))
+            .assertAny(hasContentDescription("times one fourth of Rachel Norman Reed's one half"))
+        val equations = ui.onAllNodes(paths and hasTestTag("path-equation"))
+        equations.assertAny(hasContentDescription("one times one half times one fourth equals one eighth"))
+        // positionInRoot is the layout position; bounds are clipped to the screen below the fold.
+        val top = sum.fetchSemanticsNode().positionInRoot.y
+        val below = equations.fetchSemanticsNodes().map { it.positionInRoot.y }
+        assertTrue("total at $top, lines at $below", below.isNotEmpty() && below.all { top < it })
+    }
+
     private fun assertQuoteOn(container: String) {
         val quote = childrenQuote()
         val reading = quote.getString("reading_text")

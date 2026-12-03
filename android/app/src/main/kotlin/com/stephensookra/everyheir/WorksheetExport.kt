@@ -23,6 +23,7 @@ import android.text.TextPaint
 import android.text.style.MetricAffectingSpan
 import androidx.core.content.FileProvider
 import com.stephensookra.everyheir.core.CivilDate
+import com.stephensookra.everyheir.core.PathArithmetic
 import com.stephensookra.everyheir.engine.FamilySnapshot
 import com.stephensookra.everyheir.engine.Land
 import java.io.ByteArrayOutputStream
@@ -45,15 +46,19 @@ internal fun worksheetText(snapshot: FamilySnapshot, land: Land, made: String = 
     for (holding in land.holdings) {
         appendLine("${holding.owner.name}: ${holding.share} (${holding.share.spoken()})")
         if (holding.owner.diedUnsettled) appendLine("  $diedStatus")
+        if (holding.paths.size > 1) appendLine("  ${PathArithmetic.sum(holding.paths.map { it.share }, holding.share)}")
         for ((index, path) in holding.paths.withIndex()) {
+            val arithmetic = path.arithmetic.transfers()
             appendLine("  Line ${index + 1} of ${holding.paths.size}")
-            for (transfer in path.transfers) {
+            for ((step, transfer) in path.transfers.withIndex()) {
                 appendLine("    ${transfer.passage(transfer.share.toString())}")
+                appendLine("      ${arithmetic[step]}")
                 val quote = transfer.statute.quote
                 appendLine("      \"${quote.readingText}\"")
                 appendLine("      ${quote.cite}")
                 for (line in snapshot.assumptions(transfer)) appendLine("      $line")
             }
+            appendLine("    ${path.arithmetic.equation()}")
         }
     }
     appendLine()
