@@ -4389,3 +4389,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `FamilyStoreCacheTest.storesTheAppWritesStayInItsCacheAndCannotBeShared` opens the court family with the app's Relate (relate-android 1.5.1, unreleased) and, while the store is open, checks that every `.rl` file under the app's data, external files and external cache folders is inside its cache, and that the app's only FileProvider (`cache/worksheets`, for PDFs) refuses a store file.
 - Why: a self-audit after a rival's store turned out to be in a snapshot format no released Relate opens. The phones' stores are working copies, cleared at launch. The bundled stores are written by Relate 1.5.0 in the repo and only read by the app (checked against `data/MANIFEST.sha256`), and `allowBackup` is false.
 - Checked: the test passes, and it fails if opening writes no store (its non-empty check fired once while the check ran after the store was closed).
+
+### A test checks the switcher cover is wired into each phone app
+
+- What: `tests/test_mobile_privacy_hooks.py` reads the app sources and checks that `EveryHeirApp` attaches `SnapshotPrivacyCover`, that the Android activity calls `setRecentsScreenshotEnabled(false)`, and that no Android source sets `FLAG_SECURE`. A control shows a removed or commented-out hook is caught.
+- Why: the second-model review found the iPhone cover's unit test drives the cover on a window of its own, so it would stay green if the cover were taken out of the app.
+- Checked: 4 of 4 pass. ruff, ruff format and mypy pass.
