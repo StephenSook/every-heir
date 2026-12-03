@@ -37,7 +37,7 @@ from everyheir.engine import Graph
 from everyheir.families import family_paths, load_family
 from everyheir.modeltest import cases as mt_cases
 from everyheir.modeltest import records as mt_records
-from everyheir.rules import RuleBook, load_rules
+from everyheir.rules import load_rules
 
 ROOT = Path(__file__).resolve().parents[1]
 FACTS_JSON = Path("facts") / "FACTS.json"
@@ -265,14 +265,11 @@ def _model_test(root: Path) -> list[Fact]:
     the same tree `model-test --check` judges them by."""
     commit = mt_records.registered_commit(root)
     with mt_records.registered_tree(root, commit) as tree:
-        listed = mt_records.registered_case_list(tree)
-        return _model_test_facts(root, load_rules(tree), listed, tree)
+        return _model_test_facts(root, mt_records.registered_case_list(tree))
 
 
-def _model_test_facts(
-    root: Path, book: RuleBook, listed: mt_cases.CaseList, tree: Path
-) -> list[Fact]:
-    problems, _ = mt_records.check(root, listed, book, cases_root=tree)
+def _model_test_facts(root: Path, listed: mt_cases.CaseList) -> list[Fact]:
+    problems, _ = mt_records.check_at_registration(root)
     if problems:
         raise FactsError("model-test --check fails: " + "; ".join(problems[:3]))
     commit = mt_records.registered_commit(root)

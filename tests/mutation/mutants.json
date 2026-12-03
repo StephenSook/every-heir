@@ -455,7 +455,7 @@
     {
       "id": "records-26",
       "file": "src/everyheir/modeltest/records.py",
-      "old": "                problems += [f\"{label}: {p}\" for p in run_problems(r, case, book, spec)]",
+      "old": "                problems += [f\"{label}: {p}\" for p in found]",
       "new": "                pass",
       "tests": [
         "tests/test_modeltest_offline.py"
@@ -605,6 +605,15 @@
       "new": "        stated = None",
       "tests": [
         "tests/test_modeltest_offline.py"
+      ]
+    },
+    {
+      "id": "records-32",
+      "file": "src/everyheir/modeltest/records.py",
+      "old": "        if len(code[\"runs\"].get(name) or []) != len(data[\"runs\"]) or name not in code[\"rescored\"]:",
+      "new": "        if False:",
+      "tests": [
+        "tests/test_check_registered.py"
       ]
     },
     {
