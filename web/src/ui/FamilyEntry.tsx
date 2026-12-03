@@ -23,10 +23,20 @@ export function FamilyEntry({ family, initial, send, onRead, onError }: {
   const formVisible = !!entering && view === '/';
   const ownVisible = !!own && (view === '/' || view === '/worksheet');
 
+  // A family typed in earlier leaves the screen and the worker before another one starts, so
+  // nobody sees the last family's owners behind the next one.
+  const clearOwn = useCallback(() => {
+    setOwn(undefined);
+    void send({ kind: 'own_clear' }).catch(onError);
+  }, [send, onError]);
+
   useLayoutEffect(() => {
     if (startFromLink) {
-      if (entering) document.querySelector<HTMLElement>('#land .own-family > :is(h1, h2)')?.focus();
-      else setEntering('link');
+      if (entering) document.querySelector<HTMLElement>('#land .own-family > h1')?.focus();
+      else {
+        if (own) clearOwn();
+        setEntering('link');
+      }
       history.replaceState(history.state, '', landHref);
       // replaceState does not fire the event our hash router listens for.
       window.dispatchEvent(new HashChangeEvent('hashchange'));
@@ -34,9 +44,10 @@ export function FamilyEntry({ family, initial, send, onRead, onError }: {
       setEntering(undefined);
       void send({ kind: 'own_discard' }).catch(onError);
     }
-  }, [startFromLink, entering, view, landHref, send, onError]);
+  }, [startFromLink, entering, view, landHref, send, onError, own, clearOwn]);
 
   function startOwn() {
+    if (own) clearOwn();
     setEntering('manual');
     goTo(landHref);
     window.scrollTo(0, 0);
@@ -50,13 +61,7 @@ export function FamilyEntry({ family, initial, send, onRead, onError }: {
   }
 
   function court() {
-    setOwn(undefined);
-    void send({ kind: 'own_clear' }).catch(onError);
-    closeEntry();
-  }
-
-  function cancelDraft() {
-    void send({ kind: 'own_discard' }).catch(onError);
+    clearOwn();
     closeEntry();
   }
 
@@ -79,7 +84,7 @@ export function FamilyEntry({ family, initial, send, onRead, onError }: {
       hidden={formVisible || ownVisible} startOwn={startOwn} routeFamilyId={routeFamilyId} />
     {entering && <div hidden={!formVisible}>
       <OwnFamilyForm courtFacts={routeFamilyId ? undefined : family.facts}
-        send={send} replacing={!!own} cancel={own ? cancelDraft : court}
+        send={send} cancel={court}
         onDraftInput={entering === 'link' ? () => setEntering('manual') : undefined} show={(result) => {
         setOwn((previous) => ({ result, revision: (previous?.revision ?? 0) + 1 }));
         setEntering(undefined);

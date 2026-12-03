@@ -4,6 +4,7 @@ import { childEligibility } from '../engine/child-eligibility';
 import type { EditChange } from '../engine/edit-facts';
 import type { Person } from '../engine/export-types';
 import { BreakItPresets } from './BreakItPresets';
+import { privateText } from './PrivacyNotice';
 
 const tabs = ['Add a person', 'Change a date', 'Try to break it'];
 type DateKind = 'died' | 'born' | 'alive_on';
@@ -113,7 +114,7 @@ export function EditSheet({ people, busy, apply, close, cancel, feedback, hasFee
         : <form class="edit-form" autoComplete="off" onSubmit={submit}
           aria-describedby={hasFeedback ? `${id}-feedback` : undefined}>
           {tab === 0 ? <>
-            <label>Name or role <input name="name" required maxLength={100}
+            <label>Name or role <input name="name" required maxLength={100} {...privateText}
               onInput={(event) => setChildName(event.currentTarget.value.trim())} /></label>
             <label><span id={`${id}-parent-label`}>Parent</span>
               <select name="parent" aria-labelledby={`${id}-parent-label`}

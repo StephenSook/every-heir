@@ -17,15 +17,16 @@ type Era = {
   // The era's quote that names its floor fraction, when the era quotes that clause apart.
   floor_quote: string | null;
 };
-type Context = { died_from: string; died_to: string; election: string | null; eras: Era[] };
-type Kin = { id: string; status: string; sex: string | null };
-type Descendant = Kin & { parent: string; depth: bigint };
+type Context = { name: string; died_from: string; died_to: string; election: string | null; eras: Era[] };
+type Kin = { id: string; name: string; status: string; sex: string | null };
+type Descendant = Kin & { parent: string; depth: bigint; birth_unrecorded: boolean };
+type SurvivorshipRule = { verified: boolean; person_checked: boolean; cite: string; quote: { text: string; url: string } };
 const i64Max = (1n << 63n) - 1n;
 
 // This is the release engine's settlement order. Graph reads use the same Cypher.
 export function settle(db: RelateDb, x: string): Death {
   function refuse(...codes: string[]): never { throw new ReplayRefusal(x, codes); }
-  const [{ died_from, died_to, election, eras }] = query<Context>(db, 'death_context', { x });
+  const [{ name, died_from, died_to, election, eras }] = query<Context>(db, 'death_context', { x });
   // The same order as engine.py and the phones: a death with no date is refused before its
   // descendants are counted.
   if (!died_from) refuse('no_death_date');
@@ -40,11 +41,15 @@ export function settle(db: RelateDb, x: string): Death {
   const spouses = query<Kin>(db, 'spouses', { x });
   const descendants = query<Descendant>(db, 'descendants', { x });
   const simultaneous = [...spouses, ...descendants].filter(({ status }) => status === 'simultaneous');
+  // Each person once, where they first appear, as the engine's dict of them keeps them.
+  const together = simultaneous.filter(({ id }, index) => simultaneous.findIndex((kin) => kin.id === id) === index);
+  let survivorship: SurvivorshipRule | undefined;
   if (simultaneous.length) {
-    const rules = query<{ verified: boolean; person_checked: boolean }>(db, 'survivorship_rule', { died_from, died_to });
+    const rules = query<SurvivorshipRule>(db, 'survivorship_rule', { died_from, died_to });
     if (rules.length !== 1) refuse('simultaneous_death_rule_unread');
     if (!rules[0].verified) refuse('unverified_survivorship_rule');
     if (!rules[0].person_checked) refuse('not_person_checked');
+    survivorship = rules[0];
     for (const relative of simultaneous) relative.status = 'predeceased';
   }
 
@@ -114,5 +119,40 @@ export function settle(db: RelateDb, x: string): Death {
     }
   }
   split(lines, rest);
-  return { person: x, settled: true, era: era.id, shares, codes: [], person_checked: true };
+  return { person: x, settled: true, era: era.id, shares, codes: [], person_checked: true,
+    assumptions: assumptions(name, spouse, spouseTakes, election, descendants, shares, together, survivorship) };
+}
+
+// The release engine's assumption sentences for a settled death, in its order (engine.py
+// Graph._settle_using): the spouse's marriage, unrecorded births, each child link a share
+// passes through, who is treated as dying first, and why a widow has no share of the fee.
+function assumptions(name: string, spouse: Kin | undefined, spouseTakes: boolean | undefined, election: string | null,
+  descendants: Descendant[], shares: Death['shares'], together: Kin[], survivorship: SurvivorshipRule | undefined) {
+  const names = new Map(descendants.map(({ id, name: kinName }) => [id, kinName]));
+  if (spouse) names.set(spouse.id, spouse.name);
+  const unrecorded = new Set(descendants.filter(({ birth_unrecorded }) => birth_unrecorded).map(({ id }) => id));
+  const lines = shares.filter(({ heir }) => unrecorded.has(heir))
+    .map(({ heir }) => `${names.get(heir)}'s birth date is not recorded; treated as born before ${name} died`);
+  const parentOf = new Map(descendants.map(({ id, parent }) => [id, parent]));
+  const linked: [string, string][] = [];
+  for (const { heir } of shares) {
+    for (let at = heir; parentOf.has(at);) {
+      const parent = parentOf.get(at)!;
+      if (!linked.some(([child, from]) => child === at && from === parent)) linked.push([at, parent]);
+      at = parent;
+    }
+  }
+  lines.push(...linked.map(([child, parent]) => `${names.get(child)} is treated as a birth child able to inherit from ${names.get(parent) ?? name}: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.`));
+  if (spouse) lines.unshift(`${spouse.name} is treated as married to ${name} at the death, as entered`);
+  if (survivorship) {
+    for (const kin of together) {
+      lines.push(`no evidence shows whether ${kin.name} or ${name} died first, so under ${survivorship.cite} ${kin.name} is treated as dying before ${name} in ${name}'s estate: "${survivorship.quote.text}" (${survivorship.quote.url})`);
+    }
+  }
+  if (spouse && !spouseTakes) {
+    lines.push(election === 'dower'
+      ? `${spouse.name} took dower, so she has no share of the fee; the land is subject to her dower`
+      : `the record shows ${spouse.name} made no election of a child's part, so she has no share of the fee`);
+  }
+  return lines;
 }

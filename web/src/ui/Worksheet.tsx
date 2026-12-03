@@ -1,6 +1,6 @@
 import store from '../evidence/store.json';
-import { childLineAssumptions } from '../engine/child-eligibility';
 import type { FamilyExport, Person } from '../engine/export-types';
+import type { Death } from '../engine/graph';
 import type { Snapshot } from '../engine/protocol';
 import type { Share } from '../engine/rational';
 import { dateText } from './answer';
@@ -27,7 +27,7 @@ function decimal({ num, den }: Share) {
 
 export function Worksheet({ family, people, deaths = [], asof, snapshot, failed, edited, ownStore }: {
   family: Pick<FamilyExport, 'title' | 'relate_version' | 'facts'>;
-  deaths?: FamilyExport['deaths'];
+  deaths?: Death[];
   people: ReadonlyMap<string, Person>;
   asof?: string;
   snapshot?: Snapshot;
@@ -38,8 +38,13 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
   const unclear = !!snapshot?.unclear.length;
   const rows = unclear ? [] : orderLandRows(snapshot?.rows ?? []);
   const names = new Map(Array.from(people, ([id, { name }]) => [id, name]));
+  const pathsShown = (snapshot?.paths ?? []).filter(({ owner, tract }) => rows.some((row) => row.owner === owner && row.tract === tract));
+  const deathsShown = new Set(pathsShown.flatMap(({ lines }) => lines.flatMap(({ steps }) => steps.map(({ from }) => from))));
+  // The engine's assumptions for each death these shares pass through, in death order.
+  const assumed = deaths.filter(({ person, settled, assumptions }) => settled && deathsShown.has(person) && assumptions?.length);
   return <article class="record-page worksheet" data-worksheet>
     <header class="worksheet-heading">
+      {ownStore && <p class="worksheet-private" data-worksheet-private><strong>Private.</strong> This lists your family's owners. Share it only with your lawyer.</p>}
       <p class="case-label">{family.title}{edited && ' · Edited family'}</p>
       <h1 tabIndex={-1}>Worksheet</h1>
       <p>{asof ? <>As of <time dateTime={asof}>{dateText(asof)}</time></> : 'Before any recorded death'}</p>
@@ -63,6 +68,13 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
         </table>
         <p class="record-limit">{signatureLimit}</p>
         {ownStore && <p class="record-limit">No sale or gift by an heir is recorded, and deeds are not read.</p>}
+        {assumed.length > 0 && <section class="worksheet-assumptions" data-worksheet-assumptions>
+          <h2>What these shares assume</h2>
+          {assumed.map(({ person, assumptions }) => <div key={person} data-assumptions-for={person}>
+            <h3>{people.get(person)?.name ?? person}'s death</h3>
+            <ul>{assumptions!.map((line) => <li key={line}>{line}</li>)}</ul>
+          </div>)}
+        </section>}
         {rows.map((row) => {
           const lines = snapshot.paths.find(({ owner, tract }) => owner === row.owner && tract === row.tract)?.lines ?? [];
           const { missing: status } = ownerStatus(row, people.get(row.owner), snapshot);
@@ -82,13 +94,12 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
                 <h3>Path {index + 1} · {product}</h3>
                 <p>{names.get(start) ?? start} · {fraction(initial)}</p>
                 {steps.length ? <ol>{steps.map((step, i) => {
-                  const { from, to, statute } = step;
+                  const { to, statute } = step;
                   return <li key={to}>
                     <p><strong>{names.get(to) ?? to}</strong></p>
                     <p>{transfers[i]}</p>
                     <p>{pathDeathText(step, names)}</p>
                     <StatuteQuote statute={statute} fetchSourcePages={!edited && ownStore === undefined} />
-                    {ownStore && childLineAssumptions(from, to, family.facts.child_of, names).map((line) => <p key={line}>{line}</p>)}
                   </li>;
                 })}</ol> : <p>{ownStore ? 'Original holding entered for this family.' : 'Original holding from the court record.'}</p>}
                 <p>{factors} = <strong>{product}</strong></p>

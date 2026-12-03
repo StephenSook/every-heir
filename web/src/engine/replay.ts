@@ -80,8 +80,9 @@ function reportedDeaths(links: StoreLink[], recorded: Death[]): Death[] {
     written.sort((a, b) => (order.get(a.heir) ?? Infinity) - (order.get(b.heir) ?? Infinity));
     return {
       person: death.person, settled: era !== null, era, shares: written,
-      // These are recorded evidence and refusal reasons supplied by the release engine.
+      // These are recorded evidence, refusal reasons and assumptions supplied by the release engine.
       person_checked: death.person_checked, codes: death.codes,
+      ...(death.assumptions ? { assumptions: death.assumptions } : {}),
     };
   });
 }

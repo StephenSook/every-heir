@@ -12,7 +12,6 @@ test('adding_a_child_in_the_edit_sheet_asks_the_eligibility_question', async ({ 
   const catalogue = JSON.parse(readFileSync(new URL('../../../docs/refusals.json', import.meta.url), 'utf8')) as {
     refusals: { code: string; reason: string; fix: string }[];
   };
-  const refusal = catalogue.refusals.find(({ code }) => code === 'inheritance_unconfirmed')!;
   const owners = landRows(page).locator('[data-owner]');
   const before = await owners.count();
   const child = 'Asked child';
@@ -30,10 +29,13 @@ test('adding_a_child_in_the_edit_sheet_asks_the_eligibility_question', async ({ 
   // The answer box is as wide as the sheet's other fields.
   const width = async (locator: typeof question) => (await locator.boundingBox())!.width;
   expect(Math.abs(await width(question) - await width(sheet.getByLabel('Parent', { exact: true })))).toBeLessThanOrEqual(1);
-  for (const answer of ['', 'no']) {
+  // No answer leaves the link unconfirmed; a definite No has its own card.
+  for (const [answer, code] of [['', 'inheritance_unconfirmed'], ['no', 'child_not_eligible']]) {
+    const refusal = catalogue.refusals.find((row) => row.code === code)!;
     await question.selectOption(answer);
     await sheet.getByRole('button', { name: 'Save and replay' }).click();
-    const stop = sheet.getByRole('alert').filter({ hasText: 'inheritance_unconfirmed' });
+    const stop = sheet.getByRole('alert').filter({ hasText: code });
+    await expect(stop).toContainText(refusal.reason);
     await expect(stop).toContainText(refusal.fix);
     await expect(owners).toHaveCount(before);
     await expect(landRows(page).getByText(child)).toHaveCount(0);
@@ -47,7 +49,6 @@ test('the late heir button asks the eligibility question first', async ({ page, 
   const catalogue = JSON.parse(readFileSync(new URL('../../../docs/refusals.json', import.meta.url), 'utf8')) as {
     refusals: { code: string; reason: string; fix: string }[];
   };
-  const refusal = catalogue.refusals.find(({ code }) => code === 'inheritance_unconfirmed')!;
   const owners = landRows(page).locator('[data-owner]');
   const before = await owners.count();
   const button = page.getByRole('button', { name: 'Add a late heir', exact: true });
@@ -79,10 +80,11 @@ test('the late heir button asks the eligibility question first', async ({ page, 
   await expect(owners).toHaveCount(before);
 
   // No and Unknown are refused with the catalogue's reason and fix; the land stays as it was.
-  for (const answer of ['No', 'Unknown']) {
+  for (const [answer, code] of [['No', 'child_not_eligible'], ['Unknown', 'inheritance_unconfirmed']]) {
+    const refusal = catalogue.refusals.find((row) => row.code === code)!;
     await button.click();
     await dialog.getByRole('button', { name: answer, exact: true }).click();
-    const stop = page.getByRole('alert').filter({ hasText: 'inheritance_unconfirmed' });
+    const stop = page.getByRole('alert').filter({ hasText: code });
     await expect(stop).toContainText(refusal.reason);
     await expect(stop).toContainText(refusal.fix);
     await expect(owners).toHaveCount(before);

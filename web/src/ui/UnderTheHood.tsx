@@ -83,9 +83,11 @@ export function UnderTheHood({ reveal = false, live }: { reveal?: boolean; live?
             <dd data-hood-count="nodes">{result.nodes}</dd>
             <dt>Relationships</dt>
             <dd data-hood-count="relationships">{result.relationships}</dd>
-            <dt>Ontology constraints</dt>
+            {/* The constraints come from the rules store the graph is built on, and the timer
+                covers the worker's whole read for the date, not the one holdings query. */}
+            <dt>Rules store constraints</dt>
             <dd data-hood-count="constraints">{result.constraints}</dd>
-            <dt>Last holdings query</dt>
+            <dt>Last read of holdings, unclear dates and paths</dt>
             <dd data-hood-query-ms>{snapshot.queryMs.toFixed(1)} ms</dd>
           </dl> : <p>{current ? 'Could not read the graph.' : 'Reading the graph.'}</p>}
           {result && !!plans?.length && <details>

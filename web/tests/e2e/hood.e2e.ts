@@ -105,6 +105,10 @@ test('live_counts_match_the_graph', async ({ page }) => {
     await expect(queryMs).toHaveText(ms!);
   };
 
+  // The constraint count is the rules store's, not this graph's, and the timer covers the whole
+  // read in the worker (holdings, unclear dates and paths), so the labels say so.
+  await expect(live.locator('dt')).toHaveText(['Nodes', 'Relationships', 'Rules store constraints',
+    'Last read of holdings, unclear dates and paths']);
   await expect(nodes).toHaveText(String(courtNodes));
   await expect(relationships).toHaveText(String(courtRelationships));
   await expect(live.locator('[data-hood-count="constraints"]')).toHaveText(String(constraints));

@@ -61,12 +61,10 @@ test('settle.ts works out all 500 vectors as the Python engine did', async () =>
         }
         if (recorded.settled) {
           expect(codes, label).toBeUndefined();
-          // settle.ts doesn't work out the assumption lines Python records yet, so they're left
-          // out of this comparison until it does.
-          const { assumptions, ...expected } = recorded;
-          expect(Array.isArray(assumptions), label).toBe(true);
+          // The whole death, its assumption lines included, word for word and in order.
+          expect(recorded.assumptions?.length, label).toBeGreaterThan(0);
           expect({ ...death!, shares: sortedShares(death!.shares) }, label)
-            .toEqual({ ...expected, shares: sortedShares(recorded.shares) });
+            .toEqual({ ...recorded, shares: sortedShares(recorded.shares) });
           writeDeath(db, death!);
           settledCount++;
         } else {

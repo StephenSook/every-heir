@@ -12,7 +12,6 @@ import { query, ReplayRefusal } from './graph';
 import { readHood } from './hood';
 import { OwnFamily } from './own-family';
 import { openRulesStore, rulesExportSha } from './rules-store';
-import { childEligibility } from './child-eligibility';
 import { checkRuleBook } from './rule-book';
 import { parseExport } from './verify';
 import { readRelateVersion } from './version';
@@ -20,8 +19,6 @@ import refusalText from '../../../docs/refusals.json';
 
 const worker = self as unknown as DedicatedWorkerGlobalScope;
 const wordingByCode = new Map(refusalText.refusals.map(({ code, reason, fix }) => [code, { code, reason, fix }]));
-const { code, reason, fix } = childEligibility;
-if (!wordingByCode.has(code)) wordingByCode.set(code, { code, reason, fix });
 
 async function start(wasm?: ArrayBuffer): Promise<WorkerResponse> {
   const before = performance.now();
