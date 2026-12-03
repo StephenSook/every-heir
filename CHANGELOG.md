@@ -3151,3 +3151,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: tests/mutation/run.py turns SIGTERM, SIGHUP and SIGINT into a normal exit, so the `finally` that puts the mutated file back always runs. `--only` with an id the catalog doesn't have, or a selection that ends up empty, stops with exit 2 before any test runs.
 - Why: a Codex review of PR #14 found that a stopped run could leave a mutant in the source tree, and that a typo in `--only` ran nothing and reported success.
 - Checked: new tests start the runner on a slow mutant, send each signal and confirm the file is byte for byte what it was. All six new tests failed first. Unknown and empty selections exit 2 with the reason and run no test.
+
+### Name every label and relationship the store holds in the README's graph model line
+
+- What: the README's "What the graph models" line now names `Quote`, `SurvivorshipRule` and `STATED_BY`, and says `DIED_WITH` appears only when a family records no order of death, so the committed store has none.
+- Why: the line named `DIED_WITH`, which the committed store doesn't hold, and left out `STATED_BY`, which it does.
+- Checked: tests/test_readme_model.py reads every label and relationship type from data/every-heir.rl with the relate CLI and fails on any the line doesn't name, and on any name the ontology doesn't define. It failed first on the old line.
