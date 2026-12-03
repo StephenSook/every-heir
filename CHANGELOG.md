@@ -3826,3 +3826,9 @@ One entry per change: what changed, why, and how it was checked.
   - the CLI never said Georgia only, as the README, the web app and the phones do;
   - "not seen before" sat right above the rerun's "not blind" lines and read as a contradiction.
 - Checked: the banner, header and holdings tests failed first. The pinned Reed transcript test still proves every other line is as it was at 5d4a77c.
+
+### The refusal list has rows for the entry server's bad_arguments and tool_error
+
+- What: docs/refusals.json and docs/refusals.md list `bad_arguments` (the tool's arguments don't match its schema) and `tool_error` (the tool stopped on an error it didn't expect), both raised when a model calls a tool. The every-code-has-a-row test now scans the entry server's `_refusal` calls too.
+- Why: the cross-lane audit found `everyheir mcp` returned both codes with no row in the list.
+- Checked: the scan test failed first with both codes missing. A new test drives the server with bad arguments and with a tool that raises, and matches each fix to its row.

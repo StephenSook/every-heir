@@ -31,6 +31,7 @@ def literal_refusal_codes() -> set[str]:
                         "Reason",
                         "Refused",
                         "refuse",
+                        "_refusal",
                     ):
                         codes.add(code)
                 case ast.Call(func=ast.Name(id="_Refuse"), args=items):
@@ -224,3 +225,35 @@ def test_no_screen_text_names_a_field_or_a_file() -> None:
 def test_gap_wording_for_a_code_that_is_not_a_gap_stops_the_build() -> None:
     with pytest.raises(refusals.WordingError, match="not_a_gap"):
         refusals.table(gap_reasons={"not_a_gap": "a reason"})
+
+
+def test_the_mcp_server_refusals_have_rows_with_the_same_fix(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The entry server answers bad arguments and a tool that raised with its own codes, and the
+    list gives each the fix the server prints."""
+    from everyheir import mcp_server
+    from everyheir.modeltest.tools import Session
+
+    rows = {r["code"]: r for r in refusals.table()}
+    session = Session(load_rules())
+
+    def refused(reply: dict[str, object]) -> dict[str, str]:
+        content = reply["content"]
+        assert isinstance(content, list)
+        (only,) = json.loads(content[0]["text"])["refused"]
+        return dict(only)
+
+    bad = refused(mcp_server._call_tool(session, "add_person", "not an object"))
+
+    def boom(name: str, arguments: object) -> dict[str, object]:
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(session, "call", boom)
+    # A name with no schema goes straight to the session, which raises here.
+    assert "no_such_tool" not in mcp_server.SCHEMAS
+    error = refused(mcp_server._call_tool(session, "no_such_tool", {}))
+    for got in (bad, error):
+        row = rows[got["code"]]
+        assert row["fix"] == got["fix"] and row["when"] == ["model_tool"], got
+    assert {bad["code"], error["code"]} == {"bad_arguments", "tool_error"}
