@@ -294,7 +294,7 @@
       "when": [
         "phone_store"
       ],
-      "reason": "The family data that came with the app doesn't match the manifest it shipped with, so the app won't use it.",
+      "reason": "The family data that came with the app couldn't be checked against the manifest it shipped with, so the app won't use it.",
       "fix": "Delete the app, install it again, and open it."
     },
     {

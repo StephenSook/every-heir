@@ -3280,7 +3280,7 @@ One entry per change: what changed, why, and how it was checked.
 
 ### Carry each fact's opinion sentence and cite into the exports
 
-- What: every fact in a court family's export (each person, child link, marriage, death pair and holding) now carries the quoted opinion sentence it rests on and the opinion's cite, and each person carries the quoted evidence for each recorded field. `data/export/schema.json` gains the fields and requires them for court families, and `web/src/engine/export-types.ts` is regenerated from it. Loading a family now checks that each opinion's cite equals its source's title in sources/manifest.json, less the ", Caselaw Access Project bulk JSON" ending, that each recorded fact has quoted evidence, and that evidence given for a fact recorded as null still quotes the opinion. It lists every problem in a family at once.
+- What: every fact in a court family's export (each person, child link, marriage, death pair and holding) now carries the quoted opinion sentence it rests on and the opinion's cite, and each person carries the quoted evidence for each recorded field. `data/export/schema.json` gains the fields and requires them for court families, and `web/src/engine/export-types.ts` is regenerated from it. Loading a family now checks that each opinion's cite equals its source's title in sources/manifest.json, less the ", Caselaw Access Project bulk JSON" ending, that each recorded fact has quoted evidence, and that evidence given for a fact recorded as null still quotes the opinion. Once the family's top-level keys are present, it lists every problem in the family at once.
 - Why: an export that names a child link without the sentence that shows it asks the reader to trust it. With the quote and cite in the file, the web page and the phones can show where each fact came from.
 - Checked: 17 export tests failed first with the old export, family and quote code. A fresh build of every export validates against the committed schema, and a Reed export with one child link's quote removed fails it. Every fact in every family carries opinion evidence. The schema stays in data/export, where build_store keeps it, and the phones' readers (Android JSONObject, iOS Decodable) ignore keys they don't use. Settle, holdings and the court-check results are unchanged apart from `engine_sha256`.
 
@@ -3354,11 +3354,11 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: in a court family's export, each person's recorded sex, birth range, death range, alive-on date and widow's election now needs its own opinion evidence in the schema, not just a quote and a cite. `store_not_verified`, the code both phones give when the bundled store's SHA-256 doesn't match its manifest, now has a row in docs/refusals.json and refusals.md with a reason and a fix, under "When the app checks its data". The refusal test reads Swift and Kotlin refusal calls too. A new test runs the browser type generator's `--check`.
 - Why: review round 1 on the digest batch (Astra) found the schema didn't tie evidence to recorded fields and the refusal list missed a code the phones ship. Moving the evidence rule into `$defs` then broke the type generator, which reads every def as a type, and CI's web job never runs it.
-- Checked: 8 tests failed first with the old schema and refusal list. Removing election evidence, emptying the map, or removing another fact's evidence from Reed's export fails validation. The generator check failed with `KeyError: 'type'` while the rule sat in `$defs` and passes with it inline. export-types.ts is unchanged.
+- Checked: 8 tests failed first with the old schema and refusal list. Removing election evidence, emptying the map, or removing another fact's evidence from Reed's export fails validation. The generator check failed with `KeyError: 'type'` while the rule sat in `$defs` and passes with it inline. export-types.ts gained `born_by?`, which the born-by entry below removes again.
 
 ### "If this owner died tomorrow" says plainly that no rule era covers it yet
 
-- What: `everyheir what-if --dies-tomorrow` on a day past the newest rule era refuses `no_era` with "no rule era covers deaths after June 2022 yet (the newest, ga-ocga-53-2-1, ends before 2022-07-01), so a death on <day> can't be settled". The month and era come from rules/georgia.json, so the words follow when a later era is read. The engine checks this before it writes the hypothetical death.
+- What: `everyheir what-if --dies-tomorrow` on a day past the newest rule era, once the earlier deaths in the family's list settle, refuses `no_era` with "no rule era covers deaths after June 2022 yet (the newest, ga-ocga-53-2-1, ends before 2022-07-01), so a death on <day> can't be settled". The month and era come from rules/georgia.json, so the words follow when a later era is read. The engine checks this before it writes the hypothetical death.
 - Why: today every "tomorrow" is past the newest era, and the old message only said no era "has been entered" for that day. No README, page, film or write-up advertises this question until the 2022+ era lands.
 - Checked: the new engine test and the CLI test failed first. A grep of every tracked doc, the web source and the claims ledger finds "tomorrow" only in this changelog and docs/CHANGES-AFTER-SEAL.md. The later merge with main added docs/commands.md's what-if section, which states the limit. The phones' `no_era` message and the core vectors are unchanged.
 
@@ -3492,7 +3492,7 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: the court export schema no longer has a rule for a born-by date or a `born_by` property, because exports never carry that date. A born-by date is checked when the family loads, under the rule for showing a real name. A new test requires every remaining "if this fact is recorded" rule to name a field some committed court export carries.
 - Why: review round 2 (Astra) found the rule could never fire: no export has `born_by`, so deleting its evidence still validated. The earlier entry claimed the schema enforced it.
-- Checked: the new test failed first on `born_by` with zero exports carrying it. Sex, birth range, death range, alive-on and election each appear in at least two committed court exports. The browser types lose `born_by?` again.
+- Checked: the new test failed first on `born_by` with zero exports carrying it. Sex and death range appear in all nine committed court exports, alive-on in eight, election in two, and birth range in one (Reed). The browser types lose `born_by?` again.
 
 ### Say exactly when what-if refuses no_era and what store_not_verified means
 
@@ -3511,3 +3511,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `model-test --check` reports a record set whose registered re-score has no totals for an arm that ran in a block, instead of comparing nothing for that block or failing with a KeyError. A timeout reading the registration commit is a `RegistrationTreeError`. FACTS reports a record file it can't read as a FactsError after the check has had its say, instead of a FileNotFoundError.
 - Why: review round 3 (Astra) found a re-score with no held-out arms passed, deleting the block raised KeyError, and two failures escaped as tracebacks.
 - Checked: four tests failed first: the deleted block, the empty block, the `git archive` timeout and a missing summary.json. FACTS output is unchanged.
+
+### A stronger evidence-rule test, and four changelog corrections
+
+- What: the test that every court evidence rule can fire now evaluates each rule's own condition with the JSON Schema validator, with a planted rule no export meets as a control. The `store_not_verified` reason says the bundled data couldn't be checked against its manifest, which also covers a manifest that can't be read. Four earlier entries are corrected: how many exports carry each fact, when the loader lists every problem, what happened to the browser types, and when the tomorrow cutoff answers.
+- Why: review round 3 (Astra) found the test only looked for a string in the field, so a rule with a specific value could pass while never firing, and four changelog lines said more than the code does.
+- Checked: the planted rule is caught. refusals.json and refusals.md regenerate.

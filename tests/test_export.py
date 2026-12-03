@@ -58,11 +58,8 @@ def test_the_committed_schema_checks_the_fresh_exports(tmp_path: Path) -> None:
         validator.validate(reed)
 
 
-def test_every_court_evidence_rule_fires_on_a_committed_export() -> None:
-    """Each "if this fact is recorded, its evidence is required" rule names a field that some
-    committed court export carries, so no rule passes because its field is never exported."""
-    court = SCHEMA["allOf"][0]["then"]["properties"]["facts"]["properties"]["people"]["items"]
-    people = [
+def court_people() -> list[dict[str, Any]]:
+    return [
         person
         for path in sorted(EXPORT_DIR.glob("*.json"))
         if path.name != "schema.json"
@@ -70,12 +67,25 @@ def test_every_court_evidence_rule_fires_on_a_committed_export() -> None:
         if doc.get("set") in ("development", "held-out")
         for person in doc["facts"]["people"]
     ]
-    assert people
+
+
+def fires(condition: dict[str, Any], people: list[dict[str, Any]]) -> bool:
+    """True when the rule's own "if" holds for some exported person, judged by the validator."""
+    validator = jsonschema.Draft202012Validator(condition)
+    return any(validator.is_valid(person) for person in people)
+
+
+def test_every_court_evidence_rule_fires_on_a_committed_export() -> None:
+    """Each "if this fact is recorded, its evidence is required" rule holds for some person in a
+    committed court export, so no rule passes because it can never apply."""
+    court = SCHEMA["allOf"][0]["then"]["properties"]["facts"]["properties"]["people"]["items"]
+    people = court_people()
+    assert people and court["allOf"]
     for rule in court["allOf"]:
-        condition = rule["if"]
-        options = condition.get("anyOf", [condition])
-        fields = [name for option in options for name in option["required"]]
-        assert any(isinstance(p.get(f), str) for p in people for f in fields), fields
+        assert fires(rule["if"], people), rule["if"]
+    # Positive control: a condition no export meets is caught, even on a field exports carry.
+    never = {"required": ["spouse_election"], "properties": {"spouse_election": {"const": "x"}}}
+    assert not fires(never, people)
 
 
 @pytest.mark.parametrize(

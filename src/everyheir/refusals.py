@@ -173,8 +173,8 @@ WORDING: dict[str, tuple[str, str]] = {
         "Check the spouse's sex in the record.",
     ),
     "store_not_verified": (
-        "The family data that came with the app doesn't match the manifest it shipped with, so"
-        " the app won't use it.",
+        "The family data that came with the app couldn't be checked against the manifest it"
+        " shipped with, so the app won't use it.",
         "Delete the app, install it again, and open it.",
     ),
     "survivorship_unclear": (
