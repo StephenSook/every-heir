@@ -12,6 +12,8 @@ everyheir holdings --family ID --asof YYYY-MM-DD [--development]
                                          every settled share's statute line and source
 everyheir explain [--tract TRACT] [--asof YYYY-MM-DD]
                                          show Relate's PROFILE plan for the holdings query
+everyheir mcp                            serve the model test's seven entry tools over MCP
+                                         stdio, on a fresh in-memory graph
 """
 
 from __future__ import annotations
@@ -441,6 +443,7 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
         add_help=False,
         help="the with-graph and without-graph model test (everyheir model-test --help)",
     )
+    commands.add_parser("mcp", help="enter a family over MCP stdio")
     given = list(sys.argv[1:] if argv is None else argv)
     if given[:1] == ["model-test"]:
         from everyheir.modeltest import command
@@ -451,6 +454,10 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
         return holdings(args.family, args.asof, args.development, root)
     if args.command == "explain":
         return explain(args.tract, args.asof, root)
+    if args.command == "mcp":
+        from everyheir import mcp_server
+
+        return mcp_server.serve(root)
     # The seal pin names this repository's own sealed record, so it applies to its root only.
     pin = sealed.PIN if root == REPO_ROOT else None
     return check_opinions(

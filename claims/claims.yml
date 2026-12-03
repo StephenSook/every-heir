@@ -750,3 +750,24 @@
   proof: "records.check_at_registration(root)"
   in: ["src/everyheir/modeltest/command.py"]
   status: WIRED
+- id: family-entry-mcp
+  surface: "README.md"
+  says: "`uv run everyheir mcp` serves the seven model test tools over stdio."
+  technology: "MCP stdio server"
+  proof: "from everyheir.modeltest.tools import TOOLS, Session"
+  in: ["src/everyheir/mcp_server.py"]
+  status: WIRED
+- id: family-entry-session-graph
+  surface: "README.md"
+  says: "Each connection starts with a fresh graph in memory, so nothing is written to the committed store."
+  technology: "in-memory family entry graph"
+  proof: "self.entry = Graph.new(book=book)"
+  in: ["src/everyheir/modeltest/tools.py"]
+  status: WIRED
+- id: family-entry-instructions
+  surface: "README.md"
+  says: "The server's instructions to the client say Georgia only, not legal advice."
+  technology: "MCP initialize instructions"
+  proof: "\"instructions\": \"Georgia only, not legal advice\""
+  in: ["src/everyheir/mcp_server.py"]
+  status: WIRED

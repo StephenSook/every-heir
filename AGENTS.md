@@ -77,3 +77,18 @@ uv run everyheir holdings --family reed-v-norman --asof 1920-12-31
 
 Never compute, adjust or round a share. Never add shares across tracts or dates.
 If the graph has no row, say so.
+
+## Enter a family
+
+Start `uv run everyheir mcp` from the repo root.
+
+1. Call **add_person** for each person.
+2. Call **add_child_link** for each child link.
+3. Call **add_marriage** for each marriage.
+4. Call **record_election** for each recorded election.
+5. Call **set_first_owner** for each original share.
+6. Call **settle_all** once after you enter the facts.
+7. Call **read_holdings** with a tract and date.
+
+A refusal in the tool's text reply has the form `{"refused": [{code, reason, fix}]}`.
+Report the code, reason and fix as written. Never guess a fact or a share.

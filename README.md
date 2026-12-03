@@ -360,6 +360,25 @@ the premises in dispute, Catoosa County -> J. J. Reed -> Rachel Norman Reed -> J
 
 Writes fail because the store is loaded read-only, and Ctrl-C stops the server.
 
+### Enter a family with MCP
+
+`uv run everyheir mcp` serves the seven model test tools over stdio.
+Each connection starts with a fresh graph in memory, so nothing is written to the committed store.
+The server's instructions to the client say Georgia only, not legal advice.
+Use this config and start your MCP client from the repo root.
+
+```json
+{
+  "mcpServers": {
+    "every-heir-entry": {
+      "command": "uv",
+      "args": ["run", "everyheir", "mcp"],
+      "env": {"DO_NOT_TRACK": "1"}
+    }
+  }
+}
+```
+
 ### Check it yourself with the relate CLI
 
 These lines open the committed store read-only and pass values in as parameters. The last one tries a write. Each needs the relate CLI 1.5.0 and runs from the repo root.
