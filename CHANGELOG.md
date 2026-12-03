@@ -3247,3 +3247,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `model-test --check` and the FACTS builder get the registered case list from `registered_case_list`. It runs the registration tree's own `case_list` in a fresh interpreter, with that tree's src first on the path, and fails unless the package really came from the tree. The list comes back as JSON with fractions and dates tagged, and is rebuilt into today's types. A field this code can't read stops the check instead of guessing.
 - Why: review round 3 found the historical case list was built with this checkout's Cypher, ontology and engine. A Cypher file removed later would break the check on old records, a failure that says nothing about the records.
 - Checked: three new tests in tests/test_check_registered.py failed first. With today's cypher/ folder emptied, the in-process build raises FileNotFoundError and the snapshot build returns the same case list as before. A snapshot whose own `case_list` is sabotaged makes the build fail with its message, which proves the snapshot's code ran. `check_at_registration` goes through the new function. Both committed record sets pass and FACTS doesn't change.
+
+### Link the refusals page from the law page
+
+- What: docs/law.md now says every refusal code is on [refusals.md](refusals.md), with [refusals.json](refusals.json) kept as the data link. The sentence is written by `law.render()`, so the page was rebuilt with scripts/write_law.py.
+- Why: the refusals page (D6) is the readable list, and the law page linked only the JSON.
+- Checked: `write_law.py --check` failed on the old page and passes on the rebuilt one. A new test in tests/test_law.py asserts both links and that both files exist. It failed before the rebuild.
