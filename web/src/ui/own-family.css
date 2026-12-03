@@ -3,8 +3,11 @@
 .own-privacy { margin-block-start: var(--s-4); padding: var(--s-3) var(--s-4); border: 1px solid var(--rule); }
 .own-privacy :is(h2, h3) { margin: 0; font-size: var(--fs-body); }
 .own-privacy p { margin: var(--s-2) 0 0; }
-/* Same as the statute scan's summary: tall enough to tap, and it keeps the open/closed marker. */
-.own-privacy summary { align-content: center; min-height: var(--tap); cursor: pointer; }
+/* Tall enough to tap, with its own marker so every browser shows the same closed and open arrow. */
+.own-privacy summary { align-content: center; min-height: var(--tap); cursor: pointer; list-style: none; }
+.own-privacy summary::-webkit-details-marker { display: none; }
+.own-privacy summary::before { content: "\25B6"; display: inline-block; inline-size: 1.25em; font-size: 0.75em; }
+.own-privacy details[open] > summary::before { content: "\25BC"; }
 .own-family form { display: grid; gap: var(--s-4); margin-block-start: var(--s-6); }
 
 .own-family fieldset {

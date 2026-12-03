@@ -164,9 +164,19 @@ test('private entry and worksheet make no requests or storage changes', async ({
       + 'nothing on a server. What you type stays in this tab and is gone when you close or reload it, unless you save a family file.');
     const why = notice.locator('details');
     await expect(why.locator('p')).toBeHidden();
-    // Tall enough to tap, and still a list item, so the browser draws its open/closed marker.
-    expect((await why.locator('summary').boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await expect(why.locator('summary')).toHaveCSS('display', 'list-item');
+    // Tall enough to tap, with a closed arrow that turns to an open one, and it opens and closes
+    // from the keyboard.
+    const summary = why.locator('summary');
+    const arrow = () => summary.evaluate((element) => getComputedStyle(element, '::before').content);
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await arrow()).toBe('"\u25B6"');
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    await expect(why.locator('p')).toBeVisible();
+    expect(await arrow()).toBe('"\u25BC"');
+    await page.keyboard.press('Enter');
+    await expect(why.locator('p')).toBeHidden();
+    expect(await arrow()).toBe('"\u25B6"');
     await why.getByText('Why this matters', { exact: true }).click();
     await expect(why.locator('p')).toHaveText("Some buyers look for heirs who don't know they own a share, buy it cheaply, "
       + "and then ask a court to divide or sell the whole property. A list of your family's owners can help them. Keep your "
