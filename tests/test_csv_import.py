@@ -2,8 +2,9 @@
 from data/export by scripts/write_csv.py. `relate import` builds a store from them, and that
 store's holdings, read with the engine's own cypher/holdings.cypher, equal the engine's for every
 court family on every date that matters: the day before each death, the last day each death could
-have happened, and each date the export records. The committed store, rules and engine stay
-untouched."""
+have happened, and each date the export records. Every property of every node and edge the CSV
+carries also equals the engine's, value and stored type. The committed store, rules and engine
+stay untouched."""
 
 from __future__ import annotations
 
@@ -186,3 +187,77 @@ def test_the_store_family_imports_to_the_same_people_tracts_and_edges(
         assert rows(store, query) == want, query
         compared += len(want)
     assert compared >= 30
+
+
+TYPED = "properties({v}) AS p, [k IN keys({v}) | k + ':' + valueType({v}[k])] AS t"
+CARRIED = {
+    **{label: f"MATCH (n:{label}) RETURN " + TYPED.format(v="n") for label in ("Person", "Tract")},
+    **{
+        kind: f"MATCH (a)-[r:{kind}]->(b) RETURN a.id AS a, b.id AS b, " + TYPED.format(v="r")
+        for kind in ("HELD", "PASSED_TO", "CHILD_OF", "MARRIED", "DIED_WITH")
+    },
+}
+
+
+def stored(store: Path) -> dict[str, list[str]]:
+    """Every node and edge the CSV files carry, with each property's value and its stored type."""
+    out = {}
+    for name, query in CARRIED.items():
+        found = [{**row, "t": sorted(row["t"])} for row in rows(store, query)]
+        out[name] = sorted(json.dumps(row, sort_keys=True) for row in found)
+    return out
+
+
+def imported_from(wc: Any, folder: Path, store: Path) -> Path:
+    run = subprocess.run(wc.import_argv(folder, store), capture_output=True, text=True, env=ENV)
+    assert run.returncode == 0, run.stdout + run.stderr
+    return store
+
+
+def engine_built(family: str, folder: Path) -> Path:
+    engine_store.build_folder(
+        load_family(REPO_ROOT / "families" / f"{family}.json"), load_rules(), folder
+    )
+    return folder
+
+
+@pytest.mark.parametrize("export", EXPORTS, ids=lambda p: p.stem)
+def test_an_imported_family_stores_what_the_engine_stores(
+    wc: Any, export: Path, tmp_path: Path
+) -> None:
+    """Values and stored types, for every property of every node and edge the CSV carries: dates
+    as DATE, share fractions as INTEGER, every PASSED_TO edge's death window and rule."""
+    want = stored(engine_built(export.stem, tmp_path / "engine"))
+    assert want["Person"] and want["Tract"] and want["HELD"], export.stem
+    assert any('"died_from:DATE NOT NULL"' in row for row in want["Person"]), export.stem
+    got = stored(imported_from(wc, CSV / export.stem, tmp_path / "family.rl"))
+    for name in CARRIED:
+        assert got[name] == want[name], (export.stem, name)
+
+
+def rewrite(path: Path, change: Any) -> None:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    path.write_text("\n".join(change(lines)) + "\n", encoding="utf-8")
+
+
+def test_a_lost_date_or_a_moved_death_fails_the_comparison(wc: Any, tmp_path: Path) -> None:
+    """The planted control: the two changes that left sampled holdings the same must fail here."""
+    family = "jones-v-alexander"
+    want = stored(engine_built(family, tmp_path / "engine"))
+
+    def drop_died_from(lines: list[str]) -> list[str]:
+        at = lines[0].split(",").index("died_from:date")
+        return [",".join(c for i, c in enumerate(line.split(",")) if i != at) for line in lines]
+
+    def move_died_to(lines: list[str]) -> list[str]:
+        return [lines[0], *(line.replace(",1924-12-31,", ",1924-01-01,") for line in lines[1:])]
+
+    for n, change in enumerate((drop_died_from, move_died_to)):
+        copy = tmp_path / f"csv-{n}"
+        shutil.copytree(CSV / family, copy)
+        before = (copy / "passed_to.csv").read_text(encoding="utf-8")
+        rewrite(copy / "passed_to.csv", change)
+        assert (copy / "passed_to.csv").read_text(encoding="utf-8") != before, change.__name__
+        got = stored(imported_from(wc, copy, tmp_path / f"changed-{n}.rl"))
+        assert got["PASSED_TO"] != want["PASSED_TO"], change.__name__
+        assert got["Person"] == want["Person"], change.__name__

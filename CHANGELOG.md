@@ -3085,3 +3085,16 @@ One entry per change: what changed, why, and how it was checked.
   (32 values across both sets), that a missing fact stops the script with nothing on stdout, and
   that the table reads the evidence file. The web build and the Playwright run aren't run from
   this machine, since node is blocked here.
+
+### Check every family's CSV import against the engine's store, value and stored type
+
+- What: a new test in tests/test_csv_import.py imports each of the 9 families' CSV files and
+  builds the same family with the engine. For Person, Tract, HELD, PASSED_TO, CHILD_OF, MARRIED
+  and DIED_WITH it compares every property's value and its stored type from relate's
+  `valueType()`, so dates must be DATE and share fractions INTEGER. A second test is a planted
+  control on Jones v. Alexander: dropping PASSED_TO's died_from column, or moving every died_to
+  from 1924-12-31 to 1924-01-01, must make PASSED_TO differ while Person stays equal.
+- Why: Codex review of PR #14, finding 4. Both of those changes left every sampled holdings date
+  the same, and the property comparison only ran on Reed v. Norman.
+- Checked: all 9 families match on every carried label and type. Both planted changes fail the
+  comparison.
