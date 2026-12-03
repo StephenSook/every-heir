@@ -3391,3 +3391,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the README sentence on `bash scripts/ci_local.sh` now says its web checks need Node 22.13 or later. tests/test_ci_local_readme.py reads the version from web/README.md's "Run these commands from `web/` with Node ... or later" line and checks the README states the same one, so the two can't drift.
 - Why: D18. Only web/README.md said which Node the web checks need.
 - Checked: built by Codex from a brief, reviewed here. Against the old README the test failed (1 failed). With the clause, it and tests/test_readme.py pass, and the commands page and claims_grep checks pass.
+
+### Put the git clone line at the top of the quick start
+
+- What: the README's keyless quick start now opens with `git clone https://github.com/StephenSook/every-heir.git && cd every-heir` in its own block, above the one-line JUDGE-QUICK-START block, which stays exactly `bash scripts/judge-demo.sh` for the submission kit's reader. tests/test_quick_start_clone.py checks the clone block sits before that block and that its owner and repo match `git remote get-url origin` when there is one. docs/commands.md is rebuilt because `relate_footprint.py` prints README line numbers, which moved.
+- Why: D19. A judge copying the quick start gets the clone too. The URL works once the repo is public, which happens before judging.
+- Checked: built by Codex from a brief, reviewed here. Against the old README the test failed (1 failed). With the block, it, tests/test_readme.py and tests/test_commands_doc.py pass, and claims_grep passes.

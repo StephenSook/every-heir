@@ -185,6 +185,10 @@ http://127.0.0.1:8080/. The commit SHA goes into the page's build receipt.
 
 ### Keyless quick start, without Docker
 
+```bash
+git clone https://github.com/StephenSook/every-heir.git && cd every-heir
+```
+
 In the cloned repo, run this one command. It replays every family's deaths under the Georgia rule in force on each date, then checks the shares against the court's own figures. If uv is installed, the script runs `uv run --frozen everyheir check-opinions`. If it isn't, the script makes a virtual environment in `.venv-pip` and installs `relate-db` 1.5.0 with pip from `requirements.txt`, which is exported from `uv.lock` with every wheel's hash. The first run installs the packages, so it takes longer. After that it takes under a second on my Mac.
 
 <!-- JUDGE-QUICK-START:START -->
