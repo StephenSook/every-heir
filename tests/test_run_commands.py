@@ -63,3 +63,11 @@ def test_the_note_and_the_check_say_what_git_cant_see() -> None:
     doc = " ".join((records.input_problems.__doc__ or "").split())
     assert "not what ran in memory" in doc
     assert "reverted before the commit, or never committed" in doc
+
+
+def test_the_note_says_the_whole_check_runs_against_the_registration_commit() -> None:
+    note = " ".join(NOTE.read_text(encoding="utf-8").split())
+    assert "The whole check runs against the registration commit." in note
+    assert "can't fail the registered runs" in note
+    doc = " ".join((records.check_at_registration.__doc__ or "").split())
+    assert "come from that tree's own code" in doc

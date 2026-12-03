@@ -57,6 +57,7 @@ class SourceFile:
     path: str
     sha256: str
     span: str
+    title: str
 
 
 def manifest_files(root: Path) -> dict[str, SourceFile]:
@@ -72,7 +73,7 @@ def manifest_files(root: Path) -> dict[str, SourceFile]:
             if span not in SPANS:
                 raise ValueError(f"{path}: span {span!r} is not one of {sorted(SPANS)}")
             files[path] = SourceFile(
-                source["id"], source["kind"], source["url"], path, digest, span
+                source["id"], source["kind"], source["url"], path, digest, span, source["title"]
             )
     return files
 

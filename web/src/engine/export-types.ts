@@ -1,5 +1,7 @@
 // Generated from data/export/schema.json by web/scripts/generate-export-types.py.
 
+export type OpinionText = string;
+
 export type Id = string;
 
 export type Code = string;
@@ -17,6 +19,8 @@ export type Positive = string;
 export type Pair = {
   a: Id;
   b: Id;
+  quote?: OpinionText;
+  cite?: OpinionText;
 };
 
 export type Person = {
@@ -29,6 +33,9 @@ export type Person = {
   died_to: NullableDate;
   alive_on: NullableDate;
   spouse_election: string | null;
+  quote?: OpinionText;
+  cite?: OpinionText;
+  evidence?: Record<string, Array<OpinionText>>;
 };
 
 export type NodeId = string;
@@ -80,18 +87,24 @@ export type FamilyExport = {
     child_of: Array<{
       child: Id;
       parent: Id;
+      quote?: OpinionText;
+      cite?: OpinionText;
     }>;
     married: Array<Pair>;
     died_with: Array<Pair>;
     tracts: Array<{
       id: Id;
       name: string;
+      quote?: OpinionText;
+      cite?: OpinionText;
     }>;
     held: Array<{
       person: Id;
       tract: Id;
       num: Digits;
       den: Positive;
+      quote?: OpinionText;
+      cite?: OpinionText;
     }>;
   };
   deaths: Array<{

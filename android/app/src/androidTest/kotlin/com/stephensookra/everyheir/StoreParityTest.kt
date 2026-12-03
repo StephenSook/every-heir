@@ -205,10 +205,11 @@ class StoreParityTest {
     @Test
     fun marriageToAnAncestorRefusesInBothDirections() = withStore { db ->
         enterLineFamily(db, """"children": [["line-child", "line-parent"], ["line-parent", "line-ancestor"]]""")
+        val line = "'line-child' is a child of 'line-parent', and 'line-parent' is a child of 'line-ancestor'"
         assertLineRefusal(db, Edit.Change.AddMarriage("line-child", "line-ancestor"),
-            "'line-child' and 'line-ancestor' are in one line of descent")
+            "'line-child' and 'line-ancestor' are in one line of descent: $line")
         assertLineRefusal(db, Edit.Change.AddMarriage("line-ancestor", "line-child"),
-            "'line-ancestor' and 'line-child' are in one line of descent")
+            "'line-ancestor' and 'line-child' are in one line of descent: $line")
     }
 
     @Test
@@ -218,7 +219,8 @@ class StoreParityTest {
             "marriages": [["line-ancestor", "line-child"]]
         """)
         assertLineRefusal(db, Edit.Change.AddChild("line-parent", "line-ancestor"),
-            "linking 'line-parent' to 'line-ancestor' would put a married couple in one line")
+            "linking 'line-parent' to 'line-ancestor' would put a married couple in one line: " +
+                "'line-child' is a child of 'line-parent', and 'line-parent' would be a child of 'line-ancestor'")
     }
 
     @Test
@@ -272,8 +274,9 @@ class StoreParityTest {
 
     @Test
     fun bundledRefusalCatalogHasThePinnedStopCopy() {
-        // 40 since engine a63ae0a6 added inheritance_unconfirmed, a refusal a client gives at entry.
-        assertEquals(40, refusalCopy.size)
+        // 45 since the engine digest added as_of_unclear, owner_estate_unsettled, settle_first,
+        // store_not_verified and unknown_tool.
+        assertEquals(45, refusalCopy.size)
         assertEquals(RefusalCopy(
             "This person isn't confirmed as able to inherit from this parent.",
             "Link them only if they're a birth child of this parent, not adopted out, not born outside the" +

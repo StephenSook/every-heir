@@ -74,7 +74,7 @@ final class OwnFamilyUITests: XCTestCase {
         XCTAssertEqual(
             link.label,
             "a child is treated as a birth child able to inherit from a first holder: not adopted out, not born"
-                + " outside the marriage without proof, not the parent's killer, as entered")
+                + " outside the marriage without proof, not the parent's killer, as entered.")
         XCTAssertTrue(element("deeds-line").exists)
         XCTAssertTrue(app.staticTexts["legal-line"].exists)
         snap("own-worksheet")

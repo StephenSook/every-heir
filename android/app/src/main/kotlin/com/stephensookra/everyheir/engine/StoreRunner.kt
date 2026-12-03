@@ -216,7 +216,12 @@ class StoreRunner(assets: AssetManager) {
             is Edit.Change.AddChild -> {
                 val link = mapOf("child" to change.child, "parent" to change.parent)
                 val row = queries.run(conn, "guard_add_child", link).singleOrNull()?.childGuard()
-                Edit.checkChild(change.child, change.parent, row)?.let { return it }
+                Edit.checkChild(change.child, change.parent, row, cyclePath = {
+                    val pairs = listOf(listOf(change.parent, change.child))
+                    queries.run(conn, "loop_path", mapOf("pairs" to pairs)).single().strings("ids")
+                }, marriedLinkPath = {
+                    queries.run(conn, "married_link_path", link).single().strings("ids")
+                })?.let { return it }
                 queries.run(conn, "add_child", link)
                 null
             }
@@ -227,6 +232,9 @@ class StoreRunner(assets: AssetManager) {
                     Math.toIntExact(row.integer("n"))
                 }, marriedInLine = {
                     queries.run(conn, "guard_add_marriage", pair).single().flag("married_in_line")
+                }, path = {
+                    val pairs = listOf(listOf(change.a, change.b), listOf(change.b, change.a))
+                    queries.run(conn, "loop_path", mapOf("pairs" to pairs)).single().strings("ids")
                 })?.let { return it }
                 queries.run(conn, "add_marriage", pair)
                 null

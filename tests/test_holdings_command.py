@@ -3,6 +3,7 @@ settled share's statute line and source, or the reason there is no answer."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from dataclasses import replace
@@ -74,6 +75,52 @@ def test_every_settled_share_shows_its_statute_line_and_source(
         assert share.source_url in out
 
 
+def test_each_owner_shows_the_lines_that_brought_the_share(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, out, _ = run(capsys, "--family", REED, "--asof", "1920-12-31")
+    assert code == 0, out
+    direct = "  via J. J. Reed\n"
+    through_rachel = "  via J. J. Reed, then Rachel Norman Reed\n"
+    for owner in owner_rows(out):
+        row = re.search(rf"^  {owner} +\d+/\d+ .*\n", out, flags=re.MULTILINE)
+        assert row is not None
+        expected = (direct if owner == "jc-reed" else "") + through_rachel
+        assert out[row.end() :].startswith(expected), owner
+    assert out.count("  via ") == len(owner_rows(out)) + 1
+
+
+def test_left_out_lines_follow_rachels_shares_and_keep_the_original_output(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, out, _ = run(capsys, "--family", REED, "--asof", "1920-12-31")
+    assert code == 0
+    lines = out.splitlines(keepends=True)
+    indexes = [i for i, line in enumerate(lines) if line.startswith("    took nothing:")]
+    expected = [
+        "    took nothing: Elizabeth Norman Reed (died before this death, "
+        "1902-01-01 to 1902-12-31)\n",
+        "    took nothing: J. J. Reed (died before this death, 1898-01-01 to 1899-12-31)\n",
+    ]
+    assert [lines[i] for i in indexes] == expected
+    start = next(i for i, line in enumerate(lines) if line.startswith("  rachel-norman-reed ("))
+    first_assumption = next(
+        i for i in range(start, len(lines)) if lines[i].startswith("    assumed:")
+    )
+    assert indexes == [first_assumption - 2, first_assumption - 1]
+    assert lines[indexes[0] - 1].endswith("J. C. Reed  [children-first-degree]\n")
+
+    # The full Reed transcript at 5d4a77c, before these lines were added. Build hashes change
+    # with code.
+    previous = "".join(line for i, line in enumerate(lines) if i not in indexes)
+    previous = re.sub(
+        r"rules [0-9a-f]{12}  engine [0-9a-f]{12}", "rules <hash>  engine <hash>", previous
+    )
+    assert hashlib.sha256(previous.encode()).hexdigest() == (
+        "fb0b5343cac683225654f33619874ab91d7079a59560cd91d7f080b73c3b3d45"
+    ), previous
+
+
 def test_before_any_death_the_original_holders_own_the_land(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -82,6 +129,7 @@ def test_before_any_death_the_original_holders_own_the_land(
     doc = json.loads((REPO_ROOT / "data" / "export" / f"{REED}.json").read_text())
     assert owner_rows(out) == {h["person"]: f"{h['num']}/{h['den']}" for h in doc["facts"]["held"]}
     assert "no death in this family file falls on or before 1890-06-30" in out
+    assert "  original holder\n" in out and "via J. J. Reed" not in out
     assert UNDATED in out.splitlines()
 
 

@@ -4,8 +4,11 @@ file, the rules and the engine; the facts are read back from the store."""
 
 from __future__ import annotations
 
+import hashlib
 import json
+import runpy
 from fractions import Fraction
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -21,9 +24,6 @@ from everyheir.rules import REPO_ROOT, load_rules
 EXPORT_DIR = REPO_ROOT / "data" / "export"
 SCHEMA = json.loads((EXPORT_DIR / "schema.json").read_text(encoding="utf-8"))
 FAMILIES = [load_family(p) for p in family_paths(REPO_ROOT)]
-RELEASE = json.loads(
-    (REPO_ROOT / "results" / "check-opinions-release.json").read_text(encoding="utf-8")
-)
 
 
 def committed(family_id: str) -> dict[str, Any]:
@@ -45,6 +45,78 @@ def test_the_schema_is_valid_and_every_export_matches_it() -> None:
         jsonschema.validate(committed(raw["id"]), SCHEMA, cls=jsonschema.Draft202012Validator)
 
 
+def test_the_committed_schema_checks_the_fresh_exports(tmp_path: Path) -> None:
+    builder = runpy.run_path(str(REPO_ROOT / "scripts/build_store.py"))
+    paths = builder["build_exports"](tmp_path)
+    assert paths and all(path.parent == tmp_path for path in paths)
+    validator = jsonschema.Draft202012Validator(SCHEMA)
+    for path in paths:
+        validator.validate(json.loads(path.read_text()))
+    reed = json.loads((tmp_path / "reed-v-norman.json").read_text())
+    del reed["facts"]["child_of"][0]["quote"]
+    with pytest.raises(jsonschema.ValidationError):
+        validator.validate(reed)
+
+
+def court_people() -> list[dict[str, Any]]:
+    return [
+        person
+        for path in sorted(EXPORT_DIR.glob("*.json"))
+        if path.name != "schema.json"
+        for doc in [json.loads(path.read_text(encoding="utf-8"))]
+        if doc.get("set") in ("development", "held-out")
+        for person in doc["facts"]["people"]
+    ]
+
+
+def fires(condition: dict[str, Any], people: list[dict[str, Any]]) -> bool:
+    """True when the rule's own "if" holds for some exported person, judged by the validator."""
+    validator = jsonschema.Draft202012Validator(condition)
+    return any(validator.is_valid(person) for person in people)
+
+
+def test_every_court_evidence_rule_fires_on_a_committed_export() -> None:
+    """Each "if this fact is recorded, its evidence is required" rule holds for some person in a
+    committed court export, so no rule passes because it can never apply."""
+    court = SCHEMA["allOf"][0]["then"]["properties"]["facts"]["properties"]["people"]["items"]
+    people = court_people()
+    assert people and court["allOf"]
+    for rule in court["allOf"]:
+        assert fires(rule["if"], people), rule["if"]
+    # Positive control: a condition no export meets is caught, even on a field exports carry.
+    never = {"required": ["spouse_election"], "properties": {"spouse_election": {"const": "x"}}}
+    assert not fires(never, people)
+
+
+@pytest.mark.parametrize(
+    ("person_id", "missing_field"),
+    [
+        pytest.param("jj-reed", "spouse_election", id="missing-election"),
+        pytest.param("jj-reed", None, id="empty-evidence"),
+        pytest.param("jj-reed", "sex", id="missing-sex"),
+        pytest.param("jj-reed", "died", id="missing-death"),
+        pytest.param("jc-reed", "born", id="missing-birth"),
+        pytest.param("jc-reed", "alive_on", id="missing-alive-on"),
+    ],
+)
+def test_the_schema_requires_evidence_for_recorded_person_facts(
+    person_id: str, missing_field: str | None
+) -> None:
+    raw = next(r for r in FAMILIES if r["id"] == "reed-v-norman")
+    reed = export.build(raw, load_rules())
+    validator = jsonschema.Draft202012Validator(SCHEMA)
+    validator.validate(reed)
+
+    person = next(p for p in reed["facts"]["people"] if p["id"] == person_id)
+    if missing_field is None:
+        person["evidence"].clear()
+    else:
+        del person["evidence"][missing_field]
+    with pytest.raises(jsonschema.ValidationError, match="is a required property") as caught:
+        validator.validate(reed)
+    assert caught.value.path[-1] == "evidence"
+
+
 def test_the_schema_refuses_an_extra_key_and_a_number_written_as_an_int() -> None:
     doc = committed("reed-v-norman")
     with pytest.raises(jsonschema.ValidationError):
@@ -64,6 +136,102 @@ def test_the_committed_export_equals_a_fresh_build(raw: dict[str, Any]) -> None:
 def test_two_builds_give_the_same_bytes() -> None:
     raw = next(r for r in FAMILIES if r["id"] == "reed-v-norman")
     assert export.render(raw, load_rules()) == export.render(raw, load_rules())
+
+
+def test_reed_child_link_carries_the_opinion_sentence_and_cite() -> None:
+    raw = load_family(REPO_ROOT / "families/reed-v-norman.json")
+    edge = next(c for c in raw["children"] if (c["child"], c["parent"]) == ("jc-reed", "jj-reed"))
+    links = export.build(raw, load_rules())["facts"]["child_of"]
+    link = next(c for c in links if (c["child"], c["parent"]) == ("jc-reed", "jj-reed"))
+    assert link["quote"] == edge["quote"]
+    assert link["cite"] == "Reed v. Norman, 157 Ga. 183 (1924)"
+
+
+@pytest.mark.parametrize("raw", FAMILIES, ids=lambda r: r["id"])
+def test_every_fact_carries_opinion_evidence(raw: dict[str, Any]) -> None:
+    facts = export.build(raw, load_rules())["facts"]
+    for rows in facts.values():
+        for row in rows:
+            assert row["quote"].strip()
+            assert row["cite"] == raw["opinion"]["cite"]
+    people = {p["id"]: p for p in raw["people"]}
+    for person in facts["people"]:
+        pid = person["id"]
+        evidence = people[pid]["evidence"]
+        assert person["evidence"] == evidence
+        if evidence:
+            assert any(person["quote"] in lines for lines in evidence.values())
+    children = {(c["child"], c["parent"]): c["quote"] for c in raw["children"]}
+    for link in facts["child_of"]:
+        assert link["quote"] == children[link["child"], link["parent"]]
+    marriages = {(m["a"], m["b"]): m["quote"] for m in raw["marriages"]}
+    for pair in facts["married"]:
+        assert pair["quote"] == marriages[pair["a"], pair["b"]]
+    holdings = {(h["person"], h["tract"]): h["quote"] for h in raw["holdings"]}
+    for held in facts["held"]:
+        assert held["quote"] == holdings[held["person"], held["tract"]]
+    for tract in facts["tracts"]:
+        assert tract["quote"] in [h["quote"] for h in raw["holdings"] if h["tract"] == tract["id"]]
+
+
+def test_export_refuses_a_sentence_removed_from_the_opinion(tmp_path: Path) -> None:
+    raw = load_family(REPO_ROOT / "families/reed-v-norman.json")
+    manifest = json.loads((REPO_ROOT / "sources/manifest.json").read_text())
+    source = next(s for s in manifest["sources"] if s["id"] == raw["opinion"]["source"])
+    path = tmp_path / source["path"]
+    path.parent.mkdir(parents=True)
+    sentence = raw["children"][0]["quote"]
+    original = (REPO_ROOT / source["path"]).read_bytes()
+    assert sentence.encode() in original
+    path.write_bytes(original.replace(sentence.encode(), b"Changed in this copy."))
+    # Pin the edited copy so this exercises the text check after the hash check.
+    source["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    (tmp_path / "sources/manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(export.ExportError) as caught:
+        export.render(raw, load_rules(), root=tmp_path)
+    assert raw["id"] in str(caught.value)
+    message = next(line for line in str(caught.value).splitlines() if "children[0]" in line)
+    assert "children[0] (jc-reed, jj-reed)" in message
+    assert "not found verbatim" in message and sentence in message
+
+
+def test_a_person_known_only_from_a_child_link_carries_that_quote() -> None:
+    raw = load_family(REPO_ROOT / "families/bell-v-carter.json")
+    facts = export.build(raw, load_rules())["facts"]
+    person = next(p for p in facts["people"] if p["id"] == "carter-child-3")
+    link = next(c for c in raw["children"] if c["child"] == person["id"])
+    assert person["evidence"] == {}
+    assert person["quote"] == link["quote"]
+
+
+def test_simultaneous_death_export_keeps_the_pair_and_its_quote() -> None:
+    # Use the overlapping dates from the family loader's simultaneous-death test.
+    raw = load_family(REPO_ROOT / "families/reed-v-norman.json")
+    a, b = "rachel-norman-reed", "elizabeth-norman-reed"
+    people = {p["id"]: p for p in raw["people"]}
+    people[b]["died"] = people[a]["died"]
+    sentence = people[a]["evidence"]["died"][0]
+    raw["simultaneous_deaths"] = [{"people": [a, b], "quote": sentence}]
+    rows = export.build(raw, load_rules())["facts"]["died_with"]
+    assert rows == [{"a": a, "b": b, "quote": sentence, "cite": raw["opinion"]["cite"]}]
+
+
+def test_export_refuses_unchecked_evidence_even_on_an_unknown_date() -> None:
+    raw = load_family(REPO_ROOT / "families/reed-v-norman.json")
+    person = next(p for p in raw["people"] if p["id"] == "jj-reed")
+    assert person["born"] is None
+    sentence = "This line is absent from the opinion."
+    person["evidence"]["born"] = [sentence]
+    with pytest.raises(export.ExportError) as caught:
+        export.build(raw, load_rules())
+    assert "jj-reed.born" in str(caught.value) and sentence in str(caught.value)
+
+
+def test_export_checks_the_opinion_cite_against_the_manifest() -> None:
+    raw = load_family(REPO_ROOT / "families/reed-v-norman.json")
+    raw["opinion"]["cite"] = "Wrong citation"
+    with pytest.raises(export.ExportError, match=r"reed-v-norman.*opinion.cite"):
+        export.build(raw, load_rules())
 
 
 def test_export_round_trip_counts() -> None:
@@ -88,8 +256,16 @@ def test_export_round_trip_counts() -> None:
         graph.close()
 
 
+@cache
+def release_results() -> dict[str, Any]:
+    release: dict[str, Any] = json.loads(
+        (REPO_ROOT / "results" / "check-opinions-release.json").read_text(encoding="utf-8")
+    )
+    return release
+
+
 def results_family(family_id: str) -> dict[str, Any]:
-    found: dict[str, Any] = next(f for f in RELEASE["families"] if f["id"] == family_id)
+    found: dict[str, Any] = next(f for f in release_results()["families"] if f["id"] == family_id)
     return found
 
 

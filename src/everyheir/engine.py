@@ -5,6 +5,7 @@ descendants) are the shared Cypher files under cypher/. The split itself is plai
 arithmetic with fractions. The shares are written as PASSED_TO edges, summed again in Cypher,
 and the transaction commits only when they add up to exactly 1. Anything the rules or the
 record cannot settle is refused with a reason, and a refusal writes nothing.
+What-if reads use the same settlement checks and always roll back their transaction.
 """
 
 from __future__ import annotations
@@ -13,11 +14,12 @@ import re
 import shutil
 import tempfile
 from collections.abc import Callable
-from dataclasses import dataclass, replace
-from datetime import date
+from dataclasses import dataclass, field, replace
+from datetime import date, timedelta
 from fractions import Fraction
+from itertools import pairwise
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, NamedTuple
 
 import relate
 
@@ -37,7 +39,7 @@ DEEDS_NOT_READ = "no sale or gift by an heir is recorded, and deeds are not read
 def link_assumption(child: str, parent: str) -> str:
     return (
         f"{child} is treated as a birth child able to inherit from {parent}: not adopted out,"
-        " not born outside the marriage without proof, not the parent's killer, as entered"
+        " not born outside the marriage without proof, not the parent's killer, as entered."
     )
 
 
@@ -93,6 +95,14 @@ class Refused(Exception):
         self.message = message
 
 
+def _descent_line(ids: list[str], proposed: tuple[str, str] | None = None) -> str:
+    steps = []
+    for child, parent in pairwise(ids):
+        verb = "would be" if (child, parent) == proposed else "is"
+        steps.append(f"{child!r} {verb} a child of {parent!r}")
+    return ", and ".join(steps)
+
+
 @dataclass(frozen=True)
 class Reason:
     code: str
@@ -111,6 +121,14 @@ class Share:
 
 
 @dataclass(frozen=True)
+class LeftOut:
+    person: str
+    name: str
+    reason: str
+    detail: str
+
+
+@dataclass(frozen=True)
 class Settlement:
     decedent: str
     era_id: str
@@ -124,6 +142,9 @@ class Settlement:
 class Refusal:
     decedent: str
     reasons: tuple[Reason, ...]
+
+    def has_code(self, code: str) -> bool:
+        return any(reason.code == code for reason in self.reasons)
 
 
 @dataclass(frozen=True)
@@ -179,6 +200,45 @@ class Holdings:
     unclear: tuple[str, ...]
     total: Fraction
     assumptions: tuple[str, ...]
+
+
+def unclear_date_message(names: tuple[str, ...], as_of: date) -> str:
+    return (
+        f"{', '.join(names)} died in a date range that includes {as_of}, so it is not"
+        " known whether the share had passed on that date"
+    )
+
+
+class GraphCounts(NamedTuple):
+    nodes: int
+    relationships: int
+
+
+@dataclass(frozen=True)
+class Hypothetical[T]:
+    value: T
+    hypothetical: Literal[True] = field(default=True, init=False)
+
+
+@dataclass(frozen=True)
+class Scenario:
+    order: tuple[str, ...]
+    settlements: tuple[Hypothetical[Settlement], ...] = ()
+    refusal: Refusal | None = None
+    holdings: Hypothetical[Holdings] | None = None
+
+    @classmethod
+    def refused(cls, person: str, code: str, message: str) -> Scenario:
+        return cls((person,), refusal=Refusal(person, (Reason(code, message),)))
+
+
+@dataclass(frozen=True)
+class WhatIfResult:
+    scenarios: tuple[Scenario, ...]
+    before: GraphCounts
+    during: GraphCounts
+    after: GraphCounts
+    hypothetical: Literal[True] = field(default=True, init=False)
 
 
 def live_lines(parent: str, children: dict[str, list[Kin]]) -> list[Kin]:
@@ -494,15 +554,22 @@ class Graph:
             raise Refused("unknown_person", f"{child!r} or {parent!r} has not been entered")
         guard = rows[0]
         if guard["cycle"]:
-            raise Refused("cycle", f"{child!r} would become their own ancestor")
+            if child == parent:
+                line = _descent_line([child, parent], (child, parent))
+            else:
+                ids = self.query(query("loop_path"), pairs=[[parent, child]])[0]["ids"]
+                line = _descent_line(ids)
+            raise Refused("cycle", f"{child!r} would become their own ancestor: {line}")
         if guard["born_before_parent"]:
             raise Refused("child_born_before_parent", f"{child!r} is born before {parent!r}")
         if guard["already_linked"]:
             raise Refused("already_linked", f"{child!r} is already a child of {parent!r}")
         if guard["married_in_line"]:
+            ids = self.query(query("married_link_path"), child=child, parent=parent)[0]["ids"]
+            line = _descent_line(ids, (child, parent))
             raise Refused(
                 "married_in_line",
-                f"linking {child!r} to {parent!r} would put a married couple in one line",
+                f"linking {child!r} to {parent!r} would put a married couple in one line: {line}",
             )
         self.query(query("add_child"), child=child, parent=parent)
 
@@ -514,7 +581,11 @@ class Graph:
         if found[0]["n"] != 2:
             raise Refused("unknown_person", f"{a!r} or {b!r} has not been entered")
         if self.query(query("guard_add_marriage"), a=a, b=b)[0]["married_in_line"]:
-            raise Refused("married_in_line", f"{a!r} and {b!r} are in one line of descent")
+            ids = self.query(query("loop_path"), pairs=[[a, b], [b, a]])[0]["ids"]
+            raise Refused(
+                "married_in_line",
+                f"{a!r} and {b!r} are in one line of descent: {_descent_line(ids)}",
+            )
         self.query(query("add_marriage"), a=a, b=b)
 
     def add_simultaneous_death(self, a: str, b: str) -> None:
@@ -728,6 +799,11 @@ class Graph:
         return result
 
     def _settle(self, x: str) -> Settlement | Refusal:
+        return self._settle_using(x, self._era_for)
+
+    def _settle_using(
+        self, x: str, choose: Callable[[dict[str, Any]], RuleEra | Reason]
+    ) -> Settlement | Refusal:
         rows = self.query(query("death_context"), x=x)
         if not rows:
             raise KeyError(x)
@@ -745,7 +821,7 @@ class Graph:
         if too_deep_descent is not None:
             return refuse(too_deep_descent)
 
-        era_or_reason = self._era_for(ctx)
+        era_or_reason = choose(ctx)
         if isinstance(era_or_reason, Reason):
             return refuse(era_or_reason)
         era = era_or_reason
@@ -902,7 +978,8 @@ class Graph:
         if not rule.person_checked and not self.development:
             problems = "; ".join(rule.person_problems) or "not person-checked"
             return Reason(
-                "not_person_checked", f"rule {rule.id} is not checked by a person: {problems}"
+                "not_person_checked",
+                f"rule {rule.id} has no recorded check that still counts: {problems}",
             )
         return rule
 
@@ -1000,20 +1077,214 @@ class Graph:
         end = found["end_before"]
         if not (found["start"] <= died_from and (end is None or died_to < end)):
             return Reason("era_span", f"the death date range {span} runs outside {found['id']}")
+        return self._checked_era(found, span)
+
+    def _checked_era(self, found: dict[str, Any], span: str) -> RuleEra | Reason:
         era = self.book.era(found["id"])
         if era.gap_code is not None:
             return Reason(era.gap_code, f"{span} falls in {era.title}: {era.gap_reason}")
         if not era.verified or not found["verified"]:
             problems = "; ".join(era.problems) or "not verified"
             return Reason("unverified_era", f"rule era {era.id} is not verified: {problems}")
-        if not era.person_checked and not self.development:
+        if not (era.person_checked and found["person_checked"]) and not self.development:
             problems = "; ".join(era.person_problems) or "not person-checked"
             return Reason(
-                "not_person_checked", f"rule era {era.id} is not checked by a person: {problems}"
+                "not_person_checked",
+                f"rule era {era.id} has no recorded check that still counts: {problems}",
             )
-        return era
+        return era if found["person_checked"] else replace(era, person_checked=False)
+
+    def what_if(
+        self,
+        *,
+        both_orders: str | None = None,
+        dies_tomorrow: str | None = None,
+        tract: str | None = None,
+        on: date | None = None,
+        death: str | None = None,
+        era: str | None = None,
+        prior_deaths: tuple[str, ...] = (),
+    ) -> WhatIfResult:
+        """Read a possible outcome on a writable graph. Always roll back the transaction.
+
+        Give a pair member, a living owner with a tract and date, or a death with an era.
+        For a living owner, prior_deaths gives the family's replay order if needed.
+        """
+        if (
+            sum(p is not None for p in (both_orders, dies_tomorrow, death)) != 1
+            or (tract is not None) != (dies_tomorrow is not None)
+            or (on is not None) != (dies_tomorrow is not None)
+            or (era is not None) != (death is not None)
+            or (prior_deaths and dies_tomorrow is None)
+        ):
+            raise ValueError(
+                "give one pair member, one owner with a tract and date, or one death with an era"
+            )
+        if self.db.transaction_active():
+            raise RuntimeError("what-if needs its own transaction")
+
+        def counts() -> GraphCounts:
+            return GraphCounts(self.db.node_count(), self.db.relationship_count())
+
+        before = counts()
+        self.db.begin_transaction()
+        try:
+            if both_orders is not None:
+                scenarios = self._both_orders(both_orders)
+            elif dies_tomorrow is not None and tract is not None and on is not None:
+                scenarios = (self._owner_dies(dies_tomorrow, tract, on, prior_deaths),)
+            else:
+                assert death is not None and era is not None
+                self.query(query("what_if_clear_estates"), ids=[death])
+
+                def named_era(ctx: dict[str, Any]) -> RuleEra | Reason:
+                    rows = self.query(query("what_if_era"), id=era)
+                    if not rows:
+                        return Reason("no_era", f"no rule era has the id {era!r}")
+                    return self._checked_era(rows[0], f"the assumed era for {ctx['name']}")
+
+                result = self._settle_using(death, named_era)
+                scenarios = (_scenario(death, result),)
+        finally:
+            try:
+                during = counts()
+            finally:
+                if self.db.transaction_active():
+                    self.db.rollback_transaction()
+                after = counts()
+                if after != before:
+                    raise RuntimeError(f"graph counts changed after rollback: {before} to {after}")
+        return WhatIfResult(scenarios, before, during, after)
+
+    def _owner_dies(
+        self, person: str, tract: str, day: date, prior_deaths: tuple[str, ...]
+    ) -> Scenario:
+        for prior in prior_deaths:
+            (record,) = self.query(query("death_context"), x=prior)
+            if record["settled"] or (record["died_from"] and record["died_from"] > day):
+                continue
+            result = self._settle(prior)
+            if isinstance(result, Refusal):
+                return _scenario(prior, result)
+        rows = self.query(query("person_dates"), id=person)
+        if not rows:
+            return Scenario.refused(person, "unknown_person", f"{person} has not been entered")
+        held = self.holdings(tract, day)
+        if held.unclear:
+            return Scenario.refused(
+                person,
+                "as_of_unclear",
+                f"a death date is unclear on {day}: {', '.join(held.unclear)}",
+            )
+        if rows[0]["died_from"] is not None or person not in {h.owner for h in held.owners}:
+            return Scenario.refused(
+                person, "bad_value", f"{person} must be a living owner of {tract} on {day}"
+            )
+        newest = max(self.book.eras, key=lambda era: era.start, default=None)
+        if newest is None:
+            return Scenario.refused(person, "no_era", "no rule era has been entered")
+        if newest.end is not None and day >= newest.end:
+            last = newest.end - timedelta(days=1)
+            return Scenario.refused(
+                person,
+                "no_era",
+                f"no rule era covers deaths after {last:%B %Y} yet (the newest, {newest.id},"
+                f" ends before {newest.end}), so a death on {day} can't be settled",
+            )
+        try:
+            self._apply({"kind": "move_dates", "id": person, "died": [day.isoformat()] * 2})
+        except Refused as error:
+            return Scenario.refused(person, error.code, error.message)
+        scenario = _scenario(person, self._settle(person))
+        if scenario.refusal:
+            return scenario
+        return replace(scenario, holdings=Hypothetical(self.holdings(tract, day)))
+
+    def _simultaneous_kin(self, person: str) -> set[str]:
+        kin = self.query(query("spouses"), x=person) + self.query(query("descendants"), x=person)
+        return {k["id"] for k in kin if k["status"] == "simultaneous"}
+
+    def _both_orders(self, person: str) -> tuple[Scenario, ...]:
+        original = self._settle(person)
+        # Every estate that needs this person's order of death. A pair of two people counts once
+        # from either side; an estate tied to more people is its own entry.
+        pairs: dict[object, tuple[Refusal, set[str]]] = {}
+        if isinstance(original, Refusal) and original.has_code("simultaneous_death_rule_unread"):
+            kin = self._simultaneous_kin(person)
+            pairs[_pair_key(person, kin)] = (original, kin)
+        for row in self.query(query("death_partners"), x=person):
+            partner = row["id"]
+            kin = self._simultaneous_kin(partner)
+            if person not in kin:
+                continue
+            estate = self._settle(partner)
+            if isinstance(estate, Refusal) and estate.has_code("simultaneous_death_rule_unread"):
+                pairs.setdefault(_pair_key(partner, kin), (estate, kin))
+        if len(pairs) == 1:
+            ((estate, kin),) = pairs.values()
+            return self._replay_pair(estate, kin)
+        if pairs:
+            # In two pairs with no known order, no one pair answers for this person.
+            return tuple(_scenario(estate.decedent, estate) for estate, _ in pairs.values())
+        if isinstance(original, Refusal):
+            return (_scenario(person, original),)
+        return (
+            Scenario.refused(person, "bad_value", f"the rule already settles {person}'s death"),
+        )
+
+    def _replay_pair(self, original: Refusal, partners: set[str]) -> tuple[Scenario, ...]:
+        person = original.decedent
+        if len(partners) != 1:
+            return (_scenario(person, original),)
+        other = partners.pop()
+        dates = {r["id"]: r for r in self.query(query("death_dates"), ids=[person, other])}
+        record = dates[person]
+        if self.book.survivorship_covering(record["died_from"], record["died_to"]):
+            return (_scenario(person, original),)
+        self.query(query("what_if_separate_pair"), a=person, b=other)
+        return tuple(
+            self._death_order(order, dates) for order in ((person, other), (other, person))
+        )
+
+    def _death_order(self, order: tuple[str, str], dates: dict[str, dict[str, Any]]) -> Scenario:
+        # Change only the other person's dates for each estate's read. Both estates keep
+        # their actual dates for the rule, the other heirs and the shares written to the graph.
+        self.query(query("what_if_clear_estates"), ids=list(order))
+        settlements: list[Hypothetical[Settlement]] = []
+        for person, other in (order, order[::-1]):
+            actual = dates[other]
+            change = {"kind": "move_dates", "id": other}
+            first = person == order[0]
+            boundary = dates[person]["died_to" if first else "died_from"]
+            try:
+                if boundary == (date.max if first else date.min):
+                    raise Refused("bad_value", f"cannot order {person}'s open-ended death date")
+                day = boundary + timedelta(days=1 if first else -1)
+                self._apply({**change, "died": [day.isoformat()] * 2, "alive_on": None})
+            except Refused as error:
+                refusal = Refusal(person, (Reason(error.code, error.message),))
+                return Scenario(order, tuple(settlements), refusal)
+            outcome = self._settle(person)
+            self._apply(
+                {
+                    **change,
+                    "died": [actual["died_from"].isoformat(), actual["died_to"].isoformat()],
+                    "alive_on": actual["alive_on"].isoformat() if actual["alive_on"] else None,
+                }
+            )
+            if isinstance(outcome, Refusal):
+                return Scenario(order, tuple(settlements), outcome)
+            settlements.append(Hypothetical(outcome))
+        return Scenario(order, tuple(settlements))
 
     # Reading ownership.
+
+    def left_out(self, decedent: str) -> list[LeftOut]:
+        """Relatives who took no share at this settled death, with the reason for each."""
+        return [
+            LeftOut(r["person"], r["name"] or r["person"], r["reason"], ", ".join(r["details"]))
+            for r in self.query(query("left_out"), x=decedent)
+        ]
 
     def holdings(self, tract: str, as_of: date) -> Holdings:
         """Owners of a tract on a date. Raises ShareRangeError if a path's product or a sum
@@ -1037,15 +1308,42 @@ class Graph:
             )
             for r in rows
         )
-        unclear = tuple(
-            r["name"] for r in self.query(query("holdings_unclear"), tract=tract, as_of=as_of)
-        )
+        unclear = self._unclear_deaths(tract, as_of)
         total = sum((Fraction(h.num, h.den) for h in owners), Fraction(0))
         parts = self.query(query("held_total"), tract=tract)[0]["parts"]
         held = sum((Fraction(wire_int(n), wire_int(d)) for n, d in parts), Fraction(0))
         if total != held:
             raise RuntimeError(f"holdings of {tract} add up to {total}, but {held} was held")
         return Holdings(tract, as_of, owners, unclear, total, (DEEDS_NOT_READ,))
+
+    def _unclear_deaths(self, tract: str, as_of: date) -> tuple[str, ...]:
+        return tuple(
+            r["name"] for r in self.query(query("holdings_unclear"), tract=tract, as_of=as_of)
+        )
+
+    def owner_paths(
+        self, tract: str, as_of: date, owner: str | None = None
+    ) -> dict[str, list[list[str]]]:
+        """Group paths by owner id. Each path runs from its first holder to the owner."""
+        unclear = self._unclear_deaths(tract, as_of)
+        if unclear:
+            raise Refused("as_of_unclear", unclear_date_message(unclear, as_of))
+        paths: dict[str, list[list[str]]] = {}
+        for row in self.query(query("owner_paths"), tract=tract, as_of=as_of, owner=owner):
+            paths.setdefault(row["owner"], []).append(row["path"])
+        return paths
+
+
+def _pair_key(decedent: str, kin: set[str]) -> object:
+    """Two people whose order is unknown are one pair, named from either side. An estate whose
+    order is unknown against more people keeps its own entry, so no estate is dropped."""
+    return frozenset({decedent, *kin}) if len(kin) == 1 else (decedent, frozenset(kin))
+
+
+def _scenario(person: str, outcome: Settlement | Refusal) -> Scenario:
+    if isinstance(outcome, Refusal):
+        return Scenario((person,), refusal=outcome)
+    return Scenario((person,), (Hypothetical(outcome),))
 
 
 class ShareRangeError(RuntimeError):

@@ -87,6 +87,22 @@ COMMANDS = (
         example=f"{CLI} holdings --family reed-v-norman --asof 1920-12-31",
     ),
     Command(
+        "everyheir what-if",
+        f"{CLI} what-if --family ID (--both-orders PERSON | --dies-tomorrow PERSON --tract TRACT"
+        " | --death PERSON --era ERA) [--development]",
+        "Ask what one death would change, then roll back every change. Every line starts with"
+        " `hypothetical:`. A death tomorrow is refused with `no_era`, because no rule era covers"
+        " deaths after June 2022 yet. Earlier deaths in the family, and whether the person is a"
+        " living owner, are checked first.",
+        "Reads the family and rules. It builds the graph in memory and leaves it as it was.",
+        (
+            (0, "Every scenario settled."),
+            (1, "A scenario was refused."),
+            (2, "The family is unknown or invalid, or the arguments are invalid."),
+        ),
+        example=f"{CLI} what-if --family reed-v-norman --death jj-reed --era ga-1969-widow-takes",
+    ),
+    Command(
         "everyheir explain",
         f"{CLI} explain [--tract TRACT] [--asof YYYY-MM-DD]",
         "Show Relate's own PROFILE plan for the holdings query on the committed store.",

@@ -102,7 +102,7 @@ class OwnFamilyScreenTest {
         waitForTag("share-pdf")
         reveal(tag("link-assumption")).assertTextEquals(
             "a child is treated as a birth child able to inherit from a first holder: not adopted out, not born" +
-                " outside the marriage without proof, not the parent's killer, as entered",
+                " outside the marriage without proof, not the parent's killer, as entered.",
         )
         reveal(tag("deeds-line")).assertExists()
         reveal(tag("legal-line")).assertExists()

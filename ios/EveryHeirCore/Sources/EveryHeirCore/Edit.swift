@@ -125,12 +125,24 @@ public enum Edit {
         }
     }
 
-    public static func checkChild(child: String, parent: String, guard row: ChildGuard?) -> Reason? {
+    private static func descentLine(_ ids: [String], proposed: (String, String)? = nil) -> String {
+        zip(ids, ids.dropFirst()).map { child, parent in
+            let verb = proposed?.0 == child && proposed?.1 == parent ? "would be" : "is"
+            return "\(repr(child)) \(verb) a child of \(repr(parent))"
+        }.joined(separator: ", and ")
+    }
+
+    public static func checkChild(
+        child: String, parent: String, guard row: ChildGuard?,
+        cyclePath: () throws -> [String], marriedLinkPath: () throws -> [String]
+    ) rethrows -> Reason? {
         guard let row else {
             return Reason("unknown_person", "\(repr(child)) or \(repr(parent)) has not been entered")
         }
         if row.cycle {
-            return Reason("cycle", "\(repr(child)) would become their own ancestor")
+            let ids = child == parent ? [child, parent] : try cyclePath()
+            let line = descentLine(ids, proposed: (child, parent))
+            return Reason("cycle", "\(repr(child)) would become their own ancestor: \(line)")
         }
         if row.bornBeforeParent {
             return Reason("child_born_before_parent", "\(repr(child)) is born before \(repr(parent))")
@@ -139,23 +151,25 @@ public enum Edit {
             return Reason("already_linked", "\(repr(child)) is already a child of \(repr(parent))")
         }
         if row.marriedInLine {
+            let line = descentLine(try marriedLinkPath(), proposed: (child, parent))
             return Reason(
-                "married_in_line", "linking \(repr(child)) to \(repr(parent)) would put a married couple in one line")
+                "married_in_line", "linking \(repr(child)) to \(repr(parent)) would put a married couple in one line: \(line)")
         }
         return nil
     }
 
-    /// `add_marriage`: `countPeople` runs the `count_people` read for both ids, and only when the
-    /// two ids differ; `inLine` runs `guard_add_marriage`, and only when both are entered.
+    /// Read the path only when the marriage guard finds a line of descent.
     public static func checkMarriage<E: Error>(
-        a: String, b: String, countPeople: () throws(E) -> Int, inLine: () throws(E) -> Bool
+        a: String, b: String, countPeople: () throws(E) -> Int, inLine: () throws(E) -> Bool,
+        path: () throws(E) -> [String]
     ) throws(E) -> Reason? {
         if a == b { return Reason("bad_value", "a person cannot marry themselves") }
         if try countPeople() != 2 {
             return Reason("unknown_person", "\(repr(a)) or \(repr(b)) has not been entered")
         }
         if try inLine() {
-            return Reason("married_in_line", "\(repr(a)) and \(repr(b)) are in one line of descent")
+            let line = descentLine(try path())
+            return Reason("married_in_line", "\(repr(a)) and \(repr(b)) are in one line of descent: \(line)")
         }
         return nil
     }

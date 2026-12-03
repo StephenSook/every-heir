@@ -4775,6 +4775,25 @@
        "married_in_line": false
       }
      ]
+    },
+    {
+     "params": {
+      "pairs": [
+       [
+        "c1",
+        "x"
+       ]
+      ]
+     },
+     "read": "loop_path",
+     "rows": [
+      {
+       "ids": [
+        "c1",
+        "x"
+       ]
+      }
+     ]
     }
    ],
    "result": {
@@ -4783,7 +4802,7 @@
     ],
     "committed": false,
     "death": null,
-    "message": "'x' would become their own ancestor",
+    "message": "'x' would become their own ancestor: 'c1' is a child of 'x'",
     "replayed": [],
     "unsettled": []
    }
@@ -5281,7 +5300,7 @@
     ],
     "committed": false,
     "death": null,
-    "message": "'x' would become their own ancestor",
+    "message": "'x' would become their own ancestor: 'x' would be a child of 'x'",
     "replayed": [],
     "unsettled": []
    }
@@ -5319,6 +5338,25 @@
        "married_in_line": false
       }
      ]
+    },
+    {
+     "params": {
+      "pairs": [
+       [
+        "c1",
+        "x"
+       ]
+      ]
+     },
+     "read": "loop_path",
+     "rows": [
+      {
+       "ids": [
+        "c1",
+        "x"
+       ]
+      }
+     ]
     }
    ],
    "result": {
@@ -5327,7 +5365,7 @@
     ],
     "committed": false,
     "death": null,
-    "message": "'x' would become their own ancestor",
+    "message": "'x' would become their own ancestor: 'c1' is a child of 'x'",
     "replayed": [],
     "unsettled": []
    }
@@ -5719,6 +5757,29 @@
        "married_in_line": true
       }
      ]
+    },
+    {
+     "params": {
+      "pairs": [
+       [
+        "x",
+        "c1"
+       ],
+       [
+        "c1",
+        "x"
+       ]
+      ]
+     },
+     "read": "loop_path",
+     "rows": [
+      {
+       "ids": [
+        "c1",
+        "x"
+       ]
+      }
+     ]
     }
    ],
    "result": {
@@ -5727,7 +5788,7 @@
     ],
     "committed": false,
     "death": null,
-    "message": "'x' and 'c1' are in one line of descent",
+    "message": "'x' and 'c1' are in one line of descent: 'c1' is a child of 'x'",
     "replayed": [],
     "unsettled": []
    }
@@ -5776,6 +5837,29 @@
        "married_in_line": true
       }
      ]
+    },
+    {
+     "params": {
+      "pairs": [
+       [
+        "c1",
+        "x"
+       ],
+       [
+        "x",
+        "c1"
+       ]
+      ]
+     },
+     "read": "loop_path",
+     "rows": [
+      {
+       "ids": [
+        "c1",
+        "x"
+       ]
+      }
+     ]
     }
    ],
    "result": {
@@ -5784,7 +5868,7 @@
     ],
     "committed": false,
     "death": null,
-    "message": "'c1' and 'x' are in one line of descent",
+    "message": "'c1' and 'x' are in one line of descent: 'c1' is a child of 'x'",
     "replayed": [],
     "unsettled": []
    }
@@ -5946,6 +6030,30 @@
        "married_in_line": true
       }
      ]
+    },
+    {
+     "params": {
+      "pairs": [
+       [
+        "g1",
+        "x"
+       ],
+       [
+        "x",
+        "g1"
+       ]
+      ]
+     },
+     "read": "loop_path",
+     "rows": [
+      {
+       "ids": [
+        "g1",
+        "c1",
+        "x"
+       ]
+      }
+     ]
     }
    ],
    "result": {
@@ -5954,7 +6062,7 @@
     ],
     "committed": false,
     "death": null,
-    "message": "'g1' and 'x' are in one line of descent",
+    "message": "'g1' and 'x' are in one line of descent: 'g1' is a child of 'c1', and 'c1' is a child of 'x'",
     "replayed": [],
     "unsettled": []
    }
@@ -5992,6 +6100,22 @@
        "married_in_line": true
       }
      ]
+    },
+    {
+     "params": {
+      "child": "s",
+      "parent": "c1"
+     },
+     "read": "married_link_path",
+     "rows": [
+      {
+       "ids": [
+        "s",
+        "c1",
+        "x"
+       ]
+      }
+     ]
     }
    ],
    "result": {
@@ -6000,7 +6124,7 @@
     ],
     "committed": false,
     "death": null,
-    "message": "linking 's' to 'c1' would put a married couple in one line",
+    "message": "linking 's' to 'c1' would put a married couple in one line: 's' would be a child of 'c1', and 'c1' is a child of 'x'",
     "replayed": [],
     "unsettled": []
    }
@@ -6038,6 +6162,21 @@
        "married_in_line": true
       }
      ]
+    },
+    {
+     "params": {
+      "child": "s",
+      "parent": "x"
+     },
+     "read": "married_link_path",
+     "rows": [
+      {
+       "ids": [
+        "s",
+        "x"
+       ]
+      }
+     ]
     }
    ],
    "result": {
@@ -6046,7 +6185,7 @@
     ],
     "committed": false,
     "death": null,
-    "message": "linking 's' to 'x' would put a married couple in one line",
+    "message": "linking 's' to 'x' would put a married couple in one line: 's' would be a child of 'x'",
     "replayed": [],
     "unsettled": []
    }
@@ -6084,6 +6223,21 @@
        "married_in_line": true
       }
      ]
+    },
+    {
+     "params": {
+      "child": "x",
+      "parent": "s"
+     },
+     "read": "married_link_path",
+     "rows": [
+      {
+       "ids": [
+        "x",
+        "s"
+       ]
+      }
+     ]
     }
    ],
    "result": {
@@ -6092,7 +6246,7 @@
     ],
     "committed": false,
     "death": null,
-    "message": "linking 'x' to 's' would put a married couple in one line",
+    "message": "linking 'x' to 's' would put a married couple in one line: 'x' would be a child of 's'",
     "replayed": [],
     "unsettled": []
    }
@@ -7278,7 +7432,7 @@
    }
   }
  ],
- "engine_sha256": "01941973707a1538a50d427b940a19bd82afcaa7e3fb14c8e214c312456e3776",
+ "engine_sha256": "cb9e65be192da75a077454d43b3be4f17fae717dac5c2c9ec36e673dfa9d84f0",
  "generator": "ios/EveryHeirCore/Tests/Vectors/make_edit_vectors.py",
  "holdings": [
   {
