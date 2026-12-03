@@ -62,7 +62,7 @@ Read the exit code first, then check `code` and `retryable` in the JSON error th
 | `relate` | 7 | The query timed out. | Ask a narrower question or set a longer `--timeout`. Retry at most once. |
 | `everyheir holdings` | 0 | Owners printed. | Report the rows. |
 | `everyheir holdings` | 1 | No owners are printed. A death on or before the date was refused, or a death's date range includes the date (`as_of_unclear`). | Report the refusal code and its fix from [docs/refusals.md](docs/refusals.md). For `as_of_unclear`, ask about a date outside that death's range. Never guess a share. |
-| `everyheir holdings` | 2 | Unknown family id, bad date, or date before the family file's earliest record. | Check the family id against `families/`. Use `YYYY-MM-DD` for the date. For an early date, use the earliest date shown or a later date. |
+| `everyheir holdings` | 2 | Unknown family id, bad date, or date before the family file's earliest record. | For an unknown family id, use the list the command prints. Use `YYYY-MM-DD` for the date. For an early date, use the earliest date shown or a later date. |
 
 For a refusal such as `election_unknown`, report its code, reason and fix as written in [docs/refusals.md](docs/refusals.md). Never guess a share.
 

@@ -27,7 +27,7 @@ from typing import Any
 from everyheir import court_check as cc
 from everyheir import export, sealed
 from everyheir.engine import Graph, Refusal, Settlement
-from everyheir.families import FamilyError, build_graph, date_range, load_family
+from everyheir.families import FamilyError, build_graph, date_range, family_paths, load_family
 from everyheir.rules import REPO_ROOT, load_rules
 
 RELEASE = "release (only eras a person has checked)"
@@ -338,9 +338,10 @@ def _undated_holding(raw: dict[str, Any]) -> str:
 
 
 def holdings(family: str, as_of: date, development: bool = False, root: Path = REPO_ROOT) -> int:
+    paths = family_paths(root)
     path = root / "families" / f"{family}.json"
-    if not path.is_file():
-        known = ", ".join(sorted(p.stem for p in (root / "families").glob("*.json")))
+    if path not in paths or not path.is_file():
+        known = ", ".join(sorted(p.stem for p in paths))
         print(f"no family {family} in families/; the families are: {known}", file=sys.stderr)
         return 2
     try:

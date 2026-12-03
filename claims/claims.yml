@@ -176,6 +176,13 @@
   proof: "add_parser(\"holdings\""
   in: ["src/everyheir/cli.py"]
   status: WIRED
+- id: holdings-lists-family-ids
+  surface: "README.md"
+  says: "If `holdings` reports an unknown family id, pick an id from the list it prints."
+  technology: "everyheir CLI"
+  proof: "the families are: {known}"
+  in: ["src/everyheir/cli.py"]
+  status: WIRED
 - id: holdings-refuses-before-the-record
   surface: "README.md"
   says: "A date before the earliest date in the family file is refused with exit 2"

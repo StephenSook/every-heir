@@ -152,10 +152,23 @@ def test_an_unverified_era_is_refused_in_both_modes(capsys: pytest.CaptureFixtur
         assert "no owners on 1989-06-30: the death of gigger-decedent is not settled" in out
 
 
-def test_an_unknown_family_or_date_is_refused_by_name(capsys: pytest.CaptureFixture[str]) -> None:
-    code, _, err = run(capsys, "--family", "nobody", "--asof", "1920-12-31")
+@pytest.mark.parametrize("family", ["nope", "held-out-answers"])
+def test_an_unknown_family_lists_only_family_ids(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, family: str
+) -> None:
+    def fail_if_loaded(path: Path, _root: Path) -> None:
+        pytest.fail(f"tried to load {path.name}")
+
+    monkeypatch.setattr(cli, "load_family", fail_if_loaded)
+    code, out, err = run(capsys, "--family", family, "--asof", "1920-12-31")
+    known = sorted(path.stem for path in family_paths())
+    assert "held-out-answers" not in known
     assert code == 2
-    assert "no family nobody in families/" in err and REED in err
+    assert out == ""
+    assert err == f"no family {family} in families/; the families are: {', '.join(known)}\n"
+
+
+def test_a_bad_date_is_refused_by_name(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exit_:
         cli.main(["holdings", "--family", REED, "--asof", "1920-13-01"])
     assert exit_.value.code == 2
