@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- The development server allows the whole data/export folder, so the Check page's build-time read of the court exports works under npm run dev.
 - A family typed into a form opened from the judge page link is kept when you visit another page, as a form opened with the button already was; an untouched link-opened form still closes when you leave.
 - Only one Menu shows in the header while a private family stays on screen under "Start another family".
 - After "Add a late heir" the banner names the person as every other surface does: "Late heir (example) gets 1/10".
