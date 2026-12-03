@@ -3925,3 +3925,11 @@ One entry per change: what changed, why, and how it was checked.
   - if the person doesn't know, it reports `inheritance_unconfirmed` and stops, without calling settle_all or read_holdings.
 - Why: review round 2 on #32 (Astra) found that the guide withheld an unconfirmed link and then settled anyway. With a parent dying in 2010, the confirmed sibling's share changed from 1/2 to 1/1.
 - Checked: the test failed first. It also now requires the question before add_child_link: with the link moved first, it fails.
+
+### The court table's closing line compares refusal reasons and only real outcome changes
+
+- What: the per-figure comparison includes a refused figure's reasons. A case is named under "the replay differs" only when its deaths' eras or its shares differ from the sealed prediction. A flag on the equal-split baseline, or a death's person-checked mark, doesn't count.
+- Why: review round 2 on #32 (Astra) found:
+  - a figure refused for different reasons read as the same result;
+  - a baseline-only change was called "the same rule eras, different shares".
+- Checked: the test plants a reasons change (Bell v. Carter) and a baseline-only change (Payton v. Johnson), and failed first. The README line didn't change.

@@ -72,6 +72,14 @@ def _death_record(outcome: cc.DeathOutcome) -> dict[str, Any]:
     return {"settled": outcome.settled, "era": outcome.era_id, "codes": list(outcome.codes)}
 
 
+# The parts of a sealed prediction that are shares, and those that are deaths or shares, as
+# not_blind_because names them. The equal-split baseline is neither.
+SHARES = frozenset(
+    {"holdings_after_each_death", "holdings_after_last_death", "holdings_provisional"}
+)
+PREDICTED_OUTCOMES = SHARES | {"deaths"}
+
+
 def closing_line(
     today: tuple[cc.FamilyCheck, ...] | list[cc.FamilyCheck],
     blind: tuple[cc.FamilyCheck, ...] | list[cc.FamilyCheck],
@@ -87,20 +95,28 @@ def closing_line(
         if check.set != "held-out":
             continue
         then_figures = sealed_by_id[check.id].figures
+        # A refused figure's answer is its reasons, so the codes are compared too.
         if any(
-            (a.graph, a.verdict) != (b.graph, b.verdict)
+            (a.graph, a.verdict, a.codes) != (b.graph, b.verdict, b.codes)
             for a, b in zip(then_figures, check.figures, strict=True)
             if a.figure_kind in cc.DECIDED
         ):
             changed.append(check.cite)
-        if any(r.startswith("the sealed prediction ") for r in check.not_blind_because):
+        moved_keys = {
+            r.removeprefix("the sealed prediction ").removesuffix(" differs from the replay")
+            for r in check.not_blind_because
+            if r.startswith("the sealed prediction ")
+        }
+        # Only the deaths and the shares count. A flag on the equal-split baseline is neither.
+        if moved_keys & PREDICTED_OUTCOMES:
             then = deaths_cell(record[check.id]["deaths"]).replace("<br>", ", ")
             now = deaths_cell([_death_record(d) for d in check.deaths]).replace("<br>", ", ")
-            what = (
-                f"sealed: {then}, today: {now}"
-                if then != now
-                else "the same rule eras, different shares"
-            )
+            if then != now:
+                what = f"sealed: {then}, today: {now}"
+            elif moved_keys & SHARES:
+                what = "the same rule eras, different shares"
+            else:
+                continue
             none = (
                 ", which has no figure a court decided"
                 if check.verdict == "no decided figures"

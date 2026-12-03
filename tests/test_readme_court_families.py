@@ -130,9 +130,23 @@ def test_the_closing_line_compares_each_decided_figure_and_the_replay() -> None:
         if check.id == "roach-v-roach":
             share = "the sealed prediction holdings_after_last_death differs from the replay"
             return replace(check, not_blind_because=(*check.not_blind_because, share))
+        if check.id == "payton-v-johnson":
+            # Only the equal-split baseline moved: no share and no era changed.
+            flag = "the sealed prediction baseline_deaths differs from the replay"
+            return replace(check, not_blind_because=(*check.not_blind_because, flag))
+        if check.id == "bell-v-carter":
+            # A refused figure whose reasons changed is a different answer.
+            figures = list(check.figures)
+            i = next(i for i, f in enumerate(figures) if f.verdict == "refused")
+            figures[i] = replace(figures[i], codes=(*figures[i].codes, "election_unknown"))
+            return replace(check, figures=tuple(figures))
         return check
 
     line = writer.closing_line(tuple(map(planted, today.families)), blind.families, record)
     assert "the same result on the figures a court decided" not in line
-    assert "a figure a court decided for Jones v. Alexander, 163 Ga. App. 278 (1982)" in line
+    head = line.split(". The replay", 1)[0]
+    assert head.startswith("Today's engine gives a different result on a figure a court decided")
+    assert "Jones v. Alexander, 163 Ga. App. 278 (1982)" in head
     assert "Roach v. Roach, 285 Ga. 389 (2009) (the same rule eras, different shares)" in line
+    assert "Bell v. Carter, 138 Ga. 530 (1912)" in head
+    assert "Payton v. Johnson" not in line
