@@ -3700,3 +3700,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `scripts/fetch_sources.py` writes a PDF source's text whenever no origin hash was pinned before, even over an existing text file.
 - Why: review round 2 on the eras (Astra) found an existing extract with no origin pin was kept, so stale text passed the next check.
 - Checked: the new test failed first. The text stayed "FIRST STATUTE" under a PDF reading "AMENDED STATUTE".
+
+### The leak guard's index check reads the staged manifest
+
+- What: the guard takes the contact-detail exemption for staged files from the staged manifest, and for files on disk from the working one. Its self-test stages a file with a phone number that only the unstaged manifest lists, and catches it in the index.
+- Why: review round 2 on the eras (Astra) found an unstaged manifest edit could exempt staged bytes.
+- Checked: the self-test rejects all twelve planted violations, and the guard passes on the repo.

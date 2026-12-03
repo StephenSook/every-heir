@@ -38,6 +38,10 @@ if [[ ${1:-} == --selftest && $# == 1 ]]; then
     printf '%s\n' 'call (404) 555''-0134' >sources/legis/deeper/x.txt
     printf '%s\n' 'call (404) 555''-0134' >sources/notes.txt
     printf '%s\n' 'call (404) 555''-0134' >sources/legis/contacts.txt
+    printf '%s\n' 'call (404) 555''-0134' >sources/legis/staged.txt
+    git add -- sources/legis/staged.txt
+    printf '%s\n' '{"sources": [{"store": "pdf-text", "path": "sources/legis/summary-2099.txt"},' \
+        '{"store": "pdf-text", "path": "sources/legis/staged.txt"}]}' >sources/manifest.json
     status=0
     "$self" >"$scratch/bad.log" 2>&1 || status=$?
     [[ $status == 1 ]]
@@ -45,10 +49,11 @@ if [[ ${1:-} == --selftest && $# == 1 ]]; then
         'Raw log: transcript.jsonl' 'Home path: paths.md' 'Email address: mail.md' \
         'Phone number: phone.md' 'Mock switch: src/flag.py' \
         'Phone number: sources/legis/deeper/x.txt' 'Phone number: sources/notes.txt' \
-        'Phone number: sources/legis/contacts.txt'; do
+        'Phone number: sources/legis/contacts.txt' \
+        'Phone number: sources/legis/staged.txt (index)'; do
         grep -Fq "$want" "$scratch/bad.log" || { echo "MISSED: $want"; exit 1; }
     done
-    echo "PASS rejected all eleven planted violations (exit $status)"
+    echo "PASS rejected all twelve planted violations (exit $status)"
     exit 0
 fi
 
@@ -96,13 +101,14 @@ content_rules = [
 # details: the Office of Legislative Counsel's phone numbers and email address, and the Code
 # publisher's phone number. Only the files sources/manifest.json lists as PDF text sources there
 # are exempt, and only from the phone and email rules.
-def public_contact_files():
-    manifest = Path("sources/manifest.json")
-    if not manifest.is_file():
+def public_contact_files(manifest_text):
+    """The exempt paths, read from one copy of the manifest: the working tree's for files on
+    disk, the index's for staged files, so an unstaged manifest edit can't exempt staged bytes."""
+    if not manifest_text:
         return set()
     import json
 
-    sources = json.loads(manifest.read_text(encoding="utf-8")).get("sources", [])
+    sources = json.loads(manifest_text).get("sources", [])
     return {
         s["path"]
         for s in sources
@@ -110,14 +116,14 @@ def public_contact_files():
     }
 
 
-def problems(name, data):
+def problems(name, data, exempt):
     if b"\0" in data[:8192]:
         return []
     found = []
     for label, rule, only in content_rules:
         if only is not None and not only.search(name):
             continue
-        if label in ("Phone number", "Email address") and name in public_contacts:
+        if label in ("Phone number", "Email address") and name in exempt:
             continue
         if rule.search(data):
             found.append(label)
@@ -127,7 +133,16 @@ def problems(name, data):
 guard = os.path.realpath(sys.argv[1])
 root = Path(os.fsdecode(git("rev-parse", "--show-toplevel").rstrip(b"\n")))
 os.chdir(root)
-public_contacts = public_contact_files()
+working_manifest = Path("sources/manifest.json")
+public_contacts = public_contact_files(
+    working_manifest.read_text(encoding="utf-8") if working_manifest.is_file() else ""
+)
+staged_manifest = subprocess.run(
+    ["git", "show", ":sources/manifest.json"], capture_output=True, text=True
+)
+staged_contacts = public_contact_files(
+    staged_manifest.stdout if staged_manifest.returncode == 0 else ""
+)
 own = os.path.relpath(guard, os.path.realpath(root))
 pathspec = ["--", "."] if own.startswith("..") else ["--", ".", f":(exclude){own}"]
 listed = git("ls-files", "-z", "--cached", "--others", "--exclude-standard", *pathspec)
@@ -144,14 +159,14 @@ for name in sorted(paths):
         continue
     path = Path(name)
     if path.is_file() and not path.is_symlink():
-        for label in problems(name, path.read_bytes()):
+        for label in problems(name, path.read_bytes(), public_contacts):
             violations.append(f"{label}: {name} (working tree)")
 staged = git("diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z")
 for entry in filter(None, staged.split(b"\0")):
     name = os.fsdecode(entry)
     if name == own or private_path.search(name) or raw_log.search(name):
         continue
-    for label in problems(name, git("show", f":{name}")):
+    for label in problems(name, git("show", f":{name}"), staged_contacts):
         violations.append(f"{label}: {name} (index)")
 if violations:
     sys.exit("\n".join(violations))
