@@ -33,6 +33,9 @@ data class SpouseRule(
     val requiresElection: Boolean,
     val appliesTo: String,
     val unsettledLineCounts: List<Int>,
+    // The era's quote that names its floor fraction ("one-fifth"), when the era quotes that clause
+    // apart from its child's-part sentence. death_context.cypher reads it from the store.
+    val floorQuote: String? = null,
 )
 
 data class Era(

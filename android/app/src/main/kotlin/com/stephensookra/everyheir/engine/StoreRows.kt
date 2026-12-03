@@ -44,6 +44,7 @@ private fun Row.era() = Era(
         SpouseRule(
             mode, integer("floor_num"), integer("floor_den"), flag("requires_election"), text("applies_to"),
             (getValue("unsettled_line_counts") as List<*>?).orEmpty().map { Math.toIntExact(it as Long) },
+            floorQuote = optionalText("floor_quote"),
         )
     },
 )

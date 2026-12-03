@@ -4031,3 +4031,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `SpouseRule` carries `floorQuote`, `StoreRows.swift` reads it from the shared death context, and `Settle.swift` cites it when the floor beats a child's part, else `spouse-and-descendants`. `CoreVectorTests` reads each era row's `floor_quote`.
 - Why: the iPhone had to cite the same line as the Python engine for the 1983 widow.
 - Checked: `swift test` in `ios/EveryHeirCore` failed first on the 1983 widow's core vector, then passed (38 tests). The app's `OwnFamilyGenerationTests` and ci-local run on the simulator.
+
+### The Android engine cites the floor clause
+
+- What: `SpouseRule` carries `floorQuote`, the app's `StoreRows.kt` reads it from the shared death context, and `Settle.kt` cites it when the floor beats a child's part, else `spouse-and-descendants`. The core test's `VectorJson.kt` reads each era row's `floor_quote`.
+- Why: Android had to cite the same line as the Python engine for the 1983 widow.
+- Checked: `./gradlew :core:test` failed first on the 1983 widow's core vector, then passed. The app module needs the local relate-android build, so `OwnFamilyGenerationsTest` and ci-local run on the emulator.

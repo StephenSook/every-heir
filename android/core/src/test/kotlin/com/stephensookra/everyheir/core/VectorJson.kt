@@ -38,6 +38,7 @@ internal fun JsonNode.era() = Era(
             it, integer("floor_num"), integer("floor_den"), flag("requires_election"), text("applies_to"),
             if (get("unsettled_line_counts")?.isArray == true) fieldsOf("unsettled_line_counts").map { n -> n.intValue() }
             else emptyList(),
+            floorQuote = optionalText("floor_quote"),
         )
     },
 )
