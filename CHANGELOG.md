@@ -4238,3 +4238,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `own-family.test.ts` enters someone with no death date and a line 31 generations deep, settles them through the worker's `settle` step, and expects `no_death_date`, the code engine.py and the phones give.
 - Why: review round 1 on #43 (Astra) showed the worker's direct settle step reaches this case, which the earlier entry said no web path did.
 - Checked: CI's web job runs it (node isn't available locally). On the old order the same steps would give descent_too_deep.
+
+### The Docker image ships only committed family and site files, and the preview sends the hosted headers
+
+- What: `.dockerignore` leaves out `web/public/` and `families/` and lets back in exactly the files git tracks there, so a family file someone saves into either folder never enters an image. The new `scripts/serve_preview.py` serves the built page with the standard library and adds every header `vercel.json` sets for each path (Content-Security-Policy, Referrer-Policy, nosniff, the cache headers). The Dockerfile serves with it, not with `python -m http.server`.
+- Why: from the privacy audit (P15). A family file in either folder would have shipped with the image, and the Docker preview's engine worker had no response CSP or Referrer-Policy.
+- Checked: two new tests failed first, then passed. One holds the `.dockerignore` lists equal to `git ls-files`. The other starts the preview server and checks every vercel.json header on `/index.html`, `/sw.js` and `/assets/app.js`. The image wasn't built here.
