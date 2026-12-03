@@ -3969,3 +3969,16 @@ One entry per change: what changed, why, and how it was checked.
 - What: the AGENTS test requires the eligibility question's step to come before settle_all's step, and "On a yes, call **add_child_link**." The MCP refusal test makes a valid settle_all call raise and checks the whole reply, reason "The tool raised RuntimeError." included.
 - Why: review round 3 on #32 (Astra) found both tests passed with the question moved after settling, with "On a yes, skip", and with a wrong tool_error reason.
 - Checked: each of those three plants now fails its test.
+
+### The court closing line compares deaths person by person and holdings without dates
+
+- What: the closing line now:
+  - compares each death's outcome by the person who died, with refusal codes as a set;
+  - compares the holdings after each death and after the last without their dates.
+  A changed tract reads "the same deaths, different holdings", which also covers a refusal that became shares. Eras that move between deaths with the same counts read "the same rule eras, applied to different deaths".
+- Why: review round 1 on #36 (Astra) found:
+  - a one-day date correction read as a share change;
+  - eras swapped between two deaths were hidden by the per-era counts;
+  - refusal codes in another order read as a change;
+  - a refusal that became a share was called a changed fraction.
+- Checked: a new test plants all four and failed first. The Payton plant now changes a real baseline row, and a comparator that counts baseline changes fails it. The README line didn't change.

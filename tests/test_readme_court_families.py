@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -139,8 +140,15 @@ def test_the_closing_line_compares_each_decided_figure_and_the_replay() -> None:
             )
         if check.id == "payton-v-johnson":
             # Only the equal-split baseline moved: no share and no era changed.
+            assert check.baseline_deaths
+            first, *rest = check.baseline_deaths
+            moved = replace(first, settled=not first.settled, era_id="ga-1969-widow-takes")
             flag = "the sealed prediction baseline_deaths differs from the replay"
-            return replace(check, not_blind_because=(*check.not_blind_because, flag))
+            return replace(
+                check,
+                baseline_deaths=(moved, *rest),
+                not_blind_because=(*check.not_blind_because, flag),
+            )
         if check.id == "bell-v-carter":
             # A refused figure whose reasons changed is a different answer.
             figures = list(check.figures)
@@ -154,7 +162,7 @@ def test_the_closing_line_compares_each_decided_figure_and_the_replay() -> None:
     head = line.split(". The replay", 1)[0]
     assert head.startswith("Today's engine gives a different result on a figure a court decided")
     assert "Jones v. Alexander, 163 Ga. App. 278 (1982)" in head
-    assert "Roach v. Roach, 285 Ga. 389 (2009) (the same rule eras, different shares)" in line
+    assert "Roach v. Roach, 285 Ga. 389 (2009) (the same deaths, different holdings)" in line
     assert "Bell v. Carter, 138 Ga. 530 (1912)" in head
     assert "Payton v. Johnson" not in line
 
@@ -195,3 +203,71 @@ def test_the_closing_line_ignores_owner_order_and_the_provisional_flag() -> None
 
     line = writer.closing_line(tuple(map(planted, today.families)), blind.families, record)
     assert "Frady v. Irvin" not in line and "Roach v. Roach" not in line, line
+
+
+def test_the_closing_line_ignores_dates_and_code_order_and_names_moved_eras_and_refusals() -> None:
+    """A date correction or refusal codes in another order are the same outcome. Eras moved
+    between deaths with the same counts, or a tract that now has shares where it had a refusal,
+    are different outcomes."""
+    import importlib.util
+    import json
+    from dataclasses import replace
+
+    spec = importlib.util.spec_from_file_location("write_court_families", SCRIPT)
+    assert spec and spec.loader
+    writer = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(writer)
+    today = cc.run(REPO_ROOT)
+    blind = sealed.recompute(REPO_ROOT)
+    record = json.loads((REPO_ROOT / cc.SEALED_RECORD).read_text(encoding="utf-8"))["families"]
+
+    def same(check: cc.FamilyCheck) -> cc.FamilyCheck:
+        if check.id == "roach-v-roach":
+            # The same shares on a corrected date.
+            (person, as_of, tracts), *rest = check.timeline
+            day = (date.fromisoformat(as_of) + timedelta(days=1)).isoformat()
+            return replace(check, timeline=((person, day, tracts), *rest))
+        if check.id == "jones-v-alexander":
+            # The same refused death, its codes in the other order.
+            deaths = tuple(
+                replace(d, codes=tuple(reversed(d.codes))) if len(d.codes) > 1 else d
+                for d in check.deaths
+            )
+            assert deaths != check.deaths
+            return replace(check, deaths=deaths)
+        return check
+
+    line = writer.closing_line(tuple(map(same, today.families)), blind.families, record)
+    assert "Roach v. Roach" not in line and "Jones v. Alexander" not in line, line
+
+    era = "ga-1863-widow-elects"
+    other = "ga-1969-widow-takes"
+    planted = json.loads(json.dumps(record))
+    three = [
+        {"person": p, "settled": True, "era": e, "person_checked": True, "codes": []}
+        for p, e in (("x", era), ("y", other), ("z", era))
+    ]
+    planted["frady-v-irvin"]["deaths"] = three
+
+    def moved(check: cc.FamilyCheck) -> cc.FamilyCheck:
+        if check.id == "frady-v-irvin":
+            # Two deaths swap eras, and the count under each era stays the same.
+            deaths = tuple(
+                cc.DeathOutcome(p, True, e, True, (), ())
+                for p, e in (("x", era), ("y", era), ("z", other))
+            )
+            return replace(check, deaths=deaths)
+        if check.id == "roach-v-roach":
+            # A tract that had shares at the seal now gives a refusal code.
+            (person, as_of, tracts), *rest = check.timeline
+            (tract, _), *more = tracts.items()
+            changed = {tract: "share_arithmetic_out_of_range", **dict(more)}
+            return replace(check, timeline=((person, as_of, changed), *rest))
+        return check
+
+    line = writer.closing_line(tuple(map(moved, today.families)), blind.families, planted)
+    assert (
+        "Frady v. Irvin, 245 Ga. 307 (1980) (the same rule eras, applied to different deaths)"
+        in line
+    )
+    assert "Roach v. Roach, 285 Ga. 389 (2009) (the same deaths, different holdings)" in line

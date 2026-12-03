@@ -72,6 +72,20 @@ def _death_record(outcome: cc.DeathOutcome) -> dict[str, Any]:
     return {"settled": outcome.settled, "era": outcome.era_id, "codes": list(outcome.codes)}
 
 
+def _by_person(deaths: list[dict[str, Any]]) -> dict[str, tuple[Any, ...]]:
+    """Each death's outcome keyed by the person who died: settled, the era it settled under,
+    and its refusal codes as a set."""
+    return {
+        d["person"]: (d["settled"], d["era"] if d["settled"] else None, frozenset(d["codes"]))
+        for d in deaths
+    }
+
+
+def _each(steps: list[dict[str, Any]]) -> list[tuple[str, Any]]:
+    """The holdings after each death, keyed by the death and not its date."""
+    return [(step["death"], _shares(step["tracts"])) for step in steps]
+
+
 def _shares(value: Any) -> Any:
     """Holdings with each owner list sorted, so the same shares in another order compare equal.
     A tract's value may be a refusal code instead of a list."""
@@ -107,19 +121,29 @@ def closing_line(
             if a.figure_kind in cc.DECIDED
         ):
             changed.append(check.cite)
-        # The deaths' eras and the shares themselves, owners in any order, against the seal.
-        # A flag such as holdings_provisional, or the equal-split baseline, is neither.
-        then = deaths_cell(record[check.id]["deaths"]).replace("<br>", ", ")
-        now = deaths_cell([_death_record(d) for d in check.deaths]).replace("<br>", ", ")
-        replay = cc.family_json(check)
-        shares_moved = any(
-            _shares(record[check.id][key]) != _shares(replay[key])
-            for key in ("holdings_after_last_death", "holdings_after_each_death")
+        # Each death's outcome, person by person, with refusal codes as a set, and the
+        # holdings after each death and after the last, owners in any order and without
+        # dates. A date correction, the provisional flag or the equal-split baseline is none
+        # of these.
+        sealed_deaths = record[check.id]["deaths"]
+        deaths_moved = _by_person(sealed_deaths) != _by_person(
+            [{"person": d.person, **_death_record(d)} for d in check.deaths]
         )
-        if then != now:
+        replay = cc.family_json(check)
+        then_held = record[check.id]
+        holdings_moved = _shares(then_held["holdings_after_last_death"]) != _shares(
+            replay["holdings_after_last_death"]
+        ) or _each(then_held["holdings_after_each_death"]) != _each(
+            replay["holdings_after_each_death"]
+        )
+        then = deaths_cell(sealed_deaths).replace("<br>", ", ")
+        now = deaths_cell([_death_record(d) for d in check.deaths]).replace("<br>", ", ")
+        if deaths_moved and then != now:
             what = f"sealed: {then}, today: {now}"
-        elif shares_moved:
-            what = "the same rule eras, different shares"
+        elif deaths_moved:
+            what = "the same rule eras, applied to different deaths"
+        elif holdings_moved:
+            what = "the same deaths, different holdings"
         else:
             continue
         none = (
