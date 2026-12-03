@@ -47,7 +47,8 @@ The web build checks `data/export/rules-only.json` against the MANIFEST and bund
 in the browser worker. For each new family, Relate WASM applies its ontology and
 creates its rule and quote graph in memory. The worksheet gives the rules export hash.
 On Land, use **Start your own family** to enter facts and work out shares.
-The form, shares, and worksheet stay in this tab until you print or save the worksheet.
+The form, shares, and worksheet stay in this tab. Only a family file you save,
+or a worksheet you print or save, leaves it.
 
 Workbox 7.4.1 brings in the deprecated build-time dependency `glob` 11.1.0. The lockfile keeps the warning and omits its upstream contact address to pass the repo's leak guard.
 

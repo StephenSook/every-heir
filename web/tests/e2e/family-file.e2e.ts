@@ -90,6 +90,10 @@ test('saves and opens the 1899 family with the same fields and shares', async ({
 
   const save = form.getByRole('button', { name: 'Save family file' });
   const open = form.getByLabel('Open family file');
+  // The line beside the button says what the file holds before anyone saves it.
+  const fileNote = "This file lists your family's owners. Keep it private, and share it only with your lawyer.";
+  await expect(save).toHaveAccessibleDescription(fileNote);
+  await expect(form.getByText(fileNote, { exact: true })).toBeVisible();
   for (const control of [save, open]) {
     const bounds = await control.boundingBox();
     expect(bounds?.width).toBeGreaterThanOrEqual(44);

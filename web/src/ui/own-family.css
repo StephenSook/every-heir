@@ -9,6 +9,7 @@
 .own-privacy summary::before { content: "\25B6"; display: inline-block; inline-size: 1.25em; font-size: 0.75em; }
 .own-privacy details[open] > summary::before { content: "\25BC"; }
 .own-family form { display: grid; gap: var(--s-4); margin-block-start: var(--s-6); }
+.own-file-note { margin: calc(-1 * var(--s-2)) 0 0; color: var(--quiet); font-size: var(--fs-label); }
 
 .own-family fieldset {
   min-inline-size: 0;

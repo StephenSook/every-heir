@@ -358,8 +358,9 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
         {roachExample && <button type="button" disabled={busy} onClick={() => loadCourtExample(roachExample)}>
           Try the {courtExampleYear(roachExample.death)} court death
         </button>}
-        <button type="button" disabled={busy} onClick={saveFamilyFile}>Save family file</button>
+        <button type="button" disabled={busy} onClick={saveFamilyFile} aria-describedby="own-file-note">Save family file</button>
       </div>
+      <p id="own-file-note" class="own-file-note">This file lists your family's owners. Keep it private, and share it only with your lawyer.</p>
       <label>Open family file <input type="file" accept=".json,application/json" disabled={busy}
         onInput={(event) => event.stopPropagation()}
         onChange={(event) => { void openFamilyFile(event.currentTarget); }} /></label>
