@@ -146,9 +146,52 @@ def test_a_failed_git_read_of_the_working_tree_is_a_problem_not_a_pass(
     real = records._git
 
     def failing_ls_files(where: Path, *args: str) -> tuple[int, str]:
-        return (128, "") if args[0] == "ls-files" else real(where, *args)
+        return (128, "") if args[:2] == ("ls-files", "--others") else real(where, *args)
 
     monkeypatch.setattr(records, "_git", failing_ls_files)
     assert records.input_problems(root, registered) == [
         f"{records.RECORDS}/x: could not compare its files with the last commit"
+    ]
+
+
+@pytest.mark.parametrize("moved", ["folder", "file"])
+def test_a_record_made_under_another_path_is_followed_through_the_rename(
+    tmp_path: Path, moved: str
+) -> None:
+    """Recorded from changed code under another path, then the code reverted and the record
+    moved in: the commit that recorded it is still checked."""
+    root, registered = repo(tmp_path)
+    change_the_code(root)
+    old = root / records.RECORDS / "old"
+    old.mkdir(parents=True)
+    (old / "runs.json").write_text("[]\n", encoding="utf-8")
+    git(root, "add", ".")
+    git(root, "commit", "-q", "-m", "record under another name")
+    recorded = git(root, "rev-parse", "HEAD")
+    change_the_code(root, "1")
+    if moved == "folder":
+        git(root, "mv", f"{records.RECORDS}/old", f"{records.RECORDS}/x")
+    else:
+        (root / records.RECORDS / "x").mkdir()
+        git(root, "mv", f"{records.RECORDS}/old/runs.json", f"{records.RECORDS}/x/runs.json")
+    git(root, "commit", "-q", "-m", "move the record")
+    assert records.input_problems(root, registered) == [
+        f"{records.RECORDS}/x: its run inputs at {recorded[:12]}, a commit that changed its"
+        " files, differ from the registration commit's (src)"
+    ]
+
+
+def test_a_failed_git_read_of_the_history_is_a_problem_not_a_pass(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, registered = repo(tmp_path)
+    record(root)
+    real = records._git
+
+    def failing_follow(where: Path, *args: str) -> tuple[int, str]:
+        return (128, "") if "--follow" in args else real(where, *args)
+
+    monkeypatch.setattr(records, "_git", failing_follow)
+    assert records.input_problems(root, registered) == [
+        f"{records.RECORDS}/x: could not read the commits that changed it from git"
     ]

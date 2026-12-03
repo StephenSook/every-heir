@@ -388,9 +388,22 @@ RUN_INPUTS = ("src", "cypher", "rules", "families", "pyproject.toml", "uv.lock")
 
 
 def _record_commits(root: Path, folder: Path) -> list[str] | None:
-    """Every commit that changed a file in a record folder, oldest first. None if git fails."""
-    rc, out = _git(root, "log", "--format=%H", "--reverse", "--", str(folder))
-    return out.splitlines() if rc == 0 else None
+    """Every commit that changed a file in a record folder, oldest first, following each
+    committed file back through renames to the paths it had before. None if git fails."""
+    rc, out = _git(root, "log", "--format=%H", "--", str(folder))
+    rc2, tracked = _git(root, "ls-files", "--", str(folder))
+    if rc or rc2:
+        return None
+    found = set(out.splitlines())
+    for path in tracked.splitlines():
+        rc, followed = _git(root, "log", "--follow", "--format=%H", "--", path)
+        if rc:
+            return None
+        found.update(followed.splitlines())
+    rc, order = _git(root, "rev-list", "--reverse", "--topo-order", "HEAD")
+    if rc:
+        return None
+    return [sha for sha in order.splitlines() if sha in found]
 
 
 def _uncommitted(root: Path, folder: Path) -> list[str] | None:
@@ -413,6 +426,9 @@ def input_problems(root: Path, commit: str) -> list[str]:
     for folder in sorted(p for p in (root / RECORDS).glob("*") if (p / "runs.json").is_file()):
         name = f"{RECORDS}/{folder.name}"
         commits = _record_commits(root, folder)
+        if commits is None:
+            found.append(f"{name}: could not read the commits that changed it from git")
+            continue
         if not commits:
             found.append(f"{name}: no commit records it yet, so its run inputs can't be compared")
             continue

@@ -3199,3 +3199,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `model-test --check` now reports a record set whose folder holds an edit, a staged change, a deletion or an untracked file that HEAD doesn't have, naming each file. If git can't read the folder's state, that's a problem too, not a pass.
 - Why: review round 2 found that an uncommitted edit to runs.json was checked as if git had recorded it, so the commit binding said nothing about what was actually read.
 - Checked: the new test in tests/test_record_inputs.py edits a committed runs.json, then adds an untracked file, and failed first. The git-failure test was written after the code, so I broke the check by hand and watched it fail before restoring it. Both committed record sets are clean in the working tree.
+
+### Follow a record's files back through renames when checking their run inputs
+
+- What: `model-test --check` follows each committed file in a record set's folder back through renames (`git log --follow`), so a commit that recorded it under another path is checked too. A git failure while reading that history is reported as its own problem, where before it read as "no commit records it yet".
+- Why: review round 2 found that a `git mv` made the rename commit the only one the check saw. A record made from changed code under another name, with the code reverted before the move, passed.
+- Checked: new tests in tests/test_record_inputs.py move a folder and move a single file, and both failed first, returning no problem. A test that fails git's history read failed first with the old "no commit" message. Both committed record sets still pass.
