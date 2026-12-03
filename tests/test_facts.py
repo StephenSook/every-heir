@@ -247,6 +247,47 @@ def test_the_committed_sheet_is_fresh(mf: Any) -> None:
     assert mf.check(ROOT) == []
 
 
+def test_quickstart_facts_match_the_timing_record(fresh: dict[str, Any]) -> None:
+    path = ROOT / "benchmarks/time-to-first-answer.json"
+    modes = json.loads(path.read_text(encoding="utf-8"))["cache"]
+    expected: dict[str, int | str] = {}
+    for mode, entry in modes.items():
+        key = f"quickstart.{mode}"
+        expected.update(
+            {f"{key}.{name}": f"{value:.1f}" for name, value in entry["median"].items()}
+        )
+        expected[f"{key}.runs"] = len(entry["runs"])
+        expected[f"{key}.commit"] = entry["commit"][:7]
+    machine = modes["warm"]["machine"]
+    expected["quickstart.machine"] = (
+        f"{machine['chip']}, {machine['memory_gb']} GB, {machine['os']}"
+    )
+    found = {key: fact for key, fact in fresh.items() if key.startswith("quickstart.")}
+    assert {key: fact.value for key, fact in found.items()} == expected
+    for fact in found.values():
+        assert fact.tag == "MEASURED"
+        assert "benchmarks/time-to-first-answer.json" in fact.source
+        assert "scripts/time_first_answer.py" in fact.source
+        assert "one machine" in fact.source and "--check" in fact.source
+
+
+@pytest.mark.parametrize("problem", ["missing file", "missing key", "different machines"])
+def test_bad_quickstart_record_stops_the_build(
+    mf: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, problem: str
+) -> None:
+    record = json.loads((ROOT / "benchmarks/time-to-first-answer.json").read_text(encoding="utf-8"))
+    path = tmp_path / "time-to-first-answer.json"
+    if problem == "missing key":
+        del record["cache"]["warm"]["median"]["first_answer_seconds"]
+    elif problem == "different machines":
+        record["cache"]["cold"]["machine"]["chip"] += " test"
+    if problem != "missing file":
+        path.write_text(json.dumps(record), encoding="utf-8")
+    monkeypatch.setattr(mf, "TIMING_RECORD", path, raising=False)
+    with pytest.raises(mf.FactsError, match=r"run .*scripts/time_first_answer\.py"):
+        mf.collect(ROOT)
+
+
 def sheet_copy(tmp_path: Path) -> tuple[Path, Path]:
     facts = tmp_path / "FACTS.json"
     sheet = tmp_path / "FACTS.md"

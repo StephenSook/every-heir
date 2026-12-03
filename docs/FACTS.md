@@ -2,7 +2,7 @@
 
 Every number on the README, the page, the write-up and the film comes from this sheet. It's built by `uv run python scripts/make_facts.py` from the repo's own run, and `--check` fails when it's stale.
 
-Last built on top of commit `65146a5db06b`, on 2026-12-02. MEASURED means the repo's own code computed it from committed files.
+Last built on top of commit `c67ee903246f`, on 2026-12-02. MEASURED means the repo's own code computed it from committed files.
 
 | Key | Value | Tag | What it counts | Source |
 |---|---|---|---|---|
@@ -125,6 +125,17 @@ Last built on top of commit `65146a5db06b`, on 2026-12-02. MEASURED means the re
 | `model_test.pilot.runs_per_case` | 1 | MEASURED | runs per case and arm (the pilot, R = 1) | uv run everyheir model-test --check (eval/records/2026-12-02) |
 | `model_test.pilot.usd` | 0.68 | MEASURED | dollars spent, from each reply's own usage (the pilot, R = 1) | uv run everyheir model-test --check (eval/records/2026-12-02) |
 | `model_test.registration` | d897c19 | MEASURED | the pre-registration commit every model-test record names | uv run everyheir model-test --check (eval/PREREG.md) |
+| `quickstart.cold.commit` | de3ccee | MEASURED | timed commit, uv cache cold | benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again. |
+| `quickstart.cold.first_answer_seconds` | 2.6 | MEASURED | median seconds from launching bash scripts/judge-demo.sh in a fresh clone to its first figure row, uv cache cold | benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again. |
+| `quickstart.cold.runs` | 3 | MEASURED | timed runs, uv cache cold | benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again. |
+| `quickstart.cold.sealed_line_seconds` | 2.6 | MEASURED | median seconds from launching bash scripts/judge-demo.sh in a fresh clone to its "Sealed blind result" line, uv cache cold | benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again. |
+| `quickstart.cold.total_seconds` | 2.7 | MEASURED | median seconds from launching bash scripts/judge-demo.sh in a fresh clone to the end of the run, uv cache cold | benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again. |
+| `quickstart.machine` | Apple M5 Pro, 48 GB, macOS 27.0 | MEASURED | chip, memory and OS for the timings | benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again. |
+| `quickstart.warm.commit` | de3ccee | MEASURED | timed commit, uv cache warm | benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again. |
+| `quickstart.warm.first_answer_seconds` | 1.1 | MEASURED | median seconds from launching bash scripts/judge-demo.sh in a fresh clone to its first figure row, uv cache warm | benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again. |
+| `quickstart.warm.runs` | 3 | MEASURED | timed runs, uv cache warm | benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again. |
+| `quickstart.warm.sealed_line_seconds` | 1.1 | MEASURED | median seconds from launching bash scripts/judge-demo.sh in a fresh clone to its "Sealed blind result" line, uv cache warm | benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again. |
+| `quickstart.warm.total_seconds` | 1.2 | MEASURED | median seconds from launching bash scripts/judge-demo.sh in a fresh clone to the end of the run, uv cache warm | benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again. |
 | `reed.court_total` | 3/8 | MEASURED | the plaintiffs' total the court set, which the graph matches | uv run everyheir check-opinions (the development set) |
 | `reed.owners` | 8 | MEASURED | owners of the Reed land on 1923-01-27 | data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27 |
 | `reed.smallest_share` | 1/40 | MEASURED | the smallest share of the Reed land | data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27 |

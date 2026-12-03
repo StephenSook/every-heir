@@ -200,6 +200,10 @@ Expected output
 Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused
 ```
 <!-- JUDGE-EXPECTED:END -->
+<!-- TIMING:START -->
+In a fresh clone with uv's cache warm, the first answer printed after 1.1 s and the whole run took 1.2 s, and an empty uv cache took 2.6 s to the first answer.
+The full report followed almost at once on Apple M5 Pro, 48 GB, macOS 27.0 (3 runs per cache mode at commit `de3ccee`, see [the timing runs](docs/benchmarks.md)).
+<!-- TIMING:END -->
 
 The last lines it prints:
 

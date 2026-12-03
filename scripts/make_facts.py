@@ -7,9 +7,9 @@ Each fact is computed by the repo's own code from committed files: the sealed he
 (recomputed the way `everyheir check-opinions` prints it), a rerun with the current engine
 (labelled not blind), the committed store data/every-heir.rl, the rules file and the Relate
 footprint script. Every fact carries a tag, what it counts and the command or file it came
-from. The sheet also names the commit it was last built on top of, which must be this commit
-or one before it, and the day it was built. `--check` recomputes every row at the commit
-you're on, so a change that moves a number fails until the sheet is built again.
+from. The sheet names the day it was built and the commit it was built on.
+That commit must be HEAD or an ancestor. `--check` fails when a fact changes.
+It reads the quick start timings from their record without running the timer again.
 
 The model test's facts come from its committed records under eval/records, re-scored the way
 `everyheir model-test --check` does it, and only after that check passes. The full run is the
@@ -42,6 +42,7 @@ from everyheir.rules import RuleBook, load_rules
 ROOT = Path(__file__).resolve().parents[1]
 FACTS_JSON = Path("facts") / "FACTS.json"
 FACTS_MD = Path("docs") / "FACTS.md"
+TIMING_RECORD = Path("benchmarks/time-to-first-answer.json")
 TAGS = ("MEASURED", "SOURCED", "ESTIMATE", "NOT VERIFIED")
 STORE = Path("data") / "every-heir.rl"
 REED = "reed-v-norman"
@@ -417,7 +418,50 @@ def _rules(root: Path) -> list[Fact]:
     ]
 
 
+def _timing(root: Path) -> list[Fact]:
+    source = (
+        f"{TIMING_RECORD}, written by scripts/time_first_answer.py. Timing on one machine."
+        " --check reads the record without running the timer again."
+    )
+    events = {
+        "first_answer_seconds": "its first figure row",
+        "sealed_line_seconds": 'its "Sealed blind result" line',
+        "total_seconds": "the end of the run",
+    }
+    try:
+        modes = json.loads((root / TIMING_RECORD).read_text(encoding="utf-8"))["cache"]
+        machine = modes["warm"]["machine"]
+        label = f"{machine['chip']}, {machine['memory_gb']} GB, {machine['os']}"
+        facts = [Fact("quickstart.machine", label, "chip, memory and OS for the timings", source)]
+        for mode, entry in modes.items():
+            if entry["machine"] != machine:
+                raise ValueError("the warm and cold entries name different machines")
+            key = f"quickstart.{mode}"
+            for field, event in events.items():
+                facts.append(
+                    Fact(
+                        f"{key}.{field}",
+                        f"{entry['median'][field]:.1f}",
+                        f"median seconds from launching {entry['command']} in a fresh clone"
+                        f" to {event}, uv cache {mode}",
+                        source,
+                    )
+                )
+            facts += [
+                Fact(f"{key}.runs", len(entry["runs"]), f"timed runs, uv cache {mode}", source),
+                Fact(
+                    f"{key}.commit", entry["commit"][:7], f"timed commit, uv cache {mode}", source
+                ),
+            ]
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        raise FactsError(
+            f"{TIMING_RECORD}: {error}. To make the record, run scripts/time_first_answer.py."
+        ) from error
+    return facts
+
+
 def collect(root: Path = ROOT) -> dict[str, Fact]:
+    timing = _timing(root)
     result = cc.run(root)
     facts = [
         *_sealed(root),
@@ -426,6 +470,7 @@ def collect(root: Path = ROOT) -> dict[str, Fact]:
         *_footprint(root),
         *_rules(root),
         *_model_test(root),
+        *timing,
     ]
     out: dict[str, Fact] = {}
     for fact in facts:

@@ -1011,7 +1011,7 @@ Stdout
 
 ```text
  1 yes embedded open: src/everyheir/engine.py:304 (+7 more)
- 2 yes CLI with JSON output: README.md:293 (+4 more)
+ 2 yes CLI with JSON output: README.md:297 (+4 more)
  3 yes committed single-file store: scripts/judge-demo.sh:33 (+17 more)
  4 yes constraints and indexes: cypher/store_constraints.cypher:4 (+0 more)
  5 yes graph types (the ontology, applied): cypher/ontology_apply.cypher:3 (+2 more)
@@ -1025,8 +1025,8 @@ Stdout
 13 yes transactions: src/everyheir/engine.py:586 (+1 more)
 14 no  EXPLAIN and PROFILE shown to a user: -
 15 yes MCP driven by an agent host: web/src/ui/JudgePage.tsx:7 (+0 more)
-16 yes agent skill: README.md:344 (+0 more)
-17 yes Bolt or HTTP: README.md:353 (+1 more)
+16 yes agent skill: README.md:348 (+0 more)
+17 yes Bolt or HTTP: README.md:357 (+1 more)
 18 no  pull and push: -
 19 yes WASM in a page: web/src/engine/edit-facts.ts:1 (+14 more)
 20 no  extensions: -
@@ -1242,6 +1242,32 @@ the premises in dispute, Catoosa County (reed-premises), as of 1920-12-31
   jc-reed                5/8    J. C. Reed
 
 Not legal advice.
+```
+
+## `scripts/write_benchmarks_md.py`
+
+Build the timing page and README timing block from the facts and the timing record.
+
+```bash
+uv run --frozen python -I -B scripts/write_benchmarks_md.py [--check] [--path FILE] [--readme FILE]
+```
+
+Writes `docs/benchmarks.md` and the block in `README.md`. With `--check`, it compares both.
+
+- Exit `0` means both outputs were written or matched.
+- Exit `1` means an output is stale or a file could not be read or written.
+- Exit `2` means the arguments are invalid.
+
+Observed exit `0`.
+
+```bash
+uv run --frozen python -I -B scripts/write_benchmarks_md.py --check
+```
+
+Stdout
+
+```text
+benchmarks.md and README.md are current
 ```
 
 ## `scripts/write_commands_md.py`

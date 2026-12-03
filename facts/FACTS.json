@@ -1,6 +1,6 @@
 {
   "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
-  "built_at_commit": "65146a5db06bb57e24ade2598bb7bc8eb2f8fa14",
+  "built_at_commit": "c67ee903246fa279367a48eb10ffe85c9e6ddb32",
   "built_on": "2026-12-02",
   "facts": {
     "court.development.figures": {
@@ -716,6 +716,72 @@
       "tag": "MEASURED",
       "what": "the pre-registration commit every model-test record names",
       "source": "uv run everyheir model-test --check (eval/PREREG.md)"
+    },
+    "quickstart.cold.commit": {
+      "value": "de3ccee",
+      "tag": "MEASURED",
+      "what": "timed commit, uv cache cold",
+      "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again."
+    },
+    "quickstart.cold.first_answer_seconds": {
+      "value": "2.6",
+      "tag": "MEASURED",
+      "what": "median seconds from launching bash scripts/judge-demo.sh in a fresh clone to its first figure row, uv cache cold",
+      "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again."
+    },
+    "quickstart.cold.runs": {
+      "value": 3,
+      "tag": "MEASURED",
+      "what": "timed runs, uv cache cold",
+      "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again."
+    },
+    "quickstart.cold.sealed_line_seconds": {
+      "value": "2.6",
+      "tag": "MEASURED",
+      "what": "median seconds from launching bash scripts/judge-demo.sh in a fresh clone to its \"Sealed blind result\" line, uv cache cold",
+      "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again."
+    },
+    "quickstart.cold.total_seconds": {
+      "value": "2.7",
+      "tag": "MEASURED",
+      "what": "median seconds from launching bash scripts/judge-demo.sh in a fresh clone to the end of the run, uv cache cold",
+      "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again."
+    },
+    "quickstart.machine": {
+      "value": "Apple M5 Pro, 48 GB, macOS 27.0",
+      "tag": "MEASURED",
+      "what": "chip, memory and OS for the timings",
+      "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again."
+    },
+    "quickstart.warm.commit": {
+      "value": "de3ccee",
+      "tag": "MEASURED",
+      "what": "timed commit, uv cache warm",
+      "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again."
+    },
+    "quickstart.warm.first_answer_seconds": {
+      "value": "1.1",
+      "tag": "MEASURED",
+      "what": "median seconds from launching bash scripts/judge-demo.sh in a fresh clone to its first figure row, uv cache warm",
+      "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again."
+    },
+    "quickstart.warm.runs": {
+      "value": 3,
+      "tag": "MEASURED",
+      "what": "timed runs, uv cache warm",
+      "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again."
+    },
+    "quickstart.warm.sealed_line_seconds": {
+      "value": "1.1",
+      "tag": "MEASURED",
+      "what": "median seconds from launching bash scripts/judge-demo.sh in a fresh clone to its \"Sealed blind result\" line, uv cache warm",
+      "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again."
+    },
+    "quickstart.warm.total_seconds": {
+      "value": "1.2",
+      "tag": "MEASURED",
+      "what": "median seconds from launching bash scripts/judge-demo.sh in a fresh clone to the end of the run, uv cache warm",
+      "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. Timing on one machine. --check reads the record without running the timer again."
     },
     "reed.court_total": {
       "value": "3/8",

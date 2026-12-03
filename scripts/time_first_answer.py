@@ -151,13 +151,16 @@ def python_version(clone: Path, env: dict[str, str]) -> str:
         return "unknown"
 
 
-def measure(repo: Path, cache: str, count: int) -> dict[str, Any]:
+def measure(repo: Path, cache: str, count: int, out: Path) -> dict[str, Any]:
     commit = git_output(["rev-parse", "HEAD"], repo)
+    target = out.parent.resolve() / out.name
+    ignored = f"?? {target.relative_to(repo).as_posix()}\0" if target.is_relative_to(repo) else ""
     runs: list[dict[str, float]] = []
     first_line = ""
     python = "unknown"
     for index in range(count):
-        if git_output(["status", "--porcelain", "--untracked-files=all"], repo):
+        status = git_output(["status", "--porcelain", "--untracked-files=all", "-z"], repo)
+        if status and status != ignored:
             raise MeasurementError("source repo has uncommitted changes")
         with tempfile.TemporaryDirectory(prefix="every-heir-time-") as tmp:
             clone = Path(tmp) / "every-heir"
@@ -242,7 +245,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--runs must be a positive integer")
 
     try:
-        entry = measure(args.repo.resolve(), args.cache, args.runs)
+        entry = measure(args.repo.resolve(), args.cache, args.runs, args.out)
         write_record(args.out, args.cache, entry)
     except (MeasurementError, OSError, ValueError) as error:
         print(f"time_first_answer.py: {error}", file=sys.stderr)

@@ -237,7 +237,8 @@ def test_record_and_medians(
     assert not any(path.parent.exists() for path in cloned_paths)
 
 
-def test_dirty_repo_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+@pytest.fixture
+def clean_repo(tmp_path: Path) -> Path:
     # Make a Git fixture without running commands that write to it.
     repo = tmp_path / "repo"
     git = repo / ".git"
@@ -260,9 +261,84 @@ def test_dirty_repo_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str
     (git / "refs" / "heads" / "main").write_text(f"{commit}\n", encoding="utf-8")
     assert timer.git_output(["rev-parse", "HEAD"], repo) == commit
     assert timer.git_output(["status", "--porcelain"], repo) == ""
+    return repo
+
+
+def test_dirty_repo_is_refused(
+    clean_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = clean_repo
     (repo / "untracked.txt").write_text("dirty", encoding="utf-8")
 
     out = tmp_path / "time.json"
     assert timer.main(["--cache", "warm", "--repo", str(repo), "--out", str(out)]) == 1
+    assert "uncommitted changes" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_only_the_untracked_output_file_is_ignored(
+    clean_repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = clean_repo
+    out = repo / "bench marks" / "time.json"
+    out.parent.mkdir()
+    warm = {"commit": "warm"}
+    out.write_text(json.dumps({"cache": {"warm": warm}}), encoding="utf-8")
+    old_git = timer.git_output
+    old_command = timer.command_output
+
+    def git_output(args: list[str], cwd: Path) -> str:
+        if args[0] == "clone":
+            clone = Path(args[-1])
+            clone.mkdir()
+            return ""
+        if args == ["rev-parse", "HEAD"]:
+            return SHA
+        result: str = old_git(args, cwd)
+        return result
+
+    def command_output(argv: list[str], cwd: Path, env: dict[str, str] | None = None) -> str:
+        if argv[0] == "git":
+            result: str = old_command(argv, cwd, env)
+            return result
+        return "test version"
+
+    monkeypatch.setattr(
+        timer,
+        "time_lines",
+        lambda *args: timer.TimedRun([(0.1, HEADER), (1.0, FIGURE), (1.1, SEALED)], 0, 1.2, ""),
+    )
+    monkeypatch.setattr(timer, "machine_info", dict)
+    monkeypatch.setattr(timer, "command_output", command_output)
+    # Keep the real status call. Only the clone and the timed commands are fakes.
+    monkeypatch.setattr(timer, "git_output", git_output)
+    args = ["--cache", "cold", "--runs", "1", "--repo", str(repo), "--out", str(out)]
+    assert timer.main(args) == 0, capsys.readouterr().err
+    saved = out.read_bytes()
+    assert json.loads(saved)["cache"]["warm"] == warm
+    assert json.loads(saved)["cache"]["cold"]["commit"] == SHA
+
+    out.with_suffix(".bak").touch()
+    assert timer.main(args) == 1
+    assert "uncommitted changes" in capsys.readouterr().err
+    assert out.read_bytes() == saved
+
+
+@pytest.mark.parametrize("tracked", [" M time.json", "M  other.json"])
+def test_tracked_changes_are_refused_even_for_the_output(
+    tracked: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def git_output(args: list[str], cwd: Path) -> str:
+        if args == ["rev-parse", "HEAD"]:
+            return SHA
+        assert args[0] == "status"
+        return tracked + "\0"
+
+    monkeypatch.setattr(timer, "git_output", git_output)
+    out = tmp_path / "time.json"
+    assert timer.main(["--cache", "cold", "--repo", str(tmp_path), "--out", str(out)]) == 1
     assert "uncommitted changes" in capsys.readouterr().err
     assert not out.exists()

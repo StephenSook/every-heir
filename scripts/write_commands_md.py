@@ -363,6 +363,19 @@ COMMANDS = (
         example="data/every-heir.rl",
     ),
     python_script(
+        "scripts/write_benchmarks_md.py",
+        "[--check] [--path FILE] [--readme FILE]",
+        "Build the timing page and README timing block from the facts and the timing record.",
+        "Writes `docs/benchmarks.md` and the block in `README.md`. "
+        "With `--check`, it compares both.",
+        (
+            (0, "Both outputs were written or matched."),
+            (1, "An output is stale or a file could not be read or written."),
+            BAD_ARGS,
+        ),
+        example="--check",
+    ),
+    python_script(
         WRITER,
         "[--check] [--path FILE]",
         "Build this guide from the command list and new command runs.",
