@@ -4262,3 +4262,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `Graph.what_if` refuses someone who isn't entered with `unknown_person` for `--death` and `--both-orders`, as it already did for `--dies-tomorrow`. `everyheir what-if` now prints `nobody-here: unknown_person: nobody-here has not been entered` and exits 1. CHANGES-AFTER-SEAL resolves the previous row to e9a90be and adds the new engine digest.
 - Why: from the rival self-audit, verified on main. Those two questions printed only the bare id from a KeyError (`'nobody-here'`) and exited 2.
 - Checked: the new test (both questions, with the reed-v-norman family) failed first with `'nobody-here'` and exit 2, then passed. The what-if tests pass (36). The rebuilt outputs changed only the engine digest and build commit.
+
+### The MCP session page shortens its temporary folder path
+
+- What: `docs/mcp-session-real.md` shows the `--mcp-config` file as `[temp folder]/mcp-relate-only.json`, not the local temporary path of the session that ran it. Its opening says local paths are the only change, and names this one.
+- Why: a local path from another session sat in a public page. A grep of every tracked file for `/private/tmp/claude-` and `/Users/stephensookra` found no other.
+- Checked: the page's local-path test now also refuses `/private/tmp/` and `/tmp/claude-` and checks the note. It failed first, then passed.

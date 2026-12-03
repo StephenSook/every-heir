@@ -1,6 +1,6 @@
 # A real agent session over Relate's MCP server
 
-One session, unedited: Claude Code run headless, with no tools except the two that Relate's own MCP server gives on the committed store (`get_schema` and `read_cypher`), asked one question. It is the first and only run. Nothing below is changed except local home paths, shown as `~`, including inside the folder names Claude Code makes from a path by turning each `/` into `-`. Claude Code's local memory folder is shown as `~/[local memory folder]/`. For the scripted client with no model, see [mcp-session.md](mcp-session.md).
+One session, unedited: Claude Code run headless, with no tools except the two that Relate's own MCP server gives on the committed store (`get_schema` and `read_cypher`), asked one question. It is the first and only run. Nothing below is changed except local paths. Home paths are shown as `~`, including inside the folder names Claude Code makes from a path by turning each `/` into `-`. Claude Code's local memory folder is shown as `~/[local memory folder]/`, and the `--mcp-config` file's temporary folder is shown as `[temp folder]`. For the scripted client with no model, see [mcp-session.md](mcp-session.md).
 
 - Date: 2026-12-03T12:02:16.009Z (the session header's `written_at`)
 - Claude Code CLI: `2.1.335 (Claude Code)`
@@ -46,7 +46,7 @@ The `every-heir` server from the config `uv run python scripts/mcp_config.py` pr
 Run from the root of this repo:
 
 ```bash
-claude -p "Who owns the Reed premises on 1920-12-31 and why? Use only the tools." --model sonnet --mcp-config /private/tmp/claude-501/-~-dev-Relate-by-Neo4j-Hackathon-every-heir-mobile/34ac41bd-629f-4808-8017-7a989b7e1e4b/scratchpad/mcp-relate-only.json --strict-mcp-config --tools "" --allowedTools "mcp__every-heir__read_cypher" "mcp__every-heir__get_schema" --setting-sources project --disable-slash-commands --no-session-persistence --output-format stream-json --verbose < /dev/null
+claude -p "Who owns the Reed premises on 1920-12-31 and why? Use only the tools." --model sonnet --mcp-config [temp folder]/mcp-relate-only.json --strict-mcp-config --tools "" --allowedTools "mcp__every-heir__read_cypher" "mcp__every-heir__get_schema" --setting-sources project --disable-slash-commands --no-session-persistence --output-format stream-json --verbose < /dev/null
 ```
 
 `--tools ""` turns off every built-in tool (no file reads, no shell), so the session's only tools are the two MCP ones the header lists. `--setting-sources project` and `--disable-slash-commands` keep my own settings, plugins and skills out of it.

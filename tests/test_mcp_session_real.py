@@ -148,3 +148,8 @@ def test_no_local_home_path_is_left() -> None:
     assert "/Users/" not in text
     assert "-Users-" not in text
     assert ".claude/projects" not in text
+    # The session's own temporary folder is shortened too, and the page says so.
+    assert "/private/tmp/" not in text
+    assert "/tmp/claude-" not in text
+    assert "--mcp-config [temp folder]/mcp-relate-only.json" in text
+    assert "the `--mcp-config` file's temporary folder is shown as `[temp folder]`" in text
