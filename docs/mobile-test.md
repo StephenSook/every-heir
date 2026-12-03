@@ -7,9 +7,9 @@ app to 1.0.0 (1). The run records below apply to the builds and commits named in
 
 | Source directory | Test functions defined |
 |---|---:|
-| `ios/EveryHeirTests` | 109 |
+| `ios/EveryHeirTests` | 110 |
 | `ios/EveryHeirUITests` | 13 |
-| `android/app/src/androidTest` | 110 |
+| `android/app/src/androidTest` | 111 |
 | `android/core/src/test` | 27 |
 
 From the repo root, count Swift `func test...` declarations and Kotlin functions marked `@Test`.

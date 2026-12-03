@@ -4280,3 +4280,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `own-family.test.ts` enters someone with no death date and a line 31 generations deep, settles them through the worker's `settle` step, and expects `no_death_date`, the code engine.py and the phones give.
 - Why: review round 1 on #43 (Astra) showed the worker's direct settle step reaches this case, which the earlier entry said no web path did.
 - Checked: CI's web job runs it (node isn't available locally). On the old order the same steps would give descent_too_deep.
+
+### Both phones test a death that waits for its share
+
+- What: a new test on each phone (`FromEmptyTests.testChildWhoseDeathRangeStartsFirstSettlesAfterInheriting`, `FromEmptyTest.childWhoseDeathRangeStartsFirstSettlesAfterInheriting`) enters the shared vector `child_range_starts_first` below the form and checks the settled deaths in order, their eras and shares, the owners on 2013-01-01, and that 2011-06-01 is unclear for the child.
+- Why: d3's fix to `StoreSettle.settleAll` and `StoreRunner.settleAll` lets a death of someone with no share yet wait and settle once a settlement gives them one. It came with no phone test, and the own-family form cannot enter a death range together with an alive date.
+- Checked: both tests pass with the fix. With the fix reverted, both fail, Android with "expected [x, c] but was [x]".

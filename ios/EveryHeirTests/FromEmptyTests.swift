@@ -21,6 +21,32 @@ final class FromEmptyTests: XCTestCase {
         let steps: [Step]
     }
 
+    private struct OwnFamilyVectors: Decodable {
+        struct Cases: Decodable {
+            let child_range_starts_first: Scenario
+        }
+
+        struct Scenario: Decodable {
+            struct Entry: Decodable {
+                let call: String
+                let args: Args
+            }
+
+            struct Settlement: Decodable {
+                let person: String
+                let era: String
+                let shares: [String: String]
+            }
+
+            let entries: [Entry]
+            let settled: [Settlement]
+            let owners: [String: [String: String]]
+            let unclear: [String: [String]]
+        }
+
+        let cases: Cases
+    }
+
     private struct Step: Decodable {
         let call: String
         let args: Args
@@ -64,13 +90,17 @@ final class FromEmptyTests: XCTestCase {
         let url = try XCTUnwrap(
             Bundle(for: Marker.self).url(forResource: "vectors", withExtension: nil), "no vectors folder"
         ).appendingPathComponent("from-empty.json")
+        return try decodeVector(Vector.self, at: url)
+    }
+
+    private func decodeVector<T: Decodable>(_ type: T.Type, at url: URL) throws -> T {
         // A JSON number past Int64 does not decode as an integer, so quote every holding's parts
         // and read them as the text the engine wrote.
         let raw = try String(contentsOf: url, encoding: .utf8)
         let quoted = raw.replacingOccurrences(
             of: #""(num|den)": (-?[0-9]+)"#, with: #""$1": "$2""#, options: .regularExpression)
         XCTAssertNotEqual(quoted, raw, "the vector has no holding parts to read as text")
-        return try JSONDecoder().decode(Vector.self, from: Data(quoted.utf8))
+        return try JSONDecoder().decode(type, from: Data(quoted.utf8))
     }
 
     /// The entry steps the vector accepts before its first read: the family as entered.
@@ -111,9 +141,8 @@ final class FromEmptyTests: XCTestCase {
         return Edit.DateRange(from: from, to: to)
     }
 
-    private func call(_ step: Step) throws -> StoreEntry.Call? {
-        let a = step.args
-        switch step.call {
+    private func call(_ name: String, args a: Args) throws -> StoreEntry.Call? {
+        switch name {
         case "add_person":
             return .person(
                 Edit.Person(
@@ -185,6 +214,45 @@ final class FromEmptyTests: XCTestCase {
         XCTAssertEqual(Set(owners.map(\.owner)), ["early-heir", "late-heir", "later-heir"])
     }
 
+    func testChildWhoseDeathRangeStartsFirstSettlesAfterInheriting() async throws {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "own-family-vectors", withExtension: "json"))
+        let vector = try decodeVector(OwnFamilyVectors.self, at: url).cases.child_range_starts_first
+        let tract = try XCTUnwrap(vector.entries.first { $0.call == "add_holding" }?.args.tract)
+        let db = try rulesOnlyCopy()
+        for step in vector.entries {
+            let entry = try XCTUnwrap(try call(step.call, args: step.args))
+            let reason = try await StoreEntry.enter(entry, on: db)
+            XCTAssertNil(reason, "\(step.call): \(reason?.message ?? "")")
+        }
+
+        // The child's death waits until the parent passes on a share. Skipping it leaves only the parent's plan.
+        let (plans, stopped) = try await StoreSettle.settleAll(of: tract, on: db)
+        XCTAssertNil(stopped)
+        XCTAssertEqual(plans.map(\.decedent), vector.settled.map(\.person))
+        for (plan, expected) in zip(plans, vector.settled) {
+            XCTAssertEqual(plan.eraID, expected.era, expected.person)
+            XCTAssertEqual(
+                Dictionary(uniqueKeysWithValues: plan.shares.map { ($0.heir, $0.share.description) }),
+                expected.shares, expected.person)
+        }
+
+        for (date, expected) in vector.owners {
+            let owners = try await db.read { tx in try StoreHoldings.owners(of: tract, asOf: date, in: tx) }
+            XCTAssertEqual(
+                Dictionary(uniqueKeysWithValues: owners.map { ($0.owner, "\($0.num)/\($0.den)") }), expected, date)
+        }
+
+        // Use the same query as FamilySession. Its timeline has no moment for this vector's unclear date.
+        for (date, expected) in vector.unclear {
+            let ids = try await db.read { tx in
+                try tx.run(BundledCypher.statement(named: "holdings_unclear", [
+                    "tract": .string(tract), "as_of": .string(date),
+                ])).decode(UnclearRow.self).map(\.id)
+            }
+            XCTAssertEqual(ids, expected, date)
+        }
+    }
+
     func testEveryFromEmptyStepMatchesTheEngine() async throws {
         let vector = try vector()
         XCTAssertEqual(vector.label, "test fixture, not evidence")
@@ -204,7 +272,7 @@ final class FromEmptyTests: XCTestCase {
         for (index, step) in vector.steps.enumerated() {
             let label = "step \(index) \(step.call)"
             counts[step.call, default: 0] += 1
-            if let entry = try call(step) {
+            if let entry = try call(step.call, args: step.args) {
                 let before = try await state(db)
                 let reason = try await StoreEntry.enter(entry, on: db)
                 let after = try await state(db)
@@ -253,7 +321,7 @@ final class FromEmptyTests: XCTestCase {
         let entries = acceptedEntries(vector)
         XCTAssertEqual(entries.count, 10)
         for step in entries {
-            let entry = try XCTUnwrap(try call(step))
+            let entry = try XCTUnwrap(try call(step.call, args: step.args))
             let reason = try await StoreEntry.enter(entry, on: db)
             XCTAssertNil(reason, "\(step.call): \(reason?.message ?? "")")
         }
