@@ -13,6 +13,29 @@ type Descent = { to: string } & (
 );
 type FamilyEdge = (Descent | { kind: 'marriage'; from: [string]; to: string }) & { points: Point[] };
 
+function marriageOrder(group: string[], spouses: ReadonlyMap<string, string[]>): string[] {
+  if (group.length <= 2) return group;
+  const remaining = new Set(group);
+  function extend(from: string) {
+    const path: string[] = [];
+    let next = spouses.get(from)?.find((id) => remaining.has(id));
+    while (next !== undefined) {
+      remaining.delete(next);
+      path.push(next);
+      next = spouses.get(next)?.find((id) => remaining.has(id));
+    }
+    return path;
+  }
+
+  const ordered: string[] = [];
+  for (const id of group) {
+    if (!remaining.delete(id)) continue;
+    const left = extend(id);
+    ordered.push(...left.reverse(), id, ...extend(id));
+  }
+  return ordered;
+}
+
 function routeDescents(routes: {
   descent: Descent; start: Point; drop: Point; end: Point; through: Point[];
 }[]): FamilyEdge[] {
@@ -72,7 +95,7 @@ function routeDescents(routes: {
 export function layoutFamily({ people, child_of, married }: FamilyExport['facts']) {
   const groups = new Map(people.map(({ id }) => [id, [id]]));
   const spouses = new Map<string, string[]>();
-  // A couple occupies one wide layout node. Its cards stay adjacent on the same row.
+  // A connected set of spouses occupies one wide layout node.
   for (const { a, b } of married) {
     spouses.set(a, [...spouses.get(a) ?? [], b]);
     spouses.set(b, [...spouses.get(b) ?? [], a]);
@@ -82,9 +105,28 @@ export function layoutFamily({ people, child_of, married }: FamilyExport['facts'
     const union = [...left, ...right];
     for (const id of union) groups.set(id, union);
   }
+  const uniqueGroups = new Set(groups.values());
+  const columns = new Map<string, number>();
+  for (const group of uniqueGroups) {
+    const ordered = marriageOrder(group, spouses);
+    if (ordered !== group) group.splice(0, group.length, ...ordered);
+    group.forEach((id, index) => columns.set(id, index));
+  }
+  const adjacent = (a: string, b: string) => Math.abs(columns.get(a)! - columns.get(b)!) === 1;
+  const laneCounts = new Map<string[], number>();
+  let maxLanes = 0;
+  const marriageLanes = married.map(({ a, b }) => {
+    if (adjacent(a, b)) return 0;
+    const group = groups.get(a)!;
+    const lane = (laneCounts.get(group) ?? 0) + 1;
+    laneCounts.set(group, lane);
+    maxLanes = Math.max(maxLanes, lane);
+    return lane;
+  });
+  const laneGap = Math.min(gap / 2, rankGap / (maxLanes + 1));
   const graph = new Graph<GraphLabel, NodeLabel, EdgeLabel>({ multigraph: true })
-    .setGraph({ rankdir: 'TB', ranksep: rankGap, nodesep: gap, marginx: 6, marginy: 6 });
-  for (const group of new Set(groups.values())) {
+    .setGraph({ rankdir: 'TB', ranksep: rankGap, nodesep: gap, marginx: 6, marginy: 6 + maxLanes * laneGap });
+  for (const group of uniqueGroups) {
     graph.setNode(group[0], { width: group.length * (cardWidth + gap) - gap, height: cardHeight });
   }
   const parents = new Map<string, Set<string>>();
@@ -111,19 +153,19 @@ export function layoutFamily({ people, child_of, married }: FamilyExport['facts'
     graph.setEdge(from, to, { points: [] }, name);
   }
   for (const { parent, child, coParents } of parentLinks) {
-    if (coParents.length === 0) {
-      const kind = parentsWithSharedChildren.has(parent) ? 'parent-only' : 'parent';
+    if (!coParents.length || coParents.some((partner) => !adjacent(parent, partner))) {
+      const kind = !coParents.length && parentsWithSharedChildren.has(parent) ? 'parent-only' : 'parent';
       connect({ kind, from: [parent], to: child });
     }
     for (const partner of coParents) {
-      if (parent < partner) connect({ kind: 'shared', from: [parent, partner], to: child });
+      if (parent < partner && adjacent(parent, partner)) connect({ kind: 'shared', from: [parent, partner], to: child });
     }
   }
   layout(graph);
 
   const positions = new Map<string, { id: string; x: number; y: number }>();
   const rows = new Map<number, { id: string; x: number; y: number }[]>();
-  for (const group of new Set(groups.values())) {
+  for (const group of uniqueGroups) {
     const { x, y, width } = graph.node(group[0])!;
     if (x === undefined || y === undefined) throw new Error(`No family layout position for ${group[0]}.`);
     const row = rows.get(y) ?? [];
@@ -147,10 +189,15 @@ export function layoutFamily({ people, child_of, married }: FamilyExport['facts'
       through: graph.edge(edge)?.points?.slice(1, -1) ?? [],
     };
   }));
-  for (const { a, b } of married) {
+  for (const [index, { a, b }] of married.entries()) {
     const start = positions.get(a)!;
     const end = positions.get(b)!;
-    const points: Point[] = [{ x: start.x, y: start.y }, { x: end.x, y: end.y }];
+    const lane = marriageLanes[index];
+    const top = start.y - cardHeight / 2;
+    const above = top - lane * laneGap;
+    const points: Point[] = lane
+      ? [{ x: start.x, y: top }, { x: start.x, y: above }, { x: end.x, y: above }, { x: end.x, y: top }]
+      : [{ x: start.x, y: start.y }, { x: end.x, y: end.y }];
     edges.push({ kind: 'marriage', from: [a], to: b, points });
   }
   const generations = [...rows].sort(([a], [b]) => a - b).map(([, row]) => row.sort((a, b) => a.x - b.x));

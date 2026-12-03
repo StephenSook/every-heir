@@ -97,6 +97,82 @@ test('shared_children_hang_from_the_marriage_line', () => {
   }
 });
 
+test('no_line_passes_through_a_card_it_does_not_connect', () => {
+  function remarriage(spouseCount: number): Parameters<typeof layoutFamily>[0] {
+    // test fixture: H has one shared child with each spouse.
+    const facts = sizedFacts(1);
+    const couples = Array.from({ length: spouseCount }, (_, i) => ({
+      a: 'H', b: `S${i + 1}`, child: `C${i + 1}`,
+    }));
+    return {
+      ...facts,
+      people: ['H', ...couples.flatMap(({ b, child }) => [b, child])]
+        .map((id) => ({ ...facts.people[0], id, name: id })),
+      held: facts.held.map((holding) => ({ ...holding, person: 'H' })),
+      married: couples.map(({ a, b }) => ({ a, b })),
+      child_of: couples.flatMap(({ a, b, child }) => [{ child, parent: a }, { child, parent: b }]),
+    };
+  }
+
+  const examples = [
+    ...names.map((name) => ({
+      name, facts: parseExport(readFileSync(new URL(name, exports), 'utf8')).facts,
+    })),
+    { name: 'two marriages', facts: remarriage(2) },
+    { name: 'three marriages', facts: remarriage(3) },
+  ];
+  for (const { name, facts } of examples) {
+    const chart = layoutFamily(facts);
+    const cards = chart.generations.flat();
+    for (const { kind, from, to, points } of chart.edges) {
+      for (const card of cards) {
+        if (card.id === to || from.some((id) => id === card.id)) continue;
+        for (const [i, end] of points.slice(1).entries()) {
+          const start = points[i];
+          let enter = 0;
+          let leave = 1;
+          // Find where the segment parameter is strictly within both card bounds.
+          for (const [axis, halfSize] of [['x', chart.cardWidth / 2], ['y', chart.cardHeight / 2]] as const) {
+            const low = card[axis] - halfSize;
+            const high = card[axis] + halfSize;
+            const delta = end[axis] - start[axis];
+            if (delta === 0) {
+              if (start[axis] <= low || start[axis] >= high) leave = enter;
+            } else {
+              const first = (low - start[axis]) / delta;
+              const second = (high - start[axis]) / delta;
+              enter = Math.max(enter, Math.min(first, second));
+              leave = Math.min(leave, Math.max(first, second));
+            }
+          }
+          expect.soft(enter < leave, `${name}: ${kind} ${from} to ${to} crosses ${card.id}`).toBe(false);
+        }
+      }
+    }
+    if (name === 'two marriages') {
+      const row = chart.generations[0].map(({ id }) => id);
+      for (const { a, b } of facts.married) {
+        expect.soft(Math.abs(row.indexOf(a) - row.indexOf(b)), `${a} and ${b} must be adjacent`).toBe(1);
+      }
+    }
+    if (name === 'three marriages') {
+      const row = chart.generations[0].map(({ id }) => id);
+      for (const { a, b } of facts.married) {
+        if (Math.abs(row.indexOf(a) - row.indexOf(b)) === 1) continue;
+        const child = facts.child_of.find(({ parent }) => parent === b)!.child;
+        const lines = chart.edges.filter(({ to }) => to === child);
+        expect.soft(lines.map(({ kind, from }) => ({ kind, from }))).toEqual([
+          { kind: 'parent', from: [a] }, { kind: 'parent', from: [b] },
+        ]);
+        for (const { from, points } of lines) {
+          const parent = cards.find(({ id }) => id === from[0])!;
+          expect.soft(points[0]).toEqual({ x: parent.x, y: parent.y + chart.cardHeight / 2 });
+        }
+      }
+    }
+  }
+});
+
 test.each([60, 150, 300])('lays out each of %i connected people', (count) => {
   const facts = sizedFacts(count);
   const start = performance.now();
