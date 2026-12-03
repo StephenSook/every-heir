@@ -1,9 +1,10 @@
 import { useCallback, useLayoutEffect, useState } from 'preact/hooks';
 import type { FamilyExport } from '../engine/export-types';
 import type { Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
+import { reedFamilyId } from '../engine/verify';
 import { Land } from './Land';
 import { OwnFamilyForm } from './OwnFamilyForm';
-import { goTo, useRoute } from './router';
+import { familyRoute, goTo, useRoute } from './router';
 
 type OwnView = Extract<WorkerResponse, { kind: 'own_view' }>;
 
@@ -13,6 +14,8 @@ export function FamilyEntry({ family, initial, send, onRead, onError }: {
   onRead: (value: Snapshot) => void; onError: () => void;
 }) {
   const { path, params, view } = useRoute(false);
+  const routeFamilyId = family.family_id === reedFamilyId ? undefined : family.family_id;
+  const landHref = familyRoute('/', routeFamilyId);
   const startFromLink = path === '/' && params.get('start') === 'own';
   const [entering, setEntering] = useState<'manual' | 'link'>();
   const [own, setOwn] = useState<{ revision: number; result: OwnView }>();
@@ -23,24 +26,24 @@ export function FamilyEntry({ family, initial, send, onRead, onError }: {
     if (startFromLink) {
       if (entering) document.querySelector<HTMLElement>('#land .own-family > :is(h1, h2)')?.focus();
       else setEntering('link');
-      history.replaceState(history.state, '', '#/');
+      history.replaceState(history.state, '', landHref);
       // replaceState does not fire the event our hash router listens for.
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     } else if (entering === 'link' && view !== '/') {
       setEntering(undefined);
       void send({ kind: 'own_discard' }).catch(onError);
     }
-  }, [startFromLink, entering, view, send, onError]);
+  }, [startFromLink, entering, view, landHref, send, onError]);
 
   function startOwn() {
     setEntering('manual');
-    goTo('#/');
+    goTo(landHref);
     window.scrollTo(0, 0);
   }
 
   function closeEntry() {
     setEntering(undefined);
-    goTo('#/');
+    goTo(landHref);
     window.scrollTo(0, 0);
     requestAnimationFrame(() => document.querySelector<HTMLElement>('#land h1')?.focus({ preventScroll: true }));
   }
@@ -71,9 +74,10 @@ export function FamilyEntry({ family, initial, send, onRead, onError }: {
 
   return <>
     <Land family={family} initial={initial} send={send} onRead={onRead} onError={onError}
-      hidden={formVisible || ownVisible} startOwn={startOwn} />
+      hidden={formVisible || ownVisible} startOwn={startOwn} routeFamilyId={routeFamilyId} />
     {entering && <div hidden={!formVisible}>
-      <OwnFamilyForm courtFacts={family.facts} send={send} replacing={!!own} cancel={own ? cancelDraft : court}
+      <OwnFamilyForm courtFacts={routeFamilyId ? undefined : family.facts}
+        send={send} replacing={!!own} cancel={own ? cancelDraft : court}
         onDraftInput={entering === 'link' ? () => setEntering('manual') : undefined} show={(result) => {
         setOwn((previous) => ({ result, revision: (previous?.revision ?? 0) + 1 }));
         setEntering(undefined);
@@ -82,7 +86,7 @@ export function FamilyEntry({ family, initial, send, onRead, onError }: {
     </div>}
     {own && <Land key={own.revision} family={{ title: 'Your family', relate_version: family.relate_version,
       facts: own.result.facts, deaths: own.result.deaths }} initial={own.result.snapshot} hidden={!ownVisible}
-      send={ownSend} onRead={onRead} onError={onError} startOwn={entering ? undefined : startOwn}
+      send={ownSend} onRead={onRead} onError={onError} startOwn={entering ? undefined : startOwn} routeFamilyId={routeFamilyId}
       privateFamily={{ sha256: own.result.sha256, openCourt: entering ? undefined : court }} />}
   </>;
 }

@@ -26,7 +26,7 @@ function deathSpan(value: string): [string, string] | undefined {
 }
 
 export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDraftInput }: {
-  courtFacts: FamilyExport['facts'];
+  courtFacts?: FamilyExport['facts'];
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   show: (reply: Extract<WorkerResponse, { kind: 'own_view' }>) => void;
   cancel: () => void;
@@ -157,7 +157,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
   }
 
   function loadCourtExample() {
-    const example = courtExample(courtFacts);
+    const example = courtFacts && courtExample(courtFacts);
     if (!example) return;
     setHolder(example.holder);
     setTract(example.tract);
@@ -242,9 +242,9 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
       : 'Your facts stay in this tab unless you print or save the worksheet.'}</p>
     <form ref={formRef} autoComplete="off" noValidate={!!duplicateMarriageError}
       onInput={onDraftInput} onSubmit={(event) => { void submit(event); }}>
-      <div class="own-actions">
+      {courtFacts && <div class="own-actions">
         <button type="button" disabled={busy} onClick={loadCourtExample}>Try the 1899 court death</button>
-      </div>
+      </div>}
       <fieldset disabled={busy}>
         <legend>Land and first holder</legend>
         <div class="own-fields">

@@ -1,16 +1,21 @@
-import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { createContext } from 'preact';
+import { useContext, useEffect, useId, useRef, useState } from 'preact/hooks';
 import type { Person } from '../engine/export-types';
-import type { Snapshot } from '../engine/protocol';
+import { originalHoldingsDate, type Snapshot } from '../engine/protocol';
 import type { Holding } from '../engine/verify';
 import { dateText } from './answer';
 import { orderLandRows } from './land-layout';
 
 export const signatureLimit = 'Owners under the facts entered here. A lawyer confirms who must sign.';
+// The worksheet link keeps the family that is on the land.
+export const WorksheetHref = createContext('#/worksheet');
 
 export function ownerStatus(row: Holding, person: Person | undefined, snapshot: Snapshot) {
   if (row.died_unsettled) return { status: 'Estate unsettled', missing: 'Confirm the estate record and heirs.' };
   if (snapshot.unclear.includes(row.owner)) return { status: 'Death date uncertain', missing: 'Confirm the death date.' };
-  if (person?.alive_on && person.alive_on >= snapshot.asof) return { status: 'Living on record', missing: '' };
+  if (snapshot.asof !== originalHoldingsDate && person?.alive_on && person.alive_on >= snapshot.asof) {
+    return { status: 'Living on record', missing: '' };
+  }
   return { status: 'Living status unknown', missing: 'Confirm whether the owner is living. If deceased, find the death and estate records.' };
 }
 
@@ -18,6 +23,7 @@ export function SignatureList({ snapshot, people }: {
   snapshot: Snapshot;
   people: ReadonlyMap<string, Person>;
 }) {
+  const worksheetHref = useContext(WorksheetHref);
   const [phone, setPhone] = useState(() => matchMedia('(max-width: 899px)').matches);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -43,7 +49,7 @@ export function SignatureList({ snapshot, people }: {
   const heading = <><span>Whose signature</span> ({rows.length})</>;
   const content = <>
     {rows.length ? <table class="record-table signature-table">
-      <caption>Owners on {dateText(snapshot.asof)}</caption>
+      <caption>{snapshot.asof === originalHoldingsDate ? 'Original owners' : `Owners on ${dateText(snapshot.asof)}`}</caption>
       <thead><tr><th scope="col">Owner</th><th scope="col">Share</th><th scope="col">Status</th></tr></thead>
       <tbody>{rows.map((row) => {
         const { status, missing } = ownerStatus(row, people.get(row.owner), snapshot);
@@ -51,7 +57,7 @@ export function SignatureList({ snapshot, people }: {
           <td>{row.num}/{row.den}</td><td>{status}{missing && <small>{missing}</small>}</td></tr>;
       })}</tbody>
     </table> : <p>No recorded owners.</p>}
-    <a class="record-action" href="#/worksheet">Print worksheet</a>
+    <a class="record-action" href={worksheetHref}>Print worksheet</a>
     <p class="record-limit">{signatureLimit}</p>
   </>;
   if (phone) return <>

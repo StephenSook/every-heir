@@ -25,7 +25,7 @@ function decimal({ num, den }: Share) {
 export function Worksheet({ family, people, asof, snapshot, failed, edited, ownStore }: {
   family: Pick<FamilyExport, 'title' | 'relate_version' | 'facts'>;
   people: ReadonlyMap<string, Person>;
-  asof: string;
+  asof?: string;
   snapshot?: Snapshot;
   failed: boolean;
   edited: boolean;
@@ -37,7 +37,7 @@ export function Worksheet({ family, people, asof, snapshot, failed, edited, ownS
     <header class="worksheet-heading">
       <p class="case-label">{family.title}{edited && ' · Edited family'}</p>
       <h1 tabIndex={-1}>Worksheet</h1>
-      <p>As of <time dateTime={asof}>{dateText(asof)}</time></p>
+      <p>{asof ? <>As of <time dateTime={asof}>{dateText(asof)}</time></> : 'Before any recorded death'}</p>
       <p class="record-label">Relate {family.relate_version} · {ownStore ? 'Rules export' : 'Source store'} SHA-256 <code>{ownStore ?? store.sha256}</code></p>
       {ownStore && <p class="own-tract">{family.facts.tracts[0].name}</p>}
       <p>Information, not legal advice. Bring this worksheet to a lawyer.</p>

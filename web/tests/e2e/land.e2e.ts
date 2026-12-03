@@ -1,13 +1,98 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { parseExport } from '../../src/engine/verify';
+import { parseShare } from '../../src/engine/rational';
+import { expectedHoldings, parseExport, type BuildReceipt } from '../../src/engine/verify';
 import { expectAccessible, expectReady } from './privacy';
 
 const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
 const dates = Object.keys(reed.expected).sort();
 const first = Number(dates[0].slice(0, 4));
 const last = Number(dates.at(-1)!.slice(0, 4));
+
+test('court_family_param_opens_each_export', async ({ page }) => {
+  test.slow();
+  const dist = new URL('../../dist/', import.meta.url);
+  const receipt = JSON.parse(readFileSync(new URL('build.json', dist), 'utf8')) as BuildReceipt;
+  const catalogue = JSON.parse(readFileSync(new URL('../../../docs/refusals.json', import.meta.url), 'utf8')) as {
+    refusals: { code: string; reason: string }[];
+  };
+  const reasons = new Map(catalogue.refusals.map(({ code, reason }) => [code, reason]));
+  const paths = Object.keys(receipt.exports);
+  expect(paths).toHaveLength(9);
+  const withoutSettledDeaths: string[] = [];
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+
+  for (const path of paths) {
+    const id = path.slice('exports/'.length, -'.json'.length);
+    await test.step(id, async () => {
+      const family = parseExport(readFileSync(new URL(path, dist), 'utf8'));
+      const latest = Object.keys(family.expected).sort().at(-1);
+      if (!latest) withoutSettledDeaths.push(id);
+      await page.goto(`./#/?family=${id}`);
+      await expect(page.locator('#land').getByText(family.title, { exact: true })).toBeVisible();
+      await expectReady(page);
+      const rows = latest ? expectedHoldings(family, latest) : family.facts.held.map(parseShare);
+      const smallest = rows.reduce((a, b) => a.num * b.den <= b.num * a.den ? a : b);
+      const owners = rows.length === 1 ? '1 owner' : `${rows.length} owners`;
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${owners}. Smallest share ${smallest.num}/${smallest.den}.`);
+      await expect(page.locator('.land-stage .land-strip')).toBeVisible();
+      await expect(page.locator('.family button[data-person]').first()).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Edit family', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Add a late heir', exact: true })).toHaveCount(id === 'reed-v-norman' ? 1 : 0);
+      await expect(page.locator('.signatures a', { hasText: 'Print worksheet' }))
+        .toHaveAttribute('href', id === 'reed-v-norman' ? '#/worksheet' : `#/worksheet?family=${id}`);
+      await expect(page.getByRole('slider', { name: 'Year' })).toHaveCount(latest ? 1 : 0);
+      if (!latest) {
+        await expect(page.getByRole('button', { name: /^Replay/ })).toHaveCount(0);
+        await expect(page.locator('.asof-note-slot')).toHaveCount(0);
+        await expect(page.locator('time')).toHaveCount(0);
+      }
+      const refusalLines = family.deaths.filter(({ settled }) => !settled).flatMap(({ person, codes }) =>
+        [...new Set(codes)].map((code) => {
+          expect(reasons.has(code), code).toBe(true);
+          const name = family.facts.people.find(({ id }) => id === person)!.name;
+          return `${name}'s death is not worked out: ${reasons.get(code)}`;
+        }));
+      const notices = page.getByText(/'s death is not worked out:/);
+      await expect(notices).toHaveCount(refusalLines.length);
+      if (refusalLines.length) await expect(notices).toHaveText(refusalLines);
+      expect(errors).toEqual([]);
+    });
+  }
+  expect(withoutSettledDeaths.sort()).toEqual([
+    'bell-v-carter', 'brittain-bros-v-davis', 'gigger-v-white', 'hughes-v-heard', 'payton-v-johnson',
+  ]);
+});
+
+test('court_family_and_asof_params_work_together', async ({ page }) => {
+  await page.goto('./#/?family=roach-v-roach&asof=1997-12-31');
+  await expectReady(page);
+  await expect(page.locator('#land').getByText('Roach v. Roach (Ga. 2009)', { exact: true })).toBeVisible();
+  await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', '1997-12-31');
+});
+
+test('unknown_court_family_stops_before_loading_the_engine', async ({ page }) => {
+  const requests: string[] = [];
+  const errors: string[] = [];
+  page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('./#/?family=not-a-court-family');
+  await expect(page.getByText('No court family named not-a-court-family.', { exact: true })).toBeVisible();
+  const back = page.getByRole('link', { name: 'Back to Reed' });
+  await expect(back).toHaveAttribute('href', '#/');
+  await expect(page.locator('.land-stage')).toHaveCount(0);
+  expect(requests.filter((path) => /\/exports\/|relate\.worker-|\.wasm$/.test(path))).toEqual([]);
+  expect(page.workers()).toHaveLength(0);
+  expect(errors).toEqual([]);
+  await back.click();
+  await expectReady(page);
+  await expect(page.locator('#land').getByText(reed.title, { exact: true })).toBeVisible();
+});
 
 test('land_labels_and_share_swatches_match_the_bar', async ({ page }) => {
   await page.goto('./');

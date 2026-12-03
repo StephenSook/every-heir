@@ -2,7 +2,7 @@ import init from '@relate/relate-wasm';
 import wasmUrl from '@relate/relate-wasm/relate_bg.wasm?url';
 import { isWasmTrap } from '@relate/relate-wasm/trap.js';
 import type { FamilyExport } from './export-types';
-import type { Snapshot, WorkerRequest, WorkerResponse } from './protocol';
+import { originalHoldingsDate, type Snapshot, type WorkerRequest, type WorkerResponse } from './protocol';
 import { loadCypher } from './queries';
 import { Replay } from './replay';
 import { ReplayRefusal } from './graph';
@@ -64,7 +64,7 @@ function edited(kind: 'edited' | 'undone', graph: Replay, asof?: string): Worker
   return {
     kind, facts: graph.family.facts, deaths,
     unsettled: deaths.filter(({ settled }) => !settled).map(({ person }) => person),
-    snapshot: snapshot(graph, asof ?? latest ?? '0001-01-01'),
+    snapshot: snapshot(graph, asof ?? latest ?? originalHoldingsDate),
   };
 }
 

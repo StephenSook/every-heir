@@ -9,7 +9,7 @@ import { landPattern, layoutLandBar, orderLandRows, planLandLabels, segmentRows,
 export function LandBar({ rows, asof, names, selected, select, family, path, signatures, children, newHeir,
   crossing, childLinks, lightLines, finishCrossing }: {
   rows: Holding[];
-  asof: string;
+  asof?: string;
   names: ReadonlyMap<string, string>;
   selected?: string;
   newHeir?: string;
@@ -107,7 +107,8 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
       <div class="land-rail">
         {path}
         {signatures}
-        <ol class="land-owners" role="list" aria-label={`Owners of the tract on ${dateText(asof)}`} data-holdings-asof={asof}
+        <ol class="land-owners" role="list" aria-label={asof ? `Owners of the tract on ${dateText(asof)}` : 'Original owners of the tract'}
+          data-holdings-asof={asof}
           onKeyDown={(event) => {
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
             const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button')];

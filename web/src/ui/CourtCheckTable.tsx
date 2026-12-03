@@ -1,6 +1,8 @@
 import type { ComponentChildren } from 'preact';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import rawEvidence from '../evidence/court.json?raw';
 import { parseExactJson } from '../engine/rational';
+import { familyRoute } from './router';
 
 const verdictIcons = {
   matched: 'M3 8l3 3 7-7',
@@ -33,14 +35,16 @@ const exportTitles = import.meta.glob<string>([
 ], { import: 'title', eager: true });
 // An export title is the case name and a parenthesis ("Reed v. Norman (Ga. 1924)"); a citation
 // is the case name and a reporter ("Reed v. Norman, 157 Ga. 183 (1924)").
-const setByCase = new Map(Object.entries(exportTitles)
-  .map(([path, title]) => [title.replace(/ \([^()]*\)$/, ''), exportSets[path]]));
+const exportByCase = new Map(Object.entries(exportTitles).map(([path, title]) => [
+  title.replace(/ \([^()]*\)$/, ''),
+  { set: exportSets[path], familyId: path.slice(path.lastIndexOf('/') + 1, -'.json'.length) },
+]));
 const cases = evidence.cases.map((courtCase) => {
-  const set = setByCase.get(courtCase.cite.replace(/, \d.*$/, ''));
-  if (set !== 'development' && set !== 'held-out') {
+  const family = exportByCase.get(courtCase.cite.replace(/, \d.*$/, ''));
+  if (!family || (family.set !== 'development' && family.set !== 'held-out')) {
     throw new Error(`Missing or invalid family export set for ${courtCase.cite}.`);
   }
-  return { ...courtCase, setLabel: setLabels[set] };
+  return { ...courtCase, familyId: family.familyId, setLabel: setLabels[family.set] };
 });
 
 function CourtScore({ heading, counts, children }: { heading: string; counts: Counts; children?: ComponentChildren }) {
@@ -52,7 +56,20 @@ function CourtScore({ heading, counts, children }: { heading: string; counts: Co
   </section>;
 }
 
-export function CourtCheckTable() {
+export function CourtCheckTable({ caseId }: { caseId: string | null }) {
+  const compare = useRef<HTMLDetailsElement>(null);
+  const target = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const heading = target.current;
+    if (!heading || !compare.current) return;
+    compare.current.open = true;
+    const frame = requestAnimationFrame(() => {
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: 'center' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [caseId]);
+
   return <>
     <div class="court-ledger">
       <CourtScore heading="Sealed court check" counts={evidence.sealed}>
@@ -65,11 +82,13 @@ export function CourtCheckTable() {
       <summary>Exact output of everyheir check-opinions</summary>
       <pre class="exact-output" data-court-output><code>{evidence.output}</code></pre>
     </details>
-    <details class="record-disclosure">
+    <details class="record-disclosure" ref={compare}>
       <summary>Compare court figures</summary>
-      {cases.map(({ cite, url, verdict, figures, setLabel }) => (
-        <section class="court-case" key={cite}>
-          <h2><a href={url} target="_blank" rel="noreferrer">{cite}</a></h2>
+      {cases.map(({ cite, url, verdict, figures, familyId, setLabel }) => (
+        <section class="court-case" key={familyId}>
+          <h2 tabIndex={-1} ref={familyId === caseId ? target : undefined}>
+            <a href={url} target="_blank" rel="noreferrer">{cite}</a>
+          </h2>
           <p class="court-case-labels">
             <span class="court-verdict">
               <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -78,6 +97,8 @@ export function CourtCheckTable() {
               {verdict === 'mismatched' ? 'differs' : verdict}
             </span>
             <span class="court-set">{setLabel}</span>
+            <a href={familyRoute('/', familyId)}>Open on the land</a>
+            {verdict === 'no decided figures' && <span>No court figure to check</span>}
           </p>
           {figures.length > 0 && <table class="record-table court-figures">
             <caption>Figures from {cite}</caption>

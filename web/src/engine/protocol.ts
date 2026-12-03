@@ -4,6 +4,8 @@ import type { HoldingPaths } from './paths';
 import type { Holding } from './verify';
 import type { ElectionEra, OwnOutcome, OwnStep } from './own-family';
 
+export const originalHoldingsDate = '0001-01-01';
+
 export type WorkerRequest =
   | { kind: 'init'; wasm?: ArrayBuffer }
   | { kind: 'load_family'; export: string }

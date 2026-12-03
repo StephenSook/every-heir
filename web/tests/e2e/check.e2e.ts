@@ -115,7 +115,9 @@ test('each court case shows its verdict icon and export set', async ({ page }) =
   const exports = new URL('../../../data/export/', import.meta.url);
   const families = readdirSync(exports)
     .filter((file) => file.endsWith('.json') && file !== 'schema.json' && file !== 'rules-only.json')
-    .map((file) => JSON.parse(readFileSync(new URL(file, exports), 'utf8')) as { title: string; set: string });
+    .map((file) => JSON.parse(readFileSync(new URL(file, exports), 'utf8')) as {
+      family_id: string; title: string; set: string;
+    });
   const { cases } = JSON.parse(readFileSync(new URL('../../src/evidence/court.json', import.meta.url), 'utf8')) as {
     cases: { cite: string; verdict: string }[];
   };
@@ -131,7 +133,7 @@ test('each court case shows its verdict icon and export set', async ({ page }) =
   await disclosure.getByText('Compare court figures', { exact: true }).click();
   const sections = disclosure.locator('.court-case');
   await expect(sections).toHaveCount(families.length);
-  for (const { title, set } of families) {
+  for (const { family_id, title, set } of families) {
     const name = title.slice(0, title.lastIndexOf(' ('));
     const courtCase = cases.find(({ cite }) => cite.startsWith(`${name}, `));
     expect(courtCase, name).toBeDefined();
@@ -141,5 +143,23 @@ test('each court case shows its verdict icon and export set', async ({ page }) =
     await expect(chip).toHaveText(courtCase!.verdict === 'mismatched' ? 'differs' : courtCase!.verdict);
     await expect(chip.locator('[aria-hidden="true"]')).toHaveCount(1);
     await expect(section.locator('.court-set')).toHaveText(set === 'development' ? 'Development' : 'Held-out');
+    await expect(section.getByRole('link', { name: 'Open on the land' })).toHaveAttribute('href', `#/?family=${family_id}`);
+    await expect(section.getByText('No court figure to check', { exact: true }))
+      .toHaveCount(courtCase!.verdict === 'no decided figures' ? 1 : 0);
   }
+});
+
+test('court_case_deep_link_opens_and_focuses_the_case', async ({ page }) => {
+  await page.goto('./#/check?case=roach-v-roach');
+  await expectReady(page);
+  const disclosure = page.locator('details').filter({ hasText: 'Compare court figures' });
+  await expect(disclosure).toHaveAttribute('open', '');
+  const heading = disclosure.getByRole('heading', { name: /^Roach v\. Roach,/ });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  const courtCase = disclosure.locator('.court-case').filter({ has: page.getByRole('heading', { name: /^Roach v\. Roach,/ }) });
+  await courtCase.getByRole('link', { name: 'Open on the land' }).click();
+  await expect(page).toHaveURL(/#\/\?family=roach-v-roach$/);
+  await expect(page.locator('#land').getByText('Roach v. Roach (Ga. 2009)', { exact: true })).toBeVisible();
+  await expectReady(page);
 });

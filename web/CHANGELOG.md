@@ -1,5 +1,9 @@
 # Web changes
 
+## 2026-12-03
+
+- Any of the nine court families opens on the Land page at #/?family=<id>, each export checked against its hash in build.json first; Reed stays the default at #/. An unknown id stops with "No court family named <id>." and a link back to Reed before anything loads. A family with no settled death shows its original owners with no year slider, and each death the engine does not work out is named with its reason. The land, worksheet and Menu links keep the family on screen. On the Check page each case has "Open on the land", a case with no decided figure says "No court figure to check", and #/check?case=<id> opens Compare court figures at that case.
+
 ## 2026-12-02
 
 - "Fix this" on Start your own family now appears only where a field can fix the refusal: not for shares_count_unsettled, share_out_of_bounds or shares_do_not_sum, and for survivorship_unclear it goes to the Evidence date of the heir whose date is unclear.
