@@ -9,7 +9,8 @@ export function PrivacyNotice() {
   return <div class="own-privacy" data-privacy-notice>
     <h2>Your family stays on this device</h2>
     <p>Nothing you type is sent anywhere. Every Heir has no account and stores nothing on a server. What you
-      type stays in this tab and is gone when you close or reload it, unless you save a family file.</p>
+      type stays in this tab and is gone when you close or reload it, unless you save a family file or print
+      the worksheet.</p>
     <details>
       <summary>Why this matters</summary>
       <p>Some buyers look for heirs who don't know they own a share, buy it cheaply, and then ask a court to
