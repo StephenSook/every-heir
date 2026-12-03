@@ -8,7 +8,7 @@ It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and 
 
 | Code | Why | What to do |
 | --- | --- | --- |
-| `store_not_verified` | The family data that came with the app doesn't match its recorded SHA-256, so the app won't use it. | Delete the app, install it again, and open it. |
+| `store_not_verified` | The family data that came with the app doesn't match the manifest it shipped with, so the app won't use it. | Delete the app, install it again, and open it. |
 
 ## While you enter the family
 

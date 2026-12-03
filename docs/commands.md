@@ -246,7 +246,7 @@ Not legal advice.
 
 ## `everyheir what-if`
 
-Ask what one death would change, then roll back every change. Every line starts with `hypothetical:`. Today `--dies-tomorrow` refuses `no_era`, because no rule era covers deaths after June 2022 yet.
+Ask what one death would change, then roll back every change. Every line starts with `hypothetical:`. A death tomorrow is refused with `no_era`, because no rule era covers deaths after June 2022 yet. Earlier deaths in the family, and whether the person is a living owner, are checked first.
 
 ```bash
 uv run --frozen everyheir what-if --family ID (--both-orders PERSON | --dies-tomorrow PERSON --tract TRACT | --death PERSON --era ERA) [--development]
