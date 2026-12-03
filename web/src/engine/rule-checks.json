@@ -56,5 +56,97 @@
     "ga-ocga-53-2-1/after-born-children": "Children of the decedent who are born after the decedent\u2019s death are considered children in being at the decedent\u2019s death, provided they were conceived prior to the decedent\u2019s death, were born within ten months of the decedent\u2019s death, and survived 120 hours or more after birth;",
     "ga-ocga-53-2-1/effective-date": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year\u2019s support, succession, or inheritance shall be impaired.",
     "ga-ocga-53-10-2/simultaneous-death": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter."
+  },
+  "source_files": {
+    "sources/cap/ga-239-572-seymour-v-presley.json": {
+      "source": "cap-ga-239-572",
+      "url": "https://static.case.law/ga/239/cases/0572-01.json",
+      "sha256": "0b2d3616dacc011e5c344d8e5793b8107a62544f3ef2e68d6313552493d38059"
+    },
+    "sources/dlg/ga-laws-1968/act-1048-approved.txt": {
+      "source": "dlg-ga-laws-1968",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text",
+      "sha256": "9b1af6d9dbfc045a8633011a2e3b527a9a4242b31e932a6bb7875ac038f9c412"
+    },
+    "sources/dlg/ga-laws-1968/act-1048.txt": {
+      "source": "dlg-ga-laws-1968",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text",
+      "sha256": "1aa2cdd9f1a9b47738ab6dc5e2028c896d7551bf7036de8c69eaaa76072c0835"
+    },
+    "sources/dlg/ga-laws-1968/act-1170.txt": {
+      "source": "dlg-ga-laws-1968",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text",
+      "sha256": "f54dfa162f2603975d391b50b873ba6f0a5ccc9b42bcb93ee558eb2b8ae5278c"
+    },
+    "sources/dlg/ga-laws-1969/act-1.txt": {
+      "source": "dlg-ga-laws-1969",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text",
+      "sha256": "475720cdd85611e6f58f44fd2c343f5a5e1857311948109eec4debdf4750b35c"
+    },
+    "sources/dlg/ga-laws-1969/act-139-approved.txt": {
+      "source": "dlg-ga-laws-1969",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text",
+      "sha256": "93c6b99b19ec662c2d4f1c41281314cdf6d1f64694870062d9a07e64350fdcdb"
+    },
+    "sources/dlg/ga-laws-1969/act-139.txt": {
+      "source": "dlg-ga-laws-1969",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text",
+      "sha256": "90bf96cc3f3e8139a7d7fa4d4d63490c9a2b716434f2f51ce4e177a02837d660"
+    },
+    "sources/ia/code-1861/2452-2.txt": {
+      "source": "ia-code-1861",
+      "url": "https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt",
+      "sha256": "c2e401e8e5f8862bd16e7630523c359ff36b61e7db8e20d8f08674bfa5528708"
+    },
+    "sources/ia/code-1861/2452-3.txt": {
+      "source": "ia-code-1861",
+      "url": "https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt",
+      "sha256": "457e473d5cca48d7ff42101019b08a966db597bd0016cbef9385a929b99f8c84"
+    },
+    "sources/ia/code-1861/2452-4.txt": {
+      "source": "ia-code-1861",
+      "url": "https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt",
+      "sha256": "8be9d249ad233c26ed14413c0e7c3a91eed72dee584432f93eb91867b6f2787c"
+    },
+    "sources/ia/code-1867-copy2/section-2.txt": {
+      "source": "ia-code-1867-copy2",
+      "url": "https://archive.org/download/codeofstateofgeo1867clar/codeofstateofgeo1867clar_djvu.txt",
+      "sha256": "059f69947be4a425ef281ac51256cd003d4222e32d8c2e6d8bc6ee01ed5bbd73"
+    },
+    "sources/ia/code-1873/section-2.txt": {
+      "source": "ia-code-1873",
+      "url": "https://archive.org/download/codeofstateofgeo00prep/codeofstateofgeo00prep_djvu.txt",
+      "sha256": "c83b52283d156500ae35df6e4e5dd5fc06e47fadf07d24751e2a8fb7c98b995f"
+    },
+    "sources/ia/code-1933/113-903-1.txt": {
+      "source": "ia-code-1933",
+      "url": "https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt",
+      "sha256": "fb9938054d76e9fd6d984d342d86f24d271d78e72f1fa2144629109d66952811"
+    },
+    "sources/ia/code-1933/113-903-3.txt": {
+      "source": "ia-code-1933",
+      "url": "https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt",
+      "sha256": "d321a2f5ebb4b7c9c8718a1d02f1d774ca984b9ec31496f2eec06448ed161d0e"
+    },
+    "sources/ia/code-1933/113-903-4.txt": {
+      "source": "ia-code-1933",
+      "url": "https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt",
+      "sha256": "2045a925ae944b2d810bffa3b6e2b1e51965d8421316da4df7195d00a688e3f3"
+    },
+    "sources/ocga/r85/53-1-1.txt": {
+      "source": "ocga-r85-title53",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html",
+      "sha256": "8fb93d551cea36289587bed86ea6119eee373bfa95621cffaf49ad07c9eb9bc4"
+    },
+    "sources/ocga/r85/53-10-2.txt": {
+      "source": "ocga-r85-title53",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html",
+      "sha256": "a720b3ff94b2c53e7a41e6c1314746038817f04cfc6495276f6eb922eee25757"
+    },
+    "sources/ocga/r85/53-2-1.txt": {
+      "source": "ocga-r85-title53",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html",
+      "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+    }
   }
 }

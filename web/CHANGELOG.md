@@ -7,6 +7,7 @@
 - Each statute quote in a court family's path panel and worksheet links to its source page ("See it on page N"), read once per tab when first shown and never stored for offline; offline, the quote shows on its own.
 - In Reed v. Norman, the owner's path panel shows the opinion's own sentences about that person under "From the opinion", with the citation.
 - The path panel's lines come from Relate's own owner_paths.cypher query, in its order, for court, edited and typed-in families; two people with one name still keep their own steps.
+- The worker bundle carries only the quoted files' source, URL and SHA-256 from sources/manifest.json, not the whole manifest, so the rule book can grow without crossing the size budget.
 - A printed page no longer shows the loading strip over its text when you print in the second after the page is ready.
 - The as_of_unclear card takes its reason and fix only from docs/refusals.json, the catalogue the phones use too.
 - Closing the signature sheet, the edit sheet or the family entry form no longer pulls focus back to its opener after you have moved on, so a quick key press after closing reaches the control you chose.

@@ -166,3 +166,67 @@ def test_a_capability_table_that_drifts_is_caught() -> None:
     found, _ = module.footprint(REPO_ROOT)
     want = [(f.number, f.name, "yes" if f.number in found else "no") for f in module.FAMILIES]
     assert capability_rows(planted) != want
+
+
+# Each issue's state, read from GitHub on 2026-12-03: the PR that fixed it and was merged upstream,
+# or None while it is open. None of the fixes is in a Relate release yet (the latest is v1.5.0).
+STATES = {1131: 1147, 1132: 1149, 1133: None, 1134: None, 1194: 1225, 1195: 1231, 1196: 1224}
+
+
+def issue_link(name: str = "issue") -> str:
+    """An issue link whose text number is its URL number."""
+    return rf"\[#(?P<{name}>\d+)\]\(https://github\.com/relatedb/relate/issues/(?P={name})\)"
+
+
+def pr_link(name: str = "pr") -> str:
+    """A pull request link whose text number is its URL number."""
+    return rf"\[PR #(?P<{name}>\d+)\]\(https://github\.com/relatedb/relate/pull/(?P={name})\)"
+
+
+def notes_states(text: str) -> dict[int, int | None]:
+    """Issue to fixing PR (None when open), from the status column of the notes' issue table."""
+    section = text.split("## Issues I filed on Relate", 1)[1].split("\n## ", 1)[0]
+    states: dict[int, int | None] = {}
+    for line in section.splitlines():
+        row = re.match(rf"^\| {issue_link()} \| .+ \| (?P<status>.+) \|$", line)
+        if not row:
+            continue
+        status = row.group("status")
+        fixed = re.fullmatch(rf"Merged upstream in {pr_link()}, 2026-12-0\d", status)
+        assert fixed or status == "Open", status
+        states[int(row.group("issue"))] = int(fixed.group("pr")) if fixed else None
+    return states
+
+
+def readme_states(text: str) -> dict[int, int | None]:
+    """Issue to fixing PR (None when open), from the README's sentence about the issues."""
+    states: dict[int, int | None] = {
+        int(m.group("issue")): int(m.group("pr"))
+        for m in re.finditer(rf"{issue_link()} by {pr_link()}", text)
+    }
+    open_part = re.search(r"Two are open: (.+?\))\.", text)
+    assert open_part is not None
+    for m in re.finditer(issue_link(), open_part.group(1)):
+        states[int(m.group("issue"))] = None
+    return states
+
+
+def test_the_readme_and_notes_give_each_issues_state_and_fixing_pr() -> None:
+    readme = README.read_text(encoding="utf-8")
+    assert notes_states(notes()) == STATES
+    assert readme_states(readme) == STATES
+    for text in (notes(), readme):
+        assert "next release" not in text.lower()
+        assert "none is in a release yet" in text
+
+
+def test_a_state_that_drifts_is_caught() -> None:
+    readme = README.read_text(encoding="utf-8")
+    planted = readme.replace(
+        "by [PR #1231](https://github.com/relatedb/relate/pull/1231)",
+        "by [PR #1224](https://github.com/relatedb/relate/pull/1224)",
+        1,
+    )
+    assert planted != readme
+    with pytest.raises(AssertionError):
+        assert readme_states(planted) == STATES
