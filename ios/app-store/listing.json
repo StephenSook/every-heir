@@ -500,6 +500,14 @@
         ]
       },
       {
+        "text": "To include a surviving spouse, also add them as an heir, tap \"Add a marriage\", then choose them in \"Surviving spouse\" and set \"Spouse's sex\".",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "Button(\"Add a marriage\") { entry.addMarriage() }"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Surviving spouse\", \"marriage-"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Spouse's sex\", \"marriage-"}
+        ]
+      },
+      {
         "text": "Answer \"Yes\", then tap \"Work out shares\".",
         "evidence": [
           {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "(\"yes\", \"Yes\")"},
@@ -508,19 +516,18 @@
         ]
       },
       {
+        "text": "Answering \"No\" or \"Unknown\" instead stops under \"Shares stopped\" with inheritance_unconfirmed, and the facts stay in the form.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Engine/OwnFamily.swift", "has": "if children.contains(where: { $0.eligible != true }) { return .refused(Self.ineligible) }"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "StopCardView(card: card, heading: \"Shares stopped\", keptLine: false)"}
+        ]
+      },
+      {
         "text": "Check that \"a child\" appears in the owner list.",
         "evidence": [
           {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Text(owner.name)"},
           {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "ownLinks = calls.links"},
           {"file": "ios/EveryHeirUITests/OwnFamilyUITests.swift", "has": "XCTAssertTrue(element(\"owner-heir-1\").waitForExistence(timeout: 30))"}
-        ]
-      },
-      {
-        "text": "To enter a surviving spouse, add them as an heir, tap \"Add a marriage\", then choose them in \"Surviving spouse\" and set \"Spouse's sex\".",
-        "evidence": [
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "Button(\"Add a marriage\") { entry.addMarriage() }"},
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Surviving spouse\", \"marriage-"},
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Spouse's sex\", \"marriage-"}
         ]
       },
       {
