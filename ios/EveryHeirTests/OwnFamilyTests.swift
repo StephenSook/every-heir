@@ -392,13 +392,13 @@ final class OwnFamilyTests: XCTestCase {
         XCTAssertTrue(sheet.text.contains(Worksheet.deeds))
         let grandchild = try XCTUnwrap(sheet.owners.first { $0.name == "grandchild 1" })
         XCTAssertEqual(
-            grandchild.lines.flatMap { $0.flatMap(\.assumptions) },
+            grandchild.lines.flatMap { $0.steps.flatMap(\.assumptions) },
             [
                 Settle.linkAssumption(child: "child 2", parent: "decedent"),
                 Settle.linkAssumption(child: "grandchild 1", parent: "child 2"),
             ])
         let spouse = try XCTUnwrap(sheet.owners.first { $0.name == "spouse" })
-        XCTAssertEqual(spouse.lines.flatMap { $0.flatMap(\.assumptions) }, [])
+        XCTAssertEqual(spouse.lines.flatMap { $0.steps.flatMap(\.assumptions) }, [])
         XCTAssertTrue(sheet.text.contains(Settle.linkAssumption(child: "child 1", parent: "decedent")))
 
         await session.backToCourt()

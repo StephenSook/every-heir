@@ -409,7 +409,7 @@ final class FamilySession: ObservableObject {
             await afterRead?()
         #endif
         guard !busy, generation == started else { throw Failure.settling }
-        return Worksheet.build(
+        return try Worksheet.build(
             snapshot: snapshot, owners: owners, unclear: unclear, asOf: moment.asOf, made: made,
             version: version, storeHash: storeHash, ownLinks: ownLinks)
     }

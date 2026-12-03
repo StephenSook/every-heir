@@ -80,6 +80,25 @@ final class ThreeScreensUITests: XCTestCase {
         XCTAssertTrue(element("cite-link").waitForExistence(timeout: 10))
     }
 
+    /// Each line of descent is written out as the page writes it, with the lines' total first.
+    func testTheWorksheetWritesEachLineOutWithTheTotalFirst() throws {
+        waitUntilVerified()
+        app.buttons["open-worksheet"].tap()
+        let reed = element("sheet-owner-jc-reed")
+        XCTAssertTrue(reed.waitForExistence(timeout: 30))
+        let inside = reed.descendants(matching: .any)
+        let sum = inside.matching(identifier: "path-sum").firstMatch
+        XCTAssertTrue(sum.waitForExistence(timeout: 10))
+        XCTAssertEqual(sum.label, "one half plus one eighth equals five eighths")
+        let steps = inside.matching(identifier: "path-step-arithmetic").allElementsBoundByIndex.map(\.label)
+        XCTAssertTrue(steps.contains("times one fourth of Rachel Norman Reed's one half"), "\(steps)")
+        let equations = inside.matching(identifier: "path-equation").allElementsBoundByIndex
+        XCTAssertEqual(
+            equations.map(\.label),
+            ["one times one half equals one half", "one times one half times one fourth equals one eighth"])
+        XCTAssertTrue(equations.allSatisfy { sum.frame.minY < $0.frame.minY })
+    }
+
     func testTheAboutSheetSaysGeorgiaAndLinksThePrivacyPolicy() throws {
         waitUntilVerified()
         app.buttons["open-about"].tap()

@@ -6,7 +6,9 @@ import UIKit
 /// descent behind it with the rule and the quoted words for each step, the facts still missing,
 /// the date, the Relate version and the store's SHA-256. Every number is the engine's: the
 /// owners and shares come from `holdings`, each step's share from the engine's plan for that
-/// death. Nothing here does arithmetic on a share.
+/// death. The only arithmetic here writes each line out step by step (PathArithmetic, as the
+/// page does): the running share before each step and the line's product, which the tests hold
+/// to the engine's share.
 struct Worksheet: Equatable, Sendable {
     struct Step: Equatable, Sendable {
         /// Whose estate passed the share on.
@@ -32,6 +34,12 @@ struct Worksheet: Equatable, Sendable {
         var line: String { "\(from) (died \(died)) passed \(share) to \(to) under \(rule)." }
     }
 
+    /// One line of descent: its steps from the first holder, and the line written out step by step.
+    struct Line: Equatable, Sendable {
+        let steps: [Step]
+        let arithmetic: PathArithmetic
+    }
+
     struct Owner: Equatable, Sendable {
         let id: String
         let name: String
@@ -39,8 +47,15 @@ struct Worksheet: Equatable, Sendable {
         let words: String
         /// "Died. Heirs not entered." for an owner whose own death is not settled.
         let status: String?
-        let lines: [[Step]]
+        let lines: [Line]
+        /// "1/2 + 1/8 = 5/8" for an owner who holds through more than one line: each line's
+        /// product, then the owner's share as `holdings` reads it. Said in words for VoiceOver.
+        var sum: String? = nil
+        var spokenSum: String? = nil
     }
+
+    /// A share in words for VoiceOver, as the rows say it.
+    static func spoken(_ share: Rational) -> String { FractionWords.say(num: share.numText, den: share.denText) }
 
     let place: String
     let asOf: String
@@ -61,13 +76,21 @@ struct Worksheet: Equatable, Sendable {
     static func build(
         snapshot: Snapshot, owners: [OwnerRow], unclear: [UnclearRow], asOf: CivilDate, made: Date,
         version: String, storeHash: String, ownLinks: [Settle.ChildLink]? = nil
-    ) -> Worksheet {
-        let sheetOwners = owners.map { row in
-            Owner(
+    ) throws -> Worksheet {
+        let sheetOwners = try owners.map { row in
+            let paths = try lines(to: row.owner, in: snapshot, asOf: asOf, ownLinks: ownLinks)
+            var owner = Owner(
                 id: row.owner, name: row.name, share: "\(row.num)/\(row.den)",
                 words: FractionWords.say(num: row.num, den: row.den),
                 status: row.died_unsettled ? "Died. Heirs not entered." : nil,
-                lines: lines(to: row.owner, in: snapshot, asOf: asOf, ownLinks: ownLinks))
+                lines: paths)
+            if paths.count > 1 {
+                let total = try Rational(wireNum: row.num, wireDen: row.den)
+                let products = paths.map(\.arithmetic.product)
+                owner.sum = PathArithmetic.sum(products, total: total)
+                owner.spokenSum = PathArithmetic.sum(products, total: total, say: spoken, plus: "plus", equals: "equals")
+            }
+            return owner
         }
         var missing = owners.filter(\.died_unsettled).map { "\($0.name) died. Their heirs are not entered." }
         missing += unclear.map { "\($0.name): the date of death is a range that includes \(asOf). A closer date settles it." }
@@ -81,19 +104,23 @@ struct Worksheet: Equatable, Sendable {
     /// Every line of descent from the tract's first holders to `owner` on `asOf`: follow each
     /// settled death's plan from the holder, as the `holdings` statement follows PASSED_TO edges
     /// (a death passes its share on only once its date range has ended by `asOf`).
+    /// Shortest line first, as the page orders them (web/src/engine/paths.ts); ties keep the walk's
+    /// order.
     static func lines(to owner: String, in snapshot: Snapshot, asOf: CivilDate, ownLinks: [Settle.ChildLink]? = nil)
-        -> [[Step]]
+        throws -> [Line]
     {
         let plans = Dictionary(snapshot.plans.map { ($0.decedent, $0) }, uniquingKeysWith: { a, _ in a })
         let names = Dictionary(snapshot.people.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
         let moments = Dictionary(snapshot.moments.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        var out: [[Step]] = []
+        var out: [Line] = []
 
-        func walk(_ person: String, _ path: [Step]) {
+        func walk(_ person: String, _ path: [Step], _ initial: Rational, _ givers: [(from: String, share: Rational)]) {
             guard path.count <= Settle.chainBound, let plan = plans[person], let moment = moments[person],
                 moment.asOf <= asOf
             else {
-                if person == owner { out.append(path) }
+                if person == owner {
+                    out.append(Line(steps: path, arithmetic: PathArithmetic(initial: initial, transfers: givers)))
+                }
                 return
             }
             let era = moment.eras.first { $0.id == plan.eraID }
@@ -111,11 +138,15 @@ struct Worksheet: Equatable, Sendable {
                     assumptions: ownLinks.map {
                         Settle.childLine(from: person, to: share.heir, links: $0, names: names)
                     } ?? [])
-                walk(share.heir, path + [step])
+                walk(share.heir, path + [step], initial, givers + [(moment.name, share.share)])
             }
         }
-        for holder in snapshot.holders { walk(holder.person, []) }
-        return out
+        for holder in snapshot.holders {
+            walk(holder.person, [], try Rational(wireNum: holder.num, wireDen: holder.den), [])
+        }
+        return out.enumerated()
+            .sorted { ($0.element.steps.count, $0.offset) < ($1.element.steps.count, $1.offset) }
+            .map(\.element)
     }
 
     /// The sheet as plain text, in reading order: the PDF, the print and the tests read this.
@@ -124,15 +155,19 @@ struct Worksheet: Equatable, Sendable {
         for owner in owners {
             out.append("\(owner.name): \(owner.share) (\(owner.words))")
             if let status = owner.status { out.append("  \(status)") }
+            if let sum = owner.sum { out.append("  \(sum)") }
             for (i, line) in owner.lines.enumerated() {
                 out.append("  Line \(i + 1) of \(owner.lines.count)")
-                for step in line {
+                let arithmetic = line.arithmetic.transfers()
+                for (n, step) in line.steps.enumerated() {
                     out.append("    \(step.line)")
+                    out.append("      \(arithmetic[n])")
                     if !step.readingText.isEmpty { out.append("      \"\(step.readingText)\"") }
                     let source = [step.cite, step.source].filter { !$0.isEmpty }.joined(separator: ", ")
                     if !source.isEmpty { out.append("      Source: \(source)") }
                     out += step.assumptions.map { "      \($0)" }
                 }
+                out.append("    \(line.arithmetic.equation())")
             }
         }
         out += ["", "FACTS STILL MISSING"]

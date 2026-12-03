@@ -296,7 +296,17 @@ final class FamilySessionTests: XCTestCase {
             for (owner, row) in zip(sheet.owners, rows) {
                 XCTAssertEqual(owner.share, "\(row.num)/\(row.den)")
                 XCTAssertEqual(owner.lines.count, row.paths, owner.id)
-                for step in owner.lines.joined() {
+                // Each line ends on its product, the lines add up to the share `holdings` read, and
+                // an owner with more than one line shows that sum first.
+                XCTAssertEqual(
+                    owner.lines.map(\.arithmetic.product).sum(), try Rational(wireNum: row.num, wireDen: row.den),
+                    owner.id)
+                for line in owner.lines {
+                    XCTAssertEqual(line.arithmetic.steps.map(\.share.description), line.steps.map(\.share), owner.id)
+                    XCTAssertTrue(sheet.text.contains(line.arithmetic.equation()), owner.id)
+                }
+                XCTAssertEqual(owner.sum != nil, owner.lines.count > 1, owner.id)
+                for step in owner.lines.flatMap(\.steps) {
                     XCTAssertFalse(step.rule.isEmpty)
                     XCTAssertTrue(snapshot.people.contains { $0.name == step.to }, step.to)
                     XCTAssertFalse(step.readingText.isEmpty, "\(owner.id) \(step.from)")
@@ -318,7 +328,22 @@ final class FamilySessionTests: XCTestCase {
         let last = try XCTUnwrap(snapshot.moments.last)
         let lastOwners = try await owners(session, at: last)
         let heir = try XCTUnwrap(lastOwners.first { $0.paths > 0 })
-        XCTAssertNotEqual(Worksheet.lines(to: heir.owner, in: bare, asOf: last.asOf).count, heir.paths)
+        XCTAssertNotEqual(try Worksheet.lines(to: heir.owner, in: bare, asOf: last.asOf).count, heir.paths)
+    }
+
+    /// Each line of descent written out step by step, as the page writes it
+    /// (web/src/ui/path-text.test.ts reads J. C. Reed's second line in 1920 the same way): the
+    /// lines' total first, the share each heir took of the giver's running share, and each line's
+    /// product.
+    func testJCReedsLineThroughRachelNormanReedReadsAsTheWebDoes() async throws {
+        let session = try await opened()
+        let snapshot = try XCTUnwrap(session.snapshot)
+        session.selected = try XCTUnwrap(snapshot.moments.firstIndex { $0.name == "Rachel Norman Reed" })
+        let made = try await session.worksheet()
+        let text = try XCTUnwrap(made).text
+        XCTAssertTrue(text.contains("  1/2 + 1/8 = 5/8\n  Line 1 of 2"), text)
+        XCTAssertTrue(text.contains("      × 1/4 of Rachel Norman Reed's 1/2\n"), text)
+        XCTAssertTrue(text.contains("    1/1 × 1/2 × 1/4 = 1/8\n"), text)
     }
 
     /// The parts of a family's export the quote test reads: its people, each settled death's era
@@ -365,7 +390,7 @@ final class FamilySessionTests: XCTestCase {
             session.selected = i
             let made = try await session.worksheet()
             let sheet = try XCTUnwrap(made)
-            for step in sheet.owners.flatMap({ $0.lines.joined() }) {
+            for step in sheet.owners.flatMap({ $0.lines.flatMap(\.steps) }) {
                 let giver = try id(step.from)
                 let heir = try id(step.to)
                 let death = try XCTUnwrap(export.deaths.first { $0.person == giver }, giver)

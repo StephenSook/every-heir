@@ -42,7 +42,7 @@
       },
       {
         "text": "When an heir dies, their share splits again.",
-        "evidence": [{"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "walk(share.heir, path + [step])"}]
+        "evidence": [{"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "walk(share.heir, path + [step], initial, givers + [(moment.name, share.share)])"}]
       }
     ],
     [
