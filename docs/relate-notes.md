@@ -1,0 +1,68 @@
+# Relate 1.5.0 notes
+
+What I learned about Relate 1.5.0 while building Every Heir. Each point was measured on relate-db 1.5.0 and the relate CLI 1.5.0, and `tests/test_relate_notes.py` measures it again on every CI run.
+
+## No gcd function
+
+`RETURN gcd(12, 18)` fails with `UnknownFunction: unknown function gcd()`. Every share is an exact fraction, and adding fractions needs a gcd. So `cypher/holdings.cypher` and `cypher/sum_shares.cypher` run Euclid's algorithm as a bounded `reduce` over `range(1, 93)`. Ninety-three rounds is enough for any two 64-bit integers. The slowest pair below 2^63, two consecutive Fibonacci numbers, takes 90.
+
+## Integers stop at 64 bits
+
+`RETURN 9223372036854775807 + 1` fails with `integer out of range`. So the engine refuses a share whose numerator or denominator is past 2^63 - 1 as `bad_value`, before Relate sees it. The test is `test_a_holding_relate_cannot_hold_is_refused_and_leaves_the_graph` in `tests/test_engine.py`.
+
+## Two builds of one store differ in bytes
+
+Relate 1.5.0 names a store's node segments at random. Build the same family twice and you get two `.rl` files with different SHA-256s and the same counts (`tests/test_store.py`). So `data/MANIFEST.sha256` pins the committed file, and a rebuild check compares the counts and the JSON export, never the hash.
+
+## Read-only leaves the bytes alone
+
+A write on a store opened with `read_only=True` fails with `WriteOnReadOnlyAccessDatabase`, and the file's SHA-256 is the same afterwards. The README's `relate` line and its MCP server open the store read-only too. A [scripted MCP session](mcp-session.md) shows a write refused over MCP.
+
+## Leave safe mode off
+
+Safe mode refuses the holdings query. With `--safe`, the CLI exits 6 with `SafeModeViolation`, because the query is an unbounded read: it returns one row per owner and has no `LIMIT`. With `--no-safe`, the default, it returns the eight owners. So no command in the README turns safe mode on.
+
+## Issues I filed on Relate
+
+| Issue | What happens |
+| --- | --- |
+| [#1131](https://github.com/relatedb/relate/issues/1131) | Pulling from Neo4j 5.x skips its uniqueness constraints. Fixed upstream in relatedb/relate#1147, after 1.5.0. |
+| [#1132](https://github.com/relatedb/relate/issues/1132) | A multi-statement run reports 0 committed when statements before an open `.begin` were already committed. Fixed upstream in relatedb/relate#1149, after 1.5.0. |
+| [#1133](https://github.com/relatedb/relate/issues/1133) | For a traversal bound above 2000, `TraversalDepthExceeded` suggests `--max-traversal-depth`, which can't admit it. |
+| [#1134](https://github.com/relatedb/relate/issues/1134) | Over MCP, `write_cypher` with `CREATE ... RETURN` gives column names and no rows. |
+| [#1194](https://github.com/relatedb/relate/issues/1194) | `CALL db.labels()` on its own, on an empty store, returns no column names. |
+| [#1195](https://github.com/relatedb/relate/issues/1195) | `relate skill list --force` rejects `--force`, then suggests `--force`. |
+| [#1196](https://github.com/relatedb/relate/issues/1196) | MCP `read_cypher` syntax errors quote `EXPLAIN <statement>` instead of the statement sent. |
+
+States as of 2026-12-03.
+
+## What Every Heir uses
+
+`scripts/relate_footprint.py` greps the judged path (the code a judge runs or reads) for each of Relate's 24 capability families, and prints every hit with its file and line. 11 of the 24 are used.
+
+| # | Capability family | Used |
+| --- | --- | --- |
+| 1 | embedded open | yes |
+| 2 | CLI with JSON output | yes |
+| 3 | committed single-file store | yes |
+| 4 | constraints and indexes | yes |
+| 5 | graph types (the ontology, applied) | yes |
+| 6 | multi-hop and quantified paths | yes |
+| 7 | path selectors and shortest paths | yes |
+| 8 | vector search | no |
+| 9 | full-text search | no |
+| 10 | hybrid retrieval | no |
+| 11 | geospatial | no |
+| 12 | temporal modelling | yes |
+| 13 | transactions | yes |
+| 14 | EXPLAIN and PROFILE shown to a user | no |
+| 15 | MCP driven by an agent host | yes |
+| 16 | agent skill | no |
+| 17 | Bolt or HTTP | no |
+| 18 | pull and push | no |
+| 19 | WASM in a page | yes |
+| 20 | extensions | no |
+| 21 | markdown vault | no |
+| 22 | Arrow or pandas handoff | no |
+| 23 | read-only follower | no |
+| 24 | safe mode used on purpose | no |
