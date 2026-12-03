@@ -265,14 +265,32 @@ def _model_test(root: Path) -> list[Fact]:
     """Model-test facts, read with the rules and families the record sets were registered under,
     the same tree `model-test --check` judges them by."""
     commit = mt_records.registered_commit(root)
-    with mt_records.registered_tree(root, commit) as tree:
-        return _model_test_facts(root, mt_records.registered_case_list(tree))
+    try:
+        with mt_records.registered_tree(root, commit) as tree:
+            listed = mt_records.registered_case_list(tree)
+    except mt_records.RegistrationTreeError as error:
+        raise FactsError(f"model-test --check fails: {error}") from error
+    return _model_test_facts(root, listed)
+
+
+def _record_files(root: Path) -> dict[str, tuple[Any, Any]]:
+    return {
+        name: tuple(
+            json.loads((folder / file).read_text(encoding="utf-8"))
+            for file in ("runs.json", "summary.json")
+        )
+        for name, folder in record_sets(root).items()
+    }
 
 
 def _model_test_facts(root: Path, listed: mt_cases.CaseList) -> list[Fact]:
+    # The facts below come from these reads, so they must be the files the check judged.
+    read = _record_files(root)
     problems, _ = mt_records.check_at_registration(root)
     if problems:
         raise FactsError("model-test --check fails: " + "; ".join(problems[:3]))
+    if _record_files(root) != read:
+        raise FactsError("a model-test record changed while it was being checked")
     commit = mt_records.registered_commit(root)
     facts = [
         Fact(
@@ -295,8 +313,7 @@ def _model_test_facts(root: Path, listed: mt_cases.CaseList) -> list[Fact]:
         ),
     ]
     for name, folder in record_sets(root).items():
-        runs = json.loads((folder / "runs.json").read_text(encoding="utf-8"))
-        doc = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+        runs, doc = read[name]
         src = f"{MODEL_CHECK} ({mt_records.RECORDS}/{folder.name}"
         src += f", {FULL_NOTE})" if name == "full" else ")"
         what = SET_WHAT[name]

@@ -214,8 +214,23 @@ def test_a_registration_child_timeout_is_a_problem(
         {"runs": [], "rescored": {}},
         {"runs": {"pilot": {}}, "rescored": {}},
         {"runs": {}, "rescored": []},
+        {"runs": {"pilot": [{}]}, "rescored": {"pilot": {}}},
+        {"runs": {"pilot": [""]}, "rescored": {"pilot": {}}},
+        {"runs": {"pilot": [0]}, "rescored": {"pilot": {}}},
+        {"runs": {"pilot": [[1]]}, "rescored": {"pilot": {}}},
+        {"runs": {"pilot": [None]}, "rescored": {"pilot": None}},
     ],
-    ids=["non-object", "runs-not-object", "run-set-not-list", "rescored-not-object"],
+    ids=[
+        "non-object",
+        "runs-not-object",
+        "run-set-not-list",
+        "rescored-not-object",
+        "verdict-object",
+        "verdict-string",
+        "verdict-number",
+        "verdict-not-strings",
+        "rescored-set-null",
+    ],
 )
 def test_an_invalid_registration_child_answer_is_a_problem(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, answer: object

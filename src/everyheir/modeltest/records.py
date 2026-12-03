@@ -1009,7 +1009,16 @@ def registered_values(
     runs = code["runs"]
     if not isinstance(runs, dict) or not all(isinstance(rows, list) for rows in runs.values()):
         raise RegistrationTreeError("the registration commit's code gave invalid run lists")
-    if not isinstance(code["rescored"], dict):
+    for name, rows in runs.items():
+        for verdict in rows:
+            if verdict is not None and not (
+                isinstance(verdict, list) and all(isinstance(p, str) for p in verdict)
+            ):
+                raise RegistrationTreeError(
+                    f"the registration commit's code gave an invalid run verdict in {name}"
+                )
+    rescored = code["rescored"]
+    if not isinstance(rescored, dict) or not all(isinstance(t, dict) for t in rescored.values()):
         raise RegistrationTreeError("the registration commit's code gave invalid re-scored totals")
     for name, data in loaded.items():
         if len(code["runs"].get(name) or []) != len(data["runs"]) or name not in code["rescored"]:

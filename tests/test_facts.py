@@ -98,6 +98,43 @@ def test_a_later_scorer_does_not_change_the_model_test_facts(
     assert {k: published[k] for k in keys} == {k: registered[k]["value"] for k in keys}
 
 
+def test_a_registration_tree_error_is_a_facts_error(
+    mf: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def timeout(tree: Any) -> Any:
+        raise records.RegistrationTreeError("the registration commit's code timed out")
+
+    monkeypatch.setattr(records, "registered_case_list", timeout)
+    with pytest.raises(mf.FactsError, match="timed out"):
+        mf._model_test(ROOT)
+
+
+def test_a_record_that_changes_during_the_check_is_refused(
+    mf: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    copies = {}
+    for name, folder in mf.record_sets(ROOT).items():
+        copy = tmp_path / folder.name
+        copy.mkdir()
+        for file in ("runs.json", "summary.json"):
+            (copy / file).write_bytes((folder / file).read_bytes())
+        copies[name] = copy
+    monkeypatch.setattr(mf, "record_sets", lambda root: copies)
+    check = records.check_at_registration
+
+    def changed_during(root: Path) -> tuple[list[str], list[str]]:
+        found = check(root)
+        summary = next(iter(copies.values())) / "summary.json"
+        doc = json.loads(summary.read_text(encoding="utf-8"))
+        doc["held_out"]["A"]["per_run"][0]["matched"] += 40
+        summary.write_text(json.dumps(doc), encoding="utf-8")
+        return found
+
+    monkeypatch.setattr(records, "check_at_registration", changed_during)
+    with pytest.raises(mf.FactsError, match="changed while"):
+        mf._model_test(ROOT)
+
+
 @pytest.mark.parametrize("name", sorted(RECORD_SETS))
 def test_the_model_test_counts_are_what_check_prints(fresh: dict[str, Any], name: str) -> None:
     section = check_section(name)
