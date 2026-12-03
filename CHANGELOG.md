@@ -4268,3 +4268,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `docs/mcp-session-real.md` shows the `--mcp-config` file as `[temp folder]/mcp-relate-only.json`, not the local temporary path of the session that ran it. Its opening says local paths are the only change, and names this one.
 - Why: a local path from another session sat in a public page. A grep of every tracked file for `/private/tmp/claude-` and `/Users/stephensookra` found no other.
 - Checked: the page's local-path test now also refuses `/private/tmp/` and `/tmp/claude-` and checks the note. It failed first, then passed.
+
+### The MCP session page shortens its messaging socket path
+
+- What: the session record in `docs/mcp-session-real.md` shows `"messaging_socket_path":"[local socket]"`, not the local socket path. The page's opening names it with the other shortened local paths.
+- Why: asked for with the temp-folder fix. It's a local path in a public page, though it holds nothing personal.
+- Checked: the page's local-path test now refuses `/tmp/cc-socks/` and checks the note. It failed first, then passed.

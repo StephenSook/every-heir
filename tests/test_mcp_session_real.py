@@ -153,3 +153,6 @@ def test_no_local_home_path_is_left() -> None:
     assert "/tmp/claude-" not in text
     assert "--mcp-config [temp folder]/mcp-relate-only.json" in text
     assert "the `--mcp-config` file's temporary folder is shown as `[temp folder]`" in text
+    assert "/tmp/cc-socks/" not in text
+    assert '"messaging_socket_path":"[local socket]"' in text
+    assert "the session's messaging socket as `[local socket]`" in text
