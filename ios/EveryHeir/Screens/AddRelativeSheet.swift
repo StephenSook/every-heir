@@ -31,7 +31,7 @@ struct AddRelativeSheet: View {
                         typing = nil
                         Task { await session.add(form) }
                     }
-                    .buttonStyle(BlockButtonStyle(fill: Palette.ink))
+                    .buttonStyle(BlockButtonStyle(fill: Palette.green))
                     .disabled(!session.canEdit)
                     .accessibilityIdentifier("add-button")
                     report

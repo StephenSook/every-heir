@@ -86,8 +86,10 @@ struct LandView: View {
                 .buttonStyle(EdgeButtonStyle())
                 .disabled(session.selected <= 0)
                 .accessibilityIdentifier("previous-death")
+            // Stepping death by death is the land screen's main job: its one primary action, as
+            // Replay is the page's (web f5339e8).
             Button("Next death") { session.selected += 1 }
-                .buttonStyle(EdgeButtonStyle())
+                .buttonStyle(BlockButtonStyle(fill: Palette.green))
                 .disabled(session.selected >= count - 1)
                 .accessibilityIdentifier("next-death")
         }
@@ -97,12 +99,12 @@ struct LandView: View {
     /// entered family start another one or go back to the court family.
     private var familyActions: some View {
         VStack(spacing: Space.s3) {
-            Button(session.isOwn ? "Start another family" : "Start your own family") { owning = true }
+            Button { owning = true } label: { ArrowLabel(session.isOwn ? "Start another family" : "Start your own family") }
                 .buttonStyle(EdgeButtonStyle())
                 .disabled(session.busy)
                 .accessibilityIdentifier("start-own-family")
             if session.isOwn {
-                Button("Back to court family") { Task { await session.backToCourt() } }
+                Button { Task { await session.backToCourt() } } label: { ArrowLabel("Back to court family") }
                     .buttonStyle(EdgeButtonStyle())
                     .disabled(session.busy)
                     .accessibilityIdentifier("back-to-court")
@@ -114,12 +116,12 @@ struct LandView: View {
         HStack(spacing: Space.s3) {
             if !session.isOwn {
                 Button("Add a relative") { adding = true }
-                    .buttonStyle(BlockButtonStyle(fill: Palette.ink))
+                    .buttonStyle(EdgeButtonStyle())
                     .disabled(!session.canEdit)
                     .accessibilityIdentifier("add-relative")
             }
-            Button("Worksheet") { reading = true }
-                .buttonStyle(BlockButtonStyle())
+            Button { reading = true } label: { ArrowLabel("Worksheet") }
+                .buttonStyle(EdgeButtonStyle())
                 .disabled(session.snapshot == nil || session.busy)
                 .accessibilityIdentifier("open-worksheet")
         }

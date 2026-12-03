@@ -249,14 +249,16 @@ struct OwnFamilySheet: View {
     private var actions: some View {
         VStack(spacing: Space.s3) {
             Button(session.busy ? "Working out shares" : "Work out shares") { workOut() }
-                .buttonStyle(BlockButtonStyle(fill: Palette.ink))
+                .buttonStyle(BlockButtonStyle(fill: Palette.green))
                 .disabled(session.busy || session.electionEras == nil || !entry.complete)
                 .accessibilityIdentifier("work-out-shares")
-            Button("Back to court family") {
+            Button {
                 Task {
                     if session.isOwn { await session.backToCourt() }
                     dismiss()
                 }
+            } label: {
+                ArrowLabel("Back to court family")
             }
             .buttonStyle(EdgeButtonStyle())
             .disabled(session.busy)

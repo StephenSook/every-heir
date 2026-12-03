@@ -155,6 +155,10 @@ final class OwnFamilyUITests: XCTestCase {
         XCTAssertTrue(wholeOnScreen(election), "the election is not brought into view")
         XCTAssertTrue(election.label.contains("Unknown") || (election.value as? String) == "Unknown", election.label)
         snap("own-court-example")
+        // The form's one primary action is green; going back is plain, and its arrow is not read.
+        XCTAssertTrue(near(fill("work-out-shares"), 0x245535), "Work out shares is not green")
+        XCTAssertTrue(near(fill("own-back-to-court"), 0xF4F3EB), "Back to court family is not plain")
+        XCTAssertEqual(app.buttons["own-back-to-court"].label, "Back to court family")
 
         let expected: [String: String] = [
             "own-holder": "J. J. Reed", "own-tract": "the premises in dispute, Catoosa County", "own-share": "1/1",
@@ -206,6 +210,29 @@ final class OwnFamilyUITests: XCTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+    }
+
+    /// A button's fill: a pixel 4 points inside its top-left corner, read once it is on screen.
+    private func fill(_ id: String) -> [Int] {
+        let button = app.buttons[id]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), id)
+        XCTAssertTrue(wholeOnScreen(button) || { app.swipeUp(velocity: .slow); return wholeOnScreen(button) }(), id)
+        let image = button.screenshot().image
+        guard let cg = image.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return [] }
+        let x = Int(4 * image.scale), y = Int(4 * image.scale)
+        var data = [UInt8](repeating: 0, count: 4)
+        data.withUnsafeMutableBytes { bytes in
+            let context = CGContext(
+                data: bytes.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            context?.draw(cg, in: CGRect(x: -x, y: y - cg.height + 1, width: cg.width, height: cg.height))
+        }
+        return [Int(data[0]), Int(data[1]), Int(data[2])]
+    }
+
+    private func near(_ pixel: [Int], _ hex: Int) -> Bool {
+        let want = [(hex >> 16) & 0xFF, (hex >> 8) & 0xFF, hex & 0xFF]
+        return pixel.count == 3 && zip(pixel, want).allSatisfy { abs($0 - $1) <= 10 }
     }
 
     private func element(_ id: String) -> XCUIElement {

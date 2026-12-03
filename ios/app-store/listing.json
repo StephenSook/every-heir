@@ -290,7 +290,7 @@
         "text": "3. Tap \"Close\", then \"Worksheet\".",
         "evidence": [
           {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(\"Close\")"},
-          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button(\"Worksheet\")"}
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "ArrowLabel(\"Worksheet\")"}
         ]
       },
       {

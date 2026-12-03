@@ -136,6 +136,22 @@ struct BlockButtonStyle: ButtonStyle {
     }
 }
 
+/// The label of a button that opens another view, as the page marks one (web f5339e8): the words,
+/// then "→", which VoiceOver does not read.
+struct ArrowLabel: View {
+    let title: String
+
+    init(_ title: String) { self.title = title }
+
+    var body: some View {
+        // A space and the arrow in the label's own font, as Android draws " →".
+        HStack(spacing: 0) {
+            Text(title)
+            Text(" →").accessibilityHidden(true)
+        }
+    }
+}
+
 /// The quiet control: an outlined square on paper.
 struct EdgeButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {

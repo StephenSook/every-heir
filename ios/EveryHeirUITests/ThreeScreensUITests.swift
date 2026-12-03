@@ -112,7 +112,67 @@ final class ThreeScreensUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["headline"].waitForExistence(timeout: 10))
     }
 
+    /// One primary action per screen, as web f5339e8 has it: "Next death" is the land screen's one
+    /// filled green button, the rest are plain paper, lime fills no button, and no label carries
+    /// "↗" or reads "→" aloud (the arrow on a button that opens another view is drawn, not read).
+    /// The add-relative sheet's Add button is that sheet's green primary.
+    func testTheLandScreenHasOneGreenPrimaryAndPlainSecondaries() throws {
+        waitUntilVerified()
+        let actions = ["previous-death", "next-death", "start-own-family", "add-relative", "open-worksheet"]
+        // The court family opens on its last death, where Next death is off; then step back one.
+        func check(on: String, off: String) {
+            XCTAssertTrue(app.buttons[on].isEnabled, on)
+            XCTAssertFalse(app.buttons[off].isEnabled, off)
+            let fills = Dictionary(uniqueKeysWithValues: actions.map { ($0, fill($0)) })
+            let green = actions.filter { near(fills[$0]!, 0x245535) }
+            XCTAssertEqual(green, on == "next-death" ? ["next-death"] : [], "\(fills)")
+            for action in actions where action != "next-death" && action != off {
+                XCTAssertTrue(near(fills[action]!, 0xF4F3EB), "\(action) is not plain: \(fills[action]!)")
+            }
+            XCTAssertFalse(fills.values.contains { near($0, 0x68F12B) }, "lime fills a button: \(fills)")
+        }
+        check(on: "previous-death", off: "next-death")
+        app.buttons["previous-death"].tap()
+        check(on: "next-death", off: "previous-death")
+
+        let labels = app.buttons.allElementsBoundByIndex.map(\.label)
+        XCTAssertFalse(labels.contains { $0.contains("↗") || $0.contains("→") }, "\(labels)")
+        XCTAssertEqual(app.buttons["open-worksheet"].label, "Worksheet")
+        XCTAssertEqual(app.buttons["start-own-family"].label, "Start your own family")
+
+        app.buttons["add-relative"].tap()
+        app.buttons["preset-child"].tap()
+        XCTAssertTrue(near(fill("add-button"), 0x245535), "Add is not green")
+    }
+
     // MARK: - Helpers
+
+    /// A button's fill: a pixel 4 points inside its top-left corner, inside the rule and away from
+    /// the label, read from a screenshot of the button once it is wholly on screen.
+    private func fill(_ id: String) -> [Int] {
+        let button = app.buttons[id]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), id)
+        let window = app.windows.firstMatch.frame
+        for _ in 0..<6 where !window.contains(button.frame) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(window.contains(button.frame), "\(id) is not wholly on screen")
+        let image = button.screenshot().image
+        guard let cg = image.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return [] }
+        let x = Int(4 * image.scale), y = Int(4 * image.scale)
+        var data = [UInt8](repeating: 0, count: 4)
+        data.withUnsafeMutableBytes { bytes in
+            let context = CGContext(
+                data: bytes.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            context?.draw(cg, in: CGRect(x: -x, y: y - cg.height + 1, width: cg.width, height: cg.height))
+        }
+        return [Int(data[0]), Int(data[1]), Int(data[2])]
+    }
+
+    /// Whether a pixel is the colour [hex], within the rounding a screenshot adds.
+    private func near(_ pixel: [Int], _ hex: Int) -> Bool {
+        let want = [(hex >> 16) & 0xFF, (hex >> 8) & 0xFF, hex & 0xFF]
+        return pixel.count == 3 && zip(pixel, want).allSatisfy { abs($0 - $1) <= 10 }
+    }
 
     private func waitUntilVerified() {
         let cell = app.staticTexts["engine-cell"]
