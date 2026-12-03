@@ -1,3 +1,6 @@
+import type { RelateDb } from '@relate/relate-wasm';
+import { query } from './graph';
+import { holdingsParameters } from './holdings-parameters';
 import { reducedShare, type Share } from './rational';
 import type { FamilyExport } from './export-types';
 import type { Holding } from './verify';
@@ -11,7 +14,7 @@ export type StoreLink =
 
 export type StoreNode = {
   labels: string[];
-  props: { id: string; verified?: boolean; sha256?: string; title?: string; died_from?: string; died_to?: string }
+  props: { id: string; name?: string | null; verified?: boolean; sha256?: string; title?: string; died_from?: string; died_to?: string }
     & Partial<QuoteCopy>;
 };
 
@@ -29,7 +32,9 @@ export type PathStep = {
 export type PathLine = { start: string; initial: Share; steps: PathStep[]; product: Share };
 export type HoldingPaths = Pick<Holding, 'owner' | 'tract'> & { lines: PathLine[] };
 
-export function pathReader(links: StoreLink[], nodes: StoreNode[], exported: ExportQuote[], edited: boolean) {
+type DatedStep = { date: string; step: PathStep };
+
+export function pathReader(db: RelateDb, links: StoreLink[], nodes: StoreNode[], exported: ExportQuote[], edited: boolean) {
   const exportQuotes = new Map(exported.map((quote) => [`${quote.era}/${quote.id}`, quote]));
   const rules = new Map(nodes.filter(({ labels, props }) => labels.includes('Rule') && props.verified)
     .map(({ props }) => [props.id, props]));
@@ -38,7 +43,7 @@ export function pathReader(links: StoreLink[], nodes: StoreNode[], exported: Exp
   const quoteLinks = new Map<string, string>(links.flatMap((link) => link.type === 'QUOTES'
     ? [[`${link.start}/${link.props.id}`, link.end] as const] : []));
   const origins = links.filter((link) => link.type === 'HELD');
-  const incoming = new Map<string, { date: string; step: PathStep }[]>();
+  const incoming = new Map<string, DatedStep[]>();
 
   for (const link of links) {
     if (link.type !== 'PASSED_TO') continue;
@@ -55,8 +60,7 @@ export function pathReader(links: StoreLink[], nodes: StoreNode[], exported: Exp
     const person = people.get(link.start);
     if (!person?.died_from || !person.died_to) throw new Error(`Missing death range for ${link.start}.`);
     const { cite, text, url, reading_text } = display;
-    const steps = incoming.get(link.end) ?? [];
-    steps.push({
+    const transfer: DatedStep = {
       date: died_to,
       step: {
         from: link.start, to: link.end, share: { num, den },
@@ -64,34 +68,80 @@ export function pathReader(links: StoreLink[], nodes: StoreNode[], exported: Exp
         death: { from: person.died_from, to: person.died_to },
         era: { id: rule, title },
       },
-    });
+    };
+    const steps = incoming.get(link.end) ?? [];
+    steps.push(transfer);
     incoming.set(link.end, steps);
   }
 
-  return function pathsFor({ owner, tract, num, den, paths }: Holding, asof: string): HoldingPaths {
-    const lines: PathLine[] = [];
-    function visit(person: string, steps: PathStep[], seen: Set<string>) {
-      if (seen.has(person)) return;
-      for (const origin of origins) {
-        if (origin.start !== person || origin.end !== tract) continue;
-        const initial = origin.props;
-        const product = steps.reduce((part, { share }) =>
+  return function pathsFor(tract: string, asof: string, holdings: Holding[]): HoldingPaths[] {
+    const rows = query<{ owner: string; path: string[] }>(db, 'owner_paths', { ...holdingsParameters(tract, asof), owner: null });
+    const pathsByOwner = new Map<string, string[][]>();
+    for (const { owner, path } of rows) {
+      const paths = pathsByOwner.get(owner) ?? [];
+      paths.push(path);
+      pathsByOwner.set(owner, paths);
+    }
+    if (pathsByOwner.size !== holdings.length) throw new Error(`Paths did not match holdings for ${tract} on ${asof}.`);
+
+    // The query returns names, and two people in a family can share one (a father and son both
+    // named John). So each row is matched to the chain of ids it stands for: every chain of
+    // transfers dated by $as_of from one of this tract's holders to the owner, with the same names
+    // in the same order. Rows with the same names are told apart as the query orders them, by
+    // their node ids. Each pair of ids in a chain is one PASSED_TO step, which brings the share,
+    // the statute quote, the death dates and the rule era.
+    const held = origins.filter(({ end }) => end === tract);
+    // The same fallback as the query's coalesce(n.name, n.id).
+    const nameOf = (id: string) => people.get(id)?.name ?? id;
+
+    return holdings.map(({ owner, num, den, paths }) => {
+      const chains: { ids: string[]; steps: PathStep[] }[] = [];
+      function back(id: string, ids: string[], steps: PathStep[], seen: Set<string>) {
+        if (seen.has(id)) return;
+        if (held.some(({ start }) => start === id)) chains.push({ ids: [id, ...ids], steps });
+        seen.add(id);
+        for (const { date, step } of incoming.get(id) ?? []) {
+          if (date <= asof) back(step.from, [id, ...ids], [step, ...steps], seen);
+        }
+        seen.delete(id);
+      }
+      back(owner, [], [], new Set());
+      const byNames = new Map<string, { ids: string[]; steps: PathStep[] }[]>();
+      for (const chain of chains.sort((a, b) => compareIds(a.ids, b.ids))) {
+        const key = JSON.stringify(chain.ids.map(nameOf));
+        byNames.set(key, [...byNames.get(key) ?? [], chain]);
+      }
+
+      const rowsFor = pathsByOwner.get(owner) ?? [];
+      if (rowsFor.length !== chains.length) {
+        throw new Error(`The query gave ${rowsFor.length} paths and the transfers ${chains.length} for ${owner} on ${tract} at ${asof}.`);
+      }
+      const lines = rowsFor.map((path) => {
+        const chain = byNames.get(JSON.stringify(path))?.shift();
+        if (!chain) throw new Error(`No transfers match the path ${path.join(', ')} for ${owner} on ${tract} at ${asof}.`);
+        const [start] = chain.ids;
+        const starts = held.filter((origin) => origin.start === start);
+        if (starts.length !== 1) throw new Error(`Expected one holding of ${tract} by ${start}.`);
+        const initial = starts[0].props;
+        const product = chain.steps.reduce((part, { share }) =>
           reducedShare(part.num * share.num, part.den * share.den), initial);
-        lines.push({ start: person, initial, steps, product });
+        return { start, initial, steps: chain.steps, product };
+      });
+      const sum = lines.reduce((total, { product }) =>
+        reducedShare(total.num * product.den + product.num * total.den, total.den * product.den), { num: 0n, den: 1n });
+      if (BigInt(lines.length) !== paths || sum.num * den !== num * sum.den) {
+        throw new Error(`Paths did not match the holding for ${owner} on ${asof}.`);
       }
-      seen.add(person);
-      for (const { date, step } of incoming.get(person) ?? []) {
-        if (date <= asof) visit(step.from, [step, ...steps], seen);
-      }
-      seen.delete(person);
-    }
-    visit(owner, [], new Set());
-    lines.sort((a, b) => a.steps.length - b.steps.length);
-    const sum = lines.reduce((total, { product }) =>
-      reducedShare(total.num * product.den + product.num * total.den, total.den * product.den), { num: 0n, den: 1n });
-    if (BigInt(lines.length) !== paths || sum.num * den !== num * sum.den) {
-      throw new Error(`Paths did not match the holding for ${owner} on ${asof}.`);
-    }
-    return { owner, tract, lines };
+      return { owner, tract, lines };
+    });
   };
+}
+
+// The order owner_paths.cypher uses within one owner: shorter paths first, then by node ids.
+function compareIds(a: string[], b: string[]) {
+  if (a.length !== b.length) return a.length - b.length;
+  for (let index = 0; index < a.length; index += 1) {
+    if (a[index] !== b[index]) return a[index] < b[index] ? -1 : 1;
+  }
+  return 0;
 }

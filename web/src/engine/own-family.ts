@@ -5,7 +5,7 @@ import { applyChange, date, type EditChange } from './edit-facts';
 import { query, ReplayRefusal, type Death } from './graph';
 import { holdingsParameters } from './holdings-parameters';
 import { bind, type Param } from './parameters';
-import { pathReader, type StoreLink, type StoreNode } from './paths';
+import { pathReader, type HoldingPaths, type StoreLink, type StoreNode } from './paths';
 import { parseShare, reducedShare, type Share } from './rational';
 import { readHoldings, writeDeath } from './replay';
 import { openRulesStore } from './rules-store';
@@ -153,10 +153,15 @@ export class OwnFamily {
   }
 
   holdings(asof: string) {
-    const pathsFor = pathReader(query<StoreLink>(this.db, 'store_relationships'), query<StoreNode>(this.db, 'store_nodes'), [], true);
-    const rows = this.facts.tracts.flatMap(({ id }) => this.read(id, asof));
+    const pathsFor = pathReader(this.db, query<StoreLink>(this.db, 'store_relationships'), query<StoreNode>(this.db, 'store_nodes'), [], true);
+    const paths: HoldingPaths[] = [];
+    const rows = this.facts.tracts.flatMap(({ id }) => {
+      const holdings = this.read(id, asof);
+      paths.push(...pathsFor(id, asof, holdings));
+      return holdings;
+    });
     const unclear = this.facts.tracts.flatMap(({ id }) => query<{ id: string }>(this.db, 'holdings_unclear', holdingsParameters(id, asof)));
-    return { rows, unclear: [...new Set(unclear.map(({ id }) => id))], paths: rows.map((row) => pathsFor(row, asof)) };
+    return { rows, unclear: [...new Set(unclear.map(({ id }) => id))], paths };
   }
 
   close() { this.db.free(); }

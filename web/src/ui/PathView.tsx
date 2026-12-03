@@ -2,14 +2,14 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { holdingsCommand } from 'virtual:readme-facts';
 import holdingsCypher from '../../../cypher/holdings.cypher?raw';
 import { childLineAssumptions } from '../engine/child-eligibility';
-import type { FamilyExport } from '../engine/export-types';
+import type { FamilyExport, Person } from '../engine/export-types';
 import { holdingsParameters } from '../engine/holdings-parameters';
 import type { Snapshot } from '../engine/protocol';
 import { reedFamilyId } from '../engine/verify';
 import { ActionBlock } from './ActionBlock';
 import { shareLimit } from './limits';
 import { createHoldingsCommandFormatter } from './holdings-command';
-import { formatPathLine, fraction, pathDeathText } from './path-text';
+import { formatPathLine, fraction, opinionSentences, pathDeathText } from './path-text';
 import { holdingsMatchExcerpt } from './query-excerpt';
 import { RuleBesideShare } from './RuleBesideShare';
 import { StatuteQuote } from './StatuteQuote';
@@ -32,18 +32,20 @@ function HoldingsCommand({ command }: { command: string }) {
   </>;
 }
 
-export function PathView({ owner, snapshot, version, tracts, names, close, childLinks, courtFamilyId }: {
+export function PathView({ owner, snapshot, version, tracts, names, person, close, childLinks, courtFamilyId }: {
   owner: string;
   snapshot: Snapshot;
   version: string;
   tracts: FamilyExport['facts']['tracts'];
   names: ReadonlyMap<string, string>;
+  person?: Person;
   close: () => void;
   childLinks?: FamilyExport['facts']['child_of'];
   courtFamilyId?: string;
 }) {
   const { asof, rows, paths, queryMs } = snapshot;
   const name = names.get(owner) ?? owner;
+  const sentences = courtFamilyId === reedFamilyId && person ? opinionSentences(person) : [];
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const holdings = rows.filter((row) => row.owner === owner);
@@ -101,7 +103,9 @@ export function PathView({ owner, snapshot, version, tracts, names, close, child
                     <p class="path-step">{names.get(to) ?? to}</p>
                     <p class="path-arithmetic">{transfers[index]}</p>
                     <p>{pathDeathText(step, names)}</p>
-                    <div class="path-rule"><StatuteQuote statute={statute} newTab clamp /></div>
+                    <div class="path-rule">
+                      <StatuteQuote statute={statute} newTab clamp fetchSourcePages={courtFamilyId !== undefined} />
+                    </div>
                     {childLinks && childLineAssumptions(from, to, childLinks, names).map((line) => <p key={line}>{line}</p>)}
                   </li>;
                 })}
@@ -112,6 +116,14 @@ export function PathView({ owner, snapshot, version, tracts, names, close, child
         })}
       </div>;
     })}
+    {/* A plain block, not a labelled region: a labelled region that appears after load crashed
+        axe in Playwright's Firefox (see UnderTheHood). Reed only: the later court families may
+        name people who are alive. */}
+    {sentences.length > 0 && <div class="path-opinion" data-path-opinion>
+      <h3>From the opinion</h3>
+      {sentences.map((sentence) => <blockquote key={sentence}>{sentence}</blockquote>)}
+      {person?.cite && <p class="record-label"><cite>{person.cite}</cite></p>}
+    </div>}
     <details class="record-disclosure path-query" key={asof}>
       <summary>How the graph worked this out</summary>
       <pre class="exact-output"><code data-holdings-match="">{holdingsMatch}</code></pre>

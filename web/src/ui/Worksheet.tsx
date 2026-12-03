@@ -87,7 +87,7 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
                     <p><strong>{names.get(to) ?? to}</strong></p>
                     <p>{transfers[i]}</p>
                     <p>{pathDeathText(step, names)}</p>
-                    <StatuteQuote statute={statute} />
+                    <StatuteQuote statute={statute} fetchSourcePages={!edited && ownStore === undefined} />
                     {ownStore && childLineAssumptions(from, to, family.facts.child_of, names).map((line) => <p key={line}>{line}</p>)}
                   </li>;
                 })}</ol> : <p>{ownStore ? 'Original holding entered for this family.' : 'Original holding from the court record.'}</p>}

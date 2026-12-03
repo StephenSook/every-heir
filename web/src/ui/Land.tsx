@@ -389,7 +389,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       family={(patterns) => <FamilyCards facts={facts} asof={snapshot.asof} rows={rows} patterns={patterns} newHeir={comparison?.newHeir}
         selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} choose={unclear ? undefined : selectOwner} />}
       path={!unclear && selected && <PathView key={selected} owner={selected} snapshot={snapshot} version={family.relate_version}
-        tracts={facts.tracts} names={names} childLinks={privateFamily ? facts.child_of : undefined}
+        tracts={facts.tracts} names={names} person={people.get(selected)}
+        childLinks={privateFamily ? facts.child_of : undefined}
         courtFamilyId={edited || privateFamily ? undefined : family.family_id}
         close={closePath} />}>
       {displayDate && <DateSlider ticks={ticks} asof={displayDate} choose={(year) => {
