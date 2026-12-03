@@ -165,6 +165,7 @@ def test_a_pdf_source_re_extracts_its_text_when_the_origin_changes(
     monkeypatch.setattr(fs, "REPO", tmp_path)
     monkeypatch.setattr(fs, "fetch", lambda url: origin["body"])
     monkeypatch.setattr(fs, "pdf_text", lambda body: body.decode()[7:] + "\n")
+    monkeypatch.setattr(fs, "pdf_tool", lambda: "pdftotext 26.04.0 -layout")
     source = {
         "id": "act",
         "url": "https://example.invalid/act.pdf",
@@ -195,6 +196,7 @@ def test_a_first_pdf_pin_extracts_fresh_text_even_over_an_old_file(
     monkeypatch.setattr(fs, "REPO", tmp_path)
     monkeypatch.setattr(fs, "fetch", lambda url: b"%PDF-1 AMENDED STATUTE")
     monkeypatch.setattr(fs, "pdf_text", lambda body: body.decode()[7:] + "\n")
+    monkeypatch.setattr(fs, "pdf_tool", lambda: "pdftotext 26.04.0 -layout")
     source = {
         "id": "act",
         "url": "https://example.invalid/act.pdf",

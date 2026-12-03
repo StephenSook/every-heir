@@ -3801,3 +3801,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the guard rechecks in the index every file that HEAD's manifest or the working manifest exempted and the staged manifest doesn't. The self-test plants a report whose exemption both manifests dropped, with only its working copy cleaned.
 - Why: review round 4 on the eras (Astra) found that report went unchecked, because the guard compared only the two current manifests.
 - Checked: the self-test missed the new case before the fix. It now rejects all fourteen planted violations.
+
+### The fetcher tests need no pdftotext binary
+
+- What: the two fetcher tests that stub PDF extraction also stub the extractor's version lookup.
+- Why: CI on 12d2585 failed both with "No such file or directory: 'pdftotext'". Review round 4 (Astra) found the same.
+- Checked: with PATH limited to /usr/bin:/bin, both failed before the stub and pass after it.
