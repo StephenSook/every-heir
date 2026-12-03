@@ -39,12 +39,11 @@ function readFamilyText(file: File) {
   }).catch(() => null);
 }
 
-export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDraftInput }: {
+export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: {
   courtFacts?: FamilyExport['facts'];
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   show: (reply: Extract<WorkerResponse, { kind: 'own_view' }>) => void;
   cancel: () => void;
-  replacing: boolean;
   onDraftInput?: () => void;
 }) {
   const { view } = useRoute(false);
@@ -69,7 +68,6 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
   const lastWidowKey = useRef('');
   const focusedExample = useRef(0);
   const busy = pending !== undefined;
-  const Heading = replacing ? 'h2' : 'h1';
   useLayoutEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => {
     let active = true;
@@ -334,8 +332,8 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
     }
   }
 
-  const title = replacing ? 'Start another family' : 'Start your own family';
-  const menu = view === '/' && !replacing && createPortal(<CommandMenu
+  const title = 'Start your own family';
+  const menu = view === '/' && createPortal(<CommandMenu
     family={{ label: title, run: () => heading.current?.focus() }}
     actions={[
       ...(!busy ? [{ label: 'Land', arrow: true, run: cancel }] : []),
@@ -346,8 +344,8 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
 
   return <article class="own-family">
     {menu}
-    <Heading ref={heading} tabIndex={-1}>{title}</Heading>
-    <PrivacyNotice level={replacing ? 'h3' : 'h2'} />
+    <h1 ref={heading} tabIndex={-1}>{title}</h1>
+    <PrivacyNotice />
     {exampleYear && <p>{`Filled from the ${exampleYear} court record. ${
       electionNeeded ? "Answer the widow's election, then work out shares." : 'Work out shares.'
     }`}</p>}
@@ -468,7 +466,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
       {!fileError && submitError && <p role="alert">{submitError}</p>}
       <div class="own-actions">
         <ActionBlock type="submit" disabled={busy || !electionEras}>{pending === 'shares' ? 'Working out shares' : 'Work out shares'}</ActionBlock>
-        <button type="button" disabled={busy} onClick={cancel}>{replacing ? 'Cancel entry' : 'Back to court family'}</button>
+        <button type="button" disabled={busy} onClick={cancel}>Back to court family</button>
       </div>
     </form>
   </article>;
