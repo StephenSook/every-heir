@@ -3765,3 +3765,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `fetch_sources.py --check` reports a PDF source with no origin hash pinned yet, instead of calling its text ok. An extraction records the pdftotext version beside the new hashes.
 - Why: review round 3 on the eras (Astra) found `--check` passed stale text before the first pin, and a refresh left `extracted_with` unset.
 - Checked: both new tests failed first. `pdf_tool()` prints "pdftotext 26.04.0 -layout", as the manifest records.
+
+### The leak guard rechecks a file whose exemption the staged manifest drops
+
+- What: when the staged manifest drops a file's contact-detail exemption, the guard checks that file in the index even if the file itself didn't change. The self-test plants that case.
+- Why: review round 3 on the eras (Astra) found such a file went unchecked.
+- Checked: the self-test rejects all thirteen planted violations.

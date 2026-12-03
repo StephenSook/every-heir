@@ -22,6 +22,7 @@ if [[ ${1:-} == --selftest && $# == 1 ]]; then
     git add -- README.md eval/records/run1.jsonl sources/legis/summary-2099.txt sources/manifest.json
     "$self"
     echo 'PASS public files, an example.invalid address, eval/records JSONL and a legis summary accepted'
+    git -c user.name=t -c user.email=t@example.invalid commit -q -m base
 
     mkdir research src
     printf '%s\n' 'Private plan' >research/brief.md
@@ -40,6 +41,8 @@ if [[ ${1:-} == --selftest && $# == 1 ]]; then
     printf '%s\n' 'call (404) 555''-0134' >sources/legis/contacts.txt
     printf '%s\n' 'call (404) 555''-0134' >sources/legis/staged.txt
     git add -- sources/legis/staged.txt
+    printf '%s\n' '{"sources": []}' >sources/manifest.json
+    git add -- sources/manifest.json
     printf '%s\n' '{"sources": [{"store": "pdf-text", "path": "sources/legis/summary-2099.txt"},' \
         '{"store": "pdf-text", "path": "sources/legis/staged.txt"}]}' >sources/manifest.json
     status=0
@@ -50,10 +53,11 @@ if [[ ${1:-} == --selftest && $# == 1 ]]; then
         'Phone number: phone.md' 'Mock switch: src/flag.py' \
         'Phone number: sources/legis/deeper/x.txt' 'Phone number: sources/notes.txt' \
         'Phone number: sources/legis/contacts.txt' \
-        'Phone number: sources/legis/staged.txt (index)'; do
+        'Phone number: sources/legis/staged.txt (index)' \
+        'Phone number: sources/legis/summary-2099.txt (index)'; do
         grep -Fq "$want" "$scratch/bad.log" || { echo "MISSED: $want"; exit 1; }
     done
-    echo "PASS rejected all twelve planted violations (exit $status)"
+    echo "PASS rejected all thirteen planted violations (exit $status)"
     exit 0
 fi
 
@@ -167,6 +171,15 @@ for entry in filter(None, staged.split(b"\0")):
     if name == own or private_path.search(name) or raw_log.search(name):
         continue
     for label in problems(name, git("show", f":{name}"), staged_contacts):
+        violations.append(f"{label}: {name} (index)")
+checked_in_index = {os.fsdecode(entry) for entry in filter(None, staged.split(b"\0"))}
+# A staged manifest that drops an exemption changes how an unchanged file is judged in the
+# index, so those files are checked there too.
+for name in sorted(public_contacts - staged_contacts - checked_in_index):
+    shown = subprocess.run(["git", "show", f":{name}"], capture_output=True)
+    if shown.returncode != 0:
+        continue
+    for label in problems(name, shown.stdout, staged_contacts):
         violations.append(f"{label}: {name} (index)")
 if violations:
     sys.exit("\n".join(violations))
