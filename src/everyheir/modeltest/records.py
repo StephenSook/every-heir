@@ -393,6 +393,18 @@ def _record_commits(root: Path, folder: Path) -> list[str] | None:
     return out.splitlines() if rc == 0 else None
 
 
+def _uncommitted(root: Path, folder: Path) -> list[str] | None:
+    """Files in a record folder that differ from HEAD: edited, staged, deleted or untracked.
+    None if git fails."""
+    rc, changed = _git(root, "diff", "--name-only", "HEAD", "--", str(folder))
+    rc2, untracked = _git(root, "ls-files", "--others", "--exclude-standard", "--", str(folder))
+    if rc or rc2:
+        return None
+    prefix = f"{RECORDS}/{folder.name}/"
+    paths = {*changed.splitlines(), *untracked.splitlines()}
+    return sorted(p.removeprefix(prefix) for p in paths if p)
+
+
 def input_problems(root: Path, commit: str) -> list[str]:
     """Every commit that added, rewrote, deleted or re-added a file in a record set's folder must
     have the registration commit's run inputs. Git can't show a file edited but never committed
@@ -418,6 +430,14 @@ def input_problems(root: Path, commit: str) -> list[str]:
                     f"{name}: its run inputs at {sha[:12]}, a commit that changed its files,"
                     f" differ from the registration commit's ({', '.join(tops)})"
                 )
+        dirty = _uncommitted(root, folder)
+        if dirty is None:
+            found.append(f"{name}: could not compare its files with the last commit")
+        elif dirty:
+            found.append(
+                f"{name}: its files differ from the last commit ({', '.join(dirty)}), so what"
+                " --check reads isn't what git recorded"
+            )
     return found
 
 

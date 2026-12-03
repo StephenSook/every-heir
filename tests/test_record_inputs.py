@@ -8,6 +8,8 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from everyheir.modeltest import records
 from everyheir.rules import REPO_ROOT
 
@@ -116,4 +118,37 @@ def test_an_uncommitted_record_set_is_a_problem(tmp_path: Path) -> None:
     (folder / "runs.json").write_text("[]\n", encoding="utf-8")
     assert records.input_problems(root, registered) == [
         f"{records.RECORDS}/x: no commit records it yet, so its run inputs can't be compared"
+    ]
+
+
+def test_an_uncommitted_edit_of_a_committed_record_is_a_problem(tmp_path: Path) -> None:
+    root, registered = repo(tmp_path)
+    record(root)
+    assert records.input_problems(root, registered) == []
+    (root / records.RECORDS / "x" / "runs.json").write_text("[1]\n", encoding="utf-8")
+    edited = [
+        f"{records.RECORDS}/x: its files differ from the last commit (runs.json), so what"
+        " --check reads isn't what git recorded"
+    ]
+    assert records.input_problems(root, registered) == edited
+    git(root, "checkout", "-q", "--", ".")
+    (root / records.RECORDS / "x" / "extra.json").write_text("{}\n", encoding="utf-8")
+    assert records.input_problems(root, registered) == [
+        edited[0].replace("(runs.json)", "(extra.json)")
+    ]
+
+
+def test_a_failed_git_read_of_the_working_tree_is_a_problem_not_a_pass(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, registered = repo(tmp_path)
+    record(root)
+    real = records._git
+
+    def failing_ls_files(where: Path, *args: str) -> tuple[int, str]:
+        return (128, "") if args[0] == "ls-files" else real(where, *args)
+
+    monkeypatch.setattr(records, "_git", failing_ls_files)
+    assert records.input_problems(root, registered) == [
+        f"{records.RECORDS}/x: could not compare its files with the last commit"
     ]

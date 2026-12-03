@@ -3193,3 +3193,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `model-test --check` now walks every commit that changed a file in a record set's folder (adds, rewrites, deletes, re-adds) and compares each one's run inputs with the registration commit's. Each commit whose inputs differ is its own problem, naming the commit.
 - Why: review round 2 found the check read only the first commit that added runs.json. A later rewrite from changed code, a summary.json rewrite, or a delete and re-add all passed.
 - Checked: three new tests in tests/test_record_inputs.py build each case in a temporary repo and failed first, returning no problem. Both committed record sets still pass, since each folder was changed by one commit only (fdbbbc7, 6f54332).
+
+### Refuse a record set whose files differ from the last commit
+
+- What: `model-test --check` now reports a record set whose folder holds an edit, a staged change, a deletion or an untracked file that HEAD doesn't have, naming each file. If git can't read the folder's state, that's a problem too, not a pass.
+- Why: review round 2 found that an uncommitted edit to runs.json was checked as if git had recorded it, so the commit binding said nothing about what was actually read.
+- Checked: the new test in tests/test_record_inputs.py edits a committed runs.json, then adds an untracked file, and failed first. The git-failure test was written after the code, so I broke the check by hand and watched it fail before restoring it. Both committed record sets are clean in the working tree.
