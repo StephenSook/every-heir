@@ -152,6 +152,45 @@ test('asks for a widow election when the entered facts use that rule', async ({ 
   await expect(page.locator('.land-case time')).toHaveAttribute('datetime', '1920-01-04');
 });
 
+test('keeps the widow election when a non-qualifying spouse changes', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  const death = page.getByLabel('Date of death or range');
+  await death.fill('1950-05-01');
+  await eligibility.selectOption('yes');
+
+  const heirs = page.getByRole('group', { name: 'Heirs', exact: true });
+  const wife = heirs.getByRole('group', { name: 'Heir 2', exact: true });
+  await wife.getByLabel('Name or role').fill('Wife');
+  await wife.getByLabel('Evidence date').fill('1960-01-01');
+  await heirs.getByRole('button', { name: 'Add an heir' }).click();
+  const husband = heirs.getByRole('group', { name: 'Heir 3', exact: true });
+  await husband.getByLabel('Name or role').fill('Husband');
+  const husbandSurvival = husband.getByRole('combobox', { name: 'Survival evidence' });
+  const husbandDate = husband.getByLabel('Evidence date');
+  await husbandSurvival.selectOption('alive');
+  await husbandDate.fill('1960-01-01');
+
+  await page.getByRole('button', { name: 'Add a marriage' }).click();
+  const secondMarriage = page.getByRole('group', { name: 'Marriage 2', exact: true });
+  await secondMarriage.getByRole('combobox', { name: 'Surviving spouse' }).selectOption({ label: 'Husband' });
+  await secondMarriage.getByRole('combobox', { name: "Spouse's sex" }).selectOption('M');
+
+  const election = page.getByRole('combobox', { name: "Widow's election" });
+  await election.selectOption({ label: 'Dower' });
+  await husbandSurvival.selectOption('died');
+  await husbandDate.fill('1940-01-01');
+  await expect(election).toHaveValue('dower');
+  await death.fill('1950-06-01');
+  await expect(election).toHaveValue('dower');
+
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  const owners = page.getByRole('list', { name: /^Owners of the tract on / });
+  await expect(owners).toBeVisible();
+  await expect(owners).toHaveAttribute('data-holdings-asof', '1950-06-01');
+});
+
 test('clears the widow election when the spouse changes', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);
@@ -176,7 +215,7 @@ test('clears the widow election when the spouse changes', async ({ page }) => {
 
   const firstMarriage = page.getByRole('group', { name: 'Marriage 1', exact: true });
   await firstMarriage.getByRole('combobox', { name: 'Surviving spouse' }).selectOption({ label: 'Second spouse' });
-  await expect(election).toHaveValue('');
+  await expect(election).toHaveValue('dower');
   await firstMarriage.getByRole('combobox', { name: "Spouse's sex" }).selectOption('F');
   await secondMarriage.getByRole('button', { name: 'Remove marriage' }).click();
   await expect(election.locator('option:checked')).toHaveText('Unknown');

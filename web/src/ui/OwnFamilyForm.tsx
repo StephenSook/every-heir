@@ -68,11 +68,12 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
 
   const people = [{ id: holderId, name: holder.trim() }, ...heirs];
   const dates = deathSpan(death);
-  const selectedSpouses = marriages.filter(({ spouse }) => spouse).map(({ spouse, sex }) => ({
-    spouse, sex, surviving: !!dates && heirs.some((heir) => heir.id === spouse && survives(heir, dates[1])),
-  }));
+  const qualifyingWidowIds = [...new Set(marriages
+    .filter(({ spouse, sex }) => sex === 'F' && dates
+      && heirs.some((heir) => heir.id === spouse && survives(heir, dates[1])))
+    .map(({ spouse }) => spouse))].sort();
   const electionNeeded = !!dates && electionEras?.some(({ start, end }) => start <= dates[0] && (!end || dates[1] < end))
-    && selectedSpouses.some(({ sex, surviving }) => sex === 'F' && surviving)
+    && qualifyingWidowIds.length > 0
     && survivesInChildLine(heirs, children, dates[1]);
 
   useLayoutEffect(() => {
@@ -254,7 +255,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
       </fieldset>
       {electionNeeded && <fieldset disabled={busy}>
         <legend>Election</legend>
-        <label>Widow's election <select key={`${exampleLoads}:${JSON.stringify(selectedSpouses)}`} name="election" ref={election}>
+        <label>Widow's election <select key={`${exampleLoads}:${JSON.stringify(qualifyingWidowIds)}`} name="election" ref={election}>
           <option value="">Unknown</option><option value="child_part">Child's part</option><option value="dower">Dower</option>
           <option value="none">No election of a child's part</option>
         </select></label>
