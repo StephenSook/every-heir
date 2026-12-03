@@ -3933,3 +3933,9 @@ One entry per change: what changed, why, and how it was checked.
   - a figure refused for different reasons read as the same result;
   - a baseline-only change was called "the same rule eras, different shares".
 - Checked: the test plants a reasons change (Bell v. Carter) and a baseline-only change (Payton v. Johnson), and failed first. The README line didn't change.
+
+### The MCP refusal test checks the reason the server gives
+
+- What: each bad-arguments probe also checks the start of the server's own reason, for example "The tool needs these fields (parent)".
+- Why: review round 2 on #32 (Astra) found the test passed with the server's reason swapped.
+- Checked: with the missing-field reason swapped for the extra-field one in mcp_server.py, the test fails.

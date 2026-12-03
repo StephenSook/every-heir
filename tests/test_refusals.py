@@ -267,15 +267,23 @@ def test_the_mcp_refusal_reasons_cover_what_the_server_says() -> None:
 
     rows = {r["code"]: r for r in refusals.table()}
     session = Session(load_rules())
+    # (the catalog's words for the problem, the start of the server's own reason)
     probes = {
-        "a JSON object": ("add_child_link", "not an object"),
-        "missing": ("add_child_link", {"child": "c"}),
-        "extra": ("add_child_link", {"child": "c", "parent": "p", "extra": 1}),
-        "a value doesn't fit": ("add_child_link", {"child": 1, "parent": "p"}),
+        ("a JSON object", "The tool needs a JSON object"): ("add_child_link", "not an object"),
+        ("missing", "The tool needs these fields (parent)"): ("add_child_link", {"child": "c"}),
+        ("extra", "The call has extra fields ('extra')"): (
+            "add_child_link",
+            {"child": "c", "parent": "p", "extra": 1},
+        ),
+        ("a value doesn't fit", "The value for 'child' must match"): (
+            "add_child_link",
+            {"child": 1, "parent": "p"},
+        ),
     }
-    for words, (tool, arguments) in probes.items():
+    for (words, said), (tool, arguments) in probes.items():
         reply = mcp_server._call_tool(session, tool, arguments)
         (only,) = json.loads(reply["content"][0]["text"])["refused"]
         assert only["code"] == "bad_arguments" and only["fix"] == rows["bad_arguments"]["fix"]
+        assert only["reason"].startswith(said), only
         assert words in rows["bad_arguments"]["reason"], words
     assert rows["tool_error"]["reason"].startswith("The tool raised ")
