@@ -30,7 +30,11 @@ def test_check_opinions_prints_each_family_and_the_summary(
 ) -> None:
     assert cli.main(["check-opinions", "--development"]) == 0
     out = capsys.readouterr().out
-    assert "Not legal advice." in out
+    assert out.splitlines()[0] == "Every Heir court check. Georgia only. Not legal advice."
+    # A held-out case was predicted at the seal, before its answers came in. "Not seen before"
+    # read as a contradiction of the rerun's "not blind" line below it.
+    assert "Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's" in out
+    assert "not seen before" not in out
     assert "Reed v. Norman, 157 Ga. 183 (1924), development set" in out
     assert "figures a court decided: 9 of 9 matched" in out
     assert "the equal split matched 0 of 9" in out

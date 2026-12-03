@@ -3815,3 +3815,14 @@ One entry per change: what changed, why, and how it was checked.
   - The README says the raw `relate` line and `read_cypher` with that one query skip the check, and points to `everyheir holdings` for the checked answer.
 - Why: the cross-lane audit found the guide sent an agent straight to holdings.cypher. On 1899-06-01 that query prints an owner row for Reed, while `everyheir holdings` refuses because J. J. Reed's death range includes the date.
 - Checked: both new tests failed first. The relate CLI printed a row for 1899-06-01, holdings_unclear returned J. J. Reed, and `everyheir holdings` exited 1.
+
+### The CLI says Georgia only, and a held-out case reads "predicted before the court's answers were added"
+
+- What:
+  - `everyheir holdings` and `everyheir check-opinions` open with "Georgia only. Not legal advice.", and holdings closes with it.
+  - A held-out family's header in check-opinions now reads "held-out set, predicted before the court's answers were added" instead of "not seen before".
+  - The sealed result line is unchanged byte for byte. The commands page is regenerated.
+- Why: the cross-lane audit found:
+  - the CLI never said Georgia only, as the README, the web app and the phones do;
+  - "not seen before" sat right above the rerun's "not blind" lines and read as a contradiction.
+- Checked: the banner, header and holdings tests failed first. The pinned Reed transcript test still proves every other line is as it was at 5d4a77c.

@@ -56,7 +56,8 @@ def test_the_owners_on_the_court_date_equal_the_export(
     assert "mode: release (only eras a person has checked)" in out
     assert "  total 1\n" in out
     assert "doesn't date when the holding began" not in out
-    assert out.rstrip().endswith("Not legal advice.")
+    assert out.splitlines()[0] == "Every Heir holdings. Georgia only. Not legal advice."
+    assert out.rstrip().endswith("\nGeorgia only. Not legal advice.")
 
 
 def test_every_settled_share_shows_its_statute_line_and_source(
@@ -116,6 +117,9 @@ def test_left_out_lines_follow_rachels_shares_and_keep_the_original_output(
     previous = re.sub(
         r"rules [0-9a-f]{12}  engine [0-9a-f]{12}", "rules <hash>  engine <hash>", previous
     )
+    # The first and last lines later gained "Georgia only."; everything else is as it was.
+    assert previous.count("Georgia only. Not legal advice.") == 2
+    previous = previous.replace("Georgia only. Not legal advice.", "Not legal advice.")
     assert hashlib.sha256(previous.encode()).hexdigest() == (
         "fb0b5343cac683225654f33619874ab91d7079a59560cd91d7f080b73c3b3d45"
     ), previous
