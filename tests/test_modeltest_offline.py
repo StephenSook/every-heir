@@ -1666,8 +1666,19 @@ def rewrite(out: Path, runs: list[dict[str, Any]]) -> None:
 
 
 def problems_for(out: Path) -> list[str]:
+    """The problems --check finds in one fake record set, leaving out the ones about which run
+    command it ran: these fake sets run one arm on purpose, and tests/test_record_schedule.py
+    tests the command check."""
     found, _ = records.check(REPO_ROOT, cases.case_list(REPO_ROOT), load_rules())
-    return [p for p in found if str(out) in p]
+    commands = records.command_problems(
+        {f"{records.RECORDS}/{out.name}": _doc(out)}, records.registered_commands(REPO_ROOT)
+    )
+    return [p for p in found if str(out) in p and p not in commands]
+
+
+def _doc(out: Path) -> dict[str, Any]:
+    found: dict[str, Any] = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+    return found
 
 
 def test_check_rebuilds_arm_a_answers_from_the_raw_reply(

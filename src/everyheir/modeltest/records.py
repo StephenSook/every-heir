@@ -334,6 +334,50 @@ def schedule_problems(name: str, runs: list[dict[str, Any]], doc: dict[str, Any]
     return found
 
 
+# The two run commands eval/PREREG.md registers, each written out in backticks.
+RUN_COMMAND = re.compile(
+    r"`uv run --extra model-test everyheir model-test --runs (\d+) --max-usd (\d+(?:\.\d+)?)`"
+)
+
+
+def registered_commands(root: Path) -> tuple[tuple[int, float], ...]:
+    """(runs per case, dollar cap) of each run command eval/PREREG.md registers, in order."""
+    path = root / PREREG
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    return tuple(dict.fromkeys((int(n), float(usd)) for n, usd in RUN_COMMAND.findall(text)))
+
+
+def _command(per: object, usd: object) -> str:
+    cap = f"{usd:g}" if isinstance(usd, float | int) else str(usd)
+    return f"--runs {per} --max-usd {cap}"
+
+
+def command_problems(
+    docs: dict[str, dict[str, Any]], commands: tuple[tuple[int, float], ...]
+) -> list[str]:
+    """Each record set must have run both arms under one of the registered run commands, and
+    no command may have two record sets."""
+    found: list[str] = []
+    used: set[tuple[int, float]] = set()
+    for name, doc in docs.items():
+        arms = doc.get("arms")
+        if arms != ["A", "B"]:
+            found.append(f"{name}: ran arms {arms}, not ['A', 'B']")
+            continue
+        per, usd = doc.get("runs_per_case"), doc.get("max_usd")
+        ran = _command(per, usd)
+        matched = next((c for c in commands if (per, usd) == c), None)
+        if matched is None:
+            found.append(
+                f"{name}: ran {ran}, which is not one of the run commands {PREREG} registers"
+            )
+        elif matched in used:
+            found.append(f"{name}: a second record set for {ran}")
+        else:
+            used.add(matched)
+    return found
+
+
 def run_json(record: runner.Run) -> dict[str, Any]:
     found = asdict(record)
     found["usd"] = round(found["usd"], 6)
@@ -572,10 +616,12 @@ def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list
     folders = sorted(p for p in (root / RECORDS).glob("*") if (p / "runs.json").is_file())
     if not folders:
         lines.append("No model-test run is recorded yet.")
+    docs: dict[str, dict[str, Any]] = {}
     for folder in folders:
         runs = json.loads((folder / "runs.json").read_text(encoding="utf-8"))
         doc = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
         name = f"{RECORDS}/{folder.name}"
+        docs[name] = doc
         problems += registered_record_problems(name, runs, doc, commit, pinned)
         problems += schedule_problems(name, runs, doc, listed)
         for r in runs:
@@ -604,6 +650,7 @@ def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list
                 for row, text in zip(found["per_run"], found["headline"], strict=True):
                     lines.append(f"  {block} arm {arm} run {row['run']}: {text}")
             lines += [f"    {line}" for line in target_lines(found_cases, again[block])]
+    problems += command_problems(docs, registered_commands(root))
     return problems, lines
 
 
