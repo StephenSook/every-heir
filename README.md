@@ -450,7 +450,7 @@ The record names no spouse or child for J. C. Reed, so it refuses instead of gue
 `uv run everyheir mcp` serves the seven model test tools over stdio.
 Each connection starts with a fresh graph in memory, so nothing is written to the committed store.
 The server's instructions to the client say Georgia only, not legal advice.
-The entry tools take each child link as the facts state it and don't ask the eligibility question. The web app and the phone apps ask it before each child link.
+The entry tools take each child link as the facts state it and don't ask the eligibility question. The web app and the phone apps ask it before each child link of a family you enter yourself.
 Use this config and start your MCP client from the repo root.
 
 ```json

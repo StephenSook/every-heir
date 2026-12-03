@@ -3880,3 +3880,9 @@ One entry per change: what changed, why, and how it was checked.
   - the old retry advice ruled out the range's last day, which already answers (1899-12-31);
   - the entry steps linked a child with no question, so a 2010 death settled the whole estate to that child.
 - Checked: both new tests failed first. They run the CLI on 1899-12-31 (exit 0) and 1883-02-28 (exit 2).
+
+### The README scopes the apps' eligibility question to a family you enter yourself
+
+- What: the README says the web app and the phone apps ask the eligibility question before each child link of a family you enter yourself.
+- Why: review round 1 on #32 (Astra) found that the web's Edit family sheet on a court family adds a child with no question, so "before each child link" overstated it. That gap is the web lane's to fix.
+- Checked: the README test failed first.
