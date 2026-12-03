@@ -4286,3 +4286,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: a new test on each phone (`FromEmptyTests.testChildWhoseDeathRangeStartsFirstSettlesAfterInheriting`, `FromEmptyTest.childWhoseDeathRangeStartsFirstSettlesAfterInheriting`) enters the shared vector `child_range_starts_first` below the form and checks the settled deaths in order, their eras and shares, the owners on 2013-01-01, and that 2011-06-01 is unclear for the child.
 - Why: d3's fix to `StoreSettle.settleAll` and `StoreRunner.settleAll` lets a death of someone with no share yet wait and settle once a settlement gives them one. It came with no phone test, and the own-family form cannot enter a death range together with an alive date.
 - Checked: both tests pass with the fix. With the fix reverted, both fail, Android with "expected [x, c] but was [x]".
+
+### The form-driven vector tests name the case only the store can enter
+
+- What: both phones' every-vector worksheet tests now skip any shared case where one person has both a death range and an alive date, and assert that the skipped list is exactly `child_range_starts_first`.
+- Why: that case arrived with the waiting-death fix. The own-family form takes one date per heir, so it refused the case with `all_children_predeceased`, and both phones' ci-local failed on it. It is checked below the form in the FromEmpty tests instead. Naming it means a new case can't drop out unnoticed.
+- Checked: Android `OwnFamilyGenerationsTest` and `OwnFamilyScreenTest` pass 18 of 18, and iPhone `OwnFamilyGenerationTests` 12 of 12.

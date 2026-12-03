@@ -176,9 +176,18 @@ final class OwnFamilyGenerationTests: XCTestCase {
     }
 
     func testWorksheetAssumptionsMatchEverySharedVector() async throws {
-        let labels = try load().cases.keys.sorted()
+        let vectors = try load()
+        let labels = vectors.cases.keys.sorted()
         XCTAssertTrue(labels.contains("widows_dower_1950"))
-        for label in labels {
+        // The form takes one date per heir. A case where one person has both a death range and
+        // an alive date is checked below the form instead, in FromEmptyTests. Name the skipped
+        // cases, so a new one cannot drop out of this test unnoticed.
+        let belowForm = labels.filter { label in
+            vectors.cases[label]?.entries.contains { $0.call == .person && $0.args.died != nil && $0.args.alive_on != nil }
+                ?? false
+        }
+        XCTAssertEqual(belowForm, ["child_range_starts_first"])
+        for label in labels where !belowForm.contains(label) {
             let (session, vector) = try await verify(label)
             let names = try vector.entries.filter { $0.call == .person }.map {
                 (try XCTUnwrap($0.args.name), try XCTUnwrap($0.args.id))

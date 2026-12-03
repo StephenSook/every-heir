@@ -150,7 +150,16 @@ class OwnFamilyGenerationsTest {
     fun worksheetAssumptionsMatchEverySharedVector() {
         val cases = vectors.getJSONObject("cases")
         assertTrue(cases.has("widows_dower_1950"))
-        for (name in cases.keys().asSequence().sorted()) {
+        // The form takes one date per heir. A case where one person has both a death range and an
+        // alive date is checked below the form instead, in FromEmptyTest. Name the skipped cases,
+        // so a new one cannot drop out of this test unnoticed.
+        val belowForm = cases.keys().asSequence().sorted().filter { name ->
+            cases.getJSONObject(name).getJSONArray("entries").objects().any {
+                it.getString("call") == "add_person" && it.getJSONObject("args").let { a -> a.has("died") && a.has("alive_on") }
+            }
+        }.toList()
+        assertEquals(listOf("child_range_starts_first"), belowForm)
+        for (name in cases.keys().asSequence().sorted().filterNot { it in belowForm }) {
             val shown = assertVector(name)
             val vector = cases.getJSONObject(name)
             val holder = vector.getJSONArray("entries").objects().single { it.getString("call") == "add_holding" }
