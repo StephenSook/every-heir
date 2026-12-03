@@ -270,8 +270,12 @@ object Settle {
             if (lines.isEmpty()) return listOf(PlannedShare(spouse.id, Rational.one, spouseAlone))
             val rule = requireNotNull(era.spouse) { "era ${era.id} has no spouse rule" }
             require(rule.floorDen != 0L) { "era ${era.id} has an invalid spouse floor" }
-            val share = maxOf(Rational.reciprocal(lines.size + 1), Rational.of(rule.floorNum, rule.floorDen))
-            planned += PlannedShare(spouse.id, share, spouseWithDescendants)
+            val childsPart = Rational.reciprocal(lines.size + 1)
+            val floor = Rational.of(rule.floorNum, rule.floorDen)
+            val share = maxOf(childsPart, floor)
+            // When the floor beats a child's part, the share rests on the clause that sets it.
+            val quote = (if (floor > childsPart) rule.floorQuote else null) ?: spouseWithDescendants
+            planned += PlannedShare(spouse.id, share, quote)
             rest -= share
         }
 

@@ -75,6 +75,7 @@
        "end_before": "1968-04-08",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
@@ -205,6 +206,7 @@
        "end_before": "1968-04-08",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
@@ -294,6 +296,7 @@
        "end_before": "1982-11-01",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1969-widow-takes",
@@ -449,6 +452,7 @@
        "end_before": "1998-01-01",
        "floor_den": 4,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1985-ocga-53-4-2",
@@ -673,6 +677,7 @@
        "end_before": "1968-04-08",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
@@ -771,6 +776,7 @@
        "end_before": "1968-04-08",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
@@ -926,6 +932,7 @@
        "end_before": "1968-04-08",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
@@ -1019,6 +1026,7 @@
        "end_before": "1968-04-08",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
@@ -1100,6 +1108,7 @@
        "end_before": "1968-04-08",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
@@ -1275,6 +1284,7 @@
        "end_before": "1968-04-08",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
@@ -1579,6 +1589,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -1797,6 +1808,7 @@
        "end_before": "1968-04-08",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
@@ -1943,6 +1955,7 @@
        "end_before": "1968-04-08",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
@@ -2077,6 +2090,7 @@
        "end_before": "1968-04-08",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
@@ -2211,6 +2225,7 @@
        "end_before": "1968-04-08",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
@@ -2256,6 +2271,500 @@
     }
    ],
    "family": "1863-widow-election-None"
+  },
+  {
+   "committed": false,
+   "deaths": [
+    {
+     "context": {
+      "died_from": "1983-06-01",
+      "died_to": "1983-06-01",
+      "election": null,
+      "era_ids": [
+       "ga-1982-ocga-53-4-2"
+      ],
+      "id": "husband",
+      "name": "Husband",
+      "settled": false
+     },
+     "decedent": "husband",
+     "descendants": [
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-1",
+       "name": "Child 1",
+       "parent": "husband",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-2",
+       "name": "Child 2",
+       "parent": "husband",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-3",
+       "name": "Child 3",
+       "parent": "husband",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-4",
+       "name": "Child 4",
+       "parent": "husband",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-5",
+       "name": "Child 5",
+       "parent": "husband",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-6",
+       "name": "Child 6",
+       "parent": "husband",
+       "status": "survives"
+      }
+     ],
+     "descent_over_bound": false,
+     "development": false,
+     "eras": [
+      {
+       "applies_to": "widow",
+       "descendants": "per_stirpes",
+       "end_before": "1985-07-01",
+       "floor_den": 5,
+       "floor_num": 1,
+       "floor_quote": "one-fifth",
+       "gap_code": null,
+       "gap_reason": "",
+       "id": "ga-1982-ocga-53-4-2",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote_ids": [
+        "children-first-degree",
+        "deceased-parents",
+        "effective-date",
+        "five-shares",
+        "husband-with-children",
+        "one-fifth",
+        "per-stirpes",
+        "spouse-alone",
+        "spouse-and-descendants",
+        "surviving-husband"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
+       "start": "1982-11-01",
+       "title": "1982 Official Code. A widow takes a child's part.",
+       "unsettled_line_counts": [
+        5
+       ],
+       "verified": true
+      }
+     ],
+     "settled": {
+      "assumptions": [
+       "Widow is treated as married to Husband at the death, as entered",
+       "Child 1's birth date is not recorded; treated as born before Husband died",
+       "Child 2's birth date is not recorded; treated as born before Husband died",
+       "Child 3's birth date is not recorded; treated as born before Husband died",
+       "Child 4's birth date is not recorded; treated as born before Husband died",
+       "Child 5's birth date is not recorded; treated as born before Husband died",
+       "Child 6's birth date is not recorded; treated as born before Husband died",
+       "Child 1 is treated as a birth child able to inherit from Husband: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+       "Child 2 is treated as a birth child able to inherit from Husband: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+       "Child 3 is treated as a birth child able to inherit from Husband: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+       "Child 4 is treated as a birth child able to inherit from Husband: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+       "Child 5 is treated as a birth child able to inherit from Husband: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+       "Child 6 is treated as a birth child able to inherit from Husband: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+      ],
+      "era_id": "ga-1982-ocga-53-4-2",
+      "person_checked": true,
+      "shares": [
+       {
+        "den": "5",
+        "heir": "widow",
+        "line": [],
+        "num": "1",
+        "quote": "one-fifth"
+       },
+       {
+        "den": "15",
+        "heir": "child-1",
+        "line": [
+         {
+          "child": "child-1",
+          "parent": "husband"
+         }
+        ],
+        "num": "2",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "15",
+        "heir": "child-2",
+        "line": [
+         {
+          "child": "child-2",
+          "parent": "husband"
+         }
+        ],
+        "num": "2",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "15",
+        "heir": "child-3",
+        "line": [
+         {
+          "child": "child-3",
+          "parent": "husband"
+         }
+        ],
+        "num": "2",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "15",
+        "heir": "child-4",
+        "line": [
+         {
+          "child": "child-4",
+          "parent": "husband"
+         }
+        ],
+        "num": "2",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "15",
+        "heir": "child-5",
+        "line": [
+         {
+          "child": "child-5",
+          "parent": "husband"
+         }
+        ],
+        "num": "2",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "15",
+        "heir": "child-6",
+        "line": [
+         {
+          "child": "child-6",
+          "parent": "husband"
+         }
+        ],
+        "num": "2",
+        "quote": "children-first-degree"
+       }
+      ]
+     },
+     "spouses": [
+      {
+       "id": "widow",
+       "name": "Widow",
+       "sex": "F",
+       "status": "survives"
+      }
+     ],
+     "survivorship": [],
+     "written": [
+      {
+       "den": "5",
+       "heir": "widow",
+       "num": "1",
+       "quote": "one-fifth"
+      },
+      {
+       "den": "15",
+       "heir": "child-1",
+       "num": "2",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "15",
+       "heir": "child-2",
+       "num": "2",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "15",
+       "heir": "child-3",
+       "num": "2",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "15",
+       "heir": "child-4",
+       "num": "2",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "15",
+       "heir": "child-5",
+       "num": "2",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "15",
+       "heir": "child-6",
+       "num": "2",
+       "quote": "children-first-degree"
+      }
+     ]
+    }
+   ],
+   "family": "1982-widow-floor-6-lines"
+  },
+  {
+   "committed": false,
+   "deaths": [
+    {
+     "context": {
+      "died_from": "1990-06-01",
+      "died_to": "1990-06-01",
+      "election": null,
+      "era_ids": [
+       "ga-1985-ocga-53-4-2"
+      ],
+      "id": "husband",
+      "name": "Husband",
+      "settled": false
+     },
+     "decedent": "husband",
+     "descendants": [
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-1",
+       "name": "Child 1",
+       "parent": "husband",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-2",
+       "name": "Child 2",
+       "parent": "husband",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-3",
+       "name": "Child 3",
+       "parent": "husband",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-4",
+       "name": "Child 4",
+       "parent": "husband",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-5",
+       "name": "Child 5",
+       "parent": "husband",
+       "status": "survives"
+      }
+     ],
+     "descent_over_bound": false,
+     "development": false,
+     "eras": [
+      {
+       "applies_to": "either",
+       "descendants": "per_stirpes",
+       "end_before": "1998-01-01",
+       "floor_den": 4,
+       "floor_num": 1,
+       "floor_quote": null,
+       "gap_code": null,
+       "gap_reason": "",
+       "id": "ga-1985-ocga-53-4-2",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote_ids": [
+        "amended-paragraphs",
+        "approved",
+        "children-first-degree",
+        "deceased-parents",
+        "effective-date",
+        "husband-rule-repealed",
+        "no-election",
+        "per-stirpes",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
+       "start": "1985-07-01",
+       "title": "1985 amendment. Either surviving spouse takes a child's part.",
+       "unsettled_line_counts": [
+        4
+       ],
+       "verified": true
+      }
+     ],
+     "settled": {
+      "assumptions": [
+       "Widow is treated as married to Husband at the death, as entered",
+       "Child 1's birth date is not recorded; treated as born before Husband died",
+       "Child 2's birth date is not recorded; treated as born before Husband died",
+       "Child 3's birth date is not recorded; treated as born before Husband died",
+       "Child 4's birth date is not recorded; treated as born before Husband died",
+       "Child 5's birth date is not recorded; treated as born before Husband died",
+       "Child 1 is treated as a birth child able to inherit from Husband: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+       "Child 2 is treated as a birth child able to inherit from Husband: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+       "Child 3 is treated as a birth child able to inherit from Husband: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+       "Child 4 is treated as a birth child able to inherit from Husband: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+       "Child 5 is treated as a birth child able to inherit from Husband: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+      ],
+      "era_id": "ga-1985-ocga-53-4-2",
+      "person_checked": true,
+      "shares": [
+       {
+        "den": "4",
+        "heir": "widow",
+        "line": [],
+        "num": "1",
+        "quote": "spouse-and-descendants"
+       },
+       {
+        "den": "20",
+        "heir": "child-1",
+        "line": [
+         {
+          "child": "child-1",
+          "parent": "husband"
+         }
+        ],
+        "num": "3",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "20",
+        "heir": "child-2",
+        "line": [
+         {
+          "child": "child-2",
+          "parent": "husband"
+         }
+        ],
+        "num": "3",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "20",
+        "heir": "child-3",
+        "line": [
+         {
+          "child": "child-3",
+          "parent": "husband"
+         }
+        ],
+        "num": "3",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "20",
+        "heir": "child-4",
+        "line": [
+         {
+          "child": "child-4",
+          "parent": "husband"
+         }
+        ],
+        "num": "3",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "20",
+        "heir": "child-5",
+        "line": [
+         {
+          "child": "child-5",
+          "parent": "husband"
+         }
+        ],
+        "num": "3",
+        "quote": "children-first-degree"
+       }
+      ]
+     },
+     "spouses": [
+      {
+       "id": "widow",
+       "name": "Widow",
+       "sex": "F",
+       "status": "survives"
+      }
+     ],
+     "survivorship": [],
+     "written": [
+      {
+       "den": "4",
+       "heir": "widow",
+       "num": "1",
+       "quote": "spouse-and-descendants"
+      },
+      {
+       "den": "20",
+       "heir": "child-1",
+       "num": "3",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "20",
+       "heir": "child-2",
+       "num": "3",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "20",
+       "heir": "child-3",
+       "num": "3",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "20",
+       "heir": "child-4",
+       "num": "3",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "20",
+       "heir": "child-5",
+       "num": "3",
+       "quote": "children-first-degree"
+      }
+     ]
+    }
+   ],
+   "family": "1985-spouse-floor-5-lines"
   },
   {
    "committed": false,
@@ -2316,6 +2825,7 @@
        "end_before": "1968-04-08",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
@@ -2526,6 +3036,7 @@
        "end_before": "1968-04-08",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
@@ -2598,6 +3109,7 @@
        "end_before": "1968-04-08",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
@@ -2696,6 +3208,7 @@
        "end_before": "1982-11-01",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1969-widow-takes",
@@ -2815,6 +3328,7 @@
        "end_before": "1982-11-01",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1969-widow-takes",
@@ -2913,6 +3427,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -3116,6 +3631,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -3323,6 +3839,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -3401,6 +3918,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -3479,6 +3997,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -3603,6 +4122,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -3698,6 +4218,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -3801,6 +4322,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -3896,6 +4418,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -3991,6 +4514,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -4097,6 +4621,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -4257,6 +4782,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -4352,6 +4878,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -4430,6 +4957,7 @@
        "end_before": "1863-01-01",
        "floor_den": null,
        "floor_num": null,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-before-1863",
@@ -4488,6 +5016,7 @@
        "end_before": "1969-07-01",
        "floor_den": null,
        "floor_num": null,
+       "floor_quote": null,
        "gap_code": "rule_date_disputed",
        "gap_reason": "the 1968 act ending the widow's election was approved April 8, 1968 and has no effective-date section, while Seymour v. Presley (1977) applies the old rule to every widow whose husband died before July 1, 1969",
        "id": "ga-1968-gap",
@@ -4548,6 +5077,7 @@
        "end_before": "1863-01-01",
        "floor_den": null,
        "floor_num": null,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-before-1863",
@@ -4572,6 +5102,7 @@
        "end_before": "1968-04-08",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
@@ -4654,6 +5185,7 @@
        "end_before": "1998-01-01",
        "floor_den": 4,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1985-ocga-53-4-2",
@@ -4781,6 +5313,7 @@
        "end_before": "2027-01-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1-2022",
@@ -4955,6 +5488,7 @@
        "end_before": "1968-04-08",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1863-widow-elects",
@@ -5063,6 +5597,7 @@
        "end_before": "1969-07-01",
        "floor_den": null,
        "floor_num": null,
+       "floor_quote": null,
        "gap_code": "rule_date_disputed",
        "gap_reason": "the 1968 act ending the widow's election was approved April 8, 1968 and has no effective-date section, while Seymour v. Presley (1977) applies the old rule to every widow whose husband died before July 1, 1969",
        "id": "ga-1968-gap",
@@ -5139,6 +5674,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -5279,6 +5815,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -5433,6 +5970,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -5563,6 +6101,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -5673,6 +6212,7 @@
        "end_before": "1982-11-01",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1969-widow-takes",
@@ -5749,6 +6289,7 @@
        "end_before": "1982-11-01",
        "floor_den": 5,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1969-widow-takes",
@@ -6903,6 +7444,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -16031,6 +16573,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -16590,6 +17133,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -19176,6 +19720,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -19254,6 +19799,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -19343,6 +19889,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -19463,6 +20010,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -19559,6 +20107,7 @@
        "end_before": "2022-07-01",
        "floor_den": 3,
        "floor_num": 1,
+       "floor_quote": null,
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1",
@@ -19621,7 +20170,7 @@
    "family": "survivorship-unverified"
   }
  ],
- "engine_sha256": "d17d7be38e50ab34d301fadf18bcd46200fcee3b8fa852ed1719f03392d50a45",
+ "engine_sha256": "cf218da727dad0504295148978818be27dee6cc972ece4b67e7a3b0e636fffc5",
  "generator": "ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py",
  "int64_max": "9223372036854775807",
  "rationals": {

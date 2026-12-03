@@ -1,8 +1,13 @@
 """Bundle the committed court check for a static site with no Python at build time."""
 
 import json
+import sys
 from dataclasses import asdict, replace
 from pathlib import Path
+
+# This checkout's engine and Cypher, even through a virtual environment shared with another
+# checkout, so the evidence comes from the code beside it.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from everyheir import cli, sealed
 from everyheir import court_check as cc

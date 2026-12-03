@@ -533,3 +533,15 @@ From `ios/scripts/scan-binary.sh` on the build 2 archive:
 - Xcode's `nm` cannot read 217 of the 502 objects in `librelate_ffi.a` (they are LLVM bitcode
   from a newer LLVM than Xcode's), so the scan reads the linked executable and the dSYM, which
   hold what actually shipped.
+
+## Known limits
+
+- A failed read shows a message and no retry button. The iPhone's land screen shows "The owners
+  could not be read" with the error, the own-family form shows "The family could not be worked
+  out. Your entered facts are still here." when the rule eras can't be read, and the worksheet
+  shows "The worksheet could not be made" with the error, which also covers a PDF that can't be
+  written. Each reads the store bundled with the app and checked by its SHA-256 at launch, so a
+  retry would read the same bytes. Reopening the app opens the store again.
+- A launch failure ("The store did not open" or "This copy did not verify") has no retry for the
+  same reason: the bundled store either fails its SHA-256 check or will not open, and reading it
+  again cannot change that.

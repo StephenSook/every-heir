@@ -980,8 +980,8 @@
     {
       "id": "engine-04",
       "file": "src/everyheir/engine.py",
-      "old": "max(Fraction(1, len(lines) + 1), floor)",
-      "new": "min(Fraction(1, len(lines) + 1), floor)",
+      "old": "spouse_share = max(childs_part, floor)",
+      "new": "spouse_share = min(childs_part, floor)",
       "tests": [
         "tests/test_engine.py",
         "tests/test_engine_election.py",
@@ -991,8 +991,8 @@
     {
       "id": "engine-05",
       "file": "src/everyheir/engine.py",
-      "old": "max(Fraction(1, len(lines) + 1), floor)",
-      "new": "max(Fraction(1, len(lines)), floor)",
+      "old": "childs_part = Fraction(1, len(lines) + 1)",
+      "new": "childs_part = Fraction(1, len(lines))",
       "tests": [
         "tests/test_engine.py",
         "tests/test_engine_election.py",

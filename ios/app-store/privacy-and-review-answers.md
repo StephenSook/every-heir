@@ -38,7 +38,7 @@ rests on. `check_listing.py` fails if the privacy manifest stops matching the fi
   edicts with no copyright, and the fonts (Phudu, Geist Mono) are under the SIL Open Font
   License, whose texts ship in the app beside them. So: "Yes, it contains third-party content,
   and I have the rights to use it."
-- **Pricing and availability:** free, in every country. The app's text is US English and its
+- **Pricing and availability:** free, in every country App Store Connect offers except China mainland, which is off because its Security Assessment and AIGC answers are missing. The app's text is US English and its
   law is Georgia's, which the description states.
 - **Accessibility labels (optional):** not claimed. Fractions are spoken in words to VoiceOver,
   but no full VoiceOver, larger-text or contrast audit has been run.

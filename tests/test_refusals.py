@@ -287,3 +287,16 @@ def test_the_mcp_refusal_reasons_cover_what_the_server_says() -> None:
         assert only["reason"].startswith(said), only
         assert words in rows["bad_arguments"]["reason"], words
     assert rows["tool_error"]["reason"].startswith("The tool raised ")
+
+    def boom(name: str, arguments: object) -> dict[str, object]:
+        raise RuntimeError("boom")
+
+    raising = Session(load_rules())
+    raising.call = boom  # type: ignore[method-assign]
+    reply = mcp_server._call_tool(raising, "settle_all", {"deaths": []})
+    (only,) = json.loads(reply["content"][0]["text"])["refused"]
+    assert only == {
+        "code": "tool_error",
+        "reason": "The tool raised RuntimeError.",
+        "fix": rows["tool_error"]["fix"],
+    }

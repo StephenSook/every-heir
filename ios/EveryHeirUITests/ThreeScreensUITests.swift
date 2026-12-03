@@ -28,6 +28,7 @@ final class ThreeScreensUITests: XCTestCase {
         let headline = app.staticTexts["headline"]
         XCTAssertTrue(headline.waitForExistence(timeout: 30))
         XCTAssertEqual(headline.label, "\(expected.count) owners")
+        XCTAssertFalse(app.staticTexts["cleanup-notice"].exists)
         let smallest = element("smallest-share")
         XCTAssertTrue(smallest.waitForExistence(timeout: 10))
         XCTAssertEqual(smallest.value as? String, expected.smallest)
@@ -41,6 +42,7 @@ final class ThreeScreensUITests: XCTestCase {
         let before = try ownerCount()
         app.buttons["add-relative"].tap()
         app.buttons["preset-child"].tap()
+        app.buttons["eligible-yes"].tap()
         app.buttons["add-button"].tap()
         XCTAssertTrue(app.staticTexts["change-summary"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.buttons["undo-button"].exists)
@@ -52,6 +54,52 @@ final class ThreeScreensUITests: XCTestCase {
         XCTAssertTrue(element("owner-added-1").waitForExistence(timeout: 10))
     }
 
+    func testThePresetChildNeedsAnInheritanceAnswer() throws {
+        waitUntilVerified()
+        let before = try ownerCount()
+        app.buttons["add-relative"].tap()
+        let question = app.staticTexts["eligibility-question"]
+        XCTAssertTrue(question.waitForExistence(timeout: 10))
+        XCTAssertTrue(question.label.contains("this person"), question.label)
+        // Before anything is added, the sheet's button is Cancel.
+        XCTAssertEqual(app.buttons["close-sheet"].label, "Cancel")
+
+        app.buttons["preset-child"].tap()
+        XCTAssertTrue(question.label.contains("a child nobody listed"), question.label)
+        XCTAssertTrue(question.label.contains("Rachel Norman Reed"), question.label)
+        for (id, title) in [("eligible-yes", "Yes"), ("eligible-no", "No"), ("eligible-unknown", "Unknown")] {
+            let answer = app.buttons[id]
+            XCTAssertEqual(answer.label, title)
+            XCTAssertFalse(answer.isSelected, title)
+        }
+
+        app.buttons["add-button"].tap()
+        let stop = element("stop-card")
+        XCTAssertTrue(stop.waitForExistence(timeout: 30))
+        XCTAssertTrue(stop.label.contains("inheritance_unconfirmed"), stop.label)
+        XCTAssertTrue(stop.label.contains("Nothing was saved. The last good result stays."), stop.label)
+        XCTAssertFalse(app.buttons["undo-button"].exists)
+        // A refusal saves nothing, so the button is still Cancel.
+        XCTAssertEqual(app.buttons["close-sheet"].label, "Cancel")
+        app.buttons["close-sheet"].tap()
+        XCTAssertEqual(try ownerCount(), before)
+        XCTAssertFalse(element("owner-added-1").exists)
+
+        app.buttons["add-relative"].tap()
+        app.buttons["preset-child"].tap()
+        app.buttons["eligible-yes"].tap()
+        app.buttons["add-button"].tap()
+        XCTAssertTrue(app.staticTexts["change-summary"].waitForExistence(timeout: 30))
+        XCTAssertTrue(element("change-list").exists)
+        // After an add the change is applied, and the button only closes, through Undo too.
+        XCTAssertEqual(app.buttons["close-sheet"].label, "Close")
+        app.buttons["undo-button"].tap()
+        let close = app.buttons["close-sheet"]
+        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: app.buttons["add-button"])
+        waitForExpectations(timeout: 60)
+        XCTAssertEqual(close.label, "Close")
+    }
+
     func testABreakItEditShowsTheStopCardAndTheOldResultStays() throws {
         waitUntilVerified()
         let before = try ownerCount()
@@ -59,12 +107,15 @@ final class ThreeScreensUITests: XCTestCase {
         XCTAssertEqual(owners.count, before, "every owner row carries its own identifier")
         app.buttons["add-relative"].tap()
         app.buttons["preset-child"].tap()
+        app.buttons["eligible-yes"].tap()
         // A child born in the year the parent died: the birth range overlaps the death.
         let born = app.textFields["field-born"]
         born.tap()
         born.typeText("1920")
         app.buttons["add-button"].tap()
-        XCTAssertTrue(element("stop-card").waitForExistence(timeout: 30))
+        let stop = element("stop-card")
+        XCTAssertTrue(stop.waitForExistence(timeout: 30))
+        XCTAssertTrue(stop.label.contains("birth_unclear"), stop.label)
         XCTAssertFalse(app.buttons["undo-button"].exists)
         // The number pad has no return key: Add puts it away, so it does not cover the card.
         XCTAssertEqual(app.keyboards.count, 0, "the keyboard is still up over the stop card")

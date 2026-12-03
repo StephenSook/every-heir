@@ -75,6 +75,20 @@ class OwnFamilyGenerationsTest {
         assertEquals(listOf("no_era"), stopped.moment.refusals.map { it.code })
     }
 
+    @Test
+    fun aWidowsOneFifthFloorCitesTheOneFifthClause() {
+        val shown = assertVector("widows_floor_1983")
+        val plan = (shown.deaths.single().outcome as Outcome.Ok).value
+        assertEquals("one-fifth", plan.shares.single { it.heir == "w" }.quote)
+    }
+
+    @Test
+    fun aSpousesOneFourthFloorCitesTheSentenceThatHoldsIt() {
+        val shown = assertVector("spouses_floor_1990")
+        val plan = (shown.deaths.single().outcome as Outcome.Ok).value
+        assertEquals("spouse-and-descendants", plan.shares.single { it.heir == "w" }.quote)
+    }
+
     /** Checks the file is the one made with the bundled rules, then enters one case's family. */
     private fun start(name: String): Triple<JSONObject, JSONObject, FamilyStore.OwnAttempt?> {
         assertEquals("test fixture, not evidence", vectors.getString("label"))
@@ -93,6 +107,7 @@ class OwnFamilyGenerationsTest {
         fun fixtureId(id: String) = if (id == OwnFamilyEntry.holderId) holder else id
         val shown = attempt as? FamilyStore.OwnAttempt.Shown ?: throw AssertionError("$name: $attempt")
         val expectedDeaths = vector.getJSONArray("settled").objects()
+        val quotes = vector.getJSONObject("quotes")
 
         assertEquals(name, expectedDeaths.map { it.getString("person") }, shown.deaths.map { fixtureId(it.person) })
         for ((expected, death) in expectedDeaths.zip(shown.deaths)) {
@@ -103,6 +118,11 @@ class OwnFamilyGenerationsTest {
                     assertEquals(
                         expected.getJSONObject("shares").fractions(),
                         outcome.value.shares.associate { fixtureId(it.heir) to it.share.toString() },
+                    )
+                    assertEquals(
+                        "$name: quotes",
+                        quotes.getJSONObject(expected.getString("person")).fractions(),
+                        outcome.value.shares.associate { fixtureId(it.heir) to it.quote },
                     )
                 }
                 is Outcome.Refused -> assertEquals(expected.refusalCodes(), outcome.reasons.map { it.code })
@@ -154,12 +174,19 @@ class OwnFamilyGenerationsTest {
             val link = step.getJSONObject("args")
             OwnFamilyEntry.ChildLink("link-$index", formId(link.getString("child")), formId(link.getString("parent")), true)
         }
-        assertEquals(entries.size, people.size + links.size + 1)
+        // The form records a marriage to the first holder by its spouse alone.
+        val marriages = entries.filter { it.getString("call") == "add_marriage" }.mapIndexed { index, step ->
+            val pair = step.getJSONObject("args").let { listOf(it.getString("a"), it.getString("b")) }
+            assertTrue(holder in pair)
+            val spouse = pair.single { it != holder }
+            OwnFamilyEntry.Marriage("marriage-$index", spouse, people.getValue(spouse).optString("sex"))
+        }
+        assertEquals(entries.size, people.size + links.size + marriages.size + 1)
         return OwnFamilyEntry(
             holder = first.getString("name"), tract = holding.getString("tract_name"),
             share = "${holding.getString("num")}/${holding.getString("den")}",
             death = listOf(span.getString(0), span.getString(1)).distinct().joinToString(" to "),
-            heirs = heirs, children = links,
+            heirs = heirs, marriages = marriages, children = links,
         )
     }
 

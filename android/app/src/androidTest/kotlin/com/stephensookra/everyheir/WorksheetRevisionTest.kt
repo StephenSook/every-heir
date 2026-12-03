@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.stephensookra.everyheir.engine.ChildEligibility
 import com.stephensookra.everyheir.engine.DeathMoment
 import com.stephensookra.everyheir.engine.FamilySession
 import com.stephensookra.everyheir.engine.FamilySnapshot
@@ -88,7 +89,7 @@ class WorksheetRevisionTest {
         ui.runOnIdle { assertNull(model.snapshot) }
     }
 
-    private fun startEdit() = ui.runOnIdle { model.add("Child", "parent", "", "") }
+    private fun startEdit() = ui.runOnIdle { model.add("Child", "parent", "", "", ChildEligibility.Yes) }
 
     private fun worksheetButton() = ui.onNodeWithTag("open-worksheet")
 
@@ -104,7 +105,9 @@ class WorksheetRevisionTest {
 
         override fun open() = initial
 
-        override fun addChild(name: String, parent: String, bornYear: String, aliveOn: String): FamilyStore.Attempt {
+        override fun addChild(
+            name: String, parent: String, bornYear: String, aliveOn: String, eligibility: ChildEligibility?,
+        ): FamilyStore.Attempt {
             committed = edited
             check(!failAfterCommit) { "Could not read the newly committed shares" }
             return FamilyStore.Attempt.Added(committed)

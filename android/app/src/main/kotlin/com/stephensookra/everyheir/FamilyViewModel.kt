@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import com.stephensookra.everyheir.engine.ChildEligibility
 import com.stephensookra.everyheir.engine.FamilySession
 import com.stephensookra.everyheir.engine.FamilySnapshot
 import com.stephensookra.everyheir.engine.FamilyStore
@@ -23,6 +24,7 @@ internal class FamilyViewModel(
     app: Application,
     private val store: FamilySession,
     private val worker: ExecutorService,
+    clearWorksheets: () -> Boolean = { clearCachedWorksheets(app) },
 ) : AndroidViewModel(app) {
     constructor(app: Application) : this(app, FamilyStore(app.assets, app.cacheDir), Executors.newSingleThreadExecutor())
 
@@ -42,6 +44,8 @@ internal class FamilyViewModel(
     var busy by mutableStateOf(false)
         private set
     var failure by mutableStateOf<String?>(null)
+        private set
+    var cleanupNotice by mutableStateOf<String?>(null)
         private set
     var worksheet by mutableStateOf<OpenWorksheet?>(null)
         private set
@@ -69,8 +73,20 @@ internal class FamilyViewModel(
 
     init {
         run({
-            clearCachedWorksheets(app)
-            store.open()
+            val worksheetsCleared = clearWorksheets()
+            try {
+                store.open()
+            } finally {
+                val factsCleared = store.factsClearedOnOpen
+                val notice = when {
+                    !factsCleared && !worksheetsCleared ->
+                        "Facts entered last time and a worksheet PDF could not be cleared from this phone."
+                    !factsCleared -> "Facts entered last time could not be cleared from this phone."
+                    !worksheetsCleared -> "A worksheet PDF saved last time could not be cleared from this phone."
+                    else -> null
+                }
+                if (notice != null) main.post { if (!cleared) cleanupNotice = notice }
+            }
         }, ::show)
     }
 
@@ -84,10 +100,10 @@ internal class FamilyViewModel(
         before = null
     }
 
-    fun add(name: String, parent: String, born: String, alive: String) {
+    fun add(name: String, parent: String, born: String, alive: String, eligibility: ChildEligibility?) {
         if (!canEdit) return
         val previous = snapshot?.days?.lastOrNull()?.holdings ?: return
-        run({ store.addChild(name, parent, born, alive) }) { attempt ->
+        run({ store.addChild(name, parent, born, alive, eligibility) }) { attempt ->
             clearReport()
             when (attempt) {
                 is FamilyStore.Attempt.Added -> {

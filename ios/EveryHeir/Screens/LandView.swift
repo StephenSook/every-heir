@@ -28,7 +28,9 @@ struct LandView: View {
                             .accessibilityIdentifier("open-about")
                     }
                     status
-                    if let snapshot = session.snapshot, let moment = session.moment {
+                    let snapshot = session.snapshot
+                    let moment = session.moment
+                    if let snapshot, let moment {
                         VStack(alignment: .leading, spacing: Space.s2) {
                             MicroLabel(text: snapshot.tractName)
                             Text("As of \(moment.asOf.description), after \(moment.name) died (\(moment.died))")
@@ -36,6 +38,12 @@ struct LandView: View {
                                 .foregroundStyle(Palette.ink)
                                 .accessibilityIdentifier("as-of")
                         }
+                    }
+                    if let notice = session.cleanupNotice {
+                        Text(notice).font(Typeface.body()).foregroundStyle(Palette.stop)
+                            .accessibilityIdentifier("cleanup-notice")
+                    }
+                    if let snapshot, let moment {
                         let notes = snapshot.moments.flatMap {
                             $0.refusalNotes(refusals: session.refusals, typedIn: session.isOwn)
                         }

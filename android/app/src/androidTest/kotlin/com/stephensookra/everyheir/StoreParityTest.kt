@@ -301,9 +301,9 @@ class StoreParityTest {
 
     @Test
     fun bundledRefusalCatalogHasThePinnedStopCopy() {
-        // 45 since the engine digest added as_of_unclear, owner_estate_unsettled, settle_first,
-        // store_not_verified and unknown_tool.
-        assertEquals(45, refusalCopy.size)
+        // 47: the engine digest added as_of_unclear, owner_estate_unsettled, settle_first,
+        // store_not_verified and unknown_tool, then the MCP tools added bad_arguments and tool_error.
+        assertEquals(47, refusalCopy.size)
         assertEquals(RefusalCopy(
             "This person isn't confirmed as able to inherit from this parent.",
             "Link them only if they're a birth child of this parent, not adopted out, not born outside the" +

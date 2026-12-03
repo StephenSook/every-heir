@@ -30,6 +30,7 @@ final class StoreScreenshotsUITests: XCTestCase {
         // 2. Add a relative: the preset child, committed, with the before and after list.
         app.buttons["add-relative"].tap()
         app.buttons["preset-child"].tap()
+        app.buttons["eligible-yes"].tap()
         app.buttons["add-button"].tap()
         let summary = app.staticTexts["change-summary"]
         XCTAssertTrue(summary.waitForExistence(timeout: 30))
@@ -59,11 +60,14 @@ final class StoreScreenshotsUITests: XCTestCase {
             "the added child is still on the land after Undo")
         add.tap()
         app.buttons["preset-child"].tap()
+        app.buttons["eligible-yes"].tap()
         let born = app.textFields["field-born"]
         born.tap()
         born.typeText("1920")
         app.buttons["add-button"].tap()
-        XCTAssertTrue(element("stop-card").waitForExistence(timeout: 30))
+        let stop = element("stop-card")
+        XCTAssertTrue(stop.waitForExistence(timeout: 30))
+        XCTAssertTrue(stop.label.contains("birth_unclear"), stop.label)
         XCTAssertEqual(app.keyboards.count, 0)
         try save("3-stop-card", in: folder)
         app.buttons["close-sheet"].tap()

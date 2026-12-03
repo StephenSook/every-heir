@@ -100,6 +100,21 @@ Left on the phone: both runs' Debug app and the UI-test runner were uninstalled,
 no Every Heir app, and `adhoc-ios.sh` installed Ad Hoc build 6 again, read back as 1.0 (6), as it
 was before the runs.
 
+### Record: 2026-12-03, build 8's source on the phone by XCUITest
+
+- Device: Stephen's iPhone 17 Pro (iPhone18,1), iOS 27.2.1 (24B156), paired with this Mac and
+  unlocked (Stephen said so through the orchestrator). The result bundle names that phone,
+  physical, not a Simulator.
+- Build tested: the Debug app and UI test runner from `d0786f2`, the source of uploaded build 8,
+  signed for development. The phone read the app back as 1.1 (8).
+- Command: `research/build/device-pass-2026-12-03/run-i47-build8.sh`, which checks the app source
+  equals `d0786f2` and runs `ios/scripts/device-test-ios.sh <key> <udid>
+  EveryHeirUITests/ThreeScreensUITests EveryHeirUITests/OwnFamilyUITests` once.
+- Result: 11 of 11 passed (`device-test-20261203-124414.xcresult`): the 7 ThreeScreensUITests and
+  the 4 OwnFamilyUITests, in one run with no retry.
+- Left on the phone: the UI-test runner was uninstalled. The Debug app, read back as 1.1 (8),
+  stays installed.
+
 ## Item 3: the run on the iPhone 17 Pro
 
 The app goes on Stephen's iPhone as an Ad Hoc build. TestFlight external review fails on this

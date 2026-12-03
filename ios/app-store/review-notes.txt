@@ -8,15 +8,15 @@ The app covers Georgia law only. Every worksheet says "A worksheet to bring to a
 
 1. Open the app and wait for the line that ends with "VERIFIED ON THIS PHONE".
 
-2. Tap "Add a relative", then "A child nobody listed", then "Add". Every death settles again. The list below "Add" shows who got smaller and who is new. Tap "Close" to see the revised owner list. Tap "Worksheet" to see each owner's share and how the app worked it out. Return to the first screen.
+2. Tap "Add a relative", then "A child nobody listed". Answer "Yes" to the question, then tap "Add". Every death settles again. The list below "Add" shows who got smaller and who is new. Tap "Close" to see the revised owner list. Tap "Worksheet" to see each owner's share and how the app worked it out. Return to the first screen.
 
-3. Tap "Previous death", then "Next death" to move between dates. Quit the app and open it again. Repeat the edit in step 2 and tap "Undo" below the change list. Tap "Close" to see the restored owner list.
+3. Scroll below the owner list, then tap "Previous death" and "Next death" to move between dates. Quit the app and open it again. Repeat the edit in step 2 and tap "Undo" below the change list. Tap "Close" to see the restored owner list.
 
-4. Tap "Add a relative", then "A child nobody listed". Enter 1920 in "Born (year, if known)" and tap "Add". The stop card explains why the child's birth year needs more detail. Nothing is saved, and the previous result stays. Tap "Close".
+4. Tap "Add a relative", then "A child nobody listed". Answer "Yes" to the question. Enter 1920 in "Born (year, if known)" and tap "Add". The stop card explains why the child's birth year needs more detail. Nothing is saved, and the previous result stays. Tap "Cancel".
 
 5. Tap "Start your own family", then "Try the 1899 court death". In "Widow's election", choose "Child's part". Tap "Work out shares". The owner list appears on the first screen.
 
-6. Tap "Start another family" to open a blank form. For a test family, enter "a first holder" in "First holder" and "the home place" in "Tract name". Enter 1/1 in "First holder share". Enter 2010-05-01 in "Date of death or range". Tap "Add an heir" and enter "a child" in "Name or role". Choose "Known alive on" and enter 2015-01-01 in "Evidence date". Tap "Add a child link". Choose "a child" for "Child" and "a first holder" for "Parent". Answer "Yes", then tap "Work out shares". Check that "a child" appears in the owner list. Tap "Back to court family" to return to the court case.
+6. Tap "Start another family" to open a blank form. For a test family, enter "a first holder" in "First holder" and "the home place" in "Tract name". Enter 1/1 in "First holder share". Enter 2010-05-01 in "Date of death or range". Tap "Add an heir" and enter "a child" in "Name or role". Choose "Known alive on" and enter 2015-01-01 in "Evidence date". Tap "Add a child link". Choose "a child" for "Child" and "a first holder" for "Parent". To include a surviving spouse, also add them as an heir, tap "Add a marriage", then choose them in "Surviving spouse" and set "Spouse's sex". Answer "Yes", then tap "Work out shares". Answering "No" or "Unknown" instead stops under "Shares stopped" with inheritance_unconfirmed, and the facts stay in the form. Check that "a child" appears in the owner list. Tap "Back to court family" to return to the court case.
 
 7. Tap "Worksheet". Each step shows the words of the law, with a link to the source. Open "Text as scanned" where it appears. Tap a statute citation to open its source. Return to "Worksheet" and tap "Share" or "Print" for the PDF.
 
