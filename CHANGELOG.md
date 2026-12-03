@@ -4184,3 +4184,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `families.py` refuses an `alive_on` or `born_by` that isn't written `YYYY-MM-DD` before parsing it. CHANGES-AFTER-SEAL resolves the previous row to 73175f9 and adds the new engine digest.
 - Why: from the cross-lane audit (L1). The format page and the web and phone forms take `YYYY-MM-DD`, but Python's date parser also read `19230127`, `1923-1-27` and a date with a time.
 - Checked: the new test (three such forms refused, the committed Reed file clean) failed first, then passed. Every committed family still loads. The rebuilt outputs changed only the engine digest and build commit.
+
+### A skipped death settles once a settlement gives that person a share
+
+- What: `court_check.settle_listed`, used by both Python replays, holds a listed death of someone with no share yet and settles it as soon as a settlement gives them one, in the file's order. A death that never holds a share is still left out, and the first refusal still stops every death after it. CHANGES-AFTER-SEAL resolves the previous row to 3e6b9a0 and adds the new engine digest.
+- Why: review round 1 on #43 (Astra), high. With 73175f9's skip, a child whose death range starts before the parent's death but who is shown alive after it came first in the file, was skipped for good, and kept the share with an unsettled estate. Main gave it to the grandchild.
+- Checked: the new test (parent dies 2010-06-01, child dies 2010 to 2012 and is alive 2011-01-01, grandchild alive 2013) failed first, then passed: the grandchild holds 1/1, through both the entry tools and the export replay. No committed family or random vector changes. The replay, court check, export, vector, model-tool, MCP and CLI tests pass (260).
