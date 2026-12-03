@@ -10,9 +10,9 @@ export type WorkerRequest =
   | { kind: 'replay' }
   | { kind: 'edit'; changes: EditChange[]; asof?: string }
   | { kind: 'undo'; asof: string }
-  | { kind: 'own_begin' | 'own_clear' }
+  | { kind: 'own_begin' | 'own_discard' | 'own_clear' }
   | { kind: 'own_call'; step: OwnStep; eligible?: 'yes' | 'no' }
-  | { kind: 'own_view'; asof: string }
+  | { kind: 'own_view'; asof: string; commit?: true }
   | { kind: 'holdings'; asof: string };
 
 export type Snapshot = { kind: 'holdings'; asof: string; rows: Holding[]; unclear: string[]; paths: HoldingPaths[]; queryMs: number };

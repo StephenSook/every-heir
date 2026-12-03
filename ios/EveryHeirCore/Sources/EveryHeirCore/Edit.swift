@@ -281,6 +281,84 @@ public enum Edit {
             NewDates(bornFrom: born.0, bornTo: born.1, diedFrom: died.0, diedTo: died.1, aliveOn: aliveOn))
     }
 
+    // MARK: - Entering a family before any death settles
+
+    /// `_check_open`, the first check of every entry call: facts are frozen once any death is
+    /// settled. `settledCount` is the `settled_count` read.
+    public static func checkOpen(settledCount: Int) -> Reason? {
+        guard settledCount != 0 else { return nil }
+        return Reason("facts_frozen", "a death is already settled; enter the change in a new graph and replay")
+    }
+
+    /// A share of a tract, as `add_holding` takes it. The numerator and denominator are decimal
+    /// integers (``Rational/wireInteger(_:)``), so the core is the only place they are numbers.
+    public struct Holding: Equatable, Sendable {
+        public let person: String
+        public let tract: String
+        public let tractName: String
+        public let num: String
+        public let den: String
+
+        public init(person: String, tract: String, tractName: String, num: String, den: String) {
+            self.person = person
+            self.tract = tract
+            self.tractName = tractName
+            self.num = num
+            self.den = den
+        }
+    }
+
+    /// A `tract_holders` row, its share already read with `wire_int`.
+    public struct Holder: Equatable, Sendable {
+        public let person: String
+        public let share: Rational
+
+        public init(person: String, share: Rational) {
+            self.person = person
+            self.share = share
+        }
+    }
+
+    /// `add_holding` up to its write, after ``checkOpen(settledCount:)``, in the engine's order:
+    /// the fraction; a part past the store's 64-bit integer; `entered`, the `count_people` read
+    /// for the holder; then `holders`, the `tract_holders` read. Each read runs only once the
+    /// checks before it pass. Text that is not a decimal integer is refused with the engine's
+    /// sentence for a fraction out of range: the engine takes integers and never sees text.
+    public static func checkHolding<E: Error>(
+        _ h: Holding, entered: () throws(E) -> Bool, holders: () throws(E) -> [Holder]
+    ) throws(E) -> Reason? {
+        let badValue = Reason("bad_value", "a holding must be a fraction above 0 and at most 1, not \(h.num)/\(h.den)")
+        guard let num = try? Rational.wireInteger(h.num), let den = try? Rational.wireInteger(h.den),
+            num > 0, num <= den, let share = try? Rational(num, den)
+        else { return badValue }
+        // The numerator is at most the denominator, so the denominator is the part to check.
+        if Int64(exactly: den) == nil {
+            return Reason("bad_value", "\(num)/\(den) has a part past \(Int64.max), the most Relate can hold")
+        }
+        if try !entered() {
+            return Reason("unknown_person", "\(repr(h.person)) has not been entered")
+        }
+        let rows = try holders()
+        if rows.contains(where: { $0.person == h.person }) {
+            return Reason("duplicate_holding", "\(repr(h.person)) already holds \(repr(h.tract)); enter it once")
+        }
+        let total = (rows.map(\.share) + [share]).sum()
+        if total > .one {
+            return Reason("tract_over_one", "\(repr(h.tract)) would be held \(total), more than whole")
+        }
+        return nil
+    }
+
+    /// The holding's numerator and denominator as `add_holding` writes them: as given, not
+    /// reduced, as the store's 64-bit integers. Nil when a part is not a decimal integer or does
+    /// not fit 64 bits.
+    public static func holdingParts(_ h: Holding) -> (num: Int64, den: Int64)? {
+        guard let num = try? Rational.wireInteger(h.num), let den = try? Rational.wireInteger(h.den),
+            let n = Int64(exactly: num), let d = Int64(exactly: den)
+        else { return nil }
+        return (n, d)
+    }
+
     /// The engine refuses a change kind it does not know.
     public static func unknownKind(_ kind: String) -> Reason {
         Reason("bad_value", "unknown change kind \(repr(kind))")

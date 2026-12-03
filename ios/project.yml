@@ -11,8 +11,8 @@ settings:
   base:
     DEVELOPMENT_TEAM: Y8XVCMLQCZ
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "6"
+    MARKETING_VERSION: "1.1"
+    CURRENT_PROJECT_VERSION: "7"
 packages:
   # The official Relate Swift package, resolved by URL at the exact release.
   Relate:
@@ -32,9 +32,12 @@ targets:
       - path: ../cypher
         type: folder
         buildPhase: resources
-      # The committed store and the manifest that pins its SHA-256. The app checks the
-      # store against the manifest before it opens it.
+      # The committed stores and the manifest that pins their SHA-256. The app checks a
+      # store against the manifest before it opens it. rules-only.rl holds the rules and no
+      # family: a person's own family is entered into a copy of it.
       - path: ../data/every-heir.rl
+        buildPhase: resources
+      - path: ../data/rules-only.rl
         buildPhase: resources
       - path: ../data/MANIFEST.sha256
         buildPhase: resources

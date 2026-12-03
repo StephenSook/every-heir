@@ -18,15 +18,77 @@ The shares aren't typed in. Each death is replayed under the Georgia rule in for
 
 Heirs' property is land passed down with no will. Each time an owner dies, their share splits among the heirs the law names on that date. After a few generations it's hard to say who owns what, and a sale, a loan or a clear title needs that answer. A 2023 USDA Forest Service paper estimated how much there is from parcel records: "The method estimated 444,172 heirs’ parcels for the U.S., not including territories." ([Dobbs and Johnson Gaither, 2023](https://research.fs.usda.gov/treesearch/66881))
 
-Every Heir holds the family as a graph: who's whose child, who married whom, who died when, and who first held the land. It settles each death in date order under the Georgia rule in force that day and passes the share down each line. Then it answers who owns each tract on any date, as exact fractions, with the statute line and source behind every share. When the record can't settle a death, like when nobody knows who died first, it refuses and names the reason instead of guessing.
+Every Heir holds the family as a graph: who's whose child, who married whom, who died when, and who first held the land. It settles each death in date order under the Georgia rule in force that day and passes the share down each line. Then it answers who owns each tract on any date, as exact fractions, with the statute line and source behind every share. When the record can't settle a death, like when nobody knows who died first, it refuses and names the reason instead of guessing. Every reason it can give, with what to add or change, is in [docs/refusals.md](docs/refusals.md).
 
 ## How it uses Relate
 
 - Mode: single file.
-- Why this mode: One family store is small, a judge can open it with one command, and it's committed so the result can be checked without running the build.
+- Why this mode: One committed file that a judge opens read-only with one command, so the result can be checked without running the build. In memory it would vanish with the process, and a folder has no single SHA-256 to pin, commit and bundle on the phones.
 - What the graph models: `Person` nodes linked by `CHILD_OF` and `MARRIED`, and by `DIED_WITH` only when a family records no order of death (Reed v. Norman records one, so the committed store has none). `HELD` runs from an original holder to a `Tract`, and `PASSED_TO` from each person who died to each heir, with the share as a fraction and the rule and quote behind it. Each settled death points at its `Rule` era with `SETTLED_UNDER`, and each rule points at the `Quote` nodes it rests on with `QUOTES`. The `SurvivorshipRule` for deaths in an unknown order points at its statute line with `STATED_BY`. What every node and relationship means is in [ontology/every-heir.yaml](ontology/every-heir.yaml), and the store keeps that ontology inside the `.rl` file.
 
+```mermaid
+flowchart LR
+  D["Person: who died"]
+  H["Person: heir"]
+  T["Tract"]
+  R["Rule"]
+  Q["Quote"]
+  D -- "HELD num/den" --> T
+  H -- "CHILD_OF" --> D
+  D -- "MARRIED" --> H
+  D -- "DIED_WITH" --> D
+  D -- "PASSED_TO num/den" --> H
+  D -- "SETTLED_UNDER" --> R
+  R -- "QUOTES" --> Q
+```
+
 It's pinned to Relate 1.5.0: the `relate-db` Python package runs the engine, and the `relate` CLI writes the stores.
+
+### Where Relate runs
+
+| Surface | How it runs Relate | Why | Code |
+| --- | --- | --- | --- |
+| CLI and Python | Opens the committed single file `data/every-heir.rl`. `Graph.open(path)` passes `read_only=not writable`, so the store opens read-only unless a caller asks to write. The `relate` CLI and the MCP server open the same file with `--read-only`. | Anyone can check the shares with one command, without running the build. | [engine.py](src/everyheir/engine.py), [store_opens.py](scripts/store_opens.py) |
+| Web page | Relate WASM in a web worker. The page fetches the court family's JSON export, built from `data/export/`, and checks its SHA-256 against the build receipt with `checkBytes`. The worker replays the facts into a fresh in-memory `new RelateDb()`. | Relate WASM 1.5.0 makes an in-memory store or opens an OPFS store by name. It has no call that opens a `.rl` file. In memory, a private family leaves nothing in the browser's storage. | [verify.ts](web/src/engine/verify.ts), [replay.ts](web/src/engine/replay.ts) |
+| iPhone | Checks the bundled `every-heir.rl` against `data/MANIFEST.sha256` with `verifiedURL`. Opens it read-only as the reference, copies it with `copyItem(at: url, to: copy)`, settles every death again in the copy, and compares the owners with the reference. | The match is the "verified on this phone" line. Edits commit to the copy, so the shipped file stays as it was checked. | [BundledStore.swift](ios/EveryHeir/Engine/BundledStore.swift), [FamilySession.swift](ios/EveryHeir/Engine/FamilySession.swift) |
+| Android | The same check. The asset is hashed with `DigestOutputStream` while it's copied into a read-only reference and a working copy, `dir.resolve("working.rl")`. The working copy settles every death again and must match the reference. | Same as the iPhone. | [BundledStore.kt](android/app/src/main/kotlin/com/stephensookra/everyheir/engine/BundledStore.kt), [FamilyStore.kt](android/app/src/main/kotlin/com/stephensookra/everyheir/engine/FamilyStore.kt) |
+
+- Why one file and not a folder: Relate builds a store as a folder, and `relate clone` copies it into one `.rl` file. One file has one SHA-256 for `data/MANIFEST.sha256` to pin, so `store_opens.py` and both phones check they have the committed store before they read it.
+- Why not only in memory: the committed file is the result a judge checks, so it opens with one read-only command and no build. Only the page rebuilds in memory, for the reasons in its row.
+- A whole MCP session against the committed file, request by request, from a scripted client with no model: [docs/mcp-session.md](docs/mcp-session.md).
+- What Relate 1.5.0 does that shaped the code (no gcd function, 64-bit integers, random segment names, read-only opens, safe mode) is in [docs/relate-notes.md](docs/relate-notes.md), each point measured again by a test. It also lists the seven issues I filed on Relate while building this: [#1131](https://github.com/relatedb/relate/issues/1131), [#1132](https://github.com/relatedb/relate/issues/1132), [#1133](https://github.com/relatedb/relate/issues/1133), [#1134](https://github.com/relatedb/relate/issues/1134), [#1194](https://github.com/relatedb/relate/issues/1194), [#1195](https://github.com/relatedb/relate/issues/1195), [#1196](https://github.com/relatedb/relate/issues/1196).
+
+### J. C. Reed's two paths
+
+J. J. Reed held the land and died in 1898 or 1899. Half passed to his widow, Rachel Norman Reed, and half to their son, J. C. Reed. When Rachel died in 1920, a fourth of her estate passed to J. C. Reed. So at the end of 1920 he holds 1/2 + 1/8 = 5/8, the sum of two paths.
+
+```mermaid
+flowchart LR
+  J["J. J. Reed"]
+  T["the premises in dispute, Catoosa County"]
+  R["Rachel Norman Reed"]
+  C["J. C. Reed: 1/2 + 1/8 = 5/8"]
+  J -- "HELD 1/1" --> T
+  J -- "PASSED_TO 1/2" --> R
+  J -- "PASSED_TO 1/2" --> C
+  R -- "PASSED_TO 1/4" --> C
+```
+
+### Questions the graph answers
+
+Each row is a question the CLI, the page or the apps ask the store, the pattern at its heart, and the file it lives in. Every file only reads. A test runs each one read-only on `data/every-heir.rl` and checks its answer for Reed v. Norman.
+
+| Question | Pattern | File |
+| --- | --- | --- |
+| Who owns what share of a tract on a date, and by how many paths? | `(g)-[:PASSED_TO]->{0,30}(o:Person)` | [holdings.cypher](cypher/holdings.cypher) |
+| Whose death may or may not have happened by that date, so their share can't be placed? | `date($as_of) < o.died_to` | [holdings_unclear.cypher](cypher/holdings_unclear.cypher) |
+| Which descendants could take a share of a death, and did each one survive? | `(x)<-[:CHILD_OF]-{1,30}(d:Person)` | [descendants.cypher](cypher/descendants.cypher) |
+| Was the person who died married, and did the spouse survive? | `(x:Person {id: $x})-[:MARRIED]-(s:Person)` | [spouses.cypher](cypher/spouses.cypher) |
+| Do the shares from one death add up to exactly 1? | `(:Person {id: $x})-[e:PASSED_TO]->()` | [sum_shares.cypher](cypher/sum_shares.cypher) |
+| Which deaths are on record, in date order, and which are settled? | `EXISTS { MATCH (p)-[:SETTLED_UNDER]->() }` | [deaths.cypher](cypher/deaths.cypher) |
+| Which Georgia rule eras wait on a widow's election? | `(r:Rule {requires_election: true})` | [election_eras.cypher](cypher/election_eras.cypher) |
+| Who first held the tract, and what share? | `(:Tract {id: $tract})<-[h:HELD]-(p:Person)` | [tract_holders.cypher](cypher/tract_holders.cypher) |
+| Which Relate version is the store running on? | `CALL dbms.components()` | [engine_version.cypher](cypher/engine_version.cypher) |
 
 ### Relate primitives
 
@@ -117,6 +179,48 @@ The sealed block is the blind test. Eight court cases were held out. Their facts
 
 The rerun block replays the same eight cases with today's engine. The engine changed after the seal, and every change is listed in `docs/CHANGES-AFTER-SEAL.md`, so this run isn't blind. Its numbers are the same.
 
+### The court cases
+
+Each family in `families/` comes from one Georgia court opinion. Reed v. Norman is the development case, and the other eight are the held-out cases above, shown with their sealed blind results. The last column replays a family up to the last date the court gave a figure for. It exits 1 and names the reason when a death on the way can't be settled. `scripts/write_court_families.py` writes the table, and its `--check` fails when the table is stale.
+
+<!-- COURT-FAMILIES:START -->
+| Case | Set | Deaths, by rule era | Figures the court decided | Result | Replay it |
+| --- | --- | --- | --- | --- | --- |
+| Reed v. Norman, 157 Ga. 183 (1924) | development | 2 under `ga-1863-widow-elects` | 9 of 9 matched | matched | `uv run everyheir holdings --family reed-v-norman --asof 1923-01-27` |
+| Bell v. Carter, 138 Ga. 530 (1912) | held out (sealed) | 1 refused: `survivorship_unclear` | 0 of 2 matched, 2 refused | refused | `uv run everyheir holdings --family bell-v-carter --asof 1911-09-07` |
+| Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931) | held out (sealed) | 1 refused: `election_unknown` | none | no decided figures | `uv run everyheir holdings --family brittain-bros-v-davis --asof 1927-03-18` |
+| Hughes v. Heard, 215 Ga. 156 (1959) | held out (sealed) | 1 refused: `survivorship_unclear` | none | no decided figures | `uv run everyheir holdings --family hughes-v-heard --asof 1955-02-01` |
+| Payton v. Johnson, 228 Ga. 810 (1972) | held out (sealed) | 1 refused: `survivorship_unclear` | 0 of 1 matched, 1 refused | refused | `uv run everyheir holdings --family payton-v-johnson --asof 1949-12-31` |
+| Frady v. Irvin, 245 Ga. 307 (1980) | held out (sealed) | 1 under `ga-1969-widow-takes` | 1 of 1 matched | matched | `uv run everyheir holdings --family frady-v-irvin --asof 1972-01-01` |
+| Jones v. Alexander, 163 Ga. App. 278 (1982) | held out (sealed) | 1 under `ga-1863-widow-elects`<br>1 refused: `spouse_not_covered`, `election_unknown` | 1 of 2 matched, 1 refused | refused | `uv run everyheir holdings --family jones-v-alexander --asof 1952-02-18` |
+| Gigger v. White, 277 Ga. 68 (2003) | held out (sealed) | 1 refused: `unverified_era` | none | no decided figures | `uv run everyheir holdings --family gigger-v-white --asof 1990-12-11` |
+| Roach v. Roach, 285 Ga. 389 (2009) | held out (sealed) | 1 under `ga-ocga-53-2-1` | 1 of 1 matched | matched | `uv run everyheir holdings --family roach-v-roach --asof 1998-09-19` |
+
+The rule eras in the table, from `rules/georgia.json`:
+
+- `ga-1863-widow-elects`: Code of 1863 through the Code of 1933: the widow elects a child's part or dower
+- `ga-1969-widow-takes`: 1969 to 1982: the widow takes a child's part with no election
+- `ga-ocga-53-2-1`: O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)
+
+Today's engine, which changed after the seal, gives every held-out case the same result.
+<!-- COURT-FAMILIES:END -->
+
+### Install the relate CLI
+
+The quick start doesn't need it. The `relate` line and the MCP config in [Ask the store yourself](#ask-the-store-yourself) do. `scripts/install-relate.sh` downloads the relate CLI 1.5.0 for macOS or Linux, on arm64 or x86_64, from the v1.5.0 release. It checks the file's SHA-256 against the one pinned in the script and installs it in `~/.local/bin` only if they match. Give it another folder as its argument if `~/.local/bin` isn't on your PATH. CI installs relate with the same script.
+
+```bash
+bash scripts/install-relate.sh
+~/.local/bin/relate --version
+```
+
+`relate --version` prints:
+
+```text
+Relate v1.5.0
+License: Apache 2.0 (binary)
+```
+
 ## Where the data lives
 
 - The committed store is `data/every-heir.rl`, one Relate 1.5.0 file holding Reed v. Norman with every death settled. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family.
@@ -144,7 +248,7 @@ DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --m
 
 - `holdings` replays one family and prints who owns each tract on that date, with the statute line and source behind every share. Any family id in `families/` works.
 - `store_opens.py` opens the committed store read-only with no `RELATE_PREVIEW` set. It checks the file's SHA-256 against `data/MANIFEST.sha256` and checks that its owners on both dates equal `data/export/reed-v-norman.json`.
-- The `relate` line needs the relate CLI 1.5.0. It runs the engine's own holdings query on the store, read-only, and prints one JSON row per owner. J. C. Reed's row:
+- The `relate` line needs the relate CLI 1.5.0 ([install it](#install-the-relate-cli)). It runs the engine's own holdings query on the store, read-only, and prints one JSON row per owner. J. C. Reed's row:
 
 ```text
 {"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
@@ -263,4 +367,29 @@ Every Heir builds on the relate-ideas item [Family Tree, But With the Awkward Pa
 
 ### License
 
-The code is under the [Apache License 2.0](LICENSE). Each source's license is in the table in [Where the data lives](#where-the-data-lives).
+The code is under the [Apache License 2.0](LICENSE).
+
+The data this project derives, in `data/`, `families/`, `vectors/` and `eval/`, is dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). That matches the Caselaw Access Project, whose opinions the families come from. As it does, I ask for attribution and for improvements to be shared on the same terms, but neither is required. Text quoted from a source keeps that source's license, which is in the table in [Where the data lives](#where-the-data-lives).
+
+Third-party code and fonts the engine, the page and the apps use. These are the direct dependencies, and each lockfile lists the rest (`uv.lock`, `web/package-lock.json`, `ios/EveryHeirCore/Package.resolved`).
+
+| Package | Version | License | Used by |
+| --- | --- | --- | --- |
+| `relate-db` | 1.5.0 | Apache-2.0 | the engine |
+| `relate` CLI | 1.5.0 | Apache-2.0 | the store build, the MCP server and the README's `relate` line |
+| `@relate/relate-wasm` | 1.5.0 | Apache-2.0 | the web page |
+| `github.com/relatedb/relate` Swift package | 1.5.0 | Apache-2.0 | the iPhone app |
+| `ai.relatedb:relate-android` | 1.5.1, built from relatedb/relate at 567c793 | Apache-2.0 | the Android app |
+| `github.com/attaswift/BigInt` | 6.0.1 | MIT | the iPhone app |
+| `preact` | 10.29.8 | MIT | the web page |
+| `@preact/signals` | 2.11.4 | MIT | the web page |
+| `@dagrejs/dagre` | 3.1.4 | MIT | the web page |
+| `workbox` runtime | 7.4.1 | MIT | the web page's service worker, inlined by `vite-plugin-pwa` |
+| `androidx.compose:compose-bom` | 2025.08.00 | Apache-2.0 | the Android app |
+| `androidx.compose.material3:material3` | from the BOM | Apache-2.0 | the Android app |
+| `androidx.activity:activity-compose` | 1.10.1 | Apache-2.0 | the Android app |
+| `@fontsource/geist-mono` | 5.3.0 | OFL-1.1 | the web page |
+| `@fontsource/phudu` | 5.3.0 | OFL-1.1 | the web page |
+| Geist Mono font files | as bundled | OFL-1.1 | the iPhone and Android apps, which both ship its license text |
+| Phudu font files | as bundled | OFL-1.1 | the iPhone and Android apps, which both ship its license text |
+| `anthropic` | 2.14.0 | Apache-2.0 | the model test only, an optional extra |

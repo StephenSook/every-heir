@@ -53,8 +53,10 @@ import com.stephensookra.everyheir.engine.FamilySnapshot
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.Holding
 import com.stephensookra.everyheir.engine.Land
+import com.stephensookra.everyheir.engine.OwnFamilyEntry
 import com.stephensookra.everyheir.engine.OwnerReadFailure
 import com.stephensookra.everyheir.engine.StatuteQuote
+import com.stephensookra.everyheir.engine.Transfer
 import java.math.BigDecimal
 import java.math.MathContext
 
@@ -67,6 +69,7 @@ internal const val nothingMissing = "None under the facts entered here."
 internal fun EveryHeir(model: FamilyViewModel) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var about by rememberSaveable { mutableStateOf(false) }
+    var owning by rememberSaveable { mutableStateOf(false) }
     var pathOwner by rememberSaveable { mutableStateOf<String?>(null) }
     val snapshot = model.snapshot
     val land = snapshot?.days?.getOrNull(model.selected)
@@ -80,22 +83,26 @@ internal fun EveryHeir(model: FamilyViewModel) {
         if (worksheet != null) {
             WorksheetScreen(worksheet, model::closeWorksheet)
         } else if (holding != null) {
-            SharePathsScreen(holding) { pathOwner = null }
+            SharePathsScreen(holding, snapshot::assumptions) { pathOwner = null }
         } else {
             LandScreen(snapshot, land, model, {
                 model.clearReport()
                 adding = true
-            }, { about = true }, { pathOwner = it })
+            }, { about = true }, { pathOwner = it }, {
+                model.ownDraft = OwnFamilyEntry()
+                owning = true
+            })
         }
     }
     if (adding && snapshot != null) AddRelativeSheet(snapshot, model) { adding = false }
+    if (owning) OwnFamilySheet(model) { owning = false }
     if (about) AboutSheet { about = false }
 }
 
 @Composable
 private fun LandScreen(
     snapshot: FamilySnapshot?, land: Land?, model: FamilyViewModel, family: () -> Unit,
-    about: () -> Unit, sharePaths: (String) -> Unit,
+    about: () -> Unit, sharePaths: (String) -> Unit, startOwn: () -> Unit,
 ) {
     Column {
         Column(
@@ -139,13 +146,28 @@ private fun LandScreen(
                         enabled = model.selected < snapshot.days.lastIndex)
                 }
                 LimitLine()
+                if (snapshot.own) DeedsLine()
+                // The web's family actions: start your own family from the court family, or from
+                // an entered family start another one or go back to the court family.
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Action(
+                        if (snapshot.own) "Start another family" else "Start your own family", startOwn,
+                        Modifier.fillMaxWidth().testTag("start-own-family"), enabled = !model.busy,
+                    )
+                    if (snapshot.own) {
+                        Action("Back to court family", model::backToCourt,
+                            Modifier.fillMaxWidth().testTag("back-to-court"), enabled = !model.busy)
+                    }
+                }
             }
         }
         if (model.worksheetError) {
             Text("The worksheet could not be made.", Modifier.padding(horizontal = 16.dp), color = Palette.stop)
         }
         BottomActions {
-            Action("Add a relative", family, Modifier.weight(1f).testTag("add-relative"), Palette.ink, model.canEdit)
+            if (snapshot?.own != true) {
+                Action("Add a relative", family, Modifier.weight(1f).testTag("add-relative"), Palette.ink, model.canEdit)
+            }
             Action("Worksheet", model::requestWorksheet, Modifier.weight(1f).testTag("open-worksheet"),
                 Palette.slate, model.canOpenWorksheet)
         }
@@ -199,6 +221,7 @@ private fun EngineCell(snapshot: FamilySnapshot?, failure: String?) {
         failure != null -> "RELATE / THE STORE COULD NOT BE READ"
         snapshot == null -> "RELATE / CHECKING THIS COPY"
         snapshot.verificationFailure != null -> "RELATE ${snapshot.version} / THIS COPY DID NOT VERIFY"
+        snapshot.own -> "RELATE ${snapshot.version} / RULES VERIFIED ON THIS PHONE"
         else -> "RELATE ${snapshot.version} / VERIFIED ON THIS PHONE"
     }
     val verified = snapshot != null && snapshot.verificationFailure == null && failure == null
@@ -381,7 +404,7 @@ private fun AddRelativeSheet(snapshot: FamilySnapshot, model: FamilyViewModel, c
 }
 
 @Composable
-private fun EditField(
+internal fun EditField(
     value: String, change: (String) -> Unit, label: String, placeholder: String, tag: String, enabled: Boolean,
     keyboard: KeyboardType = KeyboardType.Text,
 ) {
@@ -431,13 +454,20 @@ private fun ChangeList(before: List<Holding>, after: List<Holding>, summaryModif
     }
 }
 
+/**
+ * A refusal: its code, the catalog's reason and fix, and the engine's detail. The own-family form,
+ * like the web's, adds the "Shares stopped" [heading] and has no closing line.
+ */
 @Composable
-private fun StopCard(stop: FamilyStore.Stop, modifier: Modifier = Modifier) {
+internal fun StopCard(
+    stop: FamilyStore.Stop, modifier: Modifier = Modifier, heading: String? = null, keptLine: Boolean = true,
+) {
     Column(
         modifier.fillMaxWidth().border(2.dp, Palette.stop).padding(12.dp)
             .semantics { liveRegion = LiveRegionMode.Polite }.testTag("stop-card"),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        if (heading != null) Text(heading, color = Palette.stop, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(18.dp).background(Palette.stop), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(10.dp, 2.5.dp).background(Palette.paper))
@@ -447,7 +477,7 @@ private fun StopCard(stop: FamilyStore.Stop, modifier: Modifier = Modifier) {
         Text(stop.reason)
         if (stop.fix.isNotEmpty()) Text(stop.fix)
         if (stop.detail != stop.reason) Text(stop.detail, color = Palette.quiet, fontSize = 13.sp)
-        Text("Nothing was saved. The last good result stays.", color = Palette.quiet, fontSize = 14.sp)
+        if (keptLine) Text("Nothing was saved. The last good result stays.", color = Palette.quiet, fontSize = 14.sp)
     }
 }
 
@@ -468,10 +498,11 @@ private fun WorksheetScreen(worksheet: OpenWorksheet, back: () -> Unit) {
                 Text("As of ${land.day}")
             }
             MicroLabel("Owners")
-            for (holding in land.holdings) HoldingPaths(holding, "sheet-owner-${holding.owner.id}")
+            for (holding in land.holdings) HoldingPaths(holding, "sheet-owner-${holding.owner.id}", snapshot::assumptions)
             MicroLabel("Facts still missing")
             for (line in land.missing.ifEmpty { listOf(nothingMissing) }) Text(line)
             LimitLine()
+            if (snapshot.own) DeedsLine()
             Column(Modifier.testTag("store-hash"), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Label("Made $made on Relate ${snapshot.version}")
                 Label("Store SHA-256 ${snapshot.storeHash}")
@@ -489,11 +520,11 @@ private fun WorksheetScreen(worksheet: OpenWorksheet, back: () -> Unit) {
 }
 
 @Composable
-private fun SharePathsScreen(holding: Holding, back: () -> Unit) {
+private fun SharePathsScreen(holding: Holding, assumptions: (Transfer) -> List<String>, back: () -> Unit) {
     Column {
         DocumentHeader("Share paths", back)
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
-            HoldingPaths(holding, "share-paths")
+            HoldingPaths(holding, "share-paths", assumptions)
         }
     }
 }
@@ -510,7 +541,7 @@ private fun DocumentHeader(title: String, back: () -> Unit) {
 }
 
 @Composable
-private fun HoldingPaths(holding: Holding, tag: String) {
+private fun HoldingPaths(holding: Holding, tag: String, assumptions: (Transfer) -> List<String>) {
     Column(
         Modifier.fillMaxWidth().testTag(tag).border(1.dp, Palette.rule).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -529,6 +560,9 @@ private fun HoldingPaths(holding: Holding, tag: String) {
                         contentDescription = transfer.passage(transfer.share.spoken())
                     }, fontSize = 14.sp)
                     QuoteExcerpt(transfer.statute.quote)
+                    for (line in assumptions(transfer)) {
+                        Text(line, Modifier.testTag("link-assumption"), color = Palette.quiet, fontSize = 13.sp)
+                    }
                 }
             }
         }
@@ -576,7 +610,10 @@ private fun BottomActions(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-private fun MicroLabel(text: String) = Label(text.uppercase())
+internal fun MicroLabel(text: String) = Label(text.uppercase())
 
 @Composable
 private fun LimitLine() = Text(limitLine, Modifier.testTag("limit-line"), color = Palette.quiet, fontSize = 14.sp)
+
+@Composable
+private fun DeedsLine() = Text(deedsLine, Modifier.testTag("deeds-line"), color = Palette.quiet, fontSize = 14.sp)

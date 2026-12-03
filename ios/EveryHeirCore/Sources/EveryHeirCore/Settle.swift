@@ -199,6 +199,41 @@ public enum Settle {
             + " not born outside the marriage without proof, not the parent's killer, as entered"
     }
 
+    /// A child link as entered: `child` is a child of `parent`.
+    public struct ChildLink: Equatable, Sendable {
+        public let child: String
+        public let parent: String
+
+        public init(child: String, parent: String) {
+            self.child = child
+            self.parent = parent
+        }
+    }
+
+    /// The child links of one share's line of descent, from the person who gave it (`from`) down
+    /// to the heir (`to`), top first, as the web's `childLineAssumptions` finds them. Empty when
+    /// `to` is `from` or is not below `from` (a spouse).
+    public static func childLinks(from: String, to: String, links: [ChildLink]) -> [ChildLink] {
+        var visited: Set<String> = []
+        func line(_ child: String) -> [ChildLink]? {
+            if child == from { return [] }
+            guard visited.insert(child).inserted else { return nil }
+            for link in links where link.child == child {
+                if let earlier = line(link.parent) { return earlier + [link] }
+            }
+            return nil
+        }
+        return line(to) ?? []
+    }
+
+    /// The link sentences for one share's line of descent (``childLinks(from:to:links:)``), each
+    /// name looked up in `names`, or the id.
+    public static func childLine(from: String, to: String, links: [ChildLink], names: [String: String]) -> [String] {
+        childLinks(from: from, to: to, links: links).map {
+            linkAssumption(child: names[$0.child] ?? $0.child, parent: names[$0.parent] ?? $0.parent)
+        }
+    }
+
     /// The engine's `_survivorship_for`.
     static func survivorshipRule(
         name: String, diedFrom: CivilDate, diedTo: CivilDate, others: [String],

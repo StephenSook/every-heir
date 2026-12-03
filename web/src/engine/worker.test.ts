@@ -6,6 +6,7 @@ import { Worker } from 'node:worker_threads';
 import init, { RelateDb } from '@relate/relate-wasm';
 import { build } from 'vite';
 import { afterAll, expect, test } from 'vitest';
+import { loadCypher } from './queries';
 
 const outputs: string[] = [];
 
@@ -68,20 +69,18 @@ test('init_reports_version_from_dbms_components', async () => {
   });
 }, 15000);
 
-test('version_comes_from_the_row_named_relate', async () => {
+test('version_comes_from_the_shared_engine_query', async () => {
   const wasm = await readFile(new URL(import.meta.resolve('@relate/relate-wasm/relate_bg.wasm')));
   await init({ module_or_path: wasm });
   const database = new RelateDb();
   try {
-    const { rows, error } = JSON.parse(database.execute('CALL dbms.components()', null)) as {
-      rows: { name: string; versions: string[] }[];
+    const { rows, error } = JSON.parse(database.execute(loadCypher('engine_version'), null)) as {
+      rows: { version: string }[];
       error: string | null;
     };
     expect(error).toBeNull();
-    expect(rows[0]?.name).not.toBe('Relate');
-    const relate = rows.find(({ name }) => name === 'Relate');
-    expect(relate).toBeDefined();
-    expect(await bootProduction()).toMatchObject({ kind: 'ready', version: relate?.versions[0] });
+    expect(rows).toEqual([{ version: expect.any(String) }]);
+    expect(await bootProduction()).toMatchObject({ kind: 'ready', version: rows[0].version });
   } finally {
     database.free();
   }

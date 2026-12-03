@@ -46,7 +46,12 @@ Its tests compare it with the Python engine's own output, never with a number ty
   engine's SHA-256 and the rules' SHA-256 it came from. It holds 56 deaths in 50 families: 23
   settle and 33 refuse, across 22 refusal codes. They include a line 30 generations deep that
   settles and one 31 deep that is refused. (The message of commit 6d6fad7 says 15 and 30;
-  those counts came from a run before a fix to the test families and are wrong.) Count them:
+  those counts came from a run before a fix to the test families and are wrong.) Each settled
+  share also carries its line of child links from the decedent down, walked the way the engine
+  walks it, and the generator refuses to write unless those lines, joined in share order, give
+  exactly the engine's link sentences. The core tests compare each phone line with it link for
+  link: 198 settled shares, 191 with a line and 144 through two links or more. A planted control
+  that gives the son's line to the daughter and hers to the son fails on both phones. Count them:
 
       python3 -c 'import json; d=json.load(open("ios/EveryHeirCore/Tests/Vectors/core-vectors.json")); x=[c for f in d["deaths"] for c in f["deaths"]]; print(len(x), sum("settled" in c for c in x), sum("refused" in c for c in x))'
 
@@ -80,6 +85,13 @@ the engine did not make next, or leaves one unasked. 55 edits, 18 committed, 13 
 (six `married_in_line`, three at the marriage and three at the link, and a first-cousin marriage
 that commits and settles again), plus `deaths_ordered` on 324 date pairs and Python's `repr` of
 the ids the engine quotes.
+
+It also records 26 `add_holding` calls, as a person entering their own family makes them: 9
+accepted, 9 `bad_value`, 3 `tract_over_one`, 3 `unknown_person`, 1 `duplicate_holding` and 1
+`facts_frozen`. The core's `checkHolding` decides them in the engine's order: the fraction, then a
+denominator past the store's 64-bit integer (`bad_value`), then `count_people` for the holder
+(`unknown_person`), then `tract_holders`. Each read runs only once the checks before it pass, so
+a denominator past 64 bits is refused before any read.
 
     uv run python ios/EveryHeirCore/Tests/Vectors/make_edit_vectors.py \
         ios/EveryHeirCore/Tests/Vectors/edit-vectors.json --check
@@ -192,7 +204,10 @@ transaction, and reads the owners at the same dates. The engine cell reads
 `RELATE 1.5.0 / VERIFIED ON THIS PHONE` only when every death settled again, every figure is
 equal, and there was at least one date to compare. Otherwise it reads `THIS COPY DID NOT VERIFY`
 and edits are off. The version is the `dbms.components()` row named `Relate`. A planted test
-changes one figure, refuses one death, and empties the comparison; each fails to verify.
+changes one figure, refuses one death, and empties the comparison; each fails to verify. The
+launch holds the session busy like every other action, so a family worked out on the form can't
+be shown and then replaced by the court family (a test runs **Work out shares** while the launch
+replay finishes; it failed before this hold).
 
 **Land**: the engine cell; the tract's name from the store; the as-of date (the end of the
 selected death's date range); the headline (owner count, smallest share); the land bar (one lime
@@ -203,8 +218,10 @@ Georgia court case, clears what you add the next time it opens, and collects no 
 legal advice" and a **Privacy policy** link (`AboutSheet.swift`; App Review asks for a privacy
 link inside the app, and `check_listing.py` checks it is the store's privacy URL). The headline,
 bar and list are a `@LiveQuery` over the shared `holdings` statement (`OwnersPanel`), so a
-committed edit redraws them with no reload call. A share too large for the store shows the
-`share_arithmetic_out_of_range` stop card instead of a crash.
+committed edit redraws them with no reload call. While a changed query reads (another date, or
+another family's store), the panel shows "Reading the store", never the rows it read before. A
+share too large for the store shows the `share_arithmetic_out_of_range` stop card instead of a
+crash.
 
 **Add a relative**: a preset, "A child nobody listed" (a child of the last person whose death
 settled, alive on the record's latest date), and a short form (name or role, child of, born
@@ -259,6 +276,45 @@ second and third, `FamilySessionTests` checks the same edits below the screen: t
 commits, the shares still sum to exactly 1, and Undo restores the owners; the break edit is
 refused as `birth_unclear`, as the Python engine refuses it, and the store is unchanged.
 
+## Start your own family
+
+**Start your own family** on Land opens the web's own-family form on the phone: the same
+sections, fields, choices and words, in the same order, in one scrolling form. Its top line is
+"Your facts stay on this phone unless you print, save or share the worksheet." Nothing is entered
+until **Work out shares**. Then the app checks the form as the web does, with the web's words,
+copies the shipped `rules-only.rl` (checked against `data/MANIFEST.sha256`), enters the calls in
+the form's order (the first holder, their holding, each heir, each marriage, each child link),
+settles the first holder's death and reads the owners. A refusal shows the stop card under
+"Shares stopped" and the family shown stays. That includes owners that settle but don't fit 64
+bits (`share_arithmetic_out_of_range`, as the engine stops reading them), and each date is
+refused at its own call, in the engine's order: a first holder's death range that runs backwards
+is `bad_date_range` at the first call, ahead of an heir's evidence date that is not a real day
+(`bad_value` at that heir's call). On success the entered family is shown, the engine
+cell reads `RULES VERIFIED ON THIS PHONE`, edits are off, and the worksheet words each child link
+under every share it passes through. **Back to court family** checks the shipped store again.
+One field differs from the web: the phone's evidence date is typed, so the phone also refuses a
+date not written as YYYY-MM-DD, where the web's date input only takes a date.
+
+The widow's election question shows only when the web would show it: a rule era that needs the
+election spans the death, a wife survives the first holder, and a child line survives. The app
+reads those eras with the shared `cypher/election_eras.cypher`, from the shipped rules-only store
+opened read-only, when the form opens. **Work out shares** stays off until the eras are read, as
+on the web. A test compares the eras read with the rules-only store's export
+(`data/export/rules-only.json`, its Rule nodes with `requires_election`), and a test enters a
+first holder who died in 1950, a widow and a child: Unknown is refused as `election_unknown`, a
+child's part gives each 1/2, and dower gives the child 1/1, as the Python engine gives them for the
+same family. A planted control (no eras read) fails both.
+
+`vectors/from-empty.json` replays the engine's own entry calls on a copy of the rules-only store
+on both phones: 16 steps, with three refused (`bad_value` for a denominator past 64 bits,
+`unknown_person` for a holding by a person not entered, and `married_in_line`), each leaving every
+node and relationship as it was. The tests read `num` and `den` as text, since one denominator is
+past what a 64-bit integer holds, and check it is read exactly. A planted control that parses the
+denominator as a number fails.
+
+The App Store build 6 has the court family, edits, refusals, the worksheet and About. "Start your
+own family" is in the source and the Android APK, not in the App Store build.
+
 ## The local gate
 
 `ios/scripts/ci-local-ios.sh` runs every iPhone check and then the repo's CI steps, each bare,
@@ -276,7 +332,7 @@ Simulator run.
   runs both controls.
 - Then: the core's tests, the three vector `--check` runs, the App Store text check and its
   controls (`ios/app-store/check_listing.py`), `build-ios.sh test` (the app's unit tests and the
-  four UI tests), ruff, mypy, pytest, the Relate version check, the AI-trailer check, the
+  UI tests), ruff, mypy, pytest, the Relate version check, the AI-trailer check, the
   research leak guard and gitleaks over the whole history.
 
 The submit gate NG2, item by item, with the Ad Hoc install for a real iPhone and the screenshot
@@ -355,6 +411,8 @@ Build 6, the one in App Review, is lane/mobile `85fd9cc` with the engine at `7b4
 commit on that line before the archive was created (2026-12-02 08:52:40 EST. The next,
 `bafa4b4`, is from 08:54:36.). Nothing after it is in an uploaded build, including the merge of
 main with engine `a63ae0a6` and its child-link sentences.
+
+Build 6 was submitted to App Review on December 2, 2026 at 12:52 PM ET (review submission ee034054), set for manual release.
 
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
 Uploading delivers a build for processing only: these scripts submit nothing for review and

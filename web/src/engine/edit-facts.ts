@@ -1,6 +1,6 @@
 import type { RelateDb } from '@relate/relate-wasm';
 import type { FamilyExport, Person } from './export-types';
-import { execute, query, ReplayRefusal } from './graph';
+import { query, ReplayRefusal } from './graph';
 
 type Span = [string, string] | null;
 type Dates = { born?: Span; died?: Span; alive_on?: string | null };
@@ -92,7 +92,7 @@ export function applyChange(db: RelateDb, facts: Facts, change: EditChange) {
       if (index < 0) refuse('unknown_person');
       const old = facts.people[index];
       if (change.kind === 'forget_election') {
-        execute(db, 'MATCH (p:Person {id: $id}) REMOVE p.spouse_election', { id });
+        query(db, 'clear_spouse_election', { id });
         facts.people[index] = { ...old, spouse_election: null };
         return;
       }

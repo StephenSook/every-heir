@@ -1,0 +1,194 @@
+package com.stephensookra.everyheir
+
+import ai.relatedb.Database
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.stephensookra.everyheir.core.*
+import com.stephensookra.everyheir.engine.*
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * vectors/from-empty.json, run by the phone as a person starts their own family: a copy of the
+ * shipped rules-only store opened for writing, then the engine's calls one at a time in the
+ * vector's order ([StoreRunner.enter] for the entry calls, then settle and owners). Every step's
+ * result equals the Python engine's. The refused step leaves every node and relationship as it
+ * was, and every accepted entry call changes them, so the unchanged check can fail.
+ */
+@RunWith(AndroidJUnit4::class)
+class FromEmptyTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val app = instrumentation.targetContext
+    private val fixtures = instrumentation.context.assets
+    private val runner = StoreRunner(app.assets)
+    private val queries = StoreQueries(app.assets)
+
+    /**
+     * The vector, with every holding's parts quoted first: org.json reads a number past Long as a
+     * double and rounds it, so the parts are read as the text the engine wrote.
+     */
+    private fun vector(): JSONObject {
+        val raw = fixtures.open("vectors/from-empty.json").bufferedReader().use { it.readText() }
+        val quoted = Regex(""""(num|den)": (-?[0-9]+)""").replace(raw) { """"${it.groupValues[1]}": "${it.groupValues[2]}"""" }
+        assertNotEquals("the vector has no holding parts to read as text", raw, quoted)
+        return JSONObject(quoted)
+    }
+
+    /** The entry steps the vector accepts before its first read: the family as entered. */
+    private fun acceptedEntries(steps: List<JSONObject>): List<JSONObject> =
+        steps.takeWhile { it.text("call").startsWith("add_") }.filter { !it.getJSONObject("expect").has("refused") }
+
+    private fun withRulesOnlyCopy(body: (Database) -> Unit) {
+        val directory = java.nio.file.Files.createTempDirectory(app.cacheDir.toPath(), "from-empty-").toFile()
+        try {
+            BundledStore.openVerified(app.assets, directory.resolve("own-family.rl"), store = BundledStore.Store.RulesOnly)
+                .use(body)
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    /** Every node and relationship the store holds, read with the store-comparison statements. */
+    private fun state(db: Database): List<Row> = db.connect().use { conn ->
+        queries.run(conn, "store_nodes") + queries.run(conn, "store_relationships")
+    }
+
+    private fun JSONObject.text(key: String): String = getString(key)
+    private fun JSONObject.optional(key: String): String? = if (isNull(key)) null else getString(key)
+    private fun JSONObject.day(key: String): CivilDate? = optional(key)?.let { requireNotNull(civilDate(it)) }
+    private fun JSONObject.range(key: String): Edit.DateRange? = if (isNull(key)) null else {
+        val pair = getJSONArray(key)
+        check(pair.length() == 2)
+        Edit.DateRange(requireNotNull(civilDate(pair.getString(0))), requireNotNull(civilDate(pair.getString(1))))
+    }
+    private fun JSONObject.fractions(): Map<String, String> = keys().asSequence().associateWith { getString(it) }
+    private fun JSONArray.objects(): List<JSONObject> = List(length()) { getJSONObject(it) }
+
+    private fun JSONObject.entry(): StoreRunner.Entry? {
+        val a = getJSONObject("args")
+        return when (text("call")) {
+            "add_person" -> StoreRunner.Entry.Person(
+                Edit.Person(
+                    a.text("id"), a.text("name"), a.range("born"), a.range("died"), a.day("alive_on"),
+                    a.optional("sex"), a.optional("spouse_election"),
+                ),
+            )
+            "add_holding" -> StoreRunner.Entry.Holding(
+                Edit.Holding(a.text("person"), a.text("tract"), a.text("tract_name"), a.text("num"), a.text("den")),
+            )
+            "add_marriage" -> StoreRunner.Entry.Marriage(a.text("a"), a.text("b"))
+            "add_child" -> StoreRunner.Entry.Child(a.text("child"), a.text("parent"))
+            else -> null
+        }
+    }
+
+    @Test
+    fun theRulesOnlyStoreIsShippedAndVerified() {
+        val manifest = app.assets.open("data/MANIFEST.sha256").bufferedReader().use { it.readText() }
+        val rulesOnly = BundledStore.pinnedDigest(manifest, BundledStore.Store.RulesOnly)
+        assertNotEquals(BundledStore.pinnedDigest(manifest), rulesOnly)
+        val bytes = app.assets.open("data/rules-only.rl").use { it.readBytes() }
+        assertEquals(rulesOnly, java.security.MessageDigest.getInstance("SHA-256").digest(bytes).hex())
+    }
+
+    @Test
+    fun everyFromEmptyStepMatchesTheEngine() {
+        val vector = vector()
+        assertEquals("test fixture, not evidence", vector.text("label"))
+        assertEquals("data/rules-only.rl", vector.text("store"))
+        assertEquals("release", vector.text("mode"))
+        assertEquals("1.5.0", vector.text("relate_version"))
+        val steps = vector.getJSONArray("steps").objects()
+        assertEquals(16, steps.size)
+        assertTrue(
+            "the part past Long was not read exactly",
+            steps.any { it.getJSONObject("args").optString("den") == "9223372036854775808" },
+        )
+        val counts = mutableMapOf<String, Int>()
+        withRulesOnlyCopy { db ->
+            val empty = state(db)
+            assertTrue("the rules-only store holds the rules", empty.isNotEmpty())
+            assertFalse("it holds no person", empty.any { "Person" in (it["labels"] as? List<*>).orEmpty() })
+            for ((index, step) in steps.withIndex()) {
+                val call = step.text("call")
+                val label = "step $index $call"
+                counts.merge(call, 1, Int::plus)
+                val expect = step.getJSONObject("expect")
+                val entry = step.entry()
+                if (entry != null) {
+                    val before = state(db)
+                    val reason = runner.enter(db, entry)
+                    val after = state(db)
+                    if (expect.has("refused")) {
+                        assertEquals(label, expect.text("refused"), reason?.code)
+                        assertTrue(label, expect.getBoolean("unchanged"))
+                        assertEquals("$label: a refused call changed the store", before, after)
+                    } else {
+                        assertTrue(label, expect.getBoolean("ok"))
+                        assertNull("$label: ${reason?.message}", reason)
+                        assertNotEquals("$label: an accepted call wrote nothing", before, after)
+                    }
+                    continue
+                }
+                val args = step.getJSONObject("args")
+                when (call) {
+                    "settle" -> {
+                        val outcome = runner.settle(db, args.text("decedent"))
+                        val plan = (outcome as? Outcome.Ok)?.value ?: return@withRulesOnlyCopy fail("$label: $outcome")
+                        assertEquals(label, expect.text("era"), plan.eraId)
+                        assertEquals(
+                            label, expect.getJSONObject("shares").fractions(),
+                            plan.shares.associate { it.heir to it.share.toString() },
+                        )
+                    }
+                    "holdings" -> {
+                        val owners = db.connect().use { conn ->
+                            runner.owners(conn, args.text("tract"), requireNotNull(civilDate(args.text("as_of"))))
+                        }
+                        assertEquals(label, expect.getJSONObject("owners").fractions(), owners.associate { it.id to "${it.num}/${it.den}" })
+                    }
+                    else -> fail("$label: a call the test does not know")
+                }
+            }
+        }
+        assertEquals(
+            mapOf("add_person" to 5, "add_holding" to 3, "add_marriage" to 2, "add_child" to 3, "holdings" to 2, "settle" to 1),
+            counts,
+        )
+        assertEquals(
+            listOf("bad_value", "unknown_person", "married_in_line"),
+            steps.mapNotNull { it.getJSONObject("expect").optString("refused").ifEmpty { null } },
+        )
+    }
+
+    /** After a death settles, the facts are frozen: every entry call is refused and writes nothing. */
+    @Test
+    fun entryAfterASettledDeathIsRefused() {
+        val steps = vector().getJSONArray("steps").objects()
+        withRulesOnlyCopy { db ->
+            val entries = acceptedEntries(steps)
+            assertEquals(10, entries.size)
+            for (step in entries) {
+                val reason = runner.enter(db, requireNotNull(step.entry()))
+                assertNull("${step.text("call")}: ${reason?.message}", reason)
+            }
+            assertTrue(runner.settle(db, "x") is Outcome.Ok)
+            val before = state(db)
+            val late = listOf(
+                StoreRunner.Entry.Person(Edit.Person("c3", "child 3", aliveOn = civilDate("2015-01-01"))),
+                StoreRunner.Entry.Child("g1", "c1"),
+                StoreRunner.Entry.Marriage("c1", "g1"),
+                StoreRunner.Entry.Holding(Edit.Holding("s", "other", "the other place", "1", "2")),
+            )
+            for (entry in late) {
+                val reason = runner.enter(db, entry)
+                assertEquals("$entry", "facts_frozen", reason?.code)
+                assertEquals("a death is already settled; enter the change in a new graph and replay", reason?.message)
+            }
+            assertEquals(before, state(db))
+        }
+    }
+}

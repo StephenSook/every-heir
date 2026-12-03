@@ -48,6 +48,7 @@ final class EditVectorTests: XCTestCase {
 
     struct Vectors: Decodable {
         let edits: [JSON]
+        let holdings: [JSON]
         let deaths_ordered: [JSON]
         let repr: [JSON]
     }
@@ -245,6 +246,63 @@ final class EditVectorTests: XCTestCase {
         XCTAssertGreaterThan(codes.count, 5, "the vectors reach few refusal codes: \(codes)")
     }
 
+    // MARK: - Holdings, as a client enters its own family
+
+    /// Each add_holding case: the open check on `settled_count`, then the fraction and its size,
+    /// then `count_people` for the holder and `tract_holders`, each only once the checks before
+    /// it pass, deciding as the engine did.
+    func testEveryHoldingDecidesAsTheEngine() throws {
+        let cases = try vectors().holdings
+        XCTAssertGreaterThan(cases.count, 10)
+        var codes = Set<String>()
+        var accepted = 0
+        for (i, c) in cases.enumerated() {
+            let h = try XCTUnwrap(c["holding"], "case \(i)")
+            let holding = Edit.Holding(
+                person: try XCTUnwrap(h["person"]?.string), tract: try XCTUnwrap(h["tract"]?.string),
+                tractName: try XCTUnwrap(h["tract_name"]?.string), num: try XCTUnwrap(h["num"]?.string),
+                den: try XCTUnwrap(h["den"]?.string))
+            let label = "\(c["family"]?.string ?? "?") #\(i) \(holding.person) \(holding.num)/\(holding.den)"
+            let reads = Reads(c["reads"]?.array ?? [], label)
+
+            let settled = try reads.next("settled_count")
+            let n = try XCTUnwrap(settled["rows"]?.array?.first?["n"]?.int, "\(label): settled_count")
+            var got = Edit.checkOpen(settledCount: n)
+            if got == nil {
+                got = try Edit.checkHolding(
+                    holding,
+                    entered: {
+                        let rows = try reads.next("count_people")["rows"]?.array ?? []
+                        guard rows.count == 1, let n = rows[0]["n"]?.int else {
+                            throw Bad(description: "bad count_people rows \(rows)")
+                        }
+                        return n == 1
+                    },
+                    holders: {
+                        let rows = try reads.next("tract_holders")["rows"]?.array ?? []
+                        return try rows.map { row in
+                            guard let person = row["person"]?.string, let num = row["num"]?.string,
+                                let den = row["den"]?.string
+                            else { throw Bad(description: "bad tract_holders row \(row)") }
+                            return Edit.Holder(person: person, share: try Rational(wireNum: num, wireDen: den))
+                        }
+                    })
+            }
+            XCTAssertEqual(reads.left, 0, "\(label): the engine made reads the core did not ask for")
+            let want = try XCTUnwrap(c["result"], label)
+            if want["ok"]?.bool == true {
+                XCTAssertNil(got, "\(label): the engine accepted it")
+                accepted += 1
+            } else {
+                XCTAssertEqual(got?.code, want["code"]?.string, "\(label): code")
+                XCTAssertEqual(got?.message, want["message"]?.string, "\(label): message")
+                codes.formUnion([want["code"]?.string ?? "?"])
+            }
+        }
+        XCTAssertEqual(codes, ["bad_value", "duplicate_holding", "facts_frozen", "tract_over_one", "unknown_person"])
+        XCTAssertGreaterThan(accepted, 3, "few accepted holdings")
+    }
+
     func testDeathsOrderedIsTheEngines() throws {
         let cases = try vectors().deaths_ordered
         XCTAssertFalse(cases.isEmpty)
@@ -264,5 +322,21 @@ final class EditVectorTests: XCTestCase {
             let text = try XCTUnwrap(c["text"]?.string)
             XCTAssertEqual(Edit.repr(text), c["repr"]?.string, "repr of \(text.debugDescription)")
         }
+    }
+
+    /// add_holding writes the numerator and denominator as given, not reduced, as 64-bit
+    /// integers. A part that is not a decimal integer or does not fit has no parts.
+    func testHoldingPartsAreTheStoresIntegers() {
+        func parts(_ num: String, _ den: String) -> [Int64]? {
+            Edit.holdingParts(Edit.Holding(person: "p", tract: "t", tractName: "t", num: num, den: den))
+                .map { [$0.num, $0.den] }
+        }
+        XCTAssertEqual(parts("1", "1"), [1, 1])
+        XCTAssertEqual(parts("2", "4"), [2, 4])
+        XCTAssertEqual(parts("9223372036854775807", "9223372036854775807"), [Int64.max, Int64.max])
+        XCTAssertNil(parts("1", "9223372036854775808"))
+        XCTAssertNil(parts("9223372036854775808", "9223372036854775808"))
+        XCTAssertNil(parts("1.5", "2"))
+        XCTAssertNil(parts("1", ""))
     }
 }

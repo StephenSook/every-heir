@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- Item 22 runs spouse-election removal, election-era lookup, and rules-store loading from the shared Cypher files. The source guard rejects inline query literals, and the worker matches all 16 from-empty steps, including both refused holdings and the exact 2^63 denominator.
 - A waiting update no longer delays a reload served by an active worker. The browser test holds the update's installation open, reloads the working app, then checks that approval switches versions.
 - The Ubuntu runner measured 107.1 ms for a warm 60-person edit. CI still checks the nine shares and reports the time. Run `npm run bench:edit` on the test laptop to apply the same 100 ms budget to that workload.
 - Keep the header, loader, and footer in place during startup, and size the family chart before it paints. The Chromium startup check measures layout shift at both widths and enforces the 0.02 budget.
