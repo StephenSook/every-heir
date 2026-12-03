@@ -510,6 +510,22 @@ def test_a_path_dry_run_plans_past_a_locked_app_info(
     assert "dry-run complete. No writes made." in out
 
 
+def test_path_b_edits_the_developer_rejected_app_info(
+    release: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """After a developer reject, App Store Connect reads the app info as DEVELOPER_REJECTED. Path B
+    edits that app info, so a real run must not stop on it."""
+    script, store = release
+    store.add_version("1.0", "DEVELOPER_REJECTED")
+    store.reads[f"{APP}/appInfos"] = {
+        "data": [item("appInfos", "test-info", state="DEVELOPER_REJECTED")]
+    }
+
+    assert script.main(["asc_version.py", "test-key", "prepare", "8", "--path", "B"]) == 0
+    assert "want one editable app info" not in capsys.readouterr().out
+    assert any(path == "/v1/appInfoLocalizations/test-app-en" for _, path, _ in store.writes)
+
+
 def test_a_real_run_still_needs_an_editable_app_info(
     release: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str]
 ) -> None:
