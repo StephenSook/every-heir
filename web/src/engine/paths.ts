@@ -34,7 +34,9 @@ export type HoldingPaths = Pick<Holding, 'owner' | 'tract'> & { lines: PathLine[
 
 type DatedStep = { date: string; step: PathStep };
 
-export function pathReader(db: RelateDb, links: StoreLink[], nodes: StoreNode[], exported: ExportQuote[], edited: boolean) {
+// Reads each owner's lines of descent from cypher/owner_paths.cypher on this graph, with each
+// step's share, quote, death dates and rule era from the store's PASSED_TO edges.
+export function ownerPathsReader(db: RelateDb, links: StoreLink[], nodes: StoreNode[], exported: ExportQuote[], edited: boolean) {
   const exportQuotes = new Map(exported.map((quote) => [`${quote.era}/${quote.id}`, quote]));
   const rules = new Map(nodes.filter(({ labels, props }) => labels.includes('Rule') && props.verified)
     .map(({ props }) => [props.id, props]));
