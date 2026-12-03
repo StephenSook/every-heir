@@ -349,9 +349,9 @@ test('owners_read_in_one_order_everywhere', async ({ page }) => {
   // The engine refuses an unclear date.
   const refusal = page.getByRole('alert').filter({ hasText: 'as_of_unclear' });
   await expect(refusal).toHaveAttribute('data-holdings-asof', `${first - 1}-12-31`);
-  const earlierCount = await owners.count();
-  expect(earlierCount).toBeLessThan(names.length);
-  await expect(page.getByRole('button', { name: `Whose signature (${earlierCount})`, exact: true })).toBeVisible();
+  // No shares are known on that date, so the signature list gives no count.
+  await expect(owners).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Whose signature', exact: true })).toBeVisible();
 });
 
 test('closing_the_signature_sheet_does_not_take_focus_back_later', async ({ page }) => {
@@ -375,9 +375,9 @@ test('closing_the_signature_sheet_does_not_take_focus_back_later', async ({ page
   await slider.press('Home');
   await expect(slider).toHaveValue(await slider.getAttribute('min') ?? '');
 
-  // Closing without moving focus still returns it to the button that opened the sheet (its count
-  // follows the earlier date now).
-  const earlierOpener = page.getByRole('button', { name: /^Whose signature \(\d+\)$/ });
+  // Closing without moving focus still returns it to the button that opened the sheet (the earlier
+  // date's shares are not known, so it has no count now).
+  const earlierOpener = page.getByRole('button', { name: /^Whose signature( \(\d+\))?$/ });
   await earlierOpener.click();
   await page.keyboard.press('Escape');
   await expect(earlierOpener).toBeFocused();
