@@ -23,6 +23,8 @@ internal data class OwnFamilyEntry(
     /** The widow's election: empty for Unknown, or child_part, dower, none. */
     val election: String = "",
     private val made: Int = 0,
+    /** The spouses [election] was answered for, as [edited] records them. */
+    private val electionAnsweredFor: List<SpouseKey> = emptyList(),
 ) {
     enum class Evidence(val wire: String) { Alive("alive"), Died("died") }
 
@@ -34,6 +36,13 @@ internal data class OwnFamilyEntry(
     /** A rule era that needs the widow's election, as election_eras reads it. */
     data class ElectionEra(val start: String, val end: String?)
     data class Option(val id: String, val label: String)
+
+    /**
+     * One chosen spouse as the web keys its election select (da52dee on lane/web): the spouse,
+     * the spouse's sex, and whether the spouse survives the death, the same test that decides
+     * whether the election is asked.
+     */
+    data class SpouseKey(val spouse: String, val sex: String, val surviving: Boolean)
 
     data class Calls(
         val entries: List<StoreRunner.Entry>,
@@ -96,7 +105,8 @@ internal data class OwnFamilyEntry(
 
     /**
      * A changed spouse clears the spouse's sex, as the web does, and the widow's election, which
-     * was the earlier spouse's to make.
+     * was the earlier spouse's to make. [edited] also asks the election again for a changed sex or
+     * survival.
      */
     fun marry(id: String, spouse: String) =
         if (marriages.none { it.id == id }) {
@@ -106,6 +116,31 @@ internal data class OwnFamilyEntry(
         }
 
     fun sex(id: String, sex: String) = copy(marriages = marriages.map { if (it.id == id) it.copy(sex = sex) else it })
+
+    /** Each marriage with a spouse chosen, in order. */
+    val spouseKey: List<SpouseKey>
+        get() {
+            val to = deathSpan?.second
+            return marriages.filter { it.spouse.isNotEmpty() }.map { m ->
+                SpouseKey(m.spouse, m.sex, to != null && heirs.any { it.id == m.spouse && it.day > to })
+            }
+        }
+
+    /**
+     * [change] applied as the form applies every edit. A new answer to the widow's election is
+     * recorded for the spouses it was given for. A change to any chosen spouse, their sex or their
+     * survival asks the election again, as the web's select resets when its key changes; changing
+     * back does not bring the old answer back. Names and the tract do not touch it.
+     */
+    fun edited(change: (OwnFamilyEntry) -> OwnFamilyEntry): OwnFamilyEntry {
+        val next = change(this)
+        val key = next.spouseKey
+        return when {
+            next.election != election -> next.copy(electionAnsweredFor = key)
+            key != next.electionAnsweredFor -> next.copy(election = "", electionAnsweredFor = key)
+            else -> next
+        }
+    }
 
     // What the form shows
 
@@ -140,8 +175,7 @@ internal data class OwnFamilyEntry(
     fun electionNeeded(eras: List<ElectionEra>): Boolean {
         val (from, to) = deathSpan ?: return false
         if (eras.none { it.start <= from && (it.end == null || to < it.end) }) return false
-        val wife = marriages.any { m -> m.sex == "F" && heirs.any { it.id == m.spouse && it.day > to } }
-        return wife && childLineSurvives(to)
+        return spouseKey.any { it.sex == "F" && it.surviving } && childLineSurvives(to)
     }
 
     private fun childLineSurvives(day: String): Boolean {

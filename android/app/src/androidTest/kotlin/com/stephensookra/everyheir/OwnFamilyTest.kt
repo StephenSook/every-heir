@@ -237,6 +237,41 @@ class OwnFamilyTest {
         assertNull("the earlier wife's election does not reach the engine", holder.spouseElection)
     }
 
+    /**
+     * The web keys its election on each chosen spouse's id, sex and survival (da52dee on
+     * lane/web): with two marriages, swapping which spouse is the surviving wife keeps the same
+     * ids but asks the election again. Names and the tract do not. Every edit goes through
+     * [OwnFamilyEntry.edited], as the form's edits do.
+     */
+    @Test
+    fun aDifferentSpouseQualifyingNeedsTheWidowsElectionAgain() {
+        val era = listOf(OwnFamilyEntry.ElectionEra("1900-01-01", "2010-06-01"))
+        var e = fromEmpty().edited { it.addHeir() }
+        val second = e.heirs.last().id
+        e = e.edited { it.rename(second, "second spouse").heir(second) { h -> h.copy(evidence = Evidence.Alive, day = "2015-01-01") } }
+        e = e.edited { it.addMarriage() }
+        val (first, other) = e.marriages[0].id to e.marriages[1].id
+        e = e.edited { it.marry(other, second) }.edited { it.sex(other, "M") }
+
+        e = e.edited { it.copy(election = "dower") }
+        e = e.edited { it.copy(tract = "updated tract") }.edited { it.rename(it.heirs[0].id, "first wife renamed") }
+        assertEquals("names and the tract keep the answer", "dower", e.election)
+
+        e = e.edited { it.sex(other, "F") }.edited { it.sex(first, "M") }
+        assertEquals("a different wife qualifying needs the election again", "", e.election)
+        e = e.edited { it.sex(first, "F") }.edited { it.sex(other, "M") }
+        assertEquals("changing back does not bring the old answer back, as on the web", "", e.election)
+        val holder = (ready(e, era).entries[0] as StoreRunner.Entry.Person).person
+        assertNull("the earlier answer does not reach the engine", holder.spouseElection)
+
+        e = e.edited { it.copy(election = "dower") }.edited { it.heir(it.heirs[0].id) { h -> h.copy(day = "2009-01-01") } }
+        assertEquals("a wife whose evidence no longer shows her surviving needs it again", "", e.election)
+        e = e.edited { it.copy(election = "dower") }.edited { it.copy(death = "2010-05-02") }
+        assertEquals("a new death date that keeps every spouse's survival keeps it", "dower", e.election)
+        e = e.edited { it.copy(death = "2016-01-01") }
+        assertEquals("a death date after the evidence changes survival and asks again", "", e.election)
+    }
+
     /** The eras the app reads with election_eras are the shipped rules-only store's Rule nodes that need one. */
     @Test
     fun theElectionErasAreTheStoresRules() {

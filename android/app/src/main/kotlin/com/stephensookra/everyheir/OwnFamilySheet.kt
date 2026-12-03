@@ -61,7 +61,7 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
         }
     }
     fun edit(change: (OwnFamilyEntry) -> OwnFamilyEntry) {
-        model.ownDraft = change(model.ownDraft)
+        model.ownDraft = model.ownDraft.edited(change)
     }
 
     ModalBottomSheet(
