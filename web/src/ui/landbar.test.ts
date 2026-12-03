@@ -1,11 +1,15 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { layoutLandBar } from './land-layout';
+import { layoutLandBar, orderLandRows, planLandLabels } from './land-layout';
+import { expectedHoldings, parseExport } from '../engine/verify';
 import type { Holding } from '../engine/verify';
 
 // Test fixture: a tract with simple fractions and one extra-large denominator.
 function holding(owner: string, num: bigint, den: bigint): Holding {
   return { tract: 'test', owner, num, den, paths: 1n, died_unsettled: false };
 }
+
+const measureLabel = (text: string) => text.length * 7.2;
 
 test('widths_are_exact_proportions', () => {
   const rows = [holding('first', 1n, 3n), holding('second', 1n, 2n), holding('third', 1n, 6n)];
@@ -32,4 +36,39 @@ test('unrecorded_land_and_a_19_digit_fraction_keep_their_widths', () => {
   const { denominator, segments } = layoutLandBar([holding('tiny', 1n, den)], 1000);
   expect(denominator).toBe(den);
   expect(segments.map(({ kind, weight }) => [kind, weight])).toEqual([['tail', 1n], ['unrecorded', den - 1n]]);
+});
+
+test('land_bar_labels_fold_equal_small_shares', () => {
+  const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
+  const rows = orderLandRows(expectedHoldings(reed, '1920-12-31'));
+  const names = new Map(reed.facts.people.map(({ id, name }) => [id, name]));
+
+  expect(planLandLabels).toBeTypeOf('function');
+  for (const width of [1392, 342]) {
+    const land = layoutLandBar(rows, width);
+    const labels = planLandLabels(land, names, width, measureLabel);
+    expect(labels.find(({ owners }) => owners.includes('jc-reed'))?.text, `${width}px`).toBe('J. C. Reed 5/8');
+    const small = rows.filter(({ num, den }) => num === 1n && den === 40n).map(({ owner }) => owner);
+    const folded = labels.filter(({ owners }) => owners.some((owner) => small.includes(owner)));
+    expect(folded.map(({ text, owners }) => ({ text, owners })), `${width}px`).toEqual([
+      { text: '5 × 1/40', owners: small },
+    ]);
+    expect(labels.flatMap(({ owners }) => owners)).toEqual(rows.map(({ owner }) => owner));
+    for (const [i, label] of labels.entries()) {
+      expect(label.left).toBeGreaterThanOrEqual(labels[i - 1]?.right ?? 0);
+      expect(label.right).toBeLessThanOrEqual(width);
+      expect(label.right - label.left).toBeGreaterThanOrEqual(measureLabel(label.text));
+    }
+  }
+});
+
+test('a_narrow_run_includes_every_member_of_the_tail', () => {
+  const rows = [holding('large', 994n, 1000n), holding('edge', 3n, 1000n),
+    holding('tiny', 2n, 1000n), holding('smallest', 1n, 1000n)];
+  const width = 1000;
+  const labels = planLandLabels(layoutLandBar(rows, width), new Map(), width, measureLabel);
+  expect(labels.map(({ text }) => text)).toEqual(['large 994/1000', '3 small shares']);
+  expect(labels[1]).toMatchObject({ owners: ['edge', 'tiny', 'smallest'], start: 994, end: width });
+  expect(labels[1].left).toBeGreaterThanOrEqual(labels[0].right);
+  expect(labels[1].right).toBeLessThanOrEqual(width);
 });

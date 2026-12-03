@@ -18,12 +18,15 @@ type EntryStep = {
   call: 'add_holding'; args: { person: string; tract: string; tract_name: string; num: bigint; den: bigint };
 };
 
-export type OwnStep = EntryStep | { call: 'settle'; args: { decedent: string } }
+export type OwnStep = EntryStep | { call: 'settle'; args: { decedent: string } } | { call: 'settle_all' }
   | { call: 'holdings'; args: { tract: string; as_of: string } };
+
+export type SettledDeath = { person: string; era: string | null; shares: Record<string, string> };
 
 export type OwnOutcome = { ok: true } | { owners: Record<string, string> }
   | { era: string | null; shares: Record<string, string> }
-  | { refused: string; unchanged: boolean } | { refused_codes: string[] };
+  | { refused: string; unchanged: boolean } | { refused_codes: string[] }
+  | { settled: SettledDeath[] } | { refused_codes: string[]; death: string; settled: SettledDeath[] };
 
 export type ElectionEra = { start: string; end: string | null };
 
@@ -44,6 +47,8 @@ export class OwnFamily {
   private entries: EntryStep[] = [];
   readonly facts: FamilyExport['facts'] = { people: [], child_of: [], married: [], died_with: [], tracts: [], held: [] };
   readonly deaths: Death[] = [];
+  // The death settle_all stopped at, with the engine's codes. It holds no shares and is never written.
+  readonly stopped: Death[] = [];
 
   electionEras() {
     return query<ElectionEra>(this.db, 'election_eras');
@@ -73,6 +78,7 @@ export class OwnFamily {
       return { owners: Object.fromEntries(this.read(tract, as_of).map((row) => [row.owner, fraction(row)])) };
     }
     if (step.call === 'settle') return this.settleDeath(step.args.decedent);
+    if (step.call === 'settle_all') return this.settleAll();
     const before = storeState(this.db);
     try {
       if (step.call === 'add_child' && eligible !== 'yes') refuse(childEligibility.code);
@@ -111,6 +117,28 @@ export class OwnFamily {
     this.db = next;
     this.deaths.push(death);
     return { era: death.era, shares: Object.fromEntries(death.shares.map(({ heir, ...share }) => [heir, fraction(parseShare(share))])) };
+  }
+
+  // Settle each death in date order, as the court replay does, and stop at the first refusal.
+  // A death is settled only when the person holds a share then: a first holder, or an heir an
+  // earlier death passed a share to. An heir who died before that death is predeceased instead.
+  private settleAll(): OwnOutcome {
+    const settled: SettledDeath[] = [];
+    for (const { id } of query<{ id: string }>(this.db, 'deaths')) {
+      if (this.deaths.some(({ person }) => person === id)) continue;
+      const holds = this.facts.held.some(({ person }) => person === id)
+        || this.deaths.some(({ shares }) => shares.some(({ heir }) => heir === id));
+      if (!holds) continue;
+      const outcome = this.settleDeath(id);
+      if ('refused_codes' in outcome) {
+        this.stopped.splice(0, this.stopped.length,
+          { person: id, settled: false, era: null, person_checked: false, codes: outcome.refused_codes, shares: [] });
+        return { refused_codes: outcome.refused_codes, death: id, settled };
+      }
+      if (!('era' in outcome)) throw new Error('A settlement returned no era.');
+      settled.push({ person: id, era: outcome.era, shares: outcome.shares });
+    }
+    return { settled };
   }
 
   private read(tract: string, asof: string) {

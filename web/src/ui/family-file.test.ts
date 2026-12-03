@@ -1,0 +1,95 @@
+import { expect, test } from 'vitest';
+import { parseFamilyFile, serializeFamilyFile, type FamilyFileValues } from './family-file';
+
+const family: FamilyFileValues = {
+  holder: ' First holder ',
+  tract: 'Creek tract',
+  share: ' 2 / 3 ',
+  death: '1900-03-01 to 1900-03-02',
+  heirs: [
+    { name: 'Spouse', evidence: 'alive', day: '1904-02-29' },
+    { name: 'Child', evidence: 'died', day: '1899-09-06' },
+    { name: 'Child', evidence: 'alive', day: '1901-12-31' },
+  ],
+  marriages: [{ spouse: 1, sex: 'F' }],
+  children: [
+    { child: 2, parent: 'first-holder', eligible: 'yes' },
+    { child: 3, parent: 2, eligible: 'no' },
+  ],
+  electionAnswer: 'child_part',
+};
+const file = { format: 'every-heir-family', version: 1, ...family };
+const [heir] = family.heirs;
+const [marriage] = family.marriages;
+const [link] = family.children;
+
+test('round-trips every field with only the format and version added', () => {
+  const text = serializeFamilyFile(family);
+  expect(JSON.parse(text)).toEqual(file);
+  expect(parseFamilyFile(text)).toEqual(family);
+});
+
+test('round-trips one death date and unanswered choices', () => {
+  const values: FamilyFileValues = {
+    ...family, death: '1900-03-01', children: [{ ...link, eligible: '' }], electionAnswer: '',
+  };
+  expect(parseFamilyFile(serializeFamilyFile(values))).toEqual(values);
+});
+
+test('round-trips a family with no heir or link rows', () => {
+  const values: FamilyFileValues = { ...family, heirs: [], marriages: [], children: [], electionAnswer: '' };
+  expect(parseFamilyFile(serializeFamilyFile(values))).toEqual(values);
+});
+
+test('refuses bad JSON in one line', () => {
+  expect(() => parseFamilyFile('{')).toThrow(new Error('This file is not valid JSON.'));
+});
+
+test.each<[string, unknown, string]>([
+  ['a non-object file', [], 'This file is not an Every Heir family file.'],
+  ['a wrong format', { ...file, format: 'other' }, 'This file is not an Every Heir family file.'],
+  ['an unknown version', { ...file, version: 2 }, 'This family file version is not supported.'],
+  ['a text version', { ...file, version: '1' }, 'This family file version is not supported.'],
+  ['a missing holder', { ...file, holder: undefined }, 'First holder needs one line of text.'],
+  ['a long holder name', { ...file, holder: 'a'.repeat(101) }, 'First holder is longer than 100 characters.'],
+  ['a tract with a line break', { ...file, tract: 'Creek\ntract' }, 'Tract name needs one line of text.'],
+  ['a long tract name', { ...file, tract: 'a'.repeat(101) }, 'Tract name is longer than 100 characters.'],
+  ['a numeric share', { ...file, share: 1 }, 'First holder share needs one line of text.'],
+  ['a share in the wrong form', { ...file, share: '0.5' }, 'Enter the share as a fraction, such as 1/1.'],
+  ['a long share', { ...file, share: `1/${'9'.repeat(44)}` }, 'First holder share is longer than 45 characters.'],
+  ['a date with the wrong type', { ...file, death: ['1900-03-01'] }, 'Date of death or range needs one line of text.'],
+  ['a long death range', { ...file, death: '1900-03-01  to 1900-03-02' }, 'Date of death or range is longer than 24 characters.'],
+  ['a short date', { ...file, death: '1900-3-01' }, 'Enter the death date as YYYY-MM-DD, or join two dates with "to".'],
+  ['an impossible date', { ...file, death: '1900-02-29' }, 'Enter the death date as YYYY-MM-DD, or join two dates with "to".'],
+  ['a backward range', { ...file, death: '1900-03-02 to 1900-03-01' }, 'The death range must start with the earlier date.'],
+  ['heirs in an object', { ...file, heirs: {} }, 'Heirs must be a list.'],
+  ['an heir that is not an object', { ...file, heirs: [null] }, 'Heir 1 has an invalid row.'],
+  ['a long heir name', { ...file, heirs: [{ ...heir, name: 'a'.repeat(101) }] }, 'Heir 1 name is longer than 100 characters.'],
+  ['a missing heir name', { ...file, heirs: [{ ...heir, name: '' }] }, 'Heir 1 name needs one line of text.'],
+  ['an unknown kind of evidence', { ...file, heirs: [{ ...heir, evidence: 'born' }] }, 'Heir 1 needs survival evidence.'],
+  ['a missing evidence date', { ...file, heirs: [heir, heir, { ...heir, day: undefined }] }, 'Heir 3 has no evidence date.'],
+  ['an empty evidence date', { ...file, heirs: [{ ...heir, day: '' }] }, 'Heir 1 has no evidence date.'],
+  ['an evidence date in year zero', { ...file, heirs: [{ ...heir, day: '0000-01-01' }] }, 'Heir 1 needs a valid evidence date in YYYY-MM-DD.'],
+  ['an extra heir field', { ...file, heirs: [{ ...heir, id: 'court-id' }] }, 'Heir 1 has an extra field.'],
+  ['marriages in an object', { ...file, marriages: {} }, 'Marriages must be a list.'],
+  ['a marriage that is not an object', { ...file, marriages: ['married'] }, 'Marriage 1 has an invalid row.'],
+  ['a spouse outside the list', { ...file, marriages: [{ ...marriage, spouse: 4 }] }, 'Marriage 1 needs a spouse from the heir list.'],
+  ['an unknown spouse sex', { ...file, marriages: [{ ...marriage, sex: 'X' }] }, "Marriage 1 needs the spouse's sex."],
+  ['an extra marriage field', { ...file, marriages: [{ ...marriage, id: 'court-id' }] }, 'Marriage 1 has an extra field.'],
+  ['child links in an object', { ...file, children: {} }, 'Child links must be a list.'],
+  ['a child link that is not an object', { ...file, children: [[]] }, 'Child link 1 has an invalid row.'],
+  ['a child given as text', { ...file, children: [{ ...link, child: '2' }] }, 'Child link 1 needs a child from the heir list.'],
+  ['a parent outside the list', { ...file, children: [{ ...link, parent: 0 }] }, 'Child link 1 needs a parent from the family.'],
+  ['an unknown eligibility answer', { ...file, children: [{ ...link, eligible: true }] }, 'Child link 1 has an invalid eligibility answer.'],
+  ['an extra child link field', { ...file, children: [{ ...link, id: 'court-id' }] }, 'Child link 1 has an extra field.'],
+  ['an unknown election answer', { ...file, electionAnswer: 'yes' }, "The widow's election answer is invalid."],
+  ['an extra file field', { ...file, savedAt: '2000-01-01' }, 'This family file has an extra field.'],
+  ['two problems', { ...file, death: '1900-02-29', electionAnswer: null }, 'Enter the death date as YYYY-MM-DD, or join two dates with "to".'],
+])('refuses %s', (_name, value, message) => {
+  expect(() => parseFamilyFile(JSON.stringify(value))).toThrow(new Error(message));
+});
+
+test('does not save a family that could not be opened', () => {
+  expect(() => serializeFamilyFile({ ...family, heirs: [heir, heir, { ...heir, day: '' }] }))
+    .toThrow(new Error('Heir 3 has no evidence date.'));
+});

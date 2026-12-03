@@ -1,0 +1,34 @@
+import { expect, test } from '@playwright/test';
+import { expectReady } from './privacy';
+
+const shareLine = 'Georgia only. Not legal advice.';
+const worksheetLine = 'Georgia only. A worksheet to bring to a lawyer. Not legal advice.';
+
+test('every share view says Georgia only and not legal advice', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const main = page.getByRole('main');
+  // The Land screen: one line beside the shares.
+  await expect(main.locator('[data-share-limit]')).toHaveText([shareLine]);
+
+  // The path view shows fractions, so it carries the line too.
+  await page.locator('[data-owner="jc-reed"] button').click();
+  const path = page.locator('[data-share-path]');
+  await expect(path).toBeVisible();
+  await expect(path.locator('[data-share-limit]')).toHaveText(shareLine);
+  await path.getByRole('button', { name: 'Close path' }).click();
+
+  // The worksheet uses its own line, on screen and in print.
+  await page.evaluate(() => { location.hash = '#/worksheet'; });
+  await expect(main.locator('[data-worksheet]')).toBeVisible();
+  await expect(main.locator('[data-share-limit]')).toHaveText([worksheetLine]);
+
+  // A family typed in gets the same line on its land.
+  await page.evaluate(() => { location.hash = '#/'; });
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  await page.getByRole('button', { name: 'Try the 1899 court death' }).click();
+  await page.getByRole('combobox', { name: "Widow's election" }).selectOption('child_part');
+  await page.getByRole('button', { name: 'Work out shares', exact: true }).click();
+  await expect(main.locator('.land-owners')).toBeVisible();
+  await expect(main.locator('[data-share-limit]')).toHaveText([shareLine]);
+});

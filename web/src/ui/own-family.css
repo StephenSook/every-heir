@@ -29,6 +29,14 @@
 
 .own-family :is(input, select) { min-inline-size: 0; inline-size: 100%; }
 .own-family button:not(:disabled) { cursor: pointer; }
+.own-family .refusal-toast button.refusal-fix {
+  min-inline-size: var(--tap);
+  border-color: transparent;
+  background: transparent;
+  color: var(--paper);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .own-family fieldset:disabled { color: var(--quiet); }
 .own-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--s-3); }
 .own-family .own-row { margin-block-end: var(--s-3); background: var(--soft); }
@@ -36,8 +44,12 @@
 .own-row > button, .own-eligibility { margin-block-start: var(--s-3); }
 .own-eligibility select { max-inline-size: 13rem; }
 .own-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
-.own-family .own-actions .action-block { background: var(--green); color: var(--paper); }
-.own-family .own-actions .action-block:is(:hover, :focus-visible) { background: var(--lime); color: var(--ink); }
+.own-family .own-actions .action-block {
+  --action-wipe: var(--forest);
+  background-color: var(--green);
+  color: var(--paper);
+  font: inherit;
+}
 .own-family :is(input, select):disabled, .own-family button:disabled { opacity: .7; }
 .own-tract { overflow-wrap: anywhere; }
 

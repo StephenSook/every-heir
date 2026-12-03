@@ -3,7 +3,10 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { buildJson, buildSha } from './plugins/build-json.ts';
 import { prerender } from './plugins/prerender.ts';
+import { readmeFacts } from './plugins/readme-facts.ts';
 import vercel from '../vercel.json' with { type: 'json' };
+// Load the catalogue here so invalid groups stop the build.
+import './src/ui/refusal-catalog.ts';
 
 const [allPaths, hashedAssets, serviceWorker] = vercel.headers;
 
@@ -19,7 +22,7 @@ export default defineConfig(({ command }) => ({
         fileURLToPath(new URL('../cypher/', import.meta.url)),
         fileURLToPath(new URL('../docs/refusals.json', import.meta.url)),
         fileURLToPath(new URL('../data/MANIFEST.sha256', import.meta.url)),
-        fileURLToPath(new URL('../data/export/rules-only.json', import.meta.url)),
+        fileURLToPath(new URL('../data/export/', import.meta.url)),
         fileURLToPath(new URL('../rules/georgia.json', import.meta.url)),
         fileURLToPath(new URL('../sources/manifest.json', import.meta.url)),
       ],
@@ -32,6 +35,7 @@ export default defineConfig(({ command }) => ({
   plugins: [
     prerender(sha),
     buildJson(sha),
+    readmeFacts(),
     {
       name: 'preview-static-headers',
       configurePreviewServer(server) {

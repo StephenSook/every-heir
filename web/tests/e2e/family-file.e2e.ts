@@ -1,0 +1,129 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test, type Locator, type Page, type Request } from '@playwright/test';
+import type { FamilyFileValues } from '../../src/ui/family-file';
+import { landRows } from './edit-fixture';
+import { expectReady } from './privacy';
+
+const familyFields = ['First holder', 'Tract name', 'First holder share', 'Date of death or range'] as const;
+
+async function startFamily(page: Page) {
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Start your own family', exact: true })).toBeVisible();
+  return page.locator('.own-family form');
+}
+
+async function expectForm(form: Locator, saved: FamilyFileValues) {
+  const values = [saved.holder, saved.tract, saved.share, saved.death];
+  for (const [index, label] of familyFields.entries()) {
+    await expect(form.getByLabel(label, { exact: true })).toHaveValue(values[index]);
+  }
+  await expect(form.getByRole('group', { name: /^Heir \d+$/ })).toHaveCount(saved.heirs.length);
+  for (const [index, heir] of saved.heirs.entries()) {
+    const row = form.getByRole('group', { name: `Heir ${index + 1}`, exact: true });
+    await expect(row.getByLabel('Name or role')).toHaveValue(heir.name);
+    await expect(row.getByLabel('Survival evidence')).toHaveValue(heir.evidence);
+    await expect(row.getByLabel('Evidence date')).toHaveValue(heir.day);
+  }
+  await expect(form.getByRole('group', { name: /^Marriage \d+$/ })).toHaveCount(saved.marriages.length);
+  for (const [index, marriage] of saved.marriages.entries()) {
+    const row = form.getByRole('group', { name: `Marriage ${index + 1}`, exact: true });
+    await expect(row.getByLabel('Surviving spouse').locator('option:checked')).toHaveText(saved.heirs[marriage.spouse - 1].name);
+    await expect(row.getByLabel("Spouse's sex")).toHaveValue(marriage.sex);
+  }
+  await expect(form.getByRole('group', { name: /^Child link \d+$/ })).toHaveCount(saved.children.length);
+  for (const [index, link] of saved.children.entries()) {
+    const row = form.getByRole('group', { name: `Child link ${index + 1}`, exact: true });
+    // A label wrapping a select also holds the option text, so match the combobox by its name.
+    await expect(row.getByRole('combobox', { name: 'Child', exact: true }).locator('option:checked')).toHaveText(saved.heirs[link.child - 1].name);
+    const parent = link.parent === 'first-holder' ? saved.holder : saved.heirs[link.parent - 1].name;
+    await expect(row.getByRole('combobox', { name: 'Parent', exact: true }).locator('option:checked')).toHaveText(parent);
+    await expect(row.getByRole('combobox', { name: /^Is / })).toHaveValue(link.eligible);
+  }
+  await expect(form.getByLabel("Widow's election")).toHaveValue(saved.electionAnswer);
+}
+
+async function ownerShares(page: Page, death: string) {
+  const owners = landRows(page);
+  await expect(owners).toBeVisible();
+  await expect(owners).toHaveAttribute('data-holdings-asof', death.split(' to ').at(-1)!);
+  const rows = owners.getByRole('listitem');
+  await expect(rows.first()).toBeVisible();
+  return (await rows.allTextContents()).sort();
+}
+
+test('saves and opens the 1899 family with the same fields and shares', async ({ context, page }) => {
+  const requests: Request[] = [];
+  context.on('request', (request) => requests.push(request));
+  const storage = () => page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage } }));
+  await page.goto('./');
+  const form = await startFamily(page);
+  const ready = requests.length;
+  const stored = await storage();
+  await form.getByRole('button', { name: 'Try the 1899 court death' }).click();
+  await form.getByLabel("Widow's election").selectOption('child_part');
+
+  const save = form.getByRole('button', { name: 'Save family file' });
+  const open = form.getByLabel('Open family file');
+  for (const control of [save, open]) {
+    const bounds = await control.boundingBox();
+    expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  }
+  const [download] = await Promise.all([page.waitForEvent('download'), save.click()]);
+  expect(download.suggestedFilename()).toBe('every-heir-family.json');
+  const contents = await readFile(await download.path());
+  const saved = JSON.parse(contents.toString('utf8')) as FamilyFileValues;
+  expect(saved).toMatchObject({ format: 'every-heir-family', version: 1, electionAnswer: 'child_part' });
+  await expectForm(form, saved);
+  // Saving goes to a download, not to the network or browser storage.
+  expect(requests.slice(ready).map((request) => request.url()).filter((url) => !url.startsWith('blob:'))).toEqual([]);
+  expect(await storage()).toEqual(stored);
+  // Opening a file replaces the example, so the help line stops naming the court record.
+  const help = page.locator('.own-family > p').first();
+  await expect(help).toHaveText(/^Filled from the 1899 court record\./);
+  await open.setInputFiles({ name: 'every-heir-family.json', mimeType: 'application/json', buffer: contents });
+  await expectForm(form, saved);
+  await expect(help).toHaveText('Your facts stay in this tab. Save a family file to keep them.');
+
+  const workOut = form.getByRole('button', { name: 'Work out shares', exact: true });
+  await workOut.click();
+  const before = await ownerShares(page, saved.death);
+
+  await page.reload();
+  await startFamily(page);
+  await expect(form.getByLabel('First holder', { exact: true })).toHaveValue('');
+  const savedFile = { name: 'every-heir-family.json', mimeType: 'application/json', buffer: contents };
+  const reopened = requests.length;
+  const storedAfterReload = await storage();
+  await open.setInputFiles(savedFile);
+  await expectForm(form, saved);
+  expect(requests.slice(reopened).map((request) => request.url())).toEqual([]);
+  expect(await storage()).toEqual(storedAfterReload);
+
+  await form.getByLabel("Widow's election").selectOption('dower');
+  await form.getByRole('button', { name: 'Add an heir' }).click();
+  await open.setInputFiles(savedFile);
+  await expect(form.getByRole('group', { name: /^Heir \d+$/ })).toHaveCount(saved.heirs.length);
+  await expect(form.getByLabel("Widow's election")).toHaveValue('child_part');
+
+  await expect(landRows(page)).toHaveCount(0);
+  await workOut.click();
+  expect(await ownerShares(page, saved.death)).toEqual(before);
+});
+
+test('refuses the wrong format and keeps the form empty', async ({ page }) => {
+  await page.goto('./');
+  const form = await startFamily(page);
+  await form.getByLabel('Open family file').setInputFiles({
+    name: 'other.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ format: 'other', version: 1, holder: 'Other holder' })),
+  });
+
+  const alert = form.getByRole('alert');
+  await expect(alert).toHaveCount(1);
+  await expect(alert).toHaveText('This file is not an Every Heir family file.');
+  for (const label of familyFields) await expect(form.getByLabel(label, { exact: true })).toHaveValue('');
+  await expect(form.getByRole('group', { name: /^(Heir|Marriage|Child link) \d+$/ })).toHaveCount(0);
+  await expect(form.getByLabel("Widow's election")).toHaveCount(0);
+});

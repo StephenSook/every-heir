@@ -25,7 +25,7 @@ It replays every court case in the repo and checks each share against the court'
 Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused
 ```
 
-Eight court cases were held out. Their facts were encoded and the engine's predictions were committed in `2da54fc`, and only after that were the court's answers added to the repo. A refusal means the record can't settle that death, so the engine names the reason instead of guessing. The [court check page](https://every-heir.vercel.app/#/check) shows the sealed check and the exact output of `everyheir check-opinions`.
+Eight court cases were held out. Their facts were encoded and the engine's predictions were committed in `2da54fc`, and only after that were the court's answers added to the repo. A refusal means the record can't settle that death, so the engine names the reason instead of guessing. The [court check page](https://every-heir.vercel.app/#/check) shows the sealed check and the last lines of `everyheir check-opinions`.
 
 ## 3. Ask the store yourself (about a minute)
 

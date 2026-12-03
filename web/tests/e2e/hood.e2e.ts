@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
+import type { WorkerRequest, WorkerResponse } from '../../src/engine/protocol';
+import { parseExport } from '../../src/engine/verify';
 import { expectAccessible, expectReady } from './privacy';
 
 test('each_row_literal_is_in_claims_block', async ({ page }, testInfo) => {
@@ -44,4 +46,136 @@ test('each_row_literal_is_in_claims_block', async ({ page }, testInfo) => {
   await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Under the hood' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Judge');
   await expect(hood.locator('[data-hood-row]').first()).toBeVisible();
+});
+
+test('live_counts_match_the_graph', async ({ page }) => {
+  const read = (file: string) => readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8');
+  const { facts, deaths } = parseExport(read('data/export/reed-v-norman.json'));
+  const rules = parseExport(read('data/export/rules-only.json')).store!;
+  const { constraints } = JSON.parse(read('web/src/evidence/store.json')) as { constraints: number };
+  const settled = deaths.filter(({ settled }) => settled);
+  const eras = new Set(settled.map(({ era }) => era));
+  const courtQuotes = rules.relationships.filter(({ type, start }) => type === 'QUOTES' && eras.has(start));
+  // Court replay loads the rules it uses. Edit replay loads the full rule book and adds one Person.
+  const familyNodes = facts.people.length + new Set(facts.held.map(({ tract }) => tract)).size;
+  const courtNodes = familyNodes + eras.size + courtQuotes.length;
+  const courtRelationships = facts.child_of.length + facts.married.length + facts.died_with.length + facts.held.length
+    + settled.reduce((count, { shares }) => count + 1 + shares.length, 0) + courtQuotes.length;
+  const editedNodes = familyNodes + rules.nodes.length + 1;
+
+  await page.addInitScript(() => {
+    const traffic = { requests: 0, replies: [] as Extract<WorkerResponse, { kind: 'hood' }>[] };
+    const BaseWorker = window.Worker;
+    window.Worker = class extends BaseWorker {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options);
+        this.addEventListener('message', ({ data }: MessageEvent<WorkerResponse>) => {
+          if (data.kind === 'hood') traffic.replies.push(data);
+        });
+      }
+      postMessage(message: WorkerRequest, transfer?: Transferable[] | StructuredSerializeOptions) {
+        if (message.kind === 'hood') traffic.requests++;
+        if (Array.isArray(transfer)) super.postMessage(message, transfer);
+        else super.postMessage(message, transfer);
+      }
+    };
+    Object.assign(window, { hoodTraffic: traffic });
+  });
+  const traffic = () => page.evaluate(() => (window as unknown as { hoodTraffic: {
+    requests: number; replies: Extract<WorkerResponse, { kind: 'hood' }>[];
+  } }).hoodTraffic);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await expectReady(page);
+  expect((await traffic()).requests).toBe(0);
+  const hood = page.getByRole('region', { name: 'Under the hood' });
+  const summary = hood.getByText('Under the hood', { exact: true });
+  await summary.focus();
+  await summary.press('Enter');
+  await expect(summary).toBeFocused();
+  const live = hood.locator('.hood-live').filter({ has: page.getByRole('heading', { name: 'Live in this tab', exact: true }) });
+  const nodes = live.locator('[data-hood-count="nodes"]');
+  const relationships = live.locator('[data-hood-count="relationships"]');
+  const queryMs = live.locator('[data-hood-query-ms]');
+  const expectQueryTime = async () => {
+    const engine = await page.locator('#engine-status').getByRole('status').innerText();
+    const ms = engine.match(/(\d+\.\d ms)/)?.[1];
+    expect(ms).toBeTruthy();
+    await expect(queryMs).toHaveText(ms!);
+  };
+
+  await expect(nodes).toHaveText(String(courtNodes));
+  await expect(relationships).toHaveText(String(courtRelationships));
+  await expect(live.locator('[data-hood-count="constraints"]')).toHaveText(String(constraints));
+  await expectQueryTime();
+  const initial = await traffic();
+  expect(initial.requests).toBe(1);
+  expect(initial.replies).toHaveLength(1);
+  expect(initial.replies[0]).toMatchObject({ nodes: courtNodes, relationships: courtRelationships, constraints });
+  const [{ tract, plan, rows }] = initial.replies[0].plans;
+  const rootOperator = plan.root?.operator;
+  expect(rootOperator).toEqual(expect.any(String));
+  expect(rows).toBe(await page.locator('.land-owners [data-owner]').count());
+  const planText = live.locator('pre');
+  await expect(planText).toHaveCount(1);
+  await expect(planText).toBeHidden();
+  await live.getByText('Query plan from Relate', { exact: true }).click();
+  await expect(planText).toBeVisible();
+  await expect(live.getByText(`PROFILE of the bundled holdings query for ${tract} on ${initial.replies[0].asof} (all owners): ${rows} rows`)).toBeVisible();
+  await expect(live.getByText('Times change from run to run.', { exact: true })).toBeVisible();
+  // The same table as the README block for everyheir explain.
+  const readmeBlock = read('README.md').split("### Relate's plan for the holdings query")[1].split('```text\n')[1];
+  const readmeHeader = readmeBlock.split('\n').find((line) => line.startsWith('Operator '));
+  const lines = (await planText.innerText()).split('\n');
+  expect(lines[0]).toBe(readmeHeader);
+  expect(lines[1].split(/\s+/)[0]).toBe(rootOperator);
+  expect(lines.at(-1)).toMatch(/^Total DB hits \d+, elapsed \d+\.\d{3} ms$/);
+
+  const slider = page.getByRole('slider', { name: /Year/ });
+  const year = Number(await slider.inputValue());
+  await slider.press('ArrowLeft');
+  await expect(slider).toHaveValue(String(year - 1));
+  await expectQueryTime();
+  expect((await traffic()).requests).toBe(1);
+
+  await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('9 owners');
+  await expect(nodes).toHaveText(String(editedNodes));
+  expect((await traffic()).replies[1].nodes - initial.replies[0].nodes).toBe(editedNodes - courtNodes);
+  await expectQueryTime();
+  expect((await traffic()).requests).toBe(2);
+
+  await page.getByRole('button', { name: 'Undo edit' }).click();
+  await expect(nodes).toHaveText(String(courtNodes));
+  await expect(relationships).toHaveText(String(courtRelationships));
+  await expectQueryTime();
+  expect((await traffic()).requests).toBe(3);
+
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Under the hood' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Judge');
+  await expect(nodes).toHaveText(String(courtNodes));
+  await expectQueryTime();
+});
+
+test('live_counts_match_the_private_graph', async ({ page }) => {
+  const rulesExport = readFileSync(new URL('../../../data/export/rules-only.json', import.meta.url), 'utf8');
+  const rules = parseExport(rulesExport).store!;
+
+  await page.goto('./');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  await page.getByRole('button', { name: 'Try the 1899 court death' }).click();
+  await page.getByRole('combobox', { name: "Widow's election" }).selectOption({ label: "Child's part" });
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(page.getByRole('button', { name: 'Back to court family' })).toBeVisible();
+
+  const hood = page.getByRole('region', { name: 'Under the hood' });
+  await hood.getByText('Under the hood', { exact: true }).click();
+  const live = hood.locator('.hood-live').filter({ has: page.getByRole('heading', { name: 'Live in this tab', exact: true }) });
+  // The example adds three people and one tract to the full rule book.
+  await expect(live.locator('[data-hood-count="nodes"]')).toHaveText(String(rules.nodes.length + 4));
+  // It adds one holding, one marriage, one child link, one settlement and two transfers.
+  await expect(live.locator('[data-hood-count="relationships"]')).toHaveText(String(rules.relationships.length + 6));
 });

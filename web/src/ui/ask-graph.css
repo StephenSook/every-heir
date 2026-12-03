@@ -1,0 +1,86 @@
+.ask-graph {
+  margin-block: var(--s-5);
+  border-block: 1px solid var(--rule);
+  padding-block: var(--s-4);
+}
+
+.ask-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--s-2);
+  margin: 0 0 var(--s-4);
+  padding: 0;
+  list-style: none;
+}
+
+.ask-presets button {
+  width: 100%;
+  height: 100%;
+  min-height: var(--tap);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ask-presets button:hover:not(:disabled) {
+  background: var(--soft);
+}
+
+.ask-graph form,
+.ask-graph label {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.ask-graph label {
+  font: 500 var(--fs-label) / 1.4 var(--mono);
+}
+
+.ask-graph :is(textarea, input) {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: var(--s-2);
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem / 1.5 var(--mono);
+}
+
+.ask-graph textarea {
+  resize: vertical;
+}
+
+.ask-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--s-2);
+}
+
+.ask-graph .record-action {
+  justify-self: start;
+}
+
+.ask-graph button:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.ask-graph :is(button, textarea, input, .ask-table):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.ask-graph .ask-error {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ask-table {
+  overflow-x: auto;
+  margin-block-start: var(--s-2);
+}

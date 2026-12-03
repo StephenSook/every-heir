@@ -48,6 +48,35 @@ test('last_good_result_stays', async ({ page }) => {
   await expect(landRows(page)).toHaveAttribute('data-holdings-asof', '1920-12-31');
 });
 
+test('stopped_band_shows_after_a_refused_edit', async ({ page }) => {
+  const headline = page.getByRole('heading', { level: 1 });
+  const before = (await headline.textContent())!;
+  const band = page.getByText('Not updated. Shares unchanged.', { exact: true });
+  await expect(band).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Edit family' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Edit family' });
+  await sheet.getByRole('tab', { name: 'Change a date' }).click();
+  await sheet.getByLabel('Person', { exact: true }).selectOption('rachel-norman-reed');
+  await sheet.getByLabel('Date', { exact: true }).fill('1968-09-01');
+  await sheet.getByRole('button', { name: 'Save and replay' }).click();
+  await expect(sheet.getByRole('alert')).toContainText('rule_date_disputed');
+  await sheet.getByRole('button', { name: 'Close edit' }).click();
+
+  await expect(band).toBeVisible();
+  await expect(headline).toHaveText(before);
+  await expect(page.locator('h1 + p').and(band)).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const headlineBox = (await headline.boundingBox())!;
+  const bandBox = (await band.boundingBox())!;
+  const landBarBox = (await page.locator('.land-stage > .land-strip').boundingBox())!;
+  expect(bandBox.y).toBeGreaterThanOrEqual(headlineBox.y + headlineBox.height);
+  expect(bandBox.y).toBeLessThan(landBarBox.y);
+
+  await page.getByRole('alert').getByRole('button', { name: 'Dismiss' }).click();
+  await expect(band).toHaveCount(0);
+});
+
 test('focus_trap_and_return', async ({ page }) => {
   const opener = page.getByRole('button', { name: 'Edit family' });
   await opener.focus();
