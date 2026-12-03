@@ -115,6 +115,23 @@ final class OwnFamilyStatusTests: XCTestCase {
         XCTAssertFalse(status(marriages: [Marriage(id: "marriage-wife", spouse: "wife", sex: "M")]).electionNeeded)
     }
 
+    func testThirtyLinksBelowASurvivingChildHideTheElection() {
+        XCTAssertFalse(electionNeeded(linksBelowChild: 30))
+    }
+
+    func testTwentyNineLinksBelowASurvivingChildKeepTheElection() {
+        XCTAssertTrue(electionNeeded(linksBelowChild: 29))
+    }
+
+    private func electionNeeded(linksBelowChild: Int) -> Bool {
+        // Test fixture: a surviving wife, child, and chain of descendants.
+        let descendants = (1...linksBelowChild).map { with(grandchild, id: "descendant-\($0)", day: grandchild.day) }
+        let links = descendants.enumerated().map { index, heir in
+            link(index == 0 ? child.id : descendants[index - 1].id, heir.id)
+        }
+        return status(heirs: [wife, child] + descendants, children: [childLink] + links).electionNeeded
+    }
+
     func testVisitsGeneration30AndStopsBeforeGeneration31() {
         let ancestors = (1...30).map { Heir(id: "generation-\($0)", evidence: .died, day: "1949-12-31") }
         let links = ancestors.enumerated().map { i, heir in link(i == 0 ? "holder" : ancestors[i - 1].id, heir.id) }

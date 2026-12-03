@@ -1,16 +1,15 @@
 import Foundation
 
 /// Who outlived a first holder and whether the form asks the widow's election, as the web's
-/// own-family-status.ts decides it (b3da83e on lane/web). It mirrors cypher/spouses.cypher and
-/// cypher/descendants.cypher, so the form asks the election only when the engine will read the
-/// answer.
+/// own-family-status.ts decides it. The form asks the election only when the engine reads it.
 ///
 /// Each heir is predeceased when they died before the first day of the death, survives when they
 /// died or were known alive after its last day, and is otherwise unclear. The queries also handle
-/// birth dates and deaths at the same moment; this form takes neither. Child links are followed
-/// only through predeceased people, up to 30 generations. The election is asked in an era that
+/// birth dates and deaths at the same moment. For survival, the form follows child links only
+/// through predeceased people, up to 30 generations. The election is asked in an era that
 /// needs it, when exactly one spouse survives and she is female, no spouse or reached descendant
 /// is unclear, no descendant is reached by two lines, and a reached descendant survives.
+/// Every child line must also fit within the engine's 30-link bound.
 enum OwnFamilyStatus {
     enum Status: Equatable, Sendable {
         case predeceased
@@ -37,7 +36,7 @@ enum OwnFamilyStatus {
         let electionNeeded: Bool
     }
 
-    static let generations = 30
+    private static let maxDescentDepth = 30
 
     static func of(
         decedent: String, death: (from: String, to: String), eraNeedsElection: Bool,
@@ -67,7 +66,7 @@ enum OwnFamilyStatus {
             for id in childrenByParent[parent] ?? [] {
                 guard let status = statuses[id], !path.contains(id) else { continue }
                 descendants.append(Descendant(id: id, parent: parent, depth: depth, status: status))
-                if depth < generations && status == .predeceased {
+                if depth < maxDescentDepth && status == .predeceased {
                     path.insert(id)
                     visit(id, depth + 1)
                     path.remove(id)
@@ -76,6 +75,18 @@ enum OwnFamilyStatus {
         }
         visit(decedent, 1)
 
+        // The engine checks the depth of every child line before it looks at survival.
+        func exceedsDescentBound(_ parent: String, _ depth: Int) -> Bool {
+            if depth > maxDescentDepth { return true }
+            for id in childrenByParent[parent] ?? [] {
+                guard path.insert(id).inserted else { continue }
+                let over = exceedsDescentBound(id, depth + 1)
+                path.remove(id)
+                if over { return true }
+            }
+            return false
+        }
+
         let survivors = spouses.filter { $0.status == .survives }
         let unclear = (spouses.map(\.status) + descendants.map(\.status)).contains(.unclear)
         let multipleDescentLines = Set(descendants.map(\.id)).count < descendants.count
@@ -83,7 +94,7 @@ enum OwnFamilyStatus {
         let liveLine = descendants.contains { $0.status == .survives }
         let electionNeeded =
             eraNeedsElection && survivors.count == 1 && survivors[0].sex == "F" && !unclear && !multipleDescentLines
-            && liveLine
+            && liveLine && !exceedsDescentBound(decedent, 0)
         return Result(spouses: spouses, descendants: descendants, electionNeeded: electionNeeded)
     }
 }
