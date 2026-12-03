@@ -55,7 +55,7 @@ def test_the_expected_text_and_the_pasted_output_come_from_a_run(
     assert expected in out.splitlines()
     pasted = fence_after(text(), "The last lines it prints:")
     assert len(pasted.splitlines()) >= 8
-    assert out.endswith(pasted)
+    assert out.endswith(pasted.split("\n\n", 1)[0].rstrip("\n") + "\n")
 
 
 def test_every_other_command_runs_and_leaves_the_store_as_it_was() -> None:

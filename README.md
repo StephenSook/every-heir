@@ -128,9 +128,27 @@ Each row is a question the CLI, the page or the apps ask the store, the pattern 
 - `[cli, "clone", str(folder), str(dest)]`
 <!-- CLAIMS:END -->
 
+`scripts/rollback_check.py` copies the committed store, writes one node in a transaction, rolls it back, and shows that the counts and the file's SHA-256 are unchanged.
+
+```bash
+uv run python scripts/rollback_check.py
+```
+
+It prints:
+
+```text
+committed store data/every-heir.rl: 44 nodes, 49 relationships
+copy opened for writing: 44 nodes, 49 relationships
+after one CREATE inside the transaction: 45 nodes, 49 relationships
+after rollback_transaction: 44 nodes, 49 relationships, no rollback-probe node
+data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
+```
+
 ## Setup and run
 
 You need bash and Python 3.12 or later. [uv](https://docs.astral.sh/uv/getting-started/installation/) is the fast path, but you don't need it. You don't need a key, an account or Docker.
+
+`bash scripts/ci_local.sh` runs every check CI runs and prints each check's own exit code. CI runs the web checks as a second job beside the others, and pins gitleaks 8.30.1, while the local run uses the gitleaks on your PATH. If Node can't run, set `CI_LOCAL_SKIP_WEB=1` and the web steps print `NOT RUN`.
 
 ### Docker Compose
 
@@ -171,7 +189,12 @@ Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figu
 Rerun with the current engine (not blind): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7
   families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
   not blind: the engine changed since sealing
+
+J. C. Reed's row from the relate CLI, read-only on data/every-heir.rl:
+{"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
 ```
+
+Without the relate CLI, the last line is "relate CLI is not on PATH. Run bash scripts/install-relate.sh (see README section 'Install the relate CLI')."
 
 The first line is Reed v. Norman, the case the rules were built on. Every figure the court decided matches.
 
@@ -271,6 +294,62 @@ To point your own agent at the store, add this to your MCP client's config. It n
 ```
 
 Ask it for `read_cypher` with the text of `cypher/holdings.cypher` as the statement and `{"tract": "reed-premises", "as_of": "1920-12-31"}` as the parameters, and you get the same eight rows as the `relate` line.
+
+Run `scripts/mcp_ask.py` with no agent to list the tools, ask for holdings, try a write and check the store's SHA-256.
+
+```bash
+uv run python scripts/mcp_ask.py
+```
+
+It prints:
+
+```text
+Recorded SHA-256 of data/every-heir.rl.
+Started the README's MCP server.
+Initialized MCP 2025-06-18.
+Tools: get_schema, read_cypher
+{"owner": "jc-reed", "name": "J. C. Reed", "num": "5", "den": "8", "paths": 2, "died_unsettled": false}
+Write refused: Only MATCH queries are allowed for read-query
+Server opened the store read-only.
+SHA-256 unchanged.
+```
+
+[AGENTS.md](AGENTS.md) tells an agent how to ask the store and report a share. The relate CLI can install Relate's own agent skill for Claude Code.
+
+```bash
+relate skill install --agent claude-code
+```
+
+Serve the store over Bolt for any Neo4j driver with read-only access on loopback only.
+
+```bash
+DO_NOT_TRACK=1 relate serve --database :memory: --load data/every-heir.rl --bolt 7687 --auth none
+```
+
+In a second terminal, use the official Neo4j Python driver to connect to `bolt://localhost:7687` with no authentication and ask for J. C. Reed's two paths.
+
+```bash
+uv run --no-project --with neo4j==6.4.1 python - <<'PY'
+from neo4j import GraphDatabase
+
+QUERY = """MATCH p = (:Tract {id: 'reed-premises'})<-[:HELD]-(:Person)-[:PASSED_TO]->{1,30}(:Person {id: 'jc-reed'})
+RETURN [n IN nodes(p) | coalesce(n.name, n.id)] AS path
+ORDER BY length(p)"""
+
+with GraphDatabase.driver("bolt://localhost:7687", auth=None) as driver:
+    for record in driver.execute_query(QUERY).records:
+        print(" -> ".join(record["path"]))
+PY
+```
+
+It prints:
+
+```text
+the premises in dispute, Catoosa County -> J. J. Reed -> J. C. Reed
+the premises in dispute, Catoosa County -> J. J. Reed -> Rachel Norman Reed -> J. C. Reed
+```
+
+Writes fail because the store is loaded read-only, and Ctrl-C stops the server.
 
 ### Check it yourself with the relate CLI
 

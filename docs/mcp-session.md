@@ -1,6 +1,6 @@
 # An MCP session against the committed store
 
-Scripted client, no model. `scripts/mcp_session.py` sends each request below, in this order, to the server config the README prints. The client is the `Session` class in `tests/test_mcp_door.py`. No language model chooses the calls.
+Scripted client, no model. `scripts/mcp_session.py` sends each request below, in this order, to the server config the README prints. The client is the `Session` class in `scripts/mcp_client.py`. No language model chooses the calls.
 
 ```json
 {

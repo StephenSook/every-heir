@@ -10,7 +10,10 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from everyheir.rules import REPO_ROOT
+from test_readme import fence_after, field, text
 
 SCRIPT = REPO_ROOT / "scripts" / "judge-demo.sh"
 EXPORT = ["uv", "export", "--frozen", "--no-dev", "--no-emit-project", "--no-header"]
@@ -32,6 +35,64 @@ def test_with_uv_it_prints_the_readme_line() -> None:
     )
     assert run.returncode == 0, run.stderr
     assert expected in run.stdout.splitlines()
+
+
+def test_with_relate_stdout_ends_with_the_readme_block() -> None:
+    if shutil.which("relate") is None:
+        if os.environ.get("CI"):
+            pytest.fail("The relate CLI is not on PATH, and CI installs it.")
+        pytest.skip("The relate CLI is required. CI installs it.")
+    readme = text()
+    run = subprocess.run(
+        ["bash", str(SCRIPT)], cwd=REPO_ROOT, capture_output=True, text=True, timeout=300
+    )
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.endswith(fence_after(readme, "J. C. Reed's row:"))
+    assert run.stdout.endswith(fence_after(readme, "The last lines it prints:"))
+
+
+def test_relate_command_matches_the_readme() -> None:
+    command = fence_after(text(), "### Ask the store yourself").splitlines()[2].encode("utf-8")
+    assert any(
+        line.lstrip(b" ").partition(b" | ")[0] == command
+        for line in SCRIPT.read_bytes().splitlines()
+    )
+
+
+def test_without_relate_it_prints_the_readme_install_line(tmp_path: Path) -> None:
+    uv = shutil.which("uv")
+    assert uv is not None
+    (tmp_path / "uv").symlink_to(uv)
+    path = f"{tmp_path}:{NO_UV_PATH}"
+    assert shutil.which("relate", path=path) is None
+    readme = text()
+    run = subprocess.run(
+        ["bash", str(SCRIPT)],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PATH": path},
+        timeout=300,
+    )
+    assert run.returncode == 0, run.stderr
+    assert field(readme, "JUDGE-EXPECTED", "text") in run.stdout.splitlines()
+    last_line = run.stdout.splitlines()[-1]
+    assert last_line.startswith("relate CLI is not on PATH.")
+    assert "bash scripts/install-relate.sh" in last_line
+    assert f'"{last_line}"' in readme.split("The last lines it prints:", 1)[1]
+
+
+def test_a_failed_opinion_check_stops_the_script() -> None:
+    run = subprocess.run(
+        ["bash", str(SCRIPT), "--unknown-option"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert run.returncode == 2, run.stderr
+    assert "unrecognized arguments: --unknown-option" in run.stderr
+    assert run.stdout == ""
 
 
 def test_without_uv_an_old_python_is_refused_by_name(tmp_path: Path) -> None:

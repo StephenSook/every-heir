@@ -1,6 +1,6 @@
 {
   "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
-  "built_at_commit": "c4df6a6bdd0d9382c94eda6dbccc7d900c71b592",
+  "built_at_commit": "65146a5db06bb57e24ade2598bb7bc8eb2f8fa14",
   "built_on": "2026-12-02",
   "facts": {
     "court.development.figures": {
@@ -748,7 +748,7 @@
       "source": "data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27"
     },
     "relate.capability_families": {
-      "value": 11,
+      "value": 13,
       "tag": "MEASURED",
       "what": "of the 24 Relate capability families, the ones the judged path uses",
       "source": "uv run python scripts/relate_footprint.py"
