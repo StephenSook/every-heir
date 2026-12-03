@@ -85,6 +85,8 @@ def test_every_figure_equals_the_reveal_and_the_graph() -> None:
             assert after[:5] == before[:5]
             assert before[6:] == ("refused", str(["unverified_era"]))
             assert after[6:] == ("matched", "[]")
+            # Matched means the graph's share is the court's, so the share itself is checked too.
+            assert after[5] == after[4]
 
 
 def test_the_sealed_tally_equals_the_reveal_summary() -> None:

@@ -3648,3 +3648,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the phone and email rules skip only the files that sources/manifest.json lists as PDF text sources under sources/legis/, not every text file there. The guard's self-test plants an unlisted sources/legis/contacts.txt and still catches it. The 2023 summary prints the Legislative Counsel office's public email, so that rule shares the exemption.
 - Why: review round 1 on the eras (Astra) found any `.txt` dropped in sources/legis/ escaped the phone rule.
 - Checked: the guard passes on the repo, and its self-test rejects all eleven planted violations.
+
+### The prediction and seal tests check the values, not only the shape
+
+- What: the gigger-v-white prediction test requires today's prediction file to equal, byte for byte, the file committed at f4ea245. The seal test requires each gigger-v-white figure that now matches to carry a graph share equal to the court's.
+- Why: review round 1 on the eras (Astra) found a rewritten prediction or a wrong graph share beside "matched" would both have passed.
+- Checked: an edit to the prediction file makes the test fail. Every matched figure in the release results has a graph share equal to the court's.
