@@ -3660,3 +3660,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the current-text test reads every row of the Legislative Counsel's tables of Code sections amended at the 2023, 2024, 2025 and 2026 sessions. That covers single sections, lists joined by "and" or commas, ranges with "through", and rows that wrap a line. It checks numerically that no row or range covers 53-2-1, and fails if any row is left unread. The official 2023 table replaces the Senate Research Office synopsis as the 2023 source. The 2022 era's reasons name the four tables. The 1998 era's end-date reason says deaths from 2022-07-01 settle under the 2022 era. The 1982 note says adoption isn't modeled: a child link counts as a birth child, and the settlement says so as an assumption.
 - Why: review round 1 on the eras (Astra) found the tests counted section numbers anywhere in each document, so they passed with the tables cut out, and the 2023 check rested on a synopsis that named no sections. It also found the two notes described refusals the engine doesn't issue.
 - Checked: cutting each 2024 to 2026 summary before its table now leaves zero rows and fails. The positive controls are 53-2-3 and 53-2-9 in 2025, 53-2-27 in 2026 and 53-5-61 in 2023. Every era still verifies and stays person-checked, because only their notes changed. rules/current.json records fe40a5c6.
+
+### Say why a keyed model test run stops today, and where to re-run it from
+
+- What: the README's model test section says a keyed run stops before any model call until the case list is registered again, because the 1982 and 1985 eras changed gigger-v-white's left-out reason. It names the registration commit, `d897c19`, to re-run the registered test from. A test checks that commit against `records.registered_commit`.
+- Why: review round 1 on the eras (Astra) found the README's command now exits 2 with no model call.
+- Checked: the new test passes and reads the commit from the code.

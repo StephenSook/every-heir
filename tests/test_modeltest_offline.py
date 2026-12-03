@@ -1955,3 +1955,9 @@ def test_a_corrected_call_counts_when_its_arguments_change() -> None:
         assert session.recovered == 2
     finally:
         session.close()
+
+
+def test_the_readme_names_the_registration_commit_to_re_run_from() -> None:
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    commit = records.registered_commit(REPO_ROOT)
+    assert f"check out its registration commit, `{commit[:7]}`, first." in readme

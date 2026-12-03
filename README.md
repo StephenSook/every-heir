@@ -541,6 +541,8 @@ To re-run it, put your own key in `ANTHROPIC_API_KEY`, in `.env` or in your shel
 
 A keyed run needs a clean Git tree, the pinned model and a dollar cap above zero and at most $75.
 
+The 1982 and 1985 eras were read after the test was registered, so today's case list gives gigger-v-white a different left-out reason from `eval/scoring.json`, and a keyed run stops before any model call until the case list is registered again. To re-run the registered test, check out its registration commit, `d897c19`, first.
+
 `uv run everyheir model-test --check` re-scores every published record set without a key.
 
 ### Limits
