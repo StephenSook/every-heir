@@ -8,6 +8,7 @@ import com.stephensookra.everyheir.core.Outcome
 import com.stephensookra.everyheir.core.civilDate
 import com.stephensookra.everyheir.engine.BundledStore
 import com.stephensookra.everyheir.engine.CourtExample
+import com.stephensookra.everyheir.engine.FamilySnapshot
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.OwnFamilyEntry
 import com.stephensookra.everyheir.engine.OwnFamilyStatus
@@ -110,7 +111,8 @@ class OwnFamilyGenerationsTest {
         val text = worksheetText(snapshot, stopped, "2005-06-01")
         assertTrue(text.contains(
             "\nFACTS STILL MISSING\nchild b's death is not worked out: " +
-                "The record does not show whether someone outlived the person who died.\n",
+                "The record does not show whether someone outlived the person who died.\n" +
+                "Confirm the estate record and heirs.\n",
         ))
     }
 
@@ -142,6 +144,64 @@ class OwnFamilyGenerationsTest {
         val shown = assertVector("spouses_floor_1990")
         val plan = (shown.deaths.single().outcome as Outcome.Ok).value
         assertEquals("spouse-and-descendants", plan.shares.single { it.heir == "w" }.quote)
+    }
+
+    @Test
+    fun worksheetAssumptionsMatchEverySharedVector() {
+        val cases = vectors.getJSONObject("cases")
+        assertTrue(cases.has("widows_dower_1950"))
+        for (name in cases.keys().asSequence().sorted()) {
+            val shown = assertVector(name)
+            val vector = cases.getJSONObject(name)
+            val holder = vector.getJSONArray("entries").objects().single { it.getString("call") == "add_holding" }
+                .getJSONObject("args").getString("person")
+            val assumptions = vector.getJSONObject("assumptions")
+            val expected = assumptions.keys().asSequence().associateWith { assumptions.getJSONArray(it).strings() }
+            assertAssumptions(shown.snapshot, expected, name) { id -> if (id == OwnFamilyEntry.holderId) holder else id }
+        }
+    }
+
+    @Test
+    fun courtWorksheetAssumptionsMatchTheBundledExport() {
+        val export = app.assets.open("data/export/reed-v-norman.json").bufferedReader().use { JSONObject(it.readText()) }
+        val expected = export.getJSONArray("deaths").objects().mapNotNull { death ->
+            death.optJSONArray("assumptions")?.let { death.getString("person") to it.strings() }
+        }.toMap()
+        assertTrue(expected.isNotEmpty())
+        assertAssumptions(store.open(), expected, "court family") { it }
+    }
+
+    @Test
+    fun worksheetFollowUpsMatchTheOwnerRecord() {
+        val snapshot = assertVector("court_example_reed").snapshot
+        val unknown = "Confirm whether the owner is living. If deceased, find the death and estate records."
+        val estate = "Confirm the estate record and heirs."
+        val (first, last) = snapshot.days
+        val before = worksheetText(snapshot, first)
+        val after = worksheetText(snapshot, last)
+        assertEquals(listOf(unknown), before.lines().filter { it == unknown || it == estate })
+        assertEquals(listOf(estate), after.lines().filter { it == unknown || it == estate })
+        assertTrue(after.contains("Rachel Norman Reed's death is not worked out:"))
+    }
+
+    private fun assertAssumptions(
+        snapshot: FamilySnapshot, expected: Map<String, List<String>>, label: String, fixtureId: (String) -> String,
+    ) {
+        val seen = mutableSetOf<String>()
+        for (land in snapshot.days) {
+            val text = worksheetText(snapshot, land)
+            for (transfer in land.holdings.flatMap { it.paths }.flatMap { it.transfers }) {
+                val id = fixtureId(transfer.from)
+                val lines = expected.getValue(id)
+                seen += id
+                assertEquals("$label: $id", lines, snapshot.assumptions(transfer))
+                if (lines.isNotEmpty()) {
+                    val block = lines.joinToString("\n", prefix = "\n", postfix = "\n") { "      $it" }
+                    assertTrue("$label: $id in the text", text.contains(block))
+                }
+            }
+        }
+        assertEquals(label, expected.keys, seen)
     }
 
     /** Checks the file is the one made with the bundled rules, then enters one case's family. */
@@ -189,8 +249,11 @@ class OwnFamilyGenerationsTest {
         assertEquals(expectedDeaths.map { it.refusalCodes() }, days.map { it.moment.refusals.map { stop -> stop.code } })
         val owners = vector.getJSONObject("owners")
         for (land in days) {
+            // The court form uses the first day of an heir's death range. Read the vector's
+            // dates from the store below even when they do not coincide with a day on screen.
+            val expected = owners.optJSONObject(land.day.toString()) ?: continue
             assertEquals(
-                owners.getJSONObject(land.day.toString()).fractions(),
+                expected.fractions(),
                 land.holdings.associate { fixtureId(it.owner.id) to "${it.owner.num}/${it.owner.den}" },
             )
         }
@@ -222,7 +285,6 @@ class OwnFamilyGenerationsTest {
         val heirs = (people - holder).map { (id, person) ->
             val died = person.optJSONArray("died")
             val evidence = if (died == null) OwnFamilyEntry.Evidence.Alive else OwnFamilyEntry.Evidence.Died
-            if (died != null) assertEquals(died.getString(0), died.getString(1))
             OwnFamilyEntry.Heir(id, person.getString("name"), evidence, died?.getString(0) ?: person.getString("alive_on"))
         }
         val links = entries.filter { it.getString("call") == "add_child" }.mapIndexed { index, step ->
@@ -241,11 +303,12 @@ class OwnFamilyGenerationsTest {
             holder = first.getString("name"), tract = holding.getString("tract_name"),
             share = "${holding.getString("num")}/${holding.getString("den")}",
             death = listOf(span.getString(0), span.getString(1)).distinct().joinToString(" to "),
-            heirs = heirs, marriages = marriages, children = links,
+            heirs = heirs, marriages = marriages, children = links, election = first.optString("spouse_election"),
         )
     }
 
     private fun JSONArray.objects() = List(length()) { getJSONObject(it) }
+    private fun JSONArray.strings() = List(length()) { getString(it) }
     private fun JSONObject.fractions() = keys().asSequence().associateWith { getString(it) }
     private fun JSONObject.refusalCodes() = optJSONArray("refused_codes")?.let { codes ->
         List(codes.length()) { codes.getString(it) }

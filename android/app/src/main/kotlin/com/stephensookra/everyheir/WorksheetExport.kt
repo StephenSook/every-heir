@@ -65,7 +65,6 @@ private fun StringBuilder.appendOwnership(snapshot: FamilySnapshot, land: Land) 
     appendLine("OWNERS")
     for (holding in land.holdings) {
         appendLine("${holding.owner.name}: ${holding.share} (${holding.share.spoken()})")
-        if (holding.owner.diedUnsettled) appendLine("  $estateStatus")
         if (holding.paths.size > 1) appendLine("  ${PathArithmetic.sum(holding.paths.map { it.share }, holding.share)}")
         for ((index, path) in holding.paths.withIndex()) {
             val arithmetic = path.arithmetic.transfers()
@@ -76,15 +75,18 @@ private fun StringBuilder.appendOwnership(snapshot: FamilySnapshot, land: Land) 
                 appendLine("      ${transfer.deathText()}")
                 val quote = transfer.quote
                 appendLine("      \"${quote.readingText}\"")
-                appendLine("      ${quote.cite}")
+                val source = listOf(quote.cite, quote.url).filter { it.isNotEmpty() }.joinToString(", ")
+                if (source.isNotEmpty()) appendLine("      Source: $source")
                 for (line in snapshot.assumptions(transfer)) appendLine("      $line")
             }
             appendLine("    ${path.arithmetic.equation()}")
         }
+        val missing = holding.missing
+        if (missing.isNotEmpty()) {
+            appendLine("FACTS STILL MISSING")
+            for (line in missing) appendLine(line)
+        }
     }
-    appendLine()
-    appendLine("FACTS STILL MISSING")
-    for (line in land.missing.ifEmpty { listOf(nothingMissing) }) appendLine(line)
     appendLine()
     appendLine(limitLine)
 }

@@ -381,8 +381,7 @@ class FamilyScreensTest {
                 })
                 val quote = childrenQuote()
                 assertTrue(text.contains(quote.getString("reading_text")))
-                assertTrue(text.contains(quote.getString("cite")))
-                assertTrue(quote.getString("url") !in text)
+                assertTrue("Source: ${quote.getString("cite")}, ${quote.getString("url")}" in lines)
                 val worksheet = WorksheetPdf(target, text)
                 file.outputStream().use { worksheet.writeTo(it) }
                 val allPages = (0 until worksheet.pageCount).toList()
@@ -409,7 +408,8 @@ class FamilyScreensTest {
 
     @Test
     fun fractionsAreSpokenAndInteractiveTargetsAreAtLeast48Dp() {
-        tag("owner-jc-reed").assertContentDescriptionContains("J. C. Reed, five eighths")
+        // The row reads its share in words and then its living status, as the web's list does.
+        tag("owner-jc-reed").assertContentDescriptionEquals("J. C. Reed, five eighths, Living on record")
         tag("land-bar").assertContentDescriptionContains("Land bar, ${owners.size} owners")
         assertTargets("previous-death", "next-death", "add-relative", "open-worksheet")
         click("add-relative")

@@ -4163,3 +4163,21 @@ One entry per change: what changed, why, and how it was checked.
 - What: on both phones' own-family form and the court family's Add a relative sheet, a definite No now stops with `child_not_eligible`: "You answered No, so this child isn't counted in the shares." and its fix, read from `docs/refusals.json`. Unknown or no answer still stops with `inheritance_unconfirmed`. The own-family picker keeps the web's "Choose yes or no", "Yes" and "No". Step 6 of the review notes now says what No and an unanswered question each do.
 - Why: the audit (H4) asked that No and Unknown no longer share one card. Its meaning now matches the web's `eligibilityRefusal`.
 - Checked: new tests on both phones check the No card on both entry paths and that Unknown and unanswered still give `inheritance_unconfirmed`. Android's catalogue test expects 48 codes. With No mapped back to `inheritance_unconfirmed`, 3 Android tests and 2 iPhone tests fail. Android passes 62 of 62 device tests in the eligibility, preset and catalogue classes. The iPhone passes 47 unit tests and 12 UI tests. `check_listing.py` passes with 90 sentences.
+
+### The phone worksheets print the engine's assumption lines, including dower
+
+- What: each step on both phones' worksheets now lists the engine's assumptions for that death, in engine order, with Python's exact text. That includes the dower line ("<widow> took dower, so she has no share of the fee; the land is subject to her dower"). The court worksheet uses the assumptions in the bundled, SHA-checked Reed export.
+- Why: the audit (H2) found the phones printed only the child-line assumption, though both cores already compute dower.
+- Checked: new tests on both phones compare every shared own-family vector's `assumptions` (nine cases, including `widows_dower_1950`) and the court export's with the worksheet. With the assumptions emptied, 2 tests fail on each phone.
+
+### The phones give each owner the web's living status
+
+- What: both phones' land lists and worksheets now show the web's status for each owner: "Estate unsettled" with "Confirm the estate record and heirs.", "Living on record", or "Living status unknown" with "Confirm whether the owner is living. If deceased, find the death and estate records." Each follow-up sits under its owner.
+- Why: the audit (M6) found the phones showed only the estate case, where the web's `ownerStatus` covers all three.
+- Checked: new tests on both phones cover all three cases, and the iPhone UI test reads the widow's and the child's rows. With the living-status words changed, 2 Android screen tests and the iPhone follow-up test fail.
+
+### The Android worksheet PDF prints each step's source
+
+- What: the Android PDF now has a "Source: <citation>, <URL>" line under each step that has one, as the iPhone PDF does.
+- Why: the audit (M5) found the Android PDF left out the source URL.
+- Checked: a new test reads the PDF text for a step with a source. With the line removed, it fails. Android passes 110 of 110 device tests and the iPhone 127 of 127 unit and UI tests with H2, M6 and M5 together.

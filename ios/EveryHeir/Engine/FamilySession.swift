@@ -177,9 +177,9 @@ final class FamilySession: ObservableObject {
     @Published private(set) var report: EditReport?
     @Published private(set) var busy = false
     @Published private(set) var cleanupNotice: String?
-    /// The child links of a family the person entered, while it is the family shown; nil for the
-    /// court family. The worksheet words them under each share they pass through.
+    /// The child links of the entered family currently shown. Nil for the court family.
     @Published private(set) var ownLinks: [Settle.ChildLink]?
+    private static let courtAssumptions = CourtExample.read()?.assumptions ?? [:]
     /// The rule eras that need the widow's election, which the own-family form asks about, read
     /// with the shared election_eras statement from the rules-only store when the form opens. Nil
     /// until read: as on the web, shares are not worked out before.
@@ -501,9 +501,10 @@ final class FamilySession: ObservableObject {
             await afterRead?()
         #endif
         guard !busy, generation == started else { throw Failure.settling }
+        let courtAssumptions = !isOwn && committed.isEmpty ? Self.courtAssumptions : [:]
         return try Worksheet.build(
             snapshot: snapshot, owners: owners, unclearRanges: ranges, asOf: asOf, made: made,
-            version: version, storeHash: storeHash, ownLinks: ownLinks, refusals: refusals)
+            version: version, storeHash: storeHash, own: isOwn, courtAssumptions: courtAssumptions, refusals: refusals)
     }
 
     private func adopt(_ opened: Opened) {

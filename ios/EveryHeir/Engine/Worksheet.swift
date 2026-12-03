@@ -2,6 +2,30 @@ import EveryHeirCore
 import Foundation
 import UIKit
 
+enum OwnerStatus: String {
+    case estateUnsettled = "Estate unsettled"
+    case livingOnRecord = "Living on record"
+    case livingStatusUnknown = "Living status unknown"
+
+    init(_ row: OwnerRow, aliveOn: CivilDate?, asOf: CivilDate?) {
+        if row.died_unsettled {
+            self = .estateUnsettled
+        } else if let asOf, asOf.description != "0001-01-01", let aliveOn, aliveOn >= asOf {
+            self = .livingOnRecord
+        } else {
+            self = .livingStatusUnknown
+        }
+    }
+
+    var missing: String? {
+        switch self {
+        case .estateUnsettled: "Confirm the estate record and heirs."
+        case .livingOnRecord: nil
+        case .livingStatusUnknown: "Confirm whether the owner is living. If deceased, find the death and estate records."
+        }
+    }
+}
+
 /// The sheet for a lawyer: the owners on a date, each share as a fraction, every line of
 /// descent behind it with the rule and the quoted words for each step, the facts still missing,
 /// the date, the Relate version and the store's SHA-256. Every number is the engine's: the
@@ -43,8 +67,7 @@ struct Worksheet: Equatable, Sendable {
         /// The section, verbatim from the store: the link's label.
         let cite: String
         let source: String
-        /// For a family the person entered: the engine's sentence for each child link on this
-        /// step's line, from the person who gave the share down to the person who took it.
+        /// What the engine assumed for this death, in the engine's order.
         var assumptions: [String] = []
 
         var rule: String { era.title }
@@ -87,9 +110,8 @@ struct Worksheet: Equatable, Sendable {
         let name: String
         let share: String
         let words: String
-        /// The status of an owner who died and still holds the share.
-        let status: String?
         let lines: [Line]
+        let missing: [String]
         /// "1/2 + 1/8 = 5/8" for an owner who holds through more than one line: each line's
         /// product, then the owner's share as `holdings` reads it. Said in words for VoiceOver.
         var sum: String? = nil
@@ -105,7 +127,6 @@ struct Worksheet: Equatable, Sendable {
     let version: String
     let storeHash: String
     let owners: [Owner]
-    let missing: [String]
     let asOfRefusal: AsOfRefusal?
     /// A family the person entered, not the court's.
     var own = false
@@ -115,23 +136,30 @@ struct Worksheet: Equatable, Sendable {
     /// The land screen's short line beside the shares.
     static let landLegal = "Georgia only. Not legal advice."
     static let limit = "Owners under the facts entered here. A lawyer confirms who must sign."
-    static let nothingMissing = "None under the facts entered here."
     /// The web's line for a family a person entered.
     static let deeds = "No sale or gift by an heir is recorded, and deeds are not read."
 
     static func build(
         snapshot: Snapshot, owners: [OwnerRow], unclearRanges: [String], asOf: CivilDate, made: Date,
-        version: String, storeHash: String, ownLinks: [Settle.ChildLink]? = nil, refusals: Refusals? = nil
+        version: String, storeHash: String, own: Bool, courtAssumptions: [String: [String]], refusals: Refusals?
     ) throws -> Worksheet {
         let refusal = AsOfRefusal(ranges: unclearRanges, refusals: refusals)
         let readableOwners = refusal == nil ? owners : []
         let sheetOwners = try readableOwners.map { row in
-            let paths = try lines(to: row.owner, in: snapshot, asOf: asOf, ownLinks: ownLinks)
+            let paths = try lines(to: row.owner, in: snapshot, asOf: asOf, courtAssumptions: courtAssumptions)
+            let aliveOn = snapshot.people.first { $0.id == row.owner }?.alive_on?.civil
+            let status = OwnerStatus(row, aliveOn: aliveOn, asOf: asOf)
+            var missing: [String] = []
+            if status == .estateUnsettled,
+                let death = snapshot.moments.first(where: { $0.id == row.owner && !$0.settled })
+            {
+                missing = death.refusalNotes(refusals: refusals, typedIn: own)
+            }
+            if let prompt = status.missing { missing.append(prompt) }
             var owner = Owner(
                 id: row.owner, name: row.name, share: "\(row.num)/\(row.den)",
                 words: FractionWords.say(num: row.num, den: row.den),
-                status: row.died_unsettled ? "Estate unsettled" : nil,
-                lines: paths)
+                lines: paths, missing: missing)
             if paths.count > 1 {
                 let total = try Rational(wireNum: row.num, wireDen: row.den)
                 let products = paths.map(\.arithmetic.product)
@@ -140,18 +168,11 @@ struct Worksheet: Equatable, Sendable {
             }
             return owner
         }
-        let typedIn = ownLinks != nil
-        let missing = readableOwners.filter(\.died_unsettled).flatMap { row -> [String] in
-            if let death = snapshot.moments.first(where: { $0.id == row.owner && !$0.settled }) {
-                return death.refusalNotes(refusals: refusals, typedIn: typedIn)
-            }
-            return [typedIn ? "Confirm the estate record and heirs." : "\(row.name) died. Their heirs are not entered."]
-        }
         let day = ISO8601DateFormatter()
         day.formatOptions = [.withFullDate]
         return Worksheet(
             place: snapshot.tractName, asOf: asOf.description, made: day.string(from: made), version: version,
-            storeHash: storeHash, owners: sheetOwners, missing: missing, asOfRefusal: refusal, own: typedIn)
+            storeHash: storeHash, owners: sheetOwners, asOfRefusal: refusal, own: own)
     }
 
     /// Every line of descent from the tract's first holders to `owner` on `asOf`: follow each
@@ -159,12 +180,11 @@ struct Worksheet: Equatable, Sendable {
     /// (a death passes its share on only once its date range has ended by `asOf`).
     /// Shortest line first, as the page orders them (web/src/engine/paths.ts); ties keep the walk's
     /// order.
-    static func lines(to owner: String, in snapshot: Snapshot, asOf: CivilDate, ownLinks: [Settle.ChildLink]? = nil)
-        throws -> [Line]
-    {
+    static func lines(
+        to owner: String, in snapshot: Snapshot, asOf: CivilDate, courtAssumptions: [String: [String]] = [:]
+    ) throws -> [Line] {
         let plans = Dictionary(snapshot.plans.map { ($0.decedent, $0) }, uniquingKeysWith: { a, _ in a })
         let people = Dictionary(snapshot.people.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        let names = people.mapValues(\.name)
         let moments = Dictionary(snapshot.moments.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var out: [Line] = []
 
@@ -189,9 +209,7 @@ struct Worksheet: Equatable, Sendable {
                             readingText: cited?.reading_text ?? words?.text ?? "",
                             exactText: cited?.text ?? words?.text ?? "", cite: cited?.cite ?? "",
                             source: cited?.url ?? words?.url ?? "",
-                            assumptions: ownLinks.map {
-                                Settle.childLine(from: person, to: share.heir, links: $0, names: names)
-                            } ?? [])
+                            assumptions: courtAssumptions[person] ?? plan.assumptions)
                         try walk(share.heir, path + [step], initial, givers + [(giver.name, share.share)])
                     }
                     return
@@ -229,7 +247,6 @@ struct Worksheet: Equatable, Sendable {
         var out = ["OWNERS"]
         for owner in owners {
             out.append("\(owner.name): \(owner.share) (\(owner.words))")
-            if let status = owner.status { out.append("  \(status)") }
             if let sum = owner.sum { out.append("  \(sum)") }
             for (i, line) in owner.lines.enumerated() {
                 out.append("  Line \(i + 1) of \(owner.lines.count)")
@@ -245,9 +262,8 @@ struct Worksheet: Equatable, Sendable {
                 }
                 out.append("    \(line.arithmetic.equation())")
             }
+            if !owner.missing.isEmpty { out += ["FACTS STILL MISSING"] + owner.missing }
         }
-        out += ["", "FACTS STILL MISSING"]
-        out += missing.isEmpty ? [Self.nothingMissing] : missing
         out += ["", Self.limit]
         return out
     }

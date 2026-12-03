@@ -81,12 +81,10 @@ final class OwnFamilyUITests: XCTestCase {
         snap("own-land")
 
         app.buttons["open-worksheet"].tap()
-        let link = element("link-assumption")
+        let assumption = "a child is treated as a birth child able to inherit from a first holder: not adopted out, not born"
+            + " outside the marriage without proof, not the parent's killer, as entered."
+        let link = app.staticTexts.matching(NSPredicate(format: "label == %@", assumption)).firstMatch
         XCTAssertTrue(link.waitForExistence(timeout: 30))
-        XCTAssertEqual(
-            link.label,
-            "a child is treated as a birth child able to inherit from a first holder: not adopted out, not born"
-                + " outside the marriage without proof, not the parent's killer, as entered.")
         XCTAssertTrue(element("deeds-line").exists)
         XCTAssertTrue(app.staticTexts["legal-line"].exists)
         snap("own-worksheet")
@@ -276,13 +274,20 @@ final class OwnFamilyUITests: XCTestCase {
         let reasonText = app.staticTexts.matching(NSPredicate(format: "label == %@", reason)).firstMatch
         XCTAssertTrue(reasonText.exists, "the stopped death is missing from the land")
         let widow = element("owner-rachel-norman-reed")
-        XCTAssertFalse(widow.label.contains("estate not worked out"), widow.label)
+        XCTAssertTrue(widow.label.contains("Living status unknown"), widow.label)
+        let unknown = "Confirm whether the owner is living. If deceased, find the death and estate records."
+        XCTAssertTrue(widow.label.contains(unknown), widow.label)
+        let child = element("owner-jc-reed")
+        XCTAssertTrue(child.label.contains("Living on record"), child.label)
+        XCTAssertFalse(child.label.contains(unknown), child.label)
         let next = app.buttons["next-death"]
         if !next.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(next.isEnabled)
         next.tap()
         wait(for: asOf, "label CONTAINS %@", heirTo)
-        wait(for: widow, "label CONTAINS %@", "estate not worked out")
+        wait(for: widow, "label CONTAINS %@", "Estate unsettled")
+        let estate = "Confirm the estate record and heirs."
+        XCTAssertTrue(widow.label.contains(estate), widow.label)
         XCTAssertFalse(next.isEnabled)
 
         app.buttons["open-worksheet"].tap()
@@ -290,7 +295,9 @@ final class OwnFamilyUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "label == %@", reason)).firstMatch.exists,
             "the worksheet omits the reason")
-        XCTAssertTrue(app.staticTexts["Estate unsettled"].exists)
+        XCTAssertTrue(app.staticTexts[estate].exists)
+        XCTAssertFalse(app.staticTexts["Estate unsettled"].exists)
+        XCTAssertFalse(app.staticTexts[unknown].exists)
     }
 
     // MARK: - Helpers

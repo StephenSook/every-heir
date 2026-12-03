@@ -524,9 +524,10 @@ final class OwnFamilyTests: XCTestCase {
         let heirDeathEnd = try XCTUnwrap(export.facts.people.first { $0.id == "rachel-norman-reed" }?.died_to)
         XCTAssertEqual(worksheet.asOf, heirDeathEnd)
         XCTAssertEqual(worksheet.owners.first { $0.id == "rachel-norman-reed" }?.share, got["Rachel Norman Reed"])
-        XCTAssertEqual(worksheet.missing, [
+        XCTAssertEqual(worksheet.owners.first { $0.id == "rachel-norman-reed" }?.missing, [
             "Rachel Norman Reed's death is not worked out: No spouse or descendant of this person is entered here. "
-                + "Add them to work out this death."
+                + "Add them to work out this death.",
+            "Confirm the estate record and heirs.",
         ])
     }
 
@@ -547,7 +548,7 @@ final class OwnFamilyTests: XCTestCase {
     }
 
     /// The from-empty family, worked out on the phone, gets the engine's era and owners, read by
-    /// name, and its worksheet words each child link on the line it passes through.
+    /// name, and its worksheet prints the engine's assumptions for each death.
     func testAnEnteredFamilyGetsTheEnginesShares() async throws {
         let v = try vector()
         var names: [String: String] = [:]
@@ -578,15 +579,10 @@ final class OwnFamilyTests: XCTestCase {
         let sheet = try XCTUnwrap(read)
         XCTAssertTrue(sheet.own)
         XCTAssertTrue(sheet.text.contains(Worksheet.deeds))
-        let grandchild = try XCTUnwrap(sheet.owners.first { $0.name == "grandchild 1" })
-        XCTAssertEqual(
-            grandchild.lines.flatMap { $0.steps.flatMap(\.assumptions) },
-            [
-                Settle.linkAssumption(child: "child 2", parent: "decedent"),
-                Settle.linkAssumption(child: "grandchild 1", parent: "child 2"),
-            ])
-        let spouse = try XCTUnwrap(sheet.owners.first { $0.name == "spouse" })
-        XCTAssertEqual(spouse.lines.flatMap { $0.steps.flatMap(\.assumptions) }, [])
+        let plan = try XCTUnwrap(snapshot.plans.first)
+        for step in sheet.owners.flatMap(\.lines).flatMap(\.steps) {
+            XCTAssertEqual(step.assumptions, plan.assumptions)
+        }
         XCTAssertTrue(sheet.text.contains(Settle.linkAssumption(child: "child 1", parent: "decedent")))
 
         await session.backToCourt()
@@ -598,7 +594,6 @@ final class OwnFamilyTests: XCTestCase {
         let court = try XCTUnwrap(readCourt)
         XCTAssertFalse(court.own)
         XCTAssertFalse(court.text.contains(Worksheet.deeds))
-        XCTAssertFalse(court.text.contains(" is treated as a birth child able to inherit from "))
     }
 
     /// The engine's own refusal stops it: the card carries the catalog's words, the family shown

@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.stephensookra.everyheir.core.CivilDate
 import com.stephensookra.everyheir.core.Edit
+import com.stephensookra.everyheir.core.Outcome
 import com.stephensookra.everyheir.core.Settle
 import com.stephensookra.everyheir.core.civilDate
 import com.stephensookra.everyheir.engine.FamilyStore
@@ -440,7 +441,7 @@ class OwnFamilyTest {
 
     /**
      * The from-empty family, worked out on the phone, gets the engine's era and owners, read by
-     * name, and its worksheet words each child link on the line it passes through.
+     * name, and its worksheet prints the engine's assumptions for each death.
      */
     @Test
     fun anEnteredFamilyGetsTheEnginesShares() {
@@ -451,8 +452,9 @@ class OwnFamilyTest {
         val owners = last.keys().asSequence().associate { names.getValue(it) to last.getString(it) }
 
         store.open()
-        val shown = store.startOwn(fromEmpty(), emptyList())
-        val snapshot = (shown as? FamilyStore.OwnAttempt.Shown)?.snapshot ?: return fail("not shown: $shown")
+        val attempt = store.startOwn(fromEmpty(), emptyList())
+        val shown = attempt as? FamilyStore.OwnAttempt.Shown ?: return fail("not shown: $attempt")
+        val snapshot = shown.snapshot
         assertTrue(snapshot.own)
         assertNull(snapshot.verificationFailure)
         assertFalse(snapshot.canUndo)
@@ -463,13 +465,10 @@ class OwnFamilyTest {
 
         val text = worksheetText(snapshot, land, "2026-12-02")
         assertTrue(text.contains(deedsLine))
-        val grandchild = land.holdings.single { it.owner.name == "grandchild 1" }
-        assertEquals(
-            listOf(Settle.linkAssumption("child 2", "decedent"), Settle.linkAssumption("grandchild 1", "child 2")),
-            grandchild.paths.flatMap { p -> p.transfers.flatMap(snapshot::assumptions) },
-        )
-        val spouse = land.holdings.single { it.owner.name == "spouse" }
-        assertEquals(emptyList<String>(), spouse.paths.flatMap { p -> p.transfers.flatMap(snapshot::assumptions) })
+        val plan = (shown.deaths.single().outcome as Outcome.Ok).value
+        for (transfer in land.holdings.flatMap { it.paths }.flatMap { it.transfers }) {
+            assertEquals(plan.assumptions, snapshot.assumptions(transfer))
+        }
         assertTrue(text.contains("      ${Settle.linkAssumption("child 1", "decedent")}"))
 
         val court = store.backToCourt()
@@ -477,7 +476,6 @@ class OwnFamilyTest {
         assertNull(court.verificationFailure)
         val courtText = worksheetText(court, court.days.last(), "2026-12-02")
         assertFalse(courtText.contains(deedsLine))
-        assertFalse(courtText.contains(" is treated as a birth child able to inherit from "))
     }
 
     /**

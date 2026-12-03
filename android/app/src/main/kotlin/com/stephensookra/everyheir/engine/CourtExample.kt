@@ -23,6 +23,7 @@ internal data class CourtExample(
     val marriages: List<Pair<String, String>>,
     /** Each child of the first holder, by id. */
     val children: List<String>,
+    val assumptions: Map<String, List<String>> = emptyMap(),
 ) {
     companion object {
         /** The asset path, the same path the manifest names the file by. */
@@ -37,7 +38,12 @@ internal data class CourtExample(
         fun verified(bytes: ByteArray, manifest: String): CourtExample? {
             val pinned = runCatching { BundledStore.pinnedDigest(manifest, asset) }.getOrNull() ?: return null
             if (MessageDigest.getInstance("SHA-256").digest(bytes).hex() != pinned) return null
-            return of(JSONObject(bytes.decodeToString()).getJSONObject("facts"))
+            val export = JSONObject(bytes.decodeToString())
+            val assumptions = export.optJSONArray("deaths")?.objects().orEmpty().mapNotNull { death ->
+                val lines = death.optJSONArray("assumptions") ?: return@mapNotNull null
+                death.getString("person") to List(lines.length()) { lines.getString(it) }
+            }.toMap()
+            return of(export.getJSONObject("facts"))?.copy(assumptions = assumptions)
         }
 
         fun of(facts: JSONObject): CourtExample? {

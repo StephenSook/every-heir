@@ -42,14 +42,6 @@ struct WorksheetView: View {
             } else {
                 MicroLabel(text: "Owners")
                 ForEach(sheet.owners, id: \.id) { owner in ownerBlock(owner) }
-                MicroLabel(text: "Facts still missing")
-                if sheet.missing.isEmpty {
-                    Text(Worksheet.nothingMissing).font(Typeface.body()).foregroundStyle(Palette.ink)
-                } else {
-                    ForEach(Array(sheet.missing.enumerated()), id: \.offset) { _, note in
-                        Text(note).font(Typeface.body()).foregroundStyle(Palette.ink)
-                    }
-                }
                 Text(Worksheet.limit).font(Typeface.body(14, relativeTo: .footnote)).foregroundStyle(Palette.quiet)
             }
             if sheet.own {
@@ -84,9 +76,6 @@ struct WorksheetView: View {
                     .foregroundStyle(Palette.ink)
                     .accessibilityLabel(owner.words)
             }
-            if let status = owner.status {
-                Text(status).font(Typeface.body(13)).foregroundStyle(Palette.stop)
-            }
             if let sum = owner.sum {
                 // The total first, as the page's lime bar: each line's share adding to the owner's.
                 Text(sum)
@@ -113,6 +102,12 @@ struct WorksheetView: View {
                         .foregroundStyle(Palette.ink)
                         .accessibilityLabel(line.arithmetic.equation(say: Worksheet.spoken, times: "times", equals: "equals"))
                         .accessibilityIdentifier("path-equation")
+                }
+            }
+            if !owner.missing.isEmpty {
+                MicroLabel(text: "Facts still missing")
+                ForEach(Array(owner.missing.enumerated()), id: \.offset) { _, note in
+                    Text(note).font(Typeface.body()).foregroundStyle(Palette.ink)
                 }
             }
         }

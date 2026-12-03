@@ -19,6 +19,16 @@ final class OwnFamilyGenerationTests: XCTestCase {
         /// Each settled death's quote ids, keyed by the death and then the heir.
         let quotes: [String: [String: String]]
         let unclear: [String: [String]]?
+        let assumptions: [String: [String]]
+    }
+
+    private struct CourtExport: Decodable {
+        struct Death: Decodable {
+            let person: String
+            let assumptions: [String]?
+        }
+
+        let deaths: [Death]
     }
 
     private struct Entry: Decodable {
@@ -79,7 +89,7 @@ final class OwnFamilyGenerationTests: XCTestCase {
         let range = try deathRange(calls)
         XCTAssertEqual([range.from.description, range.to.description], dates)
 
-        let session = await submit(form, eras: eras)
+        let session = try await submit(form, eras: eras)
         XCTAssertEqual(session.snapshot?.moments.last?.asOf.description, dates.last)
         for (date, expected) in vector.owners {
             let owners = try await read(session, asOf: date)
@@ -134,9 +144,9 @@ final class OwnFamilyGenerationTests: XCTestCase {
         XCTAssertEqual(session.moment?.asOf.description, "2005-06-01")
         let read = try await session.worksheet()
         let sheet = try XCTUnwrap(read)
-        XCTAssertEqual(sheet.owners.first { $0.id == "b" }?.status, "Estate unsettled")
-        XCTAssertEqual(sheet.missing, [
-            "child b's death is not worked out: The record does not show whether someone outlived the person who died."
+        XCTAssertEqual(sheet.owners.first { $0.id == "b" }?.missing, [
+            "child b's death is not worked out: The record does not show whether someone outlived the person who died.",
+            "Confirm the estate record and heirs.",
         ])
     }
 
@@ -165,6 +175,76 @@ final class OwnFamilyGenerationTests: XCTestCase {
         XCTAssertEqual(plan.shares.first { $0.heir == "w" }?.quote, "spouse-and-descendants")
     }
 
+    func testWorksheetAssumptionsMatchEverySharedVector() async throws {
+        let labels = try load().cases.keys.sorted()
+        XCTAssertTrue(labels.contains("widows_dower_1950"))
+        for label in labels {
+            let (session, vector) = try await verify(label)
+            let names = try vector.entries.filter { $0.call == .person }.map {
+                (try XCTUnwrap($0.args.name), try XCTUnwrap($0.args.id))
+            }
+            var sheets: [Worksheet] = []
+            for date in vector.owners.keys.sorted() {
+                let day = try XCTUnwrap(CivilDate(iso: date))
+                let read = try await session.worksheet(asOf: day)
+                sheets.append(try XCTUnwrap(read, "\(label) on \(date)"))
+            }
+            try assertAssumptions(
+                in: sheets, expected: vector.assumptions, idsByName: Dictionary(uniqueKeysWithValues: names),
+                label: label)
+        }
+    }
+
+    func testCourtWorksheetAssumptionsMatchTheBundledExport() async throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "reed-v-norman", withExtension: "json"))
+        let export = try JSONDecoder().decode(CourtExport.self, from: Data(contentsOf: url))
+        let expected = Dictionary(uniqueKeysWithValues: export.deaths.compactMap { death in
+            death.assumptions.map { (death.person, $0) }
+        })
+        XCTAssertFalse(expected.isEmpty)
+        let session = newSession()
+        await session.open()
+        let snapshot = try XCTUnwrap(session.snapshot)
+        let read = try await session.worksheet()
+        let names = Dictionary(uniqueKeysWithValues: snapshot.people.map { ($0.name, $0.id) })
+        try assertAssumptions(in: [XCTUnwrap(read)], expected: expected, idsByName: names, label: "court family")
+    }
+
+    func testWorksheetFollowUpsMatchTheOwnerRecord() async throws {
+        let (session, _) = try await verify("court_example_reed")
+        let unknown = "Confirm whether the owner is living. If deceased, find the death and estate records."
+        let estate = "Confirm the estate record and heirs."
+        let before = try await session.worksheet()
+        let first = try XCTUnwrap(before)
+        XCTAssertEqual(first.text.components(separatedBy: "\n").filter { $0 == unknown || $0 == estate }, [unknown])
+
+        session.selected = try XCTUnwrap(session.snapshot?.moments.indices.last)
+        let after = try await session.worksheet()
+        let last = try XCTUnwrap(after)
+        XCTAssertEqual(last.text.components(separatedBy: "\n").filter { $0 == unknown || $0 == estate }, [estate])
+        XCTAssertTrue(last.text.contains("Rachel Norman Reed's death is not worked out:"))
+    }
+
+    private func assertAssumptions(
+        in sheets: [Worksheet], expected: [String: [String]], idsByName: [String: String], label: String
+    ) throws {
+        var seen: Set<String> = []
+        for sheet in sheets {
+            let steps = sheet.owners.flatMap(\.lines).flatMap(\.steps)
+            for step in steps {
+                let id = try XCTUnwrap(idsByName[step.from], "\(label): \(step.from)")
+                let lines = try XCTUnwrap(expected[id], "\(label): \(id)")
+                seen.insert(id)
+                XCTAssertEqual(step.assumptions, lines, "\(label): \(id)")
+                if !lines.isEmpty {
+                    let block = lines.map { "      \($0)" }.joined(separator: "\n")
+                    XCTAssertTrue(sheet.text.contains("\n\(block)\n"), "\(label): \(id) in the text")
+                }
+            }
+        }
+        XCTAssertEqual(seen, Set(expected.keys), label)
+    }
+
     func testARefusalStopsAnotherShareHoldingDeath() async throws {
         let vectors = try load()
         let vector = try XCTUnwrap(vectors.cases["same_day_heirs"])
@@ -177,7 +257,7 @@ final class OwnFamilyGenerationTests: XCTestCase {
         later.heirs.append(.init(id: "a1", name: "grandchild a1", evidence: .alive, day: "2012-01-01"))
         later.children.append(.init(id: "extra-link", child: "a1", parent: "a", eligible: true))
 
-        let session = await submit(later)
+        let session = try await submit(later)
         let snapshot = try XCTUnwrap(session.snapshot)
         XCTAssertEqual(snapshot.plans.map(\.decedent), [OwnFamilyEntry.holderID])
         XCTAssertEqual(snapshot.moments.map(\.id), [OwnFamilyEntry.holderID, "b"])
@@ -189,7 +269,7 @@ final class OwnFamilyGenerationTests: XCTestCase {
         let vectors = try load()
         let vector = try XCTUnwrap(vectors.cases[label])
         let (entry, holder) = try form(vector)
-        let session = await submit(entry)
+        let session = try await submit(entry)
         let snapshot = try XCTUnwrap(session.snapshot)
         let plans = snapshot.plans.map { plan in
             Settlement(
@@ -239,11 +319,12 @@ final class OwnFamilyGenerationTests: XCTestCase {
                 let name = try XCTUnwrap(args.name)
                 if id == holder {
                     form.holder = name
+                    form.election = args.spouse_election ?? ""
                     let dates = try XCTUnwrap(args.died)
                     form.death = dates.first == dates.last ? try XCTUnwrap(dates.first) : dates.joined(separator: " to ")
                 } else if let dates = args.died {
+                    // The court example form records the first day of an heir's death range.
                     let day = try XCTUnwrap(dates.first)
-                    XCTAssertEqual(dates, [day, day])
                     form.heirs.append(.init(id: id, name: name, evidence: .died, day: day))
                 } else {
                     form.heirs.append(.init(id: id, name: name, evidence: .alive, day: try XCTUnwrap(args.alive_on)))
@@ -272,9 +353,18 @@ final class OwnFamilyGenerationTests: XCTestCase {
         return FamilySession(workRoot: root)
     }
 
-    private func submit(_ form: OwnFamilyEntry, eras: [OwnFamilyEntry.ElectionEra] = []) async -> FamilySession {
+    private func submit(_ form: OwnFamilyEntry, eras: [OwnFamilyEntry.ElectionEra]? = nil) async throws -> FamilySession {
         let session = newSession()
-        let result = await session.startOwn(form, eras: eras)
+        // Given eras win. Otherwise a form with an election answer reads the bundled eras.
+        let chosen: [OwnFamilyEntry.ElectionEra]
+        if let eras {
+            chosen = eras
+        } else if form.election.isEmpty {
+            chosen = []
+        } else {
+            chosen = try await FamilySession.electionEras()
+        }
+        let result = await session.startOwn(form, eras: chosen)
         XCTAssertEqual(result, .shown)
         return session
     }

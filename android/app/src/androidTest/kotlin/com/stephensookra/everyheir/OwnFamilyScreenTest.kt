@@ -107,10 +107,9 @@ class OwnFamilyScreenTest {
 
         click("open-worksheet")
         waitForTag("share-pdf")
-        reveal(tag("link-assumption")).assertTextEquals(
-            "a child is treated as a birth child able to inherit from a first holder: not adopted out, not born" +
-                " outside the marriage without proof, not the parent's killer, as entered.",
-        )
+        val assumption = "a child is treated as a birth child able to inherit from a first holder: not adopted out, not born" +
+            " outside the marriage without proof, not the parent's killer, as entered."
+        reveal(ui.onNode(hasTestTag("link-assumption") and hasText(assumption))).assertTextEquals(assumption)
         reveal(tag("deeds-line")).assertExists()
         reveal(tag("legal-line")).assertExists()
         capture("own-worksheet")
@@ -284,6 +283,7 @@ class OwnFamilyScreenTest {
                 .assertContentDescriptionContains("${name(row.getString("owner"))}, ${share.spoken()}", substring = true)
         }
         tag("as-of").assertTextEquals("As of $asOf, after J. J. Reed died (1898 to 1899)")
+        reveal(tag("owner-jc-reed")).assertContentDescriptionEquals("J. C. Reed, one half, Living on record")
         val stopped = "Rachel Norman Reed's death is not worked out: " +
             "No spouse or descendant of this person is entered here. Add them to work out this death."
         reveal(ui.onNodeWithText(stopped)).assertIsDisplayed()
@@ -323,12 +323,15 @@ class OwnFamilyScreenTest {
         tag("as-of").assertTextEquals("As of 2001-03-01, after first holder died (2001)")
         reveal(ui.onNodeWithText(note)).assertIsDisplayed()
         reveal(tag("next-death-year")).assertTextEquals("2005")
-        tag("owner-heir-1").assertContentDescriptionEquals("child, one")
+        tag("owner-heir-1").assertContentDescriptionEquals(
+            "child, one, Living status unknown, Confirm whether the owner is living. If deceased, find the death and estate records.",
+        )
         click("next-death")
         tag("as-of").assertTextEquals("As of 2005-06-01, after child died (2005)")
-        reveal(tag("owner-heir-1")).assertContentDescriptionEquals("child, one, estate not worked out")
+        val estate = "Confirm the estate record and heirs."
+        reveal(tag("owner-heir-1")).assertContentDescriptionEquals("child, one, Estate unsettled, $estate")
         val ownerRow = hasAnyAncestor(hasTestTag("owner-heir-1"))
-        reveal(ui.onNode(ownerRow and hasText("estate not worked out"), useUnmergedTree = true)).assertIsDisplayed()
+        reveal(ui.onNode(ownerRow and hasText("Estate unsettled"), useUnmergedTree = true)).assertIsDisplayed()
         tag("owner-heir-2").assertDoesNotExist()
         tag("next-death").assertIsNotEnabled()
 
@@ -336,6 +339,8 @@ class OwnFamilyScreenTest {
         waitForTag("share-pdf")
         reveal(ui.onNodeWithText("FACTS STILL MISSING")).assertIsDisplayed()
         reveal(ui.onNodeWithText(note)).assertIsDisplayed()
+        reveal(ui.onNodeWithText(estate)).assertIsDisplayed()
+        ui.onNodeWithText("Estate unsettled").assertDoesNotExist()
     }
 
     private fun wholeInForm(tag: String): Boolean {

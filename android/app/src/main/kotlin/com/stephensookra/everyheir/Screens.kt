@@ -61,6 +61,7 @@ import com.stephensookra.everyheir.engine.Holding
 import com.stephensookra.everyheir.engine.Land
 import com.stephensookra.everyheir.engine.OwnFamilyEntry
 import com.stephensookra.everyheir.engine.OwnerReadFailure
+import com.stephensookra.everyheir.engine.OwnerStatus
 import com.stephensookra.everyheir.engine.StatuteQuote
 import com.stephensookra.everyheir.engine.Transfer
 
@@ -68,8 +69,6 @@ private const val disclaimer = "A worksheet to bring to a lawyer. Not legal advi
 internal const val legalFooter = "Georgia only. " + disclaimer
 internal const val landLegal = "Georgia only. Not legal advice."
 internal const val limitLine = "Owners under the facts entered here. A lawyer confirms who must sign."
-internal const val estateStatus = "estate not worked out"
-internal const val nothingMissing = "None under the facts entered here."
 
 @Composable
 internal fun EveryHeir(model: FamilyViewModel) {
@@ -313,13 +312,15 @@ private fun OwnersPanel(land: Land, sharePaths: (String) -> Unit) {
 
 @Composable
 private fun OwnerRow(holding: Holding, pattern: LandLayout.Pattern?, sharePaths: () -> Unit) {
+    val status = holding.status
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("owner-${holding.owner.id}")
             .clickable(role = Role.Button, onClickLabel = "Show share paths", onClick = sharePaths)
             .clearAndSetSemantics {
                 contentDescription = buildString {
                     append("${holding.owner.name}, ${holding.share.spoken()}")
-                    if (holding.owner.diedUnsettled) append(", $estateStatus")
+                    append(", ${status.label}")
+                    status.missing?.let { append(", $it") }
                 }
             }.padding(vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -328,7 +329,11 @@ private fun OwnerRow(holding: Holding, pattern: LandLayout.Pattern?, sharePaths:
         if (pattern != null) PatternSwatch(pattern, Modifier.padding(top = 5.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(holding.owner.name)
-            if (holding.owner.diedUnsettled) Text(estateStatus, color = Palette.stop, fontSize = 13.sp)
+            Text(
+                status.label, color = if (status == OwnerStatus.EstateUnsettled) Palette.stop else Palette.quiet,
+                fontSize = 13.sp,
+            )
+            status.missing?.let { Text(it, color = Palette.quiet, fontSize = 13.sp) }
         }
         Label(holding.share.toString(), color = Palette.ink, size = 15)
         Text("›", color = Palette.quiet)
@@ -565,9 +570,9 @@ private fun WorksheetScreen(worksheet: OpenWorksheet, back: () -> Unit) {
             val refusal = land.asOfRefusal
             if (refusal == null) {
                 MicroLabel("Owners")
-                for (holding in land.holdings) HoldingPaths(holding, "sheet-owner-${holding.owner.id}", snapshot::assumptions)
-                MicroLabel("Facts still missing")
-                for (line in land.missing.ifEmpty { listOf(nothingMissing) }) Text(line)
+                for (holding in land.holdings) {
+                    HoldingPaths(holding, "sheet-owner-${holding.owner.id}", snapshot::assumptions, worksheet = true)
+                }
                 LimitLine()
             } else {
                 AsOfRefusalCard(refusal)
@@ -611,7 +616,9 @@ private fun DocumentHeader(title: String, back: () -> Unit) {
 }
 
 @Composable
-private fun HoldingPaths(holding: Holding, tag: String, assumptions: (Transfer) -> List<String>) {
+private fun HoldingPaths(
+    holding: Holding, tag: String, assumptions: (Transfer) -> List<String>, worksheet: Boolean = false,
+) {
     Column(
         Modifier.fillMaxWidth().testTag(tag).border(1.dp, Palette.rule).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -621,7 +628,7 @@ private fun HoldingPaths(holding: Holding, tag: String, assumptions: (Transfer) 
             Label(holding.share.toString(),
                 Modifier.clearAndSetSemantics { contentDescription = holding.share.spoken() }, Palette.ink, 15)
         }
-        if (holding.owner.diedUnsettled) Text(estateStatus, color = Palette.stop, fontSize = 13.sp)
+        if (!worksheet && holding.owner.diedUnsettled) Text(holding.status.label, color = Palette.stop, fontSize = 13.sp)
         if (holding.paths.size > 1) {
             // The total first, as the page's lime bar: each line's share adding to the owner's.
             val products = holding.paths.map { it.share }
@@ -656,6 +663,11 @@ private fun HoldingPaths(holding: Holding, tag: String, assumptions: (Transfer) 
                     contentDescription = arithmetic.equation({ it.spoken() }, "times", "equals")
                 }, Palette.ink, 13)
             }
+        }
+        val missing = holding.missing
+        if (worksheet && missing.isNotEmpty()) {
+            MicroLabel("Facts still missing")
+            for (line in missing) Text(line)
         }
     }
 }

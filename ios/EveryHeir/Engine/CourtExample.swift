@@ -21,6 +21,7 @@ struct CourtExample: Equatable, Sendable {
     let marriages: [Spouse]
     /// Each child of the first holder, by id.
     let children: [String]
+    let assumptions: [String: [String]]
 
     /// The path the manifest names the export by. The app bundles it as reed-v-norman.json.
     static let path = "data/export/reed-v-norman.json"
@@ -74,14 +75,21 @@ struct CourtExample: Equatable, Sendable {
     }
 
     private struct File: Decodable {
+        struct Death: Decodable {
+            let person: String
+            let assumptions: [String]?
+        }
+
         let facts: Facts
+        let deaths: [Death]?
     }
 
     /// The example in an export's facts, or nil when the export holds no holding to start from.
     init?(json: Data) {
-        guard let facts = try? JSONDecoder().decode(File.self, from: json).facts,
-            let holding = facts.held.first
+        guard let export = try? JSONDecoder().decode(File.self, from: json),
+            let holding = export.facts.held.first
         else { return nil }
+        let facts = export.facts
         let people = Dictionary(facts.people.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         guard let holder = people[holding.person], let tract = facts.tracts.first(where: { $0.id == holding.tract })
         else { return nil }
@@ -112,5 +120,8 @@ struct CourtExample: Equatable, Sendable {
         self.heirs = heirs
         marriages = spouses.map { Spouse(spouse: $0, sex: people[$0]?.sex ?? "") }
         self.children = children
+        assumptions = Dictionary(uniqueKeysWithValues: (export.deaths ?? []).compactMap { death in
+            death.assumptions.map { (death.person, $0) }
+        })
     }
 }
