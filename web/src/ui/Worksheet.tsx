@@ -5,6 +5,7 @@ import type { Snapshot } from '../engine/protocol';
 import type { Share } from '../engine/rational';
 import { dateText } from './answer';
 import { ActionBlock } from './ActionBlock';
+import { formatPathLine, fraction } from './path-text';
 import { ownerStatus, signatureLimit } from './SignatureList';
 import { StatuteQuote } from './StatuteQuote';
 
@@ -61,15 +62,21 @@ export function Worksheet({ family, people, asof, snapshot, failed, edited, ownS
           return <section class="worksheet-owner" data-worksheet-owner={row.owner} key={`${row.tract}/${row.owner}`}>
             <h2>{people.get(row.owner)?.name ?? row.owner} <small>{row.num}/{row.den}</small></h2>
             <div class="worksheet-address"><span>Address ____________________</span><span>Age _____</span></div>
-            {lines.map(({ start, initial, steps, product }, index) => <div data-worksheet-line key={index}>
-              <h3>Path {index + 1} · {product.num}/{product.den}</h3>
-              <p>{people.get(start)?.name ?? start} · {initial.num}/{initial.den}</p>
-              {steps.length ? <ol>{steps.map(({ from, to, share, statute }) => <li key={to}>
-                <p>{people.get(to)?.name ?? to} · {share.num}/{share.den}</p>
-                <StatuteQuote statute={statute} />
-                {ownStore && childLineAssumptions(from, to, family.facts.child_of, names).map((line) => <p key={line}>{line}</p>)}
-              </li>)}</ol> : <p>{ownStore ? 'Original holding entered for this family.' : 'Original holding from the court record.'}</p>}
-            </div>)}
+            {lines.map((line, index) => {
+              const { start, initial, steps } = line;
+              const { transfers, factors, product } = formatPathLine(line, names);
+              return <div data-worksheet-line key={index}>
+                <h3>Path {index + 1} · {product}</h3>
+                <p>{names.get(start) ?? start} · {fraction(initial)}</p>
+                {steps.length ? <ol>{steps.map(({ from, to, statute }, step) => <li key={to}>
+                  <p><strong>{names.get(to) ?? to}</strong></p>
+                  <p>{transfers[step]}</p>
+                  <StatuteQuote statute={statute} />
+                  {ownStore && childLineAssumptions(from, to, family.facts.child_of, names).map((line) => <p key={line}>{line}</p>)}
+                </li>)}</ol> : <p>{ownStore ? 'Original holding entered for this family.' : 'Original holding from the court record.'}</p>}
+                <p>{factors} = <strong>{product}</strong></p>
+              </div>;
+            })}
             <p><strong>Facts still missing.</strong> {missing || 'No missing fact recorded for this date.'}</p>
           </section>;
         })}

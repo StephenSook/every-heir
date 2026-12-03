@@ -4,12 +4,9 @@ import { childLineAssumptions } from '../engine/child-eligibility';
 import type { FamilyExport } from '../engine/export-types';
 import { holdingsParameters } from '../engine/holdings-parameters';
 import type { Snapshot } from '../engine/protocol';
-import type { Share } from '../engine/rational';
+import { formatPathLine, fraction } from './path-text';
 import { RuleBesideShare } from './RuleBesideShare';
-
-function fraction({ num, den }: Share) {
-  return `${num}/${den}`;
-}
+import { StatuteQuote } from './StatuteQuote';
 
 export function PathView({ owner, snapshot, version, tracts, names, close, childLinks }: {
   owner: string;
@@ -32,10 +29,7 @@ export function PathView({ owner, snapshot, version, tracts, names, close, child
     function sync() {
       if (panel.open) panel.close();
       if (phone.matches) panel.showModal();
-      else {
-        panel.open = true;
-        panel.scrollIntoView({ block: 'start' });
-      }
+      else panel.open = true;
       title.current?.focus({ preventScroll: true });
     }
     sync();
@@ -58,20 +52,26 @@ export function PathView({ owner, snapshot, version, tracts, names, close, child
       const total = fraction(holding);
       return <div class="path-holding" key={holding.tract}>
         <p class="path-result"><strong>{total}</strong> <span>{lines.length} {lines.length === 1 ? 'line' : 'lines'}</span></p>
-        {lines.map(({ start, initial, steps, product }, i) => <section class="path-line" key={i}>
-          <h3>Line {i + 1}</h3>
-          <p class="path-origin">{names.get(start) ?? start} <strong>{fraction(initial)}</strong></p>
-          {steps.length === 0 ? <p class="path-original">{childLinks ? 'Original holding entered for this family.' : 'Original holding from the court record.'}</p>
-            : <ol role="list" aria-label={`Line ${i + 1} transfers`}>
-              {steps.map(({ from, to, share, statute }) => <li key={to} data-path-step data-from={from} data-to={to}>
-                <p class="path-step">{names.get(to) ?? to} <strong>{fraction(share)}</strong></p>
-                <RuleBesideShare statute={statute} />
-                {childLinks && childLineAssumptions(from, to, childLinks, names).map((line) => <p key={line}>{line}</p>)}
-              </li>)}
-            </ol>}
-          <p class="path-product">Line share <strong data-line-product>{fraction(product)}</strong></p>
-        </section>)}
         {lines.length > 1 && <p class="path-sum" data-path-sum>{lines.map(({ product }) => fraction(product)).join(' + ')} = {total}</p>}
+        {lines.map((line, i) => {
+          const { start, initial, steps } = line;
+          const { transfers, factors, product } = formatPathLine(line, names);
+          return <section class="path-line" key={i}>
+            <h3>Line {i + 1}</h3>
+            <p class="path-origin">{names.get(start) ?? start} <strong>{fraction(initial)}</strong></p>
+            {steps.length === 0 ? <p class="path-original">{childLinks ? 'Original holding entered for this family.' : 'Original holding from the court record.'}</p>
+              : <ol role="list" aria-label={`Line ${i + 1} transfers`}>
+                {steps.map(({ from, to, statute }, index) => <li key={to} data-path-step data-from={from} data-to={to}>
+                  <p class="path-step">{names.get(to) ?? to}</p>
+                  <p class="path-arithmetic">{transfers[index]}</p>
+                  <div class="path-rule"><StatuteQuote statute={statute} newTab clamp /></div>
+                  {childLinks && childLineAssumptions(from, to, childLinks, names).map((line) => <p key={line}>{line}</p>)}
+                </li>)}
+              </ol>}
+            <p class="path-product">{factors} = <strong data-line-product>{product}</strong></p>
+            <RuleBesideShare steps={steps} />
+          </section>;
+        })}
       </div>;
     })}
     <details class="record-disclosure path-query" key={asof}>

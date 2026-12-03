@@ -53,6 +53,97 @@ test('jc_reed_has_two_lines_summing_to_five_eighths', async ({ page, viewport },
   await expect(panel.locator('[data-path-step]')).toHaveCount(0);
 });
 
+test('desktop path shows the arithmetic without moving the land bar', async ({ page, viewport }) => {
+  test.skip(!viewport || viewport.width < 900, 'Desktop path only');
+  const transfers = ["× 1/2 of J. J. Reed's 1/1", "× 1/4 of Rachel Norman Reed's 1/2"];
+  const product = '1/1 × 1/2 × 1/4 = 1/8';
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  await expect(page.locator('[data-holdings-asof="1920-12-31"]')).toBeVisible();
+  // Open from the owner row, which is on screen at the top of the page, so the test never scrolls.
+  const row = page.locator('.land-owners [data-owner="jc-reed"] button');
+  await expect(row).toBeInViewport();
+  const scrollY = await page.evaluate(() => window.scrollY);
+  expect(scrollY).toBe(0);
+  await row.click();
+
+  const panel = page.locator('[data-share-path]');
+  const title = panel.getByRole('heading', { name: 'J. C. Reed', exact: true });
+  await expect(title).toBeFocused();
+  await expect(title).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+  const sumBox = await panel.locator('[data-path-sum]').evaluate((bar) => {
+    const { top, bottom } = bar.getBoundingClientRect();
+    return { top, bottom };
+  });
+  expect(sumBox.top).toBeGreaterThanOrEqual(0);
+  expect(sumBox.bottom).toBeLessThanOrEqual(viewport!.height);
+  const landBar = page.locator('.land-stage > .land-strip');
+  const top = await landBar.evaluate((bar) => bar.getBoundingClientRect().top);
+  expect(top).toBeGreaterThanOrEqual(0);
+  expect(top).toBeLessThan(viewport!.height);
+  const selected = landBar.locator('.land-selected');
+  await expect(selected).toHaveAttribute('data-segment-owners', '["jc-reed"]');
+  await expect(selected).toBeInViewport();
+  await expect(page.locator('.land-rail')).toHaveCSS('position', 'sticky');
+
+  const lines = panel.locator('.path-line');
+  await expect(lines).toHaveCount(2);
+  const line = lines.nth(1);
+  for (const [index, wording] of transfers.entries()) {
+    const step = line.locator('[data-path-step]').nth(index);
+    await expect(step.getByText(index === 0 ? 'Rachel Norman Reed' : 'J. C. Reed', { exact: true })).toBeVisible();
+    await expect(step.getByText(wording, { exact: true })).toBeVisible();
+  }
+  await expect(line.getByText(product, { exact: true })).toBeVisible();
+  await expect(line.locator('[data-line-product]')).toHaveText('1/8');
+  const allSteps = panel.locator('[data-path-step]');
+  await expect(allSteps).toHaveCount(3);
+  for (const pathLine of await lines.all()) {
+    await expect(pathLine.getByRole('button', { name: 'Show query', exact: true })).toHaveCount(1);
+  }
+  await expect(allSteps.getByRole('button', { name: 'Show query', exact: true })).toHaveCount(0);
+
+  await line.getByRole('button', { name: 'Show query', exact: true }).click();
+  const query = line.locator('pre code');
+  await expect(query).toBeVisible();
+  expect(await query.textContent()).toBe(readFileSync(new URL('../../../cypher/write_shares.cypher', import.meta.url), 'utf8').trim());
+  await expect(line.getByText('Source hash', { exact: true })).toHaveCount(2);
+  await line.getByRole('button', { name: 'Hide query', exact: true }).click();
+
+  for (const step of await allSteps.all()) {
+    const reading = step.locator('[data-quote-key]');
+    const toggle = step.getByRole('button', { name: 'Read the full rule', exact: true });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const { height, lineHeight } = await reading.evaluate((quote) => ({
+      height: quote.getBoundingClientRect().height,
+      lineHeight: parseFloat(getComputedStyle(quote).lineHeight),
+    }));
+    expect(height).toBeLessThanOrEqual(3 * lineHeight + 1);
+    await toggle.click();
+    const collapse = step.getByRole('button', { name: 'Show less', exact: true });
+    await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+    expect(await reading.evaluate((quote) => quote.getBoundingClientRect().height)).toBeGreaterThan(height);
+    await collapse.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  }
+
+  await page.goto('./#/worksheet');
+  await expectReady(page);
+  const printedLine = page.locator('[data-worksheet-owner="jc-reed"] [data-worksheet-line]').nth(1);
+  for (const wording of transfers) await expect(printedLine.getByText(wording, { exact: true })).toBeVisible();
+  await expect(printedLine.getByText(product, { exact: true })).toBeVisible();
+  await expect(printedLine.getByRole('button', { name: 'Read the full rule', exact: true })).toHaveCount(0);
+  const readings = printedLine.locator('[data-quote-key]');
+  await expect(readings).toHaveCount(2);
+  for (const reading of await readings.all()) {
+    const key = await reading.getAttribute('data-quote-key');
+    const quote = reed.quotes.find(({ era, id }) => `${era}/${id}` === key)!;
+    expect(await reading.textContent()).toBe(quote.reading_text);
+    expect(await reading.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
+  }
+});
+
 function committedStatutes() {
   const code = `
 import json
@@ -101,9 +192,10 @@ test('every_step_shows_a_statute_line', async ({ page }, testInfo) => {
     if (holding.owner === 'jc-reed') {
       const first = steps.first();
       const key = (await first.locator('[data-quote-key]').getAttribute('data-quote-key'))!;
-      await first.getByRole('button', { name: 'Show query' }).click();
-      await expect(first).toContainText(sourceNodes[key].sha256.slice(0, 12));
-      await expect(first).toContainText('write_shares.cypher');
+      const line = panel.locator('.path-line').first();
+      await line.getByRole('button', { name: 'Show query' }).click();
+      await expect(line).toContainText(sourceNodes[key].sha256.slice(0, 12));
+      await expect(line).toContainText('write_shares.cypher');
       await expectAccessible(page, testInfo);
     }
     await panel.getByRole('button', { name: 'Close path' }).click();
