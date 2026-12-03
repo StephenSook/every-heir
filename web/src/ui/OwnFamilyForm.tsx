@@ -295,12 +295,29 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
         } })),
         ...marriages.map(({ spouse }): OwnStep => ({ call: 'add_marriage', args: { a: holderId, b: spouse } })),
         ...children.map(({ child, parent }): OwnStep => ({ call: 'add_child', args: { child, parent } })),
-        { call: 'settle', args: { decedent: holderId } },
-        { call: 'holdings', args: { tract: tractId, as_of: dates[1] } },
       ];
       const stepRefusal = await runOwnSteps(send, steps);
       if (stepRefusal) { setRefusal(stepRefusal); return; }
-      const result = await send({ kind: 'own_view', asof: dates[1], commit: true });
+      // Every death that holds a share is settled in date order: the first holder's, then each
+      // heir's who inherited and died later. The first refusal stops the rest.
+      const settledReply = await send({ kind: 'own_call', step: { call: 'settle_all' } });
+      if (settledReply.kind === 'refused') { setRefusal({ ...settledReply, call: 'settle_all' }); return; }
+      if (settledReply.kind !== 'own_step') throw new Error('Settlement failed.');
+      if (!('settled' in settledReply.outcome)) throw new Error('Settlement failed.');
+      // A refused first death stops here. A later refused death stops only the deaths after it:
+      // the land opens on the settled ones and names the stopped death, as a court family does.
+      if (settledReply.refusal && !settledReply.outcome.settled.length) {
+        setRefusal({ ...settledReply.refusal, call: 'settle_all' });
+        return;
+      }
+      // Open on the owners after the last settled death, as a court family opens on its latest date.
+      const asof = settledReply.outcome.settled.reduce((latest, { person }) => {
+        const day = person === holderId ? dates[1] : heirs.find(({ id }) => id === person)?.day ?? latest;
+        return day > latest ? day : latest;
+      }, dates[1]);
+      const readRefusal = await runOwnSteps(send, [{ call: 'holdings', args: { tract: tractId, as_of: asof } }]);
+      if (readRefusal) { setRefusal(readRefusal); return; }
+      const result = await send({ kind: 'own_view', asof, commit: true });
       if (result.kind === 'refused') { setRefusal(result); return; }
       if (result.kind !== 'own_view') throw new Error('View failed.');
       show(result);

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
-import refusalText from '../../../docs/refusals.json';
 import type { FamilyExport } from '../engine/export-types';
 import type { Refusal, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import type { LandCrossing } from '../motion/land-motion';
@@ -17,6 +16,7 @@ import { LateHeirReplay, lateHeirId } from './LateHeirReplay';
 import { ModelTestTable } from './ModelTestTable';
 import { PathView } from './PathView';
 import { RefusalCatalog } from './RefusalCatalog';
+import { deathNotWorkedOut } from './refusal-text';
 import { RefusalToast } from './RefusalToast';
 import { SignatureList, WorksheetHref } from './SignatureList';
 import { UnderTheHood } from './UnderTheHood';
@@ -27,10 +27,11 @@ type Notice = { id: number; refusal: Refusal; name?: string };
 type Facts = FamilyExport['facts'];
 type Deaths = FamilyExport['deaths'];
 const phoneLayout = '(width < 900px)';
-const refusalReasons = new Map(refusalText.refusals.map(({ code, reason }) => [code, reason]));
 
-function deathTimeline(facts: Facts, deaths: Deaths) {
-  const settled = new Set(deaths.filter((death) => death.settled).map(({ person }) => person));
+// A typed-in family also marks the death settle_all stopped at, so its year can be read: the share
+// stays with that person, estate not worked out.
+function deathTimeline(facts: Facts, deaths: Deaths, withStopped = false) {
+  const settled = new Set(deaths.filter((death) => withStopped || death.settled).map(({ person }) => person));
   const dates = facts.people.filter(({ id, died_to }) => died_to && settled.has(id))
     .sort((a, b) => a.died_to!.localeCompare(b.died_to!));
   const ticksByYear = new Map<number, DateTick>();
@@ -51,8 +52,8 @@ function uncertaintyNote(names: string[]) {
   return names.length ? `Death date uncertain for ${names.join(', ')}.` : '';
 }
 
-export function longestAsOfNote(facts: Facts, deaths: Deaths) {
-  const { ticks, ticksByYear } = deathTimeline(facts, deaths);
+export function longestAsOfNote(facts: Facts, deaths: Deaths, withStopped = false) {
+  const { ticks, ticksByYear } = deathTimeline(facts, deaths, withStopped);
   const ranges = facts.people.filter(({ died_from, died_to }) => died_from && died_to && died_from < died_to);
   if (!ranges.length) return '';
 
@@ -137,8 +138,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const worksheetToday = routePath === '/worksheet' && params.get('date') === 'today';
   const today = new Date().toLocaleDateString('sv-SE');
   const todayResult = todayRead?.facts === facts ? todayRead : undefined;
-  const { dates, ticksByYear, ticks } = useMemo(() => deathTimeline(facts, deaths), [facts, deaths]);
-  const noteSizer = useMemo(() => ticks.length ? longestAsOfNote(facts, deaths) : '', [facts, deaths, ticks]);
+  const { dates, ticksByYear, ticks } = useMemo(() => deathTimeline(facts, deaths, !!privateFamily), [facts, deaths, privateFamily]);
+  const noteSizer = useMemo(() => ticks.length ? longestAsOfNote(facts, deaths, !!privateFamily) : '', [facts, deaths, ticks, privateFamily]);
   const year = Number(snapshot.asof.slice(0, 4));
   const firstYear = ticks.length ? ticks[0].year - 1 : undefined;
   const lastTick = ticks.at(-1);
@@ -347,7 +348,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     <ModelTestTable />
     <RefusalCatalog />
   </article></>;
-  if (routePath === '/worksheet') return <>{menu}<Worksheet family={family} people={people}
+  if (routePath === '/worksheet') return <>{menu}<Worksheet family={family} people={people} deaths={deaths}
     ownStore={privateFamily?.sha256}
     asof={worksheetToday ? today : displayDate} edited={edited}
     snapshot={worksheetToday ? todayResult?.snapshot : snapshot} failed={!!todayResult && !todayResult.snapshot} /></>;
@@ -380,9 +381,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     {menu}
     <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={displayDate}
       rows={snapshot.rows} editStopped={notices.length > 0 && !replayMode} />
-    {!privateFamily && deaths.filter(({ settled }) => !settled).flatMap(({ person, codes }) =>
+    {deaths.filter(({ settled }) => !settled).flatMap(({ person, codes }) =>
       [...new Set(codes)].map((code) => <p key={`${person}/${code}`}>
-        {`${names.get(person) ?? person}'s death is not worked out: ${refusalReasons.get(code) ?? code}`}
+        {deathNotWorkedOut(names.get(person) ?? person, code, !!privateFamily)}
       </p>))}
     {privateFamily && <p class="own-tract">{facts.tracts[0].name}</p>}
     {(!phone || firstYear !== undefined) && <div class="edit-actions">

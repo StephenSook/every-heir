@@ -158,13 +158,14 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
       own = graph;
       ownDraft = undefined;
     }
-    return { kind: 'own_view', facts: graph.facts, deaths: graph.deaths, snapshot: read, sha256: rulesExportSha };
+    // A later death that settle_all stopped at is reported unsettled, as a court family's refused death is.
+    return { kind: 'own_view', facts: graph.facts, deaths: [...graph.deaths, ...graph.stopped], snapshot: read, sha256: rulesExportSha };
   }
   if (data.kind === 'own_call') {
     if (!ownDraft) throw new Error('Start a family before entering facts.');
     const outcome = ownDraft.call(data.step, data.eligible);
     const codes = 'refused' in outcome ? [outcome.refused] : 'refused_codes' in outcome ? outcome.refused_codes : [];
-    const refusal = codes.length ? reportFailure(new ReplayRefusal(null, codes)) : undefined;
+    const refusal = codes.length ? reportFailure(new ReplayRefusal('death' in outcome ? outcome.death : null, codes)) : undefined;
     return { kind: 'own_step', outcome, ...(refusal?.kind === 'refused' ? { refusal } : {}) };
   }
   if (data.kind === 'hood') {

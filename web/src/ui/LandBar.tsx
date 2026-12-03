@@ -118,13 +118,14 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
             buttons[index + (event.key === 'ArrowRight' ? 1 : -1)]?.focus();
           }}>
           {ordered.filter(({ owner }) => openTail || !small.has(owner)).map((holding) => {
-            const { owner, num, den, paths } = holding;
+            const { owner, num, den, paths, died_unsettled: unsettled } = holding;
             const name = names.get(owner) ?? owner;
             return <li key={owner} data-owner={owner} data-num={String(num)} data-den={String(den)} data-paths={String(paths)}>
               <button type="button" aria-expanded={selected === owner}
-                aria-label={`${name}, ${num} over ${den}, ${paths} ${paths === 1n ? 'line' : 'lines'} of descent`}
+                aria-label={`${name}, ${num} over ${den}, ${paths} ${paths === 1n ? 'line' : 'lines'} of descent${unsettled ? ', estate not worked out' : ''}`}
                 onClick={(event) => select(owner, event.currentTarget)}>
                 <span class="land-owner-name"><span class="land-swatch" data-pattern={patterns.get(owner)} aria-hidden="true" />{name}</span>
+                {unsettled && <small class="land-owner-estate">estate not worked out</small>}
                 <strong>{num.toString()}/{den.toString()}</strong>
               </button>
             </li>;

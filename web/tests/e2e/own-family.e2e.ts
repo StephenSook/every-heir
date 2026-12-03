@@ -175,8 +175,9 @@ test('refuses unconfirmed child links and uses Land, Path and Worksheet after se
   await eligibility.selectOption('yes');
   await submit.click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('2 owners');
+  // Every death that holds a share is settled in one settle_all call after the facts are entered.
   expect(await calls()).toEqual(['add_person', 'add_holding', 'add_person', 'add_person',
-    'add_marriage', 'add_child', 'settle', 'holdings']);
+    'add_marriage', 'add_child', 'settle_all', 'holdings']);
   await expect(page.getByText('Home tract', { exact: true })).toBeVisible();
   await page.locator('.land-owners').getByRole('button', { name: /Child/ }).click();
   const path = page.getByRole('dialog', { name: 'Child' });

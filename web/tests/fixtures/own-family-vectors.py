@@ -1,0 +1,145 @@
+"""web/tests/fixtures/own-family-vectors.json: families entered one call at a time, then every
+death settled in date order, with the Python engine's own results.
+
+A family a user enters on the page can hold more than one death: the first holder's, then an
+heir's who inherited and died later. The page settles each death that holds a share when it
+happens, in date order, and stops at the first refusal. Each case here makes the same entry calls
+on a fresh rules-only graph, settles the same deaths in the same order with the Python engine,
+and reads the owners on the dates listed. Role names only: a test fixture, not evidence.
+
+    uv run python -I web/tests/fixtures/own-family-vectors.py           # write the fixture
+    uv run python -I web/tests/fixtures/own-family-vectors.py --check   # exit 1 if it is stale
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from datetime import date
+from typing import Any
+
+from everyheir.engine import Graph, Settlement
+from everyheir.fromempty import replay
+from everyheir.rules import REPO_ROOT, load_rules
+
+OUT = REPO_ROOT / "web" / "tests" / "fixtures" / "own-family-vectors.json"
+NOTE = (
+    "Test fixture, not evidence. Role-named families entered one call at a time into a copy of"
+    " data/rules-only.rl, then every death that holds a share settled in date order. Each"
+    " expect is the Python engine's own output in release mode."
+)
+ALIVE = "2012-01-01"
+
+
+def person(id: str, name: str, *, died: str | None = None, alive: str | None = None, sex: str | None = None):
+    args: dict[str, Any] = {"id": id, "name": name}
+    if died:
+        args["died"] = [died, died]
+    if alive:
+        args["alive_on"] = alive
+    if sex:
+        args["sex"] = sex
+    return {"call": "add_person", "args": args}
+
+
+def child(c: str, p: str):
+    return {"call": "add_child", "args": {"child": c, "parent": p}}
+
+
+HOLDING = {"call": "add_holding", "args": {"person": "x", "tract": "tract", "tract_name": "the home place", "num": 1, "den": 1}}
+
+CASES: dict[str, dict[str, Any]] = {
+    # The first holder dies, then a child who inherited dies leaving two grandchildren.
+    "three_generations": {
+        "entries": [
+            person("x", "first holder", died="2001-03-01", sex="M"), HOLDING,
+            person("a", "child a", alive=ALIVE), child("a", "x"),
+            person("b", "child b", died="2005-06-01"), child("b", "x"),
+            person("b1", "grandchild b1", alive=ALIVE), child("b1", "b"),
+            person("b2", "grandchild b2", alive=ALIVE), child("b2", "b"),
+        ],
+        "dates": ["2001-03-01", "2005-06-01"],
+    },
+    # A child who died before the first holder holds nothing, so that death is not settled.
+    "heir_died_first": {
+        "entries": [
+            person("x", "first holder", died="2001-03-01", sex="M"), HOLDING,
+            person("a", "child a", alive=ALIVE), child("a", "x"),
+            person("c", "child c", died="1999-01-01"), child("c", "x"),
+        ],
+        "dates": ["2001-03-01"],
+    },
+    # A child and that child's own child die on the same day: who outlived whom is unclear.
+    "same_day_heirs": {
+        "entries": [
+            person("x", "first holder", died="2001-03-01", sex="M"), HOLDING,
+            person("a", "child a", alive=ALIVE), child("a", "x"),
+            person("b", "child b", died="2005-06-01"), child("b", "x"),
+            person("b1", "grandchild b1", died="2005-06-01"), child("b1", "b"),
+        ],
+        # After the refused death the share stays with child b, whose estate is not worked out.
+        "dates": ["2001-03-01", "2005-06-01"],
+    },
+}
+
+
+def settle_in_order(graph: Graph, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Settle each death that holds a share when it happens, in date order; stop at a refusal."""
+    holders = {e["args"]["person"] for e in entries if e["call"] == "add_holding"}
+    deaths = sorted(
+        (e["args"]["died"][0], e["args"]["died"][1], e["args"]["id"])
+        for e in entries
+        if e["call"] == "add_person" and e["args"].get("died")
+    )
+    received: set[str] = set()
+    settled: list[dict[str, Any]] = []
+    for _, _, x in deaths:
+        if x not in holders and x not in received:
+            continue
+        got = graph.settle(x)
+        if not isinstance(got, Settlement):
+            settled.append({"person": x, "refused_codes": [r.code for r in got.reasons]})
+            break
+        shares = {s.heir: f"{s.num}/{s.den}" for s in got.shares}
+        received.update(shares)
+        settled.append({"person": x, "era": got.era_id, "shares": dict(sorted(shares.items()))})
+    return settled
+
+
+def document() -> dict[str, Any]:
+    book = load_rules()
+    cases = {}
+    for name, case in CASES.items():
+        graph = Graph.new(book=book)
+        try:
+            entered = replay(graph, case["entries"])
+            if any(result != {"ok": True} for result in entered):
+                raise SystemExit(f"{name}: an entry call was refused: {entered}")
+            settled = settle_in_order(graph, case["entries"])
+            owners = {}
+            for as_of in case["dates"]:
+                held = graph.holdings("tract", date.fromisoformat(as_of))
+                owners[as_of] = {h.owner: f"{h.num}/{h.den}" for h in sorted(held.owners, key=lambda h: h.owner)}
+        finally:
+            graph.close()
+        cases[name] = {"entries": case["entries"], "settled": settled, "owners": owners}
+    return {"note": NOTE, "label": "test fixture, not evidence", "mode": "release", "rules_sha256": book.sha256, "cases": cases}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true", help="compare, write nothing")
+    args = parser.parse_args(argv)
+    text = json.dumps(document(), indent=2, ensure_ascii=False) + "\n"
+    if args.check:
+        current = OUT.is_file() and OUT.read_text(encoding="utf-8") == text
+        print(f"{OUT.name} is current" if current else f"{OUT.name} is stale")
+        return 0 if current else 1
+    OUT.write_text(text, encoding="utf-8")
+    print(f"wrote {OUT.relative_to(REPO_ROOT)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,166 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page, type Request } from '@playwright/test';
+import { parseExactJson } from '../../src/engine/rational';
+import { expectReady } from './privacy';
+
+type Entry = { call: string; args: Record<string, unknown> };
+type Case = {
+  entries: Entry[];
+  settled: { person: string; refused_codes?: string[] }[];
+  owners: Record<string, Record<string, string>>;
+};
+const root = new URL('../../../', import.meta.url);
+const vectors = parseExactJson(readFileSync(new URL('web/tests/fixtures/own-family-vectors.json', root), 'utf8')) as {
+  cases: Record<string, Case>;
+};
+const reasons = new Map((JSON.parse(readFileSync(new URL('docs/refusals.json', root), 'utf8')) as {
+  refusals: { code: string; reason: string }[];
+}).refusals.map(({ code, reason }) => [code, reason]));
+
+function names(entries: Entry[]) {
+  return new Map(entries.filter(({ call }) => call === 'add_person').map(({ args }) => [String(args.id), String(args.name)]));
+}
+
+// Type one vector family into Start your own family, the way a reader would.
+async function enterFamily(page: Page, entries: Entry[]) {
+  const name = names(entries);
+  const holder = entries.find(({ call }) => call === 'add_holding')!.args;
+  const first = entries.find(({ call, args }) => call === 'add_person' && args.id === holder.person)!.args;
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  await page.getByLabel('First holder', { exact: true }).fill(String(first.name));
+  await page.getByLabel('Tract name').fill(String(holder.tract_name));
+  await page.getByLabel('First holder share').fill(`${holder.num}/${holder.den}`);
+  await page.getByLabel('Date of death or range').fill((first.died as string[])[0]);
+  const heirs = page.getByRole('group', { name: 'Heirs', exact: true });
+  const people = entries.filter(({ call, args }) => call === 'add_person' && args.id !== holder.person);
+  for (const [index, { args }] of people.entries()) {
+    await heirs.getByRole('button', { name: 'Add an heir' }).click();
+    const row = heirs.getByRole('group', { name: `Heir ${index + 1}`, exact: true });
+    await row.getByLabel('Name or role').fill(String(args.name));
+    await row.getByRole('combobox', { name: 'Survival evidence' }).selectOption(args.died ? 'died' : 'alive');
+    await row.getByLabel('Evidence date').fill(args.died ? (args.died as string[])[0] : String(args.alive_on));
+  }
+  const links = entries.filter(({ call }) => call === 'add_child');
+  for (const [index, { args }] of links.entries()) {
+    await page.getByRole('button', { name: 'Add a child link' }).click();
+    const link = page.getByRole('group', { name: `Child link ${index + 1}`, exact: true });
+    await link.getByRole('combobox', { name: 'Child', exact: true }).selectOption({ label: name.get(String(args.child))! });
+    await link.getByRole('combobox', { name: 'Parent', exact: true }).selectOption({ label: name.get(String(args.parent))! });
+    await link.getByRole('combobox', { name: /^Is / }).selectOption('yes');
+  }
+}
+
+async function ownersOnScreen(page: Page) {
+  const rows = page.locator('.land-owners [data-owner]');
+  await expect(rows.first()).toBeVisible();
+  const owners: Record<string, string> = {};
+  for (const row of await rows.all()) {
+    owners[(await row.locator('.land-owner-name').innerText()).trim()] = (await row.locator('strong').innerText()).trim();
+  }
+  return owners;
+}
+
+function stoppedDay(entries: Entry[], person: string) {
+  return (entries.find(({ call, args }) => call === 'add_person' && args.id === person)!.args.died as string[])[1];
+}
+
+function byName(entries: Entry[], owners: Record<string, string>) {
+  const name = names(entries);
+  return Object.fromEntries(Object.entries(owners).map(([id, share]) => [name.get(id)!, share]));
+}
+
+test('the vector file is what the Python engine gives now', () => {
+  const check = execFileSync('uv', ['run', '--frozen', 'python', '-I', 'web/tests/fixtures/own-family-vectors.py', '--check'], {
+    cwd: root, encoding: 'utf8',
+  });
+  expect(check.trim()).toBe('own-family-vectors.json is current');
+});
+
+test('a family typed in splits death by death, with nothing sent or stored', async ({ context, page }) => {
+  const { entries, owners } = vectors.cases.three_generations;
+  const requests: Request[] = [];
+  context.on('request', (request) => requests.push(request));
+  await page.goto('./');
+  await expectReady(page);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  const storage = () => page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage } }));
+  await enterFamily(page, entries);
+  const before = requests.length;
+  const stored = await storage();
+  await page.getByRole('button', { name: 'Work out shares', exact: true }).click();
+
+  // The land opens after the last death: the heir who inherited and died later has passed it on.
+  const [firstDeath, lastDeath] = Object.keys(owners).sort();
+  await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', lastDeath);
+  expect(await ownersOnScreen(page)).toEqual(byName(entries, owners[lastDeath]));
+  await page.getByRole('button', { name: 'Previous death', exact: true }).click();
+  await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', new RegExp(`^${firstDeath.slice(0, 4)}-`));
+  expect(await ownersOnScreen(page)).toEqual(byName(entries, owners[firstDeath]));
+
+  expect(requests.slice(before).map((request) => request.url())).toEqual([]);
+  expect(await storage()).toEqual(stored);
+});
+
+test('an heir who died before the first holder takes nothing', async ({ page }) => {
+  const { entries, owners, settled } = vectors.cases.heir_died_first;
+  expect(settled.map(({ person }) => person)).toEqual(['x']);
+  await page.goto('./');
+  await expectReady(page);
+  await enterFamily(page, entries);
+  await page.getByRole('button', { name: 'Work out shares', exact: true }).click();
+  const [asof] = Object.keys(owners);
+  await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', asof);
+  expect(await ownersOnScreen(page)).toEqual(byName(entries, owners[asof]));
+});
+
+test('two heirs who died the same day stop that death with the unclear-order refusal', async ({ page }) => {
+  const { entries, settled, owners } = vectors.cases.same_day_heirs;
+  const stopped = settled.at(-1)!;
+  expect(stopped.refused_codes).toEqual(['survivorship_unclear']);
+  await page.goto('./');
+  await expectReady(page);
+  await enterFamily(page, entries);
+  await page.getByRole('button', { name: 'Work out shares', exact: true }).click();
+  // The settled first death opens on the land; the stopped death is named with the engine's reason,
+  // as a court family's refused death is, and passes nothing on.
+  const [asof] = Object.keys(owners).sort();
+  await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', asof);
+  expect(await ownersOnScreen(page)).toEqual(byName(entries, owners[asof]));
+  const name = names(entries).get(stopped.person)!;
+  const line = `${name}'s death is not worked out: ${reasons.get('survivorship_unclear')}`;
+  await expect(page.getByText(line, { exact: true })).toBeVisible();
+
+  // After the stopped death the share stays with that person, estate not worked out: never passed on,
+  // never shown as living.
+  await page.getByRole('button', { name: 'Next death', exact: true }).click();
+  const after = stoppedDay(entries, stopped.person);
+  await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', after);
+  expect(await ownersOnScreen(page)).toEqual(byName(entries, owners[after]));
+  const row = page.locator('.land-owners [data-owner]').filter({ hasText: name });
+  await expect(row.locator('.land-owner-estate')).toHaveText('estate not worked out');
+  await expect(row.getByRole('button')).toHaveAccessibleName(/, estate not worked out$/);
+  const summary = page.locator('.signatures > summary');
+  if (await summary.isVisible()) await summary.click();
+  else await page.getByRole('button', { name: /^Whose signature/ }).click();
+  await expect(page.locator('.signatures tr').filter({ hasText: name }).getByRole('cell').nth(1)).toContainText('Estate unsettled');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Open worksheet', exact: true }).click();
+  const section = page.locator('[data-worksheet-owner]').filter({ has: page.getByRole('heading', { name: new RegExp(`^${name}`) }) });
+  await expect(section.getByText(/^Facts still missing\./).locator('..')).toContainText(line);
+});
+
+test('the 1899 example names the 1920 death it cannot settle without claiming no heir lived', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  await page.getByRole('button', { name: 'Try the 1899 court death' }).click();
+  await page.getByRole('combobox', { name: "Widow's election" }).selectOption('child_part');
+  await page.getByRole('button', { name: 'Work out shares', exact: true }).click();
+  await expect(page.locator('.land-owners')).toBeVisible();
+  await expect(page.getByText(
+    "Rachel Norman Reed's death is not worked out: No spouse or descendant of this person is entered here. Add them to work out this death.",
+    { exact: true },
+  )).toBeVisible();
+  await expect(page.getByText(reasons.get('no_heirs_in_scope')!)).toHaveCount(0);
+});

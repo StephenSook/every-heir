@@ -7,6 +7,7 @@ import { dateText } from './answer';
 import { ActionBlock } from './ActionBlock';
 import { orderLandRows } from './land-layout';
 import { formatPathLine, fraction, pathDeathText } from './path-text';
+import { deathNotWorkedOut } from './refusal-text';
 import { ownerStatus, signatureLimit } from './SignatureList';
 import { StatuteQuote } from './StatuteQuote';
 
@@ -22,8 +23,9 @@ function decimal({ num, den }: Share) {
   return `${remainder ? '~' : ''}${whole}${digits ? `.${digits}` : ''}`;
 }
 
-export function Worksheet({ family, people, asof, snapshot, failed, edited, ownStore }: {
+export function Worksheet({ family, people, deaths = [], asof, snapshot, failed, edited, ownStore }: {
   family: Pick<FamilyExport, 'title' | 'relate_version' | 'facts'>;
+  deaths?: FamilyExport['deaths'];
   people: ReadonlyMap<string, Person>;
   asof?: string;
   snapshot?: Snapshot;
@@ -59,7 +61,13 @@ export function Worksheet({ family, people, asof, snapshot, failed, edited, ownS
         {ownStore && <p class="record-limit">No sale or gift by an heir is recorded, and deeds are not read.</p>}
         {rows.map((row) => {
           const lines = snapshot.paths.find(({ owner, tract }) => owner === row.owner && tract === row.tract)?.lines ?? [];
-          const { missing } = ownerStatus(row, people.get(row.owner), snapshot);
+          const { missing: status } = ownerStatus(row, people.get(row.owner), snapshot);
+          // An owner whose own death was refused keeps the share; the refusal is the missing fact.
+          const stopped = row.died_unsettled ? deaths.find(({ person, settled }) => person === row.owner && !settled) : undefined;
+          const missing = [
+            ...(stopped?.codes ?? []).map((code) => deathNotWorkedOut(people.get(row.owner)?.name ?? row.owner, code, !!ownStore)),
+            status,
+          ].filter(Boolean).join(' ');
           return <section class="worksheet-owner" data-worksheet-owner={row.owner} key={`${row.tract}/${row.owner}`}>
             <h2>{people.get(row.owner)?.name ?? row.owner} <small>{row.num}/{row.den}</small></h2>
             <div class="worksheet-address"><span>Address ____________________</span><span>Age _____</span></div>
