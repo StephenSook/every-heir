@@ -3298,7 +3298,7 @@ One entry per change: what changed, why, and how it was checked.
 
 ### Link the refusals page from the law page
 
-- What: docs/law.md now says every refusal code is on [refusals.md](refusals.md), with [refusals.json](refusals.json) kept as the data link. The sentence is written by `law.render()`, so the page was rebuilt with scripts/write_law.py.
+- What: docs/law.md now says every refusal code is on [refusals.md](docs/refusals.md), with [refusals.json](docs/refusals.json) kept as the data link. The sentence is written by `law.render()`, so the page was rebuilt with scripts/write_law.py.
 - Why: the refusals page (D6) is the readable list, and the law page linked only the JSON.
 - Checked: `write_law.py --check` failed on the old page and passes on the rebuilt one. A new test in tests/test_law.py asserts both links and that both files exist. It failed before the rebuild.
 
@@ -3433,3 +3433,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: AGENTS.md's schema list now names the `SurvivorshipRule` node and the `STATED_BY` relationship, with their meaning taken from ontology/every-heir.yaml.
 - Why: D23 item 6. An agent reading the store met both with no description.
 - Checked: built by Codex from a brief, reviewed here. tests/test_agents_md.py passes.
+
+### Fix the two broken links in the law-page changelog entry
+
+- What: the "Link the refusals page from the law page" entry linked `refusals.md` and `refusals.json` relative to the repo root, where neither file is. They now point at docs/refusals.md and docs/refusals.json.
+- Why: D23 item 7, from the cross-lane audit.
+- Checked: both targets exist (`docs/refusals.md`, `docs/refusals.json`).
