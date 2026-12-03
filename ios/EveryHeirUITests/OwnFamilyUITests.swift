@@ -131,6 +131,57 @@ final class OwnFamilyUITests: XCTestCase {
         XCTAssertTrue(element("owner-heir-2").exists)
     }
 
+    /// The same spouse in two marriages is an entry error, as on the page (cbe14c6 on lane/web): the
+    /// line shows beside the marriage rows, the widow's election is not asked, "Work out shares"
+    /// shows the same line and the form stays open, and fixing the rows clears both lines.
+    func testTheSameSpouseInTwoMarriagesIsAnEntryError() throws {
+        let cell = app.staticTexts["engine-cell"]
+        XCTAssertTrue(cell.waitForExistence(timeout: 30))
+        wait(for: cell, "label CONTAINS[c] %@", "verified on this phone")
+
+        app.buttons["start-own-family"].tap()
+        XCTAssertTrue(app.staticTexts["Start your own family"].waitForExistence(timeout: 10))
+        type("own-holder", "Parent")
+        type("own-tract", "Home tract")
+        type("own-share", "1/1")
+        type("own-death", "1950-05-01")
+        for (n, name) in [(1, "Child"), (2, "Wife")] {
+            app.buttons["add-heir"].tap()
+            type("heir-\(n)-name", name)
+            choose("heir-\(n)-evidence", "Known alive on")
+            type("heir-\(n)-day", "2015-01-01")
+        }
+        app.buttons["add-marriage"].tap()
+        choose("marriage-1-spouse", "Wife")
+        choose("marriage-1-sex", "Male")
+        app.buttons["add-link"].tap()
+        choose("link-1-child", "Child")
+        choose("link-1-parent", "Parent")
+        choose("link-1-eligible", "Yes")
+        app.buttons["add-marriage"].tap()
+        choose("marriage-2-spouse", "Wife")
+        choose("marriage-2-sex", "Female")
+
+        let message = "Wife is in more than one marriage. Enter each marriage once."
+        let line = element("marriage-duplicate")
+        XCTAssertTrue(line.waitForExistence(timeout: 10), "no line beside the marriages")
+        XCTAssertEqual(line.label, message)
+        XCTAssertFalse(app.buttons["own-election"].exists)
+        app.buttons["work-out-shares"].tap()
+        let shown = element("own-message")
+        XCTAssertTrue(shown.waitForExistence(timeout: 10), "no line on the press")
+        XCTAssertEqual(shown.label, message)
+        XCTAssertTrue(app.staticTexts["Start your own family"].exists, "the form closed")
+        snap("own-duplicate-marriage")
+
+        choose("marriage-1-sex", "Female")
+        app.buttons["marriage-2-remove"].tap()
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: element("marriage-duplicate"))
+        waitForExpectations(timeout: 10)
+        XCTAssertFalse(element("own-message").exists)
+        XCTAssertTrue(app.buttons["own-election"].waitForExistence(timeout: 10), "no election question")
+    }
+
     /// "Try the 1899 court death" fills the form from the court family's export, as the page's
     /// button does (web e2c3f68): it replaces what was entered, leaves the widow's election for the
     /// person and brings it into view, asks it again on a second load, and the shares match the export.

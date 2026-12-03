@@ -1,5 +1,6 @@
 import EveryHeirCore
 import SwiftUI
+import UIKit
 
 /// "Start your own family": the web's own-family form on the phone. The same sections, fields,
 /// choices and words, in the same order, in one scrolling form. Nothing is entered until
@@ -10,6 +11,9 @@ struct OwnFamilySheet: View {
     @State private var entry = OwnFamilyEntry()
     @State private var card: StopCard?
     @State private var message = ""
+    /// "Work out shares" pressed with a spouse in two marriages: the line under the fields shows
+    /// the form's current duplicate until there is none, as the page's does.
+    @State private var duplicateShown = false
     @FocusState private var typing: Bool
     /// How many times the court example was loaded, and the load the election was last brought
     /// into view for: each load brings it into view once, as the page focuses it.
@@ -58,8 +62,8 @@ struct OwnFamilySheet: View {
                                 .buttonStyle(EdgeButtonStyle())
                                 .accessibilityIdentifier("dismiss-stop")
                         }
-                        if !message.isEmpty {
-                            Text(message)
+                        if !shownMessage.isEmpty {
+                            Text(shownMessage)
                                 .font(Typeface.body())
                                 .foregroundStyle(Palette.stop)
                                 .id(Self.feedback)
@@ -81,6 +85,17 @@ struct OwnFamilySheet: View {
                 }
                 .onChange(of: message) { now in
                     if !now.isEmpty { withAnimation { scroller.scrollTo(Self.feedback, anchor: .center) } }
+                }
+                .onChange(of: duplicateShown) { now in
+                    if now { withAnimation { scroller.scrollTo(Self.feedback, anchor: .center) } }
+                }
+                // The page shows the line as an alert, so VoiceOver reads it as it appears.
+                .onChange(of: entry.duplicateMarriage) { now in
+                    if let now {
+                        UIAccessibility.post(notification: .announcement, argument: now)
+                    } else {
+                        duplicateShown = false
+                    }
                 }
                 .onChange(of: exampleLoads) { _ in showElection(scroller) }
                 .onChange(of: electionShown) { _ in showElection(scroller) }
@@ -166,6 +181,12 @@ struct OwnFamilySheet: View {
                         .accessibilityIdentifier("marriage-\(index + 1)-remove")
                 }
             }
+            if let duplicate = entry.duplicateMarriage {
+                Text(duplicate)
+                    .font(Typeface.body())
+                    .foregroundStyle(Palette.stop)
+                    .accessibilityIdentifier("marriage-duplicate")
+            }
             Button("Add a marriage") { entry.addMarriage() }
                 .buttonStyle(EdgeButtonStyle())
                 .accessibilityIdentifier("add-marriage")
@@ -232,6 +253,7 @@ struct OwnFamilySheet: View {
         typing = false
         card = nil
         message = ""
+        duplicateShown = false
         entry.fill(from: example)
         exampleLoads += 1
     }
@@ -250,7 +272,7 @@ struct OwnFamilySheet: View {
         VStack(spacing: Space.s3) {
             Button(session.busy ? "Working out shares" : "Work out shares") { workOut() }
                 .buttonStyle(BlockButtonStyle(fill: Palette.green))
-                .disabled(session.busy || session.electionEras == nil || !entry.complete)
+                .disabled(session.busy || session.electionEras == nil || !entry.submittable)
                 .accessibilityIdentifier("work-out-shares")
             Button {
                 Task {
@@ -270,6 +292,11 @@ struct OwnFamilySheet: View {
         typing = false
         card = nil
         message = ""
+        // A spouse in two marriages stops here, before anything reaches the engine.
+        if entry.duplicateMarriage != nil {
+            duplicateShown = true
+            return
+        }
         guard let eras = session.electionEras else { return }
         Task {
             switch await session.startOwn(entry, eras: eras) {
@@ -280,6 +307,8 @@ struct OwnFamilySheet: View {
             }
         }
     }
+
+    private var shownMessage: String { duplicateShown ? entry.duplicateMarriage ?? "" : message }
 
     // MARK: - Pieces
 
