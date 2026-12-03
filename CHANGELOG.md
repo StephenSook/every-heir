@@ -3499,3 +3499,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the commands page says a death tomorrow is refused with `no_era`, and that earlier deaths and the living-owner check come first. The `store_not_verified` row says the bundled data doesn't match the manifest it shipped with, which covers both a missing entry and a different hash. Four earlier entries in this file are narrowed to what the code does.
 - Why: review round 2 and 2b (Astra) found Bell's family returns an earlier death's refusal before the cutoff, the phones also refuse when the manifest names no store file, and four changelog claims were broader than the code.
 - Checked: refusals.json, refusals.md and commands.md regenerate from their writers and pass their checks.
+
+### Round 3 fixes: two parents who died with their child, and a family of the wrong shape
+
+- What: `what-if --both-orders` counts two people with an unknown order as one pair from either side, and keeps an estate tied to more people as its own entry. Naming a child who died with both parents now refuses both parents' estates. Before, the second parent's refusal was dropped. Family loading refuses a family whose `people`, `children`, `marriages`, `holdings`, `deaths`, `expected` or `simultaneous_deaths` isn't a list, so `what-if` exits 2 with every line marked `hypothetical:` instead of a TypeError.
+- Why: review round 3 (Astra) found both. Round 3 was the last review round, so these fixes rest on their tests.
+- Checked: both tests failed first, the second at families.py:246 with `TypeError: 'NoneType' object is not iterable`. A pair of spouses and a parent-child pair still replay from either name.

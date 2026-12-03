@@ -1206,12 +1206,12 @@ class Graph:
 
     def _both_orders(self, person: str) -> tuple[Scenario, ...]:
         original = self._settle(person)
-        # Every estate that needs this person's order of death, keyed by its unordered pair, so a
-        # pair of spouses counts once. A child's estate can settle while the parent's needs it.
-        pairs: dict[frozenset[str], tuple[Refusal, set[str]]] = {}
+        # Every estate that needs this person's order of death. A pair of two people counts once
+        # from either side; an estate tied to more people is its own entry.
+        pairs: dict[object, tuple[Refusal, set[str]]] = {}
         if isinstance(original, Refusal) and original.has_code("simultaneous_death_rule_unread"):
             kin = self._simultaneous_kin(person)
-            pairs[frozenset({person, *kin})] = (original, kin)
+            pairs[_pair_key(person, kin)] = (original, kin)
         for row in self.query(query("death_partners"), x=person):
             partner = row["id"]
             kin = self._simultaneous_kin(partner)
@@ -1219,7 +1219,7 @@ class Graph:
                 continue
             estate = self._settle(partner)
             if isinstance(estate, Refusal) and estate.has_code("simultaneous_death_rule_unread"):
-                pairs.setdefault(frozenset({partner, *kin}), (estate, kin))
+                pairs.setdefault(_pair_key(partner, kin), (estate, kin))
         if len(pairs) == 1:
             ((estate, kin),) = pairs.values()
             return self._replay_pair(estate, kin)
@@ -1332,6 +1332,12 @@ class Graph:
         for row in self.query(query("owner_paths"), tract=tract, as_of=as_of, owner=owner):
             paths.setdefault(row["owner"], []).append(row["path"])
         return paths
+
+
+def _pair_key(decedent: str, kin: set[str]) -> object:
+    """Two people whose order is unknown are one pair, named from either side. An estate whose
+    order is unknown against more people keeps its own entry, so no estate is dropped."""
+    return frozenset({decedent, *kin}) if len(kin) == 1 else (decedent, frozenset(kin))
 
 
 def _scenario(person: str, outcome: Settlement | Refusal) -> Scenario:

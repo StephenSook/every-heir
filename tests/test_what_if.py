@@ -8,6 +8,7 @@ import json
 from dataclasses import asdict, replace
 from datetime import date
 from fractions import Fraction
+from pathlib import Path
 from typing import Any
 from unittest.mock import Mock
 
@@ -165,6 +166,29 @@ def test_both_orders_refuses_a_person_in_two_pairs_with_no_known_order() -> None
         ("middle", "child"),
         ("child", "middle"),
     ]
+    assert snapshot(g) == before
+
+
+def test_both_orders_shows_each_parent_who_died_with_the_child() -> None:
+    """Both parents and their child died together, with no known order. Each parent's estate
+    needs it, so naming the child refuses both estates and drops neither."""
+    g = Graph.new()
+    day = date(1982, 10, 31)
+    g.add_person("father", "father", died=(day, day), sex="M")
+    g.add_person("mother", "mother", died=(day, day), sex="F")
+    g.add_person("child", "child", died=(day, day))
+    g.add_person("sibling", "sibling", alive_on=DAY)
+    g.add_marriage("father", "mother")
+    for parent in ("father", "mother"):
+        g.add_child("child", parent)
+        g.add_child("sibling", parent)
+    g.add_simultaneous_death("father", "mother")
+    g.add_simultaneous_death("father", "child")
+    g.add_simultaneous_death("mother", "child")
+    before = snapshot(g)
+    scenarios = g.what_if(both_orders="child").scenarios
+    assert {s.refusal.decedent for s in scenarios if s.refusal} == {"father", "mother"}
+    assert all(s.refusal for s in scenarios)
     assert snapshot(g) == before
 
 
@@ -472,6 +496,25 @@ def test_what_if_cli_exits_2_when_the_family_cannot_be_built(
     assert cli.main(args) == 2
     out = capsys.readouterr().out
     assert "hypothetical: cycle: 'jc-reed' would become their own ancestor" in out
+    assert out and all(line.startswith("hypothetical: ") for line in out.splitlines())
+
+
+def test_what_if_cli_exits_2_on_a_family_of_the_wrong_shape(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    from everyheir import families
+
+    raw = json.loads((REPO_ROOT / "families" / "reed-v-norman.json").read_text(encoding="utf-8"))
+    raw["people"] = None
+    (tmp_path / "reed-v-norman.json").write_text(json.dumps(raw), encoding="utf-8")
+    real = families.load_family
+    monkeypatch.setattr(
+        cli, "load_family", lambda path, root=REPO_ROOT: real(tmp_path / path.name, root)
+    )
+    args = ["what-if", "--family", "reed-v-norman", "--both-orders", "jc-reed"]
+    assert cli.main(args) == 2
+    out = capsys.readouterr().out
+    assert "people: must be a list" in out
     assert out and all(line.startswith("hypothetical: ") for line in out.splitlines())
 
 

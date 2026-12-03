@@ -31,7 +31,7 @@ Stdout
 
 ```text
 Every Heir court check. Not legal advice.
-rules b0593d53b97e  engine 559a2fe653f6  mode: release (only eras a person has checked)
+rules b0593d53b97e  engine cb9e65be192d  mode: release (only eras a person has checked)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, not seen before
   deaths, under the rule eras:
@@ -174,7 +174,7 @@ Stdout
 ```text
 Every Heir holdings. Not legal advice.
 Reed v. Norman, 157 Ga. 183 (1924)
-rules b0593d53b97e  engine 559a2fe653f6  mode: release (only eras a person has checked)
+rules b0593d53b97e  engine cb9e65be192d  mode: release (only eras a person has checked)
 
 deaths up to 1920-12-31, in the family file's order:
   jj-reed (J. J. Reed), died between 1898-01-01 and 1899-12-31: settled under ga-1863-widow-elects
@@ -660,7 +660,7 @@ Stdout
 
 ```text
 Every Heir court check. Not legal advice.
-rules b0593d53b97e  engine 559a2fe653f6  mode: release (only eras a person has checked)
+rules b0593d53b97e  engine cb9e65be192d  mode: release (only eras a person has checked)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, not seen before
   deaths, under the rule eras:
