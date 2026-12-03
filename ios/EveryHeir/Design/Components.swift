@@ -29,35 +29,28 @@ struct MicroLabel: View {
     }
 }
 
-/// The land bar: one lime block per owner, its width the owner's share, with a panel line
-/// between blocks.
+/// The land bar: one block per owner, its width the owner's share and its fill one of the web's
+/// patterns, owners under 3 points folded into one slate block, then the label rail ("J. C. Reed
+/// 5/8", "5 × 1/40"), so a share never depends on color alone. It reports its width, which the
+/// plan (and so the tail and the labels) depends on.
 struct LandBar: View {
-    let owners: [OwnerRow]
+    let plan: LandBarPlan
+    let owners: Int
+    @Binding var width: Double
 
     var body: some View {
-        GeometryReader { geo in
-            HStack(spacing: 0) {
-                ForEach(Array(owners.enumerated()), id: \.element.owner) { index, owner in
-                    Rectangle()
-                        .fill(Palette.lime)
-                        .frame(width: max(0, geo.size.width * ratio(owner)))
-                        .overlay(alignment: .leading) {
-                            if index > 0 { Rectangle().fill(Palette.panel).frame(width: 1.5) }
-                        }
-                }
-                Spacer(minLength: 0)
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            Canvas { context, size in plan.draw(in: &context, size: size) }
+                .frame(height: Space.target)
+                .background(Palette.paper)
+                .overlay(Rectangle().stroke(Palette.ink, lineWidth: 1))
+                .onGeometryChange(for: Double.self) { Double($0.size.width) } action: { width = $0 }
+                .accessibilityElement()
+                .accessibilityLabel("Land bar, \(owners) owners")
+                .accessibilityIdentifier("land-bar")
+            LandLabelRail(labels: plan.labels)
+                .frame(height: LandBarPlan.railHeight)
         }
-        .frame(height: Space.target)
-        .background(Palette.soft)
-        .overlay(Rectangle().stroke(Palette.ink, lineWidth: 1))
-        .accessibilityElement()
-        .accessibilityLabel("Land bar, \(owners.count) owners")
-        .accessibilityIdentifier("land-bar")
-    }
-
-    private func ratio(_ owner: OwnerRow) -> CGFloat {
-        CGFloat((try? Rational(wireNum: owner.num, wireDen: owner.den))?.ratio ?? 0)
     }
 }
 

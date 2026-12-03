@@ -134,6 +134,10 @@ struct LandView: View {
 /// over the shared `holdings` statement, so a committed edit redraws them with no reload call.
 struct OwnersPanel: View {
     @LiveQuery private var owners: [OwnerRow]
+    /// The land bar's width, which decides which owners fold into its tail.
+    @State private var barWidth = 0.0
+    /// Read so a Dynamic Type change re-measures the bar's labels.
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(tract: String, asOf: String) {
         _owners = LiveQuery(
@@ -178,21 +182,23 @@ struct OwnersPanel: View {
                     .font(Typeface.body())
                     .foregroundStyle(Palette.quiet)
             case .rows:
+                let plan = LandBarPlan(owners: owners, width: barWidth)
                 headline
-                LandBar(owners: ordered)
-                list
+                LandBar(plan: plan, owners: owners.count, width: $barWidth)
+                list(patterns: plan.patterns)
             }
         }
     }
 
-    /// Largest share first, then by name; the order is only for reading.
+    /// Largest share first. Equal shares keep the `holdings` statement's order (by owner id), as
+    /// the land bar and the web page do, so each row sits where its pattern sits on the bar.
     private var ordered: [OwnerRow] {
-        owners.sorted { a, b in
-            let x = try? Rational(wireNum: a.num, wireDen: a.den)
-            let y = try? Rational(wireNum: b.num, wireDen: b.den)
+        owners.enumerated().sorted { a, b in
+            let x = try? Rational(wireNum: a.element.num, wireDen: a.element.den)
+            let y = try? Rational(wireNum: b.element.num, wireDen: b.element.den)
             if let x, let y, x != y { return y < x }
-            return a.name < b.name
-        }
+            return a.offset < b.offset
+        }.map(\.element)
     }
 
     private var smallest: OwnerRow? { ordered.last }
@@ -215,10 +221,13 @@ struct OwnersPanel: View {
         }
     }
 
-    private var list: some View {
+    private func list(patterns: [String: LandLayout.Pattern]) -> some View {
         VStack(spacing: 0) {
             ForEach(ordered, id: \.owner) { owner in
                 HStack(alignment: .firstTextBaseline) {
+                    if let pattern = patterns[owner.owner] {
+                        PatternSwatch(pattern: pattern).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                    }
                     VStack(alignment: .leading, spacing: Space.s1) {
                         Text(owner.name).font(Typeface.body()).foregroundStyle(Palette.ink)
                         if owner.died_unsettled {
