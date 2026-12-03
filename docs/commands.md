@@ -227,9 +227,9 @@ deaths up to 1920-12-31, in the family file's order:
     assumed: J. C. Reed is treated as a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.
 
 the statute lines the shares above rest on:
-  spouse-and-descendants: "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
+  spouse-and-descendants (ga-1863-widow-elects): "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
     https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
-  children-first-degree: "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
+  children-first-degree (ga-1863-widow-elects): "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
     https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
 
 the premises in dispute, Catoosa County (reed-premises), owners on 1920-12-31:

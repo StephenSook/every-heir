@@ -368,6 +368,17 @@ def _undated_holding(raw: dict[str, Any]) -> str:
     )
 
 
+def statute_lines(settled: list[Settlement]) -> list[str]:
+    """Each quote the shares rest on, once, with its text and source. A quote id names a
+    different line in each era, so each is keyed and shown with its era."""
+    quotes = {(r.era_id, s.quote_id): s for r in settled for s in r.shares}
+    lines: list[str] = []
+    for (era_id, quote_id), share in quotes.items():
+        lines.append(f'  {quote_id} ({era_id}): "{share.quote_text}"')
+        lines.append(f"    {share.source_url}")
+    return lines
+
+
 def holdings(family: str, as_of: date, development: bool = False, root: Path = REPO_ROOT) -> int:
     paths = family_paths(root)
     path = root / "families" / f"{family}.json"
@@ -408,13 +419,10 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
         for person in later:
             print(f"not counted on {as_of}: {person} ({_when(_span(raw, person))})")
         settled = [r for _, r in counted if isinstance(r, Settlement)]
-        quotes = {s.quote_id: s for r in settled for s in r.shares}
-        if quotes:
+        if lines := statute_lines(settled):
             print()
             print("the statute lines the shares above rest on:")
-            for quote_id, share in quotes.items():
-                print(f'  {quote_id}: "{share.quote_text}"')
-                print(f"    {share.source_url}")
+            print("\n".join(lines))
         print()
         unsettled = [p for p, r in counted if not isinstance(r, Settlement)]
         if unsettled:

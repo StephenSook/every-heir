@@ -3838,3 +3838,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the closing line under the README's court cases table says today's engine gives every held-out case the same result on the figures a court decided. It then names each case whose deaths settle differently today, computed from the sealed record and today's replay. Today that's Gigger v. White: refused as `unverified_era` at the seal, settled under `ga-1985-ocga-53-4-2` today, and it has no figure a court decided.
 - Why: the cross-lane audit found that "the same result" compared only verdicts, so it hid Gigger's change.
 - Checked: the new test failed first. `write_court_families.py --check` passes.
+
+### holdings keys each statute line by its era
+
+- What: `everyheir holdings` lists each statute line the shares rest on once per (era, quote id), shown as `quote-id (era):`. It used to key by quote id alone.
+- Why: the cross-lane audit found five quote ids reused across eras with different sources. A family that crosses eras printed only the first era's text and link. children-first-degree, for one, is Code of 1861 text in 1950 and the 1982 O.C.G.A. in 1990.
+- Checked: the new test builds a 1950 and 1990 family that settles under ga-1863-widow-elects and ga-1985-ocga-53-4-2, and failed first. The pinned Reed transcript test maps the lines back to their 5d4a77c form and still matches. The commands page is regenerated.
