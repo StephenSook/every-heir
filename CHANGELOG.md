@@ -4226,3 +4226,9 @@ One entry per change: what changed, why, and how it was checked.
   - The web refusal-order entry above: the worker's direct `settle` step can reach an undated person, so a web test can show the order. One follows.
 - Why: review round 1 on #43 (Astra) showed each of these sentences to be false or incomplete against the code.
 - Checked: the AGENTS, rules-only, guide, round-trip and law tests pass, and the AGENTS limits test pins the new sentences.
+
+### A web test for the order of the date and depth refusals
+
+- What: `own-family.test.ts` enters someone with no death date and a line 31 generations deep, settles them through the worker's `settle` step, and expects `no_death_date`, the code engine.py and the phones give.
+- Why: review round 1 on #43 (Astra) showed the worker's direct settle step reaches this case, which the earlier entry said no web path did.
+- Checked: CI's web job runs it (node isn't available locally). On the old order the same steps would give descent_too_deep.
