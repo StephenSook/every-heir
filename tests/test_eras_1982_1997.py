@@ -3,6 +3,7 @@
 import json
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
+from dataclasses import replace
 from datetime import date, timedelta
 from fractions import Fraction
 from typing import Any
@@ -15,6 +16,9 @@ from everyheir.rules import REPO_ROOT, RuleBook, load_rules
 
 CODE = "ga-1982-ocga-53-4-2"
 AMENDMENT = "ga-1985-ocga-53-4-2"
+# The quote a floor share cites, written out here and not read from the engine. The 1985 era's
+# one-fourth sits inside its spouse-and-descendants sentence, so it has no entry.
+FLOOR_QUOTE_BY_ERA = {CODE: "one-fifth"}
 
 
 @pytest.fixture(scope="module")
@@ -61,6 +65,9 @@ def assert_shares(
         line = "children-first-degree"
         if share.heir in {"wife", "husband"}:
             line = "spouse-alone" if len(expected) == 1 else "spouse-and-descendants"
+            # A share above a child's part is the floor, and rests on the clause that sets it.
+            if len(expected) > 1 and expected[share.heir] > Fraction(1, len(expected)):
+                line = FLOOR_QUOTE_BY_ERA.get(era_id, line)
         assert share.quote_id == line
         assert share.quote_text == quotes[line].text
         assert share.source_url == quotes[line].url
@@ -213,25 +220,94 @@ FLOOR_LIMIT = (
 )
 
 
-def test_the_readme_names_the_1982_floor_citation_limit_while_it_holds() -> None:
-    """Six child lines in 1983 give the widow her floor of 1/5. Her share cites the
-    child's-part quote, which stops before the one-fifth clause. The README says so, and this
-    fails once the floor share cites the clause, so the line comes out with the fix."""
+def floor_case(died: date, children: int) -> Settlement:
     later = date(2030, 1, 1)
     g = Graph.new(book=load_rules(REPO_ROOT))
     with closing(g):
-        g.add_person("h", "husband", died=(date(1983, 6, 1), date(1983, 6, 1)), sex="M")
+        g.add_person("h", "husband", died=(died, died), sex="M")
         g.add_holding("h", "t", "the tract", 1, 1)
         g.add_person("w", "widow", alive_on=later, sex="F")
         g.add_marriage("h", "w")
-        for i in range(1, 7):
+        for i in range(1, children + 1):
             g.add_person(f"c{i}", f"child {i}", alive_on=later)
             g.add_child(f"c{i}", "h")
         result = g.settle("h")
     assert isinstance(result, Settlement), result
+    return result
+
+
+def test_a_1983_widows_one_fifth_floor_cites_the_one_fifth_clause() -> None:
+    """Six child lines in 1983 give the widow her floor of 1/5, above a child's part of 1/7. Her
+    share cites the clause that sets the one-fifth, not the child's-part sentence."""
+    result = floor_case(date(1983, 6, 1), 6)
     assert result.era_id == "ga-1982-ocga-53-4-2"
     (widow,) = [s for s in result.shares if s.heir == "w"]
     assert Fraction(widow.num, widow.den) == Fraction(1, 5)
-    assert widow.quote_id == "spouse-and-descendants" and "fifth" not in widow.quote_text
+    assert widow.quote_id == "one-fifth" and "fifth" in widow.quote_text
     readme = " ".join((REPO_ROOT / "README.md").read_text(encoding="utf-8").split())
-    assert FLOOR_LIMIT in readme
+    assert FLOOR_LIMIT not in readme
+
+
+def test_a_1990_one_fourth_floor_cites_the_sentence_that_holds_it() -> None:
+    """The 1985 era has no separate one-fourth quote: its spouse-and-descendants sentence holds
+    the one-fourth clause, so the floor share cites that sentence."""
+    result = floor_case(date(1990, 6, 1), 5)
+    assert result.era_id == "ga-1985-ocga-53-4-2"
+    (spouse,) = [s for s in result.shares if s.heir == "w"]
+    assert Fraction(spouse.num, spouse.den) == Fraction(1, 4)
+    assert spouse.quote_id == "spouse-and-descendants" and "one-fourth" in spouse.quote_text
+
+
+def test_a_childs_part_above_the_floor_cites_the_childs_part_sentence() -> None:
+    """Two child lines in 1983 give the widow a child's part of 1/3, above the floor."""
+    result = floor_case(date(1983, 6, 1), 2)
+    (widow,) = [s for s in result.shares if s.heir == "w"]
+    assert Fraction(widow.num, widow.den) == Fraction(1, 3)
+    assert widow.quote_id == "spouse-and-descendants"
+
+
+def test_the_death_context_names_each_eras_floor_quote() -> None:
+    """Every client reads the floor's quote from the same Cypher, so all four cite alike."""
+    g = Graph.new(book=load_rules(REPO_ROOT))
+    with closing(g):
+        g.add_person("h", "husband", died=(date(1983, 6, 1), date(1990, 6, 1)), sex="M")
+        (row,) = g.query(query("death_context"), x="h")
+    floors = {era["id"]: era["floor_quote"] for era in row["eras"]}
+    assert floors["ga-1982-ocga-53-4-2"] == "one-fifth"
+    assert floors["ga-1985-ocga-53-4-2"] is None
+
+
+def test_every_eras_floor_quote_is_the_same_in_python_and_the_shared_cypher() -> None:
+    """Python reads the floor quote from the era; the other clients read it from
+    death_context.cypher. Both must name the same quote for every era."""
+    from everyheir.engine import floor_quote
+
+    book = load_rules(REPO_ROOT)
+    g = Graph.new(book=book)
+    with closing(g):
+        g.add_person("h", "husband", died=(date(1800, 1, 1), date(2026, 12, 31)), sex="M")
+        (row,) = g.query(query("death_context"), x="h")
+    from_cypher = {era["id"]: era["floor_quote"] for era in row["eras"]}
+    assert set(from_cypher) == {era.id for era in book.eras}
+    assert from_cypher == {era.id: floor_quote(era) for era in book.eras}
+    assert [k for k, v in from_cypher.items() if v] == ["ga-1982-ocga-53-4-2"]
+
+
+def test_an_unreduced_floor_names_the_same_quote_in_python_and_the_shared_cypher() -> None:
+    """A floor written 2/10 is still one-fifth. Python compares the fraction's value, so the
+    Cypher must too, or Python and the other three clients cite different quotes."""
+    from everyheir.engine import floor_quote
+
+    book = load_rules(REPO_ROOT)
+    code = book.era(CODE)
+    assert code.spouse is not None
+    # Test fixture: the 1982 era's floor written unreduced, in memory only.
+    unreduced = replace(code, spouse=replace(code.spouse, floor_num=2, floor_den=10))
+    book = replace(book, eras=tuple(unreduced if e.id == CODE else e for e in book.eras))
+    g = Graph.new(book=book, development=True)
+    with closing(g):
+        g.add_person("h", "husband", died=(date(1983, 6, 1), date(1983, 6, 1)), sex="M")
+        (row,) = g.query(query("death_context"), x="h")
+    (era,) = row["eras"]
+    assert (era["floor_num"], era["floor_den"]) == (2, 10)
+    assert era["floor_quote"] == floor_quote(unreduced) == "one-fifth"

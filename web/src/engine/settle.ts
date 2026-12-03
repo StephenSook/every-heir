@@ -14,6 +14,8 @@ type Era = {
   unsettled_line_counts: bigint[];
   floor_num: bigint | null;
   floor_den: bigint | null;
+  // The era's quote that names its floor fraction, when the era quotes that clause apart.
+  floor_quote: string | null;
 };
 type Context = { died_from: string; died_to: string; election: string | null; eras: Era[] };
 type Kin = { id: string; status: string; sex: string | null };
@@ -102,8 +104,10 @@ export function settle(db: RelateDb, x: string): Death {
     } else {
       const count = BigInt(lines.length + 1);
       const floor = reducedShare(era.floor_num!, era.floor_den!);
-      const share = floor.num * count > floor.den ? floor : { num: 1n, den: count };
-      give(spouse.id, share, 'spouse-and-descendants');
+      const floorBinds = floor.num * count > floor.den;
+      const share = floorBinds ? floor : { num: 1n, den: count };
+      // When the floor beats a child's part, the share rests on the clause that sets it.
+      give(spouse.id, share, (floorBinds ? era.floor_quote : null) ?? 'spouse-and-descendants');
       rest = reducedShare(share.den - share.num, share.den);
     }
   }

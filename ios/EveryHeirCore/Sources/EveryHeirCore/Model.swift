@@ -37,10 +37,13 @@ public struct SpouseRule: Equatable, Sendable {
     /// `widow` or `either`.
     public let appliesTo: String
     public let unsettledLineCounts: [Int]
+    /// The era's quote that names its floor fraction (`one-fifth`), when the era quotes that
+    /// clause apart from its child's-part sentence. death_context.cypher reads it from the store.
+    public let floorQuote: String?
 
     public init(
         mode: String, floorNum: Int, floorDen: Int, requiresElection: Bool, appliesTo: String,
-        unsettledLineCounts: [Int]
+        unsettledLineCounts: [Int], floorQuote: String? = nil
     ) {
         self.mode = mode
         self.floorNum = floorNum
@@ -48,6 +51,7 @@ public struct SpouseRule: Equatable, Sendable {
         self.requiresElection = requiresElection
         self.appliesTo = appliesTo
         self.unsettledLineCounts = unsettledLineCounts
+        self.floorQuote = floorQuote
     }
 }
 

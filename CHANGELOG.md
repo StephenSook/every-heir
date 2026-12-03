@@ -4009,3 +4009,49 @@ One entry per change: what changed, why, and how it was checked.
 - What: on both phones, the court family's Add a relative sheet now asks the same question the own-family form and the web ask before a child link: "Is <child> a birth child able to inherit from <parent>: not adopted out, not born outside the marriage without proof, not the parent's killer?", with Yes, No and Unknown. Only Yes adds the child. No, Unknown or no answer shows the inheritance_unconfirmed stop card with the bundled catalogue's reason and fix, and nothing is saved. Changing the parent or loading the preset clears the answer. The sheet's button reads Cancel until a child is added, then Close. The answers carry VoiceOver and TalkBack labels and their selected state. The README sentence now says the phone apps ask before every child link they add, and claims.yml has one row per phone and path, each bound to its check and test. The iPhone review notes answer Yes in steps 2 and 4, and step 4 ends with Cancel.
 - Why: the web asks on every add-child path (PR #37), and the phones' court-family sheet added a child no one had confirmed could inherit.
 - Checked: on Android, 95 device tests pass and ci-local passes 21 of 21. On the iPhone, 100 unit tests and the eight three-screens UI tests pass. With each phone's check turned off, its eligibility tests fail (Android 2, iPhone 1). claims_grep, the listing check and its controls pass.
+
+### A floor share cites the clause that sets the floor
+
+- What: when a spouse's floor beats a child's part, the share now cites the era's quote that names the floor fraction, if the era quotes that clause apart from its child's-part sentence.
+  - `engine.py` adds `FLOOR_QUOTES` and `floor_quote()`. `cypher/death_context.cypher` gives each era the same `floor_quote`, so the web and both phones read it from the store.
+  - Only the 1982 era has one today (`one-fifth`). The 1985 era's one-fourth sits inside its spouse-and-descendants sentence, so that share keeps citing it.
+  - The README limit line and its flip test are gone. Mutants engine-04 and engine-05 now target the two lines the floor check split into.
+  - CHANGES-AFTER-SEAL gets the new engine digest. Every generated file is rebuilt, and the phone core vectors gain two families: a 1983 widow with six child lines and a 1990 spouse with five.
+- Why: a 1983 widow's one-fifth share cited the child's-part sentence, which doesn't say one-fifth. A share should show the line it rests on.
+- Checked: on main the 1983 widow's share cited spouse-and-descendants, as the old flip test pinned. New tests check the widow's quote, the 1990 spouse's quote, a child's part above the floor, and that Python and the shared Cypher name the same floor quote for every era. Ruff, mypy and pytest (1412) pass. The mutation catalog was re-recorded: 110 of 110 killed.
+
+### The shared own-family vectors check what each share cites
+
+- What: `own-family-vectors.py` adds two families, a 1983 widow with six child lines and a 1990 spouse with five, and records each settled share's quote id. The web's `own-family-generations.test.ts`, the iPhone's `OwnFamilyGenerationTests.swift` and Android's `OwnFamilyGenerationsTest.kt` compare those quotes, and the two phone tests now enter the marriage step.
+- Why: the parity vector checked each share's fraction but not the line it cites, so a client could cite the wrong clause and still pass.
+- Checked: the generator's `--check` passes in pytest. The web and phone engines don't read `floor_quote` yet, so their tests are meant to fail on this commit, on the widow's quote. CI's web job is the check here. The phone tests run on the simulator and emulator.
+
+### The web cites the floor clause
+
+- What: `settle.ts` reads each era's `floor_quote` from the shared death context. When the floor beats a child's part, the spouse's share cites it, else `spouse-and-descendants`, as `engine.py` does.
+- Why: the web had to cite the same line as the Python engine for the 1983 widow.
+- Checked: CI's web job runs `own-family-generations.test.ts` on the shared vectors, which failed on the previous commit.
+
+### The iPhone engine cites the floor clause
+
+- What: `SpouseRule` carries `floorQuote`, `StoreRows.swift` reads it from the shared death context, and `Settle.swift` cites it when the floor beats a child's part, else `spouse-and-descendants`. `CoreVectorTests` reads each era row's `floor_quote`.
+- Why: the iPhone had to cite the same line as the Python engine for the 1983 widow.
+- Checked: `swift test` in `ios/EveryHeirCore` failed first on the 1983 widow's core vector, then passed (38 tests). The app's `OwnFamilyGenerationTests` and ci-local run on the simulator.
+
+### The Android engine cites the floor clause
+
+- What: `SpouseRule` carries `floorQuote`, the app's `StoreRows.kt` reads it from the shared death context, and `Settle.kt` cites it when the floor beats a child's part, else `spouse-and-descendants`. The core test's `VectorJson.kt` reads each era row's `floor_quote`.
+- Why: Android had to cite the same line as the Python engine for the 1983 widow.
+- Checked: `./gradlew :core:test` failed first on the 1983 widow's core vector, then passed. The app module needs the local relate-android build, so `OwnFamilyGenerationsTest` and ci-local run on the emulator.
+
+### The 1982 floor tests write out the quote they expect
+
+- What: `assert_shares` in `tests/test_eras_1982_1997.py` takes a floor share's expected quote from a map in the test (`FLOOR_QUOTE_BY_ERA`), not from the engine's own `floor_quote()`.
+- Why: review round 1 on #40 (Astra) found the June 1985 boundary case still passed with the one-fifth mapping removed, because the expected answer came from the code under test.
+- Checked: with the 1/5 mapping removed from `engine.py`, the 1985-06-30 boundary case now fails. With it restored, the file passes.
+
+### The shared Cypher picks the floor quote by the floor's value
+
+- What: `cypher/death_context.cypher` names an era's `floor_quote` when `floor_num * 4 = floor_den` (one-fourth) or `floor_num * 5 = floor_den` (one-fifth), not only when the floor is written 1/4 or 1/5. CHANGES-AFTER-SEAL resolves the previous row to b60c41b and adds the new engine digest. The generated files are rebuilt.
+- Why: review round 1 on #40 (Astra) found that a floor written 2/10 named `one-fifth` in Python, which compares the fraction's value, and nothing in the Cypher. The web and both phones would then cite `spouse-and-descendants`. Today's floors are already in lowest terms, so no share or quote moves.
+- Checked: a new test loads the 1982 era with its floor written 2/10 and failed first (Cypher `None`, Python `one-fifth`). It now passes. The rebuilt files changed only the engine digest and the build commit. Ruff, mypy and pytest (1413) pass.
