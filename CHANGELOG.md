@@ -3145,3 +3145,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: tests/test_dockerfile.py now resolves each `COPY` destination against the web stage's `WORKDIR` and checks that every repo file the page reaches by a relative path lands at `/app/<the same path>`. A later `COPY` of the same file wins, the way Docker applies them.
 - Why: a Codex review of PR #14 found the test only checked that each file was copied somewhere. A file copied to the wrong folder passed the test and broke the page in the image.
 - Checked: a new test plants two wrong destinations (vercel.json under `/app/web/`, the Cypher folder under `/app/queries/`) and both are caught. It failed first against the old check. The committed Dockerfile passes.
+
+### Stop the mutation runner cleanly: restore on a signal, refuse an empty or unknown selection
+
+- What: tests/mutation/run.py turns SIGTERM, SIGHUP and SIGINT into a normal exit, so the `finally` that puts the mutated file back always runs. `--only` with an id the catalog doesn't have, or a selection that ends up empty, stops with exit 2 before any test runs.
+- Why: a Codex review of PR #14 found that a stopped run could leave a mutant in the source tree, and that a typo in `--only` ran nothing and reported success.
+- Checked: new tests start the runner on a slow mutant, send each signal and confirm the file is byte for byte what it was. All six new tests failed first. Unknown and empty selections exit 2 with the reason and run no test.

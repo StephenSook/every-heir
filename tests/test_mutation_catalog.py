@@ -8,7 +8,10 @@ import hashlib
 import importlib.util
 import json
 import re
+import signal
+import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +20,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "tests" / "mutation" / "mutants.json"
 RESULTS = ROOT / "tests" / "mutation" / "results.json"
+RUNNER = ROOT / "tests" / "mutation" / "run.py"
 
 
 def load_runner() -> Any:
@@ -87,3 +91,59 @@ def test_the_committed_results_are_for_this_catalog_and_all_killed() -> None:
     results = json.loads(RESULTS.read_text(encoding="utf-8"))
     assert results["catalog_sha256"] == hashlib.sha256(CATALOG.read_bytes()).hexdigest()
     assert results["results"] == {m["id"]: "KILLED" for m in mutants()}
+
+
+@pytest.mark.parametrize("chosen", [["no-such-mutant"], ["records-01", "no-such-mutant"]])
+def test_an_unknown_mutant_id_is_refused_before_any_test_runs(
+    run: Any, chosen: list[str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def no_tests(*_: Any) -> list[str]:
+        raise AssertionError("the baseline ran")
+
+    monkeypatch.setattr(run, "baseline", no_tests)
+    monkeypatch.setattr(run, "run_one", no_tests)
+    assert run.main(["--only", *chosen]) == 2
+    assert "no-such-mutant" in capsys.readouterr().err
+
+
+def test_an_empty_selection_is_refused(run: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(run, "load", lambda: [])
+    monkeypatch.setattr(run, "baseline", lambda *_: pytest.fail("the baseline ran"))
+    assert run.main([]) == 2
+
+
+@pytest.mark.parametrize("signum", [signal.SIGTERM, signal.SIGHUP, signal.SIGINT])
+def test_a_stopped_runner_puts_the_file_back(tmp_path: Path, signum: int) -> None:
+    """Stop the runner while its test is running on a mutant: the source comes back as it was."""
+    (tmp_path / "mod.py").write_text("def f() -> int:\n    return 1\n")
+    before = (tmp_path / "mod.py").read_bytes()
+    started = tmp_path / "started"
+    (tmp_path / "test_mod.py").write_text(
+        "import pathlib, time\n\n\ndef test_slow() -> None:\n"
+        f"    pathlib.Path({str(started)!r}).write_text('yes')\n"
+        "    time.sleep(60)\n"
+    )
+    driver = tmp_path / "driver.py"
+    driver.write_text(
+        "import importlib.util, sys\nfrom pathlib import Path\n"
+        f"spec = importlib.util.spec_from_file_location('r', {str(RUNNER)!r})\n"
+        "run = importlib.util.module_from_spec(spec)\nspec.loader.exec_module(run)\n"
+        "run.guard_signals()\n"
+        "m = {'id': 'stop', 'file': 'mod.py', 'old': 'return 1', 'new': 'return 2',"
+        " 'tests': ['test_mod.py']}\n"
+        f"run.run_one(m, Path({str(tmp_path)!r}))\n"
+    )
+    child = subprocess.Popen([sys.executable, str(driver)], cwd=tmp_path)
+    try:
+        deadline = time.monotonic() + 60
+        while not started.exists() and time.monotonic() < deadline and child.poll() is None:
+            time.sleep(0.05)
+        assert started.exists(), "the mutant's test never started"
+        assert (tmp_path / "mod.py").read_bytes() != before
+        child.send_signal(signum)
+        code = child.wait(timeout=60)
+    finally:
+        if child.poll() is None:
+            child.kill()
+    assert code == 128 + signum
+    assert (tmp_path / "mod.py").read_bytes() == before

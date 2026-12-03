@@ -7,7 +7,9 @@ Each mutant replaces one piece of text in one file, runs its `before` commands i
 its tests and puts every touched file back byte for byte. A mutant is KILLED when its tests fail
 (pytest exit 1), SURVIVED when they pass, and ERROR for anything else, such as no tests
 collected. Before any mutant runs, each test selection must pass on the unchanged code, so a
-test that already fails can't count as a kill. Exit 0 only when every mutant is KILLED.
+test that already fails can't count as a kill. Exit 0 only when every mutant is KILLED. An
+unknown id, or nothing to run, exits 2 before any test runs. SIGTERM, SIGHUP and SIGINT put the
+mutant's file back before the runner stops.
 `--record` writes tests/mutation/results.json for the whole catalog.
 """
 
@@ -17,6 +19,7 @@ import argparse
 import hashlib
 import json
 import os
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -71,6 +74,17 @@ def _pytest(m: dict[str, Any]) -> list[str]:
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 
+def _stop(signum: int, _frame: object) -> None:
+    raise SystemExit(128 + signum)
+
+
+def guard_signals() -> None:
+    """Turn SIGTERM, SIGHUP and SIGINT into SystemExit, so run_one's finally puts every file back
+    before the runner exits. Only SIGKILL can still stop it with a mutant in place."""
+    for signum in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+        signal.signal(signum, _stop)
+
+
 def run_one(m: dict[str, Any], root: Path = ROOT) -> str:
     files = [m["file"], *m.get("restore", [])]
     saved = {name: (root / name).read_bytes() for name in files}
@@ -119,7 +133,15 @@ def main(argv: list[str] | None = None) -> int:
     if found:
         print("\n".join(found), file=sys.stderr)
         return 1
+    unknown = sorted(set(args.only or []) - {m["id"] for m in mutants})
+    if unknown:
+        print(f"no mutant with id {', '.join(unknown)}", file=sys.stderr)
+        return 2
     chosen = [m for m in mutants if not args.only or m["id"] in args.only]
+    if not chosen:
+        print("no mutants to run", file=sys.stderr)
+        return 2
+    guard_signals()
     failing = baseline(chosen)
     if failing:
         print("these tests fail before any mutant runs:", *failing, sep="\n", file=sys.stderr)
