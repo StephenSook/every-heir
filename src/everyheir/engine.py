@@ -143,6 +143,9 @@ class Refusal:
     decedent: str
     reasons: tuple[Reason, ...]
 
+    def has_code(self, code: str) -> bool:
+        return any(reason.code == code for reason in self.reasons)
+
 
 @dataclass(frozen=True)
 class EditResult:
@@ -197,6 +200,13 @@ class Holdings:
     unclear: tuple[str, ...]
     total: Fraction
     assumptions: tuple[str, ...]
+
+
+def unclear_date_message(names: tuple[str, ...], as_of: date) -> str:
+    return (
+        f"{', '.join(names)} died in a date range that includes {as_of}, so it is not"
+        " known whether the share had passed on that date"
+    )
 
 
 class GraphCounts(NamedTuple):
@@ -1179,16 +1189,39 @@ class Graph:
             return scenario
         return replace(scenario, holdings=Hypothetical(self.holdings(tract, day)))
 
+    def _simultaneous_kin(self, person: str) -> set[str]:
+        kin = self.query(query("spouses"), x=person) + self.query(query("descendants"), x=person)
+        return {k["id"] for k in kin if k["status"] == "simultaneous"}
+
     def _both_orders(self, person: str) -> tuple[Scenario, ...]:
         original = self._settle(person)
-        if not isinstance(original, Refusal):
-            return (
-                Scenario.refused(person, "bad_value", f"the rule already settles {person}'s death"),
+        if isinstance(original, Refusal):
+            if original.has_code("simultaneous_death_rule_unread"):
+                return self._replay_pair(original, self._simultaneous_kin(person))
+            fallback = _scenario(person, original)
+            if not original.has_code("already_settled"):
+                return (fallback,)
+        else:
+            fallback = Scenario.refused(
+                person, "bad_value", f"the rule already settles {person}'s death"
             )
-        if not any(r.code == "simultaneous_death_rule_unread" for r in original.reasons):
-            return (_scenario(person, original),)
-        kin = self.query(query("spouses"), x=person) + self.query(query("descendants"), x=person)
-        partners = {k["id"] for k in kin if k["status"] == "simultaneous"}
+
+        # A child's estate can settle even when the parent's estate needs the order.
+        affected = []
+        for row in self.query(query("death_partners"), x=person):
+            partner = row["id"]
+            kin = self._simultaneous_kin(partner)
+            if person not in kin:
+                continue
+            estate = self._settle(partner)
+            if isinstance(estate, Refusal) and estate.has_code("simultaneous_death_rule_unread"):
+                affected.append((estate, kin))
+        if len(affected) == 1:
+            return self._replay_pair(*affected[0])
+        return tuple(_scenario(estate.decedent, estate) for estate, _ in affected) or (fallback,)
+
+    def _replay_pair(self, original: Refusal, partners: set[str]) -> tuple[Scenario, ...]:
+        person = original.decedent
         if len(partners) != 1:
             return (_scenario(person, original),)
         other = partners.pop()
@@ -1209,11 +1242,12 @@ class Graph:
         for person, other in (order, order[::-1]):
             actual = dates[other]
             change = {"kind": "move_dates", "id": other}
-            if person == order[0]:
-                day = dates[person]["died_to"] + timedelta(days=1)
-            else:
-                day = dates[person]["died_from"] - timedelta(days=1)
+            first = person == order[0]
+            boundary = dates[person]["died_to" if first else "died_from"]
             try:
+                if boundary == (date.max if first else date.min):
+                    raise Refused("bad_value", f"cannot order {person}'s open-ended death date")
+                day = boundary + timedelta(days=1 if first else -1)
                 self._apply({**change, "died": [day.isoformat()] * 2, "alive_on": None})
             except Refused as error:
                 refusal = Refusal(person, (Reason(error.code, error.message),))
@@ -1262,9 +1296,7 @@ class Graph:
             )
             for r in rows
         )
-        unclear = tuple(
-            r["name"] for r in self.query(query("holdings_unclear"), tract=tract, as_of=as_of)
-        )
+        unclear = self._unclear_deaths(tract, as_of)
         total = sum((Fraction(h.num, h.den) for h in owners), Fraction(0))
         parts = self.query(query("held_total"), tract=tract)[0]["parts"]
         held = sum((Fraction(wire_int(n), wire_int(d)) for n, d in parts), Fraction(0))
@@ -1272,10 +1304,18 @@ class Graph:
             raise RuntimeError(f"holdings of {tract} add up to {total}, but {held} was held")
         return Holdings(tract, as_of, owners, unclear, total, (DEEDS_NOT_READ,))
 
+    def _unclear_deaths(self, tract: str, as_of: date) -> tuple[str, ...]:
+        return tuple(
+            r["name"] for r in self.query(query("holdings_unclear"), tract=tract, as_of=as_of)
+        )
+
     def owner_paths(
         self, tract: str, as_of: date, owner: str | None = None
     ) -> dict[str, list[list[str]]]:
         """Group paths by owner id. Each path runs from its first holder to the owner."""
+        unclear = self._unclear_deaths(tract, as_of)
+        if unclear:
+            raise Refused("as_of_unclear", unclear_date_message(unclear, as_of))
         paths: dict[str, list[list[str]]] = {}
         for row in self.query(query("owner_paths"), tract=tract, as_of=as_of, owner=owner):
             paths.setdefault(row["owner"], []).append(row["path"])

@@ -336,6 +336,7 @@ DO_NOT_TRACK=1 relate serve --database :memory: --load data/every-heir.rl --bolt
 ```
 
 In a second terminal, use the official Neo4j Python driver to connect to `bolt://localhost:7687` with no authentication and ask for J. C. Reed's two paths.
+The query needs a date holdings can answer, and `everyheir holdings` checks the date first.
 
 ```bash
 uv run --no-project --with neo4j==6.4.1 python - <<'PY'

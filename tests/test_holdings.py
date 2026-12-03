@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from contextlib import closing
 from datetime import date
 from fractions import Fraction
 
+import pytest
+
 from everyheir import export
-from everyheir.engine import Graph, Holdings, Settlement
+from everyheir.engine import Graph, Holdings, Refused, Settlement
 from everyheir.families import build_graph, load_family
 from everyheir.rules import REPO_ROOT, load_rules
 
@@ -68,6 +71,25 @@ def test_a_date_inside_a_death_date_range_is_flagged_unclear() -> None:
     assert isinstance(g.settle("x"), Settlement)
     assert g.holdings("t", date(2005, 6, 1)).unclear == ("decedent",)
     assert owned(g.holdings("t", date(2006, 1, 1))) == {"c1": Fraction(1)}
+
+
+def test_owner_paths_refuses_a_date_inside_a_settled_death_range() -> None:
+    with closing(Graph.new()) as g:
+        g.add_person("parent", "Parent", died=(date(2010, 1, 1), date(2010, 12, 31)))
+        g.add_person("child", "Child", alive_on=ALIVE)
+        g.add_child("child", "parent")
+        g.add_holding("parent", "t", "the tract", 1, 1)
+        assert isinstance(g.settle("parent"), Settlement)
+        day = date(2010, 6, 1)
+        assert g.holdings("t", day).unclear == ("Parent",)
+        with pytest.raises(Refused) as caught:
+            g.owner_paths("t", day)
+        assert caught.value.code == "as_of_unclear"
+        assert caught.value.message == (
+            "Parent died in a date range that includes 2010-06-01, so it is not known"
+            " whether the share had passed on that date"
+        )
+        assert g.owner_paths("t", date(2010, 12, 31)) == {"child": [["Parent", "Child"]]}
 
 
 def test_an_owner_who_died_without_a_settlement_is_flagged() -> None:

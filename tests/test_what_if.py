@@ -16,6 +16,7 @@ import pytest
 from everyheir import cli
 from everyheir.cypher import query
 from everyheir.engine import Graph, Holdings, Refusal, Settlement
+from everyheir.families import date_range
 from everyheir.rules import REPO_ROOT, load_rules
 
 OLD = "ga-1969-widow-takes"
@@ -99,6 +100,49 @@ def test_both_orders_run_in_one_transaction_and_restore_all_facts() -> None:
     db.begin_transaction.assert_called_once_with()
     db.rollback_transaction.assert_called_once_with()
     db.commit_transaction.assert_not_called()
+    assert snapshot(g) == before
+
+
+@pytest.mark.parametrize("settled_child", [False, True])
+def test_both_orders_gives_the_same_scenarios_for_either_member(settled_child: bool) -> None:
+    g = pair()
+    if settled_child:
+        assert isinstance(g.settle("child"), Settlement)
+    before = snapshot(g)
+    expected = g.what_if(both_orders="parent").scenarios
+    assert len(expected) == 2
+    assert g.what_if(both_orders="child").scenarios == expected
+    assert snapshot(g) == before
+
+
+@pytest.mark.parametrize(
+    ("span", "order"),
+    [
+        ({"before": "1976"}, ("parent", "child")),
+        ({"after": "1974"}, ("child", "parent")),
+    ],
+)
+def test_both_orders_refuses_an_open_ended_date(
+    span: dict[str, str], order: tuple[str, str]
+) -> None:
+    g = Graph.new()
+    day = date(1975, 5, 1)
+    g.add_person("parent", "parent", died=(day, day))
+    g.add_person("child", "child", died=date_range(span))
+    g.add_person("grandchild", "grandchild", alive_on=DAY)
+    g.add_child("child", "parent")
+    g.add_child("grandchild", "child")
+    g.add_simultaneous_death("parent", "child")
+    real = g.settle("parent")
+    assert isinstance(real, Refusal)
+    assert [r.code for r in real.reasons] == ["simultaneous_death_rule_unread"]
+    before = snapshot(g)
+    scenarios = g.what_if(both_orders="parent").scenarios
+    assert {s.order for s in scenarios} == {order, order[::-1]}
+    refusal = next(s.refusal for s in scenarios if s.order == order)
+    assert refusal and refusal.decedent == "child"
+    (reason,) = refusal.reasons
+    assert reason.code == "bad_value" and "open-ended" in reason.message
     assert snapshot(g) == before
 
 
@@ -309,6 +353,31 @@ def test_cli_uses_tomorrow_at_each_call(
     out = capsys.readouterr().out
     assert "no_era" in out and "2023-01-01" in out
     assert all(line.startswith("hypothetical: ") for line in out.splitlines())
+
+
+def test_what_if_cli_marks_a_dead_co_owner(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    g = Graph.new()
+    g.add_person("dead", "dead", died=(date(2010, 1, 1), date(2010, 1, 1)))
+    g.add_person("owner", "owner", alive_on=date(2013, 1, 1))
+    g.add_person("child", "child", alive_on=date(2021, 1, 1))
+    g.add_child("child", "owner")
+    for holder in ("dead", "owner"):
+        g.add_holding(holder, "land", "land", 1, 2)
+    raw = {"holdings": [{"tract": "land", "tract_name": "land"}], "deaths": []}
+    lines, _ = cli._owner_lines(g, raw, DAY)
+    dead_row = next(line for line in lines if line.startswith("  dead"))
+    qualifier = dead_row[dead_row.index("  (died by this date") :]
+
+    monkeypatch.setattr(cli, "date", Mock(today=lambda: date(2015, 2, 2)))
+    monkeypatch.setattr(cli, "load_family", lambda *_: raw)
+    monkeypatch.setattr(cli, "build_graph", lambda *_: g)
+    args = ["what-if", "--family", "reed-v-norman", "--dies-tomorrow", "owner", "--tract", "land"]
+    assert cli.main(args) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert "hypothetical: dead holds 1/2" + qualifier in lines
+    assert "hypothetical: child holds 1/2" in lines
 
 
 def test_cli_reports_counts_when_an_earlier_death_refuses(

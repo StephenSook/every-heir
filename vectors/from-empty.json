@@ -5,7 +5,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "52a5d1b0cd7ba7213324216f0ab481647198d0485f3fea33f4abee41b5843a59",
+  "engine_sha256": "08d1e38e9032b59508494ab411eb826e81d2fc911e92aa40e6e4f378bbe4c861",
   "steps": [
     {
       "call": "add_person",

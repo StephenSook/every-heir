@@ -1,6 +1,6 @@
 // One row per relative who received no share at this death.
-MATCH (x:Person {id: $x})-[:SETTLED_UNDER]->(:Rule)
-WITH x,
+MATCH (x:Person {id: $x})-[:SETTLED_UNDER]->(era:Rule)
+WITH x, era,
   COLLECT { MATCH (x)-[:PASSED_TO]->(h:Person) RETURN DISTINCT h ORDER BY h.id } AS heirs,
   COLLECT { MATCH (r:SurvivorshipRule)-[:STATED_BY]->(:Quote)
             WHERE r.start <= x.died_from AND (r.end_before IS NULL OR x.died_to < r.end_before)
@@ -30,6 +30,7 @@ WITH p, heirs, rules, closer,
           WHERE a = x OR a.died_to < x.died_from OR EXISTS { MATCH (a)-[:DIED_WITH]-(x) }
         ){1,30}(x)
       }) THEN 'treated_as_died_before'
+    WHEN spouse AND era.requires_election AND x.spouse_election = 'dower' THEN 'took_dower'
     WHEN descendant AND closer IS NOT NULL THEN 'line_taken_by_closer'
     WHEN parent_or_sibling AND spouse_or_descendants_took THEN 'outside_the_line_that_took'
     ELSE 'unexplained'
