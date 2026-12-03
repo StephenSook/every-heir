@@ -1115,7 +1115,7 @@ Stdout
 22 no  Arrow or pandas handoff: -
 23 no  read-only follower: -
 24 no  safe mode used on purpose: -
-14 of 24 capability families on the judged path (walked 149 files)
+14 of 24 capability families on the judged path (walked 151 files)
 ```
 
 ## `scripts/relate_forward.sh`

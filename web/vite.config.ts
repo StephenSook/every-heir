@@ -5,6 +5,8 @@ import { buildJson, buildSha } from './plugins/build-json.ts';
 import { prerender } from './plugins/prerender.ts';
 import { readmeFacts } from './plugins/readme-facts.ts';
 import vercel from '../vercel.json' with { type: 'json' };
+// Load the catalogue here so invalid groups stop the build.
+import './src/ui/refusal-catalog.ts';
 
 const [allPaths, hashedAssets, serviceWorker] = vercel.headers;
 

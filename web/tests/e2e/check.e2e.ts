@@ -163,3 +163,52 @@ test('court_case_deep_link_opens_and_focuses_the_case', async ({ page }) => {
   await expect(page.locator('#land').getByText('Roach v. Roach (Ga. 2009)', { exact: true })).toBeVisible();
   await expectReady(page);
 });
+
+test('lists every refusal with its reason and fix', async ({ page }) => {
+  const { refusals } = JSON.parse(
+    readFileSync(new URL('../../../docs/refusals.json', import.meta.url), 'utf8'),
+  ) as { refusals: { code: string; when: string[]; reason: string; fix: string }[] };
+  const groups = [
+    ['entry', 'While you enter the family'],
+    ['settle', 'When a death is settled'],
+    ['court_check', 'When the shares are checked against a court'],
+  ] as const;
+
+  await page.goto('./#/check');
+  await expectReady(page);
+  const summaryText = `Every refusal and what to do (${refusals.length})`;
+  const disclosure = page.getByRole('main').locator('details.record-disclosure').filter({
+    has: page.getByText(summaryText, { exact: true }),
+  });
+  const summary = disclosure.locator('summary');
+  await expect(summary).toHaveText(summaryText);
+  await expect(disclosure).toHaveJSProperty('open', false);
+  await summary.click();
+  await expect(disclosure.getByText('The same list is docs/refusals.md in the repository.', { exact: true })).toBeVisible();
+  const doc = disclosure.getByRole('link', { name: 'docs/refusals.md', exact: true });
+  await expect(doc).toHaveAttribute('href', 'https://github.com/StephenSook/every-heir/blob/main/docs/refusals.md');
+  await expect(doc).toHaveAttribute('target', '_blank');
+  await expect(doc).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(disclosure.locator('caption')).toHaveText(groups.map(([, heading]) => heading));
+
+  // Each table lists the same codes in the same order as docs/refusals.md, the page the docs lane writes.
+  const markdown = readFileSync(new URL('../../../docs/refusals.md', import.meta.url), 'utf8');
+  for (const [when, heading] of groups) {
+    const table = disclosure.getByRole('table', { name: heading, exact: true });
+    await expect(table.locator('thead th[scope="col"]')).toHaveText(['Code', 'Why', 'What to do']);
+    await expect(table.locator('tbody tr')).toHaveCount(refusals.filter((row) => row.when.includes(when)).length);
+    const section = markdown.split(`## ${heading}\n`)[1]?.split('\n## ')[0] ?? '';
+    const codes = [...section.matchAll(/^\| `([a-z_]+)` \|/gm)].map(([, code]) => code);
+    expect(codes.length, heading).toBeGreaterThan(0);
+    await expect(table.locator('tbody th[scope="row"] code')).toHaveText(codes);
+  }
+
+  const [sample] = refusals;
+  const [, heading] = groups.find(([when]) => sample.when.includes(when))!;
+  const table = disclosure.getByRole('table', { name: heading, exact: true });
+  const row = table.getByRole('row').filter({
+    has: page.getByRole('rowheader', { name: sample.code, exact: true }),
+  });
+  await expect(row.locator('th[scope="row"] code')).toHaveText(sample.code);
+  await expect(row.getByRole('cell')).toHaveText([sample.reason, sample.fix]);
+});

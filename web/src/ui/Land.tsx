@@ -16,6 +16,7 @@ import { LandBar } from './LandBar';
 import { LateHeirReplay, lateHeirId } from './LateHeirReplay';
 import { ModelTestTable } from './ModelTestTable';
 import { PathView } from './PathView';
+import { RefusalCatalog } from './RefusalCatalog';
 import { RefusalToast } from './RefusalToast';
 import { SignatureList, WorksheetHref } from './SignatureList';
 import { UnderTheHood } from './UnderTheHood';
@@ -344,6 +345,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     <h1 tabIndex={-1}>Court check</h1>
     <CourtCheckTable caseId={params.get('case')} />
     <ModelTestTable />
+    <RefusalCatalog />
   </article></>;
   if (routePath === '/worksheet') return <>{menu}<Worksheet family={family} people={people}
     ownStore={privateFamily?.sha256}
