@@ -200,6 +200,34 @@ test('refusal_table_words_never_break_across_lines', async ({ page }) => {
   expect(await cells.count()).toBeGreaterThan(120);
 });
 
+test('refusal_catalogue_stacks_each_row_on_a_phone', async ({ page, viewport }) => {
+  await page.goto('./#/check');
+  await expectReady(page);
+  const disclosure = page.getByRole('main').locator('details.record-disclosure')
+    .filter({ has: page.getByText(/^Every refusal and what to do/) });
+  await disclosure.locator('summary').click();
+  const row = disclosure.locator('tbody tr').first();
+  await expect(row).toBeVisible();
+  // Still a table to assistive tech, whatever the layout.
+  await expect(disclosure.getByRole('table').first().getByRole('rowheader').first()).toBeVisible();
+  const layout = await row.evaluate((tr) => {
+    const [code, why, fix] = [...tr.children].map((cell) => cell.getBoundingClientRect());
+    const cells = [...tr.querySelectorAll('td')];
+    return {
+      display: getComputedStyle(tr).display,
+      stacked: code.bottom <= why.top + 1 && why.bottom <= fix.top + 1,
+      labels: cells.map((cell) => getComputedStyle(cell, '::before').content),
+    };
+  });
+  if ((viewport?.width ?? 0) < 600) {
+    // A card: the code, then "Why", then "What to do", one under the other.
+    expect(layout).toEqual({ display: 'block', stacked: true, labels: ['"Why"', '"What to do"'] });
+  } else {
+    expect(layout.display).toBe('table-row');
+    expect(layout.stacked).toBe(false);
+  }
+});
+
 test('lists every refusal with its reason and fix', async ({ page }) => {
   const { refusals } = JSON.parse(
     readFileSync(new URL('../../../docs/refusals.json', import.meta.url), 'utf8'),

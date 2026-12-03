@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- On a phone, the refusal catalogue shows each refusal as a card: the code, why, and what to do.
 - When no shares are known on a date, the share bar says so in one line instead of showing an empty box.
 - The late-heir question has a title and a Cancel button.
 - The Land screen says "Georgia only. Not legal advice." once, in the footer.
