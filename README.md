@@ -286,6 +286,20 @@ Server opened the store read-only.
 SHA-256 unchanged.
 ```
 
+Open the store in Neo4j Browser over Bolt with read-only access on loopback only.
+
+```bash
+DO_NOT_TRACK=1 relate serve --database :memory: --load data/every-heir.rl --bolt 7687 --auth none --ws-allow-origin https://browser.neo4j.io
+```
+
+Open [Neo4j Browser](https://browser.neo4j.io) and connect to `bolt://localhost:7687` with no authentication. Paste this query.
+
+```cypher
+MATCH p = (:Person)-[:PASSED_TO]->(:Person {id: 'jc-reed'}) RETURN p
+```
+
+The query draws J. C. Reed's two paths. Writes fail because the store is loaded read-only. Press Ctrl-C to stop the server.
+
 ### Rebuild the data
 
 The committed data is built from the family files, the Georgia rules and the engine. `data/every-heir.rl` holds Reed v. Norman with every death settled, and `data/export/` holds one export per family, plus `rules-only.json`. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family. It's where you start your own family: copy it, open the copy for writing, and make the calls in [docs/family-format.md](docs/family-format.md#start-your-own-family-from-the-rules-only-store) in order. `data/export/rules-only.json` holds the same content as JSON, so a client can build its empty graph without opening a `.rl` file.
