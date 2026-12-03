@@ -12,7 +12,7 @@ from typing import Any
 
 from everyheir import engine
 from everyheir.cypher import query
-from everyheir.engine import Graph
+from everyheir.engine import Graph, floor_quote
 from everyheir.rules import RuleEra, SurvivorshipRule, load_rules
 from test_wire_parity import through_cli, through_mcp
 
@@ -54,6 +54,7 @@ def expected(era: RuleEra) -> dict[str, Any]:
     row["quotes"] = sorted(
         ({f: getattr(q, f) for f in QUOTE_FIELDS} for q in era.quotes), key=lambda q: q["id"]
     )
+    row["floor_quote"] = floor_quote(era)
     return row
 
 

@@ -35,7 +35,15 @@ from typing import Any
 
 from everyheir.court_check import engine_sha256
 from everyheir.cypher import query
-from everyheir.engine import INT64_MAX, Graph, Refusal, Settlement, link_assumption, wire_int
+from everyheir.engine import (
+    INT64_MAX,
+    Graph,
+    Refusal,
+    Settlement,
+    floor_quote,
+    link_assumption,
+    wire_int,
+)
 from everyheir.families import build_graph, family_paths, load_family
 from everyheir.rules import RuleBook, RuleEra, SurvivorshipRule, load_rules
 
@@ -126,6 +134,8 @@ def store_era(row: dict[str, Any], book_era: RuleEra) -> dict[str, Any]:
         "applies_to": spouse and spouse["applies_to"],
         "unsettled_line_counts": spouse["unsettled_line_counts"] if spouse else [],
         "quote_ids": sorted(q.id for q in book_era.quotes),
+        # The engine's own floor quote, so the store's Cypher and Python must agree.
+        "floor_quote": floor_quote(book_era),
     }
     if era != flat:
         diff = sorted(k for k in set(era) | set(flat) if era.get(k) != flat.get(k))
@@ -340,6 +350,23 @@ def test_families(book: RuleBook) -> list[tuple[str, Recording, list[str]]]:
                     alive("child-2"),
                 ],
                 kids("husband", "child-1", "child-2"),
+                [("husband", "widow")],
+            ),
+            ["husband"],
+        )
+    # The floor beats a child's part: in 1983 the widow's 1/5 cites the one-fifth clause, and in
+    # 1990 the spouse's 1/4 cites the sentence that holds the one-fourth.
+    for died, n, name in (
+        ("1983-06-01", 6, "1982-widow-floor-6-lines"),
+        ("1990-06-01", 5, "1985-spouse-floor-5-lines"),
+    ):
+        ids = [f"child-{i}" for i in range(1, n + 1)]
+        add(
+            name,
+            family(
+                book,
+                [dead("husband", died, sex="M"), alive("widow", sex="F"), *[alive(i) for i in ids]],
+                kids("husband", *ids),
                 [("husband", "widow")],
             ),
             ["husband"],

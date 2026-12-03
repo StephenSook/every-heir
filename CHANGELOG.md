@@ -4003,3 +4003,13 @@ One entry per change: what changed, why, and how it was checked.
 - What: the eligibility test compares the positions of the question, "On a yes, call **add_child_link**." and "Call **settle_all**" in the text.
 - Why: review round 1 on #36 (Astra) found the test passed with settle_all moved above the question when the typed step numbers were kept.
 - Checked: that plant now fails the test.
+
+### A floor share cites the clause that sets the floor
+
+- What: when a spouse's floor beats a child's part, the share now cites the era's quote that names the floor fraction, if the era quotes that clause apart from its child's-part sentence.
+  - `engine.py` adds `FLOOR_QUOTES` and `floor_quote()`. `cypher/death_context.cypher` gives each era the same `floor_quote`, so the web and both phones read it from the store.
+  - Only the 1982 era has one today (`one-fifth`). The 1985 era's one-fourth sits inside its spouse-and-descendants sentence, so that share keeps citing it.
+  - The README limit line and its flip test are gone. Mutants engine-04 and engine-05 now target the two lines the floor check split into.
+  - CHANGES-AFTER-SEAL gets the new engine digest. Every generated file is rebuilt, and the phone core vectors gain two families: a 1983 widow with six child lines and a 1990 spouse with five.
+- Why: a 1983 widow's one-fifth share cited the child's-part sentence, which doesn't say one-fifth. A share should show the line it rests on.
+- Checked: on main the 1983 widow's share cited spouse-and-descendants, as the old flip test pinned. New tests check the widow's quote, the 1990 spouse's quote, a child's part above the floor, and that Python and the shared Cypher name the same floor quote for every era. Ruff, mypy and pytest (1412) pass. The mutation catalog was re-recorded: 110 of 110 killed.
