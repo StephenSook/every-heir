@@ -50,9 +50,11 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [electionEras, setElectionEras] = useState<ElectionEra[]>();
+  const [electionAnswer, setElectionAnswer] = useState('');
   const [exampleLoads, setExampleLoads] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const election = useRef<HTMLSelectElement>(null);
+  const lastWidowKey = useRef('');
   const focusedExample = useRef(0);
   const Heading = replacing ? 'h2' : 'h1';
   useLayoutEffect(() => { heading.current?.focus(); }, []);
@@ -75,6 +77,14 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
   const electionNeeded = !!dates && electionEras?.some(({ start, end }) => start <= dates[0] && (!end || dates[1] < end))
     && qualifyingWidowIds.length > 0
     && survivesInChildLine(heirs, children, dates[1]);
+  const widowKey = qualifyingWidowIds.length ? JSON.stringify(qualifyingWidowIds) : '';
+
+  useLayoutEffect(() => {
+    // An unfinished date can temporarily leave no qualifying widows.
+    if (!widowKey) return;
+    if (lastWidowKey.current && lastWidowKey.current !== widowKey) setElectionAnswer('');
+    lastWidowKey.current = widowKey;
+  }, [widowKey]);
 
   useLayoutEffect(() => {
     if (focusedExample.current === exampleLoads || !election.current) return;
@@ -106,6 +116,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
     setMarriages(example.marriages.map(({ spouse, sex }, index) => ({ id: `marriage-${index}`, spouse, sex: sex ?? '' })));
     // The 1899 court record treats each child in this example as the holder's heir.
     setChildren(example.children.map(({ child }, index) => ({ id: `child-${index}`, child, parent: holderId, eligible: 'yes' })));
+    setElectionAnswer('');
     setRefusal(undefined);
     setError('');
     setExampleLoads((count) => count + 1);
@@ -137,7 +148,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
       if ((await send({ kind: 'own_begin' })).kind !== 'own_started') throw new Error('Start failed.');
       const steps: OwnStep[] = [
         { call: 'add_person', args: { id: holderId, died: dates, name: holder.trim(),
-          spouse_election: electionNeeded ? String(form.get('election') ?? '') || null : null } },
+          spouse_election: electionNeeded ? electionAnswer || null : null } },
         { call: 'add_holding', args: { person: holderId, tract: tractId, tract_name: tract,
           num: BigInt(share[1]), den: BigInt(share[2]) } },
         ...heirs.map(({ id, name, evidence, day }): OwnStep => ({ call: 'add_person', args: { id, name: name.trim(),
@@ -255,7 +266,8 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
       </fieldset>
       {electionNeeded && <fieldset disabled={busy}>
         <legend>Election</legend>
-        <label>Widow's election <select key={`${exampleLoads}:${JSON.stringify(qualifyingWidowIds)}`} name="election" ref={election}>
+        <label>Widow's election <select ref={election} value={electionAnswer}
+          onChange={(event) => setElectionAnswer(event.currentTarget.value)}>
           <option value="">Unknown</option><option value="child_part">Child's part</option><option value="dower">Dower</option>
           <option value="none">No election of a child's part</option>
         </select></label>

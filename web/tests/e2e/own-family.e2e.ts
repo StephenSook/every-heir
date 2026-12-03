@@ -152,6 +152,32 @@ test('asks for a widow election when the entered facts use that rule', async ({ 
   await expect(page.locator('.land-case time')).toHaveAttribute('datetime', '1920-01-04');
 });
 
+test('keeps the widow election while the death date is retyped', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  const death = page.getByLabel('Date of death or range');
+  await death.fill('1950-05-01');
+  await eligibility.selectOption('yes');
+  const election = page.getByRole('combobox', { name: "Widow's election" });
+  await election.selectOption({ label: 'Dower' });
+
+  await death.focus();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Backspace');
+  await expect(death).toHaveValue('1950-05-0');
+  await expect(election).toHaveCount(0);
+  await death.pressSequentially('2');
+  await expect(death).toHaveValue('1950-05-02');
+  await expect(election).toHaveValue('dower');
+
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  const owners = page.getByRole('list', { name: /^Owners of the tract on / });
+  await expect(owners).toBeVisible();
+  await expect(owners).toHaveAttribute('data-holdings-asof', '1950-05-02');
+  await expect(page.getByRole('alert').filter({ hasText: 'election_unknown' })).toHaveCount(0);
+});
+
 test('keeps the widow election when a non-qualifying spouse changes', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);
