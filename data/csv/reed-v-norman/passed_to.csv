@@ -1,0 +1,11 @@
+:START_ID,:END_ID,num:int,den:int,died_from:date,died_to:date,rule:string,quote:string
+jj-reed,jc-reed,1,2,1898-01-01,1899-12-31,ga-1863-widow-elects,children-first-degree
+jj-reed,rachel-norman-reed,1,2,1898-01-01,1899-12-31,ga-1863-widow-elects,spouse-and-descendants
+rachel-norman-reed,dj-norman,1,4,1920-01-01,1920-12-31,ga-1863-widow-elects,children-first-degree
+rachel-norman-reed,grandchild-1,1,20,1920-01-01,1920-12-31,ga-1863-widow-elects,children-first-degree
+rachel-norman-reed,grandchild-2,1,20,1920-01-01,1920-12-31,ga-1863-widow-elects,children-first-degree
+rachel-norman-reed,grandchild-3,1,20,1920-01-01,1920-12-31,ga-1863-widow-elects,children-first-degree
+rachel-norman-reed,grandchild-4,1,20,1920-01-01,1920-12-31,ga-1863-widow-elects,children-first-degree
+rachel-norman-reed,grandchild-5,1,20,1920-01-01,1920-12-31,ga-1863-widow-elects,children-first-degree
+rachel-norman-reed,jb-norman,1,4,1920-01-01,1920-12-31,ga-1863-widow-elects,children-first-degree
+rachel-norman-reed,jc-reed,1,4,1920-01-01,1920-12-31,ga-1863-widow-elects,children-first-degree

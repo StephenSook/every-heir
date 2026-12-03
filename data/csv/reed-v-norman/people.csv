@@ -1,0 +1,12 @@
+id:ID,name:string,sex:string,born_from:date,born_to:date,died_from:date,died_to:date,alive_on:date,spouse_election:string
+dj-norman,a son of Rachel Norman Reed by her first marriage,M,,,,,1923-01-27,
+elizabeth-norman-reed,Elizabeth Norman Reed,F,,,1902-01-01,1902-12-31,,
+grandchild-1,Pranthia Robinson,,,,,,1923-01-27,
+grandchild-2,Fannie Middleton,,,,,,1923-01-27,
+grandchild-3,Ruth Davis,,,,,,1923-01-27,
+grandchild-4,Roland Reed,,,,,,1923-01-27,
+grandchild-5,Norman Reed,,,,,,1923-01-27,
+jb-norman,J. B. Norman,M,,,,,1923-01-27,
+jc-reed,J. C. Reed,M,1883-03-01,1883-03-31,,,1923-01-27,
+jj-reed,J. J. Reed,M,,,1898-01-01,1899-12-31,,child_part
+rachel-norman-reed,Rachel Norman Reed,F,,,1920-01-01,1920-12-31,,

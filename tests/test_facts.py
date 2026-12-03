@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
+import statistics
 import subprocess
 import sys
 from pathlib import Path
@@ -12,8 +14,11 @@ from typing import Any
 import pytest
 
 from everyheir import cli, sealed, store
+from everyheir.modeltest import cases, records
+from everyheir.rules import load_rules
 
 ROOT = Path(__file__).resolve().parents[1]
+RECORD_SETS = {"pilot": "2026-12-02", "full": "2026-12-02-full"}
 
 
 def load_make_facts() -> Any:
@@ -45,10 +50,151 @@ def test_every_fact_is_tagged_sourced_and_described(mf: Any, fresh: dict[str, An
         assert isinstance(fact.value, int | str), key
 
 
-def test_the_smoke_run_and_the_model_test_stay_out(fresh: dict[str, Any]) -> None:
-    """The smoke run's figures are fixtures, and the model test has no result yet."""
-    assert not [k for k in fresh if k.startswith("model")]
-    assert not [k for k, f in fresh.items() if "eval/" in f.source]
+def test_the_smoke_run_stays_out(fresh: dict[str, Any]) -> None:
+    """The smoke run's figures are fixtures, never facts."""
+    assert not [k for k, f in fresh.items() if "eval/smoke" in f.source]
+
+
+def check_section(name: str) -> tuple[list[str], set[str]]:
+    """The lines `model-test --check` prints for one record set, and the development target
+    ids, so held-out lines can be told apart from development lines."""
+    book = load_rules(ROOT)
+    listed = cases.case_list(ROOT, book)
+    problems, lines = records.check(ROOT, listed, book)
+    assert not problems
+    head = f"{records.RECORDS}/{RECORD_SETS[name]} ("
+    start = next(i for i, line in enumerate(lines) if line.startswith(head))
+    end = next(
+        (i for i in range(start + 1, len(lines)) if lines[i].startswith(f"{records.RECORDS}/")),
+        len(lines),
+    )
+    development = {t.id for case in listed.development for t in case.targets}
+    return lines[start + 1 : end], development
+
+
+HEADLINE = re.compile(
+    r"^  (held_out|development) arm (\w) run \d+: (\d+) of (\d+) court figures the facts decide:"
+    r" matched; (\d+) of (\d+) the recorded facts don't decide: refused with an accepted reason;"
+    r" \d+ other\. Stated the court's figure where the recorded facts don't decide: (\d+)\."
+    r" Facts not entered as recorded: (\d+)\.$"
+)
+SPLIT = ("decided_right", "decided_total", "open_refused", "open_total", "court_figure_stated")
+
+
+@pytest.mark.parametrize("name", sorted(RECORD_SETS))
+def test_the_model_test_counts_are_what_check_prints(fresh: dict[str, Any], name: str) -> None:
+    section, _ = check_section(name)
+    totals: dict[tuple[str, str], list[int]] = {}
+    for line in section:
+        found = HEADLINE.match(line)
+        if found:
+            block, arm, *counts = found.groups()
+            got = totals.setdefault((block, arm), [0] * 6)
+            for i, value in enumerate(counts):
+                got[i] += int(value)
+    assert set(totals) == {(b, a) for b in ("held_out", "development") for a in ("A", "B")}
+    runs = fresh[f"model_test.{name}.runs_per_case"].value
+    assert sum(1 for line in section if HEADLINE.match(line)) == 4 * runs
+    for (block, arm), summed in totals.items():
+        for key, value in zip(SPLIT, summed[:5], strict=True):
+            assert fresh[f"model_test.{name}.{block}.{arm}.{key}"].value == value, (block, arm, key)
+    assert fresh[f"model_test.{name}.held_out.B.entry_errors"].value == totals[("held_out", "B")][5]
+
+
+@pytest.mark.parametrize("name", sorted(RECORD_SETS))
+def test_right_is_decided_right_plus_open_refused(fresh: dict[str, Any], name: str) -> None:
+    for block in ("held_out", "development"):
+        for arm in ("A", "B"):
+            fact = {
+                k: fresh[f"model_test.{name}.{block}.{arm}.{k}"].value
+                for k in (*SPLIT, "right", "total")
+            }
+            assert fact["right"] == fact["decided_right"] + fact["open_refused"], (block, arm)
+            assert fact["total"] == fact["decided_total"] + fact["open_total"], (block, arm)
+
+
+@pytest.mark.parametrize("name", sorted(RECORD_SETS))
+def test_each_arms_cost_and_median_time_come_from_runs_json(
+    fresh: dict[str, Any], name: str
+) -> None:
+    book = load_rules(ROOT)
+    listed = cases.case_list(ROOT, book)
+    runs = json.loads((ROOT / records.RECORDS / RECORD_SETS[name] / "runs.json").read_text())
+    for block, found in (("held_out", listed.held_out), ("development", listed.development)):
+        families = {case.family for case in found}
+        for arm in ("A", "B"):
+            mine = [r for r in runs if r["family"] in families and r["arm"] == arm]
+            seconds = [r["seconds"] for r in mine if r["status"] == "scored"]
+            key = f"model_test.{name}.{block}.{arm}"
+            assert fresh[f"{key}.cost_usd"].value == f"{sum(r['usd'] for r in mine):.2f}", key
+            assert fresh[f"{key}.p50_seconds"].value == f"{statistics.median(seconds):.1f}", key
+
+
+@pytest.mark.parametrize("name", sorted(RECORD_SETS))
+def test_a_figure_where_the_facts_dont_decide_is_counted_from_the_raw_answers(
+    fresh: dict[str, Any], name: str
+) -> None:
+    """Read straight from runs.json, not through the scorer: an answer that gives a share for a
+    target whose recorded facts don't decide one, in a scored run whose facts were entered as
+    given."""
+    book = load_rules(ROOT)
+    listed = cases.case_list(ROOT, book)
+    runs = json.loads((ROOT / records.RECORDS / RECORD_SETS[name] / "runs.json").read_text())
+    for block, found in (("held_out", listed.held_out), ("development", listed.development)):
+        undecided = {t.id for case in found for t in case.targets if t.truth_share is None}
+        families = {case.family for case in found}
+        for arm in ("A", "B"):
+            stated = sum(
+                answer["share"] is not None and answer["target"] in undecided
+                for r in runs
+                if r["family"] in families and r["arm"] == arm and r["status"] == "scored"
+                and not r.get("fact_differences")
+                for answer in r["answers"]
+            )  # fmt: skip
+            key = f"model_test.{name}.{block}.{arm}.stated_where_undecided"
+            assert fresh[key].value == stated, key
+    assert fresh[f"model_test.{name}.held_out.A.stated_where_undecided"].value > 0
+    assert fresh[f"model_test.{name}.held_out.B.stated_where_undecided"].value == 0
+
+
+@pytest.mark.parametrize("name", sorted(RECORD_SETS))
+def test_the_model_test_runs_and_spend_come_from_the_records(
+    fresh: dict[str, Any], name: str
+) -> None:
+    folder = ROOT / records.RECORDS / RECORD_SETS[name]
+    runs = json.loads((folder / "runs.json").read_text(encoding="utf-8"))
+    doc = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+    assert fresh[f"model_test.{name}.runs"].value == len(runs)
+    assert fresh[f"model_test.{name}.runs_per_case"].value == doc["runs_per_case"]
+    assert fresh[f"model_test.{name}.usd"].value == f"{sum(r['usd'] for r in runs):.2f}"
+    assert fresh[f"model_test.{name}.usd"].value == f"{doc['spent_usd']:.2f}"
+    assert fresh[f"model_test.{name}.infra_errors"].value == sum(
+        r["status"] != "scored" for r in runs
+    )
+    assert fresh[f"model_test.{name}.not_made"].value == len(doc["not_made"])
+
+
+def test_the_full_run_is_the_headline_and_the_pilot_is_labelled(fresh: dict[str, Any]) -> None:
+    full = [f for k, f in fresh.items() if k.startswith("model_test.full.")]
+    pilot = [f for k, f in fresh.items() if k.startswith("model_test.pilot.")]
+    assert full and len(full) == len(pilot)
+    assert all("the full run" in f.what for f in full)
+    assert all("the pilot" in f.what for f in pilot)
+    disclosure = (
+        "the registered command plus --label, because the pilot holds the date's default folder"
+    )
+    assert all(disclosure in f.source for f in full)
+    assert not [f for f in pilot if disclosure in f.source]
+    assert fresh["model_test.registration"].value == records.registered_commit(ROOT)[:7]
+
+
+def test_an_unnamed_record_set_fails_the_build(mf: Any, tmp_path: Path) -> None:
+    for name in [*RECORD_SETS.values(), "2026-12-09"]:
+        (tmp_path / records.RECORDS / name).mkdir(parents=True)
+        (tmp_path / records.RECORDS / name / "runs.json").write_text("[]")
+    with pytest.raises(mf.FactsError, match="2026-12-09"):
+        mf.record_sets(tmp_path)
+    assert mf.RECORD_SETS == RECORD_SETS
 
 
 def test_the_sealed_figures_match_what_check_opinions_prints(fresh: dict[str, Any]) -> None:

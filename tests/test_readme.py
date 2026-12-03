@@ -107,7 +107,6 @@ HELD = {
     "### What changed porting to Relate",
     "### Run the page without the host",
     "### Browser support",
-    "### Phone apps",
 }
 
 
@@ -142,7 +141,7 @@ def test_every_claim_is_in_application_code() -> None:
             timeout=120,
         )
         assert run.returncode == 0, f"{args}\n{run.stdout}\n{run.stderr}"
-    assert len(run.stdout.splitlines()) == 2
+    assert len(run.stdout.splitlines()) == 3
 
 
 def test_the_primitives_table_names_exactly_the_claims() -> None:

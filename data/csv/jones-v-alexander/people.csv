@@ -1,0 +1,10 @@
+id:ID,name:string,sex:string,born_from:date,born_to:date,died_from:date,died_to:date,alive_on:date,spouse_election:string
+dillard-child-2,"a child of the 1950 decedent (not named, 2 of 4)",,,,,,1972-09-01,
+dillard-child-3,"a child of the 1950 decedent (not named, 3 of 4)",,,,,,1972-09-01,
+dillard-child-4,"a child of the 1950 decedent (not named, 4 of 4)",,,,,,1972-09-01,
+dillard-child-appellee,a daughter of the 1950 decedent (the appellee),F,,,,,1976-12-17,
+mollie-nunnally,Mollie Nunnally,F,,,1924-01-01,1924-12-31,,
+nunnally-child-2,another child of Mollie Nunnally (not named),,,,,,1972-09-01,
+nunnally-child-3,another child of Mollie Nunnally (not named),,,,,,1972-09-01,
+nunnally-daughter,a daughter of Mollie Nunnally (the wife who died in 1950),F,,,1950-01-01,1950-12-31,,
+nunnally-daughter-husband,the husband of that daughter (grantor to B. M. Jones),M,,,,,1952-02-18,
