@@ -3274,3 +3274,10 @@ One entry per change: what changed, why, and how it was checked.
 - Why: the README gives the numbers. This page shows what one wrong answer and one right refusal look like in the records.
 - Guards: the writer picks the example the same way every time and refuses if it is not the court's figure scored wrong, if the arm B run for that case and run was not refused with a code eval/scoring.json accepts, or if any table number in FACTS differs from a count over runs.json. `--check` fails when the page drifts.
 - Checked: built by Codex from a brief, reviewed here. With the writer moved away, tests/test_model_test_doc.py failed (2 failed, 20 errors). With it, 26 pass, `--check` passes, and the full suite passes (1034). The table matches the README results block, which a test asserts.
+
+### Time a fresh clone's first answer with scripts/time_first_answer.py
+
+- What: `scripts/time_first_answer.py --cache warm|cold` clones the committed HEAD into a temp folder, runs the README's quick start `bash scripts/judge-demo.sh` there, and records the seconds to the first figure row, to the "Sealed blind result" line and to the end. It writes each run and the median to benchmarks/time-to-first-answer.json, keyed by cache mode. Cold runs give uv a new empty package cache.
+- Why: D11 asks for a measured time to first answer on a fresh clone. This is the tool that measures it. The record and the FACTS row follow in their own commit.
+- Guards: it refuses, and writes nothing, when the repo has uncommitted changes, the clone's HEAD isn't the repo's, the quick start exits non-zero, or either line never appears. The clock starts after the clone. Temp folders are removed.
+- Checked: built by Codex from a brief, reviewed here. With the script moved away, tests/test_time_first_answer.py failed to load. With it, 11 pass, including the line matching on the real `check-opinions` output.
