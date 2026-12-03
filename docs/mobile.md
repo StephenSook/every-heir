@@ -366,7 +366,7 @@ test failed at setup with `NoSuchMethodException`.
 The release key is a PKCS12 keystore outside the repo
 (`~/.config/every-heir/every-heir-release.jks`). Its password is in the macOS Keychain only
 (service `every-heir-android-release`, account `keystore`). `android/release-signing.lock`
-holds the certificate's public SHA-256. With Play App Signing this key is the upload key.
+holds the certificate's public SHA-256. This key signs the APK attached to the GitHub Release.
 
     android/scripts/release-android.sh
 
