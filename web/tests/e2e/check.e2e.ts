@@ -38,7 +38,16 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   await expect(output).toBeVisible();
   expect(await output.textContent()).toBe(summary);
   await expect(output).toHaveCSS('font-family', /monospace/);
-  await expect(main.getByRole('table', { name: 'Model test' })).toContainText('Not run yet');
+  const facts = JSON.parse(readFileSync(new URL('facts/FACTS.json', cwd), 'utf8')).facts;
+  const fact = (key: string) => String(facts[`model_test.full.${key}`].value);
+  const modelTest = main.getByRole('table', { name: 'Model test' });
+  await expect(modelTest.getByRole('row', { name: /^Alone/ }))
+    .toContainText(`${fact('held_out.A.right')} of ${fact('held_out.A.total')}`);
+  await expect(modelTest.getByRole('row', { name: /^With the graph/ }))
+    .toContainText(`${fact('held_out.B.right')} of ${fact('held_out.B.total')}`);
+  await expect(modelTest).not.toContainText('Not run yet');
+  await expect(main.getByText(`gave the court's figure on ${fact('held_out.A.court_figure_stated')} held-out answers`))
+    .toBeVisible();
   await main.getByText('Compare court figures', { exact: true }).click();
   await expect(main.getByRole('table', { name: /Figures from Reed v\. Norman/ })).toBeVisible();
   await expectAccessible(page, testInfo);

@@ -40,6 +40,8 @@ After a rule change, refresh the browser's release checks with
 `python3 -I web/scripts/generate-rule-checks.py` from the repo root.
 After a store change, regenerate `web/src/evidence/store.json` with
 `uv run --frozen python -I web/scripts/store-evidence.py` from the repo root.
+After `facts/FACTS.json` changes, regenerate `web/src/evidence/model-test.json` with
+`python3 -I web/scripts/model-test-evidence.py > web/src/evidence/model-test.json`.
 
 The web build checks `data/export/rules-only.json` against the MANIFEST and bundles it
 in the browser worker. For each new family, Relate WASM applies its ontology and

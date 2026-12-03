@@ -1,0 +1,69 @@
+{
+  "registration": "d897c19",
+  "held_out": {
+    "targets": 7,
+    "families": 5
+  },
+  "sets": {
+    "full": {
+      "model": "claude-opus-5-5",
+      "runs": 60,
+      "runs_per_case": 5,
+      "usd": "3.06",
+      "infra_errors": 0,
+      "not_made": 0,
+      "held_out": {
+        "A": {
+          "right": 20,
+          "total": 35,
+          "court_figure_stated": 15
+        },
+        "B": {
+          "right": 35,
+          "total": 35,
+          "entry_errors": 0
+        }
+      },
+      "development": {
+        "A": {
+          "right": 45,
+          "total": 45
+        },
+        "B": {
+          "right": 45,
+          "total": 45
+        }
+      }
+    },
+    "pilot": {
+      "model": "claude-opus-5-5",
+      "runs": 12,
+      "runs_per_case": 1,
+      "usd": "0.68",
+      "infra_errors": 0,
+      "not_made": 0,
+      "held_out": {
+        "A": {
+          "right": 4,
+          "total": 7,
+          "court_figure_stated": 3
+        },
+        "B": {
+          "right": 7,
+          "total": 7,
+          "entry_errors": 0
+        }
+      },
+      "development": {
+        "A": {
+          "right": 9,
+          "total": 9
+        },
+        "B": {
+          "right": 9,
+          "total": 9
+        }
+      }
+    }
+  }
+}

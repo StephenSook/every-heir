@@ -3069,3 +3069,19 @@ One entry per change: what changed, why, and how it was checked.
   the labels and the disclosure, and that an unnamed record set fails. `make_facts.py --check`
   passes. Full run: held-out arm A 20 of 35, arm B 35 of 35, Reed v. Norman 45 of 45 for both
   arms, $3.06, no infrastructure errors.
+
+### Show the model test's results on the court check page
+
+- What: `/#/check` showed "Not run yet" under Model test, and the Playwright test required that
+  text. The table now reads `web/src/evidence/model-test.json`, which
+  `web/scripts/model-test-evidence.py` writes from `facts/FACTS.json` alone. It shows the full
+  run, alone and with the graph, for the held-out figures and Reed v. Norman, then one line that
+  arm A gave the court's figure on 15 held-out answers where the recorded facts don't decide one,
+  then the run count, the spend, the pilot's two held-out scores and the registration commit.
+  The Playwright test now reads FACTS and asserts the full-run counts on the page.
+- Why: Codex review of PR #14, finding 9. The judge page has to match the committed results.
+- Checked: four new pytest tests failed first (no script, no evidence file). They check the
+  committed evidence equals the script's output, that every number in it equals its FACTS row
+  (32 values across both sets), that a missing fact stops the script with nothing on stdout, and
+  that the table reads the evidence file. The web build and the Playwright run aren't run from
+  this machine, since node is blocked here.
