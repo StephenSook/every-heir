@@ -32,3 +32,30 @@ test('every share view says Georgia only and not legal advice', async ({ page })
   await expect(main.locator('.land-owners')).toBeVisible();
   await expect(main.locator('[data-share-limit]')).toHaveText([shareLine]);
 });
+
+test('the footer says Georgia only on every page, with and without scripts', async ({ page, browser, baseURL, viewport }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const footer = page.getByRole('contentinfo');
+  for (const route of ['#/', '#/check', '#/judge']) {
+    await page.evaluate((hash) => { location.hash = hash; }, route);
+    await expect(footer, route).toHaveText(shareLine);
+  }
+  // The worksheet hides the footer and carries its own longer line.
+  await page.evaluate(() => { location.hash = '#/worksheet'; });
+  await expect(page.getByRole('main').locator('[data-share-limit]')).toHaveText([worksheetLine]);
+  await expect(page.locator('body > footer')).toBeHidden();
+  // Only the worksheet itself mentions bringing a worksheet to a lawyer.
+  await page.evaluate(() => { location.hash = '#/'; });
+  await expect(page.locator('body')).not.toContainText('Bring this worksheet');
+  await expect(page.locator('body')).not.toContainText('worksheet to bring to a lawyer');
+
+  const context = await browser.newContext({ baseURL, viewport, javaScriptEnabled: false });
+  try {
+    const plain = await context.newPage();
+    await plain.goto('./');
+    await expect(plain.getByRole('contentinfo')).toHaveText(shareLine);
+  } finally {
+    await context.close();
+  }
+});

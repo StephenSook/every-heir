@@ -56,9 +56,11 @@ export function StatuteQuote({ statute, fetchSourcePages, newTab = false, clamp 
     && typeof page.url === 'string' && /^https:\/\//i.test(page.url));
   return <div class="statute-quote">
     <a href={url} target={newTab ? '_blank' : undefined} rel={newTab ? 'noreferrer' : undefined}>{cite}</a>
-    {sourcePage && <>{' '}<a href={sourcePage.url} target="_blank" rel="noopener noreferrer">
-      {sourcePage.printed_page == null ? 'See the source page' : `See it on page ${sourcePage.printed_page}`}
-    </a></>}
+    {/* A dot between the two links, so they do not read as one. */}
+    {sourcePage && <>{' '}<span aria-hidden="true" data-source-separator>·</span>{' '}
+      <a href={sourcePage.url} target="_blank" rel="noopener noreferrer">
+        {sourcePage.printed_page == null ? 'See the source page' : `See it on page ${sourcePage.printed_page}`}
+      </a></>}
     <blockquote id={clamp ? reading : undefined} class={clamp && !expanded ? 'statute-preview' : undefined}
       cite={url} data-quote-key={key} data-quote-rule={rule}>{reading_text}</blockquote>
     {clamp && <button type="button" aria-expanded={expanded} aria-controls={reading} onClick={() => setExpanded(!expanded)}>

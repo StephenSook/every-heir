@@ -430,7 +430,7 @@
   surface: "docs/JUDGES.md"
   says: "shows the sealed check and the last lines of `everyheir check-opinions`"
   technology: "court check page"
-  proof: "Last lines of everyheir check-opinions"
+  proof: "Last lines of <code class=\"summary-command\">everyheir check-opinions</code>"
   in: ["web/src/ui/CourtCheckTable.tsx"]
   test: "web/tests/e2e/check.e2e.ts::totals_equal_evidence_json"
   status: WIRED
@@ -889,4 +889,12 @@
   proof: "\"instructions\": \"Georgia only, not legal advice\""
   in: ["src/everyheir/mcp_server.py"]
   test: "tests/test_mcp_server.py::test_mcp_initialize"
+  status: WIRED
+- id: web-eligibility-every-child-link
+  surface: "README.md"
+  says: "The web app asks it before every child link it adds (a family you enter yourself, the Edit sheet and the late-heir example)"
+  technology: "child-eligibility question"
+  proof: "if (change.eligible !== 'yes') refuse(childEligibility.code);"
+  in: ["web/src/engine/edit-facts.ts"]
+  test: "web/tests/e2e/edit.e2e.ts::adding_a_child_in_the_edit_sheet_asks_the_eligibility_question"
   status: WIRED

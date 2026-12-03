@@ -5,7 +5,7 @@ import { applyChange, date, type EditChange } from './edit-facts';
 import { query, ReplayRefusal, type Death } from './graph';
 import { holdingsParameters } from './holdings-parameters';
 import { bind, type Param } from './parameters';
-import { pathReader, type HoldingPaths, type StoreLink, type StoreNode } from './paths';
+import { ownerPathsReader, type HoldingPaths, type StoreLink, type StoreNode } from './paths';
 import { parseShare, reducedShare, type Share } from './rational';
 import { readHoldings, writeDeath } from './replay';
 import { openRulesStore } from './rules-store';
@@ -57,7 +57,8 @@ export class OwnFamily {
   private enter(db: RelateDb, facts: FamilyExport['facts'], step: EntryStep) {
     if (query<{ n: bigint }>(db, 'settled_count')[0].n) refuse('facts_frozen');
     if (step.call !== 'add_holding') {
-      applyChange(db, facts, { kind: step.call, ...step.args } as EditChange);
+      // call() has already refused an add_child without a yes to the eligibility question.
+      applyChange(db, facts, { kind: step.call, ...step.args, ...(step.call === 'add_child' ? { eligible: 'yes' } : {}) } as EditChange);
       return;
     }
     const { person, tract, tract_name, num, den } = step.args;
@@ -153,7 +154,7 @@ export class OwnFamily {
   }
 
   holdings(asof: string) {
-    const pathsFor = pathReader(this.db, query<StoreLink>(this.db, 'store_relationships'), query<StoreNode>(this.db, 'store_nodes'), [], true);
+    const pathsFor = ownerPathsReader(this.db, query<StoreLink>(this.db, 'store_relationships'), query<StoreNode>(this.db, 'store_nodes'), [], true);
     const paths: HoldingPaths[] = [];
     const rows = this.facts.tracts.flatMap(({ id }) => {
       const holdings = this.read(id, asof);

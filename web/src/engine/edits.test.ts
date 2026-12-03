@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import { measureEdit } from '../../tests/fixtures/measure-edit';
+import type { EditChange } from './edit-facts';
 import type { FamilyExport } from './export-types';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 import { parseExport } from './verify';
@@ -70,7 +71,10 @@ test('every_edit_matches_the_engine_vectors', async () => {
       for (const { change, expect: wanted } of vector.edits) {
         const before = await send(holding);
         const label = `${vector.id}: ${change.kind}`;
-        const reply = await send({ kind: 'edit', changes: [change], asof });
+        // The Python engine's vectors take every child link as confirmed; the page asks the
+        // eligibility question first, so a vector's add_child carries the yes the page would send.
+        const confirmed = change.kind === 'add_child' ? { ...change, eligible: 'yes' } : change;
+        const reply = await send({ kind: 'edit', changes: [confirmed], asof });
         if (!wanted.committed) {
           expect(reply, label).toMatchObject({ kind: 'refused', detail: { codes: wanted.codes, death: wanted.death } });
           const after = await send(holding);
@@ -87,6 +91,25 @@ test('every_edit_matches_the_engine_vectors', async () => {
         expect(deaths.filter(({ settled }) => !settled), label).toEqual(family.deaths.filter(({ settled }) => !settled));
       }
     }
+  });
+}, 15000);
+
+test('an edit adds a child only with a yes to the eligibility question', async () => {
+  const reed = readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8');
+  const person: EditChange = { kind: 'add_person', id: 'asked-child', name: 'Asked child', born: ['1890-01-01', '1890-01-01'], alive_on: '1923-01-27' };
+  const link = { kind: 'add_child', child: 'asked-child', parent: 'rachel-norman-reed' } as const;
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });
+    expect(await send({ kind: 'load_family', export: reed })).toMatchObject({ kind: 'loaded' });
+    expect(await send({ kind: 'replay' })).toMatchObject({ kind: 'replayed' });
+    for (const eligible of [undefined, '', 'no'] as const) {
+      expect(await send({ kind: 'edit', asof: '1923-01-27', changes: [person, { ...link, eligible }] }), String(eligible))
+        .toMatchObject({ kind: 'refused', detail: { codes: ['inheritance_unconfirmed'] } });
+    }
+    const added = await send({ kind: 'edit', asof: '1923-01-27', changes: [person, { ...link, eligible: 'yes' }] });
+    expect(added).toMatchObject({ kind: 'edited' });
+    if (added.kind !== 'edited') throw new Error('The confirmed child was not added.');
+    expect(added.snapshot.rows.some(({ owner }) => owner === 'asked-child')).toBe(true);
   });
 }, 15000);
 

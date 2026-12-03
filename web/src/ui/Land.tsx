@@ -14,6 +14,7 @@ import { FamilyCards } from './FamilyCards';
 import { JudgePage } from './JudgePage';
 import { LandBar } from './LandBar';
 import { shareLimit } from './limits';
+import { LateHeirConfirm, type Eligibility } from './LateHeirConfirm';
 import { LateHeirReplay, lateHeirId } from './LateHeirReplay';
 import { ModelTestTable } from './ModelTestTable';
 import { PathView } from './PathView';
@@ -84,6 +85,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const [facts, setFacts] = useState(family.facts);
   const [deaths, setDeaths] = useState(family.deaths);
   const [editOpen, setEditOpen] = useState(false);
+  const [askLateHeir, setAskLateHeir] = useState(false);
   const [edited, setEdited] = useState(false);
   const [busy, setBusy] = useState(false);
   const [editFailed, setEditFailed] = useState(false);
@@ -102,6 +104,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const opener = useRef<HTMLButtonElement>(null);
   const restorePathFocus = useRef(false);
   const editOpener = useRef<HTMLButtonElement>(null);
+  const lateHeirOpener = useRef<HTMLButtonElement>(null);
   const editing = useRef(false);
   const nextNotice = useRef(0);
   const wanted = useRef(initial.asof);
@@ -335,6 +338,13 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       name={name} dismiss={() => dismissNotice(id)} />)}
   </>;
   const hasLateHeir = names.has(lateHeirId);
+  function answerLateHeir(eligible: Eligibility) {
+    setAskLateHeir(false);
+    void change({ kind: 'edit', changes: [
+      { kind: 'add_person', id: lateHeirId, name: 'Late heir (example)', born: ['1890-01-01', '1890-01-01'], alive_on: '1923-01-27' },
+      { kind: 'add_child', child: lateHeirId, parent: 'rachel-norman-reed', eligible },
+    ] });
+  }
   const secondaryActions = <>
     {privateFamily ? <>
       <ActionBlock arrow onClick={() => { setSelected(undefined); goTo(worksheetHref); }}>Open worksheet</ActionBlock>
@@ -342,12 +352,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     </> : <ActionBlock ref={editOpener} onClick={() => { setReplayMode(undefined); setEditOpen(true); }}>Edit family</ActionBlock>}
     {startOwn && <ActionBlock arrow onClick={startOwn}>{privateFamily ? 'Start another family' : 'Start your own family'}</ActionBlock>}
     {reedExamples &&
-      <ActionBlock aria-disabled={busy || hasLateHeir} onClick={() => {
-        if (hasLateHeir) return;
-        void change({ kind: 'edit', changes: [
-          { kind: 'add_person', id: lateHeirId, name: 'Late heir (example)', born: ['1890-01-01', '1890-01-01'], alive_on: '1923-01-27' },
-          { kind: 'add_child', child: lateHeirId, parent: 'rachel-norman-reed' },
-        ] });
+      <ActionBlock ref={lateHeirOpener} aria-disabled={busy || hasLateHeir} onClick={() => {
+        if (hasLateHeir || busy) return;
+        setAskLateHeir(true);
       }}>{busy && !editOpen ? 'Replaying' : hasLateHeir ? 'Late heir added' : 'Add a late heir'}</ActionBlock>}
     {undo && <button type="button" aria-disabled={busy}
       onClick={() => { void change({ kind: 'undo', asof: undo.asof }); }}>Undo edit</button>}
@@ -379,6 +386,12 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       cancel={() => newestNotice === undefined ? closeEdit() : dismissNotice(newestNotice)}
       feedback={feedback} hasFeedback={editFailed || notices.length > 0}
       apply={(changes) => { void change({ kind: 'edit', changes }); }} /> : feedback}
+    {askLateHeir && <LateHeirConfirm child="Late heir (example)"
+      parent={facts.people.find(({ id }) => id === 'rachel-norman-reed')?.name ?? 'Rachel Norman Reed'}
+      answer={answerLateHeir} cancel={() => {
+        setAskLateHeir(false);
+        restoreFocusLater(() => lateHeirOpener.current, () => document.querySelector('dialog.late-heir-confirm'));
+      }} />}
     {failed && <p role="alert">The date did not update.</p>}
     {!unclear && comparison && !comparison.before.unclear.length && <LateHeirReplay before={comparison.before.rows} after={rows} names={names}
       newHeir={comparison.newHeir} dismiss={() => setComparison(undefined)} />}

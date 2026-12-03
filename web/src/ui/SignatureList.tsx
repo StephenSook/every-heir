@@ -3,7 +3,7 @@ import { useContext, useEffect, useId, useRef, useState } from 'preact/hooks';
 import type { Person } from '../engine/export-types';
 import { originalHoldingsDate, type Snapshot } from '../engine/protocol';
 import type { Holding } from '../engine/verify';
-import { dateText, unclearAnswer } from './answer';
+import { dateText } from './answer';
 import { restoreFocusLater } from './focus';
 import { orderLandRows } from './land-layout';
 
@@ -47,7 +47,8 @@ export function SignatureList({ snapshot, people }: {
   const unclear = snapshot.unclear.length > 0;
   const rows = unclear ? [] : orderLandRows(snapshot.rows);
   // The label keeps its own element, so "Whose signature" stays a fixed phrase beside the count.
-  const heading = <><span>Whose signature</span> ({rows.length})</>;
+  // While shares are not known, there is no count: "(0)" would read as nobody needing to sign.
+  const heading = unclear ? <span>Whose signature</span> : <><span>Whose signature</span> ({rows.length})</>;
   const content = <>
     {rows.length ? <table class="record-table signature-table">
       <caption>{snapshot.asof === originalHoldingsDate ? 'Original owners' : `Owners on ${dateText(snapshot.asof)}`}</caption>
@@ -57,9 +58,9 @@ export function SignatureList({ snapshot, people }: {
         return <tr key={`${row.tract}/${row.owner}`}><th scope="row">{people.get(row.owner)?.name ?? row.owner}</th>
           <td>{row.num}/{row.den}</td><td>{status}{missing && <small>{missing}</small>}</td></tr>;
       })}</tbody>
-    </table> : <p>{unclear ? unclearAnswer : 'No recorded owners.'}</p>}
+    </table> : <p>{unclear ? 'Not known on this date.' : 'No recorded owners.'}</p>}
     <a class="record-action" href={worksheetHref}>Print worksheet</a>
-    <p class="record-limit">{signatureLimit}</p>
+    {!unclear && <p class="record-limit">{signatureLimit}</p>}
   </>;
   if (phone) return <>
     <button type="button" ref={opener} class="signature-opener" aria-haspopup="dialog" onClick={() => {

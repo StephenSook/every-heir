@@ -26,7 +26,7 @@ export async function measureEdit() {
     expect(await send({ kind: 'replay' })).toEqual({ kind: 'replayed', deaths: family.deaths });
     const edit: WorkerRequest = { kind: 'edit', asof, changes: [
       { kind: 'add_person', id: 'late-child', name: 'Late child', born: ['1960-01-01', '1960-01-01'], alive_on: '2025-01-01' },
-      { kind: 'add_child', child: 'late-child', parent: 'p0' },
+      { kind: 'add_child', child: 'late-child', parent: 'p0', eligible: 'yes' },
     ] };
     expect(await send(edit)).toMatchObject({ kind: 'edited' });
     expect(await send({ kind: 'undo', asof })).toMatchObject({ kind: 'undone' });
