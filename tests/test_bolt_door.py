@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import os
 import re
@@ -46,7 +47,7 @@ def websocket_status(port: int, origin: str) -> bytes:
         f"Host: {LOOPBACK}:{port}\r\n"
         "Upgrade: websocket\r\n"
         "Connection: Upgrade\r\n"
-        "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+        f"Sec-WebSocket-Key: {base64.b64encode(os.urandom(16)).decode('ascii')}\r\n"
         "Sec-WebSocket-Version: 13\r\n"
         f"Origin: {origin}\r\n\r\n"
     )

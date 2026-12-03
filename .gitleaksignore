@@ -1,0 +1,3 @@
+# Each line is a gitleaks fingerprint checked by hand against its commit.
+# 7b8b957 tests/test_bolt_door.py:49 is the sample WebSocket key from RFC 6455 ("the sample nonce" in base64), not a secret.
+7b8b9570bb74ebfe287cbe68b7c3f958be83309b:tests/test_bolt_door.py:generic-api-key:49
