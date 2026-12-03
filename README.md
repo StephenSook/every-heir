@@ -328,10 +328,10 @@ He holds 5/8 by two paths: half of J. J. Reed's estate, and a quarter of Rachel 
 You don't need a clone for this one. With the relate CLI 1.5.0 and curl, this loads the store and the query straight from GitHub:
 
 ```bash
-DO_NOT_TRACK=1 relate --load https://raw.githubusercontent.com/StephenSook/every-heir/main/data/every-heir.rl --mode jsonl --max-rows 0 --param tract=reed-premises --param 'as_of="1920-12-31"' "$(curl -fsSL https://raw.githubusercontent.com/StephenSook/every-heir/main/cypher/holdings.cypher)"
+q="$(curl -fsSL https://raw.githubusercontent.com/StephenSook/every-heir/main/cypher/holdings.cypher)" && DO_NOT_TRACK=1 relate --load https://raw.githubusercontent.com/StephenSook/every-heir/main/data/every-heir.rl --mode jsonl --max-rows 0 --param tract=reed-premises --param 'as_of="1920-12-31"' "$q"
 ```
 
-`--load` fetches the store to a private temporary copy, opens it in memory read-only, and keeps nothing. It prints all eight owners on 1920-12-31:
+The query is fetched first, so if it can't be downloaded the line stops with curl's error instead of running an empty query. `--load` fetches the store to a private temporary copy, opens it in memory read-only, and keeps nothing. It prints all eight owners on 1920-12-31:
 
 ```text
 {"owner":"dj-norman","name":"a son of Rachel Norman Reed by her first marriage","num":"1","den":"8","paths":1,"died_unsettled":false}

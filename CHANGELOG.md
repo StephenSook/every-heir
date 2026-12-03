@@ -3957,3 +3957,12 @@ One entry per change: what changed, why, and how it was checked.
 - What: under "Ask the store yourself", a relate CLI line loads the store and the holdings query straight from the repo's raw GitHub URLs with `--load` and `curl`, so a reader needs no clone. Its output, all eight owners on 1920-12-31, is in the README.
 - Why: a judge with only the relate CLI can check J. C. Reed's 5/8 by two paths without cloning.
 - Checked: the new test failed first. It runs the same line with the two raw URLs swapped for this checkout's files, compares the output byte for byte, and checks the store is unchanged. The raw URLs answer only once the repo is public, so they're checked live then.
+
+### The zero-clone line fails when its query can't be fetched
+
+- What: the README line fetches the query into a variable first and runs relate only if that worked (`q="$(curl ...)" && relate ... "$q"`). The test swaps only the two URLs, the query's for a `file://` URI, so curl really runs, and it adds a missing-file case. Every path comes from the test's own file.
+- Why: review round 1 on #35 (Astra) found:
+  - a failed download ran relate on an empty query, which exited 0 with no rows and read as no owners;
+  - the test bypassed curl;
+  - through a shared virtual environment, the test could read a sibling checkout's README.
+- Checked: the missing-file case failed first (exit 0). It now exits non-zero with no output. The success case still prints the README's eight owners byte for byte.
