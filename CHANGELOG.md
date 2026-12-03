@@ -3421,3 +3421,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the README and docs/family-format.md said `vectors/from-empty.json` has "one call the engine refuses". It has 3. Both now say so, and tests/test_from_empty_docs.py counts the refused steps in the vector and checks each doc states that number.
 - Why: D23 item 4, from the cross-lane audit.
 - Checked: built by Codex from a brief, reviewed here. Against the old docs the new test failed for both files. With the fix it passes, and so do tests/test_readme.py and the commands page check.
+
+### Narrow the FACTS header and the README pitch to what they can promise
+
+- What: docs/FACTS.md's header (written by `scripts/make_facts.py`) now says every test and store number comes from the sheet, instead of every number on the README, the page, the write-up and the film. The README's first sentence now ends "and whose signature it may need", and tests/test_readme.py's PITCH matches. FACTS is rebuilt by its generator.
+- Why: D23 item 5. The sheet doesn't hold every number on every surface, and the signature list shows who may need to sign, which a lawyer confirms.
+- Checked: built by Codex from a brief, reviewed here. With the new pitch and the old PITCH the README test failed, and `make_facts.py --check` failed on the old header. After the change, `make_facts.py --check` passes and so do tests/test_readme.py, tests/test_facts.py and tests/test_readme_results.py. No other judge-facing surface used the old phrase.
