@@ -101,6 +101,21 @@ test('requires an election era and a female survivor', () => {
   expect(ownFamilyStatus({ ...family, marriages: [{ spouse: 'wife', sex: 'M' }] }).electionNeeded).toBe(false);
 });
 
+test.each([
+  [30, false],
+  [29, true],
+])('checks the descent bound with %i links below a surviving child', (linksBelowChild, electionNeeded) => {
+  // Test fixture: a surviving wife and child, with surviving descendants below the child.
+  const descendants = Array.from({ length: linksBelowChild }, (_, index) => ({
+    ...grandchild, id: `descendant-${index + 1}`,
+  }));
+  const links = descendants.map(({ id }, index) => ({ child: id, parent: descendants[index - 1]?.id ?? child.id }));
+  const result = ownFamilyStatus({
+    ...family, heirs: [...family.heirs, ...descendants], children: [childLink, ...links],
+  });
+  expect(result.electionNeeded).toBe(electionNeeded);
+});
+
 test('visits generation 30 and stops before generation 31', () => {
   const ancestors = Array.from({ length: 30 }, (_, index) => ({
     id: `generation-${index + 1}`, day: '1949-12-31', evidence: 'died' as const,

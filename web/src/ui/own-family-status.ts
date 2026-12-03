@@ -3,6 +3,7 @@ import type { Heir } from './court-example';
 type HeirEvidence = Pick<Heir, 'id' | 'evidence' | 'day'>;
 type Status = 'predeceased' | 'survives' | 'unclear';
 type Descendant = { id: string; parent: string; depth: number; status: Status };
+const maxDescentDepth = 30;
 
 export function ownFamilyStatus({ decedent, death: [diedFrom, diedTo], eraNeedsElection, heirs, marriages, children }: {
   decedent: string;
@@ -42,7 +43,7 @@ export function ownFamilyStatus({ decedent, death: [diedFrom, diedTo], eraNeedsE
       const status = statuses.get(id);
       if (!status || path.has(id)) continue;
       descendants.push({ id, parent, depth, status });
-      if (depth < 30 && status === 'predeceased') {
+      if (depth < maxDescentDepth && status === 'predeceased') {
         path.add(id);
         visit(id, depth + 1);
         path.delete(id);
@@ -51,12 +52,25 @@ export function ownFamilyStatus({ decedent, death: [diedFrom, diedTo], eraNeedsE
   }
   visit(decedent, 1);
 
+  // The engine checks the depth of every child line before it looks at survival.
+  function exceedsDescentBound(parent: string, depth: number): boolean {
+    if (depth > maxDescentDepth) return true;
+    for (const id of childrenByParent.get(parent) ?? []) {
+      if (path.has(id)) continue;
+      path.add(id);
+      const over = exceedsDescentBound(id, depth + 1);
+      path.delete(id);
+      if (over) return true;
+    }
+    return false;
+  }
+
   const survivors = spouses.filter(({ status }) => status === 'survives');
   const unclear = [...spouses, ...descendants].some(({ status }) => status === 'unclear');
   const multipleDescentLines = new Set(descendants.map(({ id }) => id)).size < descendants.length;
   // Every surviving descendant reached through predeceased people makes its line live.
   const liveLine = descendants.some(({ status }) => status === 'survives');
   const electionNeeded = eraNeedsElection && survivors.length === 1 && survivors[0].sex === 'F'
-    && !unclear && !multipleDescentLines && liveLine;
+    && !unclear && !multipleDescentLines && liveLine && !exceedsDescentBound(decedent, 0);
   return { spouses, descendants, electionNeeded };
 }
