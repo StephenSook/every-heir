@@ -3560,6 +3560,12 @@ One entry per change: what changed, why, and how it was checked.
 - Why: review round 3 (Astra) found both. Refusing beats silently ordering an unrelated death, and the second needs a writer racing the check twice. Both are written into docs/CHANGES-AFTER-SEAL.md, whose round-3 row now names its commit, 65f5cff.
 - Checked: docs only. The CHANGES test passes with the row resolved.
 
+### Give each Relate issue's state and its fixing PR
+
+- What: docs/relate-notes.md's issue table gains a Status column, and the README's sentence about the seven issues now names the five that are merged upstream with the PR that fixed each (#1131 by PR #1147, #1132 by PR #1149, #1194 by PR #1225, #1195 by PR #1231, #1196 by PR #1224) and the two still open (#1133, #1134). Both say none of the fixes is in a Relate release yet. tests/test_relate_notes.py reads each issue's state from both files and requires them to agree with the states read on 2026-12-03, and a drift test plants a wrong PR number.
+- Why: the notes listed only two fixes, the README listed none, and three more were merged upstream this morning. The latest Relate release is v1.5.0, so the pages say "merged upstream", not "in the next release".
+- Checked: GitHub's API on 2026-12-03: all five PRs merged by the upstream maintainer, each issue closed two seconds after its PR, #1133 and #1134 open, and every fix's merge commit after both v1.5.0 and 567c793 (the commit the Android library is built from). The new tests pass, and they fail on main's README and notes, which give no states.
+
 ### Let the source fetcher keep search snippets as a source, and fetch only named sources
 
 - What: scripts/fetch_sources.py understands a `snippets` store. That's search-result text saved once, with each snippet's query, feed URL, fetch time and the SHA-256 of the saved feed. It's never downloaded again. The committed file is the source and must keep the SHA-256 the manifest pins. `--only <id> ...` fetches just the named sources, and an unknown id stops it.

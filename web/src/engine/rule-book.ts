@@ -1,20 +1,15 @@
 import ruleSource from '../../../rules/georgia.json?raw';
 import type georgia from '../../../rules/georgia.json';
-import manifest from '../../../sources/manifest.json';
 import release from './rule-checks.json';
 import { parseExactJson } from './rational';
 import { sha256Hex } from './verify';
 
 const book = parseExactJson(ruleSource) as typeof georgia;
 const eras = new Map(book.eras.map((era) => [era.id, era]));
-// A PDF source keeps only its text layer in the repo, so the file a quote names hashes to the
-// source's text_sha256, not to the PDF's own sha256.
-function ownFile(source: (typeof manifest.sources)[number]) {
-  const text = 'text_sha256' in source ? source.text_sha256 : undefined;
-  return typeof text === 'string' ? { ...source, sha256: text } : source;
-}
-const sourceFiles = new Map(manifest.sources.flatMap((source) =>
-  (source.extracts ?? [ownFile(source)]).map((file) => [file.path, { ...file, url: source.url, source: source.id }] as const)));
+// Only the quoted files' source id, URL and SHA-256, written from sources/manifest.json by
+// web/scripts/generate-rule-checks.py, so the whole manifest stays out of the worker bundle.
+const sourceFiles: ReadonlyMap<string, { source: string; url: string; sha256: string }> =
+  new Map(Object.entries(release.source_files));
 let rulesHash: Promise<string> | undefined;
 
 export async function checkRuleBook(expected: string) {
