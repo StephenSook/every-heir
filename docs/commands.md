@@ -567,140 +567,12 @@ Observed exit `0`.
 uv run --frozen python -I -B scripts/claims_grep.py
 ```
 
+The output omits the README match paths and the ledger rows. It shows `<count>` in place of each total. Run the command above to see the full output.
+
 Stdout
 
 ```text
-relate.Database: scripts/rollback_check.py, src/everyheir/engine.py, src/everyheir/store.py
-read_only=True: scripts/rollback_check.py, src/everyheir/store.py
-begin_transaction: scripts/relate_footprint.py, scripts/rollback_check.py, src/everyheir/engine.py
-commit_transaction: src/everyheir/engine.py
-rollback_transaction: scripts/rollback_check.py, src/everyheir/engine.py
-db.ontology.set: cypher/ontology_set.cypher, src/everyheir/cypher.py
-db.ontology.apply(): cypher/ontology_apply.cypher, src/everyheir/cypher.py, src/everyheir/engine.py
-EXISTS { MATCH ANY SHORTEST (p)-[:CHILD_OF]->{1,30}(c) }: cypher/guard_add_child.cypher
-EXISTS { MATCH ANY SHORTEST (a)-[:CHILD_OF]->{1,30}(b) }: cypher/guard_add_marriage.cypher
-(x)<-[:CHILD_OF]-{1,30}(d:Person): cypher/baseline_descendants.cypher, cypher/descendants.cypher
-all(k IN nodes(p)[1..-1]: cypher/descendants.cypher
-(g)-[:PASSED_TO]->{0,30}(o:Person): cypher/holdings.cypher, cypher/holdings_unclear.cypher, cypher/owner_paths.cypher
-relationships(p): cypher/holdings.cypher, cypher/owner_paths.cypher
-date($as_of): cypher/holdings.cypher, cypher/holdings_unclear.cypher, cypher/owner_paths.cypher
-db.ontology.get: cypher/store_ontology.cypher, src/everyheir/store.py
-SHOW CONSTRAINTS: cypher/store_constraints.cypher, scripts/relate_footprint.py, web/tests/e2e/hood.e2e.ts
-CALL dbms.components(): cypher/engine_version.cypher
-[cli, "clone", str(folder), str(dest)]: src/everyheir/store.py
-primitive-relate-database: WIRED, relate.Database in src/everyheir/engine.py, src/everyheir/store.py, tested by tests/test_store.py::test_the_store_is_one_rl_file_holding_the_bundled_family
-primitive-read-only-true: WIRED, read_only=True in src/everyheir/store.py, tested by tests/test_store.py::test_store_read_only_refuses_write
-primitive-begin-transaction: WIRED, begin_transaction in src/everyheir/engine.py, tested by tests/test_engine.py::test_settling_writes_passed_to_edges_that_sum_to_one
-primitive-commit-transaction: WIRED, commit_transaction in src/everyheir/engine.py, tested by tests/test_engine.py::test_settling_writes_passed_to_edges_that_sum_to_one
-primitive-rollback-transaction: WIRED, rollback_transaction in src/everyheir/engine.py, tested by tests/test_engine.py::test_a_bad_sum_found_after_the_write_rolls_the_write_back
-primitive-db-ontology-set: WIRED, db.ontology.set in cypher/ontology_set.cypher, tested by tests/test_ontology.py::test_a_new_graph_applies_the_ontology_and_keeps_the_apply_row
-primitive-db-ontology-apply: WIRED, db.ontology.apply() in cypher/ontology_apply.cypher, tested by tests/test_ontology.py::test_a_new_graph_applies_the_ontology_and_keeps_the_apply_row
-primitive-exists-match-any-shortest-p-child-of-1-3: WIRED, EXISTS { MATCH ANY SHORTEST (p)-[:CHILD_OF]->{1,30}(c) } in cypher/guard_add_child.cypher, tested by tests/test_engine.py::test_a_person_cannot_be_their_own_ancestor
-primitive-exists-match-any-shortest-a-child-of-1-3: WIRED, EXISTS { MATCH ANY SHORTEST (a)-[:CHILD_OF]->{1,30}(b) } in cypher/guard_add_marriage.cypher, tested by tests/test_married_in_line.py::test_a_child_cannot_then_marry_their_parent
-primitive-x-child-of-1-30-d-person: WIRED, (x)<-[:CHILD_OF]-{1,30}(d:Person) in cypher/descendants.cypher, tested by tests/test_descent_bound.py::test_a_descendant_thirty_generations_down_inherits
-primitive-all-k-in-nodes-p-1-1: WIRED, all(k IN nodes(p)[1..-1] in cypher/descendants.cypher, tested by tests/test_engine.py::test_per_stirpes_reaches_down_through_two_predeceased_generations
-primitive-g-passed-to-0-30-o-person: WIRED, (g)-[:PASSED_TO]->{0,30}(o:Person) in cypher/holdings.cypher, tested by tests/test_holdings.py::test_after_the_second_death_the_grandchildren_split_their_parents_third
-primitive-relationships-p: WIRED, relationships(p) in cypher/holdings.cypher, tested by tests/test_holdings.py::test_after_the_second_death_the_grandchildren_split_their_parents_third
-primitive-date-as-of: WIRED, date($as_of) in cypher/holdings.cypher, tested by tests/test_holdings.py::test_before_the_first_death_the_original_holder_owns_it_all
-primitive-db-ontology-get: WIRED, db.ontology.get in cypher/store_ontology.cypher, tested by tests/test_store.py::test_the_store_opens_with_the_ontology_and_no_environment_variable
-primitive-show-constraints: WIRED, SHOW CONSTRAINTS in cypher/store_constraints.cypher, tested by tests/test_ontology.py::test_the_applied_constraints_cover_every_kind
-primitive-call-dbms-components: WIRED, CALL dbms.components() in cypher/engine_version.cypher, tested by ios/EveryHeirTests/EngineShellTests.swift::testTheVersionComesFromTheBundledStatementAndIsThePinnedRelease
-primitive-cli-clone-str-folder-str-dest: WIRED, [cli, "clone", str(folder), str(dest)] in src/everyheir/store.py, tested by tests/test_graph_paths.py::test_a_new_rl_path_makes_one_file_with_the_ontology_in_band
-single-file-mode: WIRED, STORE = REPO_ROOT / "data" / "every-heir.rl" in src/everyheir/store.py, tested by tests/test_store.py::test_the_store_is_one_rl_file_holding_the_bundled_family
-relate-db-pin: WIRED, relate-db==1.5.0 in pyproject.toml, requirements.txt, tested by tests/test_version.py::test_relate_db_is_pinned_to_1_5_0
-relate-cli-writes-stores: WIRED, "clone" in src/everyheir/store.py, tested by tests/test_graph_paths.py::test_a_new_rl_path_makes_one_file_with_the_ontology_in_band
-relate-cli-pin: WIRED, PIN = "1.5.0" in scripts/relate_version_assert.py, tested by ios/scripts/ci-local-ios.sh::relate-version
-judge-quick-start: WIRED, uv run --frozen everyheir check-opinions in scripts/judge-demo.sh, tested by tests/test_judge_demo.py::test_with_uv_it_prints_the_readme_line
-sealed-blind-test: WIRED, Pin("2da54fc" in src/everyheir/sealed.py, tested by tests/test_sealed.py::test_the_pin_is_the_record_at_the_seal_commit
-holdings-command: WIRED, add_parser("holdings" in src/everyheir/cli.py, tested by tests/test_holdings_command.py::test_the_owners_on_the_court_date_equal_the_export
-holdings-lists-family-ids: WIRED, the families are: {known} in src/everyheir/cli.py, tested by tests/test_holdings_command.py::test_an_unknown_family_lists_only_family_ids
-holdings-refuses-before-the-record: WIRED, is before anything this family file records in src/everyheir/cli.py, tested by tests/test_holdings_command.py::test_a_date_before_anything_the_family_file_records_is_refused
-holdings-undated-first-holding: WIRED, doesn't date when the holding began in src/everyheir/cli.py, tested by tests/test_holdings_command.py::test_the_earliest_record_answers_with_the_undated_holding_assumption
-store-opens-read-only: WIRED, did not open read-only in scripts/store_opens.py, tested by tests/test_store_opens.py::test_the_committed_store_opens_and_returns_the_export_rows
-mcp-door: WIRED, "--mcp" in tests/test_mcp_door.py, tested by tests/test_mcp_door.py::test_the_readme_config_serves_the_store_read_only
-mcp-two-tools: WIRED, ["get_schema", "read_cypher"] in tests/test_mcp_door.py, tested by tests/test_mcp_door.py::test_the_readme_config_serves_the_store_read_only
-docker-compose-page: WIRED, "127.0.0.1:8080:8080" in compose.yaml, untested (CI does not run Docker. compose.yaml maps the page to 127.0.0.1:8080, and tests/test_dockerfile.py checks the image copies every file the page needs.)
-rebuild-check: WIRED, "--check" in scripts/build_store.py, tested by tests/test_store.py::test_the_build_check_passes_on_the_committed_data
-from-empty-vector: WIRED, OUT = REPO_ROOT / "vectors" / "from-empty.json" in src/everyheir/fromempty.py, tested by tests/test_rules_only.py::test_the_committed_vector_equals_a_fresh_build
-random-vectors: WIRED, COUNT = 500 in src/everyheir/vectors.py, tested by tests/test_vectors.py::test_the_committed_file_equals_a_fresh_build
-scale-121-deaths: WIRED, assert len(deaths) == 121 in tests/test_scale.py, tested by tests/test_scale.py::test_a_six_generation_family_settles_every_death_within_the_stated_time
-scale-5-seconds: WIRED, SECONDS = 5.0 in tests/test_scale.py, tested by tests/test_scale.py::test_a_six_generation_family_settles_every_death_within_the_stated_time
-sources-manifest: WIRED, "sha256" in sources/manifest.json, tested by tests/test_rules.py::test_an_edited_source_file_unverifies_the_era
-source-pages: WIRED, "statutes": [ in sources/pages.json, tested by tests/test_source_pages.py::test_page_urls_follow_the_source_manifest
-worksheet-not-advice: WIRED, not legal advice. Bring this worksheet to a lawyer. in web/src/ui/Worksheet.tsx, tested by web/tests/e2e/worksheet.e2e.ts::says_not_legal_advice
-license: WIRED, license = "Apache-2.0" in pyproject.toml, tested by tests/test_readme_licenses.py::test_the_code_is_under_the_apache_license_the_readme_names
-claims-ledger: WIRED, LEDGER = Path("claims") / "claims.yml" in scripts/claims_grep.py, tested by tests/test_claims_ledger.py::test_the_repos_own_ledger_passes_and_covers_the_readme
-law-page: WIRED, OUTPUT = "docs/law.md" in src/everyheir/law.py, tested by tests/test_law.py::test_the_committed_page_is_what_the_rules_give
-judges-no-key: WIRED, def test_the_quick_start_is_one_keyless_command in tests/test_readme.py, tested by tests/test_readme.py::test_the_quick_start_is_one_keyless_command
-judges-engine-in-browser: WIRED, "@relate/relate-wasm": "1.5.0" in web/package.json, tested by web/tests/e2e/worker.e2e.ts::worker_reports_the_engine_version
-judges-land-1919: WIRED, '#/?asof=1919-12-31' in web/tests/e2e/judge.e2e.ts, tested by web/tests/e2e/judge.e2e.ts::every_deep_link_resolves
-judges-reed-paths: WIRED, '#/owner/jc-reed?asof=1920-12-31' in web/tests/e2e/judge.e2e.ts, tested by web/tests/e2e/judge.e2e.ts::every_deep_link_resolves
-judges-reed-five-eighths: WIRED, assert shares["jc-reed"] == Fraction(5, 8) in tests/test_export.py, tested by tests/test_export.py::test_reed_ends_with_the_courts_figures
-judges-worksheet: WIRED, Facts still missing. in web/src/ui/Worksheet.tsx, tested by web/tests/e2e/worksheet.e2e.ts::print_css_has_every_owner_and_statute_line
-judges-worksheet-route: WIRED, '#/worksheet' in web/tests/e2e/judge.e2e.ts, tested by web/tests/e2e/judge.e2e.ts::every_deep_link_resolves
-judges-python: WIRED, requires-python = ">=3.12" in pyproject.toml, tested by tests/test_judge_demo.py::test_without_uv_an_old_python_is_refused_by_name
-judges-quick-start: WIRED, uv run --frozen everyheir check-opinions in scripts/judge-demo.sh, tested by tests/test_judge_demo.py::test_with_uv_it_prints_the_readme_line
-judges-sealed: WIRED, Pin("2da54fc" in src/everyheir/sealed.py, tested by tests/test_sealed.py::test_the_pin_is_the_record_at_the_seal_commit
-judges-check-page: WIRED, Exact output of everyheir check-opinions in web/src/ui/CourtCheckTable.tsx, tested by web/tests/e2e/check.e2e.ts::totals_equal_evidence_json
-judges-check-route: WIRED, '#/check' in web/tests/e2e/judge.e2e.ts, tested by web/tests/e2e/judge.e2e.ts::every_deep_link_resolves
-judges-relate-cli: WIRED, PIN = "1.5.0" in scripts/relate_version_assert.py, tested by ios/scripts/ci-local-ios.sh::relate-version
-judges-page-link: WIRED, DOC = REPO_ROOT / "docs" / "JUDGES.md" in tests/test_judges.py, tested by tests/test_judges.py::test_every_page_link_is_a_route_the_page_test_opens
-phone-ios-swiftui: WIRED, import SwiftUI in ios/EveryHeir/App/EveryHeirApp.swift, tested by ios/EveryHeirUITests/ThreeScreensUITests.swift::testLaunchShowsTheCourtFamilysHeadline
-phone-ios-relate-pin: WIRED, exactVersion: 1.5.0 in ios/project.yml, tested by ios/EveryHeirTests/EngineShellTests.swift::testTheVersionComesFromTheBundledStatementAndIsThePinnedRelease
-phone-ios-build6-uploaded: WIRED, | 1.0 | 6 | 2026-12-02 in docs/mobile.md, untested (An App Store Connect record. docs/mobile.md holds what App Store Connect showed, and no offline test can read it.)
-phone-ios-app-review: WIRED, Build 6, the one in App Review in docs/mobile.md, untested (An App Store Connect state. docs/mobile.md holds what App Store Connect showed, and no offline test can read it.)
-phone-ios-manual-release: WIRED, "releaseType": "MANUAL" in ios/scripts/asc_version.py, untested (An App Store Connect setting that ios/scripts/asc_version.py sends. No offline test can read the store's setting.)
-phone-android-kotlin: WIRED, org.jetbrains.kotlin in android/app/build.gradle.kts, tested by android/scripts/ci-local-android.sh::app-build
-phone-android-relate-aar: WIRED, relate-android 1.5.1 is not released in android/relate-android.lock, tested by android/scripts/ci-local-android.sh::aar-fetch-ctl
-phone-android-pr-1108: WIRED, relatedb/relate PR #1108 in android/relate-android.lock, tested by android/scripts/ci-local-android.sh::aar-fetch-ctl
-phone-android-version: WIRED, versionName = "1.0.0" in android/app/build.gradle.kts, untested (A planned release on December 10. android/scripts/release-android.sh checks the signed APK when it is built.)
-phone-android-signed: WIRED, apksigner" verify in android/scripts/release-android.sh, tested by android/scripts/release-android.sh::apk-signature
-phone-ios-device: WIRED, 6 of 6 tests passed on Stephen's iPhone 17 Pro in docs/mobile-test.md, untested (A run on Stephen's own iPhone, recorded in docs/mobile-test.md.)
-phone-android-devices: WIRED, 31 of 31 on the Pixel 10 and 31 of 31 on the Galaxy A16 in docs/mobile-test.md, untested (Runs on Stephen's own Pixel 10 and Galaxy A16, recorded in docs/mobile-test.md.)
-phone-no-network-guard: WIRED, "network": (NETWORK, ["ios/EveryHeir", "android/app/src/main"] in ios/scripts/guards.py, tested by ios/scripts/ci-local-ios.sh::guard-network
-phone-network-guard-runs: WIRED, check guard-network python3 -I ios/scripts/guards.py network in ios/scripts/ci-local-ios.sh, tested by ios/scripts/ci-local-ios.sh::guard-network-ctl
-phone-apk-internet: WIRED, check apk-permissions "$here/check-apk.sh" "$apk" in android/scripts/release-android.sh, tested by android/scripts/release-android.sh::apk-permissions
-phone-apk-internet-fails: WIRED, FAIL: the APK requests android.permission.INTERNET in android/scripts/check-apk.sh, untested (check-apk.sh's failing branch has no planted control yet. The passing check runs in both phone ci-local scripts.)
-heirs-property-extent: WIRED, The method estimated 444,172 heirs’ parcels for the U.S., not including territories. in docs/cited.json, tested by tests/test_cited.py::test_each_quote_is_in_the_readme_in_quotes_beside_its_link
-heirs-property-extent-checked: WIRED, the quote is not in the PDF's text in scripts/check_cited.py, tested by tests/test_cited.py::test_the_pdf_check_needs_the_bytes_the_hash_and_the_quote
-relate-cli-read-only-refusal: WIRED, assert result.returncode == 6 in tests/test_relate_cli_block.py, tested by tests/test_relate_cli_block.py::test_the_refused_write_exits_6_and_says_why
-relate-cli-writable-control: WIRED, def test_the_same_write_works_on_a_copy_opened_for_writing in tests/test_relate_cli_block.py, tested by tests/test_relate_cli_block.py::test_the_same_write_works_on_a_copy_opened_for_writing
-relate-cli-block-output: WIRED, assert "".join(out) == shown in tests/test_relate_cli_block.py, tested by tests/test_relate_cli_block.py::test_the_block_prints_what_the_readme_shows_and_leaves_the_store_alone
-relate-holdings-profile: WIRED, PROFILE {query} in src/everyheir/explain.py, tested by tests/test_explain.py::test_explain_prints_the_profile_and_keeps_the_store_bytes
-csv-seed-block: WIRED, def test_the_readme_block_runs_as_printed in tests/test_csv_import.py, tested by tests/test_csv_import.py::test_the_readme_block_runs_as_printed
-csv-block-stops-on-failure: WIRED, def test_the_readme_block_stops_when_the_import_fails in tests/test_csv_import.py, tested by tests/test_csv_import.py::test_the_readme_block_stops_when_the_import_fails
-csv-stored-types: WIRED, def test_an_imported_family_stores_what_the_engine_stores in tests/test_csv_import.py, tested by tests/test_csv_import.py::test_an_imported_family_stores_what_the_engine_stores
-csv-exact-fractions: WIRED, "num:int" in scripts/write_csv.py, tested by tests/test_csv_import.py::test_an_imported_family_stores_what_the_engine_stores
-csv-every-family-vs-engine: WIRED, def test_an_imported_family_owns_what_the_engine_says in tests/test_csv_import.py, tested by tests/test_csv_import.py::test_an_imported_family_owns_what_the_engine_says
-csv-check-drift: WIRED, def test_check_fails_on_a_changed_file in tests/test_csv_import.py, tested by tests/test_csv_import.py::test_check_fails_on_a_changed_file
-readme-results-block: WIRED, def render_block in scripts/write_readme_results.py, tested by tests/test_readme_results.py::test_the_committed_block_is_what_the_facts_give
-readme-results-court-figure-alone: WIRED, def stated_alone_without_survival in scripts/write_readme_results.py, tested by tests/test_readme_results.py::test_who_died_first_is_checked_against_the_records
-troubleshooting-relate-missing: WIRED, relate CLI is not on PATH. Run bash scripts/install-relate.sh (see README section 'Install the relate CLI'). in scripts/judge-demo.sh, tested by tests/test_judge_demo.py::test_without_relate_it_prints_the_readme_install_line
-troubleshooting-install-command: WIRED, install -m 0755 "$work/relate" "$dir/relate" in scripts/install-relate.sh, tested by tests/test_install_relate.py::test_a_file_matching_its_pin_installs_and_prints_the_readme_version
-troubleshooting-install-folder: WIRED, dir=${1:-$HOME/.local/bin} in scripts/install-relate.sh, tested by tests/test_readme_troubleshooting.py::test_missing_relate_message_and_install_link
-troubleshooting-refused-write: WIRED, assert result.returncode == 6 in tests/test_relate_cli_block.py, tested by tests/test_relate_cli_block.py::test_the_refused_write_exits_6_and_says_why
-troubleshooting-read-only-example: WIRED, assert len(lines) == 3 and all("--read-only" in line for line in lines) in tests/test_relate_cli_block.py, tested by tests/test_relate_cli_block.py::test_the_block_prints_what_the_readme_shows_and_leaves_the_store_alone
-troubleshooting-unchanged-store: WIRED, assert hashlib.sha256(store.STORE.read_bytes()).hexdigest() == before in tests/test_relate_cli_block.py, tested by tests/test_relate_cli_block.py::test_the_block_prints_what_the_readme_shows_and_leaves_the_store_alone
-troubleshooting-write-on-copy: WIRED, def test_read_only_write_and_writable_copy in tests/test_readme_troubleshooting.py, tested by tests/test_readme_troubleshooting.py::test_read_only_write_and_writable_copy
-troubleshooting-shallow-clone: WIRED, --check needs the full git history, and this clone is shallow: run in src/everyheir/modeltest/records.py, tested by tests/test_readme_troubleshooting.py::test_shallow_clone_message_and_fix
-troubleshooting-unshallow-fix: WIRED, git fetch --unshallow in src/everyheir/modeltest/records.py, tested by tests/test_readme_troubleshooting.py::test_shallow_clone_message_and_fix
-troubleshooting-compose-missing-sha: WIRED, ${EVERY_HEIR_BUILD_SHA:?Set EVERY_HEIR_BUILD_SHA to the full Git commit SHA as shown in the README} in compose.yaml, tested by tests/test_readme_troubleshooting.py::test_compose_config_requires_the_build_sha
-troubleshooting-compose-sha-fix: WIRED, EVERY_HEIR_BUILD_SHA="$(git rev-parse HEAD)" docker compose up --build in tests/test_readme_troubleshooting.py, tested by tests/test_readme_troubleshooting.py::test_compose_message_command_and_quick_start_link
-troubleshooting-without-docker: WIRED, uv run --frozen everyheir check-opinions in scripts/judge-demo.sh, tested by tests/test_judge_demo.py::test_with_uv_it_prints_the_readme_line
-troubleshooting-python-version: WIRED, judge-demo: needs uv, or Python 3.12 or later as $python in scripts/judge-demo.sh, tested by tests/test_judge_demo.py::test_without_uv_an_old_python_is_refused_by_name
-troubleshooting-python-override: WIRED, python=${PYTHON:-python3} in scripts/judge-demo.sh, tested by tests/test_readme_troubleshooting.py::test_old_python_message_and_override
-ai-use-core-path: WIRED, def test_core_paths_do_not_use_anthropic in tests/test_readme_ai_use.py, tested by tests/test_readme_ai_use.py::test_core_paths_do_not_use_anthropic
-ai-use-model-call: WIRED, self.client.messages.create( in src/everyheir/modeltest/runner.py, tested by tests/test_readme_ai_use.py::test_core_paths_do_not_use_anthropic
-model-test-pinned-api: WIRED, MODEL = "claude-opus-5-5" in src/everyheir/modeltest/runner.py, tested by tests/test_modeltest_offline.py::test_request_names_no_fallback_model
-model-test-api-key: WIRED, def load_env(root: Path) -> None: in src/everyheir/modeltest/command.py, tested by tests/test_modeltest_offline.py::test_the_env_file_is_read_for_the_two_keys_only
-model-test-registered-command: WIRED, assert KEYED_COMMAND in registered.splitlines() in tests/test_readme_ai_use.py, tested by tests/test_readme_ai_use.py::test_readme_commands_match_the_parser_and_registration
-model-test-optional-extra: WIRED, anthropic==2.14.0 in pyproject.toml, tested by tests/test_readme_ai_use.py::test_readme_commands_match_the_parser_and_registration
-model-test-keyed-run-checks: WIRED, dirty = tree_problem(root) in src/everyheir/modeltest/command.py, tested by tests/test_modeltest_offline.py::test_a_keyed_run_needs_a_key_the_pinned_model_and_a_cap
-model-test-offline-check: WIRED, records.check_at_registration(root) in src/everyheir/modeltest/command.py, tested by tests/test_modeltest_offline.py::test_check_passes_on_the_committed_records
-family-entry-mcp: WIRED, from everyheir.modeltest.tools import TOOLS, Session in src/everyheir/mcp_server.py, tested by tests/test_mcp_server.py::test_mcp_lists_registered_tools
-family-entry-session-graph: WIRED, self.entry = Graph.new(book=book) in src/everyheir/modeltest/tools.py, tested by tests/test_mcp_server.py::test_mcp_replays_all_arm_b_runs
-family-entry-instructions: WIRED, "instructions": "Georgia only, not legal advice" in src/everyheir/mcp_server.py, tested by tests/test_mcp_server.py::test_mcp_initialize
-WIRED rows: 104 name their test, 8 say why no test can check them
+WIRED rows: <count> name their test, <count> say why no test can check them
 ```
 
 ## `scripts/fetch_sources.py`
@@ -1020,6 +892,63 @@ uv run --frozen python -I -B scripts/mcp_client.py
 
 Stdout was empty.
 
+## `scripts/mcp_config.py`
+
+Print both MCP server configs with absolute paths for this clone.
+
+```bash
+uv run --frozen python -I -B scripts/mcp_config.py
+```
+
+Checks that `data/every-heir.rl` exists and prints JSON to stdout.
+
+- Exit `0` means the config was printed.
+- Exit `1` means the store file is missing.
+
+Observed exit `0`.
+
+```bash
+uv run --frozen python -I -B scripts/mcp_config.py
+```
+
+The output shows `<repo>` in place of the absolute repo path.
+
+Stdout
+
+```text
+{
+  "mcpServers": {
+    "every-heir": {
+      "command": "relate",
+      "args": [
+        "serve",
+        "--mcp",
+        "stdio",
+        "--read-only",
+        "--database",
+        "<repo>/data/every-heir.rl"
+      ],
+      "env": {
+        "DO_NOT_TRACK": "1"
+      }
+    },
+    "every-heir-entry": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "<repo>",
+        "everyheir",
+        "mcp"
+      ],
+      "env": {
+        "DO_NOT_TRACK": "1"
+      }
+    }
+  }
+}
+```
+
 ## `scripts/mcp_session.py`
 
 Record the MCP requests and replies from a scripted session.
@@ -1114,7 +1043,7 @@ options:
 List which Relate features the judged code uses and where.
 
 ```bash
-uv run --frozen python -I -B scripts/relate_footprint.py [ROOT] [--min N]
+uv run --frozen python -I -B scripts/relate_footprint.py [ROOT] [--min N] [--list]
 ```
 
 Reads tracked source files and the README.
@@ -1129,34 +1058,36 @@ Observed exit `0`.
 uv run --frozen python -I -B scripts/relate_footprint.py
 ```
 
+The output shows the first path for each feature in use. It omits line numbers, extra match counts and the file count. The command above shows the counts. Run `uv run --frozen python -I -B scripts/relate_footprint.py --list` to see every path and line number.
+
 Stdout
 
 ```text
- 1 yes embedded open: src/everyheir/engine.py:364 (+7 more)
- 2 yes CLI with JSON output: README.md:306 (+4 more)
- 3 yes committed single-file store: scripts/judge-demo.sh:33 (+18 more)
- 4 yes constraints and indexes: cypher/store_constraints.cypher:4 (+0 more)
- 5 yes graph types (the ontology, applied): cypher/ontology_apply.cypher:3 (+2 more)
- 6 yes multi-hop and quantified paths: cypher/baseline_descendants.cypher:5 (+15 more)
- 7 yes path selectors and shortest paths: cypher/guard_add_child.cypher:6 (+11 more)
+ 1 yes embedded open: src/everyheir/engine.py
+ 2 yes CLI with JSON output: README.md
+ 3 yes committed single-file store: scripts/judge-demo.sh
+ 4 yes constraints and indexes: cypher/store_constraints.cypher
+ 5 yes graph types (the ontology, applied): cypher/ontology_apply.cypher
+ 6 yes multi-hop and quantified paths: cypher/baseline_descendants.cypher
+ 7 yes path selectors and shortest paths: cypher/guard_add_child.cypher
  8 no  vector search: -
  9 no  full-text search: -
 10 no  hybrid retrieval: -
 11 no  geospatial: -
-12 yes temporal modelling: cypher/add_person.cypher:1 (+17 more)
-13 yes transactions: src/everyheir/engine.py:657 (+2 more)
-14 yes EXPLAIN and PROFILE shown to a user: src/everyheir/explain.py:83 (+0 more)
-15 yes MCP driven by an agent host: web/src/ui/JudgePage.tsx:7 (+0 more)
-16 yes agent skill: README.md:357 (+0 more)
-17 yes Bolt or HTTP: README.md:366 (+1 more)
+12 yes temporal modelling: cypher/add_person.cypher
+13 yes transactions: src/everyheir/engine.py
+14 yes EXPLAIN and PROFILE shown to a user: src/everyheir/explain.py
+15 yes MCP driven by an agent host: web/src/ui/JudgePage.tsx
+16 yes agent skill: README.md
+17 yes Bolt or HTTP: README.md
 18 no  pull and push: -
-19 yes WASM in a page: web/src/engine/edit-facts.ts:1 (+14 more)
+19 yes WASM in a page: web/src/engine/edit-facts.ts
 20 no  extensions: -
 21 no  markdown vault: -
 22 no  Arrow or pandas handoff: -
 23 no  read-only follower: -
 24 no  safe mode used on purpose: -
-14 of 24 capability families on the judged path (walked 147 files)
+14 of 24 capability families on the judged path
 ```
 
 ## `scripts/relate_forward.sh`
@@ -1253,7 +1184,7 @@ Observed exit `0`.
 bash scripts/research_leak_guard.sh
 ```
 
-The file count varies by checkout. The output shows `<count>` in its place.
+The file count varies by checkout. The output shows `<count>` in its place. Run the command above to see the count.
 
 Stdout
 
