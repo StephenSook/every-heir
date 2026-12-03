@@ -450,7 +450,7 @@ The record names no spouse or child for J. C. Reed, so it refuses instead of gue
 `uv run everyheir mcp` serves the seven model test tools over stdio.
 Each connection starts with a fresh graph in memory, so nothing is written to the committed store.
 The server's instructions to the client say Georgia only, not legal advice.
-The entry tools take each child link as the facts state it and don't ask the eligibility question. The web app and the phone apps ask it before each child link of a family you enter yourself.
+The entry tools take each child link as the facts state it and don't ask the eligibility question. The web app asks it before every child link it adds (a family you enter yourself, the Edit sheet and the late-heir example), and the phone apps ask it before each child link of a family you enter yourself.
 Use this config and start your MCP client from the repo root.
 
 ```json
@@ -595,7 +595,7 @@ The 1982 and 1985 eras were read after the test was registered, so today's case 
 ### Limits
 
 - A family file's facts aren't machine-bound to their quotes. The court check and the sealed digests catch edits.
-- Adoption isn't modeled. Every child link is treated as a birth child, and a family you enter yourself in the web app or a phone app answers [one question](docs/family-format.md#before-each-child-link-required) before each link.
+- Adoption isn't modeled. Every child link is treated as a birth child, and the web app asks [one question](docs/family-format.md#before-each-child-link-required) before every child link it adds, as the phone apps do for a family you enter yourself.
 - The eligibility question also refuses a child born outside the marriage who's linked to the mother, though Georgia lets that child inherit from the mother. That rule's text isn't encoded yet.
 - It assumes no heir renounced their share. Georgia lets an heir renounce within nine months in most cases (O.C.G.A. 53-1-20, and Act 685 for a spouse from 1985 to 1997), and that isn't modeled.
 - At the exact count where a spouse's floor might apply (five child lines from 1982 to 1985, four from 1985 to 1997), the statute doesn't say whether the spouse's own share counts, so the engine refuses with `shares_count_unsettled`. Tolbert v. Murrell (Supreme Court of Georgia, 1984) and the General Assembly's summary of the 1985 act are leads to settle it.

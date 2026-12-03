@@ -192,8 +192,9 @@ def test_the_raw_relate_line_says_it_skips_the_unclear_check() -> None:
 
 
 def test_the_readme_says_the_mcp_entry_tools_skip_the_eligibility_question() -> None:
-    """The web app and the phones ask one question before each child link. The MCP entry tools
-    take only the two ids, so the README says they don't ask it."""
+    """The web app asks one question before every child link it adds, and the phones before each
+    child link of a family entered there. The MCP entry tools take only the two ids, so the README
+    says they don't ask it."""
     from everyheir.modeltest.tools import TOOLS
 
     (tool,) = [t for t in TOOLS if t["name"] == "add_child_link"]
@@ -202,11 +203,14 @@ def test_the_readme_says_the_mcp_entry_tools_skip_the_eligibility_question() -> 
     section = text.split("### Enter a family with MCP", 1)[1].split(" ### ", 1)[0]
     assert (
         "The entry tools take each child link as the facts state it and don't ask the eligibility"
-        " question. The web app and the phone apps ask it before each child link of a family"
-        " you enter yourself." in section
+        " question. The web app asks it before every child link it adds (a family you enter"
+        " yourself, the Edit sheet and the late-heir example), and the phone apps ask it before"
+        " each child link of a family you enter yourself." in section
     )
     assert (
-        "a family you enter yourself in the web app or a phone app answers [one question]" in text
+        "the web app asks [one question](docs/family-format.md#before-each-child-link-required)"
+        " before every child link it adds, as the phone apps do for a family you enter yourself."
+        in text
     )
 
 
