@@ -40,6 +40,7 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   await expect(output).toHaveCSS('font-family', /monospace/);
   const facts = JSON.parse(readFileSync(new URL('facts/FACTS.json', cwd), 'utf8')).facts;
   const fact = (key: string) => String(facts[`model_test.full.held_out.${key}`].value);
+  await main.getByText('The same numbers as a table', { exact: true }).click();
   const modelTest = main.getByRole('table', { name: 'Answers the recorded facts support' });
   const of = (arm: string, top: string, bottom: string) => `${fact(`${arm}.${top}`)} of ${fact(`${arm}.${bottom}`)}`;
   const cells = (row: RegExp) => modelTest.getByRole('row', { name: row }).getByRole('cell');
@@ -52,6 +53,62 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   await main.getByText('Compare court figures', { exact: true }).click();
   await expect(main.getByRole('table', { name: /Figures from Reed v\. Norman/ })).toBeVisible();
   await expectAccessible(page, testInfo);
+});
+
+test('model_test_leads_with_big_numbers', async ({ page }) => {
+  type Arm = {
+    decided_right: number;
+    decided_total: number;
+    open_refused: number;
+    open_total: number;
+    stated_where_undecided: number;
+  };
+  const { sets: { full } } = JSON.parse(
+    readFileSync(new URL('../../src/evidence/model-test.json', import.meta.url), 'utf8'),
+  ) as { sets: { full: { model: string; held_out: Record<'A' | 'B', Arm> } } };
+
+  await page.goto('./#/check');
+  await expectReady(page);
+  const modelTest = page.locator('[data-model-test]');
+  await expect(modelTest.getByRole('heading', { level: 2 })).toHaveText('Model test');
+  const cards = modelTest.getByRole('article');
+
+  await expect(cards).toHaveCount(2);
+  for (const [arm, heading] of [['A', 'Claude alone'], ['B', 'Claude with the graph']] as const) {
+    const title = page.getByRole('heading', { name: heading, level: 3, exact: true });
+    const card = cards.filter({ has: title });
+    await expect(card).toBeVisible();
+    await expect(card.getByText(full.model, { exact: true })).toBeVisible();
+
+    const { decided_right, decided_total, open_refused, open_total, stated_where_undecided } = full.held_out[arm];
+    const expected = [
+      [`${decided_right} of ${decided_total}`, 'matched the court where the recorded facts decide'],
+      [`${open_refused} of ${open_total}`, "stopped where the recorded facts don't decide"],
+      [String(stated_where_undecided), "gave a figure the recorded facts don't support"],
+    ];
+    const lines = card.locator('p:has(strong)');
+    await expect(lines).toHaveText(expected.map(([number, words]) => `${number} ${words}`));
+    for (const [index, [number, words]] of expected.entries()) {
+      const line = lines.nth(index);
+      const figure = line.getByText(number, { exact: true });
+      const label = line.getByText(words, { exact: true });
+      await expect(figure).toBeVisible();
+      await expect(label).toBeVisible();
+      const [figureSize, labelSize] = await Promise.all([
+        figure.evaluate((element) => parseFloat(getComputedStyle(element).fontSize)),
+        label.evaluate((element) => parseFloat(getComputedStyle(element).fontSize)),
+      ]);
+      expect(figureSize, `${heading}: ${words}`).toBeGreaterThan(labelSize);
+    }
+  }
+
+  const summary = modelTest.getByText('The same numbers as a table', { exact: true });
+  await expect(summary).toBeVisible();
+  const disclosure = modelTest.locator('details').filter({ has: page.getByText('The same numbers as a table', { exact: true }) });
+  const table = disclosure.locator('table');
+  await expect(disclosure).toHaveJSProperty('open', false);
+  await expect(table.locator('caption')).toHaveText('Answers the recorded facts support');
+  await expect(table).toBeHidden();
 });
 
 test('each court case shows its verdict icon and export set', async ({ page }) => {

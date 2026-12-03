@@ -308,6 +308,52 @@ body:has(.worksheet) > footer {
   margin-block-start: var(--s-5);
 }
 
+.model-test-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+
+.model-test-card {
+  border: var(--edge);
+  padding: var(--s-5);
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+
+.model-test-card h3 {
+  margin: 0;
+  font: 600 var(--fs-d3) / 1.15 var(--display);
+}
+
+.model-test-card .model-test-model {
+  margin-block: var(--s-2) var(--s-4);
+  color: var(--quiet);
+  font: 500 var(--fs-micro) / 1.5 var(--mono);
+}
+
+.model-test-card .model-test-score {
+  margin-block: var(--s-3) 0;
+  color: var(--ink);
+  font-size: 1.125rem;
+}
+
+.model-test-score strong {
+  font: 700 var(--fs-d2) / 1 var(--display);
+  letter-spacing: var(--ls-display);
+  white-space: nowrap;
+}
+
+@media (max-width: 899px) {
+  .model-test-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .model-test-card {
+    padding: var(--s-3);
+  }
+}
+
 .judge-steps {
   margin: 0;
   padding-inline-start: var(--s-6);

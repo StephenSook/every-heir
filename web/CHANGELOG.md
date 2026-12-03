@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- The model test on the Check page leads with two cards, "Claude alone" and "Claude with the graph", each with three large numbers read from the evidence file: matched the court where the recorded facts decide, stopped where they do not, and gave a figure they do not support. The same numbers stay available as a table in a closed panel.
 - The development server allows the whole data/export folder, so the Check page's build-time read of the court exports works under npm run dev.
 - A family typed into a form opened from the judge page link is kept when you visit another page, as a form opened with the button already was; an untouched link-opened form still closes when you leave.
 - Only one Menu shows in the header while a private family stays on screen under "Start another family".
