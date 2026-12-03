@@ -177,8 +177,8 @@ def test_a_refused_death_stops_the_answer_with_its_reasons(
 def test_development_marks_eras_no_person_has_checked(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """No committed family dies in the one era that is machine-verified and not person-checked
-    (ga-1968-gap), so the marker is shown on a real settlement with its flag cleared."""
+    """Every usable era is person-checked today, so the marker is shown on a real settlement
+    with its flag cleared."""
     raw = load_family(REPO_ROOT / "families" / f"{REED}.json")
     first = next(r for r in settlements(REED) if isinstance(r, Settlement))
     assert first.person_checked
@@ -189,15 +189,11 @@ def test_development_marks_eras_no_person_has_checked(
     assert code == 0 and "mode: development" in out
 
 
-def test_an_unverified_era_is_refused_in_both_modes(capsys: pytest.CaptureFixture[str]) -> None:
-    for extra in ((), ("--development",)):
-        code, out, _ = run(capsys, "--family", "gigger-v-white", "--asof", "1989-06-30", *extra)
-        assert code == 1, out
-        assert (
-            "unverified_era: rule era ga-1982-unread is not verified: the 1982 O.C.G.A. wording"
-            " of 53-4-2(1)-(2) has not been read"
-        ) in out
-        assert "no owners on 1989-06-30: the death of gigger-decedent is not settled" in out
+def test_the_1985_era_settles_on_release(capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, _ = run(capsys, "--family", "gigger-v-white", "--asof", "1989-06-30")
+    assert code == 0
+    assert "settled under ga-1985-ocga-53-4-2" in out
+    assert "not yet person-checked" not in out
 
 
 @pytest.mark.parametrize("family", ["nope", "held-out-answers"])

@@ -56,10 +56,16 @@ def test_the_pin_is_the_record_at_the_seal_commit() -> None:
     assert sealed.record_problems(REPO_ROOT, sealed.PIN) == ([], "its git blob")
 
 
+# gigger-v-white's 1989 death refused at the reveal because no one had read the 1985 era. The
+# 1982 and 1985 eras were read and person-checked on 2026-12-03, so it settles now: its graph
+# figures, verdicts and codes move, and its court figures don't.
+SETTLED_SINCE_REVEAL = {"gigger-v-white"}
+
+
 def test_every_figure_equals_the_reveal_and_the_graph() -> None:
     """Answered from the sealed predictions alone, each held-out figure gets the same share,
-    verdict and codes the reveal got from the engine's graph at 0d6fec7, and the same the
-    current engine gets."""
+    verdict and codes the reveal got from the engine's graph at 0d6fec7. The current engine
+    gets the same, apart from the families in SETTLED_SINCE_REVEAL."""
     result = sealed.recompute(REPO_ROOT)
     mine = recomputed_rows(result)
     reveal = figure_rows(git_json(REVEAL_COMMIT, "results/check-opinions-release.json")["families"])
@@ -67,7 +73,20 @@ def test_every_figure_equals_the_reveal_and_the_graph() -> None:
         json.loads((REPO_ROOT / "results/check-opinions-release.json").read_text())["families"]
     )
     assert len(mine) == 8 and sum(len(v) for v in mine.values()) == 24
-    assert mine == reveal == now
+    assert mine == reveal
+    assert now.keys() == reveal.keys()
+    for family, rows in reveal.items():
+        if family not in SETTLED_SINCE_REVEAL:
+            assert now[family] == rows
+            continue
+        assert len(now[family]) == len(rows) > 0
+        for before, after in zip(rows, now[family], strict=True):
+            # figure_kind, tract, as_of, owners and court stay; graph, verdict and codes move.
+            assert after[:5] == before[:5]
+            assert before[6:] == ("refused", str(["unverified_era"]))
+            assert after[6:] == ("matched", "[]")
+            # Matched means the graph's share is the court's, so the share itself is checked too.
+            assert after[5] == after[4]
 
 
 def test_the_sealed_tally_equals_the_reveal_summary() -> None:

@@ -6,12 +6,15 @@ import copy
 import hashlib
 import json
 import shutil
+import subprocess
+import sys
 from datetime import date
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from everyheir import court_check
 from everyheir.quotes import manifest_files
 from everyheir.rules import (
     REPO_ROOT,
@@ -52,15 +55,11 @@ def test_era_with_no_quotes_is_refused_as_unverified() -> None:
     assert any("no quote" in p for p in era.problems)
 
 
-def test_the_1982_era_names_the_wording_that_has_not_been_read() -> None:
-    # The bridge from the 1933 Code to the 1982 O.C.G.A. is not supported (O.C.G.A. 1-1-2 keeps
-    # an exception open), so the refusal names the gap instead of a missing quote.
-    book = load_rules()
-    era = book.era("ga-1982-unread")
-    assert not era.verified
-    assert era.problems == ("the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read",)
-    # Positive control: another era with no quotes keeps the general problem.
-    assert book.era("ga-before-1863").problems == ("no quote from a primary source",)
+@pytest.mark.parametrize("era_id", ["ga-1982-ocga-53-4-2", "ga-1985-ocga-53-4-2"])
+def test_the_new_code_eras_verify_and_carry_a_person_check(era_id: str) -> None:
+    era = load_rules().era(era_id)
+    assert era.verified, era.problems
+    assert era.person_checked, era.person_problems
 
 
 def test_a_quote_missing_from_its_source_unverifies_the_era() -> None:
@@ -112,10 +111,41 @@ def test_an_edited_source_file_unverifies_the_era(tmp_path: Path) -> None:
     assert any("sha256" in p for p in era.problems)
 
 
-def test_rules_file_matches_its_frozen_hash() -> None:
-    book = load_rules()
-    frozen = json.loads((REPO_ROOT / "rules" / "frozen.json").read_text(encoding="utf-8"))
-    assert book.sha256 == frozen["sha256"], "rules changed since the freeze; re-freeze deliberately"
+def test_rules_file_matches_its_current_hash() -> None:
+    current = json.loads((RULES_FILE.parent / "current.json").read_bytes())
+    assert load_rules().sha256 == current["sha256"]
+
+
+def test_frozen_rules_hash_matches_the_sealed_rules_hash() -> None:
+    sealed_hash = json.loads((REPO_ROOT / court_check.SEALED_RECORD).read_bytes())["rules_sha256"]
+    assert court_check.frozen_sha256(REPO_ROOT) == sealed_hash
+
+
+def test_freezing_new_rules_preserves_the_seal_and_records_each_change(tmp_path: Path) -> None:
+    rules = tmp_path / "rules"
+    scripts = tmp_path / "scripts"
+    rules.mkdir()
+    scripts.mkdir()
+    script = scripts / "freeze_rules.py"
+    shutil.copy(REPO_ROOT / "scripts" / script.name, script)
+    frozen = rules / "frozen.json"
+    shutil.copy(RULES_FILE.parent / frozen.name, frozen)
+    sealed_bytes = frozen.read_bytes()
+    previous = json.loads(sealed_bytes)
+    assert court_check.current_sha256(tmp_path) == previous["sha256"]
+    for version in ("first change", "second change"):
+        (rules / "georgia.json").write_text(version)
+        subprocess.run([sys.executable, str(script), version], check=True)
+        assert frozen.read_bytes() == sealed_bytes
+        current = json.loads((rules / "current.json").read_bytes())
+        assert current["history"] == [
+            *previous["history"],
+            {k: previous[k] for k in ("sha256", "frozen_on", "reason")},
+        ]
+        assert current["sha256"] == hashlib.sha256(version.encode()).hexdigest()
+        assert current["reason"] == version
+        assert court_check.current_sha256(tmp_path) == current["sha256"]
+        previous = current
 
 
 @pytest.mark.parametrize(
@@ -125,7 +155,7 @@ def test_rules_file_matches_its_frozen_hash() -> None:
         (date(1975, 1, 1), date(1975, 12, 31), "ga-1969-widow-takes"),
         (date(1898, 1, 1), date(1899, 12, 31), "ga-1863-widow-elects"),
         (date(1968, 6, 1), date(1968, 6, 1), "ga-1968-gap"),
-        (date(1990, 1, 1), date(1990, 1, 1), "ga-1982-unread"),
+        (date(1990, 1, 1), date(1990, 1, 1), "ga-1985-ocga-53-4-2"),
         (date(1850, 1, 1), date(1850, 1, 1), "ga-before-1863"),
     ],
 )
@@ -234,7 +264,7 @@ def era_raw(era_id: str) -> dict[str, Any]:
     return copy.deepcopy(next(e for e in raw_eras() if e["id"] == era_id))
 
 
-def test_the_pre_1998_eras_verify_and_all_but_the_gap_are_person_checked() -> None:
+def test_the_1863_to_1982_eras_verify_and_all_but_the_gap_are_person_checked() -> None:
     book = load_rules()
     for era_id in ("ga-1863-widow-elects", "ga-1968-gap", "ga-1969-widow-takes"):
         era = book.era(era_id)
@@ -244,8 +274,7 @@ def test_the_pre_1998_eras_verify_and_all_but_the_gap_are_person_checked() -> No
     assert widow.spouse is not None
     assert widow.spouse.requires_election and widow.spouse.unsettled_line_counts == (5,)
     assert book.era("ga-1968-gap").gap_code == "rule_date_disputed"
-    for era_id in ("ga-before-1863", "ga-1982-unread"):
-        assert not book.era(era_id).verified
+    assert not book.era("ga-before-1863").verified
 
 
 def test_every_edition_cited_for_a_parameter_must_say_it() -> None:
@@ -340,11 +369,18 @@ def test_a_person_check_lapses_when_a_quoted_source_file_changes(tmp_path: Path)
     extract = root / "sources" / "ocga" / "r85" / "53-2-1.txt"
     extract.write_text(extract.read_text(encoding="utf-8") + " extra words\n", encoding="utf-8")
     manifest = root / "sources" / "manifest.json"
-    text = manifest.read_text(encoding="utf-8")
-    old = manifest_files(REPO_ROOT)["sources/ocga/r85/53-2-1.txt"].sha256
-    new = hashlib.sha256(extract.read_bytes()).hexdigest()
-    assert text.count(old) == 1
-    manifest.write_text(text.replace(old, new), encoding="utf-8")
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    # Release 86 prints the same text, so only the release-85 entry is re-pinned.
+    (entry,) = [
+        e
+        for s in data["sources"]
+        if s["id"] == "ocga-r85-title53"
+        for e in s["extracts"]
+        if e["path"] == "sources/ocga/r85/53-2-1.txt"
+    ]
+    assert entry["sha256"] == manifest_files(REPO_ROOT)["sources/ocga/r85/53-2-1.txt"].sha256
+    entry["sha256"] = hashlib.sha256(extract.read_bytes()).hexdigest()
+    manifest.write_text(json.dumps(data), encoding="utf-8")
     era = load_rules(root).era("ga-ocga-53-2-1")
     assert era.verified, era.problems
     assert not era.person_checked

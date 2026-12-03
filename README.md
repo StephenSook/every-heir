@@ -163,10 +163,10 @@ uv run python scripts/rollback_check.py
 It prints:
 
 ```text
-committed store data/every-heir.rl: 44 nodes, 49 relationships
-copy opened for writing: 44 nodes, 49 relationships
-after one CREATE inside the transaction: 45 nodes, 49 relationships
-after rollback_transaction: 44 nodes, 49 relationships, no rollback-probe node
+committed store data/every-heir.rl: 76 nodes, 79 relationships
+copy opened for writing: 76 nodes, 79 relationships
+after one CREATE inside the transaction: 77 nodes, 79 relationships
+after rollback_transaction: 76 nodes, 79 relationships, no rollback-probe node
 data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
 ```
 
@@ -222,7 +222,7 @@ Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figu
   recomputed from results/held-out-sealed.json and families/held-out-answers.json; the record is byte for byte the file committed at 2da54fc (git blob edb0e8639bc4)
 Rerun with the current engine (not blind): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7
   families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
-  not blind: the engine changed since sealing
+  not blind: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay; the sealed prediction holdings_after_each_death differs from the replay; the sealed prediction holdings_after_last_death differs from the replay; the sealed prediction holdings_provisional differs from the replay
 
 J. C. Reed's row from the relate CLI, read-only on data/every-heir.rl:
 {"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
@@ -295,12 +295,15 @@ License: Apache 2.0 (binary)
 | Source | Version or date | License | Use in the graph |
 | --- | --- | --- | --- |
 | Georgia Supreme Court and Court of Appeals opinions, [Caselaw Access Project](https://case.law) bulk JSON | the year in each case's citation | CC0 1.0 | The families in `families/`: people, child links, marriages, deaths and holdings, each fact with a quote from the opinion, plus the court's own figures for the check |
-| [Official Code of Georgia Annotated, Title 53](https://unicourt.github.io/cic-code-ga/), release 85, from Public.Resource.Org via `unicourt/cic-code-ga` | 2022 | CC0 1.0 | `Quote` nodes for the current Code's rule |
+| [Official Code of Georgia Annotated, Title 53](https://unicourt.github.io/cic-code-ga/), releases 85 and 86, from Public.Resource.Org via `unicourt/cic-code-ga` | 2022 | CC0 1.0 | `Quote` nodes for the current Code's rule |
+| Official Code of Georgia Annotated, 1982, search snippets of two printings from [Google Books](https://books.google.com) | 1982 | Government edicts | `Quote` nodes for the 1982 era |
 | Earlier Codes of Georgia, scans on the [Internet Archive](https://archive.org) | printed 1861, 1867, 1873 and 1933 | Public domain (government edicts) | `Quote` nodes for earlier rule eras |
-| Georgia Laws (session laws), [Digital Library of Georgia](https://dlg.usg.edu) text layer | 1968 and 1969 | Government edicts | `Quote` nodes for when the rule changed |
+| Georgia Laws (session laws), [Digital Library of Georgia](https://dlg.usg.edu) text layer | 1968, 1969, 1981 and 1985 | Government edicts | `Quote` nodes for when the rule changed |
+| Official Code of Georgia Annotated, 2025 Supplement, Volume 40 (Titles 52 and 53), from [legis.ga.gov](https://www.legis.ga.gov) | 2025 | Government edicts | The check that 53-2-1's text didn't change from the 2021 edition through 2025 |
+| HB 327 as signed, from [gov.georgia.gov](https://gov.georgia.gov), and the Legislative Counsel's summaries of the acts passed at the 2023 to 2026 sessions, from [legis.ga.gov](https://www.legis.ga.gov) | 2023 to 2026 | Government edicts | The check that 53-2-1 didn't change after release 86, and `Quote` nodes from HB 327 |
 
 Every source's URL, SHA-256 and the lines read from it are in `sources/manifest.json`.
-Find a readable page for each statute quote and each court opinion in [`sources/pages.json`](sources/pages.json) (an Internet Archive scan page, a Code section, a session-law record or a case.law page).
+Find a readable page for each statute quote and each court opinion in [`sources/pages.json`](sources/pages.json) (an Internet Archive scan page, a Code section, a session-law record, a Google Books volume or a case.law page).
 
 ### Ask the store yourself
 
@@ -540,6 +543,8 @@ To re-run it, put your own key in `ANTHROPIC_API_KEY`, in `.env` or in your shel
 
 A keyed run needs a clean Git tree, the pinned model and a dollar cap above zero and at most $75.
 
+The 1982 and 1985 eras were read after the test was registered, so today's case list gives gigger-v-white a different left-out reason from `eval/scoring.json`, and a keyed run of the registered cases stops before any model call until the case list is registered again. A `--smoke` run uses its own fixture cases and can still call the model, up to its dollar cap. To re-run the registered test, check out its registration commit, `d897c19`, first.
+
 `uv run everyheir model-test --check` re-scores every published record set without a key.
 
 ### Limits
@@ -547,6 +552,8 @@ A keyed run needs a clean Git tree, the pinned model and a dollar cap above zero
 - A family file's facts aren't machine-bound to their quotes. The court check and the sealed digests catch edits.
 - Adoption isn't modeled. Every child link is treated as a birth child, and a family you enter yourself answers [one question](docs/family-format.md#before-each-child-link-required) before each link.
 - The eligibility question also refuses a child born outside the marriage who's linked to the mother, though Georgia lets that child inherit from the mother. That rule's text isn't encoded yet.
+- It assumes no heir renounced their share. Georgia lets an heir renounce within nine months in most cases (O.C.G.A. 53-1-20, and Act 685 for a spouse from 1985 to 1997), and that isn't modeled.
+- At the exact count where a spouse's floor might apply (five child lines from 1982 to 1985, four from 1985 to 1997), the statute doesn't say whether the spouse's own share counts, so the engine refuses with `shares_count_unsettled`. Tolbert v. Murrell (Supreme Court of Georgia, 1984) and the General Assembly's summary of the 1985 act are leads to settle it.
 - A year's support isn't modeled. If one was set apart from a tract, that land left the estate, but the engine still splits it among the heirs. Deeds aren't read either, so a sale or gift by an heir after a death doesn't change who the engine says owns the land.
 - A fact carries the date something was true: a birth or death range, or a day someone was alive. No fact carries the date a court, a record or a relative reported it, so the engine answers who held a share on a date, not what anyone knew on that date.
 - The descendant and holdings reads follow every path through the family, one row per path. A real family stays small (a test settles all 121 deaths of a six-generation family in under 5 seconds), but a made-up graph full of repeated cousin marriages can grow exponentially.

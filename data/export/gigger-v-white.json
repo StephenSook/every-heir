@@ -5,8 +5,8 @@
   "set": "held-out",
   "mode": "release",
   "relate_version": "1.5.0",
-  "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "cb9e65be192da75a077454d43b3be4f17fae717dac5c2c9ec36e673dfa9d84f0",
+  "rules_sha256": "fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d",
+  "engine_sha256": "d17d7be38e50ab34d301fadf18bcd46200fcee3b8fa852ed1719f03392d50a45",
   "facts": {
     "people": [
       {
@@ -166,15 +166,90 @@
   "deaths": [
     {
       "person": "gigger-decedent",
-      "settled": false,
-      "era": null,
-      "person_checked": false,
-      "codes": [
-        "unverified_era"
-      ],
-      "shares": []
+      "settled": true,
+      "era": "ga-1985-ocga-53-4-2",
+      "person_checked": true,
+      "codes": [],
+      "shares": [
+        {
+          "heir": "gigger-husband",
+          "num": "1",
+          "den": "4",
+          "quote_id": "spouse-and-descendants"
+        },
+        {
+          "heir": "gigger-daughter-1",
+          "num": "1",
+          "den": "4",
+          "quote_id": "children-first-degree"
+        },
+        {
+          "heir": "gigger-daughter-2",
+          "num": "1",
+          "den": "4",
+          "quote_id": "children-first-degree"
+        },
+        {
+          "heir": "gigger-son",
+          "num": "1",
+          "den": "4",
+          "quote_id": "children-first-degree"
+        }
+      ]
     }
   ],
-  "quotes": [],
-  "expected": {}
+  "quotes": [
+    {
+      "era": "ga-1985-ocga-53-4-2",
+      "id": "children-first-degree",
+      "cite": "O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.",
+      "text": "Children shall stand in the first degree from the intestate and inherit",
+      "reading_text": "Children shall stand in the first degree from the intestate and inherit",
+      "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+    },
+    {
+      "era": "ga-1985-ocga-53-4-2",
+      "id": "spouse-and-descendants",
+      "cite": "Ga. L. 1985, p. 1258, Section 1 (O.C.G.A. § 53-4-2(2))",
+      "text": "(2) If, upon the death of the husband or wife, there are children or representatives of deceased children, the surviving spouse shall have a child's part, unless the shares exceed four in number, in which case the surviving spouse shall have one-fourth part of the estate",
+      "reading_text": "(2) If, upon the death of the husband or wife, there are children or representatives of deceased children, the surviving spouse shall have a child's part, unless the shares exceed four in number, in which case the surviving spouse shall have one-fourth part of the estate",
+      "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text"
+    }
+  ],
+  "expected": {
+    "1988-12-31": [
+      {
+        "tract": "dekalb-house-and-land",
+        "owner": "gigger-daughter-1",
+        "num": "1",
+        "den": "4",
+        "paths": 1,
+        "died_unsettled": false
+      },
+      {
+        "tract": "dekalb-house-and-land",
+        "owner": "gigger-daughter-2",
+        "num": "1",
+        "den": "4",
+        "paths": 1,
+        "died_unsettled": false
+      },
+      {
+        "tract": "dekalb-house-and-land",
+        "owner": "gigger-husband",
+        "num": "1",
+        "den": "4",
+        "paths": 1,
+        "died_unsettled": false
+      },
+      {
+        "tract": "dekalb-house-and-land",
+        "owner": "gigger-son",
+        "num": "1",
+        "den": "4",
+        "paths": 1,
+        "died_unsettled": false
+      }
+    ]
+  }
 }

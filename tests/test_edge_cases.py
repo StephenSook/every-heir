@@ -162,6 +162,53 @@ SETTLED = {
         ("spouse-and-descendants",),
         {"s": "1/2", "c1": "1/2"},
     ),
+    # The 1982 Code from November 1, 1982: the widow takes a child's part, never less than one
+    # fifth once the shares exceed five.
+    "first-day-of-the-1982-code": Settled(
+        lambda: family("1982-11-01", 2),
+        "ga-1982-ocga-53-4-2",
+        ("spouse-and-descendants", "effective-date"),
+        {"s": "1/3", "c1": "1/3", "c2": "1/3"},
+    ),
+    "six-child-lines-1983": Settled(
+        lambda: family("1983-06-01", 6),
+        "ga-1982-ocga-53-4-2",
+        ("five-shares", "one-fifth"),
+        {"s": "1/5", **{f"c{i}": "2/15" for i in range(1, 7)}},
+    ),
+    # Act 685 from July 1, 1985: either spouse takes a child's part, never less than one fourth
+    # once the shares exceed four.
+    "first-day-of-the-1985-act": Settled(
+        lambda: family("1985-07-01", 2),
+        "ga-1985-ocga-53-4-2",
+        ("spouse-and-descendants", "effective-date"),
+        {"s": "1/3", "c1": "1/3", "c2": "1/3"},
+    ),
+    "five-child-lines-1990": Settled(
+        lambda: family("1990-08-01", 5),
+        "ga-1985-ocga-53-4-2",
+        ("spouse-and-descendants",),
+        {"s": "1/4", **{f"c{i}": "3/20" for i in range(1, 6)}},
+    ),
+    "last-day-before-53-2-1": Settled(
+        lambda: family("1997-12-31", 3),
+        "ga-1985-ocga-53-4-2",
+        ("spouse-and-descendants",),
+        {"s": "1/4", "c1": "1/4", "c2": "1/4", "c3": "1/4"},
+    ),
+    # Release 86 carries 53-2-1 on from July 1, 2022: the spouse shares equally with one child.
+    "first-day-after-release-85": Settled(
+        lambda: family("2022-07-01", 1),
+        "ga-ocga-53-2-1-2022",
+        ("spouse-and-descendants",),
+        {"s": "1/2", "c1": "1/2"},
+    ),
+    "last-day-of-2026": Settled(
+        lambda: family("2026-12-31", 3),
+        "ga-ocga-53-2-1-2022",
+        ("spouse-and-descendants",),
+        {"s": "1/3", "c1": "2/9", "c2": "2/9", "c3": "2/9"},
+    ),
     # From July 1, 1969 the widow takes a child's part with no election.
     "first-day-widow-takes": Settled(
         lambda: family("1969-07-01", 2),
@@ -229,12 +276,11 @@ REFUSED = {
     "day-before-the-1863-code": Refuses(
         lambda: family("1862-12-31", 1, election="child_part"), ("unverified_era",)
     ),
-    # 1982-11-01 to 1997-12-31 stays refused until its wording is read and person-checked.
-    "first-day-of-the-1982-code": Refuses(lambda: family("1982-11-01", 2), ("unverified_era",)),
-    "first-day-of-the-1985-act": Refuses(lambda: family("1985-07-01", 2), ("unverified_era",)),
-    "four-child-lines-1990": Refuses(lambda: family("1990-08-01", 4), ("unverified_era",)),
-    "last-day-before-53-2-1": Refuses(lambda: family("1997-12-31", 3), ("unverified_era",)),
-    "first-day-after-release-85": Refuses(lambda: family("2022-07-01", 1), ("no_era",)),
+    # "Unless the shares exceed four in number": with four child lines it isn't read whether the
+    # widow's own share counts, so the count is refused.
+    "four-child-lines-1990": Refuses(lambda: family("1990-08-01", 4), ("shares_count_unsettled",)),
+    # Nothing covers deaths from 2027 yet.
+    "first-day-of-2027": Refuses(lambda: family("2027-01-01", 1), ("no_era",)),
     # "The nearest degree in which there is any survivor": with no child alive, which degree
     # the grandchildren stand in is not settled by a read case.
     "every-child-predeceased-2006": Refuses(
@@ -245,7 +291,7 @@ REFUSED = {
     "two-surviving-spouses-2002": Refuses(
         lambda: with_(family("2002-05-01", 2), second_spouse), ("two_spouses",)
     ),
-    # Before 1998 the spouse rules entered cover widows. A surviving husband is refused.
+    # The 1896 and 1975 rules cover widows. A surviving husband is refused.
     "widow-remarried-dies-1975": Refuses(widow_remarried, ("spouse_not_covered",)),
     "wife-dies-1896-husband-survives": Refuses(
         lambda: family("1896-05-01", 2, sex="F"), ("spouse_not_covered", "election_unknown")

@@ -1,5 +1,5 @@
 {
-  "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
+  "rules_sha256": "fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d",
   "checks": {
     "ga-before-1863": {
       "verified": false,
@@ -17,11 +17,19 @@
       "verified": true,
       "person_checked": true
     },
-    "ga-1982-unread": {
-      "verified": false,
-      "person_checked": false
+    "ga-1982-ocga-53-4-2": {
+      "verified": true,
+      "person_checked": true
+    },
+    "ga-1985-ocga-53-4-2": {
+      "verified": true,
+      "person_checked": true
     },
     "ga-ocga-53-2-1": {
+      "verified": true,
+      "person_checked": true
+    },
+    "ga-ocga-53-2-1-2022": {
       "verified": true,
       "person_checked": true
     },
@@ -50,11 +58,41 @@
     "ga-1969-widow-takes/default-date-1969": "Section 1. Unless a different effective date is specified in an Act, any Act approved by the Governor or becoming law without his approval on or after the first day of January and prior to the first day of July of a calendar year, shall become effective on said first day of July, and any Act approved by the Governor or becoming law without out his approval on or after the first day of July and prior to the first day of January of the immediately succeeding calendar year, shall become effective on said first day of January. The provisions of this section shall not apply to local legislation nor to resolutions intended to have the effect of law.",
     "ga-1969-widow-takes/dower-repealer": "Section 3. All laws and parts of laws in conflict with this Act are hereby repealed.",
     "ga-1969-widow-takes/dower-approved": "Approved March 26, 1969.",
+    "ga-1982-ocga-53-4-2/spouse-and-descendants": "deceased children, the wife shall have a child's part, unless the shares",
+    "ga-1982-ocga-53-4-2/five-shares": "the wife shall have a child's part, unless the shares exceed five in number",
+    "ga-1982-ocga-53-4-2/one-fifth": "in which case the wife shall have one-fifth part of the estate; (3)",
+    "ga-1982-ocga-53-4-2/husband-with-children": "If, upon the death of the husband, there are children or",
+    "ga-1982-ocga-53-4-2/spouse-alone": "(1) Upon the death of the husband without lineal descendants, the wife is his sole heir and upon the",
+    "ga-1982-ocga-53-4-2/children-first-degree": "Children shall stand in the first degree from the intestate and inherit",
+    "ga-1982-ocga-53-4-2/deceased-parents": "lineal descendants of children shall stand in the place of their deceased parents",
+    "ga-1982-ocga-53-4-2/per-stirpes": "the distribution is per stirpes and not per capita; (5)",
+    "ga-1982-ocga-53-4-2/surviving-husband": "Upon the death of the wife, the husband is her sole heir and, upon payment of her individual debts, if any, may take possession of her estate without",
+    "ga-1982-ocga-53-4-2/effective-date": "shall take effect on November 1, 1982",
+    "ga-1985-ocga-53-4-2/spouse-and-descendants": "(2) If, upon the death of the husband or wife, there are children or representatives of deceased children, the surviving spouse shall have a child's part, unless the shares exceed four in number, in which case the surviving spouse shall have one-fourth part of the estate",
+    "ga-1985-ocga-53-4-2/spouse-alone": "(1) Upon the death of the husband or wife without lineal descendants, the surviving spouse is the sole heir and upon payment of that deceased spouse's debts, if any, may take possession of the estate without administration;",
+    "ga-1985-ocga-53-4-2/no-election": "No election by the surviving spouse shall be necessary to entitle that spouse to the portion of the estate allowed by this paragraph",
+    "ga-1985-ocga-53-4-2/amended-paragraphs": "is amended by striking paragraphs (1) and (2) of Code Section 53-4-2, relating to heirs upon the death of the husband or wife, and inserting in their place new paragraphs (1) and (2)",
+    "ga-1985-ocga-53-4-2/children-first-degree": "Children shall stand in the first degree from the intestate and inherit",
+    "ga-1985-ocga-53-4-2/deceased-parents": "lineal descendants of children shall stand in the place of their deceased parents",
+    "ga-1985-ocga-53-4-2/per-stirpes": "the distribution is per stirpes and not per capita; (5)",
+    "ga-1985-ocga-53-4-2/husband-rule-repealed": "repealing Code Section 53-4-3",
+    "ga-1985-ocga-53-4-2/effective-date": "This Act shall become effective upon July 1, 1985, and shall apply in all cases in which a person dies intestate on or after July 1, 1985.",
+    "ga-1985-ocga-53-4-2/approved": "Approved April 10, 1985.",
     "ga-ocga-53-2-1/spouse-and-descendants": "If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child\u2019s share, per stirpes; provided, however, that the spouse\u2019s portion shall not be less than a one-third share;",
     "ga-ocga-53-2-1/spouse-alone": "Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir.",
     "ga-ocga-53-2-1/children-first-degree": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;",
     "ga-ocga-53-2-1/after-born-children": "Children of the decedent who are born after the decedent\u2019s death are considered children in being at the decedent\u2019s death, provided they were conceived prior to the decedent\u2019s death, were born within ten months of the decedent\u2019s death, and survived 120 hours or more after birth;",
     "ga-ocga-53-2-1/effective-date": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year\u2019s support, succession, or inheritance shall be impaired.",
+    "ga-ocga-53-2-1-2022/spouse-and-descendants": "If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child\u2019s share, per stirpes; provided, however, that the spouse\u2019s portion shall not be less than a one-third share;",
+    "ga-ocga-53-2-1-2022/spouse-alone": "Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir.",
+    "ga-ocga-53-2-1-2022/children-first-degree": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;",
+    "ga-ocga-53-2-1-2022/after-born-children": "Children of the decedent who are born after the decedent\u2019s death are considered children in being at the decedent\u2019s death, provided they were conceived prior to the decedent\u2019s death, were born within ten months of the decedent\u2019s death, and survived 120 hours or more after birth;",
+    "ga-ocga-53-2-1-2022/effective-date": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year\u2019s support, succession, or inheritance shall be impaired.",
+    "ga-ocga-53-2-1-2022/hb327-keeps-after-born-rule": "the requirements of paragraph (1) of subsection (b) of Code Section 53-2-1 shall remain",
+    "ga-ocga-53-2-1-2022/hb327-mother-side": "A child born out of wedlock may inherit in the same manner as though legitimate",
+    "ga-ocga-53-2-1-2022/hb327-father-proof": "There is other clear and convincing evidence that the child is the child of the",
+    "ga-ocga-53-2-1-2022/hb327-chapter-2-starts-at-53-2-2": "Said title is further amended by revising Code Section 53-2-2, which is reserved, as follows:",
+    "ga-ocga-53-2-1-2022/hb327-father-side": "A child born out of wedlock may not inherit from or through the child's father,",
     "ga-ocga-53-10-2/simultaneous-death": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter."
   },
   "source_files": {
@@ -92,6 +130,41 @@
       "source": "dlg-ga-laws-1969",
       "url": "https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text",
       "sha256": "90bf96cc3f3e8139a7d7fa4d4d63490c9a2b716434f2f51ce4e177a02837d660"
+    },
+    "sources/dlg/ga-laws-1981-ex/act-1-section-5.txt": {
+      "source": "dlg-ga-laws-1981-ex",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_427010381/fulltext.text",
+      "sha256": "7cdbf75b64a806f12104aeea8b6e1fe31f0ca31cb2f15bdab6dcdbe342593681"
+    },
+    "sources/dlg/ga-laws-1985/act-685-approved.txt": {
+      "source": "dlg-ga-laws-1985",
+      "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text",
+      "sha256": "78de95573e3856f8f6c5a8a7669bf59e4aed63caa55887e02f16e98e9882463e"
+    },
+    "sources/dlg/ga-laws-1985/act-685-section-1.txt": {
+      "source": "dlg-ga-laws-1985",
+      "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text",
+      "sha256": "160e4fc37a8d9c000449ec39ddd1387b6c6c361c9fff3a4a4bedee76c707a881"
+    },
+    "sources/dlg/ga-laws-1985/act-685-section-2.txt": {
+      "source": "dlg-ga-laws-1985",
+      "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text",
+      "sha256": "da12c8a40bd940cdd1804bdf0e742b35e61f450265087db88b1e4ab5d63e01a6"
+    },
+    "sources/dlg/ga-laws-1985/act-685-section-3.txt": {
+      "source": "dlg-ga-laws-1985",
+      "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text",
+      "sha256": "b1ff47f66765e16682c5e1ad712e5d3ae4bfa4a411f8b61a1657326aa55d56cb"
+    },
+    "sources/ga-1982-ocga/OBhKAQAAIAAJ.json": {
+      "source": "gb-ocga-1982-official",
+      "url": "https://books.google.com/books?id=OBhKAQAAIAAJ",
+      "sha256": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d"
+    },
+    "sources/ga-laws/2025-hb327.txt": {
+      "source": "ga-laws-2025-hb327",
+      "url": "https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download",
+      "sha256": "e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b"
     },
     "sources/ia/code-1861/2452-2.txt": {
       "source": "ia-code-1861",
@@ -146,6 +219,16 @@
     "sources/ocga/r85/53-2-1.txt": {
       "source": "ocga-r85-title53",
       "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html",
+      "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+    },
+    "sources/ocga/r86/53-1-1.txt": {
+      "source": "ocga-r86-title53",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html",
+      "sha256": "8fb93d551cea36289587bed86ea6119eee373bfa95621cffaf49ad07c9eb9bc4"
+    },
+    "sources/ocga/r86/53-2-1.txt": {
+      "source": "ocga-r86-title53",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html",
       "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
     }
   }

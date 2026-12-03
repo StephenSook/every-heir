@@ -69,6 +69,7 @@ def test_every_join_the_rule_makes_is_listed() -> None:
 
 def test_every_quote_carries_its_cite_and_reading_text() -> None:
     book = load_rules()
+    files = quotes.manifest_files(REPO_ROOT)
     loaded = {(e.id, q.id): q for e in book.eras for q in e.quotes}
     loaded |= {(s.id, s.quote.id): s.quote for s in book.survivorship}
     for owner, raw in raw_quotes():
@@ -77,7 +78,7 @@ def test_every_quote_carries_its_cite_and_reading_text() -> None:
         q = loaded[(owner, raw["id"])]
         assert raw["cite"] and q.cite == raw["cite"]
         assert q.text == raw["text"]
-        assert q.reading_text == quotes.reading_text(raw["text"])
+        assert q.reading_text == quotes.reading_text(raw["text"], files[q.file].reading)
     assert loaded[("ga-1863-widow-elects", "spouse-and-descendants")].cite == (
         "Code of 1863 § 2452(3)"
     )

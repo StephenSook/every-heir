@@ -407,51 +407,169 @@
       "died_to": "1988-12-31",
       "election": null,
       "era_ids": [
-       "ga-1982-unread"
+       "ga-1985-ocga-53-4-2"
       ],
       "id": "gigger-decedent",
       "name": "the decedent (mother of the appellants)",
       "settled": false
      },
      "decedent": "gigger-decedent",
-     "descendants": null,
+     "descendants": [
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "gigger-daughter-1",
+       "name": "a daughter of the decedent (appellant, 1 of 2)",
+       "parent": "gigger-decedent",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "gigger-daughter-2",
+       "name": "a daughter of the decedent (appellant, 2 of 2)",
+       "parent": "gigger-decedent",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "gigger-son",
+       "name": "a son of the decedent (appellant)",
+       "parent": "gigger-decedent",
+       "status": "survives"
+      }
+     ],
      "descent_over_bound": false,
      "development": false,
      "eras": [
       {
-       "applies_to": null,
-       "descendants": null,
+       "applies_to": "either",
+       "descendants": "per_stirpes",
        "end_before": "1998-01-01",
-       "floor_den": null,
-       "floor_num": null,
+       "floor_den": 4,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
-       "id": "ga-1982-unread",
-       "person_checked": false,
-       "person_problems": [
-        "no quotes to check"
+       "id": "ga-1985-ocga-53-4-2",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote_ids": [
+        "amended-paragraphs",
+        "approved",
+        "children-first-degree",
+        "deceased-parents",
+        "effective-date",
+        "husband-rule-repealed",
+        "no-election",
+        "per-stirpes",
+        "spouse-alone",
+        "spouse-and-descendants"
        ],
-       "problems": [
-        "the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read"
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
+       "start": "1985-07-01",
+       "title": "1985 amendment. Either surviving spouse takes a child's part.",
+       "unsettled_line_counts": [
+        4
        ],
-       "quote_ids": [],
-       "requires_election": null,
-       "spouse_mode": null,
-       "start": "1982-11-01",
-       "title": "November 1982 to 1997 (not verified)",
-       "unsettled_line_counts": [],
-       "verified": false
+       "verified": true
       }
      ],
-     "refused": [
+     "settled": {
+      "assumptions": [
+       "her husband (stepfather of her children) is treated as married to the decedent (mother of the appellants) at the death, as entered",
+       "a daughter of the decedent (appellant, 1 of 2)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+       "a daughter of the decedent (appellant, 2 of 2)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+       "a son of the decedent (appellant)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+       "a daughter of the decedent (appellant, 1 of 2) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+       "a daughter of the decedent (appellant, 2 of 2) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+       "a son of the decedent (appellant) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+      ],
+      "era_id": "ga-1985-ocga-53-4-2",
+      "person_checked": true,
+      "shares": [
+       {
+        "den": "4",
+        "heir": "gigger-husband",
+        "line": [],
+        "num": "1",
+        "quote": "spouse-and-descendants"
+       },
+       {
+        "den": "4",
+        "heir": "gigger-daughter-1",
+        "line": [
+         {
+          "child": "gigger-daughter-1",
+          "parent": "gigger-decedent"
+         }
+        ],
+        "num": "1",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "4",
+        "heir": "gigger-daughter-2",
+        "line": [
+         {
+          "child": "gigger-daughter-2",
+          "parent": "gigger-decedent"
+         }
+        ],
+        "num": "1",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "4",
+        "heir": "gigger-son",
+        "line": [
+         {
+          "child": "gigger-son",
+          "parent": "gigger-decedent"
+         }
+        ],
+        "num": "1",
+        "quote": "children-first-degree"
+       }
+      ]
+     },
+     "spouses": [
       {
-       "code": "unverified_era",
-       "message": "rule era ga-1982-unread is not verified: the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read"
+       "id": "gigger-husband",
+       "name": "her husband (stepfather of her children)",
+       "sex": "M",
+       "status": "survives"
       }
      ],
-     "spouses": null,
      "survivorship": [],
-     "written": null
+     "written": [
+      {
+       "den": "4",
+       "heir": "gigger-husband",
+       "num": "1",
+       "quote": "spouse-and-descendants"
+      },
+      {
+       "den": "4",
+       "heir": "gigger-daughter-1",
+       "num": "1",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "4",
+       "heir": "gigger-daughter-2",
+       "num": "1",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "4",
+       "heir": "gigger-son",
+       "num": "1",
+       "quote": "children-first-degree"
+      }
+     ]
     }
    ],
    "family": "gigger-v-white"
@@ -4502,51 +4620,120 @@
       "died_to": "1990-06-01",
       "election": null,
       "era_ids": [
-       "ga-1982-unread"
+       "ga-1985-ocga-53-4-2"
       ],
       "id": "parent",
       "name": "Parent",
       "settled": false
      },
      "decedent": "parent",
-     "descendants": null,
+     "descendants": [
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-1",
+       "name": "Child 1",
+       "parent": "parent",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-2",
+       "name": "Child 2",
+       "parent": "parent",
+       "status": "survives"
+      }
+     ],
      "descent_over_bound": false,
      "development": false,
      "eras": [
       {
-       "applies_to": null,
-       "descendants": null,
+       "applies_to": "either",
+       "descendants": "per_stirpes",
        "end_before": "1998-01-01",
-       "floor_den": null,
-       "floor_num": null,
+       "floor_den": 4,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
-       "id": "ga-1982-unread",
-       "person_checked": false,
-       "person_problems": [
-        "no quotes to check"
+       "id": "ga-1985-ocga-53-4-2",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote_ids": [
+        "amended-paragraphs",
+        "approved",
+        "children-first-degree",
+        "deceased-parents",
+        "effective-date",
+        "husband-rule-repealed",
+        "no-election",
+        "per-stirpes",
+        "spouse-alone",
+        "spouse-and-descendants"
        ],
-       "problems": [
-        "the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read"
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
+       "start": "1985-07-01",
+       "title": "1985 amendment. Either surviving spouse takes a child's part.",
+       "unsettled_line_counts": [
+        4
        ],
-       "quote_ids": [],
-       "requires_election": null,
-       "spouse_mode": null,
-       "start": "1982-11-01",
-       "title": "November 1982 to 1997 (not verified)",
-       "unsettled_line_counts": [],
-       "verified": false
+       "verified": true
       }
      ],
-     "refused": [
-      {
-       "code": "unverified_era",
-       "message": "rule era ga-1982-unread is not verified: the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read"
-      }
-     ],
-     "spouses": null,
+     "settled": {
+      "assumptions": [
+       "Child 1's birth date is not recorded; treated as born before Parent died",
+       "Child 2's birth date is not recorded; treated as born before Parent died",
+       "Child 1 is treated as a birth child able to inherit from Parent: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+       "Child 2 is treated as a birth child able to inherit from Parent: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+      ],
+      "era_id": "ga-1985-ocga-53-4-2",
+      "person_checked": true,
+      "shares": [
+       {
+        "den": "2",
+        "heir": "child-1",
+        "line": [
+         {
+          "child": "child-1",
+          "parent": "parent"
+         }
+        ],
+        "num": "1",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "2",
+        "heir": "child-2",
+        "line": [
+         {
+          "child": "child-2",
+          "parent": "parent"
+         }
+        ],
+        "num": "1",
+        "quote": "children-first-degree"
+       }
+      ]
+     },
+     "spouses": [],
      "survivorship": [],
-     "written": null
+     "written": [
+      {
+       "den": "2",
+       "heir": "child-1",
+       "num": "1",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "2",
+       "heir": "child-2",
+       "num": "1",
+       "quote": "children-first-degree"
+      }
+     ]
     }
    ],
    "family": "era-1982-unread"
@@ -4559,23 +4746,104 @@
       "died_from": "2023-06-01",
       "died_to": "2023-06-01",
       "election": null,
-      "era_ids": [],
+      "era_ids": [
+       "ga-ocga-53-2-1-2022"
+      ],
       "id": "parent",
       "name": "Parent",
       "settled": false
      },
      "decedent": "parent",
-     "descendants": null,
-     "descent_over_bound": false,
-     "development": false,
-     "eras": [],
-     "refused": [
+     "descendants": [
       {
-       "code": "no_era",
-       "message": "no rule era has been entered for a death on 2023-06-01"
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-1",
+       "name": "Child 1",
+       "parent": "parent",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-2",
+       "name": "Child 2",
+       "parent": "parent",
+       "status": "survives"
       }
      ],
-     "spouses": null,
+     "descent_over_bound": false,
+     "development": false,
+     "eras": [
+      {
+       "applies_to": "either",
+       "descendants": "per_stirpes",
+       "end_before": "2027-01-01",
+       "floor_den": 3,
+       "floor_num": 1,
+       "gap_code": null,
+       "gap_reason": "",
+       "id": "ga-ocga-53-2-1-2022",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "hb327-chapter-2-starts-at-53-2-2",
+        "hb327-father-proof",
+        "hb327-father-side",
+        "hb327-keeps-after-born-rule",
+        "hb327-mother-side",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
+       "start": "2022-07-01",
+       "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 86 (2022.11), checked against the acts of 2023 to 2026",
+       "unsettled_line_counts": [],
+       "verified": true
+      }
+     ],
+     "settled": {
+      "assumptions": [
+       "Child 1's birth date is not recorded; treated as born before Parent died",
+       "Child 2's birth date is not recorded; treated as born before Parent died",
+       "Child 1 is treated as a birth child able to inherit from Parent: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+       "Child 2 is treated as a birth child able to inherit from Parent: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+      ],
+      "era_id": "ga-ocga-53-2-1-2022",
+      "person_checked": true,
+      "shares": [
+       {
+        "den": "2",
+        "heir": "child-1",
+        "line": [
+         {
+          "child": "child-1",
+          "parent": "parent"
+         }
+        ],
+        "num": "1",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "2",
+        "heir": "child-2",
+        "line": [
+         {
+          "child": "child-2",
+          "parent": "parent"
+         }
+        ],
+        "num": "1",
+        "quote": "children-first-degree"
+       }
+      ]
+     },
+     "spouses": [],
      "survivorship": [
       {
        "cite": "O.C.G.A. 53-10-2",
@@ -4595,7 +4863,20 @@
        "verified": true
       }
      ],
-     "written": null
+     "written": [
+      {
+       "den": "2",
+       "heir": "child-1",
+       "num": "1",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "2",
+       "heir": "child-2",
+       "num": "1",
+       "quote": "children-first-degree"
+      }
+     ]
     }
    ],
    "family": "era-after-2022"
@@ -19340,7 +19621,7 @@
    "family": "survivorship-unverified"
   }
  ],
- "engine_sha256": "cb9e65be192da75a077454d43b3be4f17fae717dac5c2c9ec36e673dfa9d84f0",
+ "engine_sha256": "d17d7be38e50ab34d301fadf18bcd46200fcee3b8fa852ed1719f03392d50a45",
  "generator": "ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py",
  "int64_max": "9223372036854775807",
  "rationals": {
@@ -35835,5 +36116,5 @@
    }
   ]
  },
- "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b"
+ "rules_sha256": "fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d"
 }

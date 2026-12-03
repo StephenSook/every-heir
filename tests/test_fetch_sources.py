@@ -117,3 +117,134 @@ def test_an_inner_start_with_no_inner_end_runs_to_the_end_of_the_act() -> None:
 def test_inner_markers_must_each_occur_once_inside_the_act() -> None:
     with pytest.raises(ValueError, match="occurs 2 times"):
         fs.extract_text(VOLUME, {**ACT_139, "inner_from": "Section"})
+
+
+def test_a_snippet_source_is_never_fetched_and_its_file_is_checked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Search snippets can't be downloaded again as one document, so the committed file is the
+    source: its bytes must keep the SHA-256 the manifest pins."""
+    import hashlib
+
+    def no_fetch(url: str) -> bytes:
+        raise AssertionError(f"fetched {url}")
+
+    monkeypatch.setattr(fs, "REPO", tmp_path)
+    monkeypatch.setattr(fs, "fetch", no_fetch)
+    body = b'{"snippets": []}\n'
+    (tmp_path / "s.json").write_bytes(body)
+    source = {
+        "id": "x",
+        "url": "https://example.invalid/feed",
+        "store": "snippets",
+        "path": "s.json",
+        "sha256": hashlib.sha256(body).hexdigest(),
+        "bytes": len(body),
+    }
+    assert fs.process(source, write=True) == []
+    (tmp_path / "s.json").write_bytes(b'{"snippets": ["changed"]}\n')
+    assert fs.process(source, write=False) == [
+        "x: committed snippet file differs from the SHA-256 the manifest pins"
+    ]
+
+
+def test_only_picks_the_named_sources_and_refuses_an_unknown_one() -> None:
+    manifest = {"sources": [{"id": "a"}, {"id": "b"}, {"id": "c"}]}
+    assert [s["id"] for s in fs.chosen(manifest, ["c", "a"])] == ["a", "c"]
+    assert [s["id"] for s in fs.chosen(manifest, [])] == ["a", "b", "c"]
+    with pytest.raises(SystemExit, match="no source with id d"):
+        fs.chosen(manifest, ["d"])
+
+
+def test_a_pdf_source_re_extracts_its_text_when_the_origin_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A refresh that records a new PDF hash must also write that PDF's text, or the next check
+    would pass a stale text against the new pin."""
+    origin = {"body": b"%PDF-1 FIRST STATUTE"}
+    monkeypatch.setattr(fs, "REPO", tmp_path)
+    monkeypatch.setattr(fs, "fetch", lambda url: origin["body"])
+    monkeypatch.setattr(fs, "pdf_text", lambda body: body.decode()[7:] + "\n")
+    monkeypatch.setattr(fs, "pdf_tool", lambda: "pdftotext 26.04.0 -layout")
+    source = {
+        "id": "act",
+        "url": "https://example.invalid/act.pdf",
+        "content_check": "pdf",
+        "store": "pdf-text",
+        "path": "act.txt",
+    }
+    assert fs.process(source, write=True) == []
+    assert (tmp_path / "act.txt").read_text() == "FIRST STATUTE\n"
+    origin["body"] = b"%PDF-1 AMENDED STATUTE"
+    changed = fs.process(dict(source), write=False)
+    assert len(changed) == 1 and "origin bytes changed" in changed[0]
+    assert (tmp_path / "act.txt").read_text() == "FIRST STATUTE\n"
+    refreshed = fs.process(source, write=True)
+    assert len(refreshed) == 1 and "origin bytes changed" in refreshed[0]
+    assert (tmp_path / "act.txt").read_text() == "AMENDED STATUTE\n"
+    assert fs.process(source, write=False) == []
+
+
+def test_a_first_pdf_pin_extracts_fresh_text_even_over_an_old_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With no origin hash pinned yet, nothing ties an existing text file to this PDF."""
+    import hashlib
+
+    stale = "FIRST STATUTE\n"
+    (tmp_path / "act.txt").write_text(stale)
+    monkeypatch.setattr(fs, "REPO", tmp_path)
+    monkeypatch.setattr(fs, "fetch", lambda url: b"%PDF-1 AMENDED STATUTE")
+    monkeypatch.setattr(fs, "pdf_text", lambda body: body.decode()[7:] + "\n")
+    monkeypatch.setattr(fs, "pdf_tool", lambda: "pdftotext 26.04.0 -layout")
+    source = {
+        "id": "act",
+        "url": "https://example.invalid/act.pdf",
+        "content_check": "pdf",
+        "store": "pdf-text",
+        "path": "act.txt",
+        "text_sha256": hashlib.sha256(stale.encode()).hexdigest(),
+    }
+    assert fs.process(source, write=True) == []
+    assert (tmp_path / "act.txt").read_text() == "AMENDED STATUTE\n"
+    assert source["text_sha256"] == hashlib.sha256(b"AMENDED STATUTE\n").hexdigest()
+
+
+def test_check_refuses_a_pdf_source_with_no_origin_pin(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Before the first pin nothing ties the text to the PDF, so --check can't call it ok."""
+    import hashlib
+
+    stale = "FIRST STATUTE\n"
+    (tmp_path / "act.txt").write_text(stale)
+    monkeypatch.setattr(fs, "REPO", tmp_path)
+    monkeypatch.setattr(fs, "fetch", lambda url: b"%PDF-1 AMENDED STATUTE")
+    source = {
+        "id": "act",
+        "url": "https://example.invalid/act.pdf",
+        "content_check": "pdf",
+        "store": "pdf-text",
+        "path": "act.txt",
+        "text_sha256": hashlib.sha256(stale.encode()).hexdigest(),
+    }
+    problems = fs.process(source, write=False)
+    assert problems == ["act: no origin hash pinned yet: run without --check to pin and extract"]
+
+
+def test_an_extraction_records_the_extractor_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(fs, "REPO", tmp_path)
+    monkeypatch.setattr(fs, "fetch", lambda url: b"%PDF-1 STATUTE")
+    monkeypatch.setattr(fs, "pdf_text", lambda body: "STATUTE\n")
+    monkeypatch.setattr(fs, "pdf_tool", lambda: "pdftotext 26.04.0 -layout")
+    source = {
+        "id": "act",
+        "url": "https://example.invalid/act.pdf",
+        "content_check": "pdf",
+        "store": "pdf-text",
+        "path": "act.txt",
+    }
+    assert fs.process(source, write=True) == []
+    assert source["extracted_with"] == "pdftotext 26.04.0 -layout"

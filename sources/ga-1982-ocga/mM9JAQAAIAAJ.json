@@ -1,0 +1,177 @@
+{
+  "volume": "mM9JAQAAIAAJ",
+  "title": "Code of Georgia Annotated / Including the Code of 1933 and All Laws of General Application Subsequently Enacted, with Editorial Notes and Complete Annotations of the Decisions of the Supreme Court and Court of Appeals of Georgia and of All the Federal Courts Construing Georgia Laws",
+  "date": "1982",
+  "read_as": "1982 Official Code, read from search snippets of two printings. No page image.",
+  "how": "Each snippet is the description Google Books' volumes feed returned for this volume when asked the query shown, at the time shown. The text is the feed's XML parsed, HTML entities decoded, no-break spaces made spaces and runs of whitespace made one space. Nothing else is changed: the OCR spacing and the \"...\" where a snippet skips text are the feed's own. feed_sha256 is the SHA-256 of the feed answer as saved. The feed answers aren't committed.",
+  "snippets": [
+    {
+      "query": "\"Article 3 of this chapter\" \"Posthumous children\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22Article+3+of+this+chapter%22+%22Posthumous+children%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:37:53Z",
+      "feed_sha256": "ef5abd65b0e7012ece6431f5528e48839d843d62e4c1342a3825f0bac8491d81",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... Article 3 of this chapter . Posthumous children shall stand upon the same ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"Children shall stand in the first degree\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22Children+shall+stand+in+the+first+degree%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:32:38Z",
+      "feed_sha256": "d8f478fa4d803d25a85e1020009cacd4f15937fe848ce29f55224c9123d56e61",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... Children shall stand in the first degree from the intestate and inherit ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"If, upon the death of the husband, there are children\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22If%2C+upon+the+death+of+the+husband%2C+there+are+children%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:34:27Z",
+      "feed_sha256": "5c5f3f4f77736037c74cdf71ef8d7b49fe22f3fc0ad45793faedef4f1cbee197",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... If , upon the death of the husband , there are children or representatives ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"Posthumous children\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22Posthumous+children%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:32:55Z",
+      "feed_sha256": "49a01be08f8000a3d416c5aabc8df5e4d8906b3b4eec60ee8a61f38ece2fe489",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... Posthumous children shall stand upon the same footing with children in being ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"Whenever the husband or wife\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22Whenever+the+husband+or+wife%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:35:27Z",
+      "feed_sha256": "cfd2658d19a473e954905c149fef8b60edefa3c79e41df00bb1031e2aeef448d",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... Whenever the husband or wife of a deceased person is under the age of 18 ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"accounting for advancements\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22accounting+for+advancements%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:32:47Z",
+      "feed_sha256": "81a89cabbb17da9a811ce8bdea50607e3450af19bfce9f7c0f93ddea97728a0b",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... accounting for advancements as provided in Article 3 of this chapter ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"deceased children, the wife shall have a child's part\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22deceased+children%2C+the+wife+shall+have+a+child%27s+part%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:37:27Z",
+      "feed_sha256": "fb76cc2673f297f7fb986c1a98e9de6b18c71a821cd76836db56b1ea47128d08",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... deceased children , the wife shall have a child's part , unless the shares ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"in which case the wife shall have one-fifth part of the estate\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22in+which+case+the+wife+shall+have+one-fifth+part+of+the+estate%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:34:44Z",
+      "feed_sha256": "86d02cd6600537d4ec18702ec86cc808a6b3b969525e3495e8c5109077797379",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... in which case the wife shall have one - fifth part of the estate ; ( 3 ) ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"inherit equally all property of every description\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22inherit+equally+all+property+of+every+description%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:35:43Z",
+      "feed_sha256": "5389ee54429f86e3465ef6077d8c5ab1897fe65b8e6aca91c5c22a2ea3095fd7",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... inherit equally all property of every description , accounting for ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"inheritance from a lineal ancestor\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22inheritance+from+a+lineal+ancestor%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:36:01Z",
+      "feed_sha256": "710a275ff0c40a47ddbf8fbc8610c32acab7c71ae705d862629c94060a3caf77",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... inheritance from a lineal ancestor the distribution is per stirpes and not ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"lineal descendants of children shall stand in the place of their deceased parents\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22lineal+descendants+of+children+shall+stand+in+the+place+of+their+deceased+parents%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:35:52Z",
+      "feed_sha256": "02dba93d77b3ef1f1f6f5bf97af3725240e35bf1c2bd31b7047acb08b84c2af9",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... lineal descendants of children shall stand in the place of their deceased parents ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"may take possession of his estate without administration\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22may+take+possession+of+his+estate+without+administration%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:32:04Z",
+      "feed_sha256": "ba43e8436a345eefb3ca1bb79fa89d7ca4070956989e1eb25b258b2fc66ef620",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... may take possession of his estate without administration ; ( 2 ) If , upon ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"one-fifth part of the estate\" \"Whenever the husband or wife of a deceased person\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22one-fifth+part+of+the+estate%22+%22Whenever+the+husband+or+wife+of+a+deceased+person%22",
+      "fetched_utc": "2026-12-03T00:38:44Z",
+      "feed_sha256": "39ad0dd02435896c1dabdc31adbd6eb5fdd7d956d2c0684604d8194fd562995f",
+      "text": "... one - fifth part of the estate ; ( 3 ) Whenever the husband or wife of a deceased person is under the age of 18 years and entitled to a share in the estate of the deceased husband or wife , he or she shall be entitled to take and hold ..."
+    },
+    {
+      "query": "\"payment of his debts\" \"113-903\" \"CODE OF 1981\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22payment+of+his+debts%22+%22113-903%22+%22CODE+OF+1981%22",
+      "fetched_utc": "2026-12-03T00:38:35Z",
+      "feed_sha256": "514df7f00a1a35499fc839d9bdd8a7f97c1a7a88dd41f39923b98d63a8cfa013",
+      "text": "... 113-903 ( 3931 ) Rules of inheritance The following rules shall determine ... payment of his debts , if any , may take possession of his estate without ... CODE OF 1981."
+    },
+    {
+      "query": "\"per stirpes and not per capita\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22per+stirpes+and+not+per+capita%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:33:04Z",
+      "feed_sha256": "273e254f6f286424916d4cd9c2592a6377da825bc8243f178edb47c847acfff6",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall determine who are the heirs at law of a ... per stirpes and not per capita ; ( 5 ) Brothers and sisters of the intestate shall stand in the second degree and shall ..."
+    },
+    {
+      "query": "\"questions of inheritance\" \"lineal descendants of children\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22questions+of+inheritance%22+%22lineal+descendants+of+children%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:38:01Z",
+      "feed_sha256": "4a5b8427bba8ac6f8e32f8f411ca9aa3d539be7bdee940f51bf61edeb31b49b4",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... questions of inheritance . The lineal descendants of children shall stand in ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"representatives of deceased children\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22representatives+of+deceased+children%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:32:12Z",
+      "feed_sha256": "cf2f2ef974a901c54ed5d0b1e4d7d80425be0ab512cbdb24fdcc1138e0459888",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... representatives of deceased children , the wife shall have a child's part ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"take and hold such share\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22take+and+hold+such+share%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:37:45Z",
+      "feed_sha256": "d47a275fa33e45cb1d7f7a62785a3e7b59aa01fcec4fac436bf6f23f2769c99c",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... take and hold such share without the intervention of a guardian or other ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"the distribution is per stirpes and not per capita\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22the+distribution+is+per+stirpes+and+not+per+capita%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:38:10Z",
+      "feed_sha256": "80a6bd6ddef88270796380141c81c463d0ed94b91e73564f706c4a564d6b5c8a",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... the distribution is per stirpes and not per capita ; ( 5 ) Brothers and ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"the wife shall have a child's part\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22the+wife+shall+have+a+child%27s+part%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:34:35Z",
+      "feed_sha256": "a73f1ae814142f733dd5c6cc9fdcada3f17964dc22ba4d4be2c2c9f2a3044622",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... the wife shall have a child's part , unless the shares exceed five in number ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"under the age of 18 years\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22under+the+age+of+18+years%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:37:36Z",
+      "feed_sha256": "eac59e847df71bfd7125a0ed5a4ee25f973b116116a765e69288cc872b8c51af",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... under the age of 18 years and entitled to a share in the estate of the ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"upon the payment of his debts\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22upon+the+payment+of+his+debts%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:37:19Z",
+      "feed_sha256": "c6abe17bb42c0adc2c7ab2af1525001c015d4f5cab6e2e48fe3de925d49e311f",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... upon the payment of his debts , if any , may take possession of his estate ... 53-4-2 . 4834 CODE OF 1981."
+    },
+    {
+      "query": "\"wife is his sole heir\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22wife+is+his+sole+heir%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:31:55Z",
+      "feed_sha256": "7fc52e102e672137dee7f40458ef72fa3d5b87845e4b970badf36f58a9cf26a6",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall determine who are the heirs at law of a deceased person : ( 1 ) Upon the death of the husband without lineal descendants , the wife is his sole heir and upon the ..."
+    },
+    {
+      "query": "\"without the intervention of a guardian\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22without+the+intervention+of+a+guardian%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:35:35Z",
+      "feed_sha256": "a4f9d81edb2978e38153a55e02524f720c2264ad64eebd69e833011fc86c8eb2",
+      "text": "... 53-4-2 . 113-903 ( 3931 ) Rules of inheritance The following rules shall ... without the intervention of a guardian or other trustee ; ( 4 ) Children ... 53-4-2 . 4834 CODE OF 1981."
+    }
+  ]
+}
