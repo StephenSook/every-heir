@@ -1,5 +1,5 @@
 {
-  "rules_sha256": "d2e80b88da2900cd93e0657666d75347a5f2f7b82295bbf52e08abd45946ecf0",
+  "rules_sha256": "def3d9c16c4a2afedc7c6eba358f9c1631eaa372176e72e1bcfd1831921db19e",
   "checks": {
     "ga-before-1863": {
       "verified": false,
@@ -19,11 +19,11 @@
     },
     "ga-1982-ocga-53-4-2": {
       "verified": true,
-      "person_checked": false
+      "person_checked": true
     },
     "ga-1985-ocga-53-4-2": {
       "verified": true,
-      "person_checked": false
+      "person_checked": true
     },
     "ga-ocga-53-2-1": {
       "verified": true,

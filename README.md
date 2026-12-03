@@ -188,7 +188,7 @@ Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figu
   recomputed from results/held-out-sealed.json and families/held-out-answers.json; the record is byte for byte the file committed at 2da54fc (git blob edb0e8639bc4)
 Rerun with the current engine (not blind): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7
   families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
-  not blind: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay
+  not blind: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay; the sealed prediction holdings_after_each_death differs from the replay; the sealed prediction holdings_after_last_death differs from the replay; the sealed prediction holdings_provisional differs from the replay
 
 J. C. Reed's row from the relate CLI, read-only on data/every-heir.rl:
 {"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}

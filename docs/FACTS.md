@@ -2,7 +2,7 @@
 
 Every number on the README, the page, the write-up and the film comes from this sheet. It's built by `uv run python scripts/make_facts.py` from the repo's own run, and `--check` fails when it's stale.
 
-Last built on top of commit `f4ea245ef5c6`, on 2026-12-03. MEASURED means the repo's own code computed it from committed files.
+Last built on top of commit `ada00e53f4d2`, on 2026-12-03. MEASURED means the repo's own code computed it from committed files.
 
 | Key | Value | Tag | What it counts | Source |
 |---|---|---|---|---|
@@ -132,4 +132,4 @@ Last built on top of commit `f4ea245ef5c6`, on 2026-12-03. MEASURED means the re
 | `reed.two_line_share` | 5/8 | MEASURED | the share of the one Reed owner whose share comes down two lines | data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27 |
 | `relate.capability_families` | 14 | MEASURED | of the 24 Relate capability families, the ones the judged path uses | uv run python scripts/relate_footprint.py |
 | `rules.eras` | 7 | MEASURED | Georgia rule eras in the rules file | rules/georgia.json, read by everyheir.rules.load_rules |
-| `rules.eras_checked` | 3 | MEASURED | eras whose quotes match their source text and that carry a recorded check that still counts (a second-copy cross-check by a Claude session Stephen delegated the check to, or Stephen's own read) | rules/georgia.json, read by everyheir.rules.load_rules |
+| `rules.eras_checked` | 5 | MEASURED | eras whose quotes match their source text and that carry a recorded check that still counts (a second-copy cross-check by a Claude session Stephen delegated the check to, or Stephen's own read) | rules/georgia.json, read by everyheir.rules.load_rules |

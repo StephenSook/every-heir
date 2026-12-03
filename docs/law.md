@@ -4,7 +4,7 @@
 
 Georgia only. This is information, not legal advice.
 
-Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `d2e80b88da2900cd93e0657666d75347a5f2f7b82295bbf52e08abd45946ecf0`.
+Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `def3d9c16c4a2afedc7c6eba358f9c1631eaa372176e72e1bcfd1831921db19e`.
 
 Under every era the engine works the same way:
 
@@ -21,8 +21,8 @@ Every refusal code, with a plain reason and a fix, is in [refusals.json](refusal
 | `ga-1863-widow-elects` | 1863-01-01 | 1968-04-08 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. A widow takes it only when the record shows she elected a child's part. After dower, or with no election, the land goes to the descendants. An unknown election is refused (`election_unknown`). The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
 | `ga-1968-gap` | 1968-04-08 | 1969-07-01 | Refuses every death in these dates (`rule_date_disputed`). | Refused: the 1968 act ending the widow's election was approved April 8, 1968 and has no effective-date section, while Seymour v. Presley (1977) applies the old rule to every widow whose husband died before July 1, 1969. |
 | `ga-1969-widow-takes` | 1969-07-01 | 1982-11-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
-| `ga-1982-ocga-53-4-2` | 1982-11-01 | 1985-07-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, but no check is recorded yet, so it's refused on the release path. |
-| `ga-1985-ocga-53-4-2` | 1985-07-01 | 1998-01-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/4. With exactly 4 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, but no check is recorded yet, so it's refused on the release path. |
+| `ga-1982-ocga-53-4-2` | 1982-11-01 | 1985-07-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
+| `ga-1985-ocga-53-4-2` | 1985-07-01 | 1998-01-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/4. With exactly 4 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
 | `ga-ocga-53-2-1` | 1998-01-01 | 2022-07-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3. | Verified, with a recorded check. |
 
 ## Georgia law before the Code of 1863 (not verified)
@@ -133,9 +133,9 @@ With descendants, the spouse counts as one more child line and takes that share,
 
 ## 1982 Official Code. A widow takes a child's part.
 
-`ga-1982-ocga-53-4-2`, from 1982-11-01 until 1985-07-01. Verified, but no check is recorded yet, so it's refused on the release path.
+`ga-1982-ocga-53-4-2`, from 1982-11-01 until 1985-07-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-03.
 
-The 1982 Code text comes from search snippets of two printings, Google Books volumes OBhKAQAAIAAJ and mM9JAQAAIAAJ. No page image was available. Ga. L. 1975, p. 797 and Ga. L. 1977, p. 201 changed adoption only. The engine still refuses adoption cases.
+The 1982 Code text comes from search snippets of two printings, Google Books volumes OBhKAQAAIAAJ and mM9JAQAAIAAJ. No page image was available. Ga. L. 1975, p. 797 and Ga. L. 1977, p. 201 changed adoption only. The engine still refuses adoption cases. O.C.G.A. 53-4-3 continues past the quoted clause with an exception for a wife's separate estate when children survive; the engine refuses every husband in this era (spouse_not_covered).
 
 With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares.
 
@@ -181,7 +181,7 @@ With descendants, the spouse counts as one more child line and takes that share,
 
 ## 1985 amendment. Either surviving spouse takes a child's part.
 
-`ga-1985-ocga-53-4-2`, from 1985-07-01 until 1998-01-01. Verified, but no check is recorded yet, so it's refused on the release path.
+`ga-1985-ocga-53-4-2`, from 1985-07-01 until 1998-01-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-03.
 
 The 1985 act replaced paragraphs (1) and (2) and repealed the separate rule for a surviving husband. Paragraph (4) still governs descendants.
 

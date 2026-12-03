@@ -384,7 +384,7 @@
       "to": "1985-07-01",
       "start_basis": "statute",
       "to_reason": "Ga. L. 1985, p. 1257 rewrote paragraphs (1) and (2) of O.C.G.A. § 53-4-2 for deaths on or after July 1, 1985.",
-      "note": "The 1982 Code text comes from search snippets of two printings, Google Books volumes OBhKAQAAIAAJ and mM9JAQAAIAAJ. No page image was available. Ga. L. 1975, p. 797 and Ga. L. 1977, p. 201 changed adoption only. The engine still refuses adoption cases.",
+      "note": "The 1982 Code text comes from search snippets of two printings, Google Books volumes OBhKAQAAIAAJ and mM9JAQAAIAAJ. No page image was available. Ga. L. 1975, p. 797 and Ga. L. 1977, p. 201 changed adoption only. The engine still refuses adoption cases. O.C.G.A. 53-4-3 continues past the quoted clause with an exception for a wife's separate estate when children survive; the engine refuses every husband in this era (spouse_not_covered).",
       "spouse": {
         "mode": "share_with_child_lines",
         "floor": [
@@ -530,7 +530,30 @@
             "says": "the distribution is per stirpes and not per capita"
           }
         ]
-      }
+      },
+      "person_checks": [
+        {
+          "checked_by": "Claude orchestrator (delegated by Stephen)",
+          "words": "All ten quotes are exact in their files, and the 1982 snippet quotes are exact in the second printing too, except surviving-husband, which is in one printing only. requires_election is false as a reading: 'the wife shall have a child's part' is mandatory, and dower was abolished in 1969, so nothing was left to elect. surviving-husband is only the first clause of 53-4-3; the section continues with an exception for a wife's separate estate when children survive. The engine refuses every husband in this era, so that quote must never be cited as the basis for a husband's share.",
+          "delegation_words": "Do this yourself. Have confidence in yourself.",
+          "checked_at": "2026-12-03",
+          "method": "Independent verbatim check by the orchestrator's own script at lane/eras ada00e5 (each quote an exact substring of one fragment of its file and of each also_in file), plus a full read of the DLG text of Ga. L. 1985 Act 685 sections 1 to 3 and the approval line, Ga. L. 1981 Ex. Sess. Act 1 section 5, and every 53-4-2 and 53-4-3 snippet fragment in both 1982 printings; values compared with the verified ga-1969-widow-takes era; report PERSONCHECK-1982-1985-2026-12-03, kept outside the repo.",
+          "quotes": [
+            "spouse-and-descendants",
+            "five-shares",
+            "one-fifth",
+            "husband-with-children",
+            "spouse-alone",
+            "children-first-degree",
+            "deceased-parents",
+            "per-stirpes",
+            "surviving-husband",
+            "effective-date"
+          ],
+          "quotes_sha256": "74d506bc436355c35ffc3aa7dd37be22e670794e02eb9322100bdfc299913b82",
+          "rule_sha256": "9075d3807a94bc83decfaea1224f054fb4a15a790d4952b17f07747610fc0cc0"
+        }
+      ]
     },
     {
       "id": "ga-1985-ocga-53-4-2",
@@ -687,7 +710,30 @@
             "says": "striking paragraphs (1) and (2) of Code Section 53-4-2"
           }
         ]
-      }
+      },
+      "person_checks": [
+        {
+          "checked_by": "Claude orchestrator (delegated by Stephen)",
+          "words": "All ten quotes are exact in their files. Act 685 section 1 rewrites only paragraphs (1) and (2) of 53-4-2, gives either surviving spouse a child's part with a one-fourth floor past four shares, and says no election is necessary. Section 2 repeals 53-4-3. Section 3 applies to deaths on or after July 1, 1985. The 1982 descent paragraphs carry over. Year's support is not modeled.",
+          "delegation_words": "Do this yourself. Have confidence in yourself.",
+          "checked_at": "2026-12-03",
+          "method": "Independent verbatim check by the orchestrator's own script at lane/eras ada00e5 (each quote an exact substring of one fragment of its file and of each also_in file), plus a full read of the DLG text of Ga. L. 1985 Act 685 sections 1 to 3 and the approval line, Ga. L. 1981 Ex. Sess. Act 1 section 5, and every 53-4-2 and 53-4-3 snippet fragment in both 1982 printings; values compared with the verified ga-1969-widow-takes era; report PERSONCHECK-1982-1985-2026-12-03, kept outside the repo.",
+          "quotes": [
+            "spouse-and-descendants",
+            "spouse-alone",
+            "no-election",
+            "amended-paragraphs",
+            "children-first-degree",
+            "deceased-parents",
+            "per-stirpes",
+            "husband-rule-repealed",
+            "effective-date",
+            "approved"
+          ],
+          "quotes_sha256": "53bc235de3125d9cc2f7a2d6eb1fb0693e8ce4ebd81a64dc7ccca5f3563735b3",
+          "rule_sha256": "999cddb5e8bfae463231e9adcc3f9d560ec4719cc27fa5d5ff0491c6b19ff314"
+        }
+      ]
     },
     {
       "id": "ga-ocga-53-2-1",

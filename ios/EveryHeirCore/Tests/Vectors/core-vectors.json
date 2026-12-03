@@ -414,7 +414,32 @@
       "settled": false
      },
      "decedent": "gigger-decedent",
-     "descendants": null,
+     "descendants": [
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "gigger-daughter-1",
+       "name": "a daughter of the decedent (appellant, 1 of 2)",
+       "parent": "gigger-decedent",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "gigger-daughter-2",
+       "name": "a daughter of the decedent (appellant, 2 of 2)",
+       "parent": "gigger-decedent",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "gigger-son",
+       "name": "a son of the decedent (appellant)",
+       "parent": "gigger-decedent",
+       "status": "survives"
+      }
+     ],
      "descent_over_bound": false,
      "development": false,
      "eras": [
@@ -427,10 +452,8 @@
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1985-ocga-53-4-2",
-       "person_checked": false,
-       "person_problems": [
-        "no person has checked quotes ['amended-paragraphs', 'approved', 'children-first-degree', 'deceased-parents', 'effective-date', 'husband-rule-repealed', 'no-election', 'per-stirpes', 'spouse-alone', 'spouse-and-descendants']"
-       ],
+       "person_checked": true,
+       "person_problems": [],
        "problems": [],
        "quote_ids": [
         "amended-paragraphs",
@@ -454,15 +477,99 @@
        "verified": true
       }
      ],
-     "refused": [
+     "settled": {
+      "assumptions": [
+       "her husband (stepfather of her children) is treated as married to the decedent (mother of the appellants) at the death, as entered",
+       "a daughter of the decedent (appellant, 1 of 2)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+       "a daughter of the decedent (appellant, 2 of 2)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+       "a son of the decedent (appellant)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+       "a daughter of the decedent (appellant, 1 of 2) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+       "a daughter of the decedent (appellant, 2 of 2) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+       "a son of the decedent (appellant) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+      ],
+      "era_id": "ga-1985-ocga-53-4-2",
+      "person_checked": true,
+      "shares": [
+       {
+        "den": "4",
+        "heir": "gigger-husband",
+        "line": [],
+        "num": "1",
+        "quote": "spouse-and-descendants"
+       },
+       {
+        "den": "4",
+        "heir": "gigger-daughter-1",
+        "line": [
+         {
+          "child": "gigger-daughter-1",
+          "parent": "gigger-decedent"
+         }
+        ],
+        "num": "1",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "4",
+        "heir": "gigger-daughter-2",
+        "line": [
+         {
+          "child": "gigger-daughter-2",
+          "parent": "gigger-decedent"
+         }
+        ],
+        "num": "1",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "4",
+        "heir": "gigger-son",
+        "line": [
+         {
+          "child": "gigger-son",
+          "parent": "gigger-decedent"
+         }
+        ],
+        "num": "1",
+        "quote": "children-first-degree"
+       }
+      ]
+     },
+     "spouses": [
       {
-       "code": "not_person_checked",
-       "message": "rule era ga-1985-ocga-53-4-2 has no recorded check that still counts: no person has checked quotes ['amended-paragraphs', 'approved', 'children-first-degree', 'deceased-parents', 'effective-date', 'husband-rule-repealed', 'no-election', 'per-stirpes', 'spouse-alone', 'spouse-and-descendants']"
+       "id": "gigger-husband",
+       "name": "her husband (stepfather of her children)",
+       "sex": "M",
+       "status": "survives"
       }
      ],
-     "spouses": null,
      "survivorship": [],
-     "written": null
+     "written": [
+      {
+       "den": "4",
+       "heir": "gigger-husband",
+       "num": "1",
+       "quote": "spouse-and-descendants"
+      },
+      {
+       "den": "4",
+       "heir": "gigger-daughter-1",
+       "num": "1",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "4",
+       "heir": "gigger-daughter-2",
+       "num": "1",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "4",
+       "heir": "gigger-son",
+       "num": "1",
+       "quote": "children-first-degree"
+      }
+     ]
     }
    ],
    "family": "gigger-v-white"
@@ -4520,7 +4627,24 @@
       "settled": false
      },
      "decedent": "parent",
-     "descendants": null,
+     "descendants": [
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-1",
+       "name": "Child 1",
+       "parent": "parent",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-2",
+       "name": "Child 2",
+       "parent": "parent",
+       "status": "survives"
+      }
+     ],
      "descent_over_bound": false,
      "development": false,
      "eras": [
@@ -4533,10 +4657,8 @@
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-1985-ocga-53-4-2",
-       "person_checked": false,
-       "person_problems": [
-        "no person has checked quotes ['amended-paragraphs', 'approved', 'children-first-degree', 'deceased-parents', 'effective-date', 'husband-rule-repealed', 'no-election', 'per-stirpes', 'spouse-alone', 'spouse-and-descendants']"
-       ],
+       "person_checked": true,
+       "person_problems": [],
        "problems": [],
        "quote_ids": [
         "amended-paragraphs",
@@ -4560,15 +4682,58 @@
        "verified": true
       }
      ],
-     "refused": [
-      {
-       "code": "not_person_checked",
-       "message": "rule era ga-1985-ocga-53-4-2 has no recorded check that still counts: no person has checked quotes ['amended-paragraphs', 'approved', 'children-first-degree', 'deceased-parents', 'effective-date', 'husband-rule-repealed', 'no-election', 'per-stirpes', 'spouse-alone', 'spouse-and-descendants']"
-      }
-     ],
-     "spouses": null,
+     "settled": {
+      "assumptions": [
+       "Child 1's birth date is not recorded; treated as born before Parent died",
+       "Child 2's birth date is not recorded; treated as born before Parent died",
+       "Child 1 is treated as a birth child able to inherit from Parent: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+       "Child 2 is treated as a birth child able to inherit from Parent: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+      ],
+      "era_id": "ga-1985-ocga-53-4-2",
+      "person_checked": true,
+      "shares": [
+       {
+        "den": "2",
+        "heir": "child-1",
+        "line": [
+         {
+          "child": "child-1",
+          "parent": "parent"
+         }
+        ],
+        "num": "1",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "2",
+        "heir": "child-2",
+        "line": [
+         {
+          "child": "child-2",
+          "parent": "parent"
+         }
+        ],
+        "num": "1",
+        "quote": "children-first-degree"
+       }
+      ]
+     },
+     "spouses": [],
      "survivorship": [],
-     "written": null
+     "written": [
+      {
+       "den": "2",
+       "heir": "child-1",
+       "num": "1",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "2",
+       "heir": "child-2",
+       "num": "1",
+       "quote": "children-first-degree"
+      }
+     ]
     }
    ],
    "family": "era-1982-unread"
@@ -35857,5 +36022,5 @@
    }
   ]
  },
- "rules_sha256": "d2e80b88da2900cd93e0657666d75347a5f2f7b82295bbf52e08abd45946ecf0"
+ "rules_sha256": "def3d9c16c4a2afedc7c6eba358f9c1631eaa372176e72e1bcfd1831921db19e"
 }

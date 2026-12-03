@@ -30,13 +30,34 @@ def settled(results: dict[str, Any]) -> bool:
     return bool(deaths) and all(d["settled"] for d in deaths)
 
 
+def marks(node: Any) -> list[bool]:
+    if isinstance(node, dict):
+        found = [node["person_checked"]] if "person_checked" in node else []
+        return found + [m for value in node.values() for m in marks(value)]
+    if isinstance(node, list):
+        return [m for value in node for m in marks(value)]
+    return []
+
+
+def unmarked(node: Any) -> Any:
+    if isinstance(node, dict):
+        return {k: unmarked(v) for k, v in node.items() if k != "person_checked"}
+    if isinstance(node, list):
+        return [unmarked(v) for v in node]
+    return node
+
+
 def test_the_committed_results_predict_what_was_recorded() -> None:
+    """The person check of the 1982 and 1985 eras came after the prediction. It changes the
+    person-checked mark on gigger-v-white's death and nothing else the prediction recorded."""
     record = json.loads((REPO_ROOT / PREDICTION).read_text(encoding="utf-8"))
     assert record["mode"] == "development" and record["written_before_any_comparison"] is True
     assert set(record["prediction"]) == set(cc.PREDICTION_KEYS)
     results = json.loads((REPO_ROOT / DEVELOPMENT).read_text(encoding="utf-8"))
-    now = gigger(results)
-    assert {k: now[k] for k in cc.PREDICTION_KEYS} == record["prediction"]
+    now = {k: gigger(results)[k] for k in cc.PREDICTION_KEYS}
+    assert unmarked(now) == unmarked(record["prediction"])
+    assert False in marks(record["prediction"]["deaths"])
+    assert all(marks(now["deaths"]))
 
 
 def test_the_prediction_was_committed_alone_before_any_results_settled_it() -> None:

@@ -5,7 +5,7 @@
   "set": "rules-only",
   "mode": "release",
   "relate_version": "1.5.0",
-  "rules_sha256": "d2e80b88da2900cd93e0657666d75347a5f2f7b82295bbf52e08abd45946ecf0",
+  "rules_sha256": "def3d9c16c4a2afedc7c6eba358f9c1631eaa372176e72e1bcfd1831921db19e",
   "engine_sha256": "1d60b0497a3c9f6fb52ffb03501ea8f24c1f48d7f2633c4c88944822837b7782",
   "facts": {
     "people": [],
@@ -1501,10 +1501,8 @@
           "floor_num": 1,
           "gap_reason": "",
           "id": "ga-1982-ocga-53-4-2",
-          "person_checked": false,
-          "person_problems": [
-            "no person has checked quotes ['children-first-degree', 'deceased-parents', 'effective-date', 'five-shares', 'husband-with-children', 'one-fifth', 'per-stirpes', 'spouse-alone', 'spouse-and-descendants', 'surviving-husband']"
-          ],
+          "person_checked": true,
+          "person_problems": [],
           "problems": [],
           "requires_election": false,
           "spouse_mode": "share_with_child_lines",
@@ -1530,10 +1528,8 @@
           "floor_num": 1,
           "gap_reason": "",
           "id": "ga-1985-ocga-53-4-2",
-          "person_checked": false,
-          "person_problems": [
-            "no person has checked quotes ['amended-paragraphs', 'approved', 'children-first-degree', 'deceased-parents', 'effective-date', 'husband-rule-repealed', 'no-election', 'per-stirpes', 'spouse-alone', 'spouse-and-descendants']"
-          ],
+          "person_checked": true,
+          "person_problems": [],
           "problems": [],
           "requires_election": false,
           "spouse_mode": "share_with_child_lines",

@@ -1,5 +1,5 @@
 {
-  "rules_sha256": "d2e80b88da2900cd93e0657666d75347a5f2f7b82295bbf52e08abd45946ecf0",
+  "rules_sha256": "def3d9c16c4a2afedc7c6eba358f9c1631eaa372176e72e1bcfd1831921db19e",
   "engine_sha256": "1d60b0497a3c9f6fb52ffb03501ea8f24c1f48d7f2633c4c88944822837b7782",
   "development": true,
   "answers_sha256": "bf201ce37e991cd308e4093aa07b26e470e6c33c827788eca233a79cbce99be2",
@@ -431,7 +431,7 @@
           "person": "gigger-decedent",
           "settled": true,
           "era": "ga-1985-ocga-53-4-2",
-          "person_checked": false,
+          "person_checked": true,
           "codes": []
         }
       ],

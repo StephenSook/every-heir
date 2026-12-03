@@ -56,10 +56,10 @@ def test_era_with_no_quotes_is_refused_as_unverified() -> None:
 
 
 @pytest.mark.parametrize("era_id", ["ga-1982-ocga-53-4-2", "ga-1985-ocga-53-4-2"])
-def test_the_new_code_eras_verify_and_await_a_person_check(era_id: str) -> None:
+def test_the_new_code_eras_verify_and_carry_a_person_check(era_id: str) -> None:
     era = load_rules().era(era_id)
     assert era.verified, era.problems
-    assert not era.person_checked
+    assert era.person_checked, era.person_problems
 
 
 def test_a_quote_missing_from_its_source_unverifies_the_era() -> None:

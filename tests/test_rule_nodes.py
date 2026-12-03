@@ -36,7 +36,8 @@ WHERE (r:Rule AND NOT (r.verified AND r.gap_reason = '')) OR (r:SurvivorshipRule
 RETURN r.id AS id ORDER BY id
 """
 HEX64 = re.compile(r"[0-9a-f]{64}")
-AWAITING_PERSON_CHECK = {"ga-1982-ocga-53-4-2", "ga-1985-ocga-53-4-2"}
+# Eras verified by machine whose person check is still to come. None today.
+AWAITING_PERSON_CHECK: set[str] = set()
 
 
 def sha256_of(file: str | None) -> str | None:

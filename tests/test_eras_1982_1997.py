@@ -1,15 +1,17 @@
 """Georgia shares and refusal boundaries under the 1982 Code and the 1985 amendment."""
 
+import json
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from datetime import date, timedelta
 from fractions import Fraction
+from typing import Any
 
 import pytest
 
 from everyheir.cypher import query
 from everyheir.engine import Graph, Refusal, Settlement
-from everyheir.rules import RuleBook, load_rules
+from everyheir.rules import REPO_ROOT, RuleBook, load_rules
 
 CODE = "ga-1982-ocga-53-4-2"
 AMENDMENT = "ga-1985-ocga-53-4-2"
@@ -142,8 +144,8 @@ def snapshot(graph: Graph) -> list[str]:
         ("1983-01-01", "husband", 5, True, "shares_count_unsettled"),
         ("1983-01-01", "wife", 2, True, "spouse_not_covered"),
         ("1986-01-01", "husband", 4, True, "shares_count_unsettled"),
-        ("1983-01-01", "husband", 2, False, "not_person_checked"),
-        ("1986-01-01", "wife", 2, False, "not_person_checked"),
+        ("1983-01-01", "wife", 2, False, "spouse_not_covered"),
+        ("1986-01-01", "husband", 4, False, "shares_count_unsettled"),
     ],
 )
 def test_refused_death_leaves_the_graph_unchanged(
@@ -155,3 +157,40 @@ def test_refused_death_leaves_the_graph_unchanged(
         assert isinstance(result, Refusal)
         assert snapshot(graph) == before
         assert [r.code for r in result.reasons] == [code]
+
+
+def test_both_eras_are_person_checked_for_release(book: RuleBook) -> None:
+    for era_id in ("ga-1982-ocga-53-4-2", "ga-1985-ocga-53-4-2"):
+        era = book.era(era_id)
+        assert era.verified and era.person_checked, era.person_problems
+
+
+def death_blocks(node: Any) -> Iterator[dict[str, Any]]:
+    if isinstance(node, dict):
+        if "era" in node and "shares" in node:
+            yield node
+        for value in node.values():
+            yield from death_blocks(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from death_blocks(value)
+
+
+def test_no_committed_share_in_the_1982_era_cites_surviving_husband() -> None:
+    """53-4-3 goes on past the quoted clause, and the engine refuses every husband in this era,
+    so no share anywhere may rest on that clause."""
+    files = [
+        *(p for p in sorted((REPO_ROOT / "data/export").glob("*.json")) if p.name != "schema.json"),
+        *sorted((REPO_ROOT / "vectors").glob("*.json")),
+        *sorted((REPO_ROOT / "ios/EveryHeirCore/Tests/Vectors").glob("*.json")),
+        *sorted((REPO_ROOT / "results").glob("check-opinions-*.json")),
+    ]
+    cited = [
+        share["quote_id"]
+        for path in files
+        for block in death_blocks(json.loads(path.read_text(encoding="utf-8")))
+        if block["era"] == "ga-1982-ocga-53-4-2"
+        for share in block["shares"] or []
+    ]
+    assert len(cited) >= 25, "the scan found too few 1982 shares to mean anything"
+    assert "surviving-husband" not in cited
