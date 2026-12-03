@@ -141,7 +141,8 @@ private fun LandScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Action("Previous death", { model.step(-1) }, Modifier.weight(1f).testTag("previous-death"),
                         enabled = model.selected > 0)
-                    Action("Next death", { model.step(1) }, Modifier.weight(1f).testTag("next-death"),
+                    // Stepping death by death is the land screen's main job: its one primary action.
+                    Action("Next death", { model.step(1) }, Modifier.weight(1f).testTag("next-death"), Palette.green,
                         enabled = model.selected < snapshot.days.lastIndex)
                 }
                 LimitLine()
@@ -151,11 +152,11 @@ private fun LandScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Action(
                         if (snapshot.own) "Start another family" else "Start your own family", startOwn,
-                        Modifier.fillMaxWidth().testTag("start-own-family"), enabled = !model.busy,
+                        Modifier.fillMaxWidth().testTag("start-own-family"), enabled = !model.busy, arrow = true,
                     )
                     if (snapshot.own) {
                         Action("Back to court family", model::backToCourt,
-                            Modifier.fillMaxWidth().testTag("back-to-court"), enabled = !model.busy)
+                            Modifier.fillMaxWidth().testTag("back-to-court"), enabled = !model.busy, arrow = true)
                     }
                 }
             }
@@ -165,10 +166,10 @@ private fun LandScreen(
         }
         BottomActions {
             if (snapshot?.own != true) {
-                Action("Add a relative", family, Modifier.weight(1f).testTag("add-relative"), Palette.ink, model.canEdit)
+                Action("Add a relative", family, Modifier.weight(1f).testTag("add-relative"), enabled = model.canEdit)
             }
             Action("Worksheet", model::requestWorksheet, Modifier.weight(1f).testTag("open-worksheet"),
-                Palette.slate, model.canOpenWorksheet)
+                enabled = model.canOpenWorksheet, arrow = true)
         }
     }
 }
@@ -380,7 +381,7 @@ private fun AddRelativeSheet(snapshot: FamilySnapshot, model: FamilyViewModel, c
                         focus.clearFocus()
                         model.add(name, parent, born, alive)
                     },
-                    Modifier.fillMaxWidth().testTag("add-button"), Palette.ink, canEdit,
+                    Modifier.fillMaxWidth().testTag("add-button"), Palette.green, canEdit,
                 )
                 model.stop?.let { StopCard(it, Modifier.bringIntoViewRequester(report)) }
                 val before = model.before

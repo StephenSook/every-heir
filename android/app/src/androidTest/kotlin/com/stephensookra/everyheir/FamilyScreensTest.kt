@@ -6,6 +6,8 @@ import android.os.ParcelFileDescriptor
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.unit.dp
@@ -307,6 +309,54 @@ class FamilyScreensTest {
         click("close-sheet")
         openWorksheet()
         assertTargets("share-pdf", "print-pdf")
+    }
+
+    /**
+     * One primary action per screen, as web f5339e8 has it: "Next death" is the land screen's one
+     * filled green button, the rest are plain paper, lime fills no button and "↗" is gone. "→"
+     * marks the buttons that open another view, and TalkBack does not read it. The add-relative
+     * sheet's Add button is that sheet's green primary.
+     */
+    @Test
+    fun theLandScreenHasOneGreenPrimaryAndPlainSecondaries() {
+        val actions = listOf("previous-death", "next-death", "start-own-family", "add-relative", "open-worksheet")
+        // The court family opens on its last death, where Next death is off; then step back one,
+        // where Next death is on. A button that is off is soft, never green or lime.
+        fun check(on: String, off: String) {
+            ui.waitUntil(timeoutMillis = 10_000) { !disabled(on) && disabled(off) }
+            val fills = actions.associateWith { fill(it) }
+            val green = fills.filterValues { it == Palette.green.toArgb() }.keys.toList()
+            assertEquals("fills: $fills", if (on == "next-death") listOf("next-death") else emptyList<String>(), green)
+            for (action in actions - "next-death" - off) assertEquals(action, Palette.paper.toArgb(), fills.getValue(action))
+            assertTrue("lime fills a button: $fills", Palette.lime.toArgb() !in fills.values)
+            assertTrue("$off is off but green: $fills", fills.getValue(off) != Palette.green.toArgb())
+        }
+        check(on = "previous-death", off = "next-death")
+        click("previous-death")
+        check(on = "next-death", off = "previous-death")
+        ui.onAllNodesWithText("↗", substring = true, useUnmergedTree = true).assertCountEquals(0)
+
+        // The arrow is drawn on exactly the buttons that open another view, and is not read.
+        val arrows = ui.onAllNodesWithTag("action-arrow", useUnmergedTree = true).fetchSemanticsNodes()
+        val withArrow = actions.filter { action ->
+            arrows.any { arrow -> generateSequence(arrow.parent) { it.parent }.any { it.config.getOrElse(SemanticsProperties.TestTag) { "" } == action } }
+        }
+        assertEquals(listOf("start-own-family", "open-worksheet"), withArrow)
+        tag("open-worksheet").assertTextEquals("Worksheet")
+        tag("start-own-family").assertTextEquals("Start your own family")
+        ui.onAllNodesWithText("→", substring = true).assertCountEquals(0)
+
+        openPreset()
+        assertEquals(Palette.green.toArgb(), fill("add-button"))
+    }
+
+    private fun disabled(tag: String) = tag(tag).fetchSemanticsNode().config.contains(SemanticsProperties.Disabled)
+
+    /** A button's fill: a pixel inside its border and padding, away from its label. */
+    private fun fill(tag: String): Int {
+        val node = reveal(this.tag(tag))
+        ui.waitForIdle()
+        return node.captureToImage().toPixelMap()[8, 8].toArgb()
     }
 
     private fun openWorksheet() {

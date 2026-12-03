@@ -234,7 +234,7 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                         }
                     }
                 },
-                Modifier.fillMaxWidth().testTag("work-out-shares"), Palette.ink, !busy && eras != null && entry.complete,
+                Modifier.fillMaxWidth().testTag("work-out-shares"), Palette.green, !busy && eras != null && entry.complete,
             )
             Action(
                 "Back to court family",
@@ -242,7 +242,7 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                     model.backToCourt()
                     close()
                 },
-                Modifier.fillMaxWidth().testTag("own-back-to-court"), enabled = !busy,
+                Modifier.fillMaxWidth().testTag("own-back-to-court"), enabled = !busy, arrow = true,
             )
         }
     }

@@ -1,6 +1,8 @@
 package com.stephensookra.everyheir
 
 import android.graphics.Bitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -8,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.stephensookra.everyheir.core.Rational
 import org.json.JSONObject
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -86,6 +89,10 @@ class OwnFamilyScreenTest {
         tag("engine-cell").assertTextEquals("RELATE $version / RULES VERIFIED ON THIS PHONE")
         reveal(tag("deeds-line")).assertTextEquals("No sale or gift by an heir is recorded, and deeds are not read.")
         tag("add-relative").assertDoesNotExist()
+        // The views these open are elsewhere: each carries the arrow, which TalkBack does not read.
+        assertTrue(hasArrow("start-own-family") && hasArrow("back-to-court"))
+        tag("start-own-family").assertTextEquals("Start another family")
+        tag("back-to-court").assertTextEquals("Back to court family")
         capture("own-land")
 
         click("open-worksheet")
@@ -193,6 +200,10 @@ class OwnFamilyScreenTest {
 
         ui.waitUntil(timeoutMillis = 5_000) { focused("own-election") }
         tag("own-election").assertContentDescriptionEquals("Widow's election, Unknown")
+        // The form's one primary action is green; going back is plain, with the arrow.
+        assertEquals(Palette.green.toArgb(), fill("work-out-shares"))
+        assertEquals(Palette.paper.toArgb(), fill("own-back-to-court"))
+        assertTrue(hasArrow("own-back-to-court"))
         choose("own-election", "dower")
         click("court-example")
         ui.waitUntil(timeoutMillis = 5_000) { focused("own-election") }
@@ -226,6 +237,17 @@ class OwnFamilyScreenTest {
     }
 
     private fun tag(tag: String) = ui.onNodeWithTag(tag)
+
+    /** A button's fill: a pixel inside its border and padding, away from its label. */
+    private fun fill(tag: String): Int {
+        val node = reveal(this.tag(tag))
+        ui.waitForIdle()
+        return node.captureToImage().toPixelMap()[8, 8].toArgb()
+    }
+
+    /** Whether the button tagged [tag] draws the arrow that marks a move to another view. */
+    private fun hasArrow(tag: String) = ui.onAllNodesWithTag("action-arrow", useUnmergedTree = true).fetchSemanticsNodes()
+        .any { arrow -> generateSequence(arrow.parent) { it.parent }.any { it.config.getOrElse(SemanticsProperties.TestTag) { "" } == tag } }
     private fun focused(tag: String) = tag(tag).fetchSemanticsNode().config.getOrElse(SemanticsProperties.Focused) { false }
     private fun reveal(node: SemanticsNodeInteraction) = if (node.isDisplayed()) node else node.performScrollTo()
     private fun click(tag: String) = reveal(this.tag(tag)).assertIsEnabled().performClick()
