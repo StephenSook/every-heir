@@ -1246,6 +1246,35 @@ after rollback_transaction: 76 nodes, 79 relationships, no rollback-probe node
 data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
 ```
 
+## `scripts/serve_preview.py`
+
+Serve the built page with the headers vercel.json sets, as the Docker preview does.
+
+```bash
+uv run --frozen python -I -B scripts/serve_preview.py [--directory DIR] [--bind ADDRESS] [--port PORT]
+```
+
+Reads the built page (`web/dist` by default) and `vercel.json`. Writes nothing.
+
+- Exit `2` means the arguments are invalid.
+
+Not run for this page: it serves until it's stopped.
+
+Help from `uv run --frozen python -I -B scripts/serve_preview.py --help`.
+
+```text
+usage: serve_preview.py [-h] [--directory DIRECTORY] [--bind BIND]
+                        [--port PORT]
+
+Serve the built page for the Docker preview with the headers vercel.json sets.
+
+options:
+  -h, --help            show this help message and exit
+  --directory DIRECTORY
+  --bind BIND
+  --port PORT
+```
+
 ## `scripts/time_first_answer.py`
 
 Time how long a fresh clone takes to print its first answer with the quick start.

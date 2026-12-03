@@ -4250,3 +4250,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the README's MCP section and AGENTS.md say that when an AI agent drives the entry tools, every name, date and share goes to the agent's model provider, which may keep the conversation. AGENTS.md tells the agent to say so before taking real names. Both point to the web page or a phone app instead. docs/mcp-session-real.md notes the same for a family entered through MCP. Both say the server keeps each call and reply in memory until the connection ends and writes none of it to disk. The README's store section says CLI output can stay in a recording or a redirected file, and arguments in shell history. The phone network-guard sentence now lists the 23 APIs `ios/scripts/guards.py` scans, and the claims rows follow it.
 - Why: from the privacy audit (P3, P11, P12, P14). Heir hunters look for heirs who don't know they own a share, so a family needs to know these routes before typing real relatives.
 - Checked: the new `tests/test_privacy_docs.py` pins the sentences and holds the README's API list to the guard's own pattern. All three tests failed without the doc changes. The README, claims-ledger and AGENTS tests pass.
+
+### The commands page lists the preview server
+
+- What: `docs/commands.md` (from `scripts/write_commands_md.py`) gains a section for `scripts/serve_preview.py`: its options, what it reads, and that it serves until stopped.
+- Why: every script needs a section, and the new preview server had none. The full gate caught it.
+- Checked: the commands page tests pass.
