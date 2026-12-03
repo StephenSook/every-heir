@@ -76,6 +76,17 @@ test('add_child_shrinks_later_shares', async ({ page }, testInfo) => {
   await expectAccessible(page, testInfo);
 });
 
+test('the replay banner uses the new heir card name and owner share', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
+  const heir = page.getByRole('region', { name: 'Family', exact: true }).locator('button[data-new-heir="true"]');
+  await expect(heir).toBeVisible();
+  const name = await heir.locator(':scope > span').innerText();
+  const id = await heir.getAttribute('data-person');
+  const share = await landRows(page).locator(`[data-owner="${id}"] strong`).innerText();
+  const banner = page.getByRole('region', { name: 'Shares after replay' });
+  await expect(banner.getByRole('heading')).toHaveText(`${name} gets ${share}`);
+});
+
 test('tree_stays_after_an_edit_on_desktop', async ({ page }) => {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }]) {
     await test.step(`${viewport.width}x${viewport.height}`, async () => {

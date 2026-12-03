@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- After "Add a late heir" the banner names the person as every other surface does: "Late heir (example) gets 1/10".
 - "Work out shares" uses the same type size as the buttons beside it and the Land page's Replay button.
 - Start your own family now has the header Menu, with Land, Court check, Judge path and Under the hood.
 - Compare court figures shows each case's verdict as a chip with an icon and the word (matched, refused, no decided figures, differs) and a Development or Held-out tag read at build time from each family export's set field.
