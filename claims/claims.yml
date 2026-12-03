@@ -428,9 +428,9 @@
   status: WIRED
 - id: judges-check-page
   surface: "docs/JUDGES.md"
-  says: "shows the sealed check and the exact output of `everyheir check-opinions`"
+  says: "shows the sealed check and the last lines of `everyheir check-opinions`"
   technology: "court check page"
-  proof: "Exact output of everyheir check-opinions"
+  proof: "Last lines of everyheir check-opinions"
   in: ["web/src/ui/CourtCheckTable.tsx"]
   test: "web/tests/e2e/check.e2e.ts::totals_equal_evidence_json"
   status: WIRED
