@@ -15,9 +15,26 @@ export type WorkerRequest =
   | { kind: 'own_begin' | 'own_discard' | 'own_clear' }
   | { kind: 'own_call'; step: OwnStep; eligible?: 'yes' | 'no' }
   | { kind: 'own_view'; asof: string; commit?: true }
+  | { kind: 'hood'; asof: string; privateFamily: boolean }
   | { kind: 'holdings'; asof: string };
 
 export type Snapshot = { kind: 'holdings'; asof: string; rows: Holding[]; unclear: string[]; paths: HoldingPaths[]; queryMs: number };
+export type HoodOperator = {
+  operator?: string;
+  details?: string | null;
+  fused_into?: number | null;
+  actual?: { rows?: number | null; db_hits?: number | null; time_ms?: number | null } | null;
+  children?: HoodOperator[];
+};
+export type HoodPlan = { profiled?: boolean; root?: HoodOperator };
+export type HoodRead = {
+  kind: 'hood';
+  asof: string;
+  nodes: number;
+  relationships: number;
+  constraints: number;
+  plans: { tract: string; plan: HoodPlan; rows: number; elapsedMs: number }[];
+};
 export type Refusal = {
   kind: 'refused';
   code: string;
@@ -35,6 +52,7 @@ export type WorkerResponse =
   | { kind: 'own_cleared' }
   | { kind: 'own_step'; outcome: OwnOutcome; refusal?: Refusal }
   | { kind: 'own_view'; facts: FamilyExport['facts']; deaths: FamilyExport['deaths']; snapshot: Snapshot; sha256: string }
+  | HoodRead
   | Snapshot
   | Refusal
   | { kind: 'edited' | 'undone'; facts: FamilyExport['facts']; deaths: FamilyExport['deaths']; unsettled: string[]; snapshot: Snapshot }

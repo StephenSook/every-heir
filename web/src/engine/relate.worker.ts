@@ -5,9 +5,10 @@ import type { FamilyExport } from './export-types';
 import { originalHoldingsDate, type Snapshot, type WorkerRequest, type WorkerResponse } from './protocol';
 import { loadCypher } from './queries';
 import { Replay } from './replay';
-import { ReplayRefusal } from './graph';
+import { query, ReplayRefusal } from './graph';
+import { readHood } from './hood';
 import { OwnFamily } from './own-family';
-import { rulesExportSha } from './rules-store';
+import { openRulesStore, rulesExportSha } from './rules-store';
 import { childEligibility } from './child-eligibility';
 import { checkRuleBook } from './rule-book';
 import { parseExport } from './verify';
@@ -50,7 +51,20 @@ let current: Replay | undefined;
 let undo: Replay | undefined;
 let own: OwnFamily | undefined;
 let ownDraft: OwnFamily | undefined;
+let courtConstraints: number | undefined;
 let fatal = false;
+
+function readCourtConstraints(): number {
+  let rules: ReturnType<typeof openRulesStore> | undefined = openRulesStore();
+  try {
+    return query(rules, 'store_constraints').length;
+  } catch (error) {
+    if (isWasmTrap(error)) rules = undefined;
+    throw error;
+  } finally {
+    rules?.free();
+  }
+}
 
 function snapshot(graph: Pick<Replay, 'holdings'>, asof: string): Snapshot {
   const before = performance.now();
@@ -104,6 +118,15 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     const refusal = codes.length ? reportFailure(new ReplayRefusal(null, codes)) : undefined;
     return { kind: 'own_step', outcome, ...(refusal?.kind === 'refused' ? { refusal } : {}) };
   }
+  if (data.kind === 'hood') {
+    if (data.privateFamily) {
+      if (!own) throw new Error('Open a private family before reading its graph.');
+      const db = own['db'];
+      return readHood(db, own.facts.tracts, data.asof, query(db, 'store_constraints').length);
+    }
+    if (!current || courtConstraints === undefined) throw new Error('Replay a family before reading its graph.');
+    return readHood(current['db'], current.family.facts.tracts, data.asof, courtConstraints);
+  }
 
   if (data.kind === 'load_family') {
     candidate = undefined;
@@ -119,6 +142,8 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     candidate = undefined;
     const prior = current?.family.family_id === family.family_id ? current.deaths : [];
     const mustSettle = new Set(prior.filter(({ settled }) => settled).map(({ person }) => person));
+    // Recorded replays use a plain database. Measure the applied ontology separately.
+    courtConstraints ??= readCourtConstraints();
     const next = new Replay(family, mustSettle);
     current?.close();
     undo?.close();

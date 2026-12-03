@@ -336,7 +336,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       { label: 'Under the hood', arrow: true, run: () => goTo('#/judge?section=under-the-hood') },
     ]} />, document.querySelector('#command-menu')!);
 
-  if (routePath === '/judge') return <>{menu}<JudgePage revealHood={params.get('section') === 'under-the-hood'} /></>;
+  const hood = { facts, snapshot, send, privateFamily: !!privateFamily };
+  if (routePath === '/judge') return <>{menu}<JudgePage revealHood={params.get('section') === 'under-the-hood'} live={hood} /></>;
   if (routePath === '/check') return <>{menu}<article class="record-page">
     <h1 tabIndex={-1}>Court check</h1>
     <CourtCheckTable caseId={params.get('case')} />
@@ -429,6 +430,6 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         {refusal.detail.codes.join(', ')}
       </li>)}</ol>
     </details>}
-    <UnderTheHood />
+    <UnderTheHood live={hood} />
   </>;
 }

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { ActionBlock } from './ActionBlock';
-import { UnderTheHood } from './UnderTheHood';
+import { UnderTheHood, type HoodSource } from './UnderTheHood';
 
 const quickStart = 'bash scripts/judge-demo.sh';
 const cli = 'uv run everyheir holdings --family reed-v-norman --asof 1920-12-31';
@@ -21,7 +21,7 @@ function Command({ command }: { command: string }) {
   </div>;
 }
 
-export function JudgePage({ revealHood }: { revealHood: boolean }) {
+export function JudgePage({ revealHood, live }: { revealHood: boolean; live: HoodSource }) {
   return <article class="record-page">
     <p class="case-label">Three-minute walkthrough</p>
     <h1 tabIndex={-1}>Judge</h1>
@@ -70,6 +70,6 @@ export function JudgePage({ revealHood }: { revealHood: boolean }) {
         </tbody>
       </table>
     </details>
-    <UnderTheHood reveal={revealHood} />
+    <UnderTheHood reveal={revealHood} live={live} />
   </article>;
 }
