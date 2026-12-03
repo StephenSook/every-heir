@@ -63,6 +63,27 @@ test('print_css_has_every_owner_and_statute_line', async ({ page, browserName },
   }
 });
 
+test('loading_strip_never_prints', async ({ page }) => {
+  await page.goto('./#/worksheet');
+  await expectReady(page);
+  // The page's own strip stays a moment after the engine is ready, while it docks into the
+  // header. Wait until the page removes it, put the same strip back so the check does not
+  // depend on timing, then print: it must not cover the worksheet.
+  const strip = page.locator('[data-honest-loader]');
+  await expect(strip).toHaveCount(0);
+  await page.evaluate(() => {
+    const strip = document.createElement('div');
+    strip.className = 'honest-loader';
+    strip.setAttribute('data-honest-loader', '');
+    strip.textContent = 'Engine 7.3 MB';
+    document.getElementById('loader-root')!.append(strip);
+  });
+  await expect(strip).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(strip).toBeHidden();
+  await expect(page.locator('.worksheet [data-share-limit]')).toBeVisible();
+});
+
 test('says_not_legal_advice', async ({ page }) => {
   await page.goto('./#/worksheet');
   await expectReady(page);
