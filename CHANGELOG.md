@@ -3439,3 +3439,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the "Link the refusals page from the law page" entry linked `refusals.md` and `refusals.json` relative to the repo root, where neither file is. They now point at docs/refusals.md and docs/refusals.json.
 - Why: D23 item 7, from the cross-lane audit.
 - Checked: both targets exist (`docs/refusals.md`, `docs/refusals.json`).
+
+### Note the web-only forget_election edit in docs/family-format.md
+
+- What: docs/family-format.md now says the `forget_election` edit clears the widow's election recorded for a death, and that only the web page sends it.
+- Why: D23 item 9. The edit kind appears in the web code but nowhere in the format docs.
+- Checked: built by Codex from a brief, reviewed here, against its use in web/src.

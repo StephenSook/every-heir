@@ -240,6 +240,9 @@ can't change once a death is settled (`facts_frozen`). After that, a change is a
 | 6 | `settle`: each death, earliest first | the settle reads | any code `docs/refusals.json` lists for settle |
 | 7 | `holdings`: the owners of a tract on a date | `holdings.cypher`, `holdings_unclear.cypher`, `held_total.cypher` | none: it reads only |
 
+The `forget_election` edit clears the widow's election recorded for a death. Only the web page
+sends this edit.
+
 ### Before each child link (required)
 
 A family has no field for an adoption, a birth outside the marriage, or a child who killed the
