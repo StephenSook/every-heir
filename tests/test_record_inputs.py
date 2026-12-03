@@ -32,10 +32,14 @@ def repo(tmp_path: Path) -> tuple[Path, str]:
     return root, git(root, "rev-parse", "HEAD")
 
 
-def record(root: Path) -> None:
-    folder = root / records.RECORDS / "x"
+def write_record(folder: Path) -> None:
     folder.mkdir(parents=True)
     (folder / "runs.json").write_text("[]\n", encoding="utf-8")
+    (folder / "summary.json").write_text("{}\n", encoding="utf-8")
+
+
+def record(root: Path, name: str = "x") -> None:
+    write_record(root / records.RECORDS / name)
     git(root, "add", ".")
     git(root, "commit", "-q", "-m", "record")
 
@@ -79,9 +83,9 @@ def test_a_summary_rewrite_from_changed_inputs_is_a_problem(tmp_path: Path) -> N
     root, registered = repo(tmp_path)
     record(root)
     change_the_code(root)
-    (root / records.RECORDS / "x" / "summary.json").write_text("{}\n", encoding="utf-8")
+    (root / records.RECORDS / "x" / "summary.json").write_text('{"x": 1}\n', encoding="utf-8")
     git(root, "add", ".")
-    git(root, "commit", "-q", "-m", "add a summary")
+    git(root, "commit", "-q", "-m", "rewrite the summary")
     assert records.input_problems(root, registered) == [changed_at(root)]
 
 
@@ -162,9 +166,7 @@ def test_a_record_made_under_another_path_is_followed_through_the_rename(
     moved in: the commit that recorded it is still checked."""
     root, registered = repo(tmp_path)
     change_the_code(root)
-    old = root / records.RECORDS / "old"
-    old.mkdir(parents=True)
-    (old / "runs.json").write_text("[]\n", encoding="utf-8")
+    write_record(root / records.RECORDS / "old")
     git(root, "add", ".")
     git(root, "commit", "-q", "-m", "record under another name")
     recorded = git(root, "rev-parse", "HEAD")
@@ -173,7 +175,8 @@ def test_a_record_made_under_another_path_is_followed_through_the_rename(
         git(root, "mv", f"{records.RECORDS}/old", f"{records.RECORDS}/x")
     else:
         (root / records.RECORDS / "x").mkdir()
-        git(root, "mv", f"{records.RECORDS}/old/runs.json", f"{records.RECORDS}/x/runs.json")
+        for file in ("runs.json", "summary.json"):
+            git(root, "mv", f"{records.RECORDS}/old/{file}", f"{records.RECORDS}/x/{file}")
     git(root, "commit", "-q", "-m", "move the record")
     assert records.input_problems(root, registered) == [
         f"{records.RECORDS}/x: its run inputs at {recorded[:12]}, a commit that changed its"
@@ -195,3 +198,28 @@ def test_a_failed_git_read_of_the_history_is_a_problem_not_a_pass(
     assert records.input_problems(root, registered) == [
         f"{records.RECORDS}/x: could not read the commits that changed it from git"
     ]
+
+
+def test_a_record_set_whose_runs_file_was_deleted_is_still_checked(tmp_path: Path) -> None:
+    """Deleting runs.json and leaving summary.json must not make the folder vanish from the
+    check: git still names the folder."""
+    root, registered = repo(tmp_path)
+    record(root)
+    (root / records.RECORDS / "x" / "runs.json").unlink()
+    assert records.input_problems(root, registered) == [
+        f"{records.RECORDS}/x: its files differ from the last commit (runs.json), so what"
+        " --check reads isn't what git recorded"
+    ]
+    git(root, "commit", "-q", "-am", "delete the runs")
+    assert records.input_problems(root, registered) == [
+        f"{records.RECORDS}/x: the last commit holds no runs.json"
+    ]
+
+
+def test_record_folders_come_from_git_and_the_working_tree(tmp_path: Path) -> None:
+    root, _ = repo(tmp_path)
+    record(root)
+    (root / records.RECORDS / "x" / "runs.json").unlink()
+    write_record(root / records.RECORDS / "new")
+    found = records.record_folders(root)
+    assert found == [root / records.RECORDS / "new", root / records.RECORDS / "x"]

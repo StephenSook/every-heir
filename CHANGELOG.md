@@ -3217,3 +3217,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: eval/RUN-COMMANDS.md and the `input_problems` docstring now say what the check reads: the run inputs at every commit that recorded, rewrote or moved a record set, the full history, and record files with no changes git hasn't recorded. They also say what it can't see. A run made on code that was edited and put back before the commit, or never committed, leaves nothing in git, so the check binds the committed inputs, not what ran in memory.
 - Why: review round 2 asked for the limit to be stated where --check is described, so nobody reads the binding as more than it is.
 - Checked: the new test in tests/test_run_commands.py failed first, then passed with both texts in place. Every behaviour the note names is in records.py: `_record_commits`, `_uncommitted` and `history_problems`.
+
+### List record sets from git, so a deleted runs.json can't hide one
+
+- What: `model-test --check` takes its record sets from every folder under eval/records that the last commit holds a file in, plus any working-tree folder with a runs.json. A folder whose runs.json is gone is still checked. Its uncommitted deletion is named, a committed one reads "the last commit holds no runs.json", and the re-scoring step reports the missing file instead of skipping the folder. Git lists names with `-z` and `core.quotepath=false`.
+- Why: review round 3 found that both loops asked the working tree for runs.json. Deleting it and keeping summary.json made the record set silently disappear from the check.
+- Checked: two new tests in tests/test_record_inputs.py failed first: an uncommitted then a committed delete of runs.json, and the folder listing. The test helper now writes summary.json too, as real record sets do. Both committed record sets still pass.

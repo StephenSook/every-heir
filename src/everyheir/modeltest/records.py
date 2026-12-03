@@ -399,6 +399,52 @@ def command_problems(
 
 # Everything a run reads: the package, the Cypher, the rules, the family files and the lockfiles.
 RUN_INPUTS = ("src", "cypher", "rules", "families", "pyproject.toml", "uv.lock")
+# The files every record set holds.
+RECORD_FILES = ("runs.json", "summary.json")
+
+
+class RecordsGitError(RuntimeError):
+    """Git could not list the record sets."""
+
+
+def _git_paths(root: Path, *args: str) -> list[str] | None:
+    """The paths a git listing prints, read NUL-separated and unquoted. None if git fails."""
+    command, *rest = args
+    run = subprocess.run(
+        ["git", "-c", "core.quotepath=false", command, "-z", *rest], cwd=root,
+        capture_output=True, text=True, timeout=60,
+    )  # fmt: skip
+    return [p for p in run.stdout.split("\0") if p] if run.returncode == 0 else None
+
+
+def _in_repo(root: Path, path: Path | str) -> str | None:
+    """A path relative to the repository, or None when it lies outside it."""
+    try:
+        return (root / path).resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return None
+
+
+def _head_files(root: Path, under: Path | str) -> list[str] | None:
+    """The files HEAD holds under a path, relative to the repository: [] when there is no commit
+    yet or the path lies outside the repository. None if git fails."""
+    inside = _in_repo(root, under)
+    if inside is None or _git(root, "rev-parse", "--verify", "-q", "HEAD")[0] != 0:
+        return []
+    return _git_paths(root, "ls-tree", "-r", "--name-only", "HEAD", "--", inside)
+
+
+def record_folders(root: Path) -> list[Path]:
+    """Every record set: each folder under eval/records that HEAD holds a file in, and each one in
+    the working tree with a runs.json. A folder whose runs.json was deleted is still listed."""
+    tracked = _head_files(root, RECORDS)
+    if tracked is None:
+        raise RecordsGitError(f"could not list {RECORDS} in the last commit")
+    base = f"{_in_repo(root, RECORDS)}/"
+    inner = (p.removeprefix(base) for p in tracked if p.startswith(base))
+    names = {p.split("/", 1)[0] for p in inner if "/" in p}
+    names |= {p.name for p in (root / RECORDS).glob("*") if (p / "runs.json").is_file()}
+    return [root / RECORDS / name for name in sorted(names)]
 
 
 def _record_commits(root: Path, folder: Path) -> list[str] | None:
@@ -439,7 +485,7 @@ def input_problems(root: Path, commit: str) -> list[str]:
     This binds the inputs git holds at those commits, not what ran in memory. A run made on code
     that was edited and reverted before the commit, or never committed, leaves nothing in git."""
     found: list[str] = []
-    for folder in sorted(p for p in (root / RECORDS).glob("*") if (p / "runs.json").is_file()):
+    for folder in record_folders(root):
         name = f"{RECORDS}/{folder.name}"
         commits = _record_commits(root, folder)
         if commits is None:
@@ -470,6 +516,15 @@ def input_problems(root: Path, commit: str) -> list[str]:
                 f"{name}: its files differ from the last commit ({', '.join(dirty)}), so what"
                 " --check reads isn't what git recorded"
             )
+        held, inside = _head_files(root, folder), _in_repo(root, folder)
+        if held is None:
+            found.append(f"{name}: could not list its files in the last commit")
+        elif inside is not None:
+            found += [
+                f"{name}: the last commit holds no {file}"
+                for file in RECORD_FILES
+                if f"{inside}/{file}" not in held
+            ]
     return found
 
 
@@ -715,14 +770,21 @@ def check(
     }
     by_family = {c.family: c for c in (*listed.held_out, *listed.development)}
     specs = {(f, arm): _spec(c, arm, book) for f, c in by_family.items() for arm in ("A", "B")}
-    folders = sorted(p for p in (root / RECORDS).glob("*") if (p / "runs.json").is_file())
+    try:
+        folders = record_folders(root)
+    except RecordsGitError as error:
+        return [*problems, str(error)], lines
     if not folders:
         lines.append("No model-test run is recorded yet.")
     docs: dict[str, dict[str, Any]] = {}
     for folder in folders:
+        name = f"{RECORDS}/{folder.name}"
+        absent = [f for f in RECORD_FILES if not (folder / f).is_file()]
+        if absent:
+            problems.append(f"{name}: has no {' or '.join(absent)} to check")
+            continue
         runs = json.loads((folder / "runs.json").read_text(encoding="utf-8"))
         doc = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
-        name = f"{RECORDS}/{folder.name}"
         docs[name] = doc
         problems += registered_record_problems(name, runs, doc, commit, pinned)
         problems += schedule_problems(name, runs, doc, listed)
