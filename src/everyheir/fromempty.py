@@ -32,8 +32,9 @@ LABEL = "test fixture, not evidence"
 ROLES = frozenset({"decedent", "spouse", "child", "grandchild"})
 NOTE = (
     "Test fixture, not evidence. A role-named family, not a real one, entered one call at a"
-    " time into a copy of data/rules-only.rl opened for writing. Each step's expect is the"
-    " Python engine's own output in release mode."
+    " time into a fresh graph that holds the same rules as data/rules-only.rl, as a client does"
+    " on a copy of that file. Each step's expect is the Python engine's own output in release"
+    " mode."
 )
 DEATH = ["2010-05-01", "2010-05-01"]
 EARLIER = ["2004-02-01", "2004-02-01"]
@@ -111,6 +112,7 @@ def _entry(graph: Graph, call: str, a: dict[str, Any]) -> Callable[[], None]:
             died=_span(a.get("died")),
             alive_on=date.fromisoformat(alive) if alive else None,
             sex=a.get("sex"),
+            spouse_election=a.get("spouse_election"),
         )
     if call == "add_child":
         return lambda: graph.add_child(a["child"], a["parent"])

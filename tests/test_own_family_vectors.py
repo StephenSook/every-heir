@@ -24,3 +24,48 @@ def test_the_own_family_vectors_match_the_rule_book_and_the_engine() -> None:
         check=False,
     )
     assert result.returncode == 0, result.stderr or result.stdout
+
+
+def test_the_vectors_carry_each_settled_deaths_assumptions_and_a_dower_case() -> None:
+    """The worksheets print the engine's assumption lines, so the vectors hold them for every
+    settled death, including a widow who took dower."""
+    import json
+
+    doc = json.loads((SCRIPT.parent / "own-family-vectors.json").read_text(encoding="utf-8"))
+    for name, case in doc["cases"].items():
+        settled = [s["person"] for s in case["settled"] if "shares" in s]
+        assert sorted(case["assumptions"]) == sorted(settled), name
+    dower = doc["cases"]["widows_dower_1950"]
+    assert dower["settled"][0]["shares"] == {"c": "1/1"}
+    assert (
+        "widow took dower, so she has no share of the fee; the land is subject to her dower"
+        in dower["assumptions"]["x"]
+    )
+
+
+def test_the_court_example_keeps_each_heirs_death_range() -> None:
+    """The court-example preset must enter Rachel Norman Reed's death as the 1920 range the
+    record gives, not its first day: a date inside the range is unclear, and the shares show
+    after it."""
+    import json
+
+    doc = json.loads((SCRIPT.parent / "own-family-vectors.json").read_text(encoding="utf-8"))
+    case = doc["cases"]["court_example_reed"]
+    rachel = next(e["args"] for e in case["entries"] if e["args"].get("id") == "rachel-norman-reed")
+    assert rachel["died"] == ["1920-01-01", "1920-12-31"]
+    assert case["unclear"] == {"1920-06-01": ["rachel-norman-reed"]}
+    assert "1920-06-01" not in case["owners"]
+    assert case["owners"]["1921-01-01"] == {"jc-reed": "1/2", "rachel-norman-reed": "1/2"}
+
+
+def test_a_child_whose_death_range_starts_first_settles_after_the_parent() -> None:
+    """The child comes first in date order holding nothing, waits, and settles once the
+    parent's death gives the child a share. The share ends with the grandchild."""
+    import json
+
+    doc = json.loads((SCRIPT.parent / "own-family-vectors.json").read_text(encoding="utf-8"))
+    case = doc["cases"]["child_range_starts_first"]
+    assert [s["person"] for s in case["settled"]] == ["x", "c"]
+    assert case["settled"][1]["shares"] == {"g": "1/1"}
+    assert case["owners"]["2013-01-01"] == {"g": "1/1"}
+    assert case["unclear"] == {"2011-06-01": ["c"]}

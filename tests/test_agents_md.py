@@ -275,3 +275,47 @@ def test_the_entry_steps_ask_the_eligibility_question_before_each_child_link() -
     )
     doc = (REPO_ROOT / "docs/family-format.md").read_text(encoding="utf-8")
     assert "\n### Before each child link (required)\n" in doc
+
+
+def test_the_entry_tool_limits_are_written_down_and_true() -> None:
+    """The entry tools are fixed for the model test. AGENTS.md names each limit and what to do
+    instead, and two of them are checked here against the real tools."""
+    from everyheir.mcp_server import _tool_result
+    from everyheir.modeltest import tools
+    from everyheir.rules import load_rules
+
+    guide = " ".join(AGENTS.read_text(encoding="utf-8").split())
+    limits = guide.split("### What the entry tools don't do", 1)[1].split(" ## ", 1)[0]
+    for words in (
+        "A refused death doesn't make the whole reply a refusal",
+        "leaves out a death of someone who never held a share",
+        "every death listed later comes back as `earlier_death_refused`",
+        "refuses every date from the first day of that death's range",
+        "a refused death with no date stops every date",
+        "doesn't check the earliest record you entered",
+    ):
+        assert words in limits, words
+    assert "It gives no statute line or source." in guide
+
+    session = tools.Session(load_rules())
+    try:
+        undated = {"sex": None, "born_from": None, "born_to": None, "alive_on": None}
+        holder = {
+            "id": "h",
+            "name": "holder",
+            **undated,
+            "died_from": "2010-06-01",
+            "died_to": "2010-06-01",
+            "born_from": "1970-01-01",
+            "born_to": "1970-01-01",
+        }
+        assert session.call("add_person", holder) == {"ok": True}
+        owner = {"person": "h", "tract": "t", "tract_name": "t", "num": 1, "den": 1}
+        assert session.call("set_first_owner", owner) == {"ok": True}
+        reply = session.call("settle_all", {"deaths": ["h"]})
+        # A childless holder is refused inside deaths, and the tool reply is not an error.
+        assert reply["deaths"][0]["refused"] and _tool_result(reply)["isError"] is False
+        early = session.call("read_holdings", {"tract": "t", "as_of": "1800-01-01"})
+        assert [(o["owner"], o["share"]) for o in early["owners"]] == [("h", "1/1")]
+    finally:
+        session.close()

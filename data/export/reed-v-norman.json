@@ -6,7 +6,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d",
-  "engine_sha256": "cf218da727dad0504295148978818be27dee6cc972ece4b67e7a3b0e636fffc5",
+  "engine_sha256": "0f2e641b5ca57ea616faa3fd472eb9005fb8dc51806ab3ee7d881b961f25bab0",
   "facts": {
     "people": [
       {
@@ -370,6 +370,10 @@
           "den": "2",
           "quote_id": "children-first-degree"
         }
+      ],
+      "assumptions": [
+        "Rachel Norman Reed is treated as married to J. J. Reed at the death, as entered",
+        "J. C. Reed is treated as a birth child able to inherit from J. J. Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
       ]
     },
     {
@@ -427,6 +431,24 @@
           "den": "4",
           "quote_id": "children-first-degree"
         }
+      ],
+      "assumptions": [
+        "a son of Rachel Norman Reed by her first marriage's birth date is not recorded; treated as born before Rachel Norman Reed died",
+        "Pranthia Robinson's birth date is not recorded; treated as born before Rachel Norman Reed died",
+        "Fannie Middleton's birth date is not recorded; treated as born before Rachel Norman Reed died",
+        "Ruth Davis's birth date is not recorded; treated as born before Rachel Norman Reed died",
+        "Roland Reed's birth date is not recorded; treated as born before Rachel Norman Reed died",
+        "Norman Reed's birth date is not recorded; treated as born before Rachel Norman Reed died",
+        "J. B. Norman's birth date is not recorded; treated as born before Rachel Norman Reed died",
+        "a son of Rachel Norman Reed by her first marriage is treated as a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "Pranthia Robinson is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "Elizabeth Norman Reed is treated as a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "Fannie Middleton is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "Ruth Davis is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "Roland Reed is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "Norman Reed is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "J. B. Norman is treated as a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "J. C. Reed is treated as a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
       ]
     }
   ],

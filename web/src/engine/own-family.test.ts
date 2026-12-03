@@ -101,3 +101,22 @@ test('the worker refuses the child call for no or missing consent and only write
     });
   });
 }, 20000);
+
+test('an undated death is refused for its date before its descendants are counted', async () => {
+  // engine.py and the phones refuse no_death_date before descent_too_deep, so the page must too.
+  await withReplayWorker<unknown, unknown>(async (send) => {
+    expect(await send({ kind: 'own_begin' })).toMatchObject({ kind: 'own_started' });
+    // Test fixture: role names only. A line 31 generations deep under someone with no death date.
+    const people = Array.from({ length: 32 }, (_, i) => `p${i}`);
+    for (const id of people) {
+      expect(await send({ kind: 'own_call', step: { call: 'add_person', args: { id, name: `person ${id}` } } }))
+        .toMatchObject({ outcome: { ok: true } });
+    }
+    for (let i = 1; i < people.length; i++) {
+      const step = { call: 'add_child', args: { child: people[i], parent: people[i - 1] } };
+      expect(await send({ kind: 'own_call', step, eligible: 'yes' })).toMatchObject({ outcome: { ok: true } });
+    }
+    expect(await send({ kind: 'own_call', step: { call: 'settle', args: { decedent: 'p0' } } }))
+      .toMatchObject({ kind: 'own_step', outcome: { refused_codes: ['no_death_date'] } });
+  });
+}, 20000);

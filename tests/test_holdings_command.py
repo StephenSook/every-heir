@@ -311,3 +311,22 @@ def test_the_statute_lines_keep_each_eras_own_quote() -> None:
         for era in ("ga-1863-widow-elects", "ga-1985-ocga-53-4-2")
     ]
     assert urls == want and len(set(want)) == 2, urls
+
+
+def test_an_unclear_later_tract_prints_no_owners_for_any_tract() -> None:
+    """Exit 1 means no owners are printed (AGENTS.md). When a later tract's date is unclear, the
+    earlier tracts' owners must not print either."""
+    from everyheir.engine import Graph
+
+    g = Graph.new()
+    try:
+        g.add_person("a", "alpha holder", alive_on=date(2011, 1, 1))
+        g.add_person("b", "beta holder", died=(date(2010, 1, 1), date(2010, 12, 31)))
+        g.add_holding("a", "alpha", "alpha", 1, 1)
+        g.add_holding("b", "beta", "beta", 1, 1)
+        holdings = [{"tract": t, "tract_name": t} for t in ("alpha", "beta")]
+        lines, reason = cli._owner_lines(g, {"holdings": holdings}, date(2010, 6, 1))
+    finally:
+        g.close()
+    assert reason.startswith("as_of_unclear: beta holder died")
+    assert lines == []

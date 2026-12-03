@@ -103,6 +103,11 @@ WORDING: dict[str, tuple[str, str]] = {
         " outside the marriage without proof, and not the parent's killer. The engine can't"
         " check these facts, so it doesn't work out shares through this link.",
     ),
+    "child_not_eligible": (
+        "You answered No, so this child isn't counted in the shares.",
+        "Remove this child's row to work out the shares without them, or answer Yes if they"
+        " can inherit from this parent.",
+    ),
     "election_unknown": (
         "The record does not say whether the widow took dower or a child's part, and this"
         " era's rule depends on that choice.",
@@ -277,8 +282,10 @@ def table(
     # Raised by the entry server (everyheir mcp) around a tool call.
     when["bad_arguments"] = {"model_tool"}
     when["tool_error"] = {"model_tool"}
-    # Raised by the client, before add_child, when the eligibility question isn't answered yes.
+    # Raised by the client, before add_child: unknown or no answer to the eligibility question,
+    # and a definite no, which leaves the child out.
     when["inheritance_unconfirmed"] = {"entry"}
+    when["child_not_eligible"] = {"entry"}
     when["store_not_verified"] = {"phone_store"}
     gaps = {e.gap_code: e.gap_reason or "" for e in book.eras if e.gap_code}
     missing = sorted(set(when) - set(wording))

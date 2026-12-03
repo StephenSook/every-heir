@@ -79,7 +79,7 @@
       }
     },
     "deaths": {
-      "description": "Each death in replay order. The first refused death stops every later one (earlier_death_refused).",
+      "description": "Each death in replay order. The first refused death stops every later one (earlier_death_refused). A death of someone who held no share then is left out.",
       "type": "array",
       "items": {
         "type": "object",
@@ -104,6 +104,11 @@
                 "quote_id": { "type": "string" }
               }
             }
+          },
+          "assumptions": {
+            "description": "On a settled death only: what the engine assumed to reach these shares, one line each, in the engine's order. A worksheet prints them.",
+            "type": "array",
+            "items": { "type": "string" }
           }
         }
       }

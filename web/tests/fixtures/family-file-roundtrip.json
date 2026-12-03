@@ -1,0 +1,79 @@
+{
+  "note": "Test fixture, not evidence. The court-example preset from Reed v. Norman (1924), saved as the page's family file. Opening `file` and saving it again must give the same file. Opening each `refused` file must fail with its message.",
+  "label": "test fixture, not evidence",
+  "file": {
+    "format": "every-heir-family",
+    "version": 1,
+    "holder": "J. J. Reed",
+    "tract": "the premises in dispute, Catoosa County",
+    "share": "1/1",
+    "death": "1898-01-01 to 1899-12-31",
+    "heirs": [
+      {
+        "name": "Rachel Norman Reed",
+        "evidence": "died",
+        "day": "1920-01-01",
+        "died_to": "1920-12-31"
+      },
+      {
+        "name": "J. C. Reed",
+        "evidence": "alive",
+        "day": "1923-01-27"
+      }
+    ],
+    "marriages": [
+      {
+        "spouse": 1,
+        "sex": "F"
+      }
+    ],
+    "children": [
+      {
+        "child": 2,
+        "parent": "first-holder",
+        "eligible": "yes"
+      }
+    ],
+    "electionAnswer": "child_part"
+  },
+  "refused": [
+    {
+      "file": {
+        "format": "every-heir-family",
+        "version": 1,
+        "holder": "J. J. Reed",
+        "tract": "the premises in dispute, Catoosa County",
+        "share": "1/1",
+        "death": "1898-01-01 to 1899-12-31",
+        "heirs": [
+          {
+            "name": "Rachel Norman Reed",
+            "evidence": "died",
+            "day": "1920-01-01",
+            "died_to": "1919-01-01"
+          },
+          {
+            "name": "J. C. Reed",
+            "evidence": "alive",
+            "day": "1923-01-27"
+          }
+        ],
+        "marriages": [
+          {
+            "spouse": 1,
+            "sex": "F"
+          }
+        ],
+        "children": [
+          {
+            "child": 2,
+            "parent": "first-holder",
+            "eligible": "yes"
+          }
+        ],
+        "electionAnswer": "child_part"
+      },
+      "message": "Heir 1's death range must start with the earlier date."
+    }
+  ]
+}

@@ -218,13 +218,15 @@ def render(book: RuleBook) -> str:
         "",
         "Under every era the engine works the same way:",
         "",
-        "- With no descendants, a surviving spouse takes the whole estate.",
+        "- With no descendants, a surviving spouse takes the whole estate when the era's rule"
+        " covers them. An era that covers widows only refuses a husband (`spouse_not_covered`).",
         "- What's left after the spouse's share splits equally among the child lines. A child"
         " who died first but left descendants is still a line, and that line's share passes"
         " down to them the same way.",
-        "- When every child died first and no spouse survived, the death is refused"
-        " (`all_children_predeceased`), because the statute's nearest-degree rule for that case"
-        " isn't modeled.",
+        "- When every child died first and no spouse survived, the death is refused. It's"
+        " `all_children_predeceased` when a child's descendants survive, because the statute's"
+        " nearest-degree rule for that case isn't modeled, and `no_heirs_in_scope` when no"
+        " descendant survives, because other relatives aren't covered.",
         "- The shares of each death must add up to exactly 1, or the death rolls back.",
         "",
         "Every refusal code, with a plain reason and a fix, is on [refusals.md](refusals.md)"

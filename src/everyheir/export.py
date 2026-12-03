@@ -41,18 +41,10 @@ def _iso(value: Any) -> str | None:
 def settle_in_order(
     graph: Graph, raw: dict[str, Any]
 ) -> list[tuple[str, Settlement | Refusal | None]]:
-    """Settle the family's deaths in the file's order, as the court check does: the first
-    refusal stops every later death, which gets None (not replayed)."""
-    out: list[tuple[str, Settlement | Refusal | None]] = []
-    blocked = False
-    for person in raw["deaths"]:
-        if blocked:
-            out.append((person, None))
-            continue
-        result = graph.settle(person)
-        out.append((person, result))
-        blocked = isinstance(result, Refusal)
-    return out
+    """Settle the family's deaths in the file's order, as the court check does (cc.settle_listed):
+    the first refusal stops every later death, which gets None (not replayed), and a death of
+    someone who never held a share is left out."""
+    return cc.settle_listed(raw, graph.settle)
 
 
 def replay(graph: Graph, raw: dict[str, Any]) -> list[dict[str, Any]]:
@@ -72,6 +64,8 @@ def replay(graph: Graph, raw: dict[str, Any]) -> list[dict[str, Any]]:
             {"heir": s.heir, "num": str(s.num), "den": str(s.den), "quote_id": s.quote_id}
             for s in result.shares
         ]
+        # What the engine assumed to reach these shares, for the worksheets to print.
+        death["assumptions"] = list(result.assumptions)
         deaths.append(death)
     return deaths
 
