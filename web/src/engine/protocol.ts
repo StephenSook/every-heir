@@ -6,6 +6,16 @@ import type { ElectionEra, OwnOutcome, OwnStep } from './own-family';
 
 export const originalHoldingsDate = '0001-01-01';
 
+export type AskRequest =
+  | { kind: 'ask'; statement: string; parameters: Record<string, string> }
+  // The worker already holds every cypher/ file, so a preset's text comes from it, not the page bundle.
+  | { kind: 'ask_preset'; file: string };
+
+export type AskResponse =
+  | { kind: 'ask_result'; columns: string[]; rows: Record<string, unknown>[]; cut: number }
+  | { kind: 'ask_error'; code: 'read_only' | 'query_error'; message: string }
+  | { kind: 'ask_preset'; file: string; statement: string };
+
 export type WorkerRequest =
   | { kind: 'init'; wasm?: ArrayBuffer }
   | { kind: 'load_family'; export: string }
@@ -16,7 +26,8 @@ export type WorkerRequest =
   | { kind: 'own_call'; step: OwnStep; eligible?: 'yes' | 'no' }
   | { kind: 'own_view'; asof: string; commit?: true }
   | { kind: 'hood'; asof: string; privateFamily: boolean }
-  | { kind: 'holdings'; asof: string };
+  | { kind: 'holdings'; asof: string }
+  | AskRequest;
 
 export type Snapshot = { kind: 'holdings'; asof: string; rows: Holding[]; unclear: string[]; paths: HoldingPaths[]; queryMs: number };
 export type HoodOperator = {
@@ -55,5 +66,6 @@ export type WorkerResponse =
   | HoodRead
   | Snapshot
   | Refusal
+  | AskResponse
   | { kind: 'edited' | 'undone'; facts: FamilyExport['facts']; deaths: FamilyExport['deaths']; unsettled: string[]; snapshot: Snapshot }
   | { kind: 'fatal'; message: string };

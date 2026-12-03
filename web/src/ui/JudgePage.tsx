@@ -1,10 +1,20 @@
+import type { ComponentProps } from 'preact';
 import { useState } from 'preact/hooks';
+import type { FamilyExport } from '../engine/export-types';
 import { ActionBlock } from './ActionBlock';
+import { AskGraph } from './AskGraph';
 import { UnderTheHood, type HoodSource } from './UnderTheHood';
 
 const quickStart = 'bash scripts/judge-demo.sh';
 const cli = 'uv run everyheir holdings --family reed-v-norman --asof 1920-12-31';
 const mcp = 'DO_NOT_TRACK=1 relate serve --mcp stdio --read-only --database data/every-heir.rl';
+const reedDecedent = 'jj-reed';
+
+type AskContext = {
+  send: ComponentProps<typeof AskGraph>['send'];
+  asof: string;
+  facts: Pick<FamilyExport['facts'], 'tracts' | 'people'>;
+};
 
 function Command({ command }: { command: string }) {
   const [message, setMessage] = useState('Copy');
@@ -21,7 +31,7 @@ function Command({ command }: { command: string }) {
   </div>;
 }
 
-export function JudgePage({ revealHood, live }: { revealHood: boolean; live: HoodSource }) {
+export function JudgePage({ revealHood, live, ask }: { revealHood: boolean; live: HoodSource; ask?: AskContext }) {
   return <article class="record-page">
     <p class="case-label">Three-minute walkthrough</p>
     <h1 tabIndex={-1}>Judge</h1>
@@ -45,6 +55,11 @@ export function JudgePage({ revealHood, live }: { revealHood: boolean; live: Hoo
         <p>Use the 1899 court death button, or enter a family.</p>
       </li>
     </ol>
+    {ask && <AskGraph send={ask.send} defaults={{
+      tract: ask.facts.tracts.length === 1 ? ask.facts.tracts[0].id : undefined,
+      as_of: ask.asof,
+      x: ask.facts.people.some(({ id }) => id === reedDecedent) ? reedDecedent : undefined,
+    }} />}
     <details class="record-disclosure">
       <summary>Install for offline use</summary>
       <p>On iPhone, open Safari, tap Share, then tap Add to Home Screen.</p>

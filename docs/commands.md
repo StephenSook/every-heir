@@ -1104,8 +1104,8 @@ Stdout
 11 no  geospatial: -
 12 yes temporal modelling: cypher/add_person.cypher:1 (+15 more)
 13 yes transactions: src/everyheir/engine.py:586 (+1 more)
-14 yes EXPLAIN and PROFILE shown to a user: src/everyheir/explain.py:83 (+1 more)
-15 yes MCP driven by an agent host: web/src/ui/JudgePage.tsx:7 (+0 more)
+14 yes EXPLAIN and PROFILE shown to a user: src/everyheir/explain.py:83 (+2 more)
+15 yes MCP driven by an agent host: web/src/ui/JudgePage.tsx:10 (+0 more)
 16 yes agent skill: README.md:357 (+0 more)
 17 yes Bolt or HTTP: README.md:366 (+1 more)
 18 no  pull and push: -
@@ -1115,7 +1115,7 @@ Stdout
 22 no  Arrow or pandas handoff: -
 23 no  read-only follower: -
 24 no  safe mode used on purpose: -
-14 of 24 capability families on the judged path (walked 147 files)
+14 of 24 capability families on the judged path (walked 149 files)
 ```
 
 ## `scripts/relate_forward.sh`

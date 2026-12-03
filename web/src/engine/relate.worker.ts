@@ -1,9 +1,12 @@
-import init from '@relate/relate-wasm';
+import init, { type RelateDb } from '@relate/relate-wasm';
 import wasmUrl from '@relate/relate-wasm/relate_bg.wasm?url';
 import { isWasmTrap } from '@relate/relate-wasm/trap.js';
 import type { FamilyExport } from './export-types';
-import { originalHoldingsDate, type Snapshot, type WorkerRequest, type WorkerResponse } from './protocol';
-import { loadCypher } from './queries';
+import {
+  originalHoldingsDate, type AskRequest, type AskResponse, type Snapshot, type WorkerRequest, type WorkerResponse,
+} from './protocol';
+import { parseExactJson } from './rational';
+import { loadCypher, loadedCypherFiles } from './queries';
 import { Replay } from './replay';
 import { query, ReplayRefusal } from './graph';
 import { readHood } from './hood';
@@ -82,6 +85,52 @@ function edited(kind: 'edited' | 'undone', graph: Replay, asof?: string): Worker
   };
 }
 
+type Plan = { operator: string; details: string; children: Plan[] };
+type QueryResult = {
+  error: string | null;
+  columns: string[];
+  rows: Record<string, unknown>[];
+  plan?: { schema: string; profiled: boolean; root: Plan } | null;
+};
+
+function procedureCalls(plan: Plan): string[] {
+  const children = plan.children.flatMap(procedureCalls);
+  return plan.operator === 'ProcedureCall' ? [plan.details, ...children] : children;
+}
+
+function askGraph(db: Pick<RelateDb, 'execute'>, { statement, parameters }: Extract<AskRequest, { kind: 'ask' }>): AskResponse {
+  const refused: AskResponse = { kind: 'ask_error', code: 'read_only', message: 'This box is read-only.' };
+  const bindings = JSON.stringify(parameters);
+  const execute = (text: string) => parseExactJson(db.execute(text, bindings)) as QueryResult;
+
+  // WASM can open an empty read-only store, but cannot load this in-memory graph into it.
+  // First plan one statement. Relate then checks it inside EXISTS, where its parser
+  // refuses writes and LOAD CSV, including clauses omitted from the displayed plan.
+  const planned = execute(`EXPLAIN\n${statement}`);
+  if (planned.error) return planned.error.includes('writes are not allowed in subquery expressions')
+    ? refused : { kind: 'ask_error', code: 'query_error', message: planned.error };
+  if (planned.plan?.schema !== 'relate.plan/v1' || planned.plan.profiled !== false) return refused;
+  const checked = execute(`EXPLAIN RETURN EXISTS {\n${statement}\n} AS read_only`);
+  if (checked.error || checked.plan?.schema !== 'relate.plan/v1' || checked.plan.profiled !== false) return refused;
+
+  // Some DBMS procedures change session state despite passing EXISTS. Procedure calls
+  // must be present in the plan so we can check their mode. The version call is safe.
+  const callTokens = /\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*"|`(?:``|[^`])*`|(\bCALL\b)(?!\s*[{(])/gi;
+  const calls = procedureCalls(planned.plan.root);
+  if (calls.length !== Array.from(statement.matchAll(callTokens)).filter(([, call]) => call).length) return refused;
+  const otherCalls = calls.filter((call) => call.toLowerCase() !== 'dbms.components()');
+  if (otherCalls.length) {
+    const modes = execute("SHOW PROCEDURES YIELD name, mode WHERE mode = 'READ' RETURN name");
+    const allowed = new Set(modes.rows.map(({ name }) => `${name}()`.toLowerCase()));
+    if (modes.error || otherCalls.some((call) => !allowed.has(call.toLowerCase()))) return refused;
+  }
+
+  const { columns, rows, error } = execute(statement);
+  if (error) return { kind: 'ask_error', code: 'query_error', message: error };
+  const shown = rows.slice(0, 100);
+  return { kind: 'ask_result', columns, rows: shown, cut: rows.length - shown.length };
+}
+
 async function respond(data: WorkerRequest): Promise<WorkerResponse> {
   startup ??= start(data.kind === 'init' ? data.wasm : undefined).catch(reportFailure);
   const ready = await startup;
@@ -151,7 +200,16 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     current = next;
     return { kind: 'replayed', deaths: next.deaths };
   }
+  if (data.kind === 'ask_preset') {
+    // An unknown name is a query error, never a fatal one: the engine keeps working.
+    const name = /^([\w-]+)\.cypher$/.exec(data.file)?.[1];
+    const statement = name && loadedCypherFiles().includes(data.file) ? loadCypher(name) : undefined;
+    return statement === undefined
+      ? { kind: 'ask_error', code: 'query_error', message: `Unknown Cypher file: ${data.file}` }
+      : { kind: 'ask_preset', file: data.file, statement };
+  }
   if (!current) throw new Error('Replay a family before reading its holdings.');
+  if (data.kind === 'ask') return askGraph(current['db'], data);
   if (data.kind === 'edit') {
     const next = current.edit(data.changes);
     let result: WorkerResponse;

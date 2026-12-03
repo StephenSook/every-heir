@@ -337,7 +337,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     ]} />, document.querySelector('#command-menu')!);
 
   const hood = { facts, snapshot, send, privateFamily: !!privateFamily };
-  if (routePath === '/judge') return <>{menu}<JudgePage revealHood={params.get('section') === 'under-the-hood'} live={hood} /></>;
+  // Ask the graph reads the court family's graph, so it is offered only while one is on screen.
+  if (routePath === '/judge') return <>{menu}<JudgePage revealHood={params.get('section') === 'under-the-hood'} live={hood}
+    ask={privateFamily ? undefined : { send, asof: snapshot.asof, facts }} /></>;
   if (routePath === '/check') return <>{menu}<article class="record-page">
     <h1 tabIndex={-1}>Court check</h1>
     <CourtCheckTable caseId={params.get('case')} />
