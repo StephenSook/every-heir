@@ -32,7 +32,9 @@ NOTE = (
 ALIVE = "2012-01-01"
 
 
-def person(id: str, name: str, *, died: str | None = None, alive: str | None = None, sex: str | None = None):
+def person(
+    id: str, name: str, *, died: str | None = None, alive: str | None = None, sex: str | None = None
+):
     args: dict[str, Any] = {"id": id, "name": name}
     if died:
         args["died"] = [died, died]
@@ -47,36 +49,51 @@ def child(c: str, p: str):
     return {"call": "add_child", "args": {"child": c, "parent": p}}
 
 
-HOLDING = {"call": "add_holding", "args": {"person": "x", "tract": "tract", "tract_name": "the home place", "num": 1, "den": 1}}
+HOLDING = {
+    "call": "add_holding",
+    "args": {"person": "x", "tract": "tract", "tract_name": "the home place", "num": 1, "den": 1},
+}
 
 CASES: dict[str, dict[str, Any]] = {
     # The first holder dies, then a child who inherited dies leaving two grandchildren.
     "three_generations": {
         "entries": [
-            person("x", "first holder", died="2001-03-01", sex="M"), HOLDING,
-            person("a", "child a", alive=ALIVE), child("a", "x"),
-            person("b", "child b", died="2005-06-01"), child("b", "x"),
-            person("b1", "grandchild b1", alive=ALIVE), child("b1", "b"),
-            person("b2", "grandchild b2", alive=ALIVE), child("b2", "b"),
+            person("x", "first holder", died="2001-03-01", sex="M"),
+            HOLDING,
+            person("a", "child a", alive=ALIVE),
+            child("a", "x"),
+            person("b", "child b", died="2005-06-01"),
+            child("b", "x"),
+            person("b1", "grandchild b1", alive=ALIVE),
+            child("b1", "b"),
+            person("b2", "grandchild b2", alive=ALIVE),
+            child("b2", "b"),
         ],
         "dates": ["2001-03-01", "2005-06-01"],
     },
     # A child who died before the first holder holds nothing, so that death is not settled.
     "heir_died_first": {
         "entries": [
-            person("x", "first holder", died="2001-03-01", sex="M"), HOLDING,
-            person("a", "child a", alive=ALIVE), child("a", "x"),
-            person("c", "child c", died="1999-01-01"), child("c", "x"),
+            person("x", "first holder", died="2001-03-01", sex="M"),
+            HOLDING,
+            person("a", "child a", alive=ALIVE),
+            child("a", "x"),
+            person("c", "child c", died="1999-01-01"),
+            child("c", "x"),
         ],
         "dates": ["2001-03-01"],
     },
     # A child and that child's own child die on the same day: who outlived whom is unclear.
     "same_day_heirs": {
         "entries": [
-            person("x", "first holder", died="2001-03-01", sex="M"), HOLDING,
-            person("a", "child a", alive=ALIVE), child("a", "x"),
-            person("b", "child b", died="2005-06-01"), child("b", "x"),
-            person("b1", "grandchild b1", died="2005-06-01"), child("b1", "b"),
+            person("x", "first holder", died="2001-03-01", sex="M"),
+            HOLDING,
+            person("a", "child a", alive=ALIVE),
+            child("a", "x"),
+            person("b", "child b", died="2005-06-01"),
+            child("b", "x"),
+            person("b1", "grandchild b1", died="2005-06-01"),
+            child("b1", "b"),
         ],
         # After the refused death the share stays with child b, whose estate is not worked out.
         "dates": ["2001-03-01", "2005-06-01"],
@@ -120,11 +137,19 @@ def document() -> dict[str, Any]:
             owners = {}
             for as_of in case["dates"]:
                 held = graph.holdings("tract", date.fromisoformat(as_of))
-                owners[as_of] = {h.owner: f"{h.num}/{h.den}" for h in sorted(held.owners, key=lambda h: h.owner)}
+                owners[as_of] = {
+                    h.owner: f"{h.num}/{h.den}" for h in sorted(held.owners, key=lambda h: h.owner)
+                }
         finally:
             graph.close()
         cases[name] = {"entries": case["entries"], "settled": settled, "owners": owners}
-    return {"note": NOTE, "label": "test fixture, not evidence", "mode": "release", "rules_sha256": book.sha256, "cases": cases}
+    return {
+        "note": NOTE,
+        "label": "test fixture, not evidence",
+        "mode": "release",
+        "rules_sha256": book.sha256,
+        "cases": cases,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
