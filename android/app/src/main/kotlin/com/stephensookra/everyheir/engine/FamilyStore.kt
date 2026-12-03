@@ -12,6 +12,9 @@ import com.stephensookra.everyheir.core.Settle
 import com.stephensookra.everyheir.core.civilDate
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.LinkOption
+import kotlin.io.path.ExperimentalPathApi
+import kotlin.io.path.deleteRecursively
 
 internal data class FamilyPerson(val id: String, val name: String, val aliveOn: CivilDate?)
 
@@ -139,7 +142,14 @@ internal class FamilyStore(
         val directory: File, val snapshot: FamilySnapshot, val working: File = directory.resolve("working.rl"),
     )
 
-    override fun open(): FamilySnapshot = rebuild(emptyList()).also { opened = it }.snapshot
+    @OptIn(ExperimentalPathApi::class)
+    override fun open(): FamilySnapshot {
+        Files.newDirectoryStream(cache.toPath(), "every-heir-*").use { entries ->
+            entries.filter { Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS) }
+                .forEach { it.deleteRecursively() }
+        }
+        return rebuild(emptyList()).also { opened = it }.snapshot
+    }
 
     override fun addChild(name: String, parent: String, bornYear: String, aliveOn: String): Attempt {
         val trimmedName = name.trim()
