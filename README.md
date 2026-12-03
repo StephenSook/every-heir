@@ -21,7 +21,7 @@ Every Heir holds the family as a graph: who's whose child, who married whom, who
 ## How it uses Relate
 
 - Mode: single file.
-- Why this mode: One family store is small, a judge can open it with one command, and it's committed so the result can be checked without running the build.
+- Why this mode: One committed file that a judge opens read-only with one command, so the result can be checked without running the build. In memory it would vanish with the process, and a folder has no single SHA-256 to pin, commit and bundle on the phones.
 - What the graph models: `Person` nodes linked by `CHILD_OF`, `MARRIED` and `DIED_WITH` (no evidence of who died first), `HELD` from an original holder to a `Tract`, and `PASSED_TO` from each person who died to each heir, with the share as a fraction and the rule and quote behind it. Each settled death points at its `Rule` era with `SETTLED_UNDER`, and each rule points at the statute lines it rests on with `QUOTES`. What every node and relationship means is in [ontology/every-heir.yaml](ontology/every-heir.yaml), and the store keeps that ontology inside the `.rl` file.
 
 ```mermaid
