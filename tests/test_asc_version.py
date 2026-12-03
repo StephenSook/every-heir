@@ -64,7 +64,7 @@ class StoreFixture:
         self.versions: list[Body] = []
         self.review_error: Body | None = None
         self.delete_error: Body | None = None
-        self.territories = [item("territories", code) for code in ("CAN", "USA")]
+        self.territories = [item("territories", code) for code in ("CAN", "CHN", "USA")]
         app_locale = item("appInfoLocalizations", "test-app-en", locale="en-US")
         self.reads: dict[str, Body | None] = {
             f"{APP}/appStoreVersions": {"data": self.versions},
@@ -84,7 +84,7 @@ class StoreFixture:
                 "data": item("betaAppReviewDetails", "test-beta", **CONTACT)
             },
             f"{APP}/appPriceSchedule": {"data": item("appPriceSchedules", "test-price")},
-            "/v1/appPriceSchedules/test-price/baseTerritory": {"data": self.territories[1]},
+            "/v1/appPriceSchedules/test-price/baseTerritory": {"data": self.territories[2]},
             "/v1/appPriceSchedules/test-price/manualPrices": {
                 "data": [{"relationships": {"appPricePoint": {"data": {"id": "test-free"}}}}],
                 "included": [item("appPricePoints", "test-free", customerPrice="0.0")],
@@ -164,7 +164,7 @@ class StoreFixture:
                     ),
                     "relationships": {"territory": {"data": {"type": "territories", "id": code}}},
                 }
-                for code in ("CAN", "USA")
+                for code in ("CAN", "CHN", "USA")
                 if code != missing
             ]
         }
@@ -256,10 +256,7 @@ class StoreFixture:
             assert sent["attributes"]["availableInNewTerritories"] is True
             assert {
                 row["relationships"]["territory"]["data"]["id"] for row in body["included"]
-            } == {
-                "USA",
-                "CAN",
-            }
+            } == {str(t["id"]) for t in self.territories}
             assert all(row["attributes"]["available"] is True for row in body["included"])
             self.set_availability()
             result_availability = self.reads[AVAILABILITY]
@@ -326,6 +323,23 @@ def test_prepare_update(
         "test-version-1.0" not in path and path != "/v2/appAvailabilities"
         for _, path, _ in store.writes
     )
+
+
+def test_china_mainland_may_stay_off(
+    release: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """China mainland is off in App Store Connect (its Security Assessment and AIGC answers are
+    missing), so that one territory may be unavailable. Any other territory off still stops it."""
+    script, store = release
+    store.add_version("1.0", "WAITING_FOR_REVIEW")
+    store.add_version("1.1", "PREPARE_FOR_SUBMISSION")
+    store.set_availability(disabled="CHN")
+
+    assert script.main(["asc_version.py", "test-key", "prepare", "8"]) == 0
+    out = capsys.readouterr().out
+    assert "ok availability already set" in out
+    assert "CHN" in out
+    assert all(path != "/v2/appAvailabilities" for _, path, _ in store.writes)
 
 
 @pytest.mark.parametrize(

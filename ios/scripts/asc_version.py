@@ -712,6 +712,12 @@ def free_price(*, dry_run: bool) -> None:
     say(f"ok   price: HTTP {status}, read back {after} (was {now})")
 
 
+# Territories that may stay unavailable, with the reason. App Store Connect lists China
+# mainland's Security Assessment and AIGC answers as missing (read 2026-12-03), so the app is not
+# offered there. Every other territory must be available.
+MAY_BE_UNAVAILABLE = {"CHN": "China mainland: its Security Assessment and AIGC answers are missing"}
+
+
 def verify_availability(record: Body, territories: list[str]) -> None:
     rows = all_of(
         f"/v2/appAvailabilities/{record['id']}/territoryAvailabilities?limit=200&include=territory",
@@ -733,11 +739,14 @@ def verify_availability(record: Body, territories: list[str]) -> None:
         differences.append(f"missing territories {missing}")
     if unexpected := sorted(available.keys() - set(territories)):
         differences.append(f"unexpected territories {unexpected}")
-    if off := sorted(code for code, on in available.items() if not on):
-        differences.append(f"unavailable territories {off}")
+    off = sorted(code for code, on in available.items() if not on)
+    if blocked := [code for code in off if code not in MAY_BE_UNAVAILABLE]:
+        differences.append(f"unavailable territories {blocked}")
     if differences:
         say("FAIL availability differs. " + ". ".join(differences))
         raise SystemExit(1)
+    for code in off:
+        say(f"ok   availability: {code} is off by design ({MAY_BE_UNAVAILABLE[code]})")
 
 
 def availability() -> list[str] | None:
