@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import subprocess
 from datetime import date
 from fractions import Fraction
 from pathlib import Path
@@ -32,6 +33,7 @@ ROW_START = re.compile(r"^\s*Code sections? \d", re.IGNORECASE)
 # A row ends at its bill reference ("SB 125"); a row that wraps continues until one appears.
 BILL = re.compile(r"\b[HS][BR] \d+")
 CODE_SECTION = re.compile(r"\d+-\d+[A-Z]*-\d+(?:\.\d+)?[A-Z]*")
+RANGE = re.compile(rf"({CODE_SECTION.pattern})\s*through\s*({CODE_SECTION.pattern})")
 # Words a row may hold besides section numbers. Anything else in a row fails the parse.
 ROW_WORDS = re.compile(
     r"\bthrough\b|\band\b|,|\(formerly\b|\(redesignated to\b|\bCode sections?\b|\)|\s",
@@ -75,13 +77,12 @@ def position(section: str) -> tuple[int | str, ...]:
 
 
 def sections_in(listed: str) -> list[tuple[str, str]]:
+    """Each "X through Y" as a range, however many one part holds, and every other number as a
+    single section."""
     found: list[tuple[str, str]] = []
     for part in re.split(r",|/|\band\b", listed):
-        ends = CODE_SECTION.findall(part)
-        if re.search(r"through", part) and len(ends) == 2:
-            found.append((ends[0], ends[1]))
-        else:
-            found.extend((one, one) for one in ends)
+        found += RANGE.findall(part)
+        found += [(one, one) for one in CODE_SECTION.findall(RANGE.sub(" ", part))]
     return found
 
 
@@ -155,6 +156,12 @@ def test_the_parser_reads_a_spaced_number_a_chapter_row_and_refuses_unread_text(
         "Code Sections 53-2-9 through 53-2-12; amended/formerly 53-2-1\n   through 53-2-4 . . SB 1"
     )
     assert covers(rows_in(wrapped), "53-2-1")
+    # Two ranges on one row: the sections and their former numbers.
+    two = (
+        "Code Sections 53-2-9 through 53-2-12\n    (formerly 53-1-9 through53-2-3); amended. . SB 1"
+    )
+    assert covers(rows_in(two), "53-2-10") and covers(rows_in(two), "53-2-1")
+    assert covers(rows(2023), "14-3-706")
     assert chapters_in("Code Title 53, Chapter 2; amended.") == [(53, 2)]
     with pytest.raises(AssertionError):
         rows_in("Code Section 53-2-1 except subsection (c); amended.")
@@ -259,7 +266,7 @@ def test_a_coverage_phrase_its_quote_does_not_state_unverifies_the_era() -> None
 
 
 def family(died: date, development: bool) -> Graph:
-    g = Graph.new(development=development)
+    g = Graph.new(development=development, book=load_rules(REPO_ROOT))
     g.add_person("x", "decedent", died=(died, died), sex="M")
     g.add_holding("x", "t", "the tract", 1, 1)
     g.add_person("s", "spouse", alive_on=LATER, sex="F")
@@ -419,3 +426,97 @@ def test_an_unreadable_coverage_file_is_a_problem_not_a_crash(
     verified, problems = verify_era(raw_era(ERA), root)
     assert not verified
     assert any("summary-2026.txt" in p and "can't be read" in p for p in problems), problems
+
+
+def set_source(root: Path, source_id: str, **fields: object) -> None:
+    manifest = root / "sources/manifest.json"
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    for source in data["sources"]:
+        if source["id"] == source_id:
+            source.update(fields)
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_rewriting_the_pdf_sources_as_whole_files_cannot_restore_an_older_check(
+    tmp_path: Path,
+) -> None:
+    """Review round 4: each PDF source rewritten as a whole file pinned at its text hash, with
+    the check recorded at 8fc21c9 pasted back, rebuilt that check's digest and settled 2026."""
+    root = copied_root(tmp_path)
+    manifest = root / "sources/manifest.json"
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    for source in data["sources"]:
+        if source["store"] == "pdf-text":
+            source["store"] = "whole"
+            source["sha256"] = source.pop("text_sha256")
+            source.pop("extracted_with", None)
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+    old = subprocess.run(
+        ["git", "show", "8fc21c9:rules/georgia.json"],
+        cwd=REPO_ROOT, capture_output=True, text=True, check=True,
+    ).stdout  # fmt: skip
+    (old_era,) = [e for e in json.loads(old)["eras"] if e["id"] == ERA]
+    rules = root / "rules/georgia.json"
+    book = json.loads(rules.read_text(encoding="utf-8"))
+    for era in book["eras"]:
+        if era["id"] == ERA:
+            era["person_checks"] = old_era["person_checks"]
+    rules.write_text(json.dumps(book), encoding="utf-8")
+    assert not load_rules(root).era(ERA).person_checked
+
+
+def test_an_era_quoting_a_pdf_source_must_name_it_as_a_coverage_source() -> None:
+    era = raw_era(ERA)
+    named = era["coverage_sources"]
+    assert isinstance(named, list)
+    era["coverage_sources"] = [s for s in named if s != "ga-laws-2025-hb327"]
+    verified, problems = verify_era(era, REPO_ROOT)
+    assert not verified
+    assert any("ga-laws-2025-hb327" in p and "coverage_sources must name it" in p for p in problems)
+
+
+def test_an_unreadable_quoted_pdf_is_a_problem_not_a_crash(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = copied_root(tmp_path)
+    target = root / "sources/ga-laws/2025-hb327.txt"
+    real = Path.read_bytes
+
+    def refuse(self: Path) -> bytes:
+        if self == target:
+            raise PermissionError(13, "Permission denied")
+        return real(self)
+
+    monkeypatch.setattr(Path, "read_bytes", refuse)
+    book = load_rules(root)
+    assert not book.era(ERA).verified and book.era(BEFORE).verified
+    _, problems = verify_era(raw_era(ERA), root)
+    assert any("2025-hb327.txt" in p and "can't be read" in p for p in problems), problems
+
+
+def test_a_null_text_pin_is_a_problem_not_a_crash(tmp_path: Path) -> None:
+    root = copied_root(tmp_path)
+    set_source(root, "ga-laws-2025-hb327", text_sha256=None)
+    book = load_rules(root)
+    assert not book.era(ERA).verified and book.era(BEFORE).verified
+
+
+def test_a_placeholder_origin_is_not_a_pin(tmp_path: Path) -> None:
+    root = copied_root(tmp_path)
+    set_source(root, "ga-laws-2025-hb327", sha256="pending")
+    verified, problems = verify_era(raw_era(ERA), root)
+    assert not verified
+    assert any("ga-laws-2025-hb327" in p and "origin" in p for p in problems), problems
+
+
+def test_the_settlement_helper_reads_this_checkouts_rules(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: dict[str, object] = {}
+    real = Graph.new
+
+    def spy(**kwargs: object) -> Graph:
+        seen.update(kwargs)
+        return real(**kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(Graph, "new", staticmethod(spy))
+    family(date(2026, 6, 1), development=False).close()
+    assert getattr(seen.get("book"), "root", REPO_ROOT) == REPO_ROOT and "book" in seen

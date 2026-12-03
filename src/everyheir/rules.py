@@ -13,6 +13,7 @@ from everyheir.quotes import (
     SNIPPET_LABEL,
     SourceFile,
     check_quote,
+    is_pin,
     manifest_files,
     normalise,
     reading_text,
@@ -172,7 +173,7 @@ def _pinned_file_problems(root: Path, entry: SourceFile, label: str) -> list[str
     """A file an era rests on must be readable, match its pin, and, for a PDF source, carry the
     PDF's own pinned hash too."""
     problems = []
-    if entry.is_pdf_text and not entry.origin_sha256:
+    if entry.is_pdf_text and not is_pin(entry.origin_sha256):
         problems.append(f"{label} has no pinned origin hash for its PDF")
     path = root / entry.path
     try:
@@ -212,6 +213,8 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
     elif start_basis != "statute" and not raw.get("start_note"):
         problems.append(f"start_basis {start_basis}: needs a start_note saying why")
     files = manifest_files(root)
+    listed = raw.get("coverage_sources")
+    named_sources = set(listed) if isinstance(listed, list) else set()
     rule_text: dict[str, str] = {}
     date_text: dict[str, str] = {}
     session_dates: dict[str, str] = {}
@@ -229,10 +232,18 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
                 problems.append(
                     f"quote {quote['id']}: {entry.path} is {entry.span}, not statute text"
                 )
-        if entry is not None and entry.is_pdf_text and not entry.origin_sha256:
-            problems.append(
-                f"quote {quote['id']}: {entry.source_id} has no pinned origin hash for its PDF"
-            )
+        if entry is not None and entry.is_pdf_text:
+            if not is_pin(entry.origin_sha256):
+                problems.append(
+                    f"quote {quote['id']}: {entry.source_id} has no pinned origin hash for its PDF"
+                )
+            # A PDF source's pins reach the digest through coverage_sources, which hashes every
+            # listed source the same way whatever its store.
+            if entry.source_id not in named_sources:
+                problems.append(
+                    f"quote {quote['id']}: {entry.source_id} is a PDF source, so coverage_sources"
+                    " must name it"
+                )
         for problem in check_quote(root, quote["file"], quote["source"], quote["text"]):
             problems.append(f"quote {quote['id']}: {problem}")
         cite = quote.get("cite")
@@ -376,10 +387,10 @@ def rule_digest(raw: dict[str, Any], files: dict[str, SourceFile]) -> str:
     named = raw.get("coverage_sources")
     if isinstance(named, list):
         body["coverage_sources_sha256"] = {
+            # Always the pair, whatever the source's store, so rewriting a PDF source as a
+            # plain file can't rebuild a digest from before origin hashes were bound.
             source_id: sorted(
-                [f.sha256, f.origin_sha256] if f.is_pdf_text else f.sha256
-                for f in files.values()
-                if f.source_id == source_id
+                [f.sha256, f.origin_sha256] for f in files.values() if f.source_id == source_id
             )
             for source_id in named
             if isinstance(source_id, str)

@@ -62,6 +62,11 @@ def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def is_pin(value: object) -> bool:
+    """A SHA-256 pin as the manifest records it: 64 lowercase hex digits, nothing else."""
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
 SPANS = frozenset({"statute", "annotation", "opinion"})
 
 
@@ -87,21 +92,22 @@ def manifest_files(root: Path) -> dict[str, SourceFile]:
     data: dict[str, Any] = json.loads((root / "sources" / "manifest.json").read_text("utf-8"))
     files: dict[str, SourceFile] = {}
     for source in data["sources"]:
+        # A missing or null pin reads as empty, so the era that rests on it is refused rather
+        # than the whole rule book failing to load.
         if source["store"] in ("whole", "snippets"):
-            entries = [(source["path"], source["sha256"], source["span"])]
+            entries = [(source["path"], source.get("sha256") or "", source["span"])]
         elif source["store"] == "pdf-text":
-            # The repo keeps the PDF's text layer; its own SHA-256 is text_sha256. A missing pin
-            # reads as empty, so the era that rests on it is refused rather than the load failing.
-            entries = [(source["path"], source.get("text_sha256", ""), source["span"])]
+            # The repo keeps the PDF's text layer; its own SHA-256 is text_sha256.
+            entries = [(source["path"], source.get("text_sha256") or "", source["span"])]
         else:
-            entries = [(e["path"], e["sha256"], e["span"]) for e in source["extracts"]]
+            entries = [(e["path"], e.get("sha256") or "", e["span"]) for e in source["extracts"]]
         for path, digest, span in entries:
             if span not in SPANS:
                 raise ValueError(f"{path}: span {span!r} is not one of {sorted(SPANS)}")
             files[path] = SourceFile(
                 source["id"], source["kind"], source["url"], path, digest, span,
                 source["title"], source.get("reading", ""), source["store"] == "snippets",
-                source.get("sha256", "") if source["store"] == "pdf-text" else "",
+                (source.get("sha256") or "") if source["store"] == "pdf-text" else "",
                 source["store"] == "pdf-text",
             )  # fmt: skip
     return files
@@ -143,9 +149,14 @@ def check_quote(root: Path, file: str, source_id: str, text: str) -> list[str]:
     path = root / file
     if not path.is_file():
         return [f"{file} is missing"]
-    actual = sha256_file(path)
-    if actual != entry.sha256:
-        return [f"{file} sha256 {actual[:12]} does not match the manifest {entry.sha256[:12]}"]
-    if not any(phrase in stretch for stretch in _stretches(path, actual)):
-        return [f"quote not found verbatim in {file}"]
+    if not is_pin(entry.sha256):
+        return [f"{file} has no pinned SHA-256 in sources/manifest.json"]
+    try:
+        actual = sha256_file(path)
+        if actual != entry.sha256:
+            return [f"{file} sha256 {actual[:12]} does not match the manifest {entry.sha256[:12]}"]
+        if not any(phrase in stretch for stretch in _stretches(path, actual)):
+            return [f"quote not found verbatim in {file}"]
+    except OSError as error:
+        return [f"{file} can't be read: {error.strerror}"]
     return []

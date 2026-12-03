@@ -3777,3 +3777,21 @@ One entry per change: what changed, why, and how it was checked.
 - What: the prediction test and web/scripts/store-evidence.py find their checkout from their own path. The README says a `--smoke` run can still call the model, up to its dollar cap.
 - Why: review round 3 on the eras (Astra) found both could read a sibling checkout through a shared virtual environment, and a smoke run at a tiny cap makes no call.
 - Checked: the prediction, evidence and guard tests pass.
+
+### Bind PDF pins whatever the store, and fail closed on a bad pin or an unreadable quote
+
+- What: a coverage source always hashes into the rule digest as the pair (text hash, PDF origin hash), whatever its store. An era that quotes a PDF source must name it in coverage_sources. Each of these is a named problem that unverifies the era instead of stopping the whole rule book from loading:
+  - a pin that's missing, null or not 64 hex digits;
+  - a quoted file that can't be read.
+
+  The table parser reads two ranges on one row ("14-3-704 through 14-3-707 (formerly 14-3-705 through14-3-708)"). The 2026 settlement test passes this checkout's rule book. CHANGES-AFTER-SEAL gets a row and one sentence on the risk that remains.
+- Why: review round 4 on the eras (Astra) found:
+  - rewriting the six PDF sources as whole files pinned at their text hashes, with the check from 8fc21c9 pasted back, rebuilt that check's digest, and release settled a 2026 death;
+  - an unreadable HB 327 text or a null text pin crashed a 1920 query;
+  - "pending" passed as an origin pin;
+  - the parser dropped the sections inside two ranges on one row;
+  - the settlement test could read a sibling checkout's rules.
+- Checked:
+  - every new test failed first: the exploit restored the old check, PermissionError, TypeError, "pending" verified, two ranges read as four sections, and the helper without the local book;
+  - all six coverage sources were already PDFs hashed as pairs, so no era's digest moved and every person check stands as recorded;
+  - 14-3-706 in 2023 is a positive control.
