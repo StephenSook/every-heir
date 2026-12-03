@@ -3966,3 +3966,9 @@ One entry per change: what changed, why, and how it was checked.
   - the test bypassed curl;
   - through a shared virtual environment, the test could read a sibling checkout's README.
 - Checked: the missing-file case failed first (exit 0). It now exits non-zero with no output. The success case still prints the README's eight owners byte for byte.
+
+### The phones ask the eligibility question on the Add a relative sheet too
+
+- What: on both phones, the court family's Add a relative sheet now asks the same question the own-family form and the web ask before a child link: "Is <child> a birth child able to inherit from <parent>: not adopted out, not born outside the marriage without proof, not the parent's killer?", with Yes, No and Unknown. Only Yes adds the child. No, Unknown or no answer shows the inheritance_unconfirmed stop card with the bundled catalogue's reason and fix, and nothing is saved. Changing the parent or loading the preset clears the answer. The sheet's button reads Cancel until a child is added, then Close. The answers carry VoiceOver and TalkBack labels and their selected state. The README sentence now says the phone apps ask before every child link they add, and claims.yml has one row per phone and path, each bound to its check and test. The iPhone review notes answer Yes in steps 2 and 4, and step 4 ends with Cancel.
+- Why: the web asks on every add-child path (PR #37), and the phones' court-family sheet added a child no one had confirmed could inherit.
+- Checked: on Android, 95 device tests pass and ci-local passes 21 of 21. On the iPhone, 100 unit tests and the eight three-screens UI tests pass. With each phone's check turned off, its eligibility tests fail (Android 2, iPhone 1). claims_grep, the listing check and its controls pass.

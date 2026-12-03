@@ -898,3 +898,35 @@
   in: ["web/src/engine/edit-facts.ts"]
   test: "web/tests/e2e/edit.e2e.ts::adding_a_child_in_the_edit_sheet_asks_the_eligibility_question"
   status: WIRED
+- id: phone-ios-eligibility-own-family
+  surface: "README.md"
+  says: "and the phone apps ask it before every child link they add (a family you enter yourself and the Add a relative sheet)"
+  technology: "child-eligibility question"
+  proof: "if children.contains(where: { $0.eligible != true }) { return .refused(Self.ineligible) }"
+  in: ["ios/EveryHeir/Engine/OwnFamily.swift"]
+  test: "ios/EveryHeirTests/OwnFamilyTests.swift::testALinkNotAnsweredYesStopsWithTheWebsWords"
+  status: WIRED
+- id: phone-ios-eligibility-add-relative
+  surface: "README.md"
+  says: "and the phone apps ask it before every child link they add (a family you enter yourself and the Add a relative sheet)"
+  technology: "child-eligibility question"
+  proof: "guard relative.eligibility == .yes else {"
+  in: ["ios/EveryHeir/Engine/FamilySession.swift"]
+  test: "ios/EveryHeirTests/FamilySessionTests.swift::testUnconfirmedInheritanceLeavesTheCourtStoreUntouched"
+  status: WIRED
+- id: phone-android-eligibility-own-family
+  surface: "README.md"
+  says: "and the phone apps ask it before every child link they add (a family you enter yourself and the Add a relative sheet)"
+  technology: "child-eligibility question"
+  proof: "if (children.any { it.eligible != true }) return Checked.Refused(ineligible)"
+  in: ["android/app/src/main/kotlin/com/stephensookra/everyheir/engine/OwnFamily.kt"]
+  test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/OwnFamilyTest.kt::aLinkNotAnsweredYesStopsWithTheWebsWords"
+  status: WIRED
+- id: phone-android-eligibility-add-relative
+  surface: "README.md"
+  says: "and the phone apps ask it before every child link they add (a family you enter yourself and the Add a relative sheet)"
+  technology: "child-eligibility question"
+  proof: "if (eligibility != ChildEligibility.Yes) {"
+  in: ["android/app/src/main/kotlin/com/stephensookra/everyheir/engine/FamilyStore.kt"]
+  test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/FamilyStoreEligibilityTest.kt::onlyYesAddsAChildToTheCourtFamily"
+  status: WIRED
