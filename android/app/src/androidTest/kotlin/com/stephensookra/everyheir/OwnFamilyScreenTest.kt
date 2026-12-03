@@ -161,6 +161,52 @@ class OwnFamilyScreenTest {
     }
 
     /**
+     * The same spouse in two marriages is an entry error, as on the page (cbe14c6 on lane/web): the
+     * line shows beside the marriage rows, the widow's election is not asked, "Work out shares"
+     * shows the same line and the form stays open, and fixing the rows clears both lines.
+     */
+    @Test
+    fun theSameSpouseInTwoMarriagesIsAnEntryError() {
+        click("start-own-family")
+        waitForTag("own-form")
+        type("own-holder", "Parent")
+        type("own-tract", "Home tract")
+        type("own-share", "1/1")
+        type("own-death", "1950-05-01")
+        for ((n, name) in listOf(1 to "Child", 2 to "Wife")) {
+            click("add-heir")
+            type("heir-$n-name", name)
+            choose("heir-$n-evidence", "alive")
+            type("heir-$n-day", "2015-01-01")
+        }
+        click("add-marriage")
+        choose("marriage-1-spouse", "heir-2")
+        choose("marriage-1-sex", "M")
+        click("add-link")
+        choose("link-1-child", "heir-1")
+        choose("link-1-parent", "first-holder")
+        choose("link-1-eligible", "yes")
+        click("add-marriage")
+        choose("marriage-2-spouse", "heir-2")
+        choose("marriage-2-sex", "F")
+
+        val message = "Wife is in more than one marriage. Enter each marriage once."
+        reveal(tag("marriage-duplicate")).assertTextEquals(message)
+        tag("own-election").assertDoesNotExist()
+        click("work-out-shares")
+        waitForTag("own-message")
+        tag("own-message").assertTextEquals(message)
+        tag("own-form").assertExists()
+        capture("own-duplicate-marriage")
+
+        choose("marriage-1-sex", "F")
+        click("marriage-2-remove")
+        tag("marriage-duplicate").assertDoesNotExist()
+        tag("own-message").assertDoesNotExist()
+        waitForTag("own-election")
+    }
+
+    /**
      * Whether all of the node is inside the form's scrolling viewport. The node's own position and
      * size, not its bounds: bounds are clipped to the parent, so a card half below the fold would
      * still measure as whole.

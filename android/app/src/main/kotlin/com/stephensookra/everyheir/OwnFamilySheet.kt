@@ -37,7 +37,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -57,6 +59,9 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
     val busy = model.busy
     var stop by remember { mutableStateOf<FamilyStore.Stop?>(null) }
     var message by remember { mutableStateOf("") }
+    // "Work out shares" pressed with a spouse in two marriages: the line under the fields shows the
+    // form's current duplicate until there is none, as the page's does.
+    var duplicateShown by remember { mutableStateOf(false) }
     val feedback = remember { BringIntoViewRequester() }
     val eras = model.electionEras
     val assets = LocalContext.current.assets
@@ -76,14 +81,15 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
         }
     }
     // The card or line appears under the fields, often below the fold: bring it into view.
-    LaunchedEffect(stop, message) {
-        if (stop != null || message.isNotEmpty()) {
+    LaunchedEffect(stop, message, duplicateShown) {
+        if (stop != null || message.isNotEmpty() || duplicateShown) {
             withFrameNanos { }
             feedback.bringIntoView()
         }
     }
     fun edit(change: (OwnFamilyEntry) -> OwnFamilyEntry) {
         model.ownDraft = model.ownDraft.edited(change)
+        if (model.ownDraft.duplicateMarriage == null) duplicateShown = false
     }
 
     ModalBottomSheet(
@@ -109,6 +115,7 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                     focus.clearFocus()
                     stop = null
                     message = ""
+                    duplicateShown = false
                     example?.let { model.ownDraft = model.ownDraft.filled(it) }
                     exampleLoads += 1
                 },
@@ -162,6 +169,12 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                             Modifier.fillMaxWidth().testTag("marriage-$n-remove"), enabled = linked)
                     }
                 }
+                entry.duplicateMarriage?.let {
+                    Text(
+                        it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("marriage-duplicate"),
+                        color = Palette.stop,
+                    )
+                }
                 Action("Add a marriage", { edit { it.addMarriage() } },
                     Modifier.fillMaxWidth().testTag("add-marriage"), enabled = linked)
             }
@@ -213,8 +226,9 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                     Action("Dismiss", { stop = null }, Modifier.fillMaxWidth().testTag("dismiss-stop"))
                 }
             }
-            if (message.isNotEmpty()) {
-                Text(message, Modifier.bringIntoViewRequester(feedback).testTag("own-message"), color = Palette.stop)
+            val shownMessage = if (duplicateShown) entry.duplicateMarriage.orEmpty() else message
+            if (shownMessage.isNotEmpty()) {
+                Text(shownMessage, Modifier.bringIntoViewRequester(feedback).testTag("own-message"), color = Palette.stop)
             }
             if (model.electionErasFailed) {
                 Text(OwnFamilyEntry.failedMessage, Modifier.testTag("eras-failed"), color = Palette.stop)
@@ -226,15 +240,20 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                     focus.clearFocus()
                     stop = null
                     message = ""
-                    model.startOwn(model.ownDraft) { attempt ->
-                        when (attempt) {
-                            is FamilyStore.OwnAttempt.Shown -> close()
-                            is FamilyStore.OwnAttempt.Refused -> stop = attempt.stop
-                            is FamilyStore.OwnAttempt.Message -> message = attempt.text
+                    // A spouse in two marriages stops here, before anything reaches the engine.
+                    if (model.ownDraft.duplicateMarriage != null) {
+                        duplicateShown = true
+                    } else {
+                        model.startOwn(model.ownDraft) { attempt ->
+                            when (attempt) {
+                                is FamilyStore.OwnAttempt.Shown -> close()
+                                is FamilyStore.OwnAttempt.Refused -> stop = attempt.stop
+                                is FamilyStore.OwnAttempt.Message -> message = attempt.text
+                            }
                         }
                     }
                 },
-                Modifier.fillMaxWidth().testTag("work-out-shares"), Palette.green, !busy && eras != null && entry.complete,
+                Modifier.fillMaxWidth().testTag("work-out-shares"), Palette.green, !busy && eras != null && entry.submittable,
             )
             Action(
                 "Back to court family",

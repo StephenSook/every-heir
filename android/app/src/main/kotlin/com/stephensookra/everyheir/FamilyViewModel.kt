@@ -110,7 +110,7 @@ internal class FamilyViewModel(
      */
     fun startOwn(entry: OwnFamilyEntry, done: (FamilyStore.OwnAttempt) -> Unit) {
         val eras = electionEras
-        if (busy || failure != null || !entry.complete || eras == null) return
+        if (busy || failure != null || !entry.submittable || eras == null) return
         busy = true
         editGeneration++
         worksheet = null
