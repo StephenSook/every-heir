@@ -223,3 +223,14 @@ def test_readme_skill_install_and_check_use_a_temporary_home(tmp_path: Path) -> 
         )
         assert run.returncode == 0, run.stdout + run.stderr
         assert (tmp_path / ".claude/skills/relate/SKILL.md").is_file()
+
+
+def test_the_holdings_section_runs_the_unclear_check_first() -> None:
+    """On a date inside a death's range, holdings.cypher still returns rows, while
+    `everyheir holdings` refuses as_of_unclear. The guide runs the same check first."""
+    guide = AGENTS.read_text(encoding="utf-8")
+    section = guide.split("\n## Holdings\n", 1)[1].split("\n## ", 1)[0]
+    assert "[cypher/holdings_unclear.cypher](cypher/holdings_unclear.cypher)" in section
+    assert section.index("holdings_unclear.cypher") < section.index("(cypher/holdings.cypher)")
+    assert "as_of_unclear" in section
+    assert "first `cypher/holdings_unclear.cypher`, then `cypher/holdings.cypher`" in section

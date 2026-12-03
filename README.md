@@ -340,6 +340,7 @@ To point your own agent at the store, add this to your MCP client's config. It n
 ```
 
 Ask it for `read_cypher` with the text of `cypher/holdings.cypher` as the statement and `{"tract": "reed-premises", "as_of": "1920-12-31"}` as the parameters, and you get the same eight rows as the `relate` line.
+The `relate` line skips the check for a death whose date range includes the date ([holdings_unclear.cypher](cypher/holdings_unclear.cypher)), and so does `read_cypher` with that one query. Run `everyheir holdings` for the checked answer.
 
 `uv run python scripts/mcp_config.py` prints both configs with this clone's absolute paths, so your client can start from any folder.
 

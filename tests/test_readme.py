@@ -178,3 +178,14 @@ def test_the_pitch_opens_the_readme_and_each_part_is_on_the_page() -> None:
     signatures = (ui / "SignatureList.tsx").read_text(encoding="utf-8")
     assert "export function SignatureList" in signatures and ">Whose signature<" in signatures
     assert "signatures={<SignatureList snapshot={snapshot} people={people} />}" in land
+
+
+def test_the_raw_relate_line_says_it_skips_the_unclear_check() -> None:
+    """The raw holdings query answers on a date inside a death's range. The README says so and
+    points to the command that checks it."""
+    text = " ".join((REPO_ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert (
+        "The `relate` line skips the check for a death whose date range includes the date"
+        " ([holdings_unclear.cypher](cypher/holdings_unclear.cypher)), and so does `read_cypher`"
+        " with that one query. Run `everyheir holdings` for the checked answer." in text
+    )

@@ -3807,3 +3807,11 @@ One entry per change: what changed, why, and how it was checked.
 - What: the two fetcher tests that stub PDF extraction also stub the extractor's version lookup.
 - Why: CI on 12d2585 failed both with "No such file or directory: 'pdftotext'". Review round 4 (Astra) found the same.
 - Checked: with PATH limited to /usr/bin:/bin, both failed before the stub and pass after it.
+
+### The agent guide runs the unclear-date check before holdings, and the README says the raw line skips it
+
+- What:
+  - The AGENTS.md Holdings section now runs `cypher/holdings_unclear.cypher` first, with the same parameters, and reports `as_of_unclear` if it returns a row. It does the same for `read_cypher` over MCP.
+  - The README says the raw `relate` line and `read_cypher` with that one query skip the check, and points to `everyheir holdings` for the checked answer.
+- Why: the cross-lane audit found the guide sent an agent straight to holdings.cypher. On 1899-06-01 that query prints an owner row for Reed, while `everyheir holdings` refuses because J. J. Reed's death range includes the date.
+- Checked: both new tests failed first. The relate CLI printed a row for 1899-06-01, holdings_unclear returned J. J. Reed, and `everyheir holdings` exited 1.

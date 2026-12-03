@@ -23,7 +23,11 @@ This file is for an agent that reads the committed store and reports a share. To
 
 ## Holdings
 
-Run the text of [cypher/holdings.cypher](cypher/holdings.cypher) from the repo root.
+First run the text of [cypher/holdings_unclear.cypher](cypher/holdings_unclear.cypher) the same way, with the same parameters.
+It returns each person whose death date range includes `as_of`, so nobody can say whether their share had passed on that date.
+If it returns a row, report `as_of_unclear` with that person's name, ask about a date outside that death's range, and don't report the holdings rows.
+
+Then run the text of [cypher/holdings.cypher](cypher/holdings.cypher) from the repo root.
 Set `tract` to a Tract id such as `reed-premises`. Set `as_of` to an ISO date string such as `"1920-12-31"`.
 
 ```bash
@@ -44,7 +48,7 @@ For MCP, start the client from the repo root with this config.
 }
 ```
 
-Call `read_cypher` with the query text in `statement`.
+Call `read_cypher` with the query text in `statement`: first `cypher/holdings_unclear.cypher`, then `cypher/holdings.cypher`.
 Set `parameters` to `{"tract": "reed-premises", "as_of": "1920-12-31"}` for this example.
 
 ## Refusals
