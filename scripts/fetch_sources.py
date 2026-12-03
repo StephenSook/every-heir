@@ -136,7 +136,21 @@ def check_kind(source: dict[str, Any], body: bytes) -> None:
         raise ValueError(f"{source['id']}: unknown content check {kind}")
 
 
+def check_snippets(source: dict[str, Any]) -> list[str]:
+    """A snippet source is search-result text saved once, with each snippet's query, feed URL,
+    fetch time and the SHA-256 of the saved feed. It can't be downloaded again as one
+    document, so the committed file is the source and must keep its pinned SHA-256."""
+    body = (REPO / source["path"]).read_bytes()
+    if hashlib.sha256(body).hexdigest() != source["sha256"] or len(body) != source["bytes"]:
+        return [
+            f"{source['id']}: committed snippet file differs from the SHA-256 the manifest pins"
+        ]
+    return []
+
+
 def process(source: dict[str, Any], write: bool) -> list[str]:
+    if source["store"] == "snippets":
+        return check_snippets(source)
     problems: list[str] = []
     body = fetch(source["url"])
     check_kind(source, body)
@@ -169,13 +183,23 @@ def process(source: dict[str, Any], write: bool) -> list[str]:
     return problems
 
 
+def chosen(manifest: dict[str, Any], only: list[str]) -> list[dict[str, Any]]:
+    """The sources to fetch, in manifest order: all of them, or the ones named."""
+    known = {source["id"] for source in manifest["sources"]}
+    unknown = [name for name in only if name not in known]
+    if unknown:
+        raise SystemExit(f"no source with id {', '.join(unknown)}")
+    return [s for s in manifest["sources"] if not only or s["id"] in only]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="compare with origin, write nothing")
+    parser.add_argument("--only", nargs="*", default=[], help="fetch only these source ids")
     args = parser.parse_args()
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     problems: list[str] = []
-    for index, source in enumerate(manifest["sources"]):
+    for index, source in enumerate(chosen(manifest, args.only)):
         if index:
             time.sleep(PACE_SECONDS)
         found = process(source, write=not args.check)

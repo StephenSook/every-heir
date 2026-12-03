@@ -117,3 +117,40 @@ def test_an_inner_start_with_no_inner_end_runs_to_the_end_of_the_act() -> None:
 def test_inner_markers_must_each_occur_once_inside_the_act() -> None:
     with pytest.raises(ValueError, match="occurs 2 times"):
         fs.extract_text(VOLUME, {**ACT_139, "inner_from": "Section"})
+
+
+def test_a_snippet_source_is_never_fetched_and_its_file_is_checked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Search snippets can't be downloaded again as one document, so the committed file is the
+    source: its bytes must keep the SHA-256 the manifest pins."""
+    import hashlib
+
+    def no_fetch(url: str) -> bytes:
+        raise AssertionError(f"fetched {url}")
+
+    monkeypatch.setattr(fs, "REPO", tmp_path)
+    monkeypatch.setattr(fs, "fetch", no_fetch)
+    body = b'{"snippets": []}\n'
+    (tmp_path / "s.json").write_bytes(body)
+    source = {
+        "id": "x",
+        "url": "https://example.invalid/feed",
+        "store": "snippets",
+        "path": "s.json",
+        "sha256": hashlib.sha256(body).hexdigest(),
+        "bytes": len(body),
+    }
+    assert fs.process(source, write=True) == []
+    (tmp_path / "s.json").write_bytes(b'{"snippets": ["changed"]}\n')
+    assert fs.process(source, write=False) == [
+        "x: committed snippet file differs from the SHA-256 the manifest pins"
+    ]
+
+
+def test_only_picks_the_named_sources_and_refuses_an_unknown_one() -> None:
+    manifest = {"sources": [{"id": "a"}, {"id": "b"}, {"id": "c"}]}
+    assert [s["id"] for s in fs.chosen(manifest, ["c", "a"])] == ["a", "c"]
+    assert [s["id"] for s in fs.chosen(manifest, [])] == ["a", "b", "c"]
+    with pytest.raises(SystemExit, match="no source with id d"):
+        fs.chosen(manifest, ["d"])
