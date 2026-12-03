@@ -3963,3 +3963,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: web/scripts/court-evidence.py puts its own checkout's `src` first on the import path, so its engine and Cypher come from the code beside it.
 - Why: review round 3 on #32 (Astra) found that a virtual environment shared with another checkout loaded that checkout's Cypher and engine digest.
 - Checked: a new test runs the script's imports and checks that the engine comes from this checkout's src.
+
+### The agent and MCP refusal tests pin the order and the server's own tool_error reply
+
+- What: the AGENTS test requires the eligibility question's step to come before settle_all's step, and "On a yes, call **add_child_link**." The MCP refusal test makes a valid settle_all call raise and checks the whole reply, reason "The tool raised RuntimeError." included.
+- Why: review round 3 on #32 (Astra) found both tests passed with the question moved after settling, with "On a yes, skip", and with a wrong tool_error reason.
+- Checked: each of those three plants now fails its test.

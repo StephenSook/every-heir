@@ -265,5 +265,11 @@ def test_the_entry_steps_ask_the_eligibility_question_before_each_child_link() -
         in section
     )
     assert "On a no, don't link that child, and say the shares leave them out." in section
+    # The question's step comes before settling, and a yes is what links the child.
+    steps = dict(re.findall(r"(?:^| )(\d+)\. (.*?)(?= \d+\. |$)", section))
+    (asked,) = [int(n) for n, step in steps.items() if "before-each-child-link-required" in step]
+    (settled,) = [int(n) for n, step in steps.items() if step.startswith("Call **settle_all**")]
+    assert asked < settled
+    assert "On a yes, call **add_child_link**." in steps[str(asked)]
     doc = (REPO_ROOT / "docs/family-format.md").read_text(encoding="utf-8")
     assert "\n### Before each child link (required)\n" in doc
