@@ -9,6 +9,22 @@ import { expectAccessible, expectReady } from './privacy';
 const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
 const roach = parseExport(readFileSync(new URL('../../../data/export/roach-v-roach.json', import.meta.url), 'utf8'));
 
+test('the 1899 example keeps the record range of a death within a year', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  await page.getByRole('button', { name: 'Try the 1899 court death' }).click();
+  const rows = page.getByRole('group', { name: 'Heirs', exact: true }).getByRole('group', { name: /^Heir \d+$/ });
+  await expect(rows.first()).toBeVisible();
+  const names = await rows.evaluateAll((groups) => groups.map((group) => group.querySelector('input')?.value));
+  const rachel = rows.nth(names.indexOf('Rachel Norman Reed'));
+  const range = rachel.locator('[data-death-range]');
+  // Rachel Norman Reed died some time in 1920, by the record, not on January 1.
+  await expect(range).toHaveText('Died between January 1, 1920 and December 31, 1920, as the record gives it. Changing the date makes it exact.');
+  await rachel.getByLabel('Evidence date').fill('1920-03-05');
+  await expect(range).toHaveCount(0);
+});
+
 test('fills the 1899 court death from the export', async ({ page }) => {
   const { facts, expected } = reed;
   const holding = facts.held[0];

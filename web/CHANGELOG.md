@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- The court example keeps a court record's death range for an heir (Rachel Norman Reed, some time in 1920) instead of entering the first day; a date inside the range refuses as_of_unclear.
 - Under the hood labels its constraint count as the rules store's and its timer as the whole read of holdings, unclear dates and paths.
 - The late-heir question no longer draws a focus box over the dialog's title.
 - On a phone, the refusal catalogue shows each refusal as a card: the code, why, and what to do.

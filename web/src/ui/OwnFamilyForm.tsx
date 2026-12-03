@@ -7,7 +7,8 @@ import type { ElectionEra, OwnStep } from '../engine/own-family';
 import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { ActionBlock } from './ActionBlock';
 import { CommandMenu } from './CommandMenu';
-import { courtExample, courtExampleYear, type Heir } from './court-example';
+import { dateText } from './answer';
+import { courtExample, courtExampleYear, heirLife, type Heir } from './court-example';
 import {
   deathDateMessage, deathSpan, familyFieldLimits, firstHolder as holderId, parseFamilyFile,
   serializeFamilyFile, shareMessage, shareParts, type FamilyFileValues,
@@ -291,9 +292,8 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
           spouse_election: electionNeeded ? electionAnswer || null : null } },
         { call: 'add_holding', args: { person: holderId, tract: tractId, tract_name: tract,
           num: BigInt(share[1]), den: BigInt(share[2]) } },
-        ...heirs.map(({ id, name, evidence, day }): OwnStep => ({ call: 'add_person', args: { id, name: name.trim(),
-          sex: marriages.find(({ spouse }) => spouse === id)?.sex || null,
-          ...(evidence === 'alive' ? { alive_on: day } : { died: [day, day] }),
+        ...heirs.map((heir): OwnStep => ({ call: 'add_person', args: { id: heir.id, name: heir.name.trim(),
+          sex: marriages.find(({ spouse }) => spouse === heir.id)?.sex || null, ...heirLife(heir),
         } })),
         ...marriages.map(({ spouse }): OwnStep => ({ call: 'add_marriage', args: { a: holderId, b: spouse } })),
         ...children.map(({ child, parent }): OwnStep => ({ call: 'add_child', args: { child, parent } })),
@@ -384,13 +384,16 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
               <label>Name or role <input required maxLength={familyFieldLimits.name} value={heir.name}
                 onInput={(event) => { update({ name: event.currentTarget.value }); clearConsent(heir.id); }} /></label>
               <label>Survival evidence <select required value={heir.evidence}
-                onChange={(event) => update({ evidence: event.currentTarget.value as Heir['evidence'] })}>
+                onChange={(event) => update({ evidence: event.currentTarget.value as Heir['evidence'], dayTo: undefined })}>
                 <option value="">Choose evidence</option><option value="alive">Known alive on</option><option value="died">Died on</option>
               </select></label>
               <label>Evidence date <input name={`evidence-date-${heir.id}`} type="date" required value={heir.day}
                 min="0001-01-01" max="9999-12-31"
-                onInput={(event) => update({ day: event.currentTarget.value })} /></label>
+                onInput={(event) => update({ day: event.currentTarget.value, dayTo: undefined })} /></label>
             </div>
+            {heir.evidence === 'died' && heir.dayTo && <p class="own-range" data-death-range>
+              Died between {dateText(heir.day)} and {dateText(heir.dayTo)}, as the record gives it. Changing the date makes it exact.
+            </p>}
             <button type="button" onClick={() => {
               setHeirs(heirs.filter(({ id }) => id !== heir.id));
               setMarriages(marriages.filter(({ spouse }) => spouse !== heir.id));

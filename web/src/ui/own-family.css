@@ -57,3 +57,4 @@
   .own-family form { margin-block-start: var(--s-5); }
   .own-family fieldset { padding-inline: var(--s-3); }
 }
+.own-range { margin: var(--s-2) 0 0; font-size: var(--fs-label); }
