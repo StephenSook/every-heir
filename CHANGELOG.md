@@ -3844,3 +3844,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `everyheir holdings` lists each statute line the shares rest on once per (era, quote id), shown as `quote-id (era):`. It used to key by quote id alone.
 - Why: the cross-lane audit found five quote ids reused across eras with different sources. A family that crosses eras printed only the first era's text and link. children-first-degree, for one, is Code of 1861 text in 1950 and the 1982 O.C.G.A. in 1990.
 - Checked: the new test builds a 1950 and 1990 family that settles under ga-1863-widow-elects and ga-1985-ocga-53-4-2, and failed first. The pinned Reed transcript test maps the lines back to their 5d4a77c form and still matches. The commands page is regenerated.
+
+### The README says the MCP entry tools don't ask the eligibility question
+
+- What: the README's MCP section says the entry tools take each child link as the facts state it and don't ask the eligibility question, which the web app and the phone apps ask. The adoption limit now says the question comes "in the web app or a phone app".
+- Why: the cross-lane audit found the README said every family you enter yourself answers the question, but `add_child_link` takes only the two ids.
+- Checked: the new test failed first. It also checks that add_child_link's schema holds only child and parent.
