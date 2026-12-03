@@ -2,16 +2,12 @@ package com.stephensookra.everyheir.engine
 
 /**
  * Who outlived a first holder and whether the form asks the widow's election, as the web's
- * own-family-status.ts decides it (b3da83e on lane/web). It mirrors cypher/spouses.cypher and
- * cypher/descendants.cypher, so the form asks the election only when the engine will read the
- * answer.
+ * own-family-status.ts decides it. The form asks the election only when the engine can read it.
  *
  * Each heir is predeceased when they died before the first day of the death, survives when they
  * died or were known alive after its last day, and is otherwise unclear. The queries also handle
- * birth dates and deaths at the same moment; this form takes neither. Child links are followed
- * only through predeceased people, up to 30 generations. The election is asked in an era that
- * needs it, when exactly one spouse survives and she is female, no spouse or reached descendant
- * is unclear, no descendant is reached by two lines, and a reached descendant survives.
+ * birth dates and deaths at the same moment. For survival, child links are followed through
+ * predeceased people up to 30 generations. The election also checks the depth of every child line.
  */
 internal object OwnFamilyStatus {
     enum class Status { Predeceased, Survives, Unclear }
@@ -22,7 +18,7 @@ internal object OwnFamilyStatus {
 
     /** The page's evidence date is a date input, empty until it holds a whole date: a typed date counts once it is whole. */
     private val wholeDay = Regex("""\d{4}-\d{2}-\d{2}""")
-    private const val generations = 30
+    private const val maxDescentDepth = 30
 
     fun of(
         decedent: String,
@@ -58,7 +54,7 @@ internal object OwnFamilyStatus {
                 val status = statuses[id] ?: continue
                 if (id in path) continue
                 descendants += Descendant(id, parent, depth, status)
-                if (depth < generations && status == Status.Predeceased) {
+                if (depth < maxDescentDepth && status == Status.Predeceased) {
                     path += id
                     visit(id, depth + 1)
                     path -= id
@@ -67,13 +63,26 @@ internal object OwnFamilyStatus {
         }
         visit(decedent, 1)
 
+        // The engine checks every child line before it looks at survival.
+        fun exceedsDescentBound(parent: String, depth: Int): Boolean {
+            if (depth > maxDescentDepth) return true
+            for (id in childrenByParent[parent].orEmpty()) {
+                if (id in path) continue
+                path += id
+                val over = exceedsDescentBound(id, depth + 1)
+                path -= id
+                if (over) return true
+            }
+            return false
+        }
+
         val survivors = spouses.filter { it.status == Status.Survives }
         val unclear = (spouses.map { it.status } + descendants.map { it.status }).any { it == Status.Unclear }
         val multipleDescentLines = descendants.map { it.id }.toSet().size < descendants.size
         // Every surviving descendant reached through predeceased people makes its line live.
         val liveLine = descendants.any { it.status == Status.Survives }
         val electionNeeded = eraNeedsElection && survivors.size == 1 && survivors[0].sex == "F" &&
-            !unclear && !multipleDescentLines && liveLine
+            !unclear && !multipleDescentLines && liveLine && !exceedsDescentBound(decedent, 0)
         return Result(spouses, descendants, electionNeeded)
     }
 }
