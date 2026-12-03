@@ -62,6 +62,12 @@
   font: 600 1.25rem / 1 var(--display);
 }
 
+/* A command keeps its own case: the display font draws only capitals. */
+.record-disclosure > summary .summary-command {
+  font: 500 1rem / 1 var(--mono);
+  text-transform: none;
+}
+
 .record-disclosure[open] > summary {
   margin-block-end: var(--s-3);
   border-block-end: var(--edge);

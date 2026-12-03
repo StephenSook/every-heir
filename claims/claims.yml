@@ -430,7 +430,7 @@
   surface: "docs/JUDGES.md"
   says: "shows the sealed check and the last lines of `everyheir check-opinions`"
   technology: "court check page"
-  proof: "Last lines of everyheir check-opinions"
+  proof: "Last lines of <code class=\"summary-command\">everyheir check-opinions</code>"
   in: ["web/src/ui/CourtCheckTable.tsx"]
   test: "web/tests/e2e/check.e2e.ts::totals_equal_evidence_json"
   status: WIRED

@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- The Check page shows the command everyheir check-opinions in the code font, so it reads in lowercase as typed.
 - The unclear-date card writes its date range in words, like the path view.
 - On a date whose shares are not known, the signature list shows no count and says "Not known on this date."
 - The footer on every page says "Georgia only. Not legal advice."; the worksheet keeps its own line about bringing it to a lawyer.

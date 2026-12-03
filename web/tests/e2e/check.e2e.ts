@@ -33,6 +33,11 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   await expect(main.getByText(`${dev.decided_matched} of ${dev.decided_total} court figures matched.`)).toBeVisible();
 
   const disclosure = main.getByText('Last lines of everyheir check-opinions', { exact: true });
+  // The command is set in the code font, which keeps lowercase, not in the capitals-only display font.
+  const command = disclosure.locator('code', { hasText: 'everyheir check-opinions' });
+  await expect(command).toHaveCSS('text-transform', 'none');
+  await expect(command).toHaveCSS('font-family', /^"?Geist Mono"?,/);
+  await expect(disclosure).toHaveCSS('font-family', /^"?Phudu"?,/);
   const output = main.locator('pre[data-court-output]');
   await expect(output).toHaveCount(1);
   await expect(output).toBeHidden();
