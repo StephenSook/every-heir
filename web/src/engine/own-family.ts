@@ -10,7 +10,7 @@ import { parseShare, reducedShare, type Share } from './rational';
 import { readHoldings, writeDeath } from './replay';
 import { openRulesStore } from './rules-store';
 import { settle } from './settle';
-import { childEligibility } from './child-eligibility';
+import { eligibilityRefusal } from './child-eligibility';
 
 type EntryStep = {
   [K in 'add_person' | 'add_marriage' | 'add_child']: { call: K; args: Omit<Extract<EditChange, { kind: K }>, 'kind'> }
@@ -82,7 +82,8 @@ export class OwnFamily {
     if (step.call === 'settle_all') return this.settleAll();
     const before = storeState(this.db);
     try {
-      if (step.call === 'add_child' && eligible !== 'yes') refuse(childEligibility.code);
+      const unconfirmed = step.call === 'add_child' ? eligibilityRefusal(eligible) : undefined;
+      if (unconfirmed) refuse(unconfirmed);
       this.enter(this.db, this.facts, step);
       this.entries.push(step);
       return { ok: true };

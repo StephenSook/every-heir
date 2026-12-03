@@ -1,7 +1,7 @@
 import { createPortal } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { facts as roachFacts } from '../../../data/export/roach-v-roach.json';
-import { childEligibility } from '../engine/child-eligibility';
+import { childEligibility, eligibilityRefusal } from '../engine/child-eligibility';
 import type { FamilyExport } from '../engine/export-types';
 import type { ElectionEra, OwnStep } from '../engine/own-family';
 import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
@@ -15,6 +15,7 @@ import {
 } from './family-file';
 import { ownFamilyStatus } from './own-family-status';
 import { runOwnSteps } from './own-family-steps';
+import { refusalCopy } from './refusal-text';
 import { RefusalToast } from './RefusalToast';
 import { goTo, useRoute } from './router';
 import './own-family.css';
@@ -104,8 +105,9 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
 
   function refusalField(code: string) {
     switch (code) {
-      case 'inheritance_unconfirmed': {
-        const link = children.find(({ child, parent, eligible }) => child && parent && eligible !== 'yes');
+      case 'inheritance_unconfirmed':
+      case 'child_not_eligible': {
+        const link = children.find(({ child, parent, eligible }) => child && parent && eligibilityRefusal(eligible) === code);
         return link ? `eligibility-${link.id}` : undefined;
       }
       case 'election_unknown':
@@ -277,10 +279,11 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
     }
     if (!dates) { setError(deathDateMessage); return; }
     if (!share) { setError(shareMessage); return; }
-    if (children.some(({ eligible }) => eligible !== 'yes')) {
-      const { code, reason, fix } = childEligibility;
-      setRefusal({ kind: 'refused', code, reason, fix, reasons: [{ code, reason, fix }],
-        detail: { message: reason, death: null, codes: [code] } });
+    const unconfirmed = children.map(({ eligible }) => eligibilityRefusal(eligible)).find(Boolean);
+    if (unconfirmed) {
+      const { reason, fix } = refusalCopy(unconfirmed) ?? { reason: '', fix: '' };
+      setRefusal({ kind: 'refused', code: unconfirmed, reason, fix, reasons: [{ code: unconfirmed, reason, fix }],
+        detail: { message: reason, death: null, codes: [unconfirmed] } });
       return;
     }
 

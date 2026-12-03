@@ -181,11 +181,14 @@ test('refuses unconfirmed child links and uses Land, Path and Worksheet after se
   await expect(eligibility).toHaveAccessibleName("Is Child a birth child able to inherit from Parent: not adopted out, not born outside the marriage without proof, not the parent's killer?");
   await page.evaluate(() => window.scrollTo(0, 0));
   await expectAccessible(page, testInfo);
-  for (const answer of ['', 'no']) {
+  // No answer leaves the link unconfirmed; a definite No has its own card. Both read the catalogue.
+  for (const [answer, code] of [['', 'inheritance_unconfirmed'], ['no', 'child_not_eligible']]) {
+    const { reason, fix } = copy.refusals.find((row) => row.code === code)!;
     await eligibility.selectOption(answer);
     await submit.click();
-    await expect(page.getByRole('alert')).toContainText('inheritance_unconfirmed');
-    await expect(page.getByRole('alert')).toContainText("This person isn't confirmed as able to inherit from this parent.");
+    await expect(page.getByRole('alert')).toContainText(code);
+    await expect(page.getByRole('alert')).toContainText(reason);
+    await expect(page.getByRole('alert')).toContainText(fix);
   }
   expect(await calls()).toEqual([]);
   await eligibility.selectOption('yes');
@@ -265,6 +268,11 @@ test('fix this focuses the field the refusal names', async ({ page }) => {
 
   await submit.click();
   await expect(card).toContainText('inheritance_unconfirmed');
+  await fix.click();
+  await expect(eligibility).toBeFocused();
+  await eligibility.selectOption('no');
+  await submit.click();
+  await expect(card).toContainText('child_not_eligible');
   await fix.click();
   await expect(eligibility).toBeFocused();
 

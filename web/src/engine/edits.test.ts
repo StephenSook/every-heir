@@ -102,9 +102,11 @@ test('an edit adds a child only with a yes to the eligibility question', async (
     expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });
     expect(await send({ kind: 'load_family', export: reed })).toMatchObject({ kind: 'loaded' });
     expect(await send({ kind: 'replay' })).toMatchObject({ kind: 'replayed' });
-    for (const eligible of [undefined, '', 'no'] as const) {
+    for (const [eligible, code] of [[undefined, 'inheritance_unconfirmed'], ['', 'inheritance_unconfirmed'],
+      ['no', 'child_not_eligible']] as const) {
+      const { reason, fix } = refusalText.refusals.find((row) => row.code === code)!;
       expect(await send({ kind: 'edit', asof: '1923-01-27', changes: [person, { ...link, eligible }] }), String(eligible))
-        .toMatchObject({ kind: 'refused', detail: { codes: ['inheritance_unconfirmed'] } });
+        .toMatchObject({ kind: 'refused', code, reason, fix, detail: { codes: [code] } });
     }
     const added = await send({ kind: 'edit', asof: '1923-01-27', changes: [person, { ...link, eligible: 'yes' }] });
     expect(added).toMatchObject({ kind: 'edited' });

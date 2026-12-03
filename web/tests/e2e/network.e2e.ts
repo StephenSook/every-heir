@@ -158,7 +158,7 @@ test('private entry and worksheet make no requests or storage changes', async ({
     const { name, eligibility } = await fillOwnFamily(page, ` ${marker}`);
     await eligibility.selectOption('no');
     await page.getByRole('button', { name: 'Work out shares' }).click();
-    await expect(page.getByRole('alert')).toContainText('inheritance_unconfirmed');
+    await expect(page.getByRole('alert')).toContainText('child_not_eligible');
     await eligibility.selectOption('yes');
     await page.getByRole('button', { name: 'Work out shares' }).click();
     await expect(landRows(page).getByText(name('Child'))).toBeVisible();

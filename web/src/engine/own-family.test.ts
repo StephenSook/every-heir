@@ -5,6 +5,7 @@ import { deathDate, ownFamilySteps } from '../../tests/fixtures/own-family-steps
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 import { parseExactJson } from './rational';
+import refusalText from '../../../docs/refusals.json';
 
 type Step = { call: string; args: Record<string, unknown>; expect: unknown };
 const fixture = parseExactJson(readFileSync(new URL('../../../vectors/from-empty.json', import.meta.url), 'utf8')) as {
@@ -81,6 +82,11 @@ test('keeps the settled family readable after a replacement overflows', async ()
   });
 }, 20000);
 
+const wording = (code: string) => {
+  const { reason, fix } = refusalText.refusals.find((row) => row.code === code)!;
+  return { code, reason, fix };
+};
+
 test('the worker refuses the child call for no or missing consent and only writes on yes', async () => {
   await withReplayWorker<unknown, unknown>(async (send) => {
     expect(await send({ kind: 'own_begin' })).toMatchObject({ kind: 'own_started' });
@@ -89,10 +95,12 @@ test('the worker refuses the child call for no or missing consent and only write
       const { call, args } = fixture.steps.find((step) => step.call === 'add_person' && step.args.id === id)!;
       expect(await send({ kind: 'own_call', step: { call, args } })).toMatchObject({ outcome: { ok: true } });
     }
-    for (const eligible of ['no', undefined, true]) {
-      expect(await send({ kind: 'own_call', step: childStep, eligible })).toMatchObject({
-        kind: 'own_step', outcome: { refused: 'inheritance_unconfirmed', unchanged: true },
-        refusal: { code: 'inheritance_unconfirmed' },
+    // A definite No has its own card; no answer, or anything else, leaves the link unconfirmed.
+    // Both cards carry the catalogue's reason and fix.
+    for (const [eligible, code] of [['no', 'child_not_eligible'], [undefined, 'inheritance_unconfirmed'],
+      ['', 'inheritance_unconfirmed'], [true, 'inheritance_unconfirmed']] as const) {
+      expect(await send({ kind: 'own_call', step: childStep, eligible }), String(eligible)).toMatchObject({
+        kind: 'own_step', outcome: { refused: code, unchanged: true }, refusal: wording(code),
       });
     }
     expect(await send({ kind: 'own_call', step: childStep, eligible: 'yes' })).toMatchObject({ outcome: { ok: true } });
