@@ -5,10 +5,13 @@ from __future__ import annotations
 
 import json
 import subprocess
+from pathlib import Path
 from typing import Any
 
 from everyheir import court_check as cc
-from everyheir.rules import REPO_ROOT
+
+# This checkout, from the test's own path, not wherever the installed package points.
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 PREDICTION = "results/gigger-v-white-prediction.json"
 DEVELOPMENT = "results/check-opinions-development.json"

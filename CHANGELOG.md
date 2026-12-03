@@ -3771,3 +3771,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: when the staged manifest drops a file's contact-detail exemption, the guard checks that file in the index even if the file itself didn't change. The self-test plants that case.
 - Why: review round 3 on the eras (Astra) found such a file went unchecked.
 - Checked: the self-test rejects all thirteen planted violations.
+
+### Read this checkout in the prediction test and the store evidence script; fix the smoke line
+
+- What: the prediction test and web/scripts/store-evidence.py find their checkout from their own path. The README says a `--smoke` run can still call the model, up to its dollar cap.
+- Why: review round 3 on the eras (Astra) found both could read a sibling checkout through a shared virtual environment, and a smoke run at a tiny cap makes no call.
+- Checked: the prediction, evidence and guard tests pass.
