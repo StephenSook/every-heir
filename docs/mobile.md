@@ -240,8 +240,11 @@ The lines follow settled deaths from the first holder, as `holdings` follows `PA
 A test compares their count with `paths` for every court owner and date. Removing the plans
 makes that check fail.
 
-**Share** and **Print** each create a US Letter PDF when tapped. The app removes it when the
-share sheet or print dialog ends, including on cancel. Launch clears the app's
+**Share** and **Print** each create a US Letter PDF when tapped. The iPhone removes it when the
+share sheet or print dialog ends, including on cancel. On Android, a worksheet PDF you share stays
+in the app's private storage until the app next starts: the chooser returns as soon as a target
+is picked, and its result does not say whether that app has read the file. Android removes the PDF
+at once only when the share sheet cannot open. Launch clears the app's
 `Library/Caches/working` folder, its fallback `tmp/every-heir-working` folder, and the
 `tmp/worksheets` folder. It also clears `Every Heir worksheet *.pdf` files that builds 1 to 4
 wrote directly in the temporary directory. Other files there stay in place.

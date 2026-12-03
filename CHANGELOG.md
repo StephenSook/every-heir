@@ -4377,3 +4377,9 @@ One entry per change: what changed, why, and how it was checked.
   - A refused or replaced own family's store that can't be deleted is retried once and reported with the launch-cleanup notice.
   - The privacy answers and docs name the iPhone fallback working folder.
 - Checked: 15 new tests on the two phones, each written to fail first. Android passes 119 device tests, the iPhone 134 unit and UI tests in the privacy worktree. The preset's "Filled from the 1899 court record" line has its own test tag on Android, and its test reads it there. `check_listing.py` passes with 90 sentences.
+
+### Android keeps a shared worksheet PDF until the app next starts
+
+- What: on Android, the chooser's result no longer deletes the shared PDF. It stays in the app's private cache until the next cold start, which launch cleanup already clears. Only a share sheet that cannot open removes its PDF at once. The iPhone still removes it when the share sheet or print dialog ends. `docs/mobile.md` and the privacy answers say so: "On Android, a worksheet PDF you share stays in the app's private storage until the app next starts."
+- Why: the second-model review of build 10 (Codex) found that every chooser result deleted the file. The chooser returns as soon as a target is picked, and its result code does not say whether that app has read the attachment, so a target that reads it later got a missing file.
+- Checked: written test-first. `aPickedShareTargetCanStillReadThePdfAfterTheChooserReturns` and `aCancelledChooserLeavesThePdfForTheNextLaunchToClear` failed on the old code (expected 1 PDF, found 0) and pass now, reading the PDF again after the result. `aShareThatCannotOpenRemovesItsPdf` checks the failed-open path. `WorksheetCacheTest` and `FamilyScreensTest` pass 19 of 19.

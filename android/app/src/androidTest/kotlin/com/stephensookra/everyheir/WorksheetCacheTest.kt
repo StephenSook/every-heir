@@ -1,6 +1,7 @@
 package com.stephensookra.everyheir
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
@@ -63,13 +64,29 @@ class WorksheetCacheTest {
         }
     }
 
+    // The chooser returns as soon as a target is picked, and its result code does not say whether
+    // that app has read the file yet. So the PDF stays in the app's private cache until the next
+    // cold start, which clears cache/worksheets (launchClearsEveryCachedWorksheetPdf).
     @Test
-    fun completedShareRemovesItsWorksheetPdf() = assertShareRemovesPdf(Activity.RESULT_OK)
+    fun aPickedShareTargetCanStillReadThePdfAfterTheChooserReturns() = assertShareKeepsPdf(Activity.RESULT_OK)
 
     @Test
-    fun cancelledShareRemovesItsWorksheetPdf() = assertShareRemovesPdf(Activity.RESULT_CANCELED)
+    fun aCancelledChooserLeavesThePdfForTheNextLaunchToClear() = assertShareKeepsPdf(Activity.RESULT_CANCELED)
 
-    private fun assertShareRemovesPdf(resultCode: Int) {
+    @Test
+    fun aShareThatCannotOpenRemovesItsPdf() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val share = WorksheetShare(context)
+        val pdf = WorksheetPdf(context, "A worksheet that never leaves the phone.")
+        // Another test's kept PDF may still be in the cache: this share must add none.
+        val before = pdfs().toSet()
+        val opened = share.start(pdf) { throw ActivityNotFoundException("no app can take a PDF") }
+        assertFalse(opened)
+        assertFalse(share.active)
+        assertEquals(before, pdfs().toSet())
+    }
+
+    private fun assertShareKeepsPdf(resultCode: Int) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         var chooserRequestCode = -1
         var chooser: Intent? = null
@@ -103,7 +120,9 @@ class WorksheetCacheTest {
                 assertEquals("%PDF-", header.decodeToString())
                 assertEquals(1, pdfs().size)
                 assertTrue(owner.activityResultRegistry.dispatchResult(chooserRequestCode, resultCode, null))
-                assertTrue(pdfs().isEmpty())
+                assertEquals(1, pdfs().size)
+                DataInputStream(checkNotNull(context.contentResolver.openInputStream(uri))).use { it.readFully(header) }
+                assertEquals("%PDF-", header.decodeToString())
             }
         }
     }

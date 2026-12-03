@@ -214,7 +214,12 @@ internal fun clearCachedWorksheets(context: Context, remove: (File) -> Boolean =
     return cleared
 }
 
-/** Keeps the chosen file available until the app gets the chooser result. */
+/**
+ * One share at a time. The chooser returns as soon as a target is picked, and its result does not
+ * say whether that app has read the file yet, so a shared PDF stays in the app's private cache
+ * until the next cold start, when launch cleanup clears cache/worksheets. Only a share that never
+ * opened removes its PDF at once.
+ */
 internal class WorksheetShare(private val context: Context) {
     private var pending by mutableStateOf<File?>(null)
     val active: Boolean get() = pending != null
@@ -245,12 +250,17 @@ internal class WorksheetShare(private val context: Context) {
         } catch (_: SecurityException) {
             return false
         } finally {
-            if (!launched) finish()
+            if (!launched) discard()
         }
         return true
     }
 
+    /** The chooser returned: allow the next share and leave the file for launch cleanup. */
     fun finish() {
+        pending = null
+    }
+
+    private fun discard() {
         val file = pending ?: return
         if (!clearLaunchItem(file, File::delete)) cleanupFailed = true
         pending = null
