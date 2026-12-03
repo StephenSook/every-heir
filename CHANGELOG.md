@@ -4335,3 +4335,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `tests/test_store_untouched.py` hashes `data/every-heir.rl` and `data/rules-only.rl` and lists `data/` before and after each read path: `everyheir holdings`, `everyheir explain`, all three what-if questions and an entry-tool session. A control appends a byte to a copy and the same check catches it.
 - Why: from the rival audit's checks. Every preview, what-if and explain path should leave the committed store byte-identical, and nothing had proved it.
 - Checked: all seven pass. This was a check, and no path changed a store.
+
+### One Python-only command re-runs every published claim
+
+- What: `scripts/verify.py` works out each fact in `facts/FACTS.json` again, the way `scripts/make_facts.py` builds them (court check, store, rules, model test records, timing record), and compares it with the committed value. It checks each row of `claims/claims.yml` against its page, its proof file and its test. It prints one PASS or FAIL line for each, then `verify: PASS (0 failed)` or the count that failed, and exits 1 on any failure. It writes nothing. The README's judge itinerary (new step 2), docs/JUDGES.md and docs/commands.md name it.
+- Why: from the rival audit. `scripts/ci_local.sh` needs Node, so a judge couldn't re-run the claims everywhere.
+- Checked: `tests/test_verify.py` runs it on the repo (157 facts and 116 claims, all PASS, last line `verify: PASS (0 failed)`) and checks a planted stale fact, an unpublished fact and a broken claim give FAIL lines and `verify: FAIL (3 failed)`. Both failed first (no script). Run with a PATH holding no Node and no `relate` CLI, it still printed `verify: PASS (0 failed)`.

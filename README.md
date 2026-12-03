@@ -35,8 +35,9 @@ Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scrip
 **Judge itinerary**
 
 1. From a fresh clone, run `bash scripts/judge-demo.sh` (the [quick start](#keyless-quick-start-without-docker)). For every court case in the repo it prints, for each figure the court gave, the court's share, the engine's share and an equal split's share, then the totals. A figure can cover one heir or several together.
-2. [Ask the store yourself](#ask-the-store-yourself). One read-only `relate` line on `data/every-heir.rl` shows J. C. Reed holding 5/8 of the land by two paths.
-3. Point your own agent at the same store with the [MCP config](#ask-the-store-yourself), or replay any family on any date from its earliest record with `uv run everyheir holdings`.
+2. Run `uv run python scripts/verify.py` (or `.venv-pip/bin/python scripts/verify.py` after the quick start without uv). With Python alone, no Node and no `relate` CLI, it works out every published fact again and checks every claims row: one PASS line each, then `verify: PASS (0 failed)`.
+3. [Ask the store yourself](#ask-the-store-yourself). One read-only `relate` line on `data/every-heir.rl` shows J. C. Reed holding 5/8 of the land by two paths.
+4. Point your own agent at the same store with the [MCP config](#ask-the-store-yourself), or replay any family on any date from its earliest record with `uv run everyheir holdings`.
 
 [docs/JUDGES.md](docs/JUDGES.md) has the same walk with links into the page, and where each judging criterion is answered.
 

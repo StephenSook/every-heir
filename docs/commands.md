@@ -1355,6 +1355,22 @@ the premises in dispute, Catoosa County (reed-premises), as of 1920-12-31
 Not legal advice.
 ```
 
+## `scripts/verify.py`
+
+Re-run every published claim with Python alone: each fact and each claims ledger row.
+
+```bash
+uv run --frozen python -I -B scripts/verify.py
+```
+
+Works out each fact in `facts/FACTS.json` again and checks each row of `claims/claims.yml`. Writes nothing.
+
+- Exit `0` means every fact and claim held.
+- Exit `1` means a fact or claim failed.
+- Exit `2` means the arguments are invalid.
+
+Not run for this page: it prints one line for each published fact and claims row.
+
 ## `scripts/write_benchmarks_md.py`
 
 Build the timing page and README timing block from the facts and the timing record.

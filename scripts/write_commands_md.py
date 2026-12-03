@@ -440,6 +440,15 @@ COMMANDS = (
         example="data/every-heir.rl",
     ),
     python_script(
+        "scripts/verify.py",
+        "",
+        "Re-run every published claim with Python alone: each fact and each claims ledger row.",
+        "Works out each fact in `facts/FACTS.json` again and checks each row of"
+        " `claims/claims.yml`. Writes nothing.",
+        ((0, "Every fact and claim held."), (1, "A fact or claim failed."), BAD_ARGS),
+        skip="it prints one line for each published fact and claims row.",
+    ),
+    python_script(
         "scripts/write_benchmarks_md.py",
         "[--check] [--path FILE] [--readme FILE]",
         "Build the timing page and README timing block from the facts and the timing record.",
