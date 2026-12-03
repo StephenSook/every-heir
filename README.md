@@ -160,6 +160,22 @@ The sealed block is the blind test. Eight court cases were held out. Their facts
 
 The rerun block replays the same eight cases with today's engine. The engine changed after the seal, and every change is listed in `docs/CHANGES-AFTER-SEAL.md`, so this run isn't blind. Its numbers are the same.
 
+### Install the relate CLI
+
+The quick start doesn't need it. The `relate` line and the MCP config in [Ask the store yourself](#ask-the-store-yourself) do. `scripts/install-relate.sh` downloads the relate CLI 1.5.0 for macOS or Linux, on arm64 or x86_64, from the v1.5.0 release. It checks the file's SHA-256 against the one pinned in the script and installs it in `~/.local/bin` only if they match. Give it another folder as its argument if `~/.local/bin` isn't on your PATH. CI installs relate with the same script.
+
+```bash
+bash scripts/install-relate.sh
+~/.local/bin/relate --version
+```
+
+`relate --version` prints:
+
+```text
+Relate v1.5.0
+License: Apache 2.0 (binary)
+```
+
 ## Where the data lives
 
 - The committed store is `data/every-heir.rl`, one Relate 1.5.0 file holding Reed v. Norman with every death settled. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family.
@@ -187,7 +203,7 @@ DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --m
 
 - `holdings` replays one family and prints who owns each tract on that date, with the statute line and source behind every share. Any family id in `families/` works.
 - `store_opens.py` opens the committed store read-only with no `RELATE_PREVIEW` set. It checks the file's SHA-256 against `data/MANIFEST.sha256` and checks that its owners on both dates equal `data/export/reed-v-norman.json`.
-- The `relate` line needs the relate CLI 1.5.0. It runs the engine's own holdings query on the store, read-only, and prints one JSON row per owner. J. C. Reed's row:
+- The `relate` line needs the relate CLI 1.5.0 ([install it](#install-the-relate-cli)). It runs the engine's own holdings query on the store, read-only, and prints one JSON row per owner. J. C. Reed's row:
 
 ```text
 {"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
