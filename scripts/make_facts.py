@@ -7,9 +7,9 @@ Each fact is computed by the repo's own code from committed files: the sealed he
 (recomputed the way `everyheir check-opinions` prints it), a rerun with the current engine
 (labelled not blind), the committed store data/every-heir.rl, the rules file and the Relate
 footprint script. Every fact carries a tag, what it counts and the command or file it came
-from. The sheet also names the commit it was last built on top of, which must be this commit
-or one before it, and the day it was built. `--check` recomputes every row at the commit
-you're on, so a change that moves a number fails until the sheet is built again.
+from. The sheet names the day it was built and the commit it was built on.
+That commit must be HEAD or an ancestor. `--check` fails when a fact changes.
+It reads the quick start timings from their record without running the timer again.
 
 The model test's facts come from its committed records under eval/records, re-scored the way
 `everyheir model-test --check` does it, and only after that check passes. The full run is the
@@ -42,6 +42,7 @@ from everyheir.rules import RuleBook, load_rules
 ROOT = Path(__file__).resolve().parents[1]
 FACTS_JSON = Path("facts") / "FACTS.json"
 FACTS_MD = Path("docs") / "FACTS.md"
+TIMING_RECORD = Path("benchmarks/time-to-first-answer.json")
 TAGS = ("MEASURED", "SOURCED", "ESTIMATE", "NOT VERIFIED")
 STORE = Path("data") / "every-heir.rl"
 REED = "reed-v-norman"
@@ -417,7 +418,83 @@ def _rules(root: Path) -> list[Fact]:
     ]
 
 
+def _timing_record(root: Path, record: Path) -> list[Fact]:
+    name = record.stem.removeprefix(TIMING_RECORD.stem).removeprefix("-") or "mac"
+    machine_key = f"quickstart.{name}"
+    source = (
+        f"{record.as_posix()}, written by scripts/time_first_answer.py."
+        " --check reads the record without running the timer again."
+    )
+    events = {
+        "first_answer_seconds": "its first figure row",
+        "sealed_line_seconds": 'its "Sealed blind result" line',
+        "total_seconds": "the end of the run",
+    }
+    try:
+        modes = json.loads((root / record).read_text(encoding="utf-8"))["cache"]
+        if not isinstance(modes, dict) or not modes:
+            raise ValueError("the cache object has no mode entries")
+        machine = next(iter(modes.values()))["machine"]
+        for entry in modes.values():
+            other = entry["machine"]
+            cpus, other_cpus = machine.get("cpus"), other.get("cpus")
+            if (machine | {"cpus": None}) != (other | {"cpus": None}) or (
+                cpus is not None and other_cpus is not None and cpus != other_cpus
+            ):
+                raise ValueError("the warm and cold entries name different machines")
+            if cpus is None:
+                machine = other
+        label = [machine["chip"]]
+        cpus = machine.get("cpus")
+        if cpus is not None:
+            label.append(f"{cpus} {'CPU' if cpus == 1 else 'CPUs'}")
+        label += [f"{machine['memory_gb']} GB", machine["os"]]
+        facts = [
+            Fact(f"{machine_key}.machine", ", ".join(label), "machine for the timings", source)
+        ]
+        for mode, entry in modes.items():
+            key = f"{machine_key}.{mode}"
+            for field, event in events.items():
+                facts.append(
+                    Fact(
+                        f"{key}.{field}",
+                        f"{entry['median'][field]:.1f}",
+                        f"median seconds from launching {entry['command']} in a fresh clone"
+                        f" to {event}, uv cache {mode}",
+                        source,
+                    )
+                )
+            loads = [run["load_1m_at_start"] for run in entry["runs"]]
+            facts += [
+                Fact(f"{key}.runs", len(entry["runs"]), f"timed runs, uv cache {mode}", source),
+                Fact(
+                    f"{key}.commit", entry["commit"][:7], f"timed commit, uv cache {mode}", source
+                ),
+                Fact(f"{key}.measured_on", entry["measured_on"], f"date, uv cache {mode}", source),
+                Fact(
+                    f"{key}.load_1m",
+                    f"{min(loads):.1f} to {max(loads):.1f}",
+                    f"lowest to highest one-minute load at the start, uv cache {mode}",
+                    source,
+                ),
+            ]
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        raise FactsError(
+            f"{record}: {error}. To make the record, run scripts/time_first_answer.py."
+        ) from error
+    return facts
+
+
+def _timing(root: Path) -> list[Fact]:
+    pattern = TIMING_RECORD.with_name(f"{TIMING_RECORD.stem}*.json")
+    records = sorted(root.glob(pattern.as_posix()))
+    if not records:
+        raise FactsError(f"{TIMING_RECORD} is missing. Run scripts/time_first_answer.py.")
+    return [fact for path in records for fact in _timing_record(root, path.relative_to(root))]
+
+
 def collect(root: Path = ROOT) -> dict[str, Fact]:
+    timing = _timing(root)
     result = cc.run(root)
     facts = [
         *_sealed(root),
@@ -426,6 +503,7 @@ def collect(root: Path = ROOT) -> dict[str, Fact]:
         *_footprint(root),
         *_rules(root),
         *_model_test(root),
+        *timing,
     ]
     out: dict[str, Fact] = {}
     for fact in facts:

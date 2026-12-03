@@ -247,6 +247,99 @@ def test_the_committed_sheet_is_fresh(mf: Any) -> None:
     assert mf.check(ROOT) == []
 
 
+MAC_TIMING = Path("benchmarks/time-to-first-answer.json")
+
+
+def test_quickstart_facts_match_the_timing_records(fresh: dict[str, Any]) -> None:
+    found = {key: fact for key, fact in fresh.items() if key.startswith("quickstart.")}
+    assert "quickstart.mac.machine" in found
+    seen: set[str] = set()
+    for path in (ROOT / "benchmarks").glob("time-to-first-answer*.json"):
+        modes = json.loads(path.read_text(encoding="utf-8"))["cache"]
+        name = "mac" if path.name == MAC_TIMING.name else path.stem.split("answer-", 1)[1]
+        expected: dict[str, int | str] = {}
+        for mode, entry in modes.items():
+            key = f"quickstart.{name}.{mode}"
+            expected.update(
+                {f"{key}.{field}": f"{value:.1f}" for field, value in entry["median"].items()}
+            )
+            loads = [run["load_1m_at_start"] for run in entry["runs"]]
+            expected[f"{key}.load_1m"] = f"{min(loads):.1f} to {max(loads):.1f}"
+            expected[f"{key}.measured_on"] = entry["measured_on"]
+            expected[f"{key}.runs"] = len(entry["runs"])
+            expected[f"{key}.commit"] = entry["commit"][:7]
+        machine = next(iter(modes.values()))["machine"]
+        cpus = next(
+            (entry["machine"]["cpus"] for entry in modes.values() if entry["machine"].get("cpus")),
+            None,
+        )
+        cpu_label = f"{cpus} {'CPU' if cpus == 1 else 'CPUs'}, " if cpus else ""
+        expected[f"quickstart.{name}.machine"] = (
+            f"{machine['chip']}, {cpu_label}{machine['memory_gb']} GB, {machine['os']}"
+        )
+        for key, value in expected.items():
+            fact = found[key]
+            assert fact.value == value
+            assert fact.tag == "MEASURED"
+            assert path.relative_to(ROOT).as_posix() in fact.source
+            assert "scripts/time_first_answer.py" in fact.source and "--check" in fact.source
+        seen.update(expected)
+    assert set(found) == seen
+
+
+def test_quickstart_facts_include_a_second_machine(mf: Any, tmp_path: Path) -> None:
+    path = tmp_path / MAC_TIMING
+    path.parent.mkdir()
+    path.write_bytes((ROOT / MAC_TIMING).read_bytes())
+    runner = json.loads(path.read_text(encoding="utf-8"))
+    runner_path = path.with_name("time-to-first-answer-github-ubuntu-24.04.json")
+    for entry in runner["cache"].values():
+        entry["machine"] = {"chip": "Test CPU", "cpus": 8, "memory_gb": 16, "os": "Linux"}
+    cold = runner["cache"]["cold"]
+    cold["measured_on"] = "2026-12-03"
+    sample = cold["runs"][0]
+    cold["runs"] = [dict(sample, load_1m_at_start=load) for load in (1.1, 2.2, 1.8)]
+    runner_path.write_text(json.dumps(runner), encoding="utf-8")
+
+    facts = {fact.key: fact for fact in mf._timing(tmp_path)}
+    assert facts["quickstart.mac.machine"].value.startswith("Apple M5 Pro, ")
+    key = "quickstart.github-ubuntu-24.04"
+    assert facts[f"{key}.machine"].value == "Test CPU, 8 CPUs, 16 GB, Linux"
+    assert facts[f"{key}.cold.measured_on"].value == runner["cache"]["cold"]["measured_on"]
+    assert facts[f"{key}.cold.load_1m"].value == "1.1 to 2.2"
+    assert facts[f"{key}.warm.runs"].value == len(runner["cache"]["warm"]["runs"])
+    assert runner_path.relative_to(tmp_path).as_posix() in facts[f"{key}.cold.load_1m"].source
+
+
+@pytest.mark.parametrize(
+    ("problem", "reason"),
+    [
+        ("missing file", "is missing"),
+        ("missing key", "first_answer_seconds"),
+        ("different machines", "the warm and cold entries name different machines"),
+        ("different CPU counts", "the warm and cold entries name different machines"),
+    ],
+)
+def test_bad_quickstart_record_stops_the_build(
+    mf: Any, tmp_path: Path, problem: str, reason: str
+) -> None:
+    record = json.loads((ROOT / MAC_TIMING).read_text(encoding="utf-8"))
+    path = tmp_path / MAC_TIMING
+    if problem == "missing key":
+        del record["cache"]["warm"]["median"]["first_answer_seconds"]
+    elif problem == "different machines":
+        record["cache"]["cold"]["machine"]["chip"] += " test"
+    elif problem == "different CPU counts":
+        record["cache"]["warm"]["machine"]["cpus"] = 8
+        record["cache"]["cold"]["machine"]["cpus"] = 4
+    if problem != "missing file":
+        path.parent.mkdir()
+        path.write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(mf.FactsError, match=reason) as error:
+        mf.collect(tmp_path)
+    assert "scripts/time_first_answer.py" in str(error.value)
+
+
 def sheet_copy(tmp_path: Path) -> tuple[Path, Path]:
     facts = tmp_path / "FACTS.json"
     sheet = tmp_path / "FACTS.md"

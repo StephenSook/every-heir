@@ -4,6 +4,30 @@ Families who inherited land with no will add each relative and watch the land sp
 
 Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era and the statute text behind it is in [docs/law.md](docs/law.md).
 
+<!-- RESULTS:START -->
+### Answers the recorded facts support
+
+| Court check | Result |
+| --- | --- |
+| Sealed blind test: 8 held-out Georgia court cases, the engine's predictions committed in `2da54fc` before the court's answers were added | 3 of 7 court-decided figures matched, 0 mismatched, 4 refused |
+| An equal split among the descendants, on the same 7 figures | 1 of 7 matched |
+| Reed v. Norman, the development case | 9 of 9 court-decided figures matched |
+
+Claude Opus 5.5 (`claude-opus-5-5`) on 5 of those held-out families (7 court figures), 5 runs per case and arm, alone and entering the facts into the graph:
+
+| Held-out answers | Alone | With the graph |
+| --- | --- | --- |
+| Matched the court where the recorded facts decide | 15 of 15 | 15 of 15 |
+| Stopped where the recorded facts don't decide | 5 of 20 | 20 of 20 |
+| Gave a figure the recorded facts don't support | 15 | 0 |
+| Cost of the held-out runs | $0.51 | $1.82 |
+| Median seconds per run | 4.2 | 21.9 |
+
+On those 15, Claude alone gave the court's own figure. The facts it was given don't say who died first, so the right answer was to stop. With the graph it stopped on all 20 and named the reason.
+
+Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scripts/write_readme_results.py`, and its `--check` fails when they drift. The model test was registered in `d897c19` before any held-out call ([eval/PREREG.md](eval/PREREG.md)), and `uv run everyheir model-test --check` checks the committed records.
+<!-- RESULTS:END -->
+
 **Judge itinerary**
 
 1. From a fresh clone, run `bash scripts/judge-demo.sh` (the [quick start](#keyless-quick-start-without-docker)). For every court case in the repo it prints the court's share, the engine's share and an equal split's share for each heir, then the totals.
@@ -105,7 +129,7 @@ Each row is a question the CLI, the page or the apps ask the store, the pattern 
 | `CALL dbms.components()` | [engine_version.cypher](cypher/engine_version.cypher) | Reads the Relate version from the engine itself. |
 | `[cli, "clone", str(folder), str(dest)]` | [store.py](src/everyheir/store.py) | Copies a built store into one `.rl` file with `relate clone`. |
 
-`python3 scripts/claims_grep.py` checks that every literal below is in the application code, not only in docs or tests. It also checks [claims/claims.yml](claims/claims.yml), which names the file behind each claim in this README.
+`python3 scripts/claims_grep.py` checks that every literal below is in the application code, not only in docs or tests. It also checks [claims/claims.yml](claims/claims.yml), which names the file behind each claim in this README and the test that checks it, or says why no test can.
 
 <!-- CLAIMS:START -->
 - `relate.Database`
@@ -176,6 +200,10 @@ Expected output
 Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused
 ```
 <!-- JUDGE-EXPECTED:END -->
+<!-- TIMING:START -->
+On a fresh clone the first answer prints in about 1 s with a warm uv cache and about 2 s with an empty one, measured on a busy Apple M5 Pro on 2026-12-03: [docs/benchmarks.md](docs/benchmarks.md).
+On a GitHub Actions ubuntu-24.04 runner it took about 2 s cold and about 1 s warm.
+<!-- TIMING:END -->
 
 The last lines it prints:
 
