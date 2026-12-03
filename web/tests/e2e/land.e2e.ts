@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { parseShare } from '../../src/engine/rational';
+import { dateText } from '../../src/ui/answer';
 import { expectedHoldings, parseExport, type BuildReceipt } from '../../src/engine/verify';
 import { expectAccessible, expectReady } from './privacy';
 
@@ -280,7 +281,8 @@ finally:
       await expect(list.getByText('as_of_unclear', { exact: true })).toBeVisible();
       for (const name of expected[date].unclear) {
         const person = reed.facts.people.find((entry) => entry.name === name)!;
-        await expect(list.getByText(`${name} died between ${person.died_from} and ${person.died_to}.`, { exact: true })).toBeVisible();
+        const range = `between ${dateText(person.died_from!)} and ${dateText(person.died_to!)}`;
+        await expect(list.getByText(`${name} died ${range}.`, { exact: true })).toBeVisible();
       }
       await expect(list.locator('[data-owner]')).toHaveCount(0);
       continue;
