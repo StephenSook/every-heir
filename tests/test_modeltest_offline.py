@@ -1667,13 +1667,14 @@ def rewrite(out: Path, runs: list[dict[str, Any]]) -> None:
 
 def problems_for(out: Path) -> list[str]:
     """The problems --check finds in one fake record set, leaving out the ones about which run
-    command it ran: these fake sets run one arm on purpose, and tests/test_record_schedule.py
-    tests the command check."""
+    command it ran and which commit holds it: these fake sets run one arm and are never
+    committed, on purpose. tests/test_record_schedule.py and tests/test_record_inputs.py test
+    those two checks."""
     found, _ = records.check(REPO_ROOT, cases.case_list(REPO_ROOT), load_rules())
-    commands = records.command_problems(
+    left_out = records.command_problems(
         {f"{records.RECORDS}/{out.name}": _doc(out)}, records.registered_commands(REPO_ROOT)
-    )
-    return [p for p in found if str(out) in p and p not in commands]
+    ) + records.input_problems(REPO_ROOT, records.registered_commit(REPO_ROOT))
+    return [p for p in found if str(out) in p and p not in left_out]
 
 
 def _doc(out: Path) -> dict[str, Any]:

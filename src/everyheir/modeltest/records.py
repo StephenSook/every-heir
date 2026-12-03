@@ -378,6 +378,38 @@ def command_problems(
     return found
 
 
+# Everything a run reads: the package, the Cypher, the rules, the family files and the lockfiles.
+RUN_INPUTS = ("src", "cypher", "rules", "families", "pyproject.toml", "uv.lock")
+
+
+def input_problems(root: Path, commit: str) -> list[str]:
+    """Each record set must sit in a commit whose run inputs are the registration commit's. Git
+    can't show a file edited but never committed while a run was going, so this binds the
+    committed inputs only."""
+    found: list[str] = []
+    for folder in sorted(p for p in (root / RECORDS).glob("*") if (p / "runs.json").is_file()):
+        name = f"{RECORDS}/{folder.name}"
+        rc, added = _git(root, "log", "--diff-filter=A", "--format=%H", "--reverse", "--",
+                         str(folder / "runs.json"))  # fmt: skip
+        first = added.splitlines()[0] if rc == 0 and added else ""
+        if rc != 0 or not first:
+            found.append(f"{name}: no commit records it yet, so its run inputs can't be compared")
+            continue
+        rc, changed = _git(root, "diff", "--name-only", commit, first, "--", *RUN_INPUTS)
+        if rc != 0:
+            found.append(
+                f"{name}: could not compare its run inputs with the registration commit"
+                f" {commit[:12]}"
+            )
+        elif changed:
+            tops = sorted({line.split("/", 1)[0] for line in changed.splitlines()})
+            found.append(
+                f"{name}: its run inputs changed between the registration commit and the commit"
+                f" that recorded it ({', '.join(tops)})"
+            )
+    return found
+
+
 def run_json(record: runner.Run) -> dict[str, Any]:
     found = asdict(record)
     found["usd"] = round(found["usd"], 6)
@@ -651,6 +683,8 @@ def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list
                     lines.append(f"  {block} arm {arm} run {row['run']}: {text}")
             lines += [f"    {line}" for line in target_lines(found_cases, again[block])]
     problems += command_problems(docs, registered_commands(root))
+    if folders:
+        problems += input_problems(root, commit)
     return problems, lines
 
 
