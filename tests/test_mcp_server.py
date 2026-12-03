@@ -1,0 +1,232 @@
+"""Exercise the family entry server through its stdio pipes."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
+from importlib.metadata import version
+from pathlib import Path
+from select import select
+from typing import Any
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+TIMEOUT = 15
+
+
+class Client:
+    def __init__(self, process: subprocess.Popen[str]) -> None:
+        assert process.stdin is not None and process.stdout is not None
+        self.stdin = process.stdin
+        self.stdout = process.stdout
+        self.next_id = 0
+
+    def send(self, line: str) -> None:
+        self.stdin.write(line + "\n")
+        self.stdin.flush()
+
+    def receive(self) -> dict[str, Any]:
+        ready, _, _ = select([self.stdout], [], [], TIMEOUT)
+        assert ready, "The MCP server did not send a reply in time."
+        line = self.stdout.readline()
+        assert line, "The MCP server closed stdout before sending a reply."
+        reply: dict[str, Any] = json.loads(line)
+        assert reply["jsonrpc"] == "2.0", reply
+        return reply
+
+    def request(self, method: str, params: Any = None) -> dict[str, Any]:
+        self.next_id += 1
+        message: dict[str, Any] = {"jsonrpc": "2.0", "id": self.next_id, "method": method}
+        if params is not None:
+            message["params"] = params
+        self.send(json.dumps(message))
+        reply = self.receive()
+        assert reply["id"] == self.next_id, reply
+        return reply
+
+    def notify(self, method: str) -> None:
+        self.send(json.dumps({"jsonrpc": "2.0", "method": method}))
+
+    def initialize(self, requested: str = "2025-06-18") -> dict[str, Any]:
+        result: dict[str, Any] = self.request(
+            "initialize",
+            {
+                "protocolVersion": requested,
+                "capabilities": {},
+                "clientInfo": {"name": "test-client", "version": "1"},
+            },
+        )["result"]
+        self.notify("notifications/initialized")
+        return result
+
+    def call(self, name: str, arguments: Any) -> tuple[dict[str, Any], bool]:
+        result = self.request("tools/call", {"name": name, "arguments": arguments})["result"]
+        [item] = result["content"]
+        assert item["type"] == "text", item
+        reply: dict[str, Any] = json.loads(item["text"])
+        return reply, result["isError"]
+
+
+@contextmanager
+def start_server(*python_args: str) -> Iterator[Client]:
+    with subprocess.Popen(
+        [sys.executable, *(python_args or ("-m", "everyheir.cli", "mcp"))],
+        cwd=ROOT,
+        env=os.environ | {"DO_NOT_TRACK": "1"},
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        encoding="utf-8",
+    ) as process:
+        client = Client(process)
+        assert process.stderr is not None
+        try:
+            yield client
+            client.stdin.close()
+            assert process.wait(timeout=TIMEOUT) == 0, process.stderr.read()
+            assert client.stdout.read() == ""
+        except BaseException as error:
+            process.kill()
+            process.wait(timeout=TIMEOUT)
+            error.add_note(process.stderr.read())
+            raise
+
+
+def store_hashes() -> dict[Path, str]:
+    return {
+        path: hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in (ROOT / "data").rglob("*.rl")
+    }
+
+
+@pytest.fixture(scope="module", autouse=True)
+def stores_stay_unchanged() -> Iterator[None]:
+    before = store_hashes()
+    assert before, "Expected committed Relate stores under data/."
+    yield
+    assert store_hashes() == before
+
+
+@pytest.mark.parametrize(
+    ("requested", "expected"),
+    [
+        ("2025-06-18", "2025-06-18"),
+        ("2025-03-26", "2025-03-26"),
+        ("2024-11-05", "2024-11-05"),
+        ("2099-01-01", "2025-06-18"),
+    ],
+)
+def test_mcp_initialize(requested: str, expected: str) -> None:
+    with start_server() as client:
+        assert client.initialize(requested) == {
+            "protocolVersion": expected,
+            "capabilities": {"tools": {"listChanged": False}},
+            "serverInfo": {"name": "every-heir", "version": version("everyheir")},
+            "instructions": "Georgia only, not legal advice",
+        }
+
+
+def test_mcp_lists_registered_tools() -> None:
+    registered = json.loads((ROOT / "eval/prompts/arm-b-tools.json").read_text(encoding="utf-8"))
+    with start_server() as client:
+        client.initialize()
+        assert client.request("tools/list")["result"] == {
+            "tools": [
+                {
+                    "name": tool["name"],
+                    "description": tool["description"],
+                    "inputSchema": tool["input_schema"],
+                }
+                for tool in registered
+            ]
+        }
+
+
+def test_mcp_replays_all_arm_b_runs() -> None:
+    path = ROOT / "eval/records/2026-12-02-full/runs.json"
+    runs = [run for run in json.loads(path.read_text(encoding="utf-8")) if run["arm"] == "B"]
+    assert runs
+    for run in runs:
+        assert run["output"]
+        with start_server() as client:
+            client.initialize()
+            for index, call in enumerate(run["output"], start=1):
+                reply, is_error = client.call(call["tool"], call["input"])
+                context = (run["family"], run["run"], index, call["tool"])
+                assert reply == call["reply"], context
+                assert is_error is ("refused" in call["reply"]), context
+
+
+def test_mcp_handles_errors_and_notifications() -> None:
+    with start_server() as client:
+        client.initialize()
+        client.notify("notifications/other")
+        for line in ("not JSON", "NaN"):
+            client.send(line)
+            reply = client.receive()
+            assert reply["id"] is None and reply["error"]["code"] == -32700
+        client.send("[]")
+        reply = client.receive()
+        assert reply["id"] is None and reply["error"]["code"] == -32600
+        assert client.request("ping")["result"] == {}
+        assert client.request("unknown/method")["error"]["code"] == -32601
+        assert client.request("tools/call", {"name": 42})["error"]["code"] == -32602
+
+        person = {
+            "id": "person",
+            "name": "Test Person",
+            "sex": None,
+            "born_from": None,
+            "born_to": None,
+            "died_from": None,
+            "died_to": None,
+            "alive_on": None,
+        }
+        bad_calls = [
+            ("read_holdings", {"tract": "tract"}),
+            ("add_marriage", {"a": "a", "b": "b", "extra": True}),
+            ("add_child_link", {"child": 1, "parent": "parent"}),
+            ("add_person", {**person, "sex": "X"}),
+            ("add_person", {**person, "born_from": 1900}),
+            (
+                "set_first_owner",
+                {"person": "person", "tract": "t", "tract_name": "T", "num": True, "den": 1},
+            ),
+            ("settle_all", {"deaths": [None]}),
+            ("settle_all", []),
+        ]
+        for name, arguments in bad_calls:
+            reply, is_error = client.call(name, arguments)
+            assert is_error is True, reply
+            [refusal] = reply["refused"]
+            assert refusal["code"] == "bad_arguments", refusal
+            assert refusal["reason"] and refusal["fix"]
+
+        reply, is_error = client.call("unknown_tool_name", {})
+        assert is_error is True
+        assert reply["refused"][0]["code"] == "unknown_tool"
+        assert client.call("add_person", person) == ({"ok": True}, False)
+        assert client.request("ping")["result"] == {}
+
+
+def test_mcp_survives_an_unexpected_tool_exception() -> None:
+    script = """
+from unittest.mock import patch
+
+from everyheir.cli import main
+
+with patch('everyheir.modeltest.tools.Session.call', side_effect=RuntimeError):
+    raise SystemExit(main(['mcp']))
+"""
+    with start_server("-c", script) as client:
+        client.initialize()
+        reply, is_error = client.call("settle_all", {"deaths": []})
+        assert is_error is True
+        assert "RuntimeError" in reply["refused"][0]["reason"]
+        assert client.request("ping")["result"] == {}

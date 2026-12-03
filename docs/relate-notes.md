@@ -38,7 +38,7 @@ States as of 2026-12-03.
 
 ## What Every Heir uses
 
-`scripts/relate_footprint.py` greps the judged path (the code a judge runs or reads) for each of Relate's 24 capability families, and prints every hit with its file and line. 13 of the 24 are used.
+`scripts/relate_footprint.py` greps the judged path (the code a judge runs or reads) for each of Relate's 24 capability families, and prints every hit with its file and line. 14 of the 24 are used.
 
 | # | Capability family | Used |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ States as of 2026-12-03.
 | 11 | geospatial | no |
 | 12 | temporal modelling | yes |
 | 13 | transactions | yes |
-| 14 | EXPLAIN and PROFILE shown to a user | no |
+| 14 | EXPLAIN and PROFILE shown to a user | yes |
 | 15 | MCP driven by an agent host | yes |
 | 16 | agent skill | yes |
 | 17 | Bolt or HTTP | yes |
