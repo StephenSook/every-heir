@@ -3553,3 +3553,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: docs/family-format.md now says the `forget_election` edit clears the widow's election recorded for a death, and that only the web page sends it.
 - Why: D23 item 9. The edit kind appears in the web code but nowhere in the format docs.
 - Checked: built by Codex from a brief, reviewed here, against its use in web/src.
+
+### Two known limits from review round 3, kept by decision
+
+- What: `what-if --both-orders` refuses a pair when one of its members also died with someone outside any inheritance link, and the refusal names that person, rather than ordering that other death as well. FACTS compares the record files it read before and after `model-test --check`, so it could publish a number the check never saw only if a file changed twice while the check ran.
+- Why: review round 3 (Astra) found both. Refusing beats silently ordering an unrelated death, and the second needs a writer racing the check twice. Both are written into docs/CHANGES-AFTER-SEAL.md, whose round-3 row now names its commit, 65f5cff.
+- Checked: docs only. The CHANGES test passes with the row resolved.
