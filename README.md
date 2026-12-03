@@ -318,19 +318,36 @@ SHA-256 unchanged.
 relate skill install --agent claude-code
 ```
 
-Open the store in Neo4j Browser over Bolt with read-only access on loopback only.
+Serve the store over Bolt for any Neo4j driver with read-only access on loopback only.
 
 ```bash
-DO_NOT_TRACK=1 relate serve --database :memory: --load data/every-heir.rl --bolt 7687 --auth none --ws-allow-origin https://browser.neo4j.io
+DO_NOT_TRACK=1 relate serve --database :memory: --load data/every-heir.rl --bolt 7687 --auth none
 ```
 
-Open [Neo4j Browser](https://browser.neo4j.io) and connect to `bolt://localhost:7687` with no authentication. Paste this query.
+In a second terminal, use the official Neo4j Python driver to connect to `bolt://localhost:7687` with no authentication and ask for J. C. Reed's two paths.
 
-```cypher
-MATCH p = (:Person)-[:PASSED_TO]->(:Person {id: 'jc-reed'}) RETURN p
+```bash
+uv run --no-project --with neo4j==6.4.1 python - <<'PY'
+from neo4j import GraphDatabase
+
+QUERY = """MATCH p = (:Tract {id: 'reed-premises'})<-[:HELD]-(:Person)-[:PASSED_TO]->{1,30}(:Person {id: 'jc-reed'})
+RETURN [n IN nodes(p) | coalesce(n.name, n.id)] AS path
+ORDER BY length(p)"""
+
+with GraphDatabase.driver("bolt://localhost:7687", auth=None) as driver:
+    for record in driver.execute_query(QUERY).records:
+        print(" -> ".join(record["path"]))
+PY
 ```
 
-The query draws J. C. Reed's two paths. Writes fail because the store is loaded read-only. Press Ctrl-C to stop the server.
+It prints:
+
+```text
+the premises in dispute, Catoosa County -> J. J. Reed -> J. C. Reed
+the premises in dispute, Catoosa County -> J. J. Reed -> Rachel Norman Reed -> J. C. Reed
+```
+
+Writes fail because the store is loaded read-only, and Ctrl-C stops the server.
 
 ### Rebuild the data
 

@@ -2,23 +2,36 @@
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import os
 import re
 import shlex
+import shutil
 import socket
 import subprocess
 import time
 from pathlib import Path
 
+import pytest
+
 from everyheir import store
 from everyheir.rules import REPO_ROOT
 
-BROWSER_ORIGIN = "https://browser.neo4j.io"
-QUERY = "MATCH p = (:Person)-[:PASSED_TO]->(:Person {id: 'jc-reed'}) RETURN p"
 LOOPBACK = "127.0.0.1"
 BOLT_HANDSHAKE = bytes.fromhex("60 60 B0 17  00 08 08 05  00 00 00 00  00 00 00 00  00 00 00 00")
+WRITE_PROBE = """\
+uv run --no-project --with neo4j==6.4.1 python - <<'PY'
+from neo4j import GraphDatabase
+from neo4j.exceptions import ClientError
+
+try:
+    with GraphDatabase.driver("bolt://localhost:7687", auth=None) as driver:
+        driver.execute_query("MATCH (t:Tract {id: 'reed-premises'}) SET t.probe = 1 RETURN t.id")
+except ClientError as error:
+    print(error.message)
+    raise SystemExit(1)
+PY
+"""
 
 
 def data_hashes() -> dict[Path, str]:
@@ -41,32 +54,41 @@ def wait_for_bolt(server: subprocess.Popen[str], port: int) -> socket.socket:
     raise AssertionError(f"relate serve did not listen on {LOOPBACK}:{port} within 10 seconds")
 
 
-def websocket_status(port: int, origin: str) -> bytes:
-    request = (
-        "GET / HTTP/1.1\r\n"
-        f"Host: {LOOPBACK}:{port}\r\n"
-        "Upgrade: websocket\r\n"
-        "Connection: Upgrade\r\n"
-        f"Sec-WebSocket-Key: {base64.b64encode(os.urandom(16)).decode('ascii')}\r\n"
-        "Sec-WebSocket-Version: 13\r\n"
-        f"Origin: {origin}\r\n\r\n"
+def run_driver(block: str, port: int, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["bash", "-euo", "pipefail", "-c", block.replace("7687", str(port))],
+        cwd=REPO_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=300,
     )
-    with socket.create_connection((LOOPBACK, port), timeout=5) as connection:
-        connection.sendall(request.encode("ascii"))
-        with connection.makefile("rb") as response:
-            return response.readline(4096)
 
 
 def test_the_readme_command_serves_bolt_read_only() -> None:
+    if shutil.which("uv") is None:
+        if "CI" in os.environ:
+            pytest.fail("uv is required to test the README's Bolt driver block in CI")
+        pytest.skip("uv is required to run the README's Bolt driver block")
+
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     section = readme.partition("\n### Ask the store yourself\n")[2]
     section = section.partition("\n### Rebuild the data\n")[0]
     fences = re.findall(r"^```([^\n]*)\n(.*?)^```$", section, re.MULTILINE | re.DOTALL)
-    commands = [body.splitlines() for language, body in fences if language == "bash"]
-    bolt_commands = [line for block in commands for line in block if "--bolt 7687" in line]
+    bash_blocks = [body for language, body in fences if language == "bash"]
+    bolt_commands = [
+        line for block in bash_blocks for line in block.splitlines() if "--bolt 7687" in line
+    ]
     assert len(bolt_commands) == 1, "The README must have one fenced Bolt command"
-    assert [bolt_commands[0]] in commands, "The Bolt command must have its own bash fence"
-    assert [body for language, body in fences if language == "cypher"] == [QUERY + "\n"]
+    assert bolt_commands[0] + "\n" in bash_blocks, "The Bolt command must have its own bash fence"
+
+    driver_blocks = [block for block in bash_blocks if "neo4j==" in block]
+    assert len(driver_blocks) == 1, "The README must have one fenced Neo4j driver block"
+    after_driver = section.partition(driver_blocks[0])[2]
+    expected = re.search(
+        r"^It prints:\n\n```text\n(.*?)^```$", after_driver, re.MULTILINE | re.DOTALL
+    )
+    assert expected is not None, "The driver block must be followed by its expected output"
 
     args = shlex.split(bolt_commands[0])
     assert args[:3] == ["DO_NOT_TRACK=1", "relate", "serve"]
@@ -75,12 +97,11 @@ def test_the_readme_command_serves_bolt_read_only() -> None:
         ("--load", "data/every-heir.rl"),
         ("--bolt", "7687"),
         ("--auth", "none"),
-        ("--ws-allow-origin", BROWSER_ORIGIN),
     ):
         assert args.count(option) == 1, option
         index = args.index(option)
         assert args[index + 1 : index + 2] == [value]
-    assert not any(arg == "--host" or arg.startswith("--host=") for arg in args)
+    assert not {"--host", "--ws-allow-origin"}.intersection(arg.split("=", 1)[0] for arg in args)
 
     with socket.socket() as listener:
         listener.bind((LOOPBACK, 0))
@@ -109,9 +130,14 @@ def test_the_readme_command_serves_bolt_read_only() -> None:
                 version = response.read(4)
         assert len(version) == 4 and version[-1] == 5, version.hex(" ")
 
-        for origin, code in ((BROWSER_ORIGIN, b"101"), ("https://evil.example", b"403")):
-            status = websocket_status(port, origin)
-            assert status.split(maxsplit=2)[:2] == [b"HTTP/1.1", code], (origin, status)
+        read = run_driver(driver_blocks[0], port, env)
+        assert read.returncode == 0, f"{read.stdout}\n{read.stderr}"
+        assert read.stdout == expected[1]
+
+        write = run_driver(WRITE_PROBE, port, env)
+        output = f"{write.stdout}\n{write.stderr}"
+        assert write.returncode != 0, output
+        assert "WriteOnReadOnlyAccessDatabase" in output, output
     finally:
         server.terminate()
         try:
