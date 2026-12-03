@@ -32,7 +32,10 @@ object Settle {
         }
         if (!found.personChecked && !development) {
             val problems = joinedOr(found.personProblems, "not person-checked")
-            return refuse("not_person_checked", "rule era ${found.id} is not checked by a person: $problems")
+            return refuse(
+                "not_person_checked",
+                "rule era ${found.id} has no recorded check that still counts: $problems",
+            )
         }
         return Outcome.Ok(found)
     }
@@ -130,7 +133,7 @@ object Settle {
      */
     fun linkAssumption(child: String, parent: String): String =
         "$child is treated as a birth child able to inherit from $parent: not adopted out," +
-            " not born outside the marriage without proof, not the parent's killer, as entered"
+            " not born outside the marriage without proof, not the parent's killer, as entered."
 
     /** A child link as entered: [child] is a child of [parent]. */
     data class ChildLink(val child: String, val parent: String)
@@ -181,7 +184,10 @@ object Settle {
         }
         if (!rule.personChecked && !development) {
             val problems = joinedOr(rule.personProblems, "not person-checked")
-            return refuse("not_person_checked", "rule ${rule.id} is not checked by a person: $problems")
+            return refuse(
+                "not_person_checked",
+                "rule ${rule.id} has no recorded check that still counts: $problems",
+            )
         }
         return Outcome.Ok(rule)
     }

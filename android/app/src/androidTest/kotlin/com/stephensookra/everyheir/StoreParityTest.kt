@@ -205,10 +205,11 @@ class StoreParityTest {
     @Test
     fun marriageToAnAncestorRefusesInBothDirections() = withStore { db ->
         enterLineFamily(db, """"children": [["line-child", "line-parent"], ["line-parent", "line-ancestor"]]""")
+        val line = "'line-child' is a child of 'line-parent', and 'line-parent' is a child of 'line-ancestor'"
         assertLineRefusal(db, Edit.Change.AddMarriage("line-child", "line-ancestor"),
-            "'line-child' and 'line-ancestor' are in one line of descent")
+            "'line-child' and 'line-ancestor' are in one line of descent: $line")
         assertLineRefusal(db, Edit.Change.AddMarriage("line-ancestor", "line-child"),
-            "'line-ancestor' and 'line-child' are in one line of descent")
+            "'line-ancestor' and 'line-child' are in one line of descent: $line")
     }
 
     @Test
@@ -218,7 +219,8 @@ class StoreParityTest {
             "marriages": [["line-ancestor", "line-child"]]
         """)
         assertLineRefusal(db, Edit.Change.AddChild("line-parent", "line-ancestor"),
-            "linking 'line-parent' to 'line-ancestor' would put a married couple in one line")
+            "linking 'line-parent' to 'line-ancestor' would put a married couple in one line: " +
+                "'line-child' is a child of 'line-parent', and 'line-parent' would be a child of 'line-ancestor'")
     }
 
     @Test

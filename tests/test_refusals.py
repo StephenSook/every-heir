@@ -11,35 +11,97 @@ import sys
 
 import pytest
 
-from everyheir import engine, refusals
+from everyheir import refusals
+from everyheir.modeltest.facts import CHECK_CODES
+from everyheir.modeltest.tools import TOOL_CODES
 from everyheir.rules import REPO_ROOT, load_rules
 
 COMMITTED = REPO_ROOT / "docs" / "refusals.json"
 
 
-def raised_in_engine() -> set[str]:
-    """Independent of refusals.py: every code engine.py hands Reason, Refused or refuse."""
-    tree = ast.parse((REPO_ROOT / "src" / "everyheir" / "engine.py").read_text(encoding="utf-8"))
+def literal_refusal_codes() -> set[str]:
+    """Read literal codes in refusal calls, code tuples and CLI messages."""
     codes: set[str] = set()
-    for call in ast.walk(tree):
-        if not (isinstance(call, ast.Call) and call.args):
-            continue
-        fn = getattr(call.func, "id", getattr(call.func, "attr", ""))
-        if fn not in ("Reason", "Refused", "refuse"):
-            continue
-        arg = call.args[0]
-        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
-            codes.add(arg.value)
-        elif isinstance(arg, ast.Name) and isinstance(getattr(engine, arg.id, None), str):
-            codes.add(getattr(engine, arg.id))
+    for path in (REPO_ROOT / "src" / "everyheir").rglob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            match node:
+                case ast.Call(func=fn, args=[ast.Constant(value=str() as code), *_]):
+                    if getattr(fn, "id", getattr(fn, "attr", "")) in (
+                        "Reason",
+                        "Refused",
+                        "refuse",
+                    ):
+                        codes.add(code)
+                case ast.Call(func=ast.Name(id="_Refuse"), args=items):
+                    for item in items:
+                        match item:
+                            case ast.Tuple(elts=[ast.Constant(value=str() as code), _]):
+                                codes.add(code)
+                case ast.Tuple(elts=[ast.Constant(value=str() as code)]):
+                    if path.stem in {"court_check", "sealed", "export"}:
+                        codes.add(code)
+                case ast.Constant(value=str() as message) if path.stem == "cli":
+                    if match := re.match(r"\s*([a-z][a-z0-9]*(?:_[a-z0-9]+)+): ", message):
+                        codes.add(match[1])
     return codes
 
 
-def test_the_list_holds_exactly_the_codes_the_engine_can_raise() -> None:
+def phone_refusal_codes(extension: str, *source_dirs: str) -> set[str]:
+    """Read literal code arguments in phone refusal calls, even across lines."""
+    call = re.compile(
+        r"\b(?:Reason|refuse|Refused|refused|Stop|StopCard)\s*\(\s*(?:code\s*[:=]\s*)?"
+        r'"([a-z][a-z0-9_]*)"\s*[,)]'
+    )
+    return {
+        code
+        for source_dir in source_dirs
+        for path in (REPO_ROOT / source_dir).rglob(f"*.{extension}")
+        for code in call.findall(path.read_text(encoding="utf-8"))
+    }
+
+
+def test_the_list_holds_every_shipped_refusal_code() -> None:
+    schemas = sorted((REPO_ROOT / "eval" / "prompts").glob("*.A.schema.json"))
+    assert schemas
+    registered: set[str] = set()
+    for path in schemas:
+        schema = json.loads(path.read_text(encoding="utf-8"))
+        choices = schema["properties"]["answers"]["items"]["properties"]["refusal_code"]["anyOf"]
+        codes = {code for choice in choices for code in choice.get("enum", [])}
+        assert codes, path
+        registered.update(codes)
+
+    swift = phone_refusal_codes("swift", "ios/EveryHeir", "ios/EveryHeirCore/Sources")
+    kotlin = phone_refusal_codes(
+        "kt", "android/app/src/main/kotlin", "android/core/src/main/kotlin"
+    )
+    assert "store_not_verified" in swift, "Swift scan missed the store check"
+    assert "store_not_verified" in kotlin, "Kotlin scan missed the store check"
+
     gaps = {e.gap_code for e in load_rules().eras if e.gap_code}
-    want = raised_in_engine() | gaps | {"earlier_death_refused", "inheritance_unconfirmed"}
+    want = (
+        literal_refusal_codes()
+        | refusals.engine_codes().keys()
+        | gaps
+        | TOOL_CODES.keys()
+        | CHECK_CODES.keys()
+        | registered
+        | swift
+        | kotlin
+        | {"inheritance_unconfirmed"}
+    )
     assert len(want) >= 38 and "share_arithmetic_out_of_range" in want and gaps
-    assert {row["code"] for row in refusals.table()} == want
+    listed = {row["code"] for row in refusals.table()}
+    missing = want - listed
+    assert not missing, sorted(missing)
+    assert not listed - want, sorted(listed - want)
+
+
+def test_no_reason_or_fix_has_a_semicolon_or_em_dash() -> None:
+    for row in refusals.table():
+        for wording in (row["reason"], row["fix"]):
+            assert ";" not in wording and chr(0x2014) not in wording, (row["code"], wording)
 
 
 def test_the_committed_list_equals_a_fresh_build() -> None:
@@ -52,12 +114,13 @@ def test_every_row_has_a_reason_a_fix_and_when_it_happens() -> None:
     for row in rows:
         assert set(row) == {"code", "when", "reason", "fix"}, row
         assert row["reason"].strip() and row["fix"].strip(), row["code"]
-        assert set(row["when"]) <= {"entry", "settle", "court_check"} and row["when"], row
+        assert set(row["when"]) <= WHENS and row["when"], row
         for text in (row["reason"], row["fix"]):
             assert chr(0x2014) not in text and chr(0x2013) not in text, row["code"]
     when = {r["code"]: r["when"] for r in rows}
     assert when["cycle"] == ["entry"] and when["era_span"] == ["settle"]
     assert when["earlier_death_refused"] == ["court_check"]
+    assert when["store_not_verified"] == ["phone_store"]
 
 
 def test_a_code_without_wording_stops_the_build() -> None:
@@ -80,7 +143,7 @@ def test_the_writer_checks_the_committed_file() -> None:
     assert run.returncode == 0, run.stderr
 
 
-WHENS = {"entry", "settle", "court_check"}
+WHENS = {"entry", "settle", "holdings", "court_check", "model_tool", "phone_store"}
 
 
 def when_problems(rows: list[dict[str, object]]) -> list[str]:
@@ -122,7 +185,7 @@ SET_WORDING = {
     ),
     "already_settled": (
         "This death's shares are already worked out.",
-        "To change a fact, make it as an edit; every worked-out death is then replayed.",
+        "Edit the fact you want to change. The engine replays every death it already worked out.",
     ),
     "facts_frozen": (
         "Shares are already worked out, so this needs to be an edit.",

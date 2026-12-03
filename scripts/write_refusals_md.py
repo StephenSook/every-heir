@@ -17,9 +17,12 @@ SOURCE = ROOT / "docs" / "refusals.json"
 OUTPUT = ROOT / "docs" / "refusals.md"
 # Each value `when` takes, in the order a family meets them, with its heading.
 GROUPS = (
+    ("phone_store", "When the app checks its data"),
     ("entry", "While you enter the family"),
     ("settle", "When a death is settled"),
+    ("holdings", "When shares are read for a date"),
     ("court_check", "When the shares are checked against a court"),
+    ("model_tool", "When a model calls a tool"),
 )
 
 
@@ -38,8 +41,8 @@ def render(data: dict[str, Any]) -> str:
         "# Refusals",
         "",
         "Every Heir stops and names the reason when the record can't settle a question, instead"
-        " of guessing. This page lists every refusal code the engine, the page and the phones can"
-        f" give ({len(refusals)} in all), with the reason they show and what to add or change.",
+        f" of guessing. This page lists all {len(refusals)} refusal codes. Each code has a reason"
+        " and a step to take.",
         "",
         "It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and"
         " `--check` fails when it's stale. Not legal advice.",

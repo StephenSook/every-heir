@@ -11,7 +11,9 @@ test.each(['reed-v-norman.json', 'roach-v-roach.json'])('fills the form from %s'
   const holder = facts.people.find(({ id }) => id === holding.person)!;
   const tract = facts.tracts.find(({ id }) => id === holding.tract)!;
   const spouses = facts.married.flatMap(({ a, b }) => a === holder.id ? [b] : b === holder.id ? [a] : []);
-  const children = facts.child_of.filter(({ parent }) => parent === holder.id);
+  // The form keeps only who is whose child; main's exports also carry the quote and cite.
+  const children = facts.child_of.filter(({ parent }) => parent === holder.id)
+    .map(({ child, parent }) => ({ child, parent }));
   const heirs = facts.people.filter(({ id }) => spouses.includes(id) || children.some(({ child }) => child === id));
 
   expect(courtExample(facts)).toEqual({
@@ -33,7 +35,9 @@ test('uses the Roach holder, death year and all six children from the export', (
   const [holding] = facts.held;
   const holder = facts.people.find(({ id }) => id === holding.person)!;
   const tract = facts.tracts.find(({ id }) => id === holding.tract)!;
-  const children = facts.child_of.filter(({ parent }) => parent === holder.id);
+  // The form keeps only who is whose child; main's exports also carry the quote and cite.
+  const children = facts.child_of.filter(({ parent }) => parent === holder.id)
+    .map(({ child, parent }) => ({ child, parent }));
   const example = courtExample(facts)!;
 
   expect(example).toMatchObject({

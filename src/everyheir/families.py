@@ -41,6 +41,9 @@ FAMILY_KEYS = frozenset(
     }
 )
 REQUIRED_FAMILY_KEYS = FAMILY_KEYS - {"expected", "note", "simultaneous_deaths"}
+LIST_KEYS = frozenset(
+    {"people", "children", "marriages", "holdings", "deaths", "expected", "simultaneous_deaths"}
+)
 OPINION_KEYS = frozenset({"source", "cite"})
 PERSON_KEYS = frozenset(
     {
@@ -197,6 +200,9 @@ def check_family(raw: Any, root: Path = REPO_ROOT, filename: str | None = None) 
     missing = sorted(REQUIRED_FAMILY_KEYS - set(raw))
     if missing:
         return [*problems, f"family: missing keys {missing}"]
+    not_lists = sorted(k for k in LIST_KEYS if k in raw and not isinstance(raw[k], list))
+    if not_lists:
+        return [*problems, *(f"{k}: must be a list" for k in not_lists)]
     family_id = raw["id"]
     if not (isinstance(family_id, str) and ID.match(family_id)):
         problems.append(f"id: {family_id!r} must be lowercase words joined by hyphens")
@@ -227,6 +233,9 @@ def check_family(raw: Any, root: Path = REPO_ROOT, filename: str | None = None) 
             )
         else:
             opinion_file = files[0].path
+            cite = files[0].title.removesuffix(", Caselaw Access Project bulk JSON")
+            if not cite.strip() or opinion.get("cite") != cite:
+                problems.append(f"opinion.cite: must match the manifest citation {cite!r}")
 
     def quoted(text: Any, label: str) -> None:
         if not (isinstance(text, str) and text.strip()):
@@ -235,7 +244,7 @@ def check_family(raw: Any, root: Path = REPO_ROOT, filename: str | None = None) 
         if opinion_file is None or source_id is None:
             return
         for problem in check_quote(root, opinion_file, source_id, text):
-            problems.append(f"{label}: {problem}")
+            problems.append(f'{label}: {problem} ("{text}")')
 
     people: dict[str, dict[str, Any]] = {}
     died: dict[str, tuple[date, date]] = {}
@@ -291,7 +300,7 @@ def check_family(raw: Any, root: Path = REPO_ROOT, filename: str | None = None) 
         for fact in sorted(set(evidence) - set(EVIDENCED_FACTS)):
             problems.append(f"{label}.evidence: {fact!r} is not a fact that takes evidence")
         for fact in EVIDENCED_FACTS:
-            if person.get(fact) is None:
+            if person.get(fact) is None and fact not in evidence:
                 continue
             quotes = evidence.get(fact)
             if not (isinstance(quotes, list) and quotes):
@@ -311,13 +320,13 @@ def check_family(raw: Any, root: Path = REPO_ROOT, filename: str | None = None) 
         if _keys(link, CHILD_KEYS, label, problems):
             known(link.get("child"), f"{label}.child")
             known(link.get("parent"), f"{label}.parent")
-            quoted(link.get("quote"), label)
+            quoted(link.get("quote"), f"{label} ({link.get('child')}, {link.get('parent')})")
     for n, link in enumerate(raw["marriages"]):
         label = f"marriages[{n}]"
         if _keys(link, MARRIAGE_KEYS, label, problems):
             known(link.get("a"), f"{label}.a")
             known(link.get("b"), f"{label}.b")
-            quoted(link.get("quote"), label)
+            quoted(link.get("quote"), f"{label} ({link.get('a')}, {link.get('b')})")
     tracts: set[str] = set()
     held: dict[str, Fraction] = {}
     holders: set[tuple[str, str]] = set()
@@ -334,7 +343,7 @@ def check_family(raw: Any, root: Path = REPO_ROOT, filename: str | None = None) 
             if not (isinstance(holding.get("tract_name"), str) and holding["tract_name"].strip()):
                 problems.append(f"{label}.tract_name: needs a name")
             share = _fraction(holding.get("share"), f"{label}.share", problems)
-            quoted(holding.get("quote"), label)
+            quoted(holding.get("quote"), f"{label} ({holding.get('person')}, {tract})")
             if tract is not None and isinstance(holding.get("person"), str):
                 key = (holding["person"], tract)
                 if key in holders:
@@ -353,8 +362,8 @@ def check_family(raw: Any, root: Path = REPO_ROOT, filename: str | None = None) 
         label = f"simultaneous_deaths[{n}]"
         if not _keys(pair, SIMULTANEOUS_KEYS, label, problems):
             continue
-        quoted(pair.get("quote"), label)
         ids = pair.get("people")
+        quoted(pair.get("quote"), f"{label} {ids}")
         if not (isinstance(ids, list) and len(ids) == 2 and ids[0] != ids[1]):
             problems.append(f"{label}.people: give two different people")
             continue
@@ -454,7 +463,7 @@ def load_family(path: Path, root: Path = REPO_ROOT) -> dict[str, Any]:
     raw: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     problems = check_family(raw, root, path.name)
     if problems:
-        raise FamilyError(f"{path.name}: " + "; ".join(problems))
+        raise FamilyError(f"{path.name}: " + "\n".join(problems))
     return raw
 
 

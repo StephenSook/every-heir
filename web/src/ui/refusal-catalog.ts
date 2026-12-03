@@ -2,10 +2,14 @@ import refusalText from '../../../docs/refusals.json' with { type: 'json' };
 
 type RefusalRow = (typeof refusalText.refusals)[number];
 
+// The groups and headings scripts/write_refusals_md.py uses for docs/refusals.md, in its order.
 const groups = [
+  ['phone_store', 'When the app checks its data'],
   ['entry', 'While you enter the family'],
   ['settle', 'When a death is settled'],
+  ['holdings', 'When shares are read for a date'],
   ['court_check', 'When the shares are checked against a court'],
+  ['model_tool', 'When a model calls a tool'],
 ] as const;
 const knownGroups = new Set<string>(groups.map(([when]) => when));
 

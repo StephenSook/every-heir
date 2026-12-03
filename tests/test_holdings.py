@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+from contextlib import closing
 from datetime import date
 from fractions import Fraction
 
-from everyheir.engine import Graph, Holdings, Settlement
+import pytest
+
+from everyheir import export
+from everyheir.engine import Graph, Holdings, Refused, Settlement
+from everyheir.families import build_graph, load_family
+from everyheir.rules import REPO_ROOT, load_rules
 
 ALIVE = date(2020, 1, 1)
 
@@ -67,6 +73,25 @@ def test_a_date_inside_a_death_date_range_is_flagged_unclear() -> None:
     assert owned(g.holdings("t", date(2006, 1, 1))) == {"c1": Fraction(1)}
 
 
+def test_owner_paths_refuses_a_date_inside_a_settled_death_range() -> None:
+    with closing(Graph.new()) as g:
+        g.add_person("parent", "Parent", died=(date(2010, 1, 1), date(2010, 12, 31)))
+        g.add_person("child", "Child", alive_on=ALIVE)
+        g.add_child("child", "parent")
+        g.add_holding("parent", "t", "the tract", 1, 1)
+        assert isinstance(g.settle("parent"), Settlement)
+        day = date(2010, 6, 1)
+        assert g.holdings("t", day).unclear == ("Parent",)
+        with pytest.raises(Refused) as caught:
+            g.owner_paths("t", day)
+        assert caught.value.code == "as_of_unclear"
+        assert caught.value.message == (
+            "Parent died in a date range that includes 2010-06-01, so it is not known"
+            " whether the share had passed on that date"
+        )
+        assert g.owner_paths("t", date(2010, 12, 31)) == {"child": [["Parent", "Child"]]}
+
+
 def test_an_owner_who_died_without_a_settlement_is_flagged() -> None:
     g = Graph.new()
     g.add_person("x", "decedent", died=(date(1975, 1, 1), date(1975, 1, 1)))
@@ -74,3 +99,34 @@ def test_an_owner_who_died_without_a_settlement_is_flagged() -> None:
     h = g.holdings("t", date(1980, 1, 1))
     assert owned(h) == {"x": Fraction(1)}
     assert h.owners[0].died_unsettled
+
+
+def test_reed_owner_paths_match_each_holding_on_the_court_date() -> None:
+    raw = load_family(REPO_ROOT / "families" / "reed-v-norman.json")
+    graph = build_graph(raw, load_rules())
+    tract = "reed-premises"
+    day = date(1920, 12, 31)
+    try:
+        export.settle_in_order(graph, raw)
+        held = graph.holdings(tract, day)
+        paths = graph.owner_paths(tract, day)
+        jc = [
+            ["J. J. Reed", "J. C. Reed"],
+            ["J. J. Reed", "Rachel Norman Reed", "J. C. Reed"],
+        ]
+        assert paths["jc-reed"] == jc
+        assert graph.owner_paths(tract, day, "jc-reed") == {"jc-reed": jc}
+        assert graph.owner_paths(tract, day, "rachel-norman-reed") == {}
+        assert {owner: len(lines) for owner, lines in paths.items()} == {
+            h.owner: h.paths for h in held.owners
+        }
+        for h in held.owners:
+            if h.owner != "jc-reed":
+                assert paths[h.owner] == [["J. J. Reed", "Rachel Norman Reed", h.name]]
+        assert graph.owner_paths(tract, date(1919, 12, 31)) == {
+            "jc-reed": [jc[0]],
+            "rachel-norman-reed": [["J. J. Reed", "Rachel Norman Reed"]],
+        }
+        assert graph.owner_paths(tract, date(1897, 12, 31)) == {"jj-reed": [["J. J. Reed"]]}
+    finally:
+        graph.close()

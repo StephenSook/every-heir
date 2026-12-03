@@ -19,7 +19,9 @@ import { goTo, useRoute } from './router';
 import './own-family.css';
 
 const tractId = 'tract';
-const roachExample = courtExample(roachFacts as FamilyExport['facts']);
+// A JSON module's inferred type is narrower than the export type (each person's evidence keys
+// differ), so it widens through unknown; the export itself is checked against Python in tests.
+const roachExample = courtExample(roachFacts as unknown as FamilyExport['facts']);
 const duplicateMarriage = Symbol('duplicate marriage');
 type Marriage = { id: string; spouse: string; sex: '' | 'F' | 'M' };
 type ChildLink = { id: string; child: string; parent: string; eligible: '' | 'yes' | 'no' };

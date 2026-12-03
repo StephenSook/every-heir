@@ -171,9 +171,12 @@ test('lists every refusal with its reason and fix', async ({ page }) => {
     readFileSync(new URL('../../../docs/refusals.json', import.meta.url), 'utf8'),
   ) as { refusals: { code: string; when: string[]; reason: string; fix: string }[] };
   const groups = [
+    ['phone_store', 'When the app checks its data'],
     ['entry', 'While you enter the family'],
     ['settle', 'When a death is settled'],
+    ['holdings', 'When shares are read for a date'],
     ['court_check', 'When the shares are checked against a court'],
+    ['model_tool', 'When a model calls a tool'],
   ] as const;
 
   await page.goto('./#/check');

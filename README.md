@@ -1,6 +1,6 @@
 # Every Heir
 
-Families who inherited land with no will add each relative and watch the land split: who owns a piece today, how small each piece is, and whose signature it needs. Every Heir replays each death under the Georgia rule in force that day, and every share shows the statute line and source behind it.
+Families who inherited land with no will add each relative and watch the land split: who owns a piece today, how small each piece is, and whose signature it may need. Every Heir replays each death under the Georgia rule in force that day, and every share shows the statute line and source behind it.
 
 Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era and the statute text behind it is in [docs/law.md](docs/law.md).
 
@@ -370,17 +370,19 @@ DO_NOT_TRACK=1 relate serve --database :memory: --load data/every-heir.rl --bolt
 ```
 
 In a second terminal, use the official Neo4j Python driver to connect to `bolt://localhost:7687` with no authentication and ask for J. C. Reed's two paths.
+The query needs a date holdings can answer, and `everyheir holdings` checks the date first.
 
 ```bash
 uv run --no-project --with neo4j==6.4.1 python - <<'PY'
+from pathlib import Path
+
 from neo4j import GraphDatabase
 
-QUERY = """MATCH p = (:Tract {id: 'reed-premises'})<-[:HELD]-(:Person)-[:PASSED_TO]->{1,30}(:Person {id: 'jc-reed'})
-RETURN [n IN nodes(p) | coalesce(n.name, n.id)] AS path
-ORDER BY length(p)"""
+query = Path("cypher/owner_paths.cypher").read_text(encoding="utf-8")
+params = {"tract": "reed-premises", "as_of": "1920-12-31", "owner": "jc-reed"}
 
 with GraphDatabase.driver("bolt://localhost:7687", auth=None) as driver:
-    for record in driver.execute_query(QUERY).records:
+    for record in driver.execute_query(query, parameters_=params).records:
         print(" -> ".join(record["path"]))
 PY
 ```
@@ -388,8 +390,8 @@ PY
 It prints:
 
 ```text
-the premises in dispute, Catoosa County -> J. J. Reed -> J. C. Reed
-the premises in dispute, Catoosa County -> J. J. Reed -> Rachel Norman Reed -> J. C. Reed
+J. J. Reed -> J. C. Reed
+J. J. Reed -> Rachel Norman Reed -> J. C. Reed
 ```
 
 Writes fail because the store is loaded read-only, and Ctrl-C stops the server.
@@ -505,7 +507,7 @@ Writing a store needs the relate CLI 1.5.0, because each store is copied into on
 
 A `.rl` file isn't byte-for-byte reproducible. Relate 1.5.0 names a store's node segments at random, so two builds of the same store give different bytes. So the check compares the exports byte for byte, and for each store compares what it holds with a rebuild: every node and relationship, every constraint, and its ontology. It also checks that `data/rules-only.rl` holds exactly what `rules-only.json` says. It never compares a `.rl` hash. `data/MANIFEST.sha256` pins both committed `.rl` files as they were built, along with every file in `data/export/` and the rules file.
 
-`uv run python -m everyheir.fromempty` writes `vectors/from-empty.json`: a family with role names only, entered one call at a time into a copy of `data/rules-only.rl`, with what each call gives, one call the engine refuses, the settlement and the owners on two dates. It's a test fixture, not evidence. Add `--check` to compare without writing.
+`uv run python -m everyheir.fromempty` writes `vectors/from-empty.json`: a family with role names only, entered one call at a time into a copy of `data/rules-only.rl`, with what each call gives, 3 calls the engine refuses, the settlement and the owners on two dates. It's a test fixture, not evidence. Add `--check` to compare without writing.
 
 `uv run python -m everyheir.vectors` writes `vectors/random.json`: 500 made-up families from a fixed seed, in the same format as the exports, with the engine's own results. Each one is labelled as test data, not evidence. Add `--check` to compare without writing.
 

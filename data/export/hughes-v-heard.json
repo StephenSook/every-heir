@@ -6,7 +6,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "01941973707a1538a50d427b940a19bd82afcaa7e3fb14c8e214c312456e3776",
+  "engine_sha256": "cb9e65be192da75a077454d43b3be4f17fae717dac5c2c9ec36e673dfa9d84f0",
   "facts": {
     "people": [
       {
@@ -18,7 +18,14 @@
         "id": "heard-defendant",
         "name": "a daughter of Tiskie Lindsey (the defendant)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "On May 5, 1938, the defendant filed for record and caused to be recorded",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)",
+        "evidence": {
+          "alive_on": [
+            "On May 5, 1938, the defendant filed for record and caused to be recorded"
+          ]
+        }
       },
       {
         "alive_on": "1955-02-01",
@@ -29,7 +36,15 @@
         "id": "hughes-plaintiff-1",
         "name": "a daughter of Tiskie Lindsey (the first-named plaintiff)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "On February 1, 1955,",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)",
+        "evidence": {
+          "alive_on": [
+            "On February 1, 1955,",
+            "and four others filed a suit in the Superior Court of Fulton County against"
+          ]
+        }
       },
       {
         "alive_on": "1955-02-01",
@@ -40,7 +55,15 @@
         "id": "hughes-plaintiff-2",
         "name": "a child of Tiskie Lindsey (plaintiff, not named, 2 of 5)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "On February 1, 1955,",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)",
+        "evidence": {
+          "alive_on": [
+            "On February 1, 1955,",
+            "and four others filed a suit in the Superior Court of Fulton County against"
+          ]
+        }
       },
       {
         "alive_on": "1955-02-01",
@@ -51,7 +74,15 @@
         "id": "hughes-plaintiff-3",
         "name": "a child of Tiskie Lindsey (plaintiff, not named, 3 of 5)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "On February 1, 1955,",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)",
+        "evidence": {
+          "alive_on": [
+            "On February 1, 1955,",
+            "and four others filed a suit in the Superior Court of Fulton County against"
+          ]
+        }
       },
       {
         "alive_on": "1955-02-01",
@@ -62,7 +93,15 @@
         "id": "hughes-plaintiff-4",
         "name": "a child of Tiskie Lindsey (plaintiff, not named, 4 of 5)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "On February 1, 1955,",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)",
+        "evidence": {
+          "alive_on": [
+            "On February 1, 1955,",
+            "and four others filed a suit in the Superior Court of Fulton County against"
+          ]
+        }
       },
       {
         "alive_on": "1955-02-01",
@@ -73,7 +112,15 @@
         "id": "hughes-plaintiff-5",
         "name": "a child of Tiskie Lindsey (plaintiff, not named, 5 of 5)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "On February 1, 1955,",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)",
+        "evidence": {
+          "alive_on": [
+            "On February 1, 1955,",
+            "and four others filed a suit in the Superior Court of Fulton County against"
+          ]
+        }
       },
       {
         "alive_on": null,
@@ -84,7 +131,10 @@
         "id": "lindsey-child-7",
         "name": "a child of Tiskie Lindsey who is not a party (not named, 7 of 9)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "the nine children of",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)",
+        "evidence": {}
       },
       {
         "alive_on": null,
@@ -95,7 +145,10 @@
         "id": "lindsey-child-8",
         "name": "a child of Tiskie Lindsey who is not a party (not named, 8 of 9)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "the nine children of",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)",
+        "evidence": {}
       },
       {
         "alive_on": null,
@@ -106,7 +159,10 @@
         "id": "lindsey-child-9",
         "name": "a child of Tiskie Lindsey who is not a party (not named, 9 of 9)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "the nine children of",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)",
+        "evidence": {}
       },
       {
         "alive_on": null,
@@ -117,45 +173,73 @@
         "id": "tiskie-lindsey",
         "name": "Tiskie Lindsey",
         "sex": "F",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "nine children of Mrs. Tiskie Lindsey, who died intestate on October 25, 1936.",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)",
+        "evidence": {
+          "sex": [
+            "nine children of Mrs. Tiskie Lindsey, who died intestate on October 25, 1936."
+          ],
+          "died": [
+            "nine children of Mrs. Tiskie Lindsey, who died intestate on October 25, 1936."
+          ]
+        }
       }
     ],
     "child_of": [
       {
         "child": "heard-defendant",
-        "parent": "tiskie-lindsey"
+        "parent": "tiskie-lindsey",
+        "quote": "The plaintiffs and the defendant are six of the nine children of",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)"
       },
       {
         "child": "hughes-plaintiff-1",
-        "parent": "tiskie-lindsey"
+        "parent": "tiskie-lindsey",
+        "quote": "The plaintiffs and the defendant are six of the nine children of",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)"
       },
       {
         "child": "hughes-plaintiff-2",
-        "parent": "tiskie-lindsey"
+        "parent": "tiskie-lindsey",
+        "quote": "The plaintiffs and the defendant are six of the nine children of",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)"
       },
       {
         "child": "hughes-plaintiff-3",
-        "parent": "tiskie-lindsey"
+        "parent": "tiskie-lindsey",
+        "quote": "The plaintiffs and the defendant are six of the nine children of",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)"
       },
       {
         "child": "hughes-plaintiff-4",
-        "parent": "tiskie-lindsey"
+        "parent": "tiskie-lindsey",
+        "quote": "The plaintiffs and the defendant are six of the nine children of",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)"
       },
       {
         "child": "hughes-plaintiff-5",
-        "parent": "tiskie-lindsey"
+        "parent": "tiskie-lindsey",
+        "quote": "The plaintiffs and the defendant are six of the nine children of",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)"
       },
       {
         "child": "lindsey-child-7",
-        "parent": "tiskie-lindsey"
+        "parent": "tiskie-lindsey",
+        "quote": "the nine children of",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)"
       },
       {
         "child": "lindsey-child-8",
-        "parent": "tiskie-lindsey"
+        "parent": "tiskie-lindsey",
+        "quote": "the nine children of",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)"
       },
       {
         "child": "lindsey-child-9",
-        "parent": "tiskie-lindsey"
+        "parent": "tiskie-lindsey",
+        "quote": "the nine children of",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)"
       }
     ],
     "married": [],
@@ -163,7 +247,9 @@
     "tracts": [
       {
         "id": "fulton-county-10-acres",
-        "name": "a described tract of land in Fulton County, Georgia, containing 10 acres, more or less"
+        "name": "a described tract of land in Fulton County, Georgia, containing 10 acres, more or less",
+        "quote": "At the time of her death, she owned and had possession of a described tract of land in Fulton County, Georgia, containing 10 acres, more or less, and title to all of it passed to her heirs at law.",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)"
       }
     ],
     "held": [
@@ -171,7 +257,9 @@
         "person": "tiskie-lindsey",
         "tract": "fulton-county-10-acres",
         "num": "1",
-        "den": "1"
+        "den": "1",
+        "quote": "At the time of her death, she owned and had possession of a described tract of land in Fulton County, Georgia, containing 10 acres, more or less, and title to all of it passed to her heirs at law.",
+        "cite": "Hughes v. Heard, 215 Ga. 156 (1959)"
       }
     ]
   },
