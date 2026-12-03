@@ -41,7 +41,7 @@
     "not_blind": 0,
     "refused_codes": {}
   },
-  "output": "development set: 1 family; figures a court decided: 9 of 9 matched, 0 mismatched, 0 refused; the equal split matched 0 of 9\n  families matched 1, mismatched 0, refused 0, with no decided figure 0; other figures 0; left open by the court 0\nSealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused\n  refused figures by reason: survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1\n  families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0\n  recomputed from results/held-out-sealed.json and families/held-out-answers.json; the record is byte for byte the file committed at 2da54fc (git blob edb0e8639bc4)\nRerun with the current engine (not blind): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7\n  families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0\n  not blind: the engine changed since sealing\n",
+  "output": "development set: 1 family; figures a court decided: 9 of 9 matched, 0 mismatched, 0 refused; the equal split matched 0 of 9\n  families matched 1, mismatched 0, refused 0, with no decided figure 0; other figures 0; left open by the court 0\nSealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused\n  refused figures by reason: survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1\n  families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0\n  recomputed from results/held-out-sealed.json and families/held-out-answers.json; the record is byte for byte the file committed at 2da54fc (git blob edb0e8639bc4)\nRerun with the current engine (not blind): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7\n  families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0\n  not blind: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay; the sealed prediction holdings_after_each_death differs from the replay; the sealed prediction holdings_after_last_death differs from the replay; the sealed prediction holdings_provisional differs from the replay\n",
   "cases": [
     {
       "cite": "Bell v. Carter, 138 Ga. 530 (1912)",
@@ -201,11 +201,9 @@
           "label": "stated in the facts, not decided",
           "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
           "court": "1/4",
-          "graph": null,
-          "verdict": "refused",
-          "codes": [
-            "unverified_era"
-          ],
+          "graph": "1/4",
+          "verdict": "matched",
+          "codes": [],
           "equal_split": "0/1",
           "equal_split_verdict": "mismatched"
         },
@@ -213,11 +211,9 @@
           "label": "stated in the facts, not decided",
           "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
           "court": "1/4",
-          "graph": null,
-          "verdict": "refused",
-          "codes": [
-            "unverified_era"
-          ],
+          "graph": "1/4",
+          "verdict": "matched",
+          "codes": [],
           "equal_split": "1/3",
           "equal_split_verdict": "mismatched"
         },
@@ -225,11 +221,9 @@
           "label": "stated in the facts, not decided",
           "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
           "court": "1/4",
-          "graph": null,
-          "verdict": "refused",
-          "codes": [
-            "unverified_era"
-          ],
+          "graph": "1/4",
+          "verdict": "matched",
+          "codes": [],
           "equal_split": "1/3",
           "equal_split_verdict": "mismatched"
         },
@@ -237,11 +231,9 @@
           "label": "stated in the facts, not decided",
           "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
           "court": "1/4",
-          "graph": null,
-          "verdict": "refused",
-          "codes": [
-            "unverified_era"
-          ],
+          "graph": "1/4",
+          "verdict": "matched",
+          "codes": [],
           "equal_split": "1/3",
           "equal_split_verdict": "mismatched"
         }
