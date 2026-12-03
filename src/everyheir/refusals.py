@@ -30,8 +30,8 @@ WORDING: dict[str, tuple[str, str]] = {
         NO_FAMILY_FIX + " The engine stops here instead of guessing.",
     ),
     "bad_arguments": (
-        "The tool's arguments don't match its schema: a field is missing, unknown or the wrong"
-        " type.",
+        "The tool's arguments don't match its schema: they aren't a JSON object, a field is"
+        " missing or extra, or a value doesn't fit.",
         "Use the tool schema from tools/list.",
     ),
     "already_linked": (
@@ -203,8 +203,7 @@ WORDING: dict[str, tuple[str, str]] = {
         "Add the person first.",
     ),
     "tool_error": (
-        "The tool stopped on an error it didn't expect, so nothing it was asked to do can be"
-        " trusted.",
+        "The tool raised an error it didn't expect, so nothing it was asked to do can be trusted.",
         "Start a new connection and enter the facts again.",
     ),
     "unknown_tool": (

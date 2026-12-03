@@ -38,7 +38,7 @@
       "when": [
         "model_tool"
       ],
-      "reason": "The tool's arguments don't match its schema: a field is missing, unknown or the wrong type.",
+      "reason": "The tool's arguments don't match its schema: they aren't a JSON object, a field is missing or extra, or a value doesn't fit.",
       "fix": "Use the tool schema from tools/list."
     },
     {
@@ -318,7 +318,7 @@
       "when": [
         "model_tool"
       ],
-      "reason": "The tool stopped on an error it didn't expect, so nothing it was asked to do can be trusted.",
+      "reason": "The tool raised an error it didn't expect, so nothing it was asked to do can be trusted.",
       "fix": "Start a new connection and enter the facts again."
     },
     {

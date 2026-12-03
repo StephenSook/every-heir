@@ -3898,3 +3898,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the closing line compares each figure a court decided, one by one, with the seal. It then names each case whose replay differs from the sealed prediction, with "the same rule eras, different shares" when only the shares moved. `scripts/write_court_families.py` has `closing_line` for this.
 - Why: review round 1 on #32 (Astra) found that comparing verdicts missed a changed figure in a family already refused, and comparing death eras missed a share change under the same era.
 - Checked: the new test plants both (a Jones v. Alexander figure, a Roach v. Roach share) and failed first. Today the line still names only Gigger v. White.
+
+### The MCP refusal reasons cover what the server says
+
+- What: `bad_arguments` now says the arguments aren't a JSON object, a field is missing or extra, or a value doesn't fit. `tool_error` says the tool raised an error it didn't expect.
+- Why: review round 1 on #32 (Astra) found the old reason left out a value that doesn't fit, and the test compared only the fix.
+- Checked: the new test probes all four argument problems, and each gets bad_arguments with the listed fix. It failed first.

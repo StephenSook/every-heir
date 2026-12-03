@@ -257,3 +257,25 @@ def test_the_mcp_server_refusals_have_rows_with_the_same_fix(
         row = rows[got["code"]]
         assert row["fix"] == got["fix"] and row["when"] == ["model_tool"], got
     assert {bad["code"], error["code"]} == {"bad_arguments", "tool_error"}
+
+
+def test_the_mcp_refusal_reasons_cover_what_the_server_says() -> None:
+    """Every way the server refuses arguments is bad_arguments with the same fix, and the list's
+    reason names each way. tool_error's reason says what the server says: the tool raised."""
+    from everyheir import mcp_server
+    from everyheir.modeltest.tools import Session
+
+    rows = {r["code"]: r for r in refusals.table()}
+    session = Session(load_rules())
+    probes = {
+        "a JSON object": ("add_child_link", "not an object"),
+        "missing": ("add_child_link", {"child": "c"}),
+        "extra": ("add_child_link", {"child": "c", "parent": "p", "extra": 1}),
+        "a value doesn't fit": ("add_child_link", {"child": 1, "parent": "p"}),
+    }
+    for words, (tool, arguments) in probes.items():
+        reply = mcp_server._call_tool(session, tool, arguments)
+        (only,) = json.loads(reply["content"][0]["text"])["refused"]
+        assert only["code"] == "bad_arguments" and only["fix"] == rows["bad_arguments"]["fix"]
+        assert words in rows["bad_arguments"]["reason"], words
+    assert rows["tool_error"]["reason"].startswith("The tool raised ")
