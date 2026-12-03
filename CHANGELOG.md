@@ -3706,3 +3706,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the guard takes the contact-detail exemption for staged files from the staged manifest, and for files on disk from the working one. Its self-test stages a file with a phone number that only the unstaged manifest lists, and catches it in the index.
 - Why: review round 2 on the eras (Astra) found an unstaged manifest edit could exempt staged bytes.
 - Checked: the self-test rejects all twelve planted violations, and the guard passes on the repo.
+
+### Three small corrections from review round 2
+
+- What: the README says the keyed run of the registered cases stops before any model call, while a `--smoke` run still calls the model. The web store evidence test finds its checkout from its own path. The prediction pin compares raw bytes.
+- Why: review round 2 on the eras (Astra) found the README sentence overbroad, the evidence test could check a sibling checkout through a shared virtual environment, and a CRLF rewrite of the prediction passed.
+- Checked: the three tests pass.

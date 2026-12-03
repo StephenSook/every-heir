@@ -8,8 +8,10 @@ import hashlib
 import json
 import subprocess
 import sys
+from pathlib import Path
 
-from everyheir.rules import REPO_ROOT
+# This checkout, from the test's own path, not wherever the installed package points.
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_the_web_store_evidence_matches_the_committed_store() -> None:

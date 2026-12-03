@@ -64,9 +64,10 @@ def test_the_prediction_was_committed_alone_before_any_results_settled_it() -> N
     (added,) = git("log", "--diff-filter=A", "--format=%H", "--", PREDICTION).split()
     assert git("show", "--name-only", "--format=", added).split() == [PREDICTION]
     # The file today is the file as recorded, so no later commit rewrote the prediction.
-    assert (REPO_ROOT / PREDICTION).read_text(encoding="utf-8") == git(
-        "show", f"{added}:{PREDICTION}"
-    )
+    recorded = subprocess.run(
+        ["git", "show", f"{added}:{PREDICTION}"], cwd=REPO_ROOT, capture_output=True, check=True
+    ).stdout
+    assert (REPO_ROOT / PREDICTION).read_bytes() == recorded
     at_record = json.loads(git("show", f"{added}:{DEVELOPMENT}"))
     assert not settled(at_record), "the results already settled gigger when it was recorded"
     git("merge-base", "--is-ancestor", added, "HEAD")
