@@ -6,11 +6,8 @@ import com.stephensookra.everyheir.core.Settle
 import com.stephensookra.everyheir.core.civilDate
 
 /**
- * A family a person enters on "Start your own family", as the web's OwnFamilyForm takes it: the
- * same fields, the same checks with the same words, and the same calls in the same order (the
- * first holder, their holding, each heir, each marriage, each child link, then the first
- * holder's death settled and the owners read on its last day). Immutable: every change returns
- * a new entry, so the form's state is one value.
+ * The facts entered on "Start your own family". The form sends all facts before settlement.
+ * Each change returns a new entry.
  */
 internal data class OwnFamilyEntry(
     val holder: String = "",
@@ -41,10 +38,6 @@ internal data class OwnFamilyEntry(
         val entries: List<StoreRunner.Entry>,
         /** The child links as entered, for the worksheet's link sentences. */
         val links: List<Settle.ChildLink>,
-        /** The first holder's death, settled after the entries. */
-        val decedent: String,
-        /** The day the owners are read: the last possible day of the death. */
-        val asOf: String,
         /**
          * A refusal at the call after the entries: an heir's date in the right shape that is not a
          * real day, refused as bad_value at that heir's call, after the calls before it.
@@ -262,7 +255,7 @@ internal data class OwnFamilyEntry(
             entries += marriages.map { StoreRunner.Entry.Marriage(holderId, it.spouse) }
             entries += children.map { StoreRunner.Entry.Child(it.child, it.parent) }
         }
-        return Checked.Ready(Calls(entries, children.map { Settle.ChildLink(it.child, it.parent) }, holderId, toText, stop))
+        return Checked.Ready(Calls(entries, children.map { Settle.ChildLink(it.child, it.parent) }, stop))
     }
 
     companion object {

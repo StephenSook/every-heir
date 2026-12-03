@@ -45,7 +45,7 @@ internal fun worksheetText(snapshot: FamilySnapshot, land: Land, made: String = 
     appendLine("OWNERS")
     for (holding in land.holdings) {
         appendLine("${holding.owner.name}: ${holding.share} (${holding.share.spoken()})")
-        if (holding.owner.diedUnsettled) appendLine("  $diedStatus")
+        if (holding.owner.diedUnsettled) appendLine("  $estateStatus")
         if (holding.paths.size > 1) appendLine("  ${PathArithmetic.sum(holding.paths.map { it.share }, holding.share)}")
         for ((index, path) in holding.paths.withIndex()) {
             val arithmetic = path.arithmetic.transfers()

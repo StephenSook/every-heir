@@ -61,7 +61,7 @@ import com.stephensookra.everyheir.engine.Transfer
 
 internal const val legalFooter = "A worksheet to bring to a lawyer. Not legal advice."
 internal const val limitLine = "Owners under the facts entered here. A lawyer confirms who must sign."
-internal const val diedStatus = "Died. Heirs not entered."
+internal const val estateStatus = "estate not worked out"
 internal const val nothingMissing = "None under the facts entered here."
 
 @Composable
@@ -137,13 +137,27 @@ private fun LandScreen(
                         Modifier.testTag("as-of"),
                     )
                 }
+                for (line in snapshot.days.flatMap { it.moment.refusalLines() }) {
+                    Text(line, color = Palette.stop)
+                }
                 OwnersPanel(land, sharePaths)
+                val previous = snapshot.days.getOrNull(model.selected - 1)
+                val next = snapshot.days.getOrNull(model.selected + 1)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Action("Previous death", { model.step(-1) }, Modifier.weight(1f).testTag("previous-death"),
-                        enabled = model.selected > 0)
-                    // Stepping death by death is the land screen's main job: its one primary action.
-                    Action("Next death", { model.step(1) }, Modifier.weight(1f).testTag("next-death"), Palette.green,
-                        enabled = model.selected < snapshot.days.lastIndex)
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Action("Previous death", { model.step(-1) }, Modifier.fillMaxWidth().testTag("previous-death"),
+                            enabled = previous != null)
+                        if (snapshot.own && previous != null) {
+                            Label(previous.day.year.toString(), Modifier.testTag("previous-death-year"))
+                        }
+                    }
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Action("Next death", { model.step(1) }, Modifier.fillMaxWidth().testTag("next-death"), Palette.green,
+                            enabled = next != null)
+                        if (snapshot.own && next != null) {
+                            Label(next.day.year.toString(), Modifier.testTag("next-death-year"))
+                        }
+                    }
                 }
                 LimitLine()
                 if (snapshot.own) DeedsLine()
@@ -293,7 +307,7 @@ private fun OwnerRow(holding: Holding, pattern: LandLayout.Pattern?, sharePaths:
             .clearAndSetSemantics {
                 contentDescription = buildString {
                     append("${holding.owner.name}, ${holding.share.spoken()}")
-                    if (holding.owner.diedUnsettled) append(". $diedStatus")
+                    if (holding.owner.diedUnsettled) append(", $estateStatus")
                 }
             }.padding(vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -302,7 +316,7 @@ private fun OwnerRow(holding: Holding, pattern: LandLayout.Pattern?, sharePaths:
         if (pattern != null) PatternSwatch(pattern, Modifier.padding(top = 5.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(holding.owner.name)
-            if (holding.owner.diedUnsettled) Text(diedStatus, color = Palette.stop, fontSize = 13.sp)
+            if (holding.owner.diedUnsettled) Text(estateStatus, color = Palette.stop, fontSize = 13.sp)
         }
         Label(holding.share.toString(), color = Palette.ink, size = 15)
         Text("›", color = Palette.quiet)
@@ -544,7 +558,7 @@ private fun HoldingPaths(holding: Holding, tag: String, assumptions: (Transfer) 
             Label(holding.share.toString(),
                 Modifier.clearAndSetSemantics { contentDescription = holding.share.spoken() }, Palette.ink, 15)
         }
-        if (holding.owner.diedUnsettled) Text(diedStatus, color = Palette.stop, fontSize = 13.sp)
+        if (holding.owner.diedUnsettled) Text(estateStatus, color = Palette.stop, fontSize = 13.sp)
         if (holding.paths.size > 1) {
             // The total first, as the page's lime bar: each line's share adding to the owner's.
             val products = holding.paths.map { it.share }

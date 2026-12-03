@@ -275,7 +275,59 @@ class OwnFamilyScreenTest {
             reveal(tag("owner-${row.getString("owner")}"))
                 .assertContentDescriptionContains("${name(row.getString("owner"))}, ${share.spoken()}", substring = true)
         }
+        tag("as-of").assertTextEquals("As of $asOf, after J. J. Reed died (1898 to 1899)")
+        val stopped = "Rachel Norman Reed's death is not worked out: " +
+            "No spouse or descendant of this person is entered here. Add them to work out this death."
+        reveal(ui.onNodeWithText(stopped)).assertIsDisplayed()
+        ui.onNodeWithText("No spouse or descendant survived", substring = true).assertDoesNotExist()
         capture("own-court-example")
+        reveal(tag("next-death-year")).assertTextEquals("1920")
+    }
+
+    @Test
+    fun aLaterRefusalKeepsTheShareOnTheLandAndWorksheet() {
+        // Test fixture. The child and grandchild died on the same day.
+        click("start-own-family")
+        waitForTag("own-form")
+        type("own-holder", "first holder")
+        type("own-tract", "the home place")
+        type("own-share", "1/1")
+        type("own-death", "2001-03-01")
+        for ((index, label) in listOf("child", "grandchild").withIndex()) {
+            val n = index + 1
+            click("add-heir")
+            type("heir-$n-name", label)
+            choose("heir-$n-evidence", "died")
+            type("heir-$n-day", "2005-06-01")
+        }
+        for ((index, parent) in listOf("first-holder", "heir-1").withIndex()) {
+            val n = index + 1
+            click("add-link")
+            choose("link-$n-child", "heir-$n")
+            choose("link-$n-parent", parent)
+            choose("link-$n-eligible", "yes")
+        }
+        click("work-out-shares")
+        waitForTag("owner-heir-1")
+        ui.waitUntil(timeoutMillis = 5_000) { ui.onAllNodesWithTag("own-form").fetchSemanticsNodes().isEmpty() }
+
+        val note = "child's death is not worked out: The record does not show whether someone outlived the person who died."
+        tag("as-of").assertTextEquals("As of 2001-03-01, after first holder died (2001)")
+        reveal(ui.onNodeWithText(note)).assertIsDisplayed()
+        reveal(tag("next-death-year")).assertTextEquals("2005")
+        tag("owner-heir-1").assertContentDescriptionEquals("child, one")
+        click("next-death")
+        tag("as-of").assertTextEquals("As of 2005-06-01, after child died (2005)")
+        reveal(tag("owner-heir-1")).assertContentDescriptionEquals("child, one, estate not worked out")
+        val ownerRow = hasAnyAncestor(hasTestTag("owner-heir-1"))
+        reveal(ui.onNode(ownerRow and hasText("estate not worked out"), useUnmergedTree = true)).assertIsDisplayed()
+        tag("owner-heir-2").assertDoesNotExist()
+        tag("next-death").assertIsNotEnabled()
+
+        click("open-worksheet")
+        waitForTag("share-pdf")
+        reveal(ui.onNodeWithText("FACTS STILL MISSING")).assertIsDisplayed()
+        reveal(ui.onNodeWithText(note)).assertIsDisplayed()
     }
 
     private fun wholeInForm(tag: String): Boolean {

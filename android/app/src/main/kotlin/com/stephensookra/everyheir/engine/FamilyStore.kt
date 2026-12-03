@@ -18,8 +18,17 @@ import kotlin.io.path.deleteRecursively
 
 internal data class FamilyPerson(val id: String, val name: String, val aliveOn: CivilDate?)
 
-internal data class DeathMoment(val id: String, val name: String, val from: CivilDate?, val day: CivilDate) {
+internal data class DeathMoment(
+    val id: String,
+    val name: String,
+    val from: CivilDate?,
+    val day: CivilDate,
+    val refusals: List<FamilyStore.Stop> = emptyList(),
+) {
+    val settled: Boolean get() = refusals.isEmpty()
     val died: String get() = deathYears(from, day)
+
+    fun refusalLines(): List<String> = refusals.distinctBy { it.code }.map { "$name's death is not worked out: ${it.reason}" }
 }
 
 private fun deathYears(from: CivilDate?, to: CivilDate): String =
@@ -77,6 +86,7 @@ internal data class FamilySnapshot(
 ) {
     val recordDate: CivilDate? get() = people.mapNotNull { it.aliveOn }.maxOrNull()
     val own: Boolean get() = ownLinks != null
+    val latestSettledIndex: Int get() = days.indexOfLast { it.moment.settled }
 
     /**
      * What an entered family assumes about each child link on this step's line, the engine's own
@@ -94,10 +104,9 @@ internal interface FamilySession : AutoCloseable {
     fun undo(): FamilySnapshot
 
     /**
-     * Works out the shares of a family the person entered, as the web's own-family form does: the
-     * form's checks, then a fresh copy of the rules-only store checked by hash, every call in the
-     * form's order, the first holder's death settled and the owners read. On success it becomes the
-     * family shown. Null when the form is not complete.
+     * Enters the facts into a verified copy of the rules-only store. Settles each death that holds
+     * a share. If a later death is refused, the family shown keeps the shares already worked out.
+     * Returns null when the form is incomplete.
      */
     fun startOwn(entry: OwnFamilyEntry, eras: List<OwnFamilyEntry.ElectionEra>): FamilyStore.OwnAttempt?
 
@@ -128,11 +137,11 @@ internal class FamilyStore(
 
     /** What "Work out shares" did. */
     sealed interface OwnAttempt {
-        /** The entered family is now the family shown. */
-        data class Shown(val snapshot: FamilySnapshot) : OwnAttempt
-        /** Shares stopped: nothing was entered, and the family shown stays. */
-        data class Refused(val stop: Stop) : OwnAttempt
-        /** A field is wrong, in the web's words; the entered facts stay. */
+        /** The entered family is shown with each settlement and any later refusal. */
+        data class Shown(val snapshot: FamilySnapshot, val deaths: List<StoreRunner.Death>) : OwnAttempt
+        /** The form stays open. A settlement refusal includes the death and all its reasons. */
+        data class Refused(val stop: Stop, val death: StoreRunner.Death? = null) : OwnAttempt
+        /** A field is wrong. The form keeps the entered facts. */
         data class Message(val text: String) : OwnAttempt
     }
 
@@ -209,32 +218,34 @@ internal class FamilyStore(
         }
     }
 
-    /** Each call in its own transaction; the first refusal stops it. Then the death settles. */
+    /** Enter all facts before the first settlement freezes them. */
     private fun enterOwn(db: Database, calls: OwnFamilyEntry.Calls, digest: String): OwnAttempt {
         for (entry in calls.entries) {
             runner.enter(db, entry)?.let { return OwnAttempt.Refused(stop(it)) }
         }
         calls.stop?.let { code -> return OwnAttempt.Refused(stop(Reason(code, "an heir's evidence date is not a real day"))) }
-        when (val outcome = runner.settle(db, calls.decedent)) {
-            is Outcome.Refused -> return OwnAttempt.Refused(stop(outcome.reasons.first()))
-            is Outcome.Ok -> Unit
+        val deaths = runner.settleAll(db, OwnFamilyEntry.tractId)
+        val last = deaths.last()
+        val refusal = last.outcome as? Outcome.Refused
+        val stops = refusal?.reasons.orEmpty().map { stop(it, own = true) }
+        if (refusal != null && deaths.size == 1) {
+            return OwnAttempt.Refused(stops.first(), last)
         }
+        val refused = if (refusal == null) emptyMap() else mapOf(last.person to stops)
         val snapshot = db.connect().use { conn ->
-            read(conn, EngineVersion.read(conn, assets), digest, canUndo = false)
+            val moments = deathMoments(conn, refused)
+            read(conn, EngineVersion.read(conn, assets), digest, canUndo = false, deaths = moments, ownLinks = calls.links)
         }
-        // The owners are read before the family can be shown, as the engine reads them after
-        // settling: a share that does not fit 64 bits stops it here, and the family shown before
-        // stays.
-        for (land in snapshot.days) {
-            when (val failure = land.readFailure) {
-                is OwnerReadFailure.OutOfRange -> return OwnAttempt.Refused(
-                    stop(Reason(Settle.outOfRange, "a share of ${OwnFamilyEntry.tractId} on ${land.day} does not fit in 64 bits")),
-                )
-                is OwnerReadFailure.Other -> throw failure.error
-                null -> Unit
-            }
+        // Verify the opening date before replacing the family shown.
+        val land = snapshot.days[snapshot.latestSettledIndex]
+        when (val failure = land.readFailure) {
+            is OwnerReadFailure.OutOfRange -> return OwnAttempt.Refused(
+                stop(Reason(Settle.outOfRange, "a share of ${OwnFamilyEntry.tractId} on ${land.day} does not fit in 64 bits")),
+            )
+            is OwnerReadFailure.Other -> throw failure.error
+            null -> Unit
         }
-        return OwnAttempt.Shown(snapshot.copy(ownLinks = calls.links))
+        return OwnAttempt.Shown(snapshot, deaths)
     }
 
     override fun electionEras(): List<OwnFamilyEntry.ElectionEra> {
@@ -305,9 +316,14 @@ internal class FamilyStore(
 
     private fun refuse(reason: Reason): Attempt.Refused = Attempt.Refused(stop(reason))
 
-    private fun stop(reason: Reason): Stop {
+    private fun stop(reason: Reason, own: Boolean = false): Stop {
+        if (own && reason.code == "no_heirs_in_scope") {
+            val enteredHere = "No spouse or descendant of this person is entered here. Add them to work out this death."
+            return Stop(reason.code, enteredHere, "", enteredHere)
+        }
         val copy = catalog[reason.code]
-        return Stop(reason.code, copy?.reason ?: reason.message, copy?.fix.orEmpty(), reason.message)
+        val text = copy?.reason ?: if (own) reason.code else reason.message
+        return Stop(reason.code, text, copy?.fix.orEmpty(), reason.message)
     }
 
     private fun rebuild(history: List<List<Edit.Change>>, requireVerified: Boolean = false): Opened {
@@ -359,11 +375,11 @@ internal class FamilyStore(
         return Tract(row.text("id"), row.optionalText("name") ?: row.text("id"))
     }
 
-    private fun deathMoments(conn: Database.Connection): List<DeathMoment> {
+    private fun deathMoments(conn: Database.Connection, refused: Map<String, List<Stop>> = emptyMap()): List<DeathMoment> {
         val people = queries.run(conn, "family").single().nested("people").associateBy { it.text("id") }
-        return queries.run(conn, "deaths").map { it.deathRow() }.filter { it.settled }.map {
+        return queries.run(conn, "deaths").map { it.deathRow() }.filter { it.settled || it.id in refused }.map {
             val person = people.getValue(it.id)
-            DeathMoment(it.id, it.name, person.day("died_from"), requireNotNull(person.day("died_to")))
+            DeathMoment(it.id, it.name, person.day("died_from"), requireNotNull(person.day("died_to")), refused[it.id].orEmpty())
         }
     }
 
@@ -404,12 +420,14 @@ internal class FamilyStore(
         canUndo: Boolean,
         verificationFailure: String? = null,
         deaths: List<DeathMoment> = deathMoments(conn),
+        ownLinks: List<Settle.ChildLink>? = null,
     ): FamilySnapshot {
         val tract = tract(conn)
         val family = queries.run(conn, "family").single()
         val people = family.nested("people").map { FamilyPerson(it.text("id"), it.text("name"), it.day("alive_on")) }
         val holders = queries.run(conn, "tract_holders", mapOf("tract" to tract.id))
         val transfers = readTransfers(conn).groupBy { it.from }
+        val refusalLines = deaths.filterNot { it.settled }.associate { it.id to it.refusalLines() }
         val days = deaths.map { moment ->
             val day = moment.day
             val owners = readOwners(conn, tract.id, day).getOrElse { error ->
@@ -448,12 +466,15 @@ internal class FamilyStore(
                 }
                 Holding(owner, share, lines)
             }
-            val missing = holdings.filter { it.owner.diedUnsettled }.map { "${it.owner.name} died. Their heirs are not entered." } +
+            val missing = holdings.filter { it.owner.diedUnsettled }.flatMap { (owner) ->
+                if (ownLinks != null) refusalLines[owner.id].orEmpty() + "Confirm the estate record and heirs."
+                else listOf("${owner.name} died. Their heirs are not entered.")
+            } +
                 queries.run(conn, "holdings_unclear", mapOf("tract" to tract.id, "as_of" to day.toString()))
                     .map { "${it.text("name")}: the date of death is a range that includes $day. A closer date settles it." }
             Land(moment, holdings, missing)
         }
-        return FamilySnapshot(tract.name, version, digest, days, people, verificationFailure, canUndo)
+        return FamilySnapshot(tract.name, version, digest, days, people, verificationFailure, canUndo, ownLinks)
     }
 }
 

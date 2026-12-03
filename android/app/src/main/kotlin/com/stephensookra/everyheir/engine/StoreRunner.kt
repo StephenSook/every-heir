@@ -34,6 +34,26 @@ class StoreRunner(assets: AssetManager) {
     fun settle(db: Database, person: String, development: Boolean = false): Outcome<Plan> =
         db.connect().use { conn -> transact(conn, { it is Outcome.Ok }) { settleIn(conn, person, development) } }
 
+    /** Settles a newly entered family in the order of the deaths query. */
+    internal fun settleAll(db: Database, tract: String): List<Death> = db.connect().use { conn ->
+        val deaths = deaths(conn)
+        check(deaths.none { it.settled })
+        val holders = queries.run(conn, "tract_holders", mapOf("tract" to tract))
+            .mapTo(mutableSetOf()) { it.text("person") }
+        buildList {
+            for (death in deaths) {
+                // Someone who died before inheriting holds no share at their own death.
+                if (death.id !in holders) continue
+                val outcome = transact(conn, { it is Outcome.Ok }) { settleIn(conn, death.id, development = false) }
+                add(Death(death.id, outcome))
+                when (outcome) {
+                    is Outcome.Ok -> outcome.value.shares.mapTo(holders) { it.heir }
+                    is Outcome.Refused -> break
+                }
+            }
+        }
+    }
+
     /** First-launch replay follows the export's order and stops settling at the first refusal. */
     fun replay(db: Database, people: List<String>, development: Boolean = false): List<Death> =
         db.connect().use { conn ->

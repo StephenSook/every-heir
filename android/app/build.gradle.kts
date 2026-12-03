@@ -161,6 +161,7 @@ val parityVectors = tasks.register<CopyIntoAssets>("stageParityVectors") {
         rootDir.resolve("../vectors/random.json"),
         rootDir.resolve("../vectors/edits.json"),
         rootDir.resolve("../vectors/from-empty.json"),
+        rootDir.resolve("../web/tests/fixtures/own-family-vectors.json"),
         rootDir.resolve("../ios/EveryHeirCore/Tests/Vectors/edit-vectors.json"),
     )
     folder.set("vectors")

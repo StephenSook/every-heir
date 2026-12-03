@@ -151,7 +151,10 @@ class OwnFamilyTest {
         val late = ready(heir(good, 0) { it.copy(day = "0000-01-01") })
         assertEquals("bad_value", late.stop)
         assertEquals("the first holder and the holding", 2, late.entries.size)
-        assertEquals("2010-06-30", ready(good.copy(death = "2010-05-01 to 2010-06-30")).asOf)
+        val ranged = ready(good.copy(death = "2010-05-01 to 2010-06-30"))
+        val holder = (ranged.entries.first() as StoreRunner.Entry.Person).person
+        assertEquals("2010-05-01", holder.died?.from.toString())
+        assertEquals("2010-06-30", holder.died?.to.toString())
     }
 
     @Test
@@ -178,8 +181,6 @@ class OwnFamilyTest {
             ),
             calls.entries,
         )
-        assertEquals(x, calls.decedent)
-        assertEquals("2010-05-01", calls.asOf)
     }
 
     @Test

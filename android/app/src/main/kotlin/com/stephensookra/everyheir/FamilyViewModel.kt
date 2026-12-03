@@ -163,7 +163,7 @@ internal class FamilyViewModel(
 
     private fun show(next: FamilySnapshot) {
         snapshot = next
-        selected = next.days.lastIndex.coerceAtLeast(0)
+        selected = next.latestSettledIndex.coerceAtLeast(0)
         clearReport()
     }
 
