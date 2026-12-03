@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stephensookra.everyheir.core.LandLayout
 import com.stephensookra.everyheir.core.PathArithmetic
+import com.stephensookra.everyheir.engine.AsOfRefusal
 import com.stephensookra.everyheir.engine.FamilySnapshot
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.Holding
@@ -142,7 +143,8 @@ private fun LandScreen(
                 for (line in snapshot.days.flatMap { it.moment.refusalLines() }) {
                     Text(line, color = Palette.stop)
                 }
-                OwnersPanel(land, sharePaths)
+                val refusal = land.asOfRefusal
+                if (refusal == null) OwnersPanel(land, sharePaths) else AsOfRefusalCard(refusal)
                 val previous = snapshot.days.getOrNull(model.selected - 1)
                 val next = snapshot.days.getOrNull(model.selected + 1)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -161,7 +163,7 @@ private fun LandScreen(
                         }
                     }
                 }
-                LimitLine()
+                if (refusal == null) LimitLine()
                 if (snapshot.own) DeedsLine()
                 // The web's family actions: start your own family from the court family, or from
                 // an entered family start another one or go back to the court family.
@@ -492,6 +494,14 @@ internal fun StopCard(
 }
 
 @Composable
+private fun AsOfRefusalCard(refusal: AsOfRefusal) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (range in refusal.ranges) Text(range)
+        StopCard(refusal.stop, keptLine = false)
+    }
+}
+
+@Composable
 private fun WorksheetScreen(worksheet: OpenWorksheet, back: () -> Unit) {
     val context = LocalContext.current
     val (snapshot, land, made, text) = worksheet
@@ -507,11 +517,16 @@ private fun WorksheetScreen(worksheet: OpenWorksheet, back: () -> Unit) {
                 Title(snapshot.tract, 24)
                 Text("As of ${land.day}")
             }
-            MicroLabel("Owners")
-            for (holding in land.holdings) HoldingPaths(holding, "sheet-owner-${holding.owner.id}", snapshot::assumptions)
-            MicroLabel("Facts still missing")
-            for (line in land.missing.ifEmpty { listOf(nothingMissing) }) Text(line)
-            LimitLine()
+            val refusal = land.asOfRefusal
+            if (refusal == null) {
+                MicroLabel("Owners")
+                for (holding in land.holdings) HoldingPaths(holding, "sheet-owner-${holding.owner.id}", snapshot::assumptions)
+                MicroLabel("Facts still missing")
+                for (line in land.missing.ifEmpty { listOf(nothingMissing) }) Text(line)
+                LimitLine()
+            } else {
+                AsOfRefusalCard(refusal)
+            }
             if (snapshot.own) DeedsLine()
             Column(Modifier.testTag("store-hash"), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Label("Made $made on Relate ${snapshot.version}")

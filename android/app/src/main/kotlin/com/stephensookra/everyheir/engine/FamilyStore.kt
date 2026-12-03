@@ -64,11 +64,14 @@ internal sealed interface OwnerReadFailure {
     data class Other(val error: Exception) : OwnerReadFailure
 }
 
+internal data class AsOfRefusal(val ranges: List<String>, val stop: FamilyStore.Stop)
+
 internal data class Land(
     val moment: DeathMoment,
     val holdings: List<Holding> = emptyList(),
     val missing: List<String> = emptyList(),
     val readFailure: OwnerReadFailure? = null,
+    val asOfRefusal: AsOfRefusal? = null,
 ) {
     val day: CivilDate get() = moment.day
 }
@@ -413,7 +416,7 @@ internal class FamilyStore(
         return TransferRows(edges, nodes, quotes)
     }
 
-    private fun read(
+    internal fun read(
         conn: Database.Connection,
         version: String,
         digest: String,
@@ -424,12 +427,16 @@ internal class FamilyStore(
     ): FamilySnapshot {
         val tract = tract(conn)
         val family = queries.run(conn, "family").single()
-        val people = family.nested("people").map { FamilyPerson(it.text("id"), it.text("name"), it.day("alive_on")) }
+        val personRows = family.nested("people")
+        val peopleById = personRows.associateBy { it.text("id") }
+        val people = personRows.map { FamilyPerson(it.text("id"), it.text("name"), it.day("alive_on")) }
         val holders = queries.run(conn, "tract_holders", mapOf("tract" to tract.id))
         val transfers = readTransfers(conn).groupBy { it.from }
         val refusalLines = deaths.filterNot { it.settled }.associate { it.id to it.refusalLines() }
         val days = deaths.map { moment ->
             val day = moment.day
+            val refusal = readAsOfRefusal(conn, tract.id, day, peopleById)
+            if (refusal != null) return@map Land(moment, asOfRefusal = refusal)
             val owners = readOwners(conn, tract.id, day).getOrElse { error ->
                 val failure = when (error) {
                     is StoreRunner.HoldingsOutOfRange -> OwnerReadFailure.OutOfRange(
@@ -469,12 +476,27 @@ internal class FamilyStore(
             val missing = holdings.filter { it.owner.diedUnsettled }.flatMap { (owner) ->
                 if (ownLinks != null) refusalLines[owner.id].orEmpty() + "Confirm the estate record and heirs."
                 else listOf("${owner.name} died. Their heirs are not entered.")
-            } +
-                queries.run(conn, "holdings_unclear", mapOf("tract" to tract.id, "as_of" to day.toString()))
-                    .map { "${it.text("name")}: the date of death is a range that includes $day. A closer date settles it." }
+            }
             Land(moment, holdings, missing)
         }
         return FamilySnapshot(tract.name, version, digest, days, people, verificationFailure, canUndo, ownLinks)
+    }
+
+    private fun readAsOfRefusal(
+        conn: Database.Connection, tract: String, day: CivilDate, peopleById: Map<String, Row>,
+    ): AsOfRefusal? {
+        val unclear = queries.run(conn, "holdings_unclear", mapOf("tract" to tract, "as_of" to day.toString()))
+        if (unclear.isEmpty()) return null
+        val ranges = unclear.map { row ->
+            val person = peopleById.getValue(row.text("id"))
+            deathSentence(row.text("name"), requireNotNull(person.day("died_from")), requireNotNull(person.day("died_to")))
+        }
+        // The words come only from the bundled catalogue. A missing row shows the code alone,
+        // and StoreParityTest fails before a build ships without it.
+        val code = "as_of_unclear"
+        val copy = catalog[code]
+        val reason = copy?.reason.orEmpty()
+        return AsOfRefusal(ranges, Stop(code, reason, copy?.fix.orEmpty(), reason))
     }
 }
 

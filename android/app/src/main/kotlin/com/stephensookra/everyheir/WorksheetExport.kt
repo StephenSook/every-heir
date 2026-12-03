@@ -42,6 +42,24 @@ internal fun worksheetText(snapshot: FamilySnapshot, land: Land, made: String = 
     appendLine(snapshot.tract)
     appendLine("As of ${land.day}")
     appendLine()
+    val refusal = land.asOfRefusal
+    if (refusal == null) {
+        appendOwnership(snapshot, land)
+    } else {
+        for (range in refusal.ranges) appendLine(range)
+        appendLine(refusal.stop.code)
+        appendLine(refusal.stop.reason)
+        appendLine(refusal.stop.fix)
+        appendLine()
+    }
+    if (snapshot.own) appendLine(deedsLine)
+    appendLine("Made $made on Relate ${snapshot.version}")
+    appendLine("Store SHA-256 ${snapshot.storeHash}")
+    appendLine()
+    append(legalFooter)
+}
+
+private fun StringBuilder.appendOwnership(snapshot: FamilySnapshot, land: Land) {
     appendLine("OWNERS")
     for (holding in land.holdings) {
         appendLine("${holding.owner.name}: ${holding.share} (${holding.share.spoken()})")
@@ -67,11 +85,6 @@ internal fun worksheetText(snapshot: FamilySnapshot, land: Land, made: String = 
     for (line in land.missing.ifEmpty { listOf(nothingMissing) }) appendLine(line)
     appendLine()
     appendLine(limitLine)
-    if (snapshot.own) appendLine(deedsLine)
-    appendLine("Made $made on Relate ${snapshot.version}")
-    appendLine("Store SHA-256 ${snapshot.storeHash}")
-    appendLine()
-    append(legalFooter)
 }
 
 private const val letterWidth = 612

@@ -6,8 +6,11 @@ import java.util.Locale
 
 private val pathDateFormat = DateTimeFormatter.ofPattern("MMMM d, y", Locale.US)
 
-internal fun pathDeathText(name: String, from: CivilDate, to: CivilDate, eraTitle: String): String {
+internal fun deathSentence(name: String, from: CivilDate, to: CivilDate): String {
     val first = from.format(pathDateFormat)
     val date = if (from == to) first else "between $first and ${to.format(pathDateFormat)}"
-    return "$name died $date. $eraTitle."
+    return "$name died $date."
 }
+
+internal fun pathDeathText(name: String, from: CivilDate, to: CivilDate, eraTitle: String): String =
+    "${deathSentence(name, from, to)} $eraTitle."

@@ -36,6 +36,33 @@ class StoreParityTest {
     }
 
     @Test
+    fun reedOwnershipStopsInsideTheDeathRange() = withStore { db ->
+        val dates = listOf("1919-12-31", "1920-01-01", "1920-06-01", "1920-12-31")
+        val moments = dates.map { date ->
+            DeathMoment("rachel-norman-reed", "Rachel Norman Reed", civilDate("1920-01-01"), requireNotNull(civilDate(date)))
+        }
+        val snapshot = FamilyStore(app.assets, app.cacheDir).use { store ->
+            db.connect().use { store.read(it, "1.5.0", "test read", canUndo = false, deaths = moments) }
+        }
+        assertEquals(dates, snapshot.days.map { it.day.toString() })
+        // The card's words are the bundled catalogue row, so a missing row fails here.
+        val copy = requireNotNull(RefusalCopy.load(app.assets)["as_of_unclear"]) { "the catalogue has no as_of_unclear row" }
+        assertTrue(copy.reason.isNotEmpty() && copy.fix.isNotEmpty())
+        for (land in snapshot.days.subList(1, 3)) {
+            assertTrue(land.holdings.isEmpty())
+            val refusal = requireNotNull(land.asOfRefusal)
+            assertEquals(listOf("Rachel Norman Reed died between January 1, 1920 and December 31, 1920."), refusal.ranges)
+            assertEquals("as_of_unclear", refusal.stop.code)
+            assertEquals(copy.reason, refusal.stop.reason)
+            assertEquals(copy.fix, refusal.stop.fix)
+        }
+        for (land in listOf(snapshot.days.first(), snapshot.days.last())) {
+            assertNull(land.asOfRefusal)
+            assertTrue(land.holdings.isNotEmpty())
+        }
+    }
+
+    @Test
     fun everyExportMatchesTheVerifiedStore() {
         val names = requireNotNull(fixtures.list("export")).sorted()
         assertEquals(9, names.size)
