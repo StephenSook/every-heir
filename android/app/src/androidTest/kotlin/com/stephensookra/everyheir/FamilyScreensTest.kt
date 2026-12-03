@@ -172,6 +172,7 @@ class FamilyScreensTest {
     @Test
     fun worksheetShowsReadingTextCitationAndVerbatim() {
         openWorksheet()
+        assertReedDeathOn("sheet-owner-jc-reed")
         assertQuoteOn("sheet-owner-jc-reed")
         capture("worksheet-quotes")
     }
@@ -179,6 +180,7 @@ class FamilyScreensTest {
     @Test
     fun ownerOpensSharePathsWithTheSameQuote() {
         click("owner-jc-reed")
+        assertReedDeathOn("share-paths")
         assertQuoteOn("share-paths")
     }
 
@@ -196,6 +198,24 @@ class FamilyScreensTest {
         val top = sum.fetchSemanticsNode().positionInRoot.y
         val below = equations.fetchSemanticsNodes().map { it.positionInRoot.y }
         assertTrue("total at $top, lines at $below", below.isNotEmpty() && below.all { top < it })
+    }
+
+    private fun assertReedDeathOn(container: String) {
+        val inContainer = hasAnyAncestor(hasTestTag(container))
+        val line = ui.onAllNodes(inContainer and hasText(reedDeathLine()), useUnmergedTree = true).onFirst()
+        reveal(line).assertIsDisplayed()
+    }
+
+    private fun reedDeathLine(): String {
+        val era = court.getJSONArray("deaths").getJSONObject(0).getString("era")
+        val rules = instrumentation.context.assets.open("rules-export/rules-only.json").bufferedReader()
+            .use { JSONObject(it.readText()) }
+        val nodes = rules.getJSONObject("store").getJSONArray("nodes")
+        val rule = List(nodes.length(), nodes::getJSONObject).single {
+            it.getJSONArray("labels").optString(0) == "Rule" && it.getJSONObject("properties").getString("id") == era
+        }
+        val title = rule.getJSONObject("properties").getString("title")
+        return "J. J. Reed died between January 1, 1898 and December 31, 1899. $title."
     }
 
     private fun assertQuoteOn(container: String) {
@@ -271,6 +291,11 @@ class FamilyScreensTest {
             val file = File.createTempFile("worksheet-test-", ".pdf", target.cacheDir)
             try {
                 val text = worksheetText(snapshot, land)
+                val deathLine = reedDeathLine()
+                val lines = text.lineSequence().map { it.trim() }.toList()
+                assertTrue(lines.zipWithNext().any { (arithmetic, death) ->
+                    arithmetic == "× 1/2 of J. J. Reed's 1/1" && death == deathLine
+                })
                 val quote = childrenQuote()
                 assertTrue(text.contains(quote.getString("reading_text")))
                 assertTrue(text.contains(quote.getString("cite")))

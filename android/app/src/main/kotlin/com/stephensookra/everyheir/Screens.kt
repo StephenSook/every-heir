@@ -569,7 +569,8 @@ private fun HoldingPaths(holding: Holding, tag: String, assumptions: (Transfer) 
                     Label(shown[step], Modifier.testTag("path-step-arithmetic").clearAndSetSemantics {
                         contentDescription = said[step]
                     }, Palette.ink, 13)
-                    QuoteExcerpt(transfer.statute.quote)
+                    Text(transfer.deathText(), color = Palette.quiet, fontSize = 13.sp)
+                    QuoteExcerpt(transfer.quote)
                     for (line in assumptions(transfer)) {
                         Text(line, Modifier.testTag("link-assumption"), color = Palette.quiet, fontSize = 13.sp)
                     }

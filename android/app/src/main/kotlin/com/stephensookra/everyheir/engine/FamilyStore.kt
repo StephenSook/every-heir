@@ -6,7 +6,6 @@ import com.stephensookra.everyheir.core.CivilDate
 import com.stephensookra.everyheir.core.Edit
 import com.stephensookra.everyheir.core.Outcome
 import com.stephensookra.everyheir.core.PathArithmetic
-import com.stephensookra.everyheir.core.Plan
 import com.stephensookra.everyheir.core.Rational
 import com.stephensookra.everyheir.core.Reason
 import com.stephensookra.everyheir.core.Settle
@@ -17,23 +16,35 @@ import java.nio.file.Files
 internal data class FamilyPerson(val id: String, val name: String, val aliveOn: CivilDate?)
 
 internal data class DeathMoment(val id: String, val name: String, val from: CivilDate?, val day: CivilDate) {
-    val died: String
-        get() = if (from == null || from.year == day.year) "${day.year}" else "${from.year} to ${day.year}"
+    val died: String get() = deathYears(from, day)
 }
 
-internal data class Statute(val title: String, val quote: StatuteQuote)
+private fun deathYears(from: CivilDate?, to: CivilDate): String =
+    if (from == null || from.year == to.year) "${to.year}" else "${from.year} to ${to.year}"
+
+internal data class PathEra(val id: String, val title: String)
 internal data class StatuteQuote(val readingText: String, val cite: String, val text: String, val url: String)
 internal data class Transfer(
-    val death: DeathMoment, val to: String, val share: Rational, val statute: Statute, val heir: String = "",
+    val from: String,
+    val to: String,
+    val fromName: String,
+    val toName: String,
+    val share: Rational,
+    val quote: StatuteQuote,
+    val death: Edit.DateRange,
+    val era: PathEra,
+    val effectiveOn: CivilDate,
 ) {
     fun passage(shareText: String) =
-        "${death.name} (died ${death.died}) passed $shareText to $to under ${statute.title}."
+        "$fromName (died ${deathYears(death.from, death.to)}) passed $shareText to $toName under ${era.title}."
+
+    fun deathText() = pathDeathText(fromName, death.from, death.to, era.title)
 }
 
 /** One line of descent: the first holder's [initial] share, each transfer on the way, and the [share] it ends on. */
 internal data class SharePath(val initial: Rational, val share: Rational, val transfers: List<Transfer>) {
     /** The line written out step by step, as the page writes it. */
-    val arithmetic: PathArithmetic get() = PathArithmetic(initial, transfers.map { it.death.name to it.share })
+    val arithmetic: PathArithmetic get() = PathArithmetic(initial, transfers.map { it.fromName to it.share })
 }
 internal data class Holding(val owner: StoreRunner.Owner, val share: Rational, val paths: List<SharePath>)
 internal sealed interface OwnerReadFailure {
@@ -70,7 +81,7 @@ internal data class FamilySnapshot(
      */
     fun assumptions(transfer: Transfer): List<String> {
         val links = ownLinks ?: return emptyList()
-        return Settle.childLine(transfer.death.id, transfer.heir, links, people.associate { it.id to it.name })
+        return Settle.childLine(transfer.from, transfer.to, links, people.associate { it.id to it.name })
     }
 }
 
@@ -194,12 +205,12 @@ internal class FamilyStore(
             runner.enter(db, entry)?.let { return OwnAttempt.Refused(stop(it)) }
         }
         calls.stop?.let { code -> return OwnAttempt.Refused(stop(Reason(code, "an heir's evidence date is not a real day"))) }
-        val plan = when (val outcome = runner.settle(db, calls.decedent)) {
+        when (val outcome = runner.settle(db, calls.decedent)) {
             is Outcome.Refused -> return OwnAttempt.Refused(stop(outcome.reasons.first()))
-            is Outcome.Ok -> outcome.value
+            is Outcome.Ok -> Unit
         }
         val snapshot = db.connect().use { conn ->
-            read(conn, EngineVersion.read(conn, assets), digest, listOf(plan), canUndo = false)
+            read(conn, EngineVersion.read(conn, assets), digest, canUndo = false)
         }
         // The owners are read before the family can be shown, as the engine reads them after
         // settling: a share that does not fit 64 bits stops it here, and the family shown before
@@ -252,9 +263,9 @@ internal class FamilyStore(
         check(previous.verificationFailure == null)
         val result = Database.open(current.working.path).use { db ->
             val outcome = try {
-                runner.edit(db, changes) { conn, plans ->
+                runner.edit(db, changes) { conn, _ ->
                     // A prospective holdings failure must roll back the whole edit.
-                    read(conn, previous.version, previous.storeHash, plans, canUndo = true)
+                    read(conn, previous.version, previous.storeHash, canUndo = true)
                         .days.forEach { land ->
                             when (val failure = land.readFailure) {
                                 is OwnerReadFailure.OutOfRange -> throw UnreadableShare(failure.stop)
@@ -273,7 +284,7 @@ internal class FamilyStore(
             added++
             // Read committed holdings from the store before publishing the new screen state.
             db.connect().use { conn ->
-                read(conn, previous.version, previous.storeHash, outcome.settled, canUndo = true)
+                read(conn, previous.version, previous.storeHash, canUndo = true)
             }
         }
         opened = current.copy(snapshot = result)
@@ -303,7 +314,6 @@ internal class FamilyStore(
             val snapshot = BundledStore.openVerified(assets, dir.resolve("working.rl")).use { db ->
                 db.connect().use { conn -> transact(conn, { true }) { queries.run(conn, "clear_derived") } }
                 val replay = runner.replay(db, reference.deaths.map { it.id })
-                var plans = replay.mapNotNull { (it.outcome as? Outcome.Ok)?.value }
                 val refused = replay.firstNotNullOfOrNull { death ->
                     val outcome = death.outcome as? Outcome.Refused
                     outcome?.let { "${death.person}: ${it.reasons.first().code}" }
@@ -321,10 +331,9 @@ internal class FamilyStore(
                 for (batch in history) {
                     val outcome = runner.edit(db, batch)
                     check(outcome.result.committed) { outcome.result.message }
-                    plans = outcome.settled
                 }
                 db.connect().use { conn ->
-                    read(conn, reference.version, digest, plans, history.isNotEmpty(), verdict, reference.deaths)
+                    read(conn, reference.version, digest, history.isNotEmpty(), verdict, reference.deaths)
                 }
             }
             return Opened(dir, snapshot)
@@ -360,11 +369,28 @@ internal class FamilyStore(
             Result.failure(error)
         }
 
+    internal fun readTransfers(conn: Database.Connection): List<Transfer> =
+        buildTransfers(readTransferRows(conn))
+
+    internal fun readTransferRows(conn: Database.Connection): TransferRows {
+        val edges = queries.run(conn, "store_relationships").filter { it["type"] == "PASSED_TO" }
+        val nodes = queries.run(conn, "store_nodes")
+        val cited = edges.map { edge ->
+            val props = edge.map("props")
+            mapOf("era" to props.text("rule"), "quote" to props.text("quote"))
+        }.distinct()
+        val quotes = queries.run(conn, "quotes_cited", mapOf("cited" to cited)).associate { row ->
+            (row.text("era") to row.text("id")) to
+                StatuteQuote(row.text("reading_text"), row.text("cite"), row.text("text"), row.text("url"))
+        }
+        check(quotes.size == cited.size) { "A share's quote is missing from the store." }
+        return TransferRows(edges, nodes, quotes)
+    }
+
     private fun read(
         conn: Database.Connection,
         version: String,
         digest: String,
-        plans: List<Plan>,
         canUndo: Boolean,
         verificationFailure: String? = null,
         deaths: List<DeathMoment> = deathMoments(conn),
@@ -372,28 +398,8 @@ internal class FamilyStore(
         val tract = tract(conn)
         val family = queries.run(conn, "family").single()
         val people = family.nested("people").map { FamilyPerson(it.text("id"), it.text("name"), it.day("alive_on")) }
-        val names = people.associate { it.id to it.name }
-        val moments = deaths.associateBy { it.id }
         val holders = queries.run(conn, "tract_holders", mapOf("tract" to tract.id))
-        val cited = plans.flatMap { plan ->
-            plan.shares.map { mapOf("era" to plan.eraId, "quote" to it.quote) }
-        }.distinct()
-        val quotes = queries.run(conn, "quotes_cited", mapOf("cited" to cited)).associate { row ->
-            (row.text("era") to row.text("id")) to
-                StatuteQuote(row.text("reading_text"), row.text("cite"), row.text("text"), row.text("url"))
-        }
-        check(quotes.size == cited.size) { "A share's quote is missing from the store." }
-        val transfers = plans.associate { plan ->
-            val death = moments.getValue(plan.decedent)
-            val context = queries.run(conn, "death_context", mapOf("x" to death.id)).single()
-            val era = context.nested("eras").single { it.text("id") == plan.eraId }
-            death.id to plan.shares.map { share ->
-                Transfer(
-                    death, names.getValue(share.heir), share.share,
-                    Statute(era.text("title"), quotes.getValue(plan.eraId to share.quote)), share.heir,
-                ) to share.heir
-            }
-        }
+        val transfers = readTransfers(conn).groupBy { it.from }
         val days = deaths.map { moment ->
             val day = moment.day
             val owners = readOwners(conn, tract.id, day).getOrElse { error ->
@@ -408,14 +414,14 @@ internal class FamilyStore(
             }
             val paths = mutableMapOf<String, MutableList<SharePath>>()
             fun walk(person: String, path: SharePath) {
-                val outgoing = transfers[person].orEmpty().filter { it.first.death.day <= day }
+                val outgoing = transfers[person].orEmpty().filter { it.effectiveOn <= day }
                 if (outgoing.isEmpty()) {
                     paths.getOrPut(person) { mutableListOf() }.add(path)
                     return
                 }
                 check(path.transfers.size < Settle.chainBound)
-                for ((transfer, heir) in outgoing) {
-                    walk(heir, SharePath(path.initial, path.share * transfer.share, path.transfers + transfer))
+                for (transfer in outgoing) {
+                    walk(transfer.to, SharePath(path.initial, path.share * transfer.share, path.transfers + transfer))
                 }
             }
             for (holder in holders) {
@@ -438,6 +444,42 @@ internal class FamilyStore(
             Land(moment, holdings, missing)
         }
         return FamilySnapshot(tract.name, version, digest, days, people, verificationFailure, canUndo)
+    }
+}
+
+internal data class TransferRows(
+    val edges: List<Row>,
+    val nodes: List<Row>,
+    val quotes: Map<Pair<String, String>, StatuteQuote>,
+)
+
+internal fun buildTransfers(rows: TransferRows): List<Transfer> {
+    val people = rows.nodes.filter { "Person" in it.strings("labels") }
+        .map { it.map("props") }.associateBy { it.text("id") }
+    val rules = rows.nodes.filter { "Rule" in it.strings("labels") }
+        .map { it.map("props") }.filter { it["verified"] == true }.associateBy { it.text("id") }
+    return rows.edges.map { edge ->
+        val from = edge.text("start")
+        val to = edge.text("end")
+        val props = edge.map("props")
+        val rule = props.text("rule")
+        val title = rules[rule]?.get("title") as? String
+        check(!title.isNullOrBlank()) { "Missing rule title for $rule." }
+        val person = people[from]
+        val diedFrom = person?.get("died_from") as? CivilDate
+        val diedTo = person?.get("died_to") as? CivilDate
+        check(diedFrom != null && diedTo != null) { "Missing death range for $from." }
+        Transfer(
+            from = from,
+            to = to,
+            fromName = person?.get("name") as? String ?: from,
+            toName = people[to]?.get("name") as? String ?: to,
+            share = Rational.of(props.integer("num"), props.integer("den")),
+            quote = rows.quotes.getValue(rule to props.text("quote")),
+            death = Edit.DateRange(diedFrom, diedTo),
+            era = PathEra(rule, title),
+            effectiveOn = requireNotNull(props.day("died_to")),
+        )
     }
 }
 

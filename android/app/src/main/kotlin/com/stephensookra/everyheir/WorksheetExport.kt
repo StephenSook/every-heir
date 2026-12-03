@@ -53,7 +53,8 @@ internal fun worksheetText(snapshot: FamilySnapshot, land: Land, made: String = 
             for ((step, transfer) in path.transfers.withIndex()) {
                 appendLine("    ${transfer.passage(transfer.share.toString())}")
                 appendLine("      ${arithmetic[step]}")
-                val quote = transfer.statute.quote
+                appendLine("      ${transfer.deathText()}")
+                val quote = transfer.quote
                 appendLine("      \"${quote.readingText}\"")
                 appendLine("      ${quote.cite}")
                 for (line in snapshot.assumptions(transfer)) appendLine("      $line")
