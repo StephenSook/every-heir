@@ -10,6 +10,8 @@ everyheir check-opinions --require-match exit 1 unless every figure a court deci
 everyheir holdings --family ID --asof YYYY-MM-DD [--development]
                                          who owns each tract of one family on a date, with
                                          every settled share's statute line and source
+everyheir explain [--tract TRACT] [--asof YYYY-MM-DD]
+                                         show Relate's PROFILE plan for the holdings query
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ from typing import Any
 from everyheir import court_check as cc
 from everyheir import export, sealed
 from everyheir.engine import Graph, Refusal, Settlement
+from everyheir.explain import explain
 from everyheir.families import FamilyError, build_graph, date_range, family_paths, load_family
 from everyheir.rules import REPO_ROOT, load_rules
 
@@ -430,6 +433,9 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
     held.add_argument("--family", required=True, help="a family id, as in families/<id>.json")
     held.add_argument("--asof", required=True, type=_date, help="the date, YYYY-MM-DD")
     held.add_argument("--development", action="store_true", help="also run unchecked eras")
+    profile = commands.add_parser("explain", help="show Relate's PROFILE plan for holdings")
+    profile.add_argument("--tract", default="reed-premises", help="the tract id")
+    profile.add_argument("--asof", default="1920-12-31", type=_date, help="the date, YYYY-MM-DD")
     commands.add_parser(
         "model-test",
         add_help=False,
@@ -443,6 +449,8 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
     args = parser.parse_args(given)
     if args.command == "holdings":
         return holdings(args.family, args.asof, args.development, root)
+    if args.command == "explain":
+        return explain(args.tract, args.asof, root)
     # The seal pin names this repository's own sealed record, so it applies to its root only.
     pin = sealed.PIN if root == REPO_ROOT else None
     return check_opinions(

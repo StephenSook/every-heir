@@ -384,6 +384,32 @@ refused, exit 6
 - The second line lists each death the store settled and the rule era it was settled under.
 - The third line tries to rename J. C. Reed. The same statement works on a copy opened for writing, but a read-only open refuses it with exit code 6 (`WriteOnReadOnlyAccessDatabase`), and the store file stays byte for byte the same.
 
+### Relate's plan for the holdings query
+
+`uv run everyheir explain` shows Relate's PROFILE plan for the holdings query on the committed store.
+
+```bash
+uv run everyheir explain
+```
+
+```text
+Relate's own PROFILE plan for cypher/holdings.cypher, read-only on data/every-heir.rl
+8 rows for reed-premises on 1920-12-31
+planner relate 1.5.0, runtime relate 1.5.0
+Operator                      Rows  DB hits  Time (ms)  Details
+ProduceResults                   8        0      0.040  6 item(s), ordered
+  Projection                     8        0      0.458  3 item(s)
+    EagerAggregation             8        0      0.014  2 item(s), keys: o, aggregation
+      Projection                 9        0      0.817  2 item(s)
+        Expand                   9       51      0.348  p = (g)-[:PASSED_TO*0..30]->(o:Person), WHERE filter, strategy: FrontierNfa
+          NodeIndexSeek          1        2      0.116  RANGE INDEX t:Tract(id) WHERE id = $tract, (t:Tract)<-[h:HELD]-(g:Person), strategy: MorselPipeline
+            NodeIndexSeek        -        -          -  fused into 5. RANGE INDEX t:Tract(id) WHERE id = $tract
+            Expand               -        -          -  fused into 5. (t:Tract)<-[h:HELD]-(g:Person)
+Total DB hits 53, elapsed 2.718 ms
+```
+
+Times change from run to run.
+
 ### Seed a store from CSV
 
 `data/csv/` holds each court family as plain CSV files that `relate import` reads: people and tracts as nodes, and who held the land, each share passed at a death, parents and marriages as relationships. These lines build a new store from Reed v. Norman in a temp folder and ask it who owns the land at the end of 1920, with the same holdings query the engine uses.

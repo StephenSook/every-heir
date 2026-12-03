@@ -547,6 +547,13 @@
   proof: "assert \"\".join(out) == shown"
   in: ["tests/test_relate_cli_block.py"]
   status: WIRED
+- id: relate-holdings-profile
+  surface: "README.md"
+  says: "`uv run everyheir explain` shows Relate's PROFILE plan for the holdings query on the committed store."
+  technology: "relate CLI PROFILE"
+  proof: "PROFILE {query}"
+  in: ["src/everyheir/explain.py"]
+  status: WIRED
 - id: csv-seed-block
   surface: "README.md"
   says: "These lines build a new store from Reed v. Norman in a temp folder and ask it who owns the land at the end of 1920, with the same holdings query the engine uses."
