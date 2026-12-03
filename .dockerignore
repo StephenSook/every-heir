@@ -9,3 +9,28 @@
 **/__pycache__
 **/test-results
 **/playwright-report
+
+# Only the committed files from these folders go into an image, so a family file saved
+# into one of them never ships. tests/test_dockerfile.py keeps the lists in step with git.
+web/public/**
+!web/public/brand/icon-180.png
+!web/public/brand/icon-192.png
+!web/public/brand/icon-512.png
+!web/public/brand/icon-maskable.png
+!web/public/brand/mark.svg
+!web/public/brand/wordmark.svg
+!web/public/manifest.webmanifest
+!web/public/og.png
+families/**
+!families/bell-v-carter.json
+!families/brittain-bros-v-davis.json
+!families/frady-v-irvin.json
+!families/gigger-v-white.json
+!families/held-out-answers.json
+!families/held-out-answers.sha256
+!families/held-out-families.sha256
+!families/hughes-v-heard.json
+!families/jones-v-alexander.json
+!families/payton-v-johnson.json
+!families/reed-v-norman.json
+!families/roach-v-roach.json

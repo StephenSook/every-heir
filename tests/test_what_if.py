@@ -586,3 +586,22 @@ def test_cli_uses_plain_sentences_for_an_existing_refusal(
     lines = capsys.readouterr().out.splitlines()
     assert code == 1 and any("spouse_not_covered" in line for line in lines)
     assert all(";" not in line and "\u2014" not in line for line in lines)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["--death", "nobody-here", "--era", "ga-1969-widow-takes"],
+        ["--both-orders", "nobody-here"],
+    ],
+)
+def test_an_unknown_person_gets_the_unknown_person_refusal_on_every_question(
+    options: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """--dies-tomorrow already refuses someone who isn't entered with unknown_person. --death
+    and --both-orders printed only the bare id from a KeyError."""
+    code = cli.main(["what-if", "--family", "reed-v-norman", *options])
+    out = capsys.readouterr().out
+    assert code == 1, out
+    assert "hypothetical: nobody-here: unknown_person: nobody-here has not been entered" in out
+    assert "hypothetical: 'nobody-here'" not in out
