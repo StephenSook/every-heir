@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- A new test works out all 500 random vectors with the page's own settlement code (settle.ts) under the full release rule book and compares every settlement, refusal and owner fraction with the Python engine's results, so the web is tested as one of the runtimes that give the same shares.
 - The Check page's disclosure of command output is labelled "Last lines of everyheir check-opinions": it holds the summary that ends that command's output, not all of it.
 - The Check page's sealed card labels its equal-split count as the rerun: "Equal split in the rerun with the current engine: 1 of 7". The sealed record itself has baseline_matched 0.
 - Start your own family now settles every death that holds a share, in date order, as the court replay does: the first holder's, then each heir's who inherited and died later, so the land splits death by death for a family you type in. An heir who died before the person they would inherit from is predeceased and takes nothing. A refusal on the first holder's death stops with its card in the form. A refusal on a later death keeps the deaths already settled: the land opens on them and names the stopped death ("<name>'s death is not worked out: <reason>"); after it the share stays with that person, marked "estate not worked out" on the land, "Estate unsettled" in the signature list, and the reason under "Facts still missing" on the worksheet. For a typed-in family, no_heirs_in_scope says no spouse or descendant is entered here and to add them. The land opens on the owners after the last settled death.
