@@ -87,8 +87,9 @@ content_rules = [
     ("Phone number", re.compile(rb"(?<![\w.-])\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}(?![\w-])"), None),
     ("Mock switch", re.compile(rb"\b(?:USE_MOCK|MOCK_MODE|use_mock|mock_mode)\b"), judged_path),
 ]
-# The General Assembly's summaries, kept word for word under sources/legis/, print the Office
-# of Legislative Counsel's public telephone numbers. No other file is exempt.
+# The General Assembly's documents, kept word for word under sources/legis/, print public
+# telephone numbers: the Office of Legislative Counsel's and the Code publisher's. No other file
+# is exempt.
 public_numbers = re.compile(r"^sources/legis/[^/]+\.txt$")
 
 

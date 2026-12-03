@@ -98,6 +98,22 @@
       "bytes": 3721015
     },
     {
+      "id": "ocga-supplement-2025-v40",
+      "title": "Official Code of Georgia Annotated, 2025 Supplement, Volume 40 (Titles 52 and 53), including Acts of the 2025 Regular Session",
+      "url": "https://www.legis.ga.gov/api/document/docs/default-source/joint-features-document-library/t52-t53-(v40)-pdf.pdf?sfvrsn=5e4f6f40_0",
+      "license": "Georgia statute text and legislative documents (government edicts)",
+      "kind": "statute",
+      "content_check": "pdf",
+      "store": "pdf-text",
+      "path": "sources/legis/ocga-supplement-2025-v40.txt",
+      "span": "annotation",
+      "extracted_with": "pdftotext 26.04.0 -layout",
+      "note": "A supplement prints only the sections changed since the 2021 edition, plus new annotations. 53-2-1 appears with annotations only.",
+      "sha256": "d9d2be0e71cedb41605d17577b952f07341a6200883004aa2c5b17fbe37f304e",
+      "bytes": 445331,
+      "text_sha256": "9b3a70d5084a010e2bc27a5476e4013788699c4ec77989a8a488554756f2c3e0"
+    },
+    {
       "id": "ga-sro-2023",
       "title": "2023 Session of the Georgia General Assembly: Legislation Passed, Senate Research Office",
       "url": "https://www.legis.ga.gov/api/document/docs/default-source/senate-research-office-document-library/final-passage-doc-2023-pdf.pdf?sfvrsn=31e63f20_0",

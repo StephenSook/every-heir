@@ -3624,3 +3624,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: web/src/evidence/store.json carries the committed store's SHA-256 again. A new Python test checks it against data/every-heir.rl, data/MANIFEST.sha256 and what web/scripts/store-evidence.py prints.
 - Why: CI's web job refused to build ("The source store evidence does not match the pinned store") after the eras changed the store. CI's Python job never builds the web app, so nothing local caught it.
 - Checked: the new test failed with the old evidence file and passes with the new one.
+
+### Pin the official 2025 Code supplement as a source for the 2022 era
+
+- What: the 2025 Supplement to the Official Code of Georgia Annotated, Volume 40 (Titles 52 and 53), is a `pdf-text` source under sources/legis/. A test shows it prints 53-2-1 with court annotations only and no statute text, so the text didn't change from the 2021 edition through the 2025 session. Positive controls: the sections HB 327 rewrote print their new text and history in the same book. The era's end-date reason names it.
+- Why: the person check used this supplement, and it closes the 2023 gap better than the Senate Research Office synopsis.
+- Checked: the download matches the person check's copy (445,331 bytes, SHA-256 d9d2be0e...). The test fails when statute text is planted under 53-2-1. The leak guard's exemption folder takes this file because it prints the Code publisher's phone number.

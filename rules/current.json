@@ -1,8 +1,8 @@
 {
   "file": "rules/georgia.json",
-  "sha256": "288d95939e0ecd4781f47e63d5c00f537a00a448e41660c95ecf3292a30d53e0",
+  "sha256": "a87eff085b4269c600ef132a83b4f57ba105f85c48eb951158350f725b226968",
   "frozen_on": "2026-12-03",
-  "reason": "Record the delegated person check of ga-ocga-53-2-1-2022, so release mode settles deaths from 2022-07-01 to 2027-01-01.",
+  "reason": "Name the official 2025 Code supplement in ga-ocga-53-2-1-2022's end-date reason: it prints 53-2-1 with annotations only, so the text didn't change through the 2025 session.",
   "note": "This hash identifies the current rules. The held-out seal uses rules/frozen.json.",
   "history": [
     {
@@ -84,6 +84,11 @@
       "sha256": "3808421a327a8896707aad18465b8065084e06bfaa6501bc81e7f3fb16b68e20",
       "frozen_on": "2026-12-03",
       "reason": "Add ga-ocga-53-2-1-2022 for deaths from 2022-07-01 to 2027-01-01: O.C.G.A. 53-2-1 as Code release 86 prints it, byte for byte release 85's text, checked against the tables of Code sections amended at the 2024 to 2026 sessions, the 2023 Senate Research Office report and HB 327 (2025) as signed, whose own text the era's coverage evidence quotes."
+    },
+    {
+      "sha256": "288d95939e0ecd4781f47e63d5c00f537a00a448e41660c95ecf3292a30d53e0",
+      "frozen_on": "2026-12-03",
+      "reason": "Record the delegated person check of ga-ocga-53-2-1-2022, so release mode settles deaths from 2022-07-01 to 2027-01-01."
     }
   ]
 }

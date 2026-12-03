@@ -72,6 +72,34 @@ def test_the_2023_source_is_the_senate_report_and_names_no_act_changing_53_2_1()
     assert not SECTION.search(found)
 
 
+SUPPLEMENT = "sources/legis/ocga-supplement-2025-v40.txt"
+
+
+def section(found: str, heading: str, next_heading: str) -> str:
+    """One section of the supplement's body, from its heading line to the next section's."""
+    start = found.index(f"\n{heading}")
+    return " ".join(found[start : found.index(f"\n{next_heading}", start)].split())
+
+
+def test_the_2025_supplement_prints_53_2_1_with_annotations_only() -> None:
+    """A supplement prints a section's text only when it changed since the 2021 edition. Through
+    the 2025 session, 53-2-1 has a heading and court annotations, and no statute text."""
+    found = text(SUPPLEMENT)
+    assert "Including Acts of the 2025 Regular Session" in " ".join(found.split())
+    rule = section(found, "53-2-1. Rules of inheritance", "53-2-2. Construction.")
+    assert "JUDICIAL DECISIONS" in rule
+    for statute in ("History.", "survived by a spouse", "one-third share", "Except as provided"):
+        assert statute not in rule, statute
+    # Positive controls: a section HB 327 rewrote prints its text and history in the same book.
+    rewritten = section(found, "53-2-2. Construction.", "53-2-3. Inheritance by children")
+    assert "History." in rewritten and "§ 34/HB 327" in rewritten
+    paternal = section(
+        found, "53-2-3. Inheritance by children born out of wedlock.", "53-2-4. Inheritance from"
+    )
+    assert "may not inherit from or through the child\u2019s father" in paternal
+    assert "other clear and convincing evidence that the child is the child of the" in paternal
+
+
 def test_hb_327_rewrites_53_2_3_and_leaves_53_2_1_alone() -> None:
     found = text("sources/ga-laws/2025-hb327.txt")
     assert '"53-2-3.' in found and '"53-2-5.' in found and '"53-2-9.' in found
