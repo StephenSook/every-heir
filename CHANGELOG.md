@@ -3385,3 +3385,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `uv run python scripts/mcp_config.py` prints the two MCP servers the README shows (`every-heir`, the read-only `relate serve`, and `every-heir-entry`, `uv run everyheir mcp`) with this clone's absolute store path and `--directory`, so a client started from any folder works. It exits 1 with a plain message if the store is missing. One README line under the MCP config points at it, and docs/commands.md lists it with this repo's root shown as `<repo>`.
 - Why: D17. The README's config uses a relative store path, which only works when the client starts from the repo root.
 - Checked: built by Codex from a brief, reviewed here (the README line moved to its own paragraph so "Ask it" still means the server). Without the script, tests/test_mcp_config.py failed (2 failed). With it, the test checks valid JSON, an existing absolute store path, this repo as the uv directory, and every other field equal to the README's config. claims_grep, the commands page check, ruff and mypy pass.
+
+### Say that the local CI script's web checks need Node 22.13 or later
+
+- What: the README sentence on `bash scripts/ci_local.sh` now says its web checks need Node 22.13 or later. tests/test_ci_local_readme.py reads the version from web/README.md's "Run these commands from `web/` with Node ... or later" line and checks the README states the same one, so the two can't drift.
+- Why: D18. Only web/README.md said which Node the web checks need.
+- Checked: built by Codex from a brief, reviewed here. Against the old README the test failed (1 failed). With the clause, it and tests/test_readme.py pass, and the commands page and claims_grep checks pass.
