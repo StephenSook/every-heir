@@ -4127,3 +4127,15 @@ One entry per change: what changed, why, and how it was checked.
 - What: `parity.test.ts`, `parity-settle.test.ts` and `verify.e2e.ts` compare the page's deaths with the exports and random vectors, leaving out `assumptions`. The settle test checks that each recorded settled death has an `assumptions` list.
 - Why: CI's web job failed on 89cc996 because Python now records each settled death's assumption lines and the page doesn't work them out yet. The web lane adds them and then compares them.
 - Checked: CI's web job is the check (node isn't available locally).
+
+### AGENTS.md says what the entry tools return and where they stop
+
+- What: AGENTS.md now says that **read_holdings** gives no statute line or source, and points to the section of docs/law.md for each death's era. A new list, "What the entry tools don't do", names four limits and what to do instead:
+  - settle_all's refusals sit inside `deaths`;
+  - a death that held no share is left out;
+  - after a refusal, read_holdings refuses every date from the first day of that death's range;
+  - read_holdings doesn't check the earliest record.
+
+  The holdings line now says the engine treats a date inside a death range as unclear even when another fact shows the share hadn't passed. The exit-code line now says relate prints a JSON error with `code` and `retryable` for a query error in `--mode jsonl`, and plain text for a usage error.
+- Why: from the cross-lane audit (H3, M2, M3, M4, M9, L3). The entry tools are fixed for the model test, so their limits are written down, not changed.
+- Checked: a new test pins the four limits and checks two against the real tools: a refused death inside an ok reply, and a holder reported before their birth. It failed without the AGENTS change. I ran relate 1.5.0 by hand: a syntax error with `--mode jsonl` printed `{"error":{"code":"validation_error",...,"retryable":false}}`, and an unknown flag printed plain text with exit 2. The AGENTS tests pass.
