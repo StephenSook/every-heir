@@ -876,6 +876,20 @@ def _check(root: Path, produce: Produce) -> tuple[list[str], list[str]]:
         if doc.get("config_sha256") != sha256_file(root / CONFIG):
             problems.append(f"{name}: run with another {CONFIG}")
         again = code["rescored"][name]
+        blocks = (("held_out", listed.held_out), ("development", listed.development))
+        # Every arm that ran in a block needs its re-scored totals, or the compare below has
+        # nothing to compare for that block.
+        short = [
+            block
+            for block, found_cases in blocks
+            if (arms := {r["arm"] for r in runs if r["family"] in {c.family for c in found_cases}})
+            and not (isinstance(again.get(block), dict) and set(again[block]) == arms)
+        ]
+        if short:
+            problems.append(
+                f"{name}: the re-score has no totals for every arm in {', '.join(short)}"
+            )
+            continue
         if {k: doc.get(k) for k in again} != again:
             problems.append(f"{name}: summary.json does not match its re-scored records")
         lines.append(f"{name} ({doc.get('model')}, {len(runs)} runs):")
@@ -900,9 +914,14 @@ class RegistrationTreeError(RuntimeError):
 @contextmanager
 def registered_tree(root: Path, commit: str) -> Iterator[Path]:
     """The whole tree of the registration commit, unpacked into a temporary folder."""
-    run = subprocess.run(
-        ["git", "archive", "--format=tar", commit], cwd=root, capture_output=True, timeout=120
-    )
+    try:
+        run = subprocess.run(
+            ["git", "archive", "--format=tar", commit], cwd=root, capture_output=True, timeout=120
+        )
+    except subprocess.TimeoutExpired as error:
+        raise RegistrationTreeError(
+            f"reading the registration commit {commit[:12]} timed out"
+        ) from error
     if run.returncode != 0 or not run.stdout:
         raise RegistrationTreeError(
             f"could not read the registration commit {commit[:12]}: "

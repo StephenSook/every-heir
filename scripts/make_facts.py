@@ -285,10 +285,17 @@ def _record_files(root: Path) -> dict[str, tuple[Any, Any]]:
 
 def _model_test_facts(root: Path, listed: mt_cases.CaseList) -> list[Fact]:
     # The facts below come from these reads, so they must be the files the check judged.
-    read = _record_files(root)
+    try:
+        read = _record_files(root)
+    except (OSError, ValueError) as error:
+        read, unreadable = {}, f"a model-test record could not be read: {error}"
+    else:
+        unreadable = ""
     problems, _ = mt_records.check_at_registration(root)
     if problems:
         raise FactsError("model-test --check fails: " + "; ".join(problems[:3]))
+    if unreadable:
+        raise FactsError(unreadable)
     if _record_files(root) != read:
         raise FactsError("a model-test record changed while it was being checked")
     commit = mt_records.registered_commit(root)

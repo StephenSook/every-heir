@@ -196,6 +196,39 @@ def test_a_null_answer_for_a_listed_run_is_a_problem(
     assert problems == [f"{label}: the registration commit's code skipped this run"]
 
 
+@pytest.mark.parametrize("change", ["del totals['held_out']", "totals['held_out'] = {}"])
+def test_a_re_score_missing_an_arm_is_a_problem(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str
+) -> None:
+    name = f"{records.RECORDS}/2026-12-02"
+    child = tmp_path / "recheck.py"
+    child.write_text(
+        records.RECHECK.read_text(encoding="utf-8") + "\n\n_values = values\n\ndef values(*args):\n"
+        "    answer = _values(*args)\n"
+        f"    totals = answer['rescored'][{name!r}]\n"
+        f"    {change}\n"
+        "    return answer\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(records, "RECHECK", child)
+    problems, _ = records.check_at_registration(REPO_ROOT)
+    assert f"{name}: the re-score has no totals for every arm in held_out" in problems
+
+
+def test_a_registration_tree_timeout_is_a_registration_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def timeout(*args: object, **kwargs: object) -> None:
+        raise subprocess.TimeoutExpired("git", 120)
+
+    monkeypatch.setattr(subprocess, "run", timeout)
+    with (
+        pytest.raises(records.RegistrationTreeError, match="timed out"),
+        records.registered_tree(tmp_path, "0" * 40),
+    ):
+        pass
+
+
 def test_a_registration_child_timeout_is_a_problem(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

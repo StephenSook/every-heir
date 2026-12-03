@@ -3505,3 +3505,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `what-if --both-orders` counts two people with an unknown order as one pair from either side, and keeps an estate tied to more people as its own entry. Naming a child who died with both parents now refuses both parents' estates. Before, the second parent's refusal was dropped. Family loading refuses a family whose `people`, `children`, `marriages`, `holdings`, `deaths`, `expected` or `simultaneous_deaths` isn't a list, so `what-if` exits 2 with every line marked `hypothetical:` instead of a TypeError.
 - Why: review round 3 (Astra) found both. Round 3 was the last review round, so these fixes rest on their tests.
 - Checked: both tests failed first, the second at families.py:246 with `TypeError: 'NoneType' object is not iterable`. A pair of spouses and a parent-child pair still replay from either name.
+
+### The re-score must cover every arm that ran, and FACTS reports what it can't read
+
+- What: `model-test --check` reports a record set whose registered re-score has no totals for an arm that ran in a block, instead of comparing nothing for that block or failing with a KeyError. A timeout reading the registration commit is a `RegistrationTreeError`. FACTS reports a record file it can't read as a FactsError after the check has had its say, instead of a FileNotFoundError.
+- Why: review round 3 (Astra) found a re-score with no held-out arms passed, deleting the block raised KeyError, and two failures escaped as tracebacks.
+- Checked: four tests failed first: the deleted block, the empty block, the `git archive` timeout and a missing summary.json. FACTS output is unchanged.

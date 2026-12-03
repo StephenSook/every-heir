@@ -135,6 +135,20 @@ def test_a_record_that_changes_during_the_check_is_refused(
         mf._model_test(ROOT)
 
 
+def test_a_record_file_that_cannot_be_read_is_a_facts_error(
+    mf: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    copies = {}
+    for name, folder in mf.record_sets(ROOT).items():
+        copy = tmp_path / folder.name
+        copy.mkdir()
+        (copy / "runs.json").write_bytes((folder / "runs.json").read_bytes())
+        copies[name] = copy
+    monkeypatch.setattr(mf, "record_sets", lambda root: copies)
+    with pytest.raises(mf.FactsError, match="could not be read"):
+        mf._model_test(ROOT)
+
+
 @pytest.mark.parametrize("name", sorted(RECORD_SETS))
 def test_the_model_test_counts_are_what_check_prints(fresh: dict[str, Any], name: str) -> None:
     section = check_section(name)
