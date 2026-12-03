@@ -117,7 +117,7 @@ def main(argv: Sequence[str] | None, root: Path = REPO_ROOT) -> int:
     args = _parser().parse_args(argv)
     book = load_rules()
     if args.check:
-        problems, lines = records.check(root, cases.case_list(root, book), book)
+        problems, lines = records.check_at_registration(root)
         print("\n".join(lines))
         for problem in problems:
             print(f"PROBLEM: {problem}")

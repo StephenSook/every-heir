@@ -37,7 +37,7 @@ from everyheir.engine import Graph
 from everyheir.families import family_paths, load_family
 from everyheir.modeltest import cases as mt_cases
 from everyheir.modeltest import records as mt_records
-from everyheir.rules import load_rules
+from everyheir.rules import RuleBook, load_rules
 
 ROOT = Path(__file__).resolve().parents[1]
 FACTS_JSON = Path("facts") / "FACTS.json"
@@ -261,9 +261,18 @@ def _median(seconds: float | None, key: str) -> float:
 
 
 def _model_test(root: Path) -> list[Fact]:
-    book = load_rules(root)
-    listed = mt_cases.case_list(root, book)
-    problems, _ = mt_records.check(root, listed, book)
+    """Model-test facts, read with the rules and families the record sets were registered under,
+    the same tree `model-test --check` judges them by."""
+    commit = mt_records.registered_commit(root)
+    with mt_records.registered_tree(root, commit) as tree:
+        book = load_rules(tree)
+        return _model_test_facts(root, book, mt_cases.case_list(tree, book), tree)
+
+
+def _model_test_facts(
+    root: Path, book: RuleBook, listed: mt_cases.CaseList, tree: Path
+) -> list[Fact]:
+    problems, _ = mt_records.check(root, listed, book, cases_root=tree)
     if problems:
         raise FactsError("model-test --check fails: " + "; ".join(problems[:3]))
     commit = mt_records.registered_commit(root)

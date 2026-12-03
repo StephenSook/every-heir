@@ -3181,3 +3181,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: eval/RUN-COMMANDS.md gives PREREG's two registered run commands as registered, then the form that runs both on one day: the full run adds `--label 2026-12-02-full`, exactly as the Dec 2 full run did. Each full-run fact in FACTS points to the note. PREREG is unchanged.
 - Why: a Codex review of PR #14 found that PREREG's two commands, run on the same day, collide on the records folder. The second stops before any call (src/everyheir/modeltest/command.py checks the folder first), so the full run needed `--label`.
 - Checked: tests/test_run_commands.py failed first on the FACTS pointer. It checks that the first block is word for word what PREREG registers, that the second adds only a label, that the labelled folder holds a 5-per-case run with a $40 cap and the date's folder a 1-per-case run with a $10 cap, and that the CLI takes `--label`.
+
+### Judge each model-test record set by the tree it was registered under
+
+- What: `model-test --check` and the FACTS writer now read the rules, the family files and the sealed record from the registration commit's own tree (`git archive` into a temporary folder), and build the case list and the expected prompts from that. eval/PREREG.md and eval/scoring.json are unchanged.
+- Why: the check built its case list from the live rules. Once the 1982 to 1997 eras are encoded, gigger-v-white would stop being a family the runs left out, and both committed record sets would fail a check they passed when they were made.
+- Checked: tests/test_check_registered.py failed first. In a local clone it breaks one quote in every era, so no era verifies under the live rules. The old check then reports problems and the new one reports none. The tree it reads holds the registration commit's rules byte for byte, and an unknown commit stops the check. `everyheir model-test --check` and `make_facts.py --check` pass on the committed records.

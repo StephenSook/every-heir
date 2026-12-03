@@ -15,12 +15,17 @@ first record was committed. Every record names the commit and the hashes it ran 
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import re
 import statistics
 import subprocess
+import tarfile
+import tempfile
 from collections import Counter
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict
 from fractions import Fraction
 from pathlib import Path
@@ -45,12 +50,12 @@ def prompt_text(case: Case, arm: str, book: RuleBook) -> str:
     return text
 
 
-def prompt_files(root: Path, book: RuleBook) -> dict[str, str]:
+def prompt_files(root: Path, book: RuleBook, cases_root: Path | None = None) -> dict[str, str]:
     """Every file under eval/prompts: each case's prompt per arm, arm A's answer schema per
-    case, and arm B's tools."""
+    case, and arm B's tools. The cases come from cases_root when given (a registration tree)."""
     from everyheir.modeltest.cases import case_list
 
-    listed = case_list(root, book)
+    listed = case_list(cases_root or root, book)
     found: dict[str, str] = {}
     for case in [*listed.held_out, *listed.development]:
         for arm in ("A", "B"):
@@ -121,10 +126,10 @@ def _on_disk(root: Path) -> list[Path]:
     return sorted(folder.iterdir()) if folder.is_dir() else []
 
 
-def prompt_problems(root: Path, book: RuleBook) -> list[str]:
+def prompt_problems(root: Path, book: RuleBook, cases_root: Path | None = None) -> list[str]:
     """Each prompt file that is missing, differs from what the code sends now, or is not one
     the code sends at all. Empty means the committed prompts are the ones a run sends."""
-    expected = prompt_files(root, book)
+    expected = prompt_files(root, book, cases_root)
     found = [
         f"{name} is not the prompt the code sends"
         for name, text in expected.items()
@@ -627,10 +632,14 @@ def write(
     return out
 
 
-def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list[str]]:
+def check(
+    root: Path, listed: CaseList, book: RuleBook, cases_root: Path | None = None
+) -> tuple[list[str], list[str]]:
     """(problems, lines): re-score every record and compare with its summary, compare every
     prompt hash with the committed prompt files, and check the commit order. No key."""
-    problems = order_problems(root) + prompt_problems(root, book) + config_problems(root)
+    problems = (
+        order_problems(root) + prompt_problems(root, book, cases_root) + config_problems(root)
+    )
     problems += table_problems(root)
     commit = registered_commit(root)
     pinned = (
@@ -641,7 +650,7 @@ def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list
     lines: list[str] = []
     committed = {
         name: hashlib.sha256(text.encode("utf-8")).hexdigest()
-        for name, text in prompt_files(root, book).items()
+        for name, text in prompt_files(root, book, cases_root).items()
     }
     by_family = {c.family: c for c in (*listed.held_out, *listed.development)}
     specs = {(f, arm): _spec(c, arm, book) for f, c in by_family.items() for arm in ("A", "B")}
@@ -686,6 +695,43 @@ def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list
     if folders:
         problems += input_problems(root, commit)
     return problems, lines
+
+
+class RegistrationTreeError(RuntimeError):
+    """The registration commit's tree could not be read."""
+
+
+@contextmanager
+def registered_tree(root: Path, commit: str) -> Iterator[Path]:
+    """The whole tree of the registration commit, unpacked into a temporary folder."""
+    run = subprocess.run(
+        ["git", "archive", "--format=tar", commit], cwd=root, capture_output=True, timeout=120
+    )
+    if run.returncode != 0 or not run.stdout:
+        raise RegistrationTreeError(
+            f"could not read the registration commit {commit[:12]}: "
+            + run.stderr.decode("utf-8", "replace").strip()
+        )
+    with tempfile.TemporaryDirectory(prefix="every-heir-registered-") as folder:
+        with tarfile.open(fileobj=io.BytesIO(run.stdout)) as archive:
+            archive.extractall(folder, filter="data")
+        yield Path(folder)
+
+
+def check_at_registration(root: Path) -> tuple[list[str], list[str]]:
+    """`check`, with the rules, the family files and the sealed record the record sets were
+    registered under, read from the registration commit's tree. A rule era encoded later then
+    can't change which families the registered runs were meant to cover."""
+    from everyheir.modeltest.cases import case_list
+    from everyheir.rules import load_rules
+
+    commit = registered_commit(root)
+    if not commit:
+        book = load_rules(root)
+        return check(root, case_list(root, book), book)
+    with registered_tree(root, commit) as tree:
+        book = load_rules(tree)
+        return check(root, case_list(tree, book), book, cases_root=tree)
 
 
 def write_registered(root: Path, book: RuleBook) -> None:
