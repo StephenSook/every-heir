@@ -30,6 +30,8 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.time.ZoneOffset
 
 /** An entered family's worksheet and land screen say what the app does not read. */
@@ -183,15 +185,20 @@ internal class WorksheetPdf(context: Context, text: String) {
 
 private fun worksheetCache(context: Context) = context.cacheDir.resolve("worksheets")
 
-internal fun clearCachedWorksheets(context: Context) {
+internal fun clearCachedWorksheets(context: Context, remove: (File) -> Boolean = File::delete): Boolean {
     val folder = worksheetCache(context)
-    if (!folder.exists()) return
-    val files = checkNotNull(folder.listFiles { file ->
-        file.isFile && file.extension.equals("pdf", ignoreCase = true)
-    }) { "The worksheet cache could not be read." }
-    for (file in files) {
-        check(file.delete() || !file.exists()) { "A cached worksheet could not be cleared." }
+    val files = try {
+        folder.listFiles { file ->
+            file.isFile && file.extension.equals("pdf", ignoreCase = true)
+        } ?: return Files.notExists(folder.toPath(), LinkOption.NOFOLLOW_LINKS)
+    } catch (_: SecurityException) {
+        return false
     }
+    var cleared = true
+    for (file in files) {
+        if (!clearLaunchItem(file, remove)) cleared = false
+    }
+    return cleared
 }
 
 internal fun shareWorksheet(context: Context, pdf: WorksheetPdf): Boolean = try {
