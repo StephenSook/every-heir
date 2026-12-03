@@ -4074,6 +4074,12 @@ One entry per change: what changed, why, and how it was checked.
 - Why: the iPhone ignored a failed removal with `try?`, so a person could believe their entered facts were gone while they were still on the phone. On Android a failed removal threw and stopped the launch.
 - Checked: iPhone, 7 new cleanup unit tests, the 25 FamilySessionTests and the launch UI test pass. With cleanup made silent again, 5 of the 7 fail. Android, 101 device tests pass, including 6 new LaunchCleanupTest tests. With cleanup made silent again, 4 of the 6 fail. On the lane head, ci-local passes 21 of 21 on Android (101 device tests) and 19 of 19 on the iPhone (107 unit tests, 13 UI tests with 1 skipped).
 
+### iPhone build 9 is cut from main and its phone run is in the review notes
+
+- What: `ios/project.yml` sets the build number to 9 (version stays 1.1). `docs/mobile-test.md` records build 9's source on Stephen's iPhone 17 Pro, and the review notes end with "Tested on an iPhone 17 Pro with iOS 27.2.1.", with that record as evidence.
+- Why: build 9 carries the eligibility question on both entry paths, the floor citation fix and the launch cleanup notice, and App Review asks which device the build was tested on.
+- Checked: the IPA from `cf6a898` passes check-ipa, scan-binary and the upload pre-checks, and its bundled store, rules, manifest and refusals match the repo byte for byte. On the phone, 12 of 12 UI tests pass in one run. On an erased iPhone SE (3rd generation) Simulator with iOS 26.5, the 8 three-screens UI tests pass. `check_listing.py` passes with 89 sentences.
+
 ### Python's replay skips a death that held no share
 
 - What: `court_check.replay` and `export.settle_in_order` skip a listed death of someone who held no share then: not a first holder, and given nothing by an earlier death. The web and phone apps already skip it. A refusal still stops every later death. CHANGES-AFTER-SEAL resolves the previous row to 901b4b4 and adds the new engine digest.
