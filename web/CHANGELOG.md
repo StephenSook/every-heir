@@ -2,6 +2,14 @@
 
 ## 2026-12-03
 
+- Adding a child through the Edit sheet or the late-heir button now asks whether the child is a birth child able to inherit; without a yes the page refuses with inheritance_unconfirmed, as the new-family form and the phones do.
+- Each death's tick under the year slider now stands clear of its label, so "1899 J. J. Reed" reads cleanly.
+- A dot now separates a statute's citation from its "See it on page N" link, so the two links no longer read as one.
+- The Check page shows the command everyheir check-opinions in the code font, so it reads in lowercase as typed.
+- The unclear-date card writes its date range in words, like the path view.
+- On a date whose shares are not known, the signature list shows no count and says "Not known on this date."
+- The footer on every page says "Georgia only. Not legal advice."; the worksheet keeps its own line about bringing it to a lawyer.
+- The refusal catalogue on the Check page keeps each code and word whole on desktop and phone; codes wrap only after an underscore.
 - The home page's accessibility check also covers the prerendered page a screen-reader user lands on before the scripts run.
 - The offline cache keeps the fonts as woff2 only; the older woff copies are still served to any browser that asks.
 - The link-preview image is no longer copied into the offline cache on a first visit; link previews still fetch it from the server.

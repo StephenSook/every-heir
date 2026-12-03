@@ -255,7 +255,7 @@ test('land_bar_holds_still_across_the_replay', async ({ page }) => {
     // The engine refuses an unclear date.
     if (year === firstYear) {
       await expect(refusal.getByText('as_of_unclear', { exact: true })).toBeVisible();
-      await expect(refusal.getByText('J. J. Reed died between 1898-01-01 and 1899-12-31.', { exact: true })).toBeVisible();
+      await expect(refusal.getByText('J. J. Reed died between January 1, 1898 and December 31, 1899.', { exact: true })).toBeVisible();
     } else if (year === firstYear + 1) {
       await expect(refusal).toHaveCount(0);
     }

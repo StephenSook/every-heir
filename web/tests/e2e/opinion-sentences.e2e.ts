@@ -82,6 +82,7 @@ test('hides the opinion sentences after a Reed family edit', async ({ page }) =>
   await page.goto(`./#/?asof=${reedDate}`);
   await expectReady(page);
   await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
+  await page.getByRole('dialog', { name: /^Is Late heir \(example\) a birth child/ }).getByRole('button', { name: 'Yes', exact: true }).click();
   await expect(page.locator('.land-case')).toContainText('Edited family');
   await landRows(page).locator('[data-owner="jc-reed"]').getByRole('button').click();
   const panel = page.getByRole('dialog', { name: 'J. C. Reed', exact: true });

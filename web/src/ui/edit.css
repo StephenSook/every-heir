@@ -207,3 +207,8 @@ button[aria-disabled="true"] {
     padding-inline-end: var(--s-6);
   }
 }
+
+.late-heir-question { margin: 0 0 var(--s-4); font-weight: 600; }
+.late-heir-question:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
+.late-heir-answers { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+

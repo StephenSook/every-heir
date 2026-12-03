@@ -26,7 +26,7 @@ test('an unclear date refuses shares on Land and the worksheet', async ({ page, 
   // gives the catalogue's reason and fix.
   expect(cliReason(asof)).toBe('Rachel Norman Reed');
   const lines = [
-    'Rachel Norman Reed died between 1920-01-01 and 1920-12-31.',
+    'Rachel Norman Reed died between January 1, 1920 and December 31, 1920.',
     'The record gives a range for when a person who held a share died. It does not show whether the share had passed by the date you asked about.',
     'Ask about a date before the range or from its last day onward.',
   ];
@@ -72,8 +72,12 @@ test('an unclear date refuses shares on Land and the worksheet', async ({ page, 
   await page.evaluate(() => { location.hash = '#/'; });
   await page.evaluate((date) => { location.hash = `#/?asof=${date}`; }, asof);
   await expect(card.locator('p').first()).toHaveText(lines[0]);
-  await page.locator('.signature-opener, .signatures > summary', { hasText: /^Whose signature \(0\)$/ }).click();
+  // No count while shares are not known: "(0)" would read as nobody needing to sign.
+  await page.locator('.signature-opener, .signatures > summary', { hasText: /^Whose signature$/ }).click();
   await expect(page.locator('.signature-table')).toHaveCount(0);
+  const signatures = page.locator('.signatures');
+  await expect(signatures.locator('p')).toHaveText(['Not known on this date.']);
+  await expect(signatures).not.toContainText('(0)');
   await page.locator('.signatures').getByRole('link', { name: 'Print worksheet', exact: true }).click();
   await expect(page).toHaveURL(/#\/worksheet$/);
   await expect(card.getByText('as_of_unclear', { exact: true })).toBeVisible();
