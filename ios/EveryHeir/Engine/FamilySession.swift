@@ -176,6 +176,7 @@ final class FamilySession: ObservableObject {
     @Published var selected = 0
     @Published private(set) var report: EditReport?
     @Published private(set) var busy = false
+    @Published private(set) var cleanupNotice: String?
     /// The child links of a family the person entered, while it is the family shown; nil for the
     /// court family. The worksheet words them under each share they pass through.
     @Published private(set) var ownLinks: [Settle.ChildLink]?
@@ -189,9 +190,10 @@ final class FamilySession: ObservableObject {
     private(set) var committed: [[Edit.Change]] = []
     private var added = 0
     private var directory: URL?
-    private let workRoot: URL
-    /// Where worksheet PDFs are written. Cleared at every launch with the working copy, so what a
-    /// person added is gone from the phone unless they shared or printed it.
+    private var workRoot: URL
+    private let fallbackWorkRoot: URL
+    private let removeItem: (URL) throws -> Void
+    /// Where the app writes worksheet PDFs.
     let pdfRoot: URL
     /// Where builds before 5 wrote the worksheet PDF, straight into the temporary directory.
     /// Launch removes those files too.
@@ -207,14 +209,21 @@ final class FamilySession: ObservableObject {
         var afterOpenReplayForTests: (() async -> Void)?
     #endif
 
-    init(workRoot: URL? = nil, pdfRoot: URL? = nil, legacyPDFRoot: URL? = nil) {
+    init(
+        workRoot: URL? = nil, pdfRoot: URL? = nil, legacyPDFRoot: URL? = nil,
+        removeItem: @escaping (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
+    ) {
         self.workRoot =
             workRoot
             ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("working", isDirectory: true)
+        fallbackWorkRoot = workRoot.map { root in
+            root.deletingLastPathComponent().appendingPathComponent("\(root.lastPathComponent)-fallback", isDirectory: true)
+        } ?? FileManager.default.temporaryDirectory.appendingPathComponent("every-heir-working", isDirectory: true)
         self.pdfRoot =
             pdfRoot ?? FileManager.default.temporaryDirectory.appendingPathComponent("worksheets", isDirectory: true)
         self.legacyPDFRoot = legacyPDFRoot ?? FileManager.default.temporaryDirectory
+        self.removeItem = removeItem
         refusals = try? Refusals.load()
     }
 
@@ -229,14 +238,37 @@ final class FamilySession: ObservableObject {
         return url
     }
 
-    /// Removes every worksheet PDF: the `pdfRoot` folder, and any an earlier build left in the
-    /// temporary directory.
-    private func clearPDFs() {
-        try? FileManager.default.removeItem(at: pdfRoot)
-        let left = (try? FileManager.default.contentsOfDirectory(at: legacyPDFRoot, includingPropertiesForKeys: nil)) ?? []
-        for file in left where file.lastPathComponent.hasPrefix(Self.pdfPrefix) && file.pathExtension == "pdf" {
-            try? FileManager.default.removeItem(at: file)
+    private func isMissing(_ error: Error) -> Bool {
+        let code = (error as? CocoaError)?.code
+        return code == .fileNoSuchFile || code == .fileReadNoSuchFile
+    }
+
+    /// A path is clear only when the file system says it is gone.
+    private func clearAtLaunch(_ url: URL) -> Bool {
+        for _ in 0..<2 {
+            try? removeItem(url)
+            do {
+                _ = try FileManager.default.attributesOfItem(atPath: url.path)
+            } catch {
+                if isMissing(error) { return true }
+            }
         }
+        return false
+    }
+
+    /// Clear the worksheet folder and any PDFs that older builds left in the temporary directory.
+    private func clearPDFs() -> Bool {
+        var cleared = clearAtLaunch(pdfRoot)
+        let left: [URL]
+        do {
+            left = try FileManager.default.contentsOfDirectory(at: legacyPDFRoot, includingPropertiesForKeys: nil)
+        } catch {
+            return isMissing(error) && cleared
+        }
+        for file in left where file.lastPathComponent.hasPrefix(Self.pdfPrefix) && file.pathExtension == "pdf" {
+            if !clearAtLaunch(file) { cleared = false }
+        }
+        return cleared
     }
 
     var verified: Bool { stage == .ready(.verified) }
@@ -268,13 +300,21 @@ final class FamilySession: ObservableObject {
         busy = true
         generation += 1
         defer { busy = false }
+        let factsCleared = clearAtLaunch(workRoot)
+        let fallbackFactsCleared = clearAtLaunch(fallbackWorkRoot)
+        let pdfsCleared = clearPDFs()
+        cleanupNotice = switch (factsCleared && fallbackFactsCleared, pdfsCleared) {
+        case (true, true): nil
+        case (false, true): "Facts entered last time could not be cleared from this phone."
+        case (true, false): "A worksheet PDF saved last time could not be cleared from this phone."
+        case (false, false): "Facts entered last time and a worksheet PDF could not be cleared from this phone."
+        }
         do {
-            try? FileManager.default.removeItem(at: workRoot)
-            clearPDFs()
-            let opened = try await Self.open(replaying: [], workRoot: workRoot)
+            let opened = try await Self.open(replaying: [], workRoot: workRoot, fallbackWorkRoot: fallbackWorkRoot)
             #if DEBUG
                 await afterOpenReplayForTests?()
             #endif
+            workRoot = opened.directory.deletingLastPathComponent()
             adopt(opened)
         } catch {
             stage = .failed(String(describing: error))
@@ -489,8 +529,16 @@ final class FamilySession: ObservableObject {
         let snapshot: Snapshot
     }
 
+    private nonisolated static func newWorkingDirectory(in workRoot: URL) throws -> URL {
+        let directory = workRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory
+    }
+
     /// The first-launch check, then the given edits replayed in order.
-    nonisolated static func open(replaying edits: [[Edit.Change]], workRoot: URL) async throws -> Opened {
+    nonisolated static func open(
+        replaying edits: [[Edit.Change]], workRoot: URL, fallbackWorkRoot: URL? = nil
+    ) async throws -> Opened {
         let url = try BundledStore.verifiedURL()
         let storeHash = StoreCheck.sha256Hex([UInt8](try Data(contentsOf: url)))
 
@@ -499,8 +547,13 @@ final class FamilySession: ObservableObject {
         let layout = try await reference.read { tx in try Self.shape(tx) }
         let expected = try await reference.read { tx in try Self.owners(tx, tract: layout.tract, on: layout.moments) }
 
-        let directory = workRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let directory: URL
+        do {
+            directory = try newWorkingDirectory(in: workRoot)
+        } catch {
+            guard let fallbackWorkRoot else { throw error }
+            directory = try newWorkingDirectory(in: fallbackWorkRoot)
+        }
         let copy = directory.appendingPathComponent("every-heir.rl")
         try FileManager.default.copyItem(at: url, to: copy)
         let database = try Database(path: copy.path)

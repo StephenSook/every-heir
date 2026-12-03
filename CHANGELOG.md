@@ -4055,3 +4055,21 @@ One entry per change: what changed, why, and how it was checked.
 - What: `cypher/death_context.cypher` names an era's `floor_quote` when `floor_num * 4 = floor_den` (one-fourth) or `floor_num * 5 = floor_den` (one-fifth), not only when the floor is written 1/4 or 1/5. CHANGES-AFTER-SEAL resolves the previous row to b60c41b and adds the new engine digest. The generated files are rebuilt.
 - Why: review round 1 on #40 (Astra) found that a floor written 2/10 named `one-fifth` in Python, which compares the fraction's value, and nothing in the Cypher. The web and both phones would then cite `spouse-and-descendants`. Today's floors are already in lowest terms, so no share or quote moves.
 - Checked: a new test loads the 1982 era with its floor written 2/10 and failed first (Cypher `None`, Python `one-fifth`). It now passes. The rebuilt files changed only the engine digest and the build commit. Ruff, mypy and pytest (1413) pass.
+
+### The iPhone review notes follow the screen in the order a reviewer meets it
+
+- What: the App Store review notes now say the date buttons sit below the owner list ("Scroll below the owner list, then tap "Previous death" and "Next death""). In step 6 the spouse sentence comes before "Answer "Yes", then tap "Work out shares"", because the form closes once shares are worked out. A new sentence says what "No" or "Unknown" does: it stops under "Shares stopped" with `inheritance_unconfirmed` and keeps the facts. The privacy answers say China mainland is off and why.
+- Why: the build 9 pre-submission audit (Codex, read-only) found the spouse step placed after the form had already closed, and the review notes left out the No and Unknown answers.
+- Checked: `check_listing.py` passes with 88 sentences, each with code evidence, and its controls pass. `review-notes.txt` and `STORE-TEXT.md` are regenerated from `listing.json`.
+
+### The mobile docs list the phones' failed reads as a known limit
+
+- What: `docs/mobile.md` has a "Known limits" section. A failed owner read, own-family read or worksheet shows a message with no retry, and a failed launch has no retry either.
+- Why: the audit asked for retries on these paths. They are deferred past build 9, so the docs say what a person sees today.
+- Checked: each quoted message was matched against the iPhone and Android source.
+
+### Both phones retry launch cleanup once and say what could not be cleared
+
+- What: at launch, each phone removes the working copy of facts entered last time and any worksheet PDFs. A failed removal is now tried once more. If the file is still there, the land screen shows one plain notice (`cleanup-notice`): "Facts entered last time could not be cleared from this phone.", "A worksheet PDF saved last time could not be cleared from this phone.", or both in one sentence. The court family still opens. On the iPhone, if the old working folder can't hold a new copy, the app opens from a separate folder that the next launch clears.
+- Why: the iPhone ignored a failed removal with `try?`, so a person could believe their entered facts were gone while they were still on the phone. On Android a failed removal threw and stopped the launch.
+- Checked: iPhone, 7 new cleanup unit tests, the 25 FamilySessionTests and the launch UI test pass. With cleanup made silent again, 5 of the 7 fail. Android, 101 device tests pass, including 6 new LaunchCleanupTest tests. With cleanup made silent again, 4 of the 6 fail. On the lane head, ci-local passes 21 of 21 on Android (101 device tests) and 19 of 19 on the iPhone (107 unit tests, 13 UI tests with 1 skipped).

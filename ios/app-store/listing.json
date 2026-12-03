@@ -139,7 +139,7 @@
       {
         "text": "What you add is cleared the next time the app opens.",
         "evidence": [
-          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "try? FileManager.default.removeItem(at: workRoot)"},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "let factsCleared = clearAtLaunch(workRoot)"},
           {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "is cleared the next time the app opens"}
         ]
       }
@@ -237,7 +237,7 @@
         "text": "By design, the app clears the relatives and families you enter the next time it opens.",
         "evidence": [
           {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "let directory = workRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)"},
-          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "try? FileManager.default.removeItem(at: workRoot)"},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "let factsCleared = clearAtLaunch(workRoot)"},
           {"file": "ios/EveryHeir/App/EveryHeirApp.swift", "has": ".task { await session.open() }"},
           {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "is cleared the next time the app opens"}
         ]
@@ -336,7 +336,7 @@
     ],
     [
       {
-        "text": "3. Tap \"Previous death\", then \"Next death\" to move between dates.",
+        "text": "3. Scroll below the owner list, then tap \"Previous death\" and \"Next death\" to move between dates.",
         "evidence": [
           {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button(\"Previous death\") { session.selected -= 1 }"},
           {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button(\"Next death\") { session.selected += 1 }"},
@@ -346,8 +346,8 @@
       {
         "text": "Quit the app and open it again.",
         "evidence": [
-          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "try? FileManager.default.removeItem(at: workRoot)"},
-          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "let opened = try await Self.open(replaying: [], workRoot: workRoot)"}
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "let factsCleared = clearAtLaunch(workRoot)"},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "let opened = try await Self.open(replaying: [], workRoot: workRoot, fallbackWorkRoot: fallbackWorkRoot)"}
         ]
       },
       {
@@ -500,11 +500,26 @@
         ]
       },
       {
+        "text": "To include a surviving spouse, also add them as an heir, tap \"Add a marriage\", then choose them in \"Surviving spouse\" and set \"Spouse's sex\".",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "Button(\"Add a marriage\") { entry.addMarriage() }"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Surviving spouse\", \"marriage-"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Spouse's sex\", \"marriage-"}
+        ]
+      },
+      {
         "text": "Answer \"Yes\", then tap \"Work out shares\".",
         "evidence": [
           {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "(\"yes\", \"Yes\")"},
           {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "Button(session.busy ? \"Working out shares\" : \"Work out shares\") { workOut() }"},
           {"file": "ios/EveryHeirUITests/OwnFamilyUITests.swift", "has": "choose(\"link-1-eligible\", \"Yes\")"}
+        ]
+      },
+      {
+        "text": "Answering \"No\" or \"Unknown\" instead stops under \"Shares stopped\" with inheritance_unconfirmed, and the facts stay in the form.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Engine/OwnFamily.swift", "has": "if children.contains(where: { $0.eligible != true }) { return .refused(Self.ineligible) }"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "StopCardView(card: card, heading: \"Shares stopped\", keptLine: false)"}
         ]
       },
       {

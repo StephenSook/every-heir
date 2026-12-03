@@ -28,6 +28,7 @@ final class ThreeScreensUITests: XCTestCase {
         let headline = app.staticTexts["headline"]
         XCTAssertTrue(headline.waitForExistence(timeout: 30))
         XCTAssertEqual(headline.label, "\(expected.count) owners")
+        XCTAssertFalse(app.staticTexts["cleanup-notice"].exists)
         let smallest = element("smallest-share")
         XCTAssertTrue(smallest.waitForExistence(timeout: 10))
         XCTAssertEqual(smallest.value as? String, expected.smallest)

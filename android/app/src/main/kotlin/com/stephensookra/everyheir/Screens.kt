@@ -136,6 +136,9 @@ private fun LandScreen(
                 }
                 snapshot == null -> Text("Checking this copy of the store", color = Palette.quiet)
             }
+            model.cleanupNotice?.let { notice ->
+                Text(notice, Modifier.testTag("cleanup-notice"), color = Palette.stop)
+            }
             if (snapshot != null && land != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     MicroLabel(snapshot.tract)

@@ -2,6 +2,7 @@ package com.stephensookra.everyheir.engine
 
 import ai.relatedb.Database
 import android.content.res.AssetManager
+import com.stephensookra.everyheir.clearLaunchItem
 import com.stephensookra.everyheir.core.CivilDate
 import com.stephensookra.everyheir.core.Edit
 import com.stephensookra.everyheir.core.Outcome
@@ -104,6 +105,7 @@ internal data class FamilySnapshot(
 internal enum class ChildEligibility { Yes, No, Unknown }
 
 internal interface FamilySession : AutoCloseable {
+    val factsClearedOnOpen: Boolean get() = true
     fun open(): FamilySnapshot
     fun addChild(
         name: String, parent: String, bornYear: String, aliveOn: String, eligibility: ChildEligibility?,
@@ -125,9 +127,14 @@ internal interface FamilySession : AutoCloseable {
 }
 
 /** Owns the reference and working copy for one app session. Only its worker calls it. */
+@OptIn(ExperimentalPathApi::class)
 internal class FamilyStore(
     private val assets: AssetManager,
     private val cache: File,
+    private val removeStaleStore: (File) -> Boolean = { directory ->
+        directory.toPath().deleteRecursively()
+        true
+    },
 ) : FamilySession {
     private val runner = StoreRunner(assets)
     private val queries = StoreQueries(assets)
@@ -135,6 +142,8 @@ internal class FamilyStore(
     private val edits = mutableListOf<List<Edit.Change>>()
     private var added = 0
     private var opened: Opened? = null
+    override var factsClearedOnOpen = true
+        private set
 
     data class Stop(val code: String, val reason: String, val fix: String, val detail: String)
     sealed interface Attempt {
@@ -158,13 +167,24 @@ internal class FamilyStore(
         val directory: File, val snapshot: FamilySnapshot, val working: File = directory.resolve("working.rl"),
     )
 
-    @OptIn(ExperimentalPathApi::class)
     override fun open(): FamilySnapshot {
-        Files.newDirectoryStream(cache.toPath(), "every-heir-*").use { entries ->
-            entries.filter { Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS) }
-                .forEach { it.deleteRecursively() }
-        }
+        factsClearedOnOpen = clearStaleStores()
         return rebuild(emptyList()).also { opened = it }.snapshot
+    }
+
+    private fun clearStaleStores(): Boolean {
+        val directories = try {
+            cache.listFiles { file ->
+                file.name.startsWith("every-heir-") && Files.isDirectory(file.toPath(), LinkOption.NOFOLLOW_LINKS)
+            }
+        } catch (_: SecurityException) {
+            return false
+        } ?: return false
+        var cleared = true
+        for (directory in directories) {
+            if (!clearLaunchItem(directory, removeStaleStore)) cleared = false
+        }
+        return cleared
     }
 
     override fun addChild(
