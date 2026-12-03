@@ -262,6 +262,25 @@ To point your own agent at the store, add this to your MCP client's config. It n
 
 Ask it for `read_cypher` with the text of `cypher/holdings.cypher` as the statement and `{"tract": "reed-premises", "as_of": "1920-12-31"}` as the parameters, and you get the same eight rows as the `relate` line.
 
+Run `scripts/mcp_ask.py` with no agent to list the tools, ask for holdings, try a write and check the store's SHA-256.
+
+```bash
+uv run python scripts/mcp_ask.py
+```
+
+It prints:
+
+```text
+Recorded SHA-256 of data/every-heir.rl.
+Started the README's MCP server.
+Initialized MCP 2025-06-18.
+Tools: get_schema, read_cypher
+{"owner": "jc-reed", "name": "J. C. Reed", "num": "5", "den": "8", "paths": 2, "died_unsettled": false}
+Write refused: Only MATCH queries are allowed for read-query
+Server opened the store read-only.
+SHA-256 unchanged.
+```
+
 ### Rebuild the data
 
 The committed data is built from the family files, the Georgia rules and the engine. `data/every-heir.rl` holds Reed v. Norman with every death settled, and `data/export/` holds one export per family, plus `rules-only.json`. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family. It's where you start your own family: copy it, open the copy for writing, and make the calls in [docs/family-format.md](docs/family-format.md#start-your-own-family-from-the-rules-only-store) in order. `data/export/rules-only.json` holds the same content as JSON, so a client can build its empty graph without opening a `.rl` file.
