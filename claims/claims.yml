@@ -176,6 +176,27 @@
   proof: "add_parser(\"holdings\""
   in: ["src/everyheir/cli.py"]
   status: WIRED
+- id: holdings-lists-family-ids
+  surface: "README.md"
+  says: "If `holdings` reports an unknown family id, pick an id from the list it prints."
+  technology: "everyheir CLI"
+  proof: "the families are: {known}"
+  in: ["src/everyheir/cli.py"]
+  status: WIRED
+- id: holdings-refuses-before-the-record
+  surface: "README.md"
+  says: "A date before the earliest date in the family file is refused with exit 2"
+  technology: "everyheir CLI"
+  proof: "is before anything this family file records"
+  in: ["src/everyheir/cli.py"]
+  status: WIRED
+- id: holdings-undated-first-holding
+  surface: "README.md"
+  says: "with an `assumed:` line saying the file doesn't date when that holding began"
+  technology: "everyheir CLI"
+  proof: "doesn't date when the holding began"
+  in: ["src/everyheir/cli.py"]
+  status: WIRED
 - id: store-opens-read-only
   surface: "README.md"
   says: "`uv run python scripts/store_opens.py data/every-heir.rl`"
@@ -245,6 +266,13 @@
   technology: "source manifest"
   proof: "\"sha256\""
   in: ["sources/manifest.json"]
+  status: WIRED
+- id: source-pages
+  surface: "README.md"
+  says: "Find a readable page for each statute quote and each court opinion in [`sources/pages.json`](sources/pages.json) (an Internet Archive scan page, a Code section, a session-law record or a case.law page)."
+  technology: "source page index"
+  proof: "\"statutes\": ["
+  in: ["sources/pages.json"]
   status: WIRED
 - id: worksheet-not-advice
   surface: "README.md"
@@ -519,6 +547,13 @@
   proof: "assert \"\".join(out) == shown"
   in: ["tests/test_relate_cli_block.py"]
   status: WIRED
+- id: relate-holdings-profile
+  surface: "README.md"
+  says: "`uv run everyheir explain` shows Relate's PROFILE plan for the holdings query on the committed store."
+  technology: "relate CLI PROFILE"
+  proof: "PROFILE {query}"
+  in: ["src/everyheir/explain.py"]
+  status: WIRED
 - id: csv-seed-block
   surface: "README.md"
   says: "These lines build a new store from Reed v. Norman in a temp folder and ask it who owns the land at the end of 1920, with the same holdings query the engine uses."
@@ -560,4 +595,179 @@
   technology: "relate import"
   proof: "def test_check_fails_on_a_changed_file"
   in: ["tests/test_csv_import.py"]
+  status: WIRED
+- id: troubleshooting-relate-missing
+  surface: "README.md"
+  says: "The shell says `relate: command not found`, or the demo ends with `relate CLI is not on PATH. Run bash scripts/install-relate.sh (see README section 'Install the relate CLI').`"
+  technology: "relate CLI PATH check"
+  proof: "relate CLI is not on PATH. Run bash scripts/install-relate.sh (see README section 'Install the relate CLI')."
+  in: ["scripts/judge-demo.sh"]
+  status: WIRED
+- id: troubleshooting-install-command
+  surface: "README.md"
+  says: "Run `bash scripts/install-relate.sh`."
+  technology: "relate CLI installer"
+  proof: "install -m 0755 \"$work/relate\" \"$dir/relate\""
+  in: ["scripts/install-relate.sh"]
+  status: WIRED
+- id: troubleshooting-install-folder
+  surface: "README.md"
+  says: "The script installs into `~/.local/bin` unless you give it another folder as its argument."
+  technology: "relate CLI installer"
+  proof: "dir=${1:-$HOME/.local/bin}"
+  in: ["scripts/install-relate.sh"]
+  status: WIRED
+- id: troubleshooting-refused-write
+  surface: "README.md"
+  says: "Relate refuses the write on the committed store with exit code 6."
+  technology: "relate CLI read-only open"
+  proof: "assert result.returncode == 6"
+  in: ["tests/test_relate_cli_block.py"]
+  status: WIRED
+- id: troubleshooting-read-only-example
+  surface: "README.md"
+  says: "The [CLI example](#check-it-yourself-with-the-relate-cli) opens the store read-only."
+  technology: "relate CLI read-only open"
+  proof: "assert len(lines) == 3 and all(\"--read-only\" in line for line in lines)"
+  in: ["tests/test_relate_cli_block.py"]
+  status: WIRED
+- id: troubleshooting-unchanged-store
+  surface: "README.md"
+  says: "The file stays byte for byte the same."
+  technology: "relate CLI read-only open"
+  proof: "assert hashlib.sha256(store.STORE.read_bytes()).hexdigest() == before"
+  in: ["tests/test_relate_cli_block.py"]
+  status: WIRED
+- id: troubleshooting-write-on-copy
+  surface: "README.md"
+  says: "To try the write on a copy, run `dir=\"$(mktemp -d \"${TMPDIR:-/tmp}/every-heir.XXXXXX\")\" && cp data/every-heir.rl \"$dir/every-heir.rl\" && DO_NOT_TRACK=1 relate --database \"$dir/every-heir.rl\" \"MATCH (p:Person {id: 'jc-reed'}) SET p.name = 'Someone else'\"`."
+  technology: "relate CLI writable copy"
+  proof: "def test_read_only_write_and_writable_copy"
+  in: ["tests/test_readme_troubleshooting.py"]
+  status: WIRED
+- id: troubleshooting-shallow-clone
+  surface: "README.md"
+  says: "In a shallow clone, `uv run everyheir model-test --check` stops with `PROBLEM: --check needs the full git history, and this clone is shallow: run git fetch --unshallow`."
+  technology: "model-test history check"
+  proof: "--check needs the full git history, and this clone is shallow: run"
+  in: ["src/everyheir/modeltest/records.py"]
+  status: WIRED
+- id: troubleshooting-unshallow-fix
+  surface: "README.md"
+  says: "Run `git fetch --unshallow`, then run the check again."
+  technology: "Git shallow clone"
+  proof: "git fetch --unshallow"
+  in: ["src/everyheir/modeltest/records.py"]
+  status: WIRED
+- id: troubleshooting-compose-missing-sha
+  surface: "README.md"
+  says: "If you run `docker compose up --build` without `EVERY_HEIR_BUILD_SHA`, Compose stops with `Set EVERY_HEIR_BUILD_SHA to the full Git commit SHA as shown in the README`."
+  technology: "Docker Compose build argument"
+  proof: "${EVERY_HEIR_BUILD_SHA:?Set EVERY_HEIR_BUILD_SHA to the full Git commit SHA as shown in the README}"
+  in: ["compose.yaml"]
+  status: WIRED
+- id: troubleshooting-compose-sha-fix
+  surface: "README.md"
+  says: "Run `EVERY_HEIR_BUILD_SHA=\"$(git rev-parse HEAD)\" docker compose up --build`."
+  technology: "Docker Compose build argument"
+  proof: "EVERY_HEIR_BUILD_SHA=\"$(git rev-parse HEAD)\" docker compose up --build"
+  in: ["tests/test_readme_troubleshooting.py"]
+  status: WIRED
+- id: troubleshooting-without-docker
+  surface: "README.md"
+  says: "The [keyless quick start](#keyless-quick-start-without-docker) runs without Docker."
+  technology: "judge quick start"
+  proof: "uv run --frozen everyheir check-opinions"
+  in: ["scripts/judge-demo.sh"]
+  status: WIRED
+- id: troubleshooting-python-version
+  surface: "README.md"
+  says: "If you use python3 older than 3.12 without uv, `bash scripts/judge-demo.sh` exits 2 with `judge-demo: needs uv, or Python 3.12 or later as python3`."
+  technology: "judge quick start Python version check"
+  proof: "judge-demo: needs uv, or Python 3.12 or later as $python"
+  in: ["scripts/judge-demo.sh"]
+  status: WIRED
+- id: troubleshooting-python-override
+  surface: "README.md"
+  says: "Install uv or set `PYTHON` to Python 3.12 or later. For example, run `PYTHON=python3.12 bash scripts/judge-demo.sh`."
+  technology: "judge quick start Python override"
+  proof: "python=${PYTHON:-python3}"
+  in: ["scripts/judge-demo.sh"]
+  status: WIRED
+- id: ai-use-core-path
+  surface: "README.md"
+  says: "No model runs on the core path."
+  technology: "model-test source boundary"
+  proof: "def test_core_paths_do_not_use_anthropic"
+  in: ["tests/test_readme_ai_use.py"]
+  status: WIRED
+- id: ai-use-model-call
+  surface: "README.md"
+  says: "The shares come from the engine, and the only model call is the optional model test."
+  technology: "model-test request"
+  proof: "self.client.messages.create("
+  in: ["src/everyheir/modeltest/runner.py"]
+  status: WIRED
+- id: model-test-pinned-api
+  surface: "README.md"
+  says: "The model test calls Anthropic's API with the model `claude-opus-5-5`."
+  technology: "Anthropic API model pin"
+  proof: "MODEL = \"claude-opus-5-5\""
+  in: ["src/everyheir/modeltest/runner.py"]
+  status: WIRED
+- id: model-test-api-key
+  surface: "README.md"
+  says: "To re-run it, put your own key in `ANTHROPIC_API_KEY`, in `.env` or in your shell"
+  technology: "model-test key loading"
+  proof: "def load_env(root: Path) -> None:"
+  in: ["src/everyheir/modeltest/command.py"]
+  status: WIRED
+- id: model-test-registered-command
+  surface: "README.md"
+  says: "run a command from [eval/RUN-COMMANDS.md](eval/RUN-COMMANDS.md), such as `uv run --extra model-test everyheir model-test --runs 1 --max-usd 10`."
+  technology: "model-test registered command"
+  proof: "assert KEYED_COMMAND in registered.splitlines()"
+  in: ["tests/test_readme_ai_use.py"]
+  status: WIRED
+- id: model-test-optional-extra
+  surface: "README.md"
+  says: "The `model-test` extra installs `anthropic`."
+  technology: "model-test optional dependency"
+  proof: "anthropic==2.14.0"
+  in: ["pyproject.toml"]
+  status: WIRED
+- id: model-test-keyed-run-checks
+  surface: "README.md"
+  says: "A keyed run needs a clean Git tree, the pinned model and a dollar cap above zero and at most $75."
+  technology: "model-test keyed run checks"
+  proof: "dirty = tree_problem(root)"
+  in: ["src/everyheir/modeltest/command.py"]
+  status: WIRED
+- id: model-test-offline-check
+  surface: "README.md"
+  says: "`uv run everyheir model-test --check` re-scores every published record set without a key."
+  technology: "model-test offline scoring"
+  proof: "records.check_at_registration(root)"
+  in: ["src/everyheir/modeltest/command.py"]
+  status: WIRED
+- id: family-entry-mcp
+  surface: "README.md"
+  says: "`uv run everyheir mcp` serves the seven model test tools over stdio."
+  technology: "MCP stdio server"
+  proof: "from everyheir.modeltest.tools import TOOLS, Session"
+  in: ["src/everyheir/mcp_server.py"]
+  status: WIRED
+- id: family-entry-session-graph
+  surface: "README.md"
+  says: "Each connection starts with a fresh graph in memory, so nothing is written to the committed store."
+  technology: "in-memory family entry graph"
+  proof: "self.entry = Graph.new(book=book)"
+  in: ["src/everyheir/modeltest/tools.py"]
+  status: WIRED
+- id: family-entry-instructions
+  surface: "README.md"
+  says: "The server's instructions to the client say Georgia only, not legal advice."
+  technology: "MCP initialize instructions"
+  proof: "\"instructions\": \"Georgia only, not legal advice\""
+  in: ["src/everyheir/mcp_server.py"]
   status: WIRED
