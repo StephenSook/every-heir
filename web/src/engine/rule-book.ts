@@ -7,8 +7,14 @@ import { sha256Hex } from './verify';
 
 const book = parseExactJson(ruleSource) as typeof georgia;
 const eras = new Map(book.eras.map((era) => [era.id, era]));
+// A PDF source keeps only its text layer in the repo, so the file a quote names hashes to the
+// source's text_sha256, not to the PDF's own sha256.
+function ownFile(source: (typeof manifest.sources)[number]) {
+  const text = 'text_sha256' in source ? source.text_sha256 : undefined;
+  return typeof text === 'string' ? { ...source, sha256: text } : source;
+}
 const sourceFiles = new Map(manifest.sources.flatMap((source) =>
-  (source.extracts ?? [source]).map((file) => [file.path, { ...file, url: source.url, source: source.id }] as const)));
+  (source.extracts ?? [ownFile(source)]).map((file) => [file.path, { ...file, url: source.url, source: source.id }] as const)));
 let rulesHash: Promise<string> | undefined;
 
 export async function checkRuleBook(expected: string) {

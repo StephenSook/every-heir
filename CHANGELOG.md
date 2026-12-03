@@ -3636,3 +3636,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `scripts/fetch_sources.py` writes a PDF source's text again whenever a refresh finds the origin PDF changed, and records the new text's SHA-256 with the new PDF's. `--check` still only reports the change.
 - Why: review round 1 on the eras (Astra) found a refresh recorded the new PDF hash but kept the old text, so the next check passed stale statute text.
 - Checked: the new test failed first. The text stayed "FIRST STATUTE" after the PDF read "AMENDED STATUTE".
+
+### The browser's quotes from a PDF source carry the text file's hash
+
+- What: the web rule book gives a quote from a `pdf-text` source the SHA-256 of the text file it names (`text_sha256`), as Python does, not the PDF's own hash. A vitest test checks the five HB 327 quotes.
+- Why: review round 1 on the eras (Astra) found the browser attached the PDF's hash, so a reader hashing the named file couldn't verify the browser's quote.
+- Checked: Node can't run on this machine, so CI's web job runs the new test and the type check.
