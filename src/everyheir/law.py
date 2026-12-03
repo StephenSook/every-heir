@@ -8,10 +8,26 @@ the refusal reasons, and every refusal code named is one docs/refusals.json list
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from fractions import Fraction
+from functools import cache
+from pathlib import Path
+from typing import Any
 
-from everyheir.rules import Quote, RuleBook, RuleEra, SpouseRule, SurvivorshipRule
+from everyheir.quotes import manifest_files
+from everyheir.rules import (
+    PERSON_CHECK_FIELDS,
+    REPO_ROOT,
+    Quote,
+    RuleBook,
+    RuleEra,
+    SpouseRule,
+    SurvivorshipRule,
+    quotes_digest,
+    rule_digest,
+)
 
 OUTPUT = "docs/law.md"
 HEADER = (
@@ -67,8 +83,72 @@ def status(era: RuleEra) -> str:
     if not era.verified:
         return f"Not verified: {', '.join(era.problems)}."
     if not era.person_checked:
-        return "Verified, not yet checked by a person, so refused on the release path."
-    return "Verified, and each quote checked by a person."
+        return UNCHECKED
+    return "Verified, with a recorded check."
+
+
+UNCHECKED = "Verified, but no check is recorded yet, so it's refused on the release path."
+DELEGATED_BY = "a Claude session Stephen delegated the check to"
+
+
+@cache
+def _raw_rules() -> tuple[str, dict[str, dict[str, Any]]]:
+    """(SHA-256, each era and survivorship rule by id) as rules/georgia.json writes it."""
+    raw_bytes = (REPO_ROOT / "rules" / "georgia.json").read_bytes()
+    data = json.loads(raw_bytes)
+    by_id = {r["id"]: r for r in [*data["eras"], *(data.get("survivorship") or [])]}
+    return hashlib.sha256(raw_bytes).hexdigest(), by_id
+
+
+def counted_checks(raw: dict[str, Any], root: Path = REPO_ROOT) -> list[dict[str, Any]]:
+    """The recorded checks of one era or survivorship rule that still count, by the same test
+    as rules.check_people: every field there, known quotes, and both digests still matching."""
+    quotes: list[dict[str, Any]] = raw.get("quotes") or []
+    known = {q["id"] for q in quotes}
+    current = rule_digest(raw, manifest_files(root))
+    return [
+        c
+        for c in raw.get("person_checks") or []
+        if all(c.get(f) for f in PERSON_CHECK_FIELDS)
+        and (c.get("words") or c.get("delegation_words"))
+        and set(c["quotes"]) <= known
+        and quotes_digest(quotes, c["quotes"]) == c["quotes_sha256"]
+        and c["rule_sha256"] == current
+    ]
+
+
+def _which(quotes: list[dict[str, Any]], checked: list[str]) -> str:
+    left = list(dict.fromkeys(q["cite"] for q in quotes if q["id"] not in checked))
+    if not left:
+        return "every quote"
+    if len(left) == 1:
+        return f"every quote except the {left[0]} one"
+    named = list(dict.fromkeys(q["cite"] for q in quotes if q["id"] in checked))
+    return "the " + ", ".join(named) + " quotes"
+
+
+def checked_words(raw: dict[str, Any], root: Path = REPO_ROOT) -> str:
+    """Who checked this era's quotes and when, from the checks that still count."""
+    quotes: list[dict[str, Any]] = raw.get("quotes") or []
+    said: list[str] = []
+    for check in counted_checks(raw, root):
+        which, when = _which(quotes, check["quotes"]), check["checked_at"]
+        if check.get("delegation_words"):
+            verb = "was also cross-checked" if said else "was cross-checked"
+            said.append(f"{which} {verb} by {DELEGATED_BY}, on {when}.")
+        else:
+            verb = "also read" if said else "read"
+            said.append(f"{check['checked_by']} {verb} {which}, on {when}.")
+    if not said:
+        return UNCHECKED
+    first = said[0]
+    return " ".join([f"Verified, and {first}", *said[1:]])
+
+
+def _status_line(era: RuleEra) -> str:
+    if era.gap_code or not era.verified or not era.person_checked:
+        return status(era)
+    return checked_words(_raw_rules()[1][era.id])
 
 
 def _blockquote(value: str) -> list[str]:
@@ -89,7 +169,8 @@ def _dates(start: object, end: object) -> str:
 
 
 def _era_section(era: RuleEra) -> list[str]:
-    lines = [f"## {era.title}", "", f"`{era.id}`, {_dates(era.start, era.end)}. {status(era)}", ""]
+    said = _status_line(era)
+    lines = [f"## {era.title}", "", f"`{era.id}`, {_dates(era.start, era.end)}. {said}", ""]
     note = public_note(era.note)
     if note:
         lines += [note, ""]
@@ -100,15 +181,15 @@ def _era_section(era: RuleEra) -> list[str]:
 
 
 def _survivorship_section(rule: SurvivorshipRule) -> list[str]:
+    said = (
+        checked_words(_raw_rules()[1][rule.id])
+        if rule.verified and rule.person_checked
+        else "No check is recorded yet, so it's refused on the release path."
+    )
     return [
         f"## {rule.title}",
         "",
-        f"`{rule.id}`, {_dates(rule.start, rule.end)}. "
-        + (
-            "Verified, and checked by a person."
-            if rule.verified and rule.person_checked
-            else "Not yet checked by a person, so refused on the release path."
-        ),
+        f"`{rule.id}`, {_dates(rule.start, rule.end)}. {said}",
         "",
         "When the record shows two people died and no evidence shows who died first, each"
         " estate is settled as if its owner outlived the other. A death in dates no single"
@@ -121,6 +202,8 @@ def _survivorship_section(rule: SurvivorshipRule) -> list[str]:
 
 
 def render(book: RuleBook) -> str:
+    if _raw_rules()[0] != book.sha256:
+        raise ValueError("rules/georgia.json is not the file this rule book was read from")
     lines = [
         HEADER,
         "",

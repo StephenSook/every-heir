@@ -391,7 +391,9 @@ def _rules(root: Path) -> list[Fact]:
         Fact(
             "rules.eras_checked",
             sum(e.verified and e.person_checked for e in book.eras),
-            "eras machine-verified against quoted statute text and checked by a person",
+            "eras whose quotes match their source text and that carry a recorded check that"
+            " still counts (a second-copy cross-check by a Claude session Stephen delegated the"
+            " check to, or Stephen's own read)",
             src,
         ),
         Fact(

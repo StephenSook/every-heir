@@ -1,6 +1,6 @@
 {
   "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
-  "built_at_commit": "5ef11d74d50206087a933a92b9e1a2e92cfe2d3c",
+  "built_at_commit": "ba9647669b2f98e12afaa08d6e2a77a110ca070f",
   "built_on": "2026-12-02",
   "facts": {
     "court.development.figures": {
@@ -762,7 +762,7 @@
     "rules.eras_checked": {
       "value": 3,
       "tag": "MEASURED",
-      "what": "eras machine-verified against quoted statute text and checked by a person",
+      "what": "eras whose quotes match their source text and that carry a recorded check that still counts (a second-copy cross-check by a Claude session Stephen delegated the check to, or Stephen's own read)",
       "source": "rules/georgia.json, read by everyheir.rules.load_rules"
     }
   }

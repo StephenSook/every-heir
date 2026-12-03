@@ -18,11 +18,11 @@ Every refusal code, with a plain reason and a fix, is in [refusals.json](refusal
 | Era | From | Before | What the engine does | Status |
 | --- | --- | --- | --- | --- |
 | `ga-before-1863` | 1700-01-01 | 1863-01-01 | Refuses every death in these dates (`unverified_era`). | Not verified: no quote from a primary source. |
-| `ga-1863-widow-elects` | 1863-01-01 | 1968-04-08 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. A widow takes it only when the record shows she elected a child's part. After dower, or with no election, the land goes to the descendants. An unknown election is refused (`election_unknown`). The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, and each quote checked by a person. |
+| `ga-1863-widow-elects` | 1863-01-01 | 1968-04-08 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. A widow takes it only when the record shows she elected a child's part. After dower, or with no election, the land goes to the descendants. An unknown election is refused (`election_unknown`). The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
 | `ga-1968-gap` | 1968-04-08 | 1969-07-01 | Refuses every death in these dates (`rule_date_disputed`). | Refused: the 1968 act ending the widow's election was approved April 8, 1968 and has no effective-date section, while Seymour v. Presley (1977) applies the old rule to every widow whose husband died before July 1, 1969. |
-| `ga-1969-widow-takes` | 1969-07-01 | 1982-11-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, and each quote checked by a person. |
+| `ga-1969-widow-takes` | 1969-07-01 | 1982-11-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
 | `ga-1982-unread` | 1982-11-01 | 1998-01-01 | Refuses every death in these dates (`unverified_era`). | Not verified: the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read. |
-| `ga-ocga-53-2-1` | 1998-01-01 | 2022-07-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3. | Verified, and each quote checked by a person. |
+| `ga-ocga-53-2-1` | 1998-01-01 | 2022-07-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3. | Verified, with a recorded check. |
 
 ## Georgia law before the Code of 1863 (not verified)
 
@@ -34,7 +34,7 @@ Refuses every death in these dates (`unverified_era`).
 
 ## Code of 1863 through the Code of 1933: the widow elects a child's part or dower
 
-`ga-1863-widow-elects`, from 1863-01-01 until 1968-04-08. Verified, and each quote checked by a person.
+`ga-1863-widow-elects`, from 1863-01-01 until 1968-04-08. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-02.
 
 The same rule is quoted from the first and last Codes of the era, 1863 and 1933. The Revised Code of 1868, the Codes of 1873 and 1882, and the Civil Codes of 1895 and 1910 carry it too; their page images are for the person check. A widow takes a child's part only where the record shows she elected it (Reed v. Norman, 1924; Jones v. Federal Land Bank, 1939); after dower, or no election, the fee is the children's.
 
@@ -88,7 +88,7 @@ Refuses every death in these dates (`rule_date_disputed`).
 
 ## 1969 to 1982: the widow takes a child's part with no election
 
-`ga-1969-widow-takes`, from 1969-07-01 until 1982-11-01. Verified, and each quote checked by a person.
+`ga-1969-widow-takes`, from 1969-07-01 until 1982-11-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-02.
 
 Rules 1 and 4 of Code of 1933 § 113-903 stayed in force; the 1968 act replaced rule 3. Dower was abolished by Ga. L. 1969, p. 123, approved March 26, 1969, so no widow in this era could elect it. Amendment search completed 2026-12-02: no act 1969-07-01 to 1982-10-31 changes the spouse share.
 
@@ -140,7 +140,7 @@ Refuses every death in these dates (`unverified_era`).
 
 ## O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)
 
-`ga-ocga-53-2-1`, from 1998-01-01 until 2022-07-01. Verified, and each quote checked by a person.
+`ga-ocga-53-2-1`, from 1998-01-01 until 2022-07-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-02. Stephen Sookra also read every quote except the O.C.G.A. 53-1-1(b) one, on 2026-12-02.
 
 The Code text checked here is release 85, dated 2022.07. A death on or after 2022-07-01 may fall under a later amendment that has not been read, so it is refused.
 
@@ -168,7 +168,7 @@ With descendants, the spouse counts as one more child line and takes that share,
 
 ## O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)
 
-`ga-ocga-53-10-2`, from 1998-01-01, still in force. Verified, and checked by a person.
+`ga-ocga-53-10-2`, from 1998-01-01, still in force. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-02.
 
 When the record shows two people died and no evidence shows who died first, each estate is settled as if its owner outlived the other. A death in dates no single read rule covers is refused (`simultaneous_death_rule_unread`). When the record doesn't show whether an heir outlived the person who died, that death is refused (`survivorship_unclear`).
 

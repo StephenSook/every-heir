@@ -121,3 +121,45 @@ def test_our_own_words_have_no_dashes_or_semicolons(mark: str) -> None:
     own = [line for line in text().splitlines() if not line.startswith("> ") and line not in notes]
     assert len(own) > 40
     assert not [line for line in own if mark in line]
+
+
+DELEGATED = "every quote was cross-checked by a Claude session Stephen delegated the check to"
+
+
+def section(era_id: str) -> str:
+    """The status line of one era's section: the line that starts with its id."""
+    (line,) = [x for x in text().splitlines() if x.startswith(f"`{era_id}`, ")]
+    return line
+
+
+def test_no_status_says_a_person_checked_what_a_delegated_session_checked() -> None:
+    assert "checked by a person" not in text()
+    for name in ("facts/FACTS.json", "docs/FACTS.md"):
+        assert "checked by a person" not in (REPO_ROOT / name).read_text(encoding="utf-8"), name
+
+
+@pytest.mark.parametrize(
+    "era_id", ["ga-1863-widow-elects", "ga-1969-widow-takes", "ga-ocga-53-2-1", "ga-ocga-53-10-2"]
+)
+def test_each_checked_rule_says_who_checked_it(era_id: str) -> None:
+    line = section(era_id)
+    assert f"Verified, and {DELEGATED}, on 2026-12-02." in line
+
+
+def test_stephens_own_read_is_named_with_the_quote_it_left_out() -> None:
+    line = section("ga-ocga-53-2-1")
+    assert (
+        "Stephen Sookra also read every quote except the O.C.G.A. 53-1-1(b) one, on 2026-12-02."
+        in line
+    )
+    assert "Stephen Sookra" not in section("ga-1863-widow-elects")
+
+
+def test_a_check_whose_quotes_changed_is_not_named() -> None:
+    raw = json.loads((REPO_ROOT / "rules" / "georgia.json").read_text(encoding="utf-8"))
+    era = next(e for e in raw["eras"] if e["id"] == "ga-ocga-53-2-1")
+    assert len(law.counted_checks(era, REPO_ROOT)) == 2
+    era["person_checks"][1]["quotes_sha256"] = "0" * 64
+    assert [c["checked_by"] for c in law.counted_checks(era, REPO_ROOT)] == [
+        "Claude orchestrator (delegated by Stephen)"
+    ]

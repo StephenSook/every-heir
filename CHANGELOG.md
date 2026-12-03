@@ -3157,3 +3157,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the README's "What the graph models" line now names `Quote`, `SurvivorshipRule` and `STATED_BY`, and says `DIED_WITH` appears only when a family records no order of death, so the committed store has none.
 - Why: the line named `DIED_WITH`, which the committed store doesn't hold, and left out `STATED_BY`, which it does.
 - Checked: tests/test_readme_model.py reads every label and relationship type from data/every-heir.rl with the relate CLI and fails on any the line doesn't name, and on any name the ontology doesn't define. It failed first on the old line.
+
+### Say who checked each rule era, instead of "checked by a person"
+
+- What: docs/law.md now names each recorded check that still counts. Every quote of the 1863, 1969, 1998 and simultaneous-death rules was cross-checked by a Claude session Stephen delegated the check to, and for O.C.G.A. 53-2-1 Stephen Sookra also read every quote except the O.C.G.A. 53-1-1(b) one. The FACTS description of `rules.eras_checked` says the same. The table cell reads "Verified, with a recorded check."
+- Why: the page and FACTS said "each quote checked by a person" for eras whose only check was the delegated Claude session's.
+- Checked: new tests in tests/test_law.py failed first. They read the status line of each checked rule, Stephen's line on 53-2-1, and that a check whose quotes changed since it was recorded isn't named (the same digest test rules.check_people uses). No page or FACTS line says "checked by a person". src/everyheir/rules.py is unchanged, so the engine digest doesn't move.
