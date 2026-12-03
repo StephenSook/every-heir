@@ -3205,3 +3205,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `model-test --check` follows each committed file in a record set's folder back through renames (`git log --follow`), so a commit that recorded it under another path is checked too. A git failure while reading that history is reported as its own problem, where before it read as "no commit records it yet".
 - Why: review round 2 found that a `git mv` made the rename commit the only one the check saw. A record made from changed code under another name, with the code reverted before the move, passed.
 - Checked: new tests in tests/test_record_inputs.py move a folder and move a single file, and both failed first, returning no problem. A test that fails git's history read failed first with the old "no commit" message. Both committed record sets still pass.
+
+### Stop model-test --check in a shallow clone, with how to fix it
+
+- What: `model-test --check` asks git whether the clone is shallow before anything else. If it is, the check stops with one problem, "--check needs the full git history, and this clone is shallow: run git fetch --unshallow", and never reads the registration commit's tree. If git can't answer, that's a problem too.
+- Why: review round 2 found that in a shallow clone `registered_commit` can return the graft root, and the commits that changed a record set can be cut off, so the check could compare against the wrong tree.
+- Checked: tests/test_record_history.py failed first. It makes a real `--depth 1` clone, checks that `check` and `check_at_registration` stop there, and checks that the registration tree is never read. CI checks out with `fetch-depth: 0`, so its run is unaffected.

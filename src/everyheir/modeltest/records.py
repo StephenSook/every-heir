@@ -201,6 +201,20 @@ def registered_commit(root: Path) -> str:
     return _git(root, "log", "-1", "--format=%H", "--", *WATCHED)[1]
 
 
+def history_problems(root: Path) -> list[str]:
+    """Empty when git holds the full history. In a shallow clone the registration commit can be
+    the graft root and the commits that changed a record set can be cut off."""
+    rc, shallow = _git(root, "rev-parse", "--is-shallow-repository")
+    if rc != 0 or shallow not in ("true", "false"):
+        return ["--check could not ask git whether this clone has its full history"]
+    if shallow == "true":
+        return [
+            "--check needs the full git history, and this clone is shallow: run"
+            " git fetch --unshallow"
+        ]
+    return []
+
+
 def registration(root: Path) -> tuple[list[str], str, dict[str, str]]:
     """(problems, commit, hashes) for a keyed run: the hash table must pin every registered
     file, and the commit that registered them must be pushed. The tree is clean when this is
@@ -679,6 +693,9 @@ def check(
 ) -> tuple[list[str], list[str]]:
     """(problems, lines): re-score every record and compare with its summary, compare every
     prompt hash with the committed prompt files, and check the commit order. No key."""
+    history = history_problems(root)
+    if history:
+        return history, []
     problems = (
         order_problems(root) + prompt_problems(root, book, cases_root) + config_problems(root)
     )
@@ -767,6 +784,9 @@ def check_at_registration(root: Path) -> tuple[list[str], list[str]]:
     from everyheir.modeltest.cases import case_list
     from everyheir.rules import load_rules
 
+    history = history_problems(root)
+    if history:
+        return history, []
     commit = registered_commit(root)
     if not commit:
         book = load_rules(root)
