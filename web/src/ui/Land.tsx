@@ -24,6 +24,7 @@ import { Worksheet } from './Worksheet';
 type Notice = { id: number; refusal: Refusal; name?: string };
 type Facts = FamilyExport['facts'];
 type Deaths = FamilyExport['deaths'];
+const phoneLayout = '(width < 900px)';
 
 function deathTimeline(facts: Facts, deaths: Deaths) {
   const settled = new Set(deaths.filter((death) => death.settled).map(({ person }) => person));
@@ -98,6 +99,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   startOwn?: () => void;
   privateFamily?: { sha256: string; openCourt?: () => void };
 }) {
+  const [phone, setPhone] = useState(() => matchMedia(phoneLayout).matches);
   const [snapshot, setSnapshot] = useState(initial);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<string>();
@@ -297,25 +299,33 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     return () => { stale = true; };
   }, [hidden, worksheetToday, facts, today, send, todayRead]);
 
+  useLayoutEffect(() => {
+    const media = matchMedia(phoneLayout);
+    const resize = () => setPhone(media.matches);
+    media.addEventListener('change', resize);
+    resize();
+    return () => media.removeEventListener('change', resize);
+  }, []);
+
   if (hidden) return null;
 
-  const menu = createPortal(<CommandMenu family={{ label: family.title, run: () => {
+  const menu = createPortal(<CommandMenu family={{ label: family.title, arrow: true, run: () => {
       goTo('#/');
       setSelected(undefined);
       setReplayMode(undefined);
       void choose(lastYear, ticks.at(-1)!.asof);
     } }} actions={[
-      { label: 'Land', run: () => goTo('#/') },
+      { label: 'Land', arrow: true, run: () => goTo('#/') },
       ...(!privateFamily ? [{ label: 'Edit family', run: () => {
         goTo('#/');
         setReplayMode(undefined);
         setSelected(undefined);
         setEditOpen(true);
       } }] : []),
-      { label: 'Court check', run: () => goTo('#/check') },
-      { label: 'Print worksheet', run: () => goTo('#/worksheet') },
-      { label: 'Judge path', run: () => goTo('#/judge') },
-      { label: 'Under the hood', run: () => goTo('#/judge?section=under-the-hood') },
+      { label: 'Court check', arrow: true, run: () => goTo('#/check') },
+      { label: 'Print worksheet', arrow: true, run: () => goTo('#/worksheet') },
+      { label: 'Judge path', arrow: true, run: () => goTo('#/judge') },
+      { label: 'Under the hood', arrow: true, run: () => goTo('#/judge?section=under-the-hood') },
     ]} />, document.querySelector('#command-menu')!);
 
   if (routePath === '/judge') return <>{menu}<JudgePage revealHood={params.get('section') === 'under-the-hood'} /></>;
@@ -335,13 +345,30 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       name={name} dismiss={() => dismissNotice(id)} />)}
   </>;
   const hasLateHeir = names.has(lateHeirId);
+  const secondaryActions = <>
+    {privateFamily ? <>
+      <ActionBlock arrow onClick={() => { setSelected(undefined); goTo('#/worksheet'); }}>Open worksheet</ActionBlock>
+      {privateFamily.openCourt && <ActionBlock arrow onClick={privateFamily.openCourt}>Back to court family</ActionBlock>}
+    </> : <ActionBlock ref={editOpener} onClick={() => { setReplayMode(undefined); setEditOpen(true); }}>Edit family</ActionBlock>}
+    {startOwn && <ActionBlock arrow onClick={startOwn}>{privateFamily ? 'Start another family' : 'Start your own family'}</ActionBlock>}
+    {!privateFamily &&
+      <ActionBlock aria-disabled={busy || hasLateHeir} onClick={() => {
+        if (hasLateHeir) return;
+        void change({ kind: 'edit', changes: [
+          { kind: 'add_person', id: lateHeirId, name: 'Late heir (example)', born: ['1890-01-01', '1890-01-01'], alive_on: '1923-01-27' },
+          { kind: 'add_child', child: lateHeirId, parent: 'rachel-norman-reed' },
+        ] });
+      }}>{busy && !editOpen ? 'Replaying' : hasLateHeir ? 'Late heir added' : 'Add a late heir'}</ActionBlock>}
+    {undo && <button type="button" aria-disabled={busy}
+      onClick={() => { void change({ kind: 'undo', asof: undo.asof }); }}>Undo edit</button>}
+  </>;
 
   return <>
     {menu}
     <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={snapshot.asof} rows={snapshot.rows} />
     {privateFamily && <p class="own-tract">{facts.tracts[0].name}</p>}
     <div class="edit-actions">
-      <ActionBlock onClick={() => {
+      <ActionBlock class="replay-action" onClick={() => {
         if (replayMode) {
           setReplayMode(undefined);
           return;
@@ -349,21 +376,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setReplayMode('starting');
         void choose(firstYear);
       }}>{replayMode ? 'Pause replay' : `Replay from ${firstYear}`}</ActionBlock>
-      {privateFamily ? <>
-        <ActionBlock onClick={() => { setSelected(undefined); goTo('#/worksheet'); }}>Open worksheet</ActionBlock>
-        {privateFamily.openCourt && <button type="button" onClick={privateFamily.openCourt}>Back to court family</button>}
-      </> : <ActionBlock ref={editOpener} onClick={() => { setReplayMode(undefined); setEditOpen(true); }}>Edit family</ActionBlock>}
-      {startOwn && <ActionBlock onClick={startOwn}>{privateFamily ? 'Start another family' : 'Start your own family'}</ActionBlock>}
-      {!privateFamily &&
-      <button type="button" class="late-heir-action" aria-disabled={busy || hasLateHeir} onClick={() => {
-        if (hasLateHeir) return;
-        void change({ kind: 'edit', changes: [
-          { kind: 'add_person', id: lateHeirId, name: 'Late heir (example)', born: ['1890-01-01', '1890-01-01'], alive_on: '1923-01-27' },
-          { kind: 'add_child', child: lateHeirId, parent: 'rachel-norman-reed' },
-        ] });
-      }}>{busy && !editOpen ? 'Replaying' : hasLateHeir ? 'Late heir added' : 'Add a late heir'}</button>}
-      {undo && <button type="button" aria-disabled={busy}
-        onClick={() => { void change({ kind: 'undo', asof: undo.asof }); }}>Undo edit</button>}
+      {!phone && secondaryActions}
     </div>
     {editOpen ? <EditSheet people={facts.people} busy={busy} close={closeEdit}
       cancel={() => newestNotice === undefined ? closeEdit() : dismissNotice(newestNotice)}
@@ -389,6 +402,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         <p class="asof-note-sizer" aria-hidden="true">{noteSizer}</p>
         <p class="asof-note asof-note-slot">{uncertaintyNote(snapshot.unclear.map((id) => names.get(id) ?? id))}</p>
       </div>
+      {phone && <div class="edit-actions">{secondaryActions}</div>}
     </LandBar>
     {privateFamily && <p class="asof-note">No sale or gift by an heir is recorded, and deeds are not read.</p>}
     {refusedLog.length > 0 && <details class="refused-log">

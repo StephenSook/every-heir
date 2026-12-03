@@ -36,8 +36,11 @@
 .own-row > button, .own-eligibility { margin-block-start: var(--s-3); }
 .own-eligibility select { max-inline-size: 13rem; }
 .own-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
-.own-family .own-actions .action-block { background: var(--green); color: var(--paper); }
-.own-family .own-actions .action-block:is(:hover, :focus-visible) { background: var(--lime); color: var(--ink); }
+.own-family .own-actions .action-block {
+  --action-wipe: var(--forest);
+  background-color: var(--green);
+  color: var(--paper);
+}
 .own-family :is(input, select):disabled, .own-family button:disabled { opacity: .7; }
 .own-tract { overflow-wrap: anywhere; }
 

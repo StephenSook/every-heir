@@ -57,7 +57,13 @@
   gap: var(--s-5);
   margin-block-start: var(--s-5);
 }
-.command-menu .action-block { display: flex; width: 100%; margin-block-end: var(--s-2); }
+.command-menu .action-block {
+  display: flex;
+  width: 100%;
+  margin-block-end: var(--s-2);
+  background-color: var(--paper);
+  color: var(--ink);
+}
 .command-menu :focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 
 .action-block {
@@ -67,17 +73,16 @@
   gap: var(--s-3);
   min-width: var(--tap);
   min-height: var(--tap);
-  background-image: linear-gradient(var(--lime), var(--lime));
+  background-image: linear-gradient(var(--action-wipe, var(--soft)), var(--action-wipe, var(--soft)));
   background-repeat: no-repeat;
   background-size: 0% 100%;
-  transition: background-size var(--t-wipe) var(--ease-wipe), color var(--t-micro);
+  transition: background-size var(--t-wipe) var(--ease-wipe);
 }
 .action-block:not(:disabled):not([aria-disabled="true"]):is(:hover, :focus-visible) {
   background-size: 100% 100%;
-  color: var(--ink);
 }
 .action-arrow { transition: transform var(--t-wipe) var(--ease-wipe); }
-.action-block:is(:hover, :focus-visible) .action-arrow { transform: translate(2px, -2px); }
+.action-block:not(:disabled):not([aria-disabled="true"]):is(:hover, :focus-visible) .action-arrow { transform: translateX(2px); }
 
 .honest-loader {
   position: fixed;
@@ -130,5 +135,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .action-block:is(:hover, :focus-visible) .action-arrow { transform: none; }
+  .action-block:not(:disabled):not([aria-disabled="true"]):is(:hover, :focus-visible) .action-arrow { transform: none; }
 }
