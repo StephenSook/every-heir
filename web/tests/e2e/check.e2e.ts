@@ -26,7 +26,9 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   await expect(main.getByRole('heading', { level: 1 })).toHaveText('Court check');
   await expect(main.getByText(`${matched} of ${total} court figures matched.`)).toBeVisible();
   await expect(main.getByText(`${wrong} wrong. ${refused} refused with a reason.`)).toBeVisible();
-  await expect(main.getByText(`Equal split: ${equal} of ${compared}`)).toBeVisible();
+  // The equal-split count comes from the rerun, not the sealed record, and says so.
+  await expect(main.getByText(`Equal split in the rerun with the current engine: ${equal} of ${compared}`, { exact: true })).toBeVisible();
+  await expect(main.getByText(/^Equal split: /)).toHaveCount(0);
   await expect(main.getByText('Sealed means the engine answers were saved before the court answers were added.')).toBeVisible();
   await expect(main.getByText(`${dev.decided_matched} of ${dev.decided_total} court figures matched.`)).toBeVisible();
 

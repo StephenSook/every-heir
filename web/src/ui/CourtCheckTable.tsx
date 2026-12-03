@@ -73,7 +73,8 @@ export function CourtCheckTable({ caseId }: { caseId: string | null }) {
   return <>
     <div class="court-ledger">
       <CourtScore heading="Sealed court check" counts={evidence.sealed}>
-        <p class="court-baseline">Equal split: <strong>{String(evidence.equal_split.matched)} of {String(evidence.equal_split.total)}</strong></p>
+        {/* The sealed record has no equal-split count; this one is from the rerun (not blind). */}
+        <p class="court-baseline">Equal split in the rerun with the current engine: <strong>{String(evidence.equal_split.matched)} of {String(evidence.equal_split.total)}</strong></p>
         <p>Sealed means the engine answers were saved before the court answers were added.</p>
       </CourtScore>
       <CourtScore heading="Development check: Reed v. Norman" counts={evidence.development} />
