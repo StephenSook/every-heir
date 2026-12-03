@@ -633,6 +633,18 @@ def prepare(
                 "It assumes a build can attach only to an App Store version with the same "
                 "version string."
             )
+            if not build_id.startswith("<"):
+                train = first(f"/v1/builds/{build_id}/preReleaseVersion", "build train")
+                say(
+                    f"read: build {number}'s train is "
+                    f"{(train or {}).get('attributes', {}).get('version')}, and this version is "
+                    f"{v['attributes'].get('versionString') if v else None}"
+                )
+            say(
+                "verify first after the manual step: no read-only request shows whether a build "
+                "attaches to a renamed version. The rename and the build PATCH come first, before "
+                "any other write, and App Store Connect's answer to the build PATCH is the proof."
+            )
             set_attributes(
                 "appStoreVersions",
                 version_id,
@@ -640,6 +652,7 @@ def prepare(
                 "version string",
                 dry_run=dry_run,
             )
+            select_build(version_id, version_string, number, build_id, dry_run=dry_run)
     target_id = version_id or "<new-version>"
     set_attributes(
         "appStoreVersions",
@@ -697,7 +710,8 @@ def prepare(
         upload_screenshots("<copied-screenshot-set>", screenshot_paths(listing), dry_run=True)
     else:
         screenshots(loc_id, listing, dry_run=dry_run, replace_screenshots=replace_screenshots)
-    select_build(target_id, version_string, number, build_id, dry_run=dry_run)
+    if release_path != "B":
+        select_build(target_id, version_string, number, build_id, dry_run=dry_run)
     if plan_submit:
         plan_review_submission(target_id)
     if dry_run:

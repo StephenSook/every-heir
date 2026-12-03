@@ -69,6 +69,9 @@ class StoreFixture:
         app_locale = item("appInfoLocalizations", "test-app-en", locale="en-US")
         self.reads: dict[str, Body | None] = {
             f"{APP}/appStoreVersions": {"data": self.versions},
+            "/v1/builds/test-build-8/preReleaseVersion": {
+                "data": item("preReleaseVersions", "test-train-1.1", version="1.1", platform="IOS")
+            },
             f"{APP}/appInfos": {
                 "data": [item("appInfos", "test-info", state="PREPARE_FOR_SUBMISSION")]
             },
@@ -579,11 +582,13 @@ def test_path_b_dry_run_plans_rename_without_whats_new(
         "/v1/appStoreVersions/test-version-1.0",
         {"data": item("appStoreVersions", "test-version-1.0", versionString="1.1")},
     )
-    assert planned_writes[-1] == (
+    # The rename and the build attach are the first two writes, so a refusal stops it early.
+    assert planned_writes[1] == (
         "PATCH",
         "/v1/appStoreVersions/test-version-1.0/relationships/build",
         {"data": {"type": "builds", "id": "<build 1.1 (8)>"}},
     )
+    assert "verify first after the manual step" in out
 
 
 @pytest.mark.parametrize("state", ["PENDING_DEVELOPER_RELEASE", "PREPARE_FOR_SUBMISSION"])
@@ -601,7 +606,7 @@ def test_path_b_refuses_until_current_version_is_developer_rejected(
 
 
 def test_path_b_renames_rejected_version_before_attaching_build(
-    release: tuple[ModuleType, StoreFixture],
+    release: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str]
 ) -> None:
     script, store = release
     store.add_version("1.0", "DEVELOPER_REJECTED")
@@ -615,13 +620,14 @@ def test_path_b_renames_rejected_version_before_attaching_build(
         "/v1/appStoreVersions/test-version-1.0",
         {"data": item("appStoreVersions", "test-version-1.0", versionString="1.1")},
     )
-    assert store.writes[-1] == (
+    assert store.writes[1] == (
         "PATCH",
         "/v1/appStoreVersions/test-version-1.0/relationships/build",
         {"data": {"type": "builds", "id": "test-build-8"}},
     )
     text = next(body for _, path, body in store.writes if path.endswith("/test-en-1.0"))
     assert text is not None and "whatsNew" not in text["data"]["attributes"]
+    assert "read: build 8's train is 1.1, and this version is 1.0" in capsys.readouterr().out
 
 
 def test_path_b_refuses_missing_build_before_rename(
