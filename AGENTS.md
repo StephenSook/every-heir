@@ -47,7 +47,24 @@ Set `parameters` to `{"tract": "reed-premises", "as_of": "1920-12-31"}` for this
 
 ## Refusals
 
-When the engine or a row refuses, give the reason as written in [docs/refusals.md](docs/refusals.md). Do not guess a share.
+A refusal means the engine could not work out a share from the record.
+
+## Exit codes
+
+Read the exit code first, then check `code` and `retryable` in the JSON error that `relate` also prints.
+
+| Command | Exit | Meaning | What to do |
+| --- | --- | --- | --- |
+| `relate` | 0 | Success, even if there are no rows. | Report the rows. Say so if there are none. |
+| `relate` | 1 | Fatal error, such as a missing store. | Check the store path and run from the repo root. Do not retry the same command. |
+| `relate` | 2 | Usage error. | Fix the flag or argument. Do not retry the same command. |
+| `relate` | 6 | Validation error, such as a write, a syntax error or a safe-mode refusal. | Do not retry. This store is read-only. Never send a write. Fix a syntax error before asking again. |
+| `relate` | 7 | The query timed out. | Ask a narrower question or set a longer `--timeout`. Retry at most once. |
+| `everyheir holdings` | 0 | Owners printed. | Report the rows. |
+| `everyheir holdings` | 1 | No owners are printed. A death on or before the date was refused, or a death's date range includes the date (`as_of_unclear`). | Report the refusal code and its fix from [docs/refusals.md](docs/refusals.md). For `as_of_unclear`, ask about a date outside that death's range. Never guess a share. |
+| `everyheir holdings` | 2 | Unknown family id or bad date. | Check the family id against `families/` and use `YYYY-MM-DD` for the date. |
+
+For a refusal such as `election_unknown`, report its code, reason and fix as written in [docs/refusals.md](docs/refusals.md). Never guess a share.
 
 ## Report a share
 

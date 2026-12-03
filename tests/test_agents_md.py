@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
+
+import pytest
 
 from everyheir.rules import REPO_ROOT
 from everyheir.store import relate_cli
@@ -15,6 +18,123 @@ AGENTS = REPO_ROOT / "AGENTS.md"
 README = REPO_ROOT / "README.md"
 INSTALL = "relate skill install --agent claude-code"
 FENCE = re.compile(r"^```([^`\n]*)\n(.*?)^```$", re.MULTILINE | re.DOTALL)
+READ_ONLY = ["--database", "data/every-heir.rl", "--read-only", "--mode", "jsonl"]
+EXIT_PROBES: dict[tuple[str, int], list[list[str]]] = {
+    ("relate", 0): [
+        [*READ_ONLY, "MATCH (n) RETURN count(n) AS n"],
+        [*READ_ONLY, "MATCH (t:Tract {id: 'no-such-tract'}) RETURN t.id"],
+    ],
+    ("relate", 1): [["--database", "data/nope.rl", "--read-only", "--mode", "jsonl", "RETURN 1"]],
+    ("relate", 2): [["--no-such-flag"]],
+    ("relate", 6): [
+        [*READ_ONLY, "MATCH (t:Tract {id: 'reed-premises'}) SET t.probe = 1 RETURN t.id"],
+        [*READ_ONLY, "MATCH (n RETURN n"],
+        [
+            *READ_ONLY,
+            "--safe",
+            "--param",
+            "tract=reed-premises",
+            "--param",
+            'as_of="1920-12-31"',
+            (REPO_ROOT / "cypher/holdings.cypher").read_text(encoding="utf-8"),
+        ],
+    ],
+    ("relate", 7): [
+        [*READ_ONLY, "--timeout", "0.001", "UNWIND range(1, 200000000) AS x RETURN sum(x) AS s"]
+    ],
+    ("everyheir holdings", 0): [["--family", "reed-v-norman", "--asof", "1920-12-31"]],
+    ("everyheir holdings", 1): [
+        ["--family", "brittain-bros-v-davis", "--asof", "2000-01-01"],
+        ["--family", "reed-v-norman", "--asof", "1899-06-01"],
+    ],
+    ("everyheir holdings", 2): [
+        ["--family", "nobody", "--asof", "1920-12-31"],
+        ["--family", "reed-v-norman", "--asof", "12/31/1920"],
+    ],
+}
+
+
+# A code `everyheir holdings` prints that docs/refusals.json does not list, with the call that
+# prints it. AGENTS.md may name it only because this call produces it.
+CLI_ONLY_CODES = {"as_of_unclear": ["--family", "reed-v-norman", "--asof", "1899-06-01"]}
+
+
+def refusal_codes() -> set[str]:
+    catalog = json.loads((REPO_ROOT / "docs/refusals.json").read_text(encoding="utf-8"))
+    return {entry["code"] for entry in catalog["refusals"]}
+
+
+def run_cli(command: str, args: list[str]) -> subprocess.CompletedProcess[str]:
+    executable = ["relate"] if command == "relate" else ["uv", "run", "--frozen", "everyheir"]
+    if command == "everyheir holdings":
+        executable.append("holdings")
+    env = os.environ.copy()
+    env.pop("RELATE_PREVIEW", None)
+    env["DO_NOT_TRACK"] = "1"
+    return subprocess.run(
+        [*executable, *args], cwd=REPO_ROOT, env=env, capture_output=True, text=True, timeout=120
+    )
+
+
+def printed_codes(stdout: str) -> set[str]:
+    """The codes a holdings run prints: each indented `code: reason` line under a death that ends
+    in `refused` or `not replayed`, and a `no owners on DATE: code: reason` line. Other indented
+    lines (shares, `assumed:`) are not codes."""
+    codes: set[str] = set()
+    in_refusal = False
+    for line in stdout.splitlines():
+        if line.startswith("  ") and not line.startswith("    "):
+            in_refusal = line.endswith(": refused") or line.endswith(": not replayed")
+        elif in_refusal and (match := re.match(r" {4}([a-z][a-z0-9]*(?:_[a-z0-9]+)+): ", line)):
+            codes.add(match[1])
+        elif not line.startswith("    "):
+            in_refusal = False
+    codes |= set(re.findall(r"(?m)^no owners on \S+: ([a-z][a-z0-9]*(?:_[a-z0-9]+)+): ", stdout))
+    return codes
+
+
+def test_agent_exit_table_matches_probes() -> None:
+    guide = AGENTS.read_text(encoding="utf-8")
+    _, heading, tail = guide.partition("## Exit codes\n")
+    assert heading, "AGENTS.md needs an Exit codes section"
+    section = tail.split("\n## ", 1)[0]
+    table = [line.strip() for line in section.splitlines() if line.lstrip().startswith("|")]
+    assert table[:2] == ["| Command | Exit | Meaning | What to do |", "| --- | --- | --- | --- |"]
+    rows: set[tuple[str, int]] = set()
+    for line in table[2:]:
+        match = re.fullmatch(r"\| `([^`]+)` \| ([0-9]+) \| [^|]+ \| [^|]+ \|", line)
+        assert match, line
+        row = (match[1], int(match[2]))
+        assert row not in rows, f"Duplicate exit row: {row}"
+        rows.add(row)
+    assert rows == EXIT_PROBES.keys()
+
+
+@pytest.mark.parametrize(("command", "exit_code"), EXIT_PROBES)
+def test_agent_exit_codes(command: str, exit_code: int) -> None:
+    for args in EXIT_PROBES[(command, exit_code)]:
+        run = run_cli(command, args)
+        output = run.stdout + run.stderr
+        assert run.returncode == exit_code, (run.args, output)
+        if command == "relate" and exit_code in {6, 7}:
+            error = json.loads(run.stdout)["error"]
+            assert error["exit_code"] == exit_code
+            assert error["retryable"] is False
+        if command == "everyheir holdings" and exit_code == 1:
+            printed = printed_codes(run.stdout)
+            assert printed, output
+            assert printed <= refusal_codes() | CLI_ONLY_CODES.keys()
+
+
+def test_agent_refusal_codes_are_in_the_catalog_or_printed() -> None:
+    guide = AGENTS.read_text(encoding="utf-8")
+    named = set(re.findall(r"`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)`", guide))
+    non_refusals = {"as_of", "read_cypher"}
+    assert named - non_refusals <= refusal_codes() | CLI_ONLY_CODES.keys()
+    for code, args in CLI_ONLY_CODES.items():
+        run = run_cli("everyheir holdings", args)
+        assert run.returncode == 1, run.stdout + run.stderr
+        assert code in printed_codes(run.stdout), run.stdout
 
 
 def test_agent_commands_match_readme_lines() -> None:
