@@ -37,15 +37,8 @@ jobs:
         run: uv sync --frozen
 
       - name: Install the relate CLI 1.5.0 (checksum-pinned)
-        env:
-          RELATE_VERSION: 1.5.0
-          RELATE_SHA256: fc4eec69a6bd1d6ece7a08fb058171d932aeee0ab4c53b6b8be194263a59dd1c
         run: |
-          mkdir -p "$RUNNER_TEMP/relate-bin"
-          curl -sSfL -o "$RUNNER_TEMP/relate-bin/relate" \
-            "https://github.com/relatedb/relate/releases/download/v${RELATE_VERSION}/relate-linux-amd64"
-          echo "${RELATE_SHA256}  $RUNNER_TEMP/relate-bin/relate" | sha256sum --check
-          chmod +x "$RUNNER_TEMP/relate-bin/relate"
+          bash scripts/install-relate.sh "$RUNNER_TEMP/relate-bin"
           echo "$RUNNER_TEMP/relate-bin" >> "$GITHUB_PATH"
 
       - name: Lint

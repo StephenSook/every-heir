@@ -3,6 +3,7 @@ import { childEligibility } from '../engine/child-eligibility';
 import type { ElectionEra, OwnStep } from '../engine/own-family';
 import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { ActionBlock } from './ActionBlock';
+import { runOwnSteps } from './own-family-steps';
 import { RefusalToast } from './RefusalToast';
 import './own-family.css';
 
@@ -30,10 +31,11 @@ function survivesInChildLine(heirs: Heir[], links: ChildLink[], death: string) {
   return find(holderId);
 }
 
-export function OwnFamilyForm({ send, show, cancel }: {
+export function OwnFamilyForm({ send, show, cancel, replacing }: {
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   show: (reply: Extract<WorkerResponse, { kind: 'own_view' }>) => void;
   cancel: () => void;
+  replacing: boolean;
 }) {
   const [holder, setHolder] = useState('');
   const [death, setDeath] = useState('');
@@ -45,6 +47,7 @@ export function OwnFamilyForm({ send, show, cancel }: {
   const [busy, setBusy] = useState(false);
   const [electionEras, setElectionEras] = useState<ElectionEra[]>();
   const heading = useRef<HTMLHeadingElement>(null);
+  const Heading = replacing ? 'h2' : 'h1';
   useLayoutEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => {
     let active = true;
@@ -113,13 +116,10 @@ export function OwnFamilyForm({ send, show, cancel }: {
         { call: 'settle', args: { decedent: holderId } },
         { call: 'holdings', args: { tract: tractId, as_of: dates[1] } },
       ];
-      for (const step of steps) {
-        const reply = await send({ kind: 'own_call', step, ...(step.call === 'add_child' ? { eligible: 'yes' } : {}) });
-        if (reply.kind !== 'own_step') throw new Error('Entry failed.');
-        if (reply.refusal) { setRefusal(reply.refusal); return; }
-        if ('refused' in reply.outcome || 'refused_codes' in reply.outcome) throw new Error('Entry stopped.');
-      }
-      const result = await send({ kind: 'own_view', asof: dates[1] });
+      const stepRefusal = await runOwnSteps(send, steps);
+      if (stepRefusal) { setRefusal(stepRefusal); return; }
+      const result = await send({ kind: 'own_view', asof: dates[1], commit: true });
+      if (result.kind === 'refused') { setRefusal(result); return; }
       if (result.kind !== 'own_view') throw new Error('View failed.');
       show(result);
     } catch {
@@ -130,7 +130,7 @@ export function OwnFamilyForm({ send, show, cancel }: {
   }
 
   return <article class="own-family">
-    <h1 ref={heading} tabIndex={-1}>Start your own family</h1>
+    <Heading ref={heading} tabIndex={-1}>{replacing ? 'Start another family' : 'Start your own family'}</Heading>
     <p>Your facts stay in this tab unless you print or save the worksheet.</p>
     <form autoComplete="off" onSubmit={(event) => { void submit(event); }}>
       <fieldset disabled={busy}>
@@ -225,7 +225,7 @@ export function OwnFamilyForm({ send, show, cancel }: {
       {error && <p role="alert">{error}</p>}
       <div class="own-actions">
         <ActionBlock type="submit" disabled={busy || !electionEras}>{busy ? 'Working out shares' : 'Work out shares'}</ActionBlock>
-        <button type="button" disabled={busy} onClick={cancel}>Back to court family</button>
+        <button type="button" disabled={busy} onClick={cancel}>{replacing ? 'Cancel entry' : 'Back to court family'}</button>
       </div>
     </form>
   </article>;
