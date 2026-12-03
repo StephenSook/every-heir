@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useState } from 'preact/hooks';
 import type { FamilyExport } from '../engine/export-types';
 import type { Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { reedFamilyId } from '../engine/verify';
+import { restoreFocusLater } from './focus';
 import { Land } from './Land';
 import { OwnFamilyForm } from './OwnFamilyForm';
 import { familyRoute, goTo, useRoute } from './router';
@@ -45,7 +46,7 @@ export function FamilyEntry({ family, initial, send, onRead, onError }: {
     setEntering(undefined);
     goTo(landHref);
     window.scrollTo(0, 0);
-    requestAnimationFrame(() => document.querySelector<HTMLElement>('#land h1')?.focus({ preventScroll: true }));
+    restoreFocusLater(() => document.querySelector<HTMLElement>('#land h1'));
   }
 
   function court() {

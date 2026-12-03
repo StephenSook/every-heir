@@ -4,6 +4,7 @@ import type { Person } from '../engine/export-types';
 import { originalHoldingsDate, type Snapshot } from '../engine/protocol';
 import type { Holding } from '../engine/verify';
 import { dateText, unclearAnswer } from './answer';
+import { restoreFocusLater } from './focus';
 import { orderLandRows } from './land-layout';
 
 export const signatureLimit = 'Owners under the facts entered here. A lawyer confirms who must sign.';
@@ -40,7 +41,7 @@ export function SignatureList({ snapshot, people }: {
 
   function dismiss() {
     dialog.current?.close();
-    requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
+    restoreFocusLater(() => opener.current, () => dialog.current);
   }
 
   const unclear = snapshot.unclear.length > 0;

@@ -349,6 +349,35 @@ test('owners_read_in_one_order_everywhere', async ({ page }) => {
   await expect(page.getByRole('button', { name: `Whose signature (${earlierCount})`, exact: true })).toBeVisible();
 });
 
+test('closing_the_signature_sheet_does_not_take_focus_back_later', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./');
+  await expectReady(page);
+  const owners = page.locator('.land-owners .land-owner-name');
+  const opener = page.getByRole('button', { name: `Whose signature (${await owners.count()})`, exact: true });
+  await opener.click();
+  await expect(page.getByRole('dialog', { name: /^Whose signature/ })).toBeVisible();
+  // Close the sheet and move focus in the same task, as a quick keyboard or switch user can,
+  // then let two frames pass: focus must stay where it went.
+  const focused = await page.evaluate(async () => {
+    document.querySelector<HTMLButtonElement>('button[aria-label="Close signatures"]')!.click();
+    document.querySelector<HTMLInputElement>('input[type="range"]')!.focus();
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    return document.activeElement?.getAttribute('type');
+  });
+  expect(focused).toBe('range');
+  const slider = page.getByRole('slider', { name: 'Year' });
+  await slider.press('Home');
+  await expect(slider).toHaveValue(await slider.getAttribute('min') ?? '');
+
+  // Closing without moving focus still returns it to the button that opened the sheet (its count
+  // follows the earlier date now).
+  const earlierOpener = page.getByRole('button', { name: /^Whose signature \(\d+\)$/ });
+  await earlierOpener.click();
+  await page.keyboard.press('Escape');
+  await expect(earlierOpener).toBeFocused();
+});
+
 test('signature_list_shows_its_limit_line', async ({ page, viewport }, testInfo) => {
   await page.goto('./');
   await expectReady(page);

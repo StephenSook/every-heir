@@ -21,6 +21,7 @@ import { RefusalCatalog } from './RefusalCatalog';
 import { deathNotWorkedOut } from './refusal-text';
 import { RefusalToast } from './RefusalToast';
 import { SignatureList, WorksheetHref } from './SignatureList';
+import { restoreFocusLater } from './focus';
 import { UnderTheHood } from './UnderTheHood';
 import { familyRoute, goTo, useRoute } from './router';
 import { Worksheet } from './Worksheet';
@@ -159,7 +160,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
 
   function closeEdit() {
     setEditOpen(false);
-    requestAnimationFrame(() => editOpener.current?.focus({ preventScroll: true }));
+    restoreFocusLater(() => editOpener.current, () => document.querySelector('dialog[aria-label="Edit family"]'));
   }
 
   async function change(request: Extract<WorkerRequest, { kind: 'edit' | 'undo' }>) {
