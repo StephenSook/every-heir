@@ -39,7 +39,8 @@ export function SignatureList({ snapshot, people }: {
   }
 
   const rows = orderLandRows(snapshot.rows);
-  const heading = `Whose signature (${rows.length})`;
+  // The label keeps its own element, so "Whose signature" stays a fixed phrase beside the count.
+  const heading = <><span>Whose signature</span> ({rows.length})</>;
   const content = <>
     {rows.length ? <table class="record-table signature-table">
       <caption>Owners on {dateText(snapshot.asof)}</caption>
