@@ -3397,3 +3397,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the README's keyless quick start now opens with `git clone https://github.com/StephenSook/every-heir.git && cd every-heir` in its own block, above the one-line JUDGE-QUICK-START block, which stays exactly `bash scripts/judge-demo.sh` for the submission kit's reader. tests/test_quick_start_clone.py checks the clone block sits before that block and that its owner and repo match `git remote get-url origin` when there is one. docs/commands.md is rebuilt because `relate_footprint.py` prints README line numbers, which moved.
 - Why: D19. A judge copying the quick start gets the clone too. The URL works once the repo is public, which happens before judging.
 - Checked: built by Codex from a brief, reviewed here. Against the old README the test failed (1 failed). With the block, it, tests/test_readme.py and tests/test_commands_doc.py pass, and claims_grep passes.
+
+### Pin the test suite to Python 3.13 with .python-version
+
+- What: `.python-version` at the repo root holds 3.13, so `uv run` uses the same Python as CI (both workflows set `python-version: "3.13"`) and the Dockerfile (`python:3.13-bookworm`). The README's `ci_local.sh` paragraph says the suite runs on 3.13 and why. tests/test_python_pin.py checks the pin, every workflow's `python-version`, the Dockerfile's Python base and the README sentence agree. `requires-python` stays `>=3.12`, since judge-demo.sh's plain-python3 fallback promises 3.12 and doesn't run the docs checks.
+- Why: D20. argparse wraps `--help` text differently on 3.12, so docs/commands.md's check failed on a 3.12 environment while passing in CI.
+- Checked: built by Codex from a brief, reviewed here. Without the pin the new test failed (1 failed). With it, the test, tests/test_readme.py and tests/test_commands_doc.py pass, `uv run` reports Python 3.13.13, and ruff passes.
