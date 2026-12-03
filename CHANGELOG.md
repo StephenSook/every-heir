@@ -3868,3 +3868,15 @@ One entry per change: what changed, why, and how it was checked.
 - What: the README section is now "Ask what one death would change". It leads with `what-if --death jj-reed --era ga-1969-widow-takes` on Reed, which asks what J. J. Reed's estate would have been if the 1969 rule had applied. It says plainly that the court applied the 1863 rule, so this isn't what happened. It settles 1/2 each to Rachel Norman Reed and J. C. Reed, and the counts show the rollback (67, 70, 67). The dies-tomorrow refusal on J. C. Reed follows, then the 2027-01-01 cutoff.
 - Why: a refusal is a weak first example of the feature. Every example stays on real people from the 1924 opinion, as the project's real-data rule requires.
 - Checked: the test runs both commands and compares both blocks byte for byte, the dies-tomorrow one with today() frozen to its run date. It requires the hypothetical label. It failed against the README without the section.
+
+### The agent guide names the earliest record, the retry date and the eligibility question
+
+- What: AGENTS.md now covers three things the raw path doesn't check:
+  - the queries don't know the family file's earliest record, and `everyheir holdings` exits 2 and names it for an earlier date;
+  - after `as_of_unclear`, a retry may use a date before the death's range starts or on or after its last day;
+  - before each `add_child_link` the agent asks the eligibility question, and reports `inheritance_unconfirmed` without a yes.
+- Why: review round 1 on #32 (Astra) found:
+  - the raw queries return J. J. Reed at 1/1 on 1883-02-28, where the CLI exits 2;
+  - the old retry advice ruled out the range's last day, which already answers (1899-12-31);
+  - the entry steps linked a child with no question, so a 2010 death settled the whole estate to that child.
+- Checked: both new tests failed first. They run the CLI on 1899-12-31 (exit 0) and 1883-02-28 (exit 2).

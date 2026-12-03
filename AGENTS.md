@@ -25,7 +25,8 @@ This file is for an agent that reads the committed store and reports a share. To
 
 First run the text of [cypher/holdings_unclear.cypher](cypher/holdings_unclear.cypher) the same way, with the same parameters.
 It returns each person whose death date range includes `as_of`, so nobody can say whether their share had passed on that date.
-If it returns a row, report `as_of_unclear` with that person's name, ask about a date outside that death's range, and don't report the holdings rows.
+If it returns a row, report `as_of_unclear` with that person's name, ask about a date before that death's range starts or on or after its last day, and don't report the holdings rows.
+These queries don't know the family file's earliest record. For a date before it, `everyheir holdings` exits 2 and names the earliest date, so check an early date there first.
 
 Then run the text of [cypher/holdings.cypher](cypher/holdings.cypher) from the repo root.
 Set `tract` to a Tract id such as `reed-premises`. Set `as_of` to an ISO date string such as `"1920-12-31"`.
@@ -67,7 +68,7 @@ Read the exit code first, then check `code` and `retryable` in the JSON error th
 | `relate` | 6 | Validation error, such as a write, a syntax error or a safe-mode refusal. | Do not retry. This store is read-only. Never send a write. Fix a syntax error before asking again. |
 | `relate` | 7 | The query timed out. | Ask a narrower question or set a longer `--timeout`. Retry at most once. |
 | `everyheir holdings` | 0 | Owners printed. | Report the rows. |
-| `everyheir holdings` | 1 | No owners are printed. A death on or before the date was refused, or a death's date range includes the date (`as_of_unclear`). | Report the refusal code and its fix from [docs/refusals.md](docs/refusals.md). For `as_of_unclear`, ask about a date outside that death's range. Never guess a share. |
+| `everyheir holdings` | 1 | No owners are printed. A death on or before the date was refused, or a death's date range includes the date (`as_of_unclear`). | Report the refusal code and its fix from [docs/refusals.md](docs/refusals.md). For `as_of_unclear`, ask about a date before that death's range starts or on or after its last day. Never guess a share. |
 | `everyheir holdings` | 2 | Unknown family id, bad date, or date before the family file's earliest record. | For an unknown family id, use the list the command prints. Use `YYYY-MM-DD` for the date. For an early date, use the earliest date shown or a later date. |
 
 For a refusal such as `election_unknown`, report its code, reason and fix as written in [docs/refusals.md](docs/refusals.md). Never guess a share.
@@ -89,7 +90,7 @@ If the graph has no row, say so.
 Start `uv run everyheir mcp` from the repo root.
 
 1. Call **add_person** for each person.
-2. Call **add_child_link** for each child link.
+2. Before each child link, ask the question in [Before each child link](docs/family-format.md#before-each-child-link-required). Call **add_child_link** only on a yes. Otherwise report `inheritance_unconfirmed` with its reason and fix from [docs/refusals.md](docs/refusals.md), and don't link that child.
 3. Call **add_marriage** for each marriage.
 4. Call **record_election** for each recorded election.
 5. Call **set_first_owner** for each original share.
