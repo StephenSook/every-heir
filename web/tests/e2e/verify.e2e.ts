@@ -112,16 +112,9 @@ test('every_family_replays_in_this_browser', async ({ page }, testInfo) => {
 
   for (const [index, name] of families.entries()) {
     const family = parseExport(readFileSync(new URL(name, directory), 'utf8'));
-    // The page doesn't work out the assumption lines Python records yet, so the deaths are
-    // compared without them until it prints them.
-    const deaths = family.deaths.map((death) => {
-      const copy = { ...death };
-      delete copy.assumptions;
-      return copy;
-    });
     expect(actual[index], name).toEqual({
       name,
-      deaths,
+      deaths: family.deaths,
       snapshots: Object.keys(family.expected).map((asof) => [asof, expectedHoldings(family, asof)]),
     });
   }
