@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { parseShare } from '../../src/engine/rational';
+import { dateText } from '../../src/ui/answer';
 import { expectedHoldings, parseExport, type BuildReceipt } from '../../src/engine/verify';
 import { expectAccessible, expectReady } from './privacy';
 
@@ -64,8 +65,10 @@ test('court_family_param_opens_each_export', async ({ page }) => {
       expect(errors).toEqual([]);
     });
   }
+  // The families whose exports settle no death. Gigger v. White settles one under the eras rule
+  // book (PR #25), so it left this list.
   expect(withoutSettledDeaths.sort()).toEqual([
-    'bell-v-carter', 'brittain-bros-v-davis', 'gigger-v-white', 'hughes-v-heard', 'payton-v-johnson',
+    'bell-v-carter', 'brittain-bros-v-davis', 'hughes-v-heard', 'payton-v-johnson',
   ]);
 });
 
@@ -278,7 +281,8 @@ finally:
       await expect(list.getByText('as_of_unclear', { exact: true })).toBeVisible();
       for (const name of expected[date].unclear) {
         const person = reed.facts.people.find((entry) => entry.name === name)!;
-        await expect(list.getByText(`${name} died between ${person.died_from} and ${person.died_to}.`, { exact: true })).toBeVisible();
+        const range = `between ${dateText(person.died_from!)} and ${dateText(person.died_to!)}`;
+        await expect(list.getByText(`${name} died ${range}.`, { exact: true })).toBeVisible();
       }
       await expect(list.locator('[data-owner]')).toHaveCount(0);
       continue;
@@ -304,6 +308,23 @@ finally:
   const sourcePages = await page.evaluate(() => new URL('source-pages.json', document.baseURI).href);
   expect(requests.slice(before).filter((url) => url !== sourcePages)).toEqual([]);
   await expectAccessible(page, testInfo);
+});
+
+test('death_tick_marks_stand_clear_of_their_labels', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const gaps = await page.locator('.date-ticks').evaluate((track) =>
+    [...track.querySelectorAll('.date-tick')].map((tick) => {
+      const anchor = tick.querySelector('.date-tick-anchor')!.getBoundingClientRect();
+      const label = tick.querySelector('.date-tick-label')!;
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      // The text's own box, not the line box, so leading cannot hide a mark touching the letters.
+      return { label: label.textContent, gap: range.getBoundingClientRect().top - anchor.bottom };
+    }));
+  expect(gaps.length).toBeGreaterThan(0);
+  for (const { label, gap } of gaps) expect(gap, `${label}`).toBeGreaterThanOrEqual(3);
 });
 
 test('owners_read_in_one_order_everywhere', async ({ page }) => {
@@ -347,9 +368,9 @@ test('owners_read_in_one_order_everywhere', async ({ page }) => {
   // The engine refuses an unclear date.
   const refusal = page.getByRole('alert').filter({ hasText: 'as_of_unclear' });
   await expect(refusal).toHaveAttribute('data-holdings-asof', `${first - 1}-12-31`);
-  const earlierCount = await owners.count();
-  expect(earlierCount).toBeLessThan(names.length);
-  await expect(page.getByRole('button', { name: `Whose signature (${earlierCount})`, exact: true })).toBeVisible();
+  // No shares are known on that date, so the signature list gives no count.
+  await expect(owners).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Whose signature', exact: true })).toBeVisible();
 });
 
 test('closing_the_signature_sheet_does_not_take_focus_back_later', async ({ page }) => {
@@ -373,9 +394,9 @@ test('closing_the_signature_sheet_does_not_take_focus_back_later', async ({ page
   await slider.press('Home');
   await expect(slider).toHaveValue(await slider.getAttribute('min') ?? '');
 
-  // Closing without moving focus still returns it to the button that opened the sheet (its count
-  // follows the earlier date now).
-  const earlierOpener = page.getByRole('button', { name: /^Whose signature \(\d+\)$/ });
+  // Closing without moving focus still returns it to the button that opened the sheet (the earlier
+  // date's shares are not known, so it has no count now).
+  const earlierOpener = page.getByRole('button', { name: /^Whose signature( \(\d+\))?$/ });
   await earlierOpener.click();
   await page.keyboard.press('Escape');
   await expect(earlierOpener).toBeFocused();

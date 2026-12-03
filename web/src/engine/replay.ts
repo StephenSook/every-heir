@@ -4,7 +4,7 @@ import type { FamilyExport } from './export-types';
 import { applyChange, type EditChange } from './edit-facts';
 import { query, ReplayRefusal, type Death } from './graph';
 import { holdingsParameters } from './holdings-parameters';
-import { pathReader, type HoldingPaths, type StoreLink, type StoreNode } from './paths';
+import { ownerPathsReader, type HoldingPaths, type StoreLink, type StoreNode } from './paths';
 import { parseShare } from './rational';
 import { editRuleParameters, ruleParameters } from './rule-book';
 import { settle } from './settle';
@@ -88,7 +88,7 @@ function reportedDeaths(links: StoreLink[], recorded: Death[]): Death[] {
 
 export class Replay {
   private db: RelateDb;
-  private pathsFor: ReturnType<typeof pathReader>;
+  private pathsFor: ReturnType<typeof ownerPathsReader>;
   readonly deaths: Death[];
 
   constructor(readonly family: FamilyExport, mustSettle: ReadonlySet<string> = new Set(), changes?: EditChange[]) {
@@ -109,7 +109,7 @@ export class Replay {
       const recorded = changes ? replayEdits(db, family, changes) : this.replayRecorded(db, mustSettle, peopleById);
       const links = query<StoreLink>(db, 'store_relationships');
       this.deaths = reportedDeaths(links, recorded);
-      this.pathsFor = pathReader(db, links, query<StoreNode>(db, 'store_nodes'), family.quotes, changes !== undefined);
+      this.pathsFor = ownerPathsReader(db, links, query<StoreNode>(db, 'store_nodes'), family.quotes, changes !== undefined);
     } catch (error) {
       if (!isWasmTrap(error)) db.free();
       throw error;

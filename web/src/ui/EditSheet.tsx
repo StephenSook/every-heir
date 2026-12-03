@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { childEligibility } from '../engine/child-eligibility';
 import type { EditChange } from '../engine/edit-facts';
 import type { Person } from '../engine/export-types';
 import { BreakItPresets } from './BreakItPresets';
@@ -26,6 +27,9 @@ export function EditSheet({ people, busy, apply, close, cancel, feedback, hasFee
   const closeButton = useRef<HTMLButtonElement>(null);
   const [tab, setTab] = useState(0);
   const [dateKind, setDateKind] = useState<DateKind>('died');
+  // The new person's name and chosen parent, for the eligibility question a parent link needs.
+  const [childName, setChildName] = useState('');
+  const [parentId, setParentId] = useState('');
   const optionsTabs = reedExamples ? tabs : tabs.slice(0, 2);
   useLayoutEffect(() => {
     const panel = dialog.current!;
@@ -54,7 +58,10 @@ export function EditSheet({ people, busy, apply, close, cancel, feedback, hasFee
       const parent = formValue(form, 'parent');
       const changes: EditChange[] = [{ kind: 'add_person', id, name,
         born: birth ? [birth, birth] : null, alive_on: formValue(form, 'alive') || null }];
-      if (parent) changes.push({ kind: 'add_child', child: id, parent });
+      if (parent) {
+        const eligible = formValue(form, 'eligible');
+        changes.push({ kind: 'add_child', child: id, parent, eligible: eligible === 'yes' || eligible === 'no' ? eligible : '' });
+      }
       apply(changes);
       return;
     }
@@ -106,12 +113,19 @@ export function EditSheet({ people, busy, apply, close, cancel, feedback, hasFee
         : <form class="edit-form" autoComplete="off" onSubmit={submit}
           aria-describedby={hasFeedback ? `${id}-feedback` : undefined}>
           {tab === 0 ? <>
-            <label>Name or role <input name="name" required maxLength={100} /></label>
+            <label>Name or role <input name="name" required maxLength={100}
+              onInput={(event) => setChildName(event.currentTarget.value.trim())} /></label>
             <label><span id={`${id}-parent-label`}>Parent</span>
-              <select name="parent" aria-labelledby={`${id}-parent-label`}>
+              <select name="parent" aria-labelledby={`${id}-parent-label`}
+                onChange={(event) => setParentId(event.currentTarget.value)}>
                 <option value="">No parent selected</option>{options}
               </select>
             </label>
+            {parentId && <label>{childEligibility.question(
+              childName || 'this person', people.find(({ id }) => id === parentId)?.name ?? 'this parent',
+            )}<select name="eligible" defaultValue="">
+                <option value="">Choose yes or no</option><option value="yes">Yes</option><option value="no">No</option>
+              </select></label>}
             <label>Birth date <input type="date" name="birth" /></label>
             <label>Last known alive <input type="date" name="alive" /></label>
           </> : <>
