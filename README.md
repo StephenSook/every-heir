@@ -2,6 +2,8 @@
 
 Families who inherited land with no will add each relative and watch the land split: who owns a piece today, how small each piece is, and whose signature it may need. Every Heir replays each death under the Georgia rule in force that day, and every share shows the statute line and source behind it.
 
+Built for the Relate by Neo4j Hackathon (Devpost), December 2026.
+
 Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era and the statute text behind it is in [docs/law.md](docs/law.md).
 
 <!-- RESULTS:START -->

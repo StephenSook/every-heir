@@ -3571,3 +3571,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: docs/mcp-session-real.md, one unedited session in which Claude Code, run headless with every built-in tool off, answers "Who owns the Reed premises on 1920-12-31 and why? Use only the tools." through the `every-heir` server that `scripts/mcp_config.py` prints (Relate's own `relate serve --mcp`). It calls `get_schema` once and `read_cypher` three times, then gives the eight owners with the statute behind each step. The page carries the date, the CLI version, the model, the prompt, the config, the command, the final answer and the raw stream, with only local home paths shown as `~`, Claude Code's local memory folder among them. tests/test_mcp_session_real.py checks the header (the model, `apiKeySource` none, only the two Relate tools), the tools the page names, that the answer shown is the stream's own final message, that every share in it is the store's holdings on 1920-12-31 and agrees with FACTS, and that no home path is left.
 - Why: docs/mcp-session.md is a scripted client with no model. This page shows a model using Relate's MCP server on its own.
 - Checked: the first and only run, on my Claude plan with no API key. The new tests pass. They fail on a copy with J. C. Reed's share changed to 3/8, and on a copy with a home path put back.
+
+### Name the hackathon under the README pitch
+
+- What: one line under the pitch, "Built for the Relate by Neo4j Hackathon (Devpost), December 2026."
+- Why: the README never named the hackathon it was built for.
+- Checked: the README tests pass.
