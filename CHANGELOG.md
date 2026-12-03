@@ -3910,3 +3910,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: web/src/evidence/court.json is regenerated. Gigger v. White's four figures now show 1/4 matched under today's engine instead of `unverified_era`. A new Python test runs web/scripts/court-evidence.py and compares its output with the committed file.
 - Why: review round 1 on #32 (Astra) found the page still showed the result from before #25. Only a browser test compared the file.
 - Checked: the new test failed first.
+
+### The mixed-era citation test pins each era's own link
+
+- What: the test now checks that each era's statute line carries that era's own link for children-first-degree, not just that the two links differ.
+- Why: review round 1 on #32 (Astra) found the test passed with the two links swapped.
+- Checked: with the links swapped in cli.py, the new test fails. The old one passed.

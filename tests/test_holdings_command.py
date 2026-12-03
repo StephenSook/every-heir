@@ -305,4 +305,9 @@ def test_the_statute_lines_keep_each_eras_own_quote() -> None:
         "  children-first-degree (ga-1985-ocga-53-4-2)",
     ]
     urls = [lines[lines.index(line) + 1].strip() for line in cited]
-    assert len(set(urls)) == 2, urls
+    book = load_rules(REPO_ROOT)
+    want = [
+        next(q.url for q in book.era(era).quotes if q.id == "children-first-degree")
+        for era in ("ga-1863-widow-elects", "ga-1985-ocga-53-4-2")
+    ]
+    assert urls == want and len(set(want)) == 2, urls
