@@ -2,8 +2,9 @@ import { expect, test } from 'vitest';
 import refusalText from '../../../docs/refusals.json';
 import { deathRefusalReason, refusalCopy } from './refusal-text';
 
-test('as_of_unclear uses the agreed catalogue wording on all three clients', () => {
-  // Pinned until docs/refusals.json carries as_of_unclear; then the catalogue is the only source.
+test('as_of_unclear reads its catalogue row, which holds the wording agreed for all three clients', () => {
+  const row = refusalText.refusals.find(({ code }) => code === 'as_of_unclear')!;
+  expect(refusalCopy('as_of_unclear')).toEqual({ reason: row.reason, fix: row.fix });
   expect(refusalCopy('as_of_unclear')).toEqual({
     reason: 'The record gives a range for when a person who held a share died. It does not show whether the share had passed by the date you asked about.',
     fix: 'Ask about a date before the range or from its last day onward.',

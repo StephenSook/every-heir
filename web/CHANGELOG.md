@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- The as_of_unclear card takes its reason and fix only from docs/refusals.json, the catalogue the phones use too.
 - Closing the signature sheet, the edit sheet or the family entry form no longer pulls focus back to its opener after you have moved on, so a quick key press after closing reaches the control you chose.
 - Every view that shows shares says "Georgia only. Not legal advice." (the Land screen and the path view), and the worksheet says "Georgia only. A worksheet to bring to a lawyer. Not legal advice." on screen and in print, the same words as the phones.
 - On a date inside a death's date range (Reed v. Norman on 1920-06-01), the page refuses as the CLI does: the headline says "Shares are not known on this date.", a stop card with as_of_unclear names each such death with its recorded range and gives the catalogue's reason and fix ("Ask about a date before the range or from its last day onward."), no fraction shows on the land, family cards, signature list or path, and the worksheet prints no shares for that date.

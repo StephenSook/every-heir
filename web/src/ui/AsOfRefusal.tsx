@@ -2,7 +2,10 @@ import type { Person } from '../engine/export-types';
 import type { Snapshot } from '../engine/protocol';
 import { refusalCopy } from './refusal-text';
 
-const copy = refusalCopy('as_of_unclear')!;
+// A build without the catalogue row stops here instead of showing an empty card.
+const copy = refusalCopy('as_of_unclear') ?? (() => {
+  throw new Error('docs/refusals.json has no as_of_unclear row');
+})();
 
 export function AsOfRefusal({ snapshot: { asof, unclear }, people }: {
   snapshot: Snapshot;
