@@ -1,6 +1,8 @@
 """sources/pages.json: a readable page for every statute quote in rules/georgia.json and every
-opinion a family file quotes. Each URL is built from sources/manifest.json, so a moved source or a
-new quote without a page fails here. Nothing is fetched."""
+opinion a family file quotes. Every URL's site and path come from sources/manifest.json, so a moved
+source or a new quote without a page fails here. An Internet Archive page number can't come from the
+manifest: it was looked up, its scan leaf is recorded, and it must be one of the manifest's own page
+links for that book when the manifest lists any. Nothing is fetched."""
 
 from __future__ import annotations
 
@@ -83,7 +85,15 @@ def test_page_urls_follow_the_source_manifest() -> None:
             download = re.fullmatch(r"/download/([^/]+)/.+", source_url.path)
             assert download, source["url"]
             identifier = re.escape(download[1])
-            assert re.fullmatch(rf"https://archive\.org/details/{identifier}/page/n\d+", url), url
+            page = re.fullmatch(rf"https://archive\.org/details/{identifier}/page/n(\d+)", url)
+            assert page, url
+            # The leaf comes from archive.org's search inside the book, and the page index from
+            # page_numbers.json. A leaf never sits before its index, since leaves left out of the
+            # reader still count as leaves.
+            assert isinstance(row["scan_leaf"], int) and row["scan_leaf"] >= int(page[1]), row
+            # When the manifest already names a page of this book, the link must be one of them.
+            listed = [u for u in source.get("page_images", []) if "/page/n" in u]
+            assert not listed or url in listed, (url, listed)
         elif source["kind"] == "session-law":
             assert url == source["page_images"][0]
         else:

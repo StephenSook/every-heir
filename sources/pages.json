@@ -1,5 +1,5 @@
 {
-  "note": "One readable page for each statute quote in rules/georgia.json and each opinion the family files quote. The reviewer made the five checks below.",
+  "note": "One readable page for each statute quote in rules/georgia.json and each opinion the family files quote. An Internet Archive page was found with archive.org's search inside the book, which gives the scan leaf the quote is on, and the item's page_numbers.json, which gives that leaf's page index (the nN in the URL). The reviewer made the five checks below.",
   "checked": [
     {
       "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c02a01s53-2-1",
@@ -39,6 +39,7 @@
       "source": "ia-code-1861",
       "file": "sources/ia/code-1861/2452-3.txt",
       "url": "https://archive.org/details/codeofstateofgeo1860clar/page/n497",
+      "scan_leaf": 502,
       "printed_page": "468"
     },
     {
@@ -47,6 +48,7 @@
       "source": "ia-code-1861",
       "file": "sources/ia/code-1861/2452-2.txt",
       "url": "https://archive.org/details/codeofstateofgeo1860clar/page/n497",
+      "scan_leaf": 502,
       "printed_page": "468"
     },
     {
@@ -55,6 +57,7 @@
       "source": "ia-code-1861",
       "file": "sources/ia/code-1861/2452-4.txt",
       "url": "https://archive.org/details/codeofstateofgeo1860clar/page/n497",
+      "scan_leaf": 502,
       "printed_page": "468"
     },
     {
@@ -63,6 +66,7 @@
       "source": "ia-code-1933",
       "file": "sources/ia/code-1933/113-903-3.txt",
       "url": "https://archive.org/details/codeofgeorgiaof100prep/page/n2756",
+      "scan_leaf": 2853,
       "printed_page": "2731"
     },
     {
@@ -71,6 +75,7 @@
       "source": "ia-code-1933",
       "file": "sources/ia/code-1933/113-903-1.txt",
       "url": "https://archive.org/details/codeofgeorgiaof100prep/page/n2756",
+      "scan_leaf": 2853,
       "printed_page": "2731"
     },
     {
@@ -79,6 +84,7 @@
       "source": "ia-code-1933",
       "file": "sources/ia/code-1933/113-903-4.txt",
       "url": "https://archive.org/details/codeofgeorgiaof100prep/page/n2756",
+      "scan_leaf": 2853,
       "printed_page": "2731"
     },
     {
@@ -86,14 +92,16 @@
       "quote": "code-1867-s2",
       "source": "ia-code-1867-copy2",
       "file": "sources/ia/code-1867-copy2/section-2.txt",
-      "url": "https://archive.org/details/codeofstateofgeo1867clar/page/n31"
+      "url": "https://archive.org/details/codeofstateofgeo1867clar/page/n31",
+      "scan_leaf": 32
     },
     {
       "rule": "ga-1863-widow-elects",
       "quote": "code-1873-s2",
       "source": "ia-code-1873",
       "file": "sources/ia/code-1873/section-2.txt",
-      "url": "https://archive.org/details/codeofstateofgeo00prep/page/n29"
+      "url": "https://archive.org/details/codeofstateofgeo00prep/page/n29",
+      "scan_leaf": 30
     },
     {
       "rule": "ga-1968-gap",
@@ -125,6 +133,7 @@
       "source": "ia-code-1933",
       "file": "sources/ia/code-1933/113-903-1.txt",
       "url": "https://archive.org/details/codeofgeorgiaof100prep/page/n2756",
+      "scan_leaf": 2853,
       "printed_page": "2731"
     },
     {
@@ -133,6 +142,7 @@
       "source": "ia-code-1933",
       "file": "sources/ia/code-1933/113-903-4.txt",
       "url": "https://archive.org/details/codeofgeorgiaof100prep/page/n2756",
+      "scan_leaf": 2853,
       "printed_page": "2731"
     },
     {
