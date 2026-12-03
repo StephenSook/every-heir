@@ -224,7 +224,10 @@ def app_info(*, locked_ok: bool = False) -> Body:
     info, because releasing or developer-rejecting version 1.0 is a step a person takes first."""
     infos = all_of(f"/v1/apps/{APP_ID}/appInfos", "app infos")
     editable = [
-        i for i in infos if i["attributes"].get("state") in (None, "PREPARE_FOR_SUBMISSION")
+        # A developer-rejected version's app info is editable again, which is what path B uses.
+        i
+        for i in infos
+        if i["attributes"].get("state") in (None, "PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED")
     ]
     if not editable and locked_ok and len(infos) == 1:
         say(

@@ -281,10 +281,16 @@
     ],
     [
       {
-        "text": "2. Tap \"Add a relative\", then \"A child nobody listed\", then \"Add\".",
+        "text": "2. Tap \"Add a relative\", then \"A child nobody listed\".",
         "evidence": [
           {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button(\"Add a relative\")"},
-          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(\"A child nobody listed\")"},
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(\"A child nobody listed\")"}
+        ]
+      },
+      {
+        "text": "Answer \"Yes\" to the question, then tap \"Add\".",
+        "evidence": [
+          {"file": "ios/EveryHeirUITests/ThreeScreensUITests.swift", "has": "app.buttons[\"eligible-yes\"].tap()\n        app.buttons[\"add-button\"].tap()"},
           {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "session.busy ? \"Settling\" : \"Add\""}
         ]
       },
@@ -306,7 +312,7 @@
       {
         "text": "Tap \"Close\" to see the revised owner list.",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(\"Close\") { dismiss() }"},
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(changed ? \"Close\" : \"Cancel\") { dismiss() }"},
           {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "OwnersPanel(tract: snapshot.tract, asOf: moment.asOf.description)"},
           {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "self.snapshot = next"}
         ]
@@ -354,7 +360,7 @@
       {
         "text": "Tap \"Close\" to see the restored owner list.",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(\"Close\") { dismiss() }"},
+          {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(changed ? \"Close\" : \"Cancel\") { dismiss() }"},
           {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "adopt(try await Self.open(replaying: keep, workRoot: workRoot))"},
           {"file": "ios/EveryHeirTests/FamilySessionTests.swift", "has": "func testThePresetChildCommitsAndUndoRestoresTheStore()"}
         ]
@@ -366,6 +372,13 @@
         "evidence": [
           {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button(\"Add a relative\")"},
           {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(\"A child nobody listed\")"}
+        ]
+      },
+      {
+        "text": "Answer \"Yes\" to the question.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "guard relative.eligibility == .yes else"},
+          {"file": "ios/EveryHeirUITests/StoreScreenshotsUITests.swift", "has": "app.buttons[\"eligible-yes\"].tap()\n        let born"}
         ]
       },
       {
@@ -393,8 +406,8 @@
         ]
       },
       {
-        "text": "Tap \"Close\".",
-        "evidence": [{"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(\"Close\") { dismiss() }"}]
+        "text": "Tap \"Cancel\".",
+        "evidence": [{"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Button(changed ? \"Close\" : \"Cancel\") { dismiss() }"}]
       }
     ],
     [

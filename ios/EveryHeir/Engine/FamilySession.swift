@@ -71,12 +71,23 @@ enum Verdict: Equatable, Sendable {
 
 /// One relative to add from the short form: a child of someone already in the family.
 struct Relative: Equatable, Sendable {
+    enum Eligibility: String, CaseIterable, Sendable {
+        case yes = "Yes"
+        case no = "No"
+        case unknown = "Unknown"
+    }
+
     var name: String
-    var parent: String
+    var parent: String {
+        didSet {
+            if parent != oldValue { eligibility = nil }
+        }
+    }
     /// A year such as "1905", or empty when the birth is not known.
     var bornYear: String
     /// A date such as "1923-01-27", or empty.
     var aliveOn: String
+    var eligibility: Eligibility? = nil
 }
 
 /// What the last edit did, for the sheet.
@@ -277,7 +288,11 @@ final class FamilySession: ObservableObject {
         let changes: [Edit.Change]
         switch Self.changes(for: relative, id: "added-\(added + 1)") {
         case .refused(let reasons):
-            report = .refused(StopCard(code: reasons[0].code, detail: reasons[0].message, refusals: refusals))
+            let reason = reasons[0]
+            let card = reason.message.isEmpty
+                ? StopCard(catalogued: reason.code, refusals: refusals)
+                : StopCard(code: reason.code, detail: reason.message, refusals: refusals)
+            report = .refused(card)
             return
         case .ok(let built):
             changes = built
@@ -667,9 +682,11 @@ final class FamilySession: ObservableObject {
         }
     }
 
-    /// The form's changes: the new person, then their link to the parent. A year or date the
-    /// core cannot read is refused before anything runs.
+    /// Check the inheritance answer and dates before building the person and child link.
     nonisolated static func changes(for relative: Relative, id: String) -> Outcome<[Edit.Change]> {
+        guard relative.eligibility == .yes else {
+            return .refused([Reason(OwnFamilyEntry.ineligible, "")])
+        }
         let name = relative.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else {
             return .refused([Reason("bad_value", "the new relative needs a name or a role")])

@@ -101,9 +101,13 @@ internal data class FamilySnapshot(
     }
 }
 
+internal enum class ChildEligibility { Yes, No, Unknown }
+
 internal interface FamilySession : AutoCloseable {
     fun open(): FamilySnapshot
-    fun addChild(name: String, parent: String, bornYear: String, aliveOn: String): FamilyStore.Attempt
+    fun addChild(
+        name: String, parent: String, bornYear: String, aliveOn: String, eligibility: ChildEligibility?,
+    ): FamilyStore.Attempt
     fun undo(): FamilySnapshot
 
     /**
@@ -163,7 +167,13 @@ internal class FamilyStore(
         return rebuild(emptyList()).also { opened = it }.snapshot
     }
 
-    override fun addChild(name: String, parent: String, bornYear: String, aliveOn: String): Attempt {
+    override fun addChild(
+        name: String, parent: String, bornYear: String, aliveOn: String, eligibility: ChildEligibility?,
+    ): Attempt {
+        if (eligibility != ChildEligibility.Yes) {
+            val code = OwnFamilyEntry.ineligible
+            return refuse(Reason(code, catalog[code]?.reason ?: code))
+        }
         val trimmedName = name.trim()
         if (trimmedName.isEmpty()) return refuse(Reason("bad_value", "the new relative needs a name or a role"))
         val birth = bornYear.trim().takeIf { it.isNotEmpty() }?.let { year ->

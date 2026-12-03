@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import com.stephensookra.everyheir.engine.ChildEligibility
 import com.stephensookra.everyheir.engine.FamilySession
 import com.stephensookra.everyheir.engine.FamilySnapshot
 import com.stephensookra.everyheir.engine.FamilyStore
@@ -84,10 +85,10 @@ internal class FamilyViewModel(
         before = null
     }
 
-    fun add(name: String, parent: String, born: String, alive: String) {
+    fun add(name: String, parent: String, born: String, alive: String, eligibility: ChildEligibility?) {
         if (!canEdit) return
         val previous = snapshot?.days?.lastOrNull()?.holdings ?: return
-        run({ store.addChild(name, parent, born, alive) }) { attempt ->
+        run({ store.addChild(name, parent, born, alive, eligibility) }) { attempt ->
             clearReport()
             when (attempt) {
                 is FamilyStore.Attempt.Added -> {
