@@ -4019,3 +4019,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `own-family-vectors.py` adds two families, a 1983 widow with six child lines and a 1990 spouse with five, and records each settled share's quote id. The web's `own-family-generations.test.ts`, the iPhone's `OwnFamilyGenerationTests.swift` and Android's `OwnFamilyGenerationsTest.kt` compare those quotes, and the two phone tests now enter the marriage step.
 - Why: the parity vector checked each share's fraction but not the line it cites, so a client could cite the wrong clause and still pass.
 - Checked: the generator's `--check` passes in pytest. The web and phone engines don't read `floor_quote` yet, so their tests are meant to fail on this commit, on the widow's quote. CI's web job is the check here. The phone tests run on the simulator and emulator.
+
+### The web cites the floor clause
+
+- What: `settle.ts` reads each era's `floor_quote` from the shared death context. When the floor beats a child's part, the spouse's share cites it, else `spouse-and-descendants`, as `engine.py` does.
+- Why: the web had to cite the same line as the Python engine for the 1983 widow.
+- Checked: CI's web job runs `own-family-generations.test.ts` on the shared vectors, which failed on the previous commit.
