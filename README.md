@@ -201,7 +201,7 @@ Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figu
 ```
 <!-- JUDGE-EXPECTED:END -->
 <!-- TIMING:START -->
-On a fresh clone the first answer prints in about 1 s with a warm uv cache and about 3 s with an empty one, measured on an Apple M5 Pro on 2026-12-02: [docs/benchmarks.md](docs/benchmarks.md).
+On a fresh clone the first answer prints in about 1 s with a warm uv cache and about 2 s with an empty one, measured on a busy Apple M5 Pro on 2026-12-03: [docs/benchmarks.md](docs/benchmarks.md).
 <!-- TIMING:END -->
 
 The last lines it prints:

@@ -17,35 +17,35 @@ The machine counts as busy when the load is at least half its CPU count at every
 
 ## mac
 
-Apple M5 Pro, 48 GB, macOS 27.0. [Timing record](../benchmarks/time-to-first-answer.json).
+Apple M5 Pro, 15 CPUs, 48 GB, macOS 27.0. [Timing record](../benchmarks/time-to-first-answer.json).
 
 ### Warm uv cache
 
-Timed on 2026-12-02 at commit `de3ccee` with 3 runs.
+Timed on 2026-12-03 at commit `4c0df86` with 3 runs.
 Used `uv 0.11.17 (a33a629d6 2026-05-28 aarch64-apple-darwin)` and Python `3.13.13`.
-The one-minute load at the start ranged from 18.2 to 18.2.
-The CPU count is unknown for these runs.
+The one-minute load at the start ranged from 10.4 to 10.4.
+The machine was busy at the start of every run.
 
 | Run | First answer (s) | Sealed line (s) | Total (s) | Load at start |
 | --- | ---: | ---: | ---: | ---: |
-| 1 | 1.0 | 1.0 | 1.0 | 18.2 |
-| 2 | 1.1 | 1.1 | 1.2 | 18.2 |
-| 3 | 1.3 | 1.3 | 1.4 | 18.2 |
-| Median | 1.1 | 1.1 | 1.2 | - |
+| 1 | 1.5 | 1.5 | 1.5 | 10.4 |
+| 2 | 1.0 | 1.0 | 1.1 | 10.4 |
+| 3 | 1.0 | 1.0 | 1.0 | 10.4 |
+| Median | 1.0 | 1.0 | 1.1 | - |
 
 ### Cold uv cache
 
-Timed on 2026-12-02 at commit `de3ccee` with 3 runs.
+Timed on 2026-12-03 at commit `4c0df86` with 3 runs.
 Used `uv 0.11.17 (a33a629d6 2026-05-28 aarch64-apple-darwin)` and Python `3.13.13`.
-The one-minute load at the start ranged from 14.7 to 15.7.
-The CPU count is unknown for these runs.
+The one-minute load at the start ranged from 11.0 to 11.0.
+The machine was busy at the start of every run.
 
 | Run | First answer (s) | Sealed line (s) | Total (s) | Load at start |
 | --- | ---: | ---: | ---: | ---: |
-| 1 | 2.6 | 2.6 | 2.7 | 15.7 |
-| 2 | 2.6 | 2.6 | 2.7 | 15.2 |
-| 3 | 2.4 | 2.4 | 2.5 | 14.7 |
-| Median | 2.6 | 2.6 | 2.7 | - |
+| 1 | 2.4 | 2.4 | 2.5 | 11.0 |
+| 2 | 2.3 | 2.3 | 2.3 | 11.0 |
+| 3 | 2.4 | 2.4 | 2.5 | 11.0 |
+| Median | 2.4 | 2.4 | 2.5 | - |
 
 ## Model test
 
