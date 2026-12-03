@@ -39,7 +39,7 @@ final class FamilySessionTests: XCTestCase {
         let snapshot = try XCTUnwrap(session.snapshot)
         return Relative(
             name: "a child nobody listed", parent: try XCTUnwrap(snapshot.moments.last).id, bornYear: born,
-            aliveOn: try XCTUnwrap(snapshot.recordDate).description)
+            aliveOn: try XCTUnwrap(snapshot.recordDate).description, eligibility: .yes)
     }
 
     func testTheShippedStoreVerifiesOnThisPhone() async throws {
@@ -128,12 +128,14 @@ final class FamilySessionTests: XCTestCase {
         let last = try XCTUnwrap(session.snapshot?.moments.last)
         let before = try await owners(session, at: last)
         let people = try XCTUnwrap(session.snapshot?.people)
+        let relative = try preset(session)
 
-        await session.add(try preset(session))
+        await session.add(relative)
         guard case .added(let change)? = session.report else { return XCTFail("\(String(describing: session.report))") }
         XCTAssertEqual(change.before, before)
         XCTAssertNotEqual(change.after.count, before.count)
         XCTAssertTrue(change.after.contains { $0.owner == "added-1" })
+        XCTAssertTrue(try XCTUnwrap(session.snapshot).children.contains(.init(child: "added-1", parent: relative.parent)))
         let now = try await owners(session, at: last)
         XCTAssertEqual(change.after, now)
         let total = try change.after.map { try Rational(wireNum: $0.num, wireDen: $0.den) }.sum()
@@ -284,6 +286,53 @@ final class FamilySessionTests: XCTestCase {
         }
     }
 
+    func testUnconfirmedInheritanceLeavesTheCourtStoreUntouched() async throws {
+        let session = try await opened()
+        let snapshot = try XCTUnwrap(session.snapshot)
+        let database = try XCTUnwrap(session.database)
+        let last = try XCTUnwrap(snapshot.moments.last)
+        let before = try await owners(session, at: last)
+        let entry = try XCTUnwrap(session.refusals?.entry("inheritance_unconfirmed"))
+        XCTAssertFalse(entry.reason.isEmpty)
+        XCTAssertFalse(entry.fix.isEmpty)
+
+        let refusedAnswers: [Relative.Eligibility?] = [nil, .no, .unknown]
+        for answer in refusedAnswers {
+            var relative = try preset(session)
+            relative.eligibility = answer
+            let label = answer?.rawValue ?? "unanswered"
+
+            await session.add(relative)
+            guard case .refused(let card)? = session.report else {
+                return XCTFail("\(label) did not stop the edit")
+            }
+            XCTAssertEqual(card.code, "inheritance_unconfirmed", label)
+            XCTAssertEqual(card.reason, entry.reason, label)
+            XCTAssertEqual(card.fix, entry.fix, label)
+            XCTAssertEqual(card.detail, entry.reason, label)
+            XCTAssertEqual(session.snapshot, snapshot, label)
+            XCTAssertTrue(session.committed.isEmpty, label)
+            XCTAssertFalse(session.canUndo, label)
+
+            let kept = try await FamilySession.read(database, plans: snapshot.plans)
+            XCTAssertEqual(kept.people, snapshot.people, label)
+            XCTAssertEqual(kept.children, snapshot.children, label)
+            let after = try await owners(session, at: last)
+            XCTAssertEqual(after, before, label)
+        }
+    }
+
+    func testChangingParentClearsTheInheritanceAnswer() {
+        // Test fixture with two parents to choose from.
+        var relative = Relative(name: "Test child", parent: "parent-1", bornYear: "", aliveOn: "")
+        XCTAssertNil(relative.eligibility)
+        relative.eligibility = .yes
+        relative.parent = "parent-1"
+        XCTAssertEqual(relative.eligibility, .yes)
+        relative.parent = "parent-2"
+        XCTAssertNil(relative.eligibility)
+    }
+
     /// A child born in the year its parent died: the birth range overlaps the death, so the
     /// parent's settled death no longer settles. The Python engine refuses the same edit with
     /// birth_unclear (Graph.edit on families/reed-v-norman.json, add_person born 1920 then
@@ -311,11 +360,16 @@ final class FamilySessionTests: XCTestCase {
             if case .refused(let reasons) = FamilySession.changes(for: r, id: "added-1") { return reasons.first?.code }
             return nil
         }
-        XCTAssertEqual(code(Relative(name: "x", parent: "p", bornYear: "19x0", aliveOn: "")), "bad_value")
-        XCTAssertEqual(code(Relative(name: "x", parent: "p", bornYear: "", aliveOn: "1923-13-01")), "bad_value")
-        XCTAssertEqual(code(Relative(name: "  ", parent: "p", bornYear: "", aliveOn: "")), "bad_value")
+        // Test fixtures for the entry checks.
+        let badYear = Relative(name: "x", parent: "p", bornYear: "19x0", aliveOn: "", eligibility: .yes)
+        let badDay = Relative(name: "x", parent: "p", bornYear: "", aliveOn: "1923-13-01", eligibility: .yes)
+        let noName = Relative(name: "  ", parent: "p", bornYear: "", aliveOn: "", eligibility: .yes)
+        XCTAssertEqual(code(badYear), "bad_value")
+        XCTAssertEqual(code(badDay), "bad_value")
+        XCTAssertEqual(code(noName), "bad_value")
         guard case .ok(let changes) = FamilySession.changes(
-            for: Relative(name: "x", parent: "p", bornYear: "1905", aliveOn: "1923-01-27"), id: "added-1")
+            for: Relative(name: "x", parent: "p", bornYear: "1905", aliveOn: "1923-01-27", eligibility: .yes),
+            id: "added-1")
         else { return XCTFail("refused a readable form") }
         let born = Edit.DateRange(
             from: try XCTUnwrap(CivilDate(iso: "1905-01-01")), to: try XCTUnwrap(CivilDate(iso: "1905-12-31")))

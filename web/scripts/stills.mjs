@@ -82,7 +82,7 @@ async function capture(context, origin, out, viewport) {
   await still('05-edit-add-person');
   await edit(page).getByRole('button', { name: 'Close edit' }).click();
   await page.getByRole('button', { name: 'Add a late heir' }).click();
-  await page.getByRole('dialog', { name: /^Is Late heir \(example\) a birth child/ })
+  await page.getByRole('dialog', { name: 'Add a late heir' })
     .getByRole('button', { name: 'Yes', exact: true }).click();
   const changes = page.getByRole('region', { name: 'Shares after replay' });
   await expect(changes.getByRole('heading')).toContainText('Example heir');

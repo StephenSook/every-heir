@@ -8,11 +8,11 @@ The app covers Georgia law only. Every worksheet says "A worksheet to bring to a
 
 1. Open the app and wait for the line that ends with "VERIFIED ON THIS PHONE".
 
-2. Tap "Add a relative", then "A child nobody listed", then "Add". Every death settles again. The list below "Add" shows who got smaller and who is new. Tap "Close" to see the revised owner list. Tap "Worksheet" to see each owner's share and how the app worked it out. Return to the first screen.
+2. Tap "Add a relative", then "A child nobody listed". Answer "Yes" to the question, then tap "Add". Every death settles again. The list below "Add" shows who got smaller and who is new. Tap "Close" to see the revised owner list. Tap "Worksheet" to see each owner's share and how the app worked it out. Return to the first screen.
 
 3. Tap "Previous death", then "Next death" to move between dates. Quit the app and open it again. Repeat the edit in step 2 and tap "Undo" below the change list. Tap "Close" to see the restored owner list.
 
-4. Tap "Add a relative", then "A child nobody listed". Enter 1920 in "Born (year, if known)" and tap "Add". The stop card explains why the child's birth year needs more detail. Nothing is saved, and the previous result stays. Tap "Close".
+4. Tap "Add a relative", then "A child nobody listed". Answer "Yes" to the question. Enter 1920 in "Born (year, if known)" and tap "Add". The stop card explains why the child's birth year needs more detail. Nothing is saved, and the previous result stays. Tap "Cancel".
 
 5. Tap "Start your own family", then "Try the 1899 court death". In "Widow's election", choose "Child's part". Tap "Work out shares". The owner list appears on the first screen.
 

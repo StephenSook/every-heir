@@ -15,6 +15,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.stephensookra.everyheir.core.Rational
 import com.stephensookra.everyheir.engine.FamilyStore
+import com.stephensookra.everyheir.engine.OwnFamilyEntry
 import com.stephensookra.everyheir.engine.RefusalCopy
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -106,9 +107,77 @@ class FamilyScreensTest {
     }
 
     @Test
+    fun presetChildNeedsAnAnswerBeforeItCanBeAdded() {
+        val before = ownerRows()
+        assertEquals(owners.size, before.size)
+        openPreset()
+        reveal(tag("eligibility-question")).assertIsDisplayed().assertTextEquals(
+            OwnFamilyEntry.eligibilityQuestion("a child nobody listed", "Rachel Norman Reed"),
+        )
+        tag("eligible-yes").assertTextEquals("Yes").assertIsNotSelected()
+        tag("eligible-no").assertTextEquals("No").assertIsNotSelected()
+        tag("eligible-unknown").assertTextEquals("Unknown").assertIsNotSelected()
+
+        submitRelative()
+        assertStop("inheritance_unconfirmed")
+        tag("change-list").assertDoesNotExist()
+        tag("headline").assertTextEquals("${owners.size} owners")
+        assertEquals(before, ownerRows())
+
+        click("eligible-yes")
+        submitRelative()
+        waitForTag("change-summary")
+        tag("stop-card").assertDoesNotExist()
+        tag("change-summary").assertTextEquals("8 owners got smaller. 1 new.")
+        tag("change-list").assertExists()
+    }
+
+    @Test
+    fun cancelSavesNothingAndTheButtonSaysCloseAfterAnAdd() {
+        val before = ownerRows()
+        openPreset()
+        tag("close-sheet").assertTextEquals("Cancel")
+        click("eligible-yes")
+        click("close-sheet")
+        tag("headline").assertTextEquals("${owners.size} owners")
+        assertEquals(before, ownerRows())
+
+        openPreset()
+        click("eligible-yes")
+        submitRelative()
+        waitForTag("change-summary")
+        tag("close-sheet").assertTextEquals("Close")
+        click("undo-button")
+        ui.waitUntil(timeoutMillis = 30_000) { ui.onAllNodesWithTag("change-summary").fetchSemanticsNodes().isEmpty() }
+        tag("close-sheet").assertTextEquals("Close")
+    }
+
+    @Test
+    fun changingTheParentAndLoadingThePresetClearTheAnswer() {
+        click("add-relative")
+        click("eligible-yes")
+        tag("eligible-yes").assertIsSelected()
+
+        click("picker-parent")
+        reveal(ui.onNode(hasText("J. J. Reed") and hasClickAction())).performClick()
+        tag("eligibility-question").assertTextEquals(OwnFamilyEntry.eligibilityQuestion("this person", "J. J. Reed"))
+        tag("eligible-yes").assertIsNotSelected()
+
+        click("preset-child")
+        click("eligible-unknown")
+        tag("eligible-unknown").assertIsSelected()
+        click("preset-child")
+        tag("eligibility-question").assertTextEquals(
+            OwnFamilyEntry.eligibilityQuestion("a child nobody listed", "Rachel Norman Reed"),
+        )
+        tag("eligible-unknown").assertIsNotSelected()
+    }
+
+    @Test
     fun presetChildChangesTheOwnerCountAndUndoRestoresIt() {
         openPreset()
         tag("field-name").assertTextContains("a child nobody listed")
+        click("eligible-yes")
         capture("add-relative")
         submitRelative()
         waitForTag("change-summary")
@@ -129,6 +198,7 @@ class FamilyScreensTest {
 
         openPreset()
         tag("field-name").performTextReplacement("a second unlisted child")
+        click("eligible-yes")
         submitRelative()
         waitForTag("undo-button")
         tag("undo-button").performScrollTo().performClick()
@@ -146,6 +216,7 @@ class FamilyScreensTest {
         val before = ownerRows()
         assertEquals(owners.size, before.size)
         openPreset()
+        click("eligible-yes")
         val born = tag("field-born")
         val alive = tag("field-alive")
 
@@ -161,6 +232,7 @@ class FamilyScreensTest {
         assertStop("bad_value", "alive on must be a date, such as 1923-01-27")
 
         tag("preset-child").let(::reveal).performClick()
+        click("eligible-yes")
         born.performTextInput("1920")
         born.assertTextContains("1920")
         submitRelative()
@@ -397,11 +469,11 @@ class FamilyScreensTest {
         for (tag in tags) reveal(this.tag(tag)).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
     }
 
-    private fun assertStop(code: String, detail: String) {
+    private fun assertStop(code: String, detail: String? = null) {
         waitForTag("stop-card")
         val copy = RefusalCopy.load(target.assets).getValue(code)
         val inCard = hasAnyAncestor(hasTestTag("stop-card"))
-        for (text in listOf(code, copy.reason, copy.fix, detail, "Nothing was saved. The last good result stays.")) {
+        for (text in listOfNotNull(code, copy.reason, copy.fix, detail, "Nothing was saved. The last good result stays.")) {
             ui.onNode(inCard and hasText(text, substring = text == detail), useUnmergedTree = true).assertExists()
         }
         tag("undo-button").assertDoesNotExist()

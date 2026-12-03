@@ -150,6 +150,27 @@
   overflow-wrap: break-word;
 }
 
+/* On a narrow screen each refusal is a card: the code, then "Why", then "What to do". */
+@media (max-width: 600px) {
+  .refusal-table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .refusal-table tbody tr,
+  .refusal-table tbody :is(th, td) { display: block; }
+  .refusal-table tbody tr { padding-block: var(--s-2); border-block-end: 1px solid var(--hair); }
+  .refusal-table tbody :is(th, td) { padding-block: var(--s-1); border: 0; }
+  .refusal-table tbody td::before {
+    content: attr(data-label);
+    display: block;
+    font-weight: 600;
+  }
+}
+
 .record-action,
 .judge-command button {
   --action-wipe: var(--green);

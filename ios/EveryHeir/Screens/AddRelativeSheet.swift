@@ -6,7 +6,12 @@ import SwiftUI
 struct AddRelativeSheet: View {
     @EnvironmentObject private var session: FamilySession
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var form = Relative(name: "", parent: "", bornYear: "", aliveOn: "")
+    /// True once a child was added while this sheet is open. Until then the sheet's button is
+    /// Cancel and closing saves nothing. After an add the change is applied and has its own Undo,
+    /// so the button only closes.
+    @State private var changed = false
     /// The field being typed in. Born uses a number pad, which has no return key, so Add, a
     /// scroll and the keyboard's Done each put the keyboard away; the result shows under it.
     @FocusState private var typing: Field?
@@ -20,6 +25,7 @@ struct AddRelativeSheet: View {
                     Text("Add a relative")
                         .font(Typeface.display(TypeSize.d2, relativeTo: .title1))
                         .foregroundStyle(Palette.ink)
+                        .accessibilityAddTraits(.isHeader)
                     Text("A child of someone in this family. Every death settles again.")
                         .font(Typeface.body())
                         .foregroundStyle(Palette.quiet)
@@ -29,7 +35,10 @@ struct AddRelativeSheet: View {
                     fields
                     Button(session.busy ? "Settling" : "Add") {
                         typing = nil
-                        Task { await session.add(form) }
+                        Task { [form] in
+                            await session.add(form)
+                            if case .added? = session.report { changed = true }
+                        }
                     }
                     .buttonStyle(BlockButtonStyle(fill: Palette.green))
                     .disabled(!session.canEdit)
@@ -40,6 +49,9 @@ struct AddRelativeSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Palette.paper.ignoresSafeArea())
+            // A solid bar behind Cancel and Close, so scrolled text never shows under the button.
+            .toolbarBackground(Palette.paper, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
@@ -49,7 +61,7 @@ struct AddRelativeSheet: View {
                         .accessibilityIdentifier("keyboard-done")
                 }
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    Button(changed ? "Close" : "Cancel") { dismiss() }
                         .font(Typeface.mono(TypeSize.label))
                         .foregroundStyle(Palette.ink)
                         .accessibilityIdentifier("close-sheet")
@@ -79,6 +91,9 @@ struct AddRelativeSheet: View {
                 .tint(Palette.ink)
                 .accessibilityIdentifier("picker-parent")
             }
+            if let parent = people.first(where: { $0.id == form.parent }) {
+                eligibilityQuestion(parent: parent.name)
+            }
             field("Born (year, if known)") {
                 TextField("1905", text: $form.bornYear)
                     .keyboardType(.numberPad)
@@ -91,6 +106,33 @@ struct AddRelativeSheet: View {
                     .textInputAutocapitalization(.never)
                     .focused($typing, equals: .alive)
                     .accessibilityIdentifier("field-alive")
+            }
+        }
+    }
+
+    private func eligibilityQuestion(parent: String) -> some View {
+        let name = form.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let choices = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Space.s2))
+            : AnyLayout(HStackLayout(spacing: Space.s2))
+        return VStack(alignment: .leading, spacing: Space.s2) {
+            Text(OwnFamilyEntry.eligibilityQuestion(child: name.isEmpty ? "this person" : name, parent: parent))
+                .font(Typeface.body())
+                .foregroundStyle(Palette.ink)
+                .accessibilityIdentifier("eligibility-question")
+            choices {
+                ForEach(Relative.Eligibility.allCases, id: \.self) { answer in
+                    let selected = form.eligibility == answer
+                    Button(answer.rawValue) { form.eligibility = answer }
+                        .buttonStyle(EdgeButtonStyle())
+                        .overlay {
+                            if selected {
+                                Rectangle().strokeBorder(Palette.ink, lineWidth: 2).allowsHitTesting(false)
+                            }
+                        }
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                        .accessibilityIdentifier("eligible-\(answer.rawValue.lowercased())")
+                }
             }
         }
     }
@@ -129,6 +171,7 @@ struct AddRelativeSheet: View {
         form.parent = session.snapshot?.moments.last?.id ?? form.parent
         form.bornYear = ""
         form.aliveOn = session.snapshot?.recordDate?.description ?? ""
+        form.eligibility = nil
     }
 
     private func start() {

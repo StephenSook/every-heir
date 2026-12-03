@@ -415,7 +415,7 @@ test('path_shows_the_readme_cli_line_for_the_date', async ({ page }) => {
 
   await close.click();
   await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
-  await page.getByRole('dialog', { name: /^Is Late heir \(example\) a birth child/ }).getByRole('button', { name: 'Yes', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Add a late heir' }).getByRole('button', { name: 'Yes', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Late heir added', exact: true })).toBeVisible();
   await owner.click();
   await disclosure.click();

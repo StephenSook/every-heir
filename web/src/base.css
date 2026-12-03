@@ -92,6 +92,13 @@ body {
   outline-offset: var(--focus-offset);
 }
 
+/* The page moves focus to a heading after a route change or a replay so a screen reader reads it
+   out. A heading is not a control, so it draws no box, even when the browser counts that focus as
+   visible. */
+:is(h1, h2, h3)[tabindex="-1"]:focus {
+  outline: none;
+}
+
 .site-header :focus-visible {
   outline: 2px solid var(--lime);
   outline-offset: -5px;

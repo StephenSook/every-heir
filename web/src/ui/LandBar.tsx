@@ -80,7 +80,11 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
 
   return <>
     <div class="land-stage" aria-hidden="true">
-      <div class="land-strip" ref={strip}>
+      <div class={refusal ? 'land-strip land-strip-empty' : 'land-strip'} ref={strip}>
+        {/* With no shares to draw, one plain line instead of an empty box. The stop card beside or
+            below the bar gives the reason, so this stays out of the reading order. */}
+        {refusal && <p>No shares on this date. <span class="land-empty-wide">See why on the right.</span>
+          <span class="land-empty-narrow">See why below.</span></p>}
         {pieces.map(({ segment, pattern, owners }) => {
           const owner = segment.kind === 'owner' ? segment.row.owner : undefined;
           return <span key={owner ?? segment.kind} data-segment={segment.kind}
