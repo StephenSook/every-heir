@@ -336,7 +336,7 @@
     ],
     [
       {
-        "text": "3. Tap \"Previous death\", then \"Next death\" to move between dates.",
+        "text": "3. Scroll below the owner list, then tap \"Previous death\" and \"Next death\" to move between dates.",
         "evidence": [
           {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button(\"Previous death\") { session.selected -= 1 }"},
           {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button(\"Next death\") { session.selected += 1 }"},
@@ -513,6 +513,14 @@
           {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Text(owner.name)"},
           {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "ownLinks = calls.links"},
           {"file": "ios/EveryHeirUITests/OwnFamilyUITests.swift", "has": "XCTAssertTrue(element(\"owner-heir-1\").waitForExistence(timeout: 30))"}
+        ]
+      },
+      {
+        "text": "To enter a surviving spouse, add them as an heir, tap \"Add a marriage\", then choose them in \"Surviving spouse\" and set \"Spouse's sex\".",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "Button(\"Add a marriage\") { entry.addMarriage() }"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Surviving spouse\", \"marriage-"},
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Spouse's sex\", \"marriage-"}
         ]
       },
       {
