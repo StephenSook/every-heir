@@ -163,8 +163,11 @@ PITCH = (
 
 
 def test_the_pitch_opens_the_readme_and_each_part_is_on_the_page() -> None:
-    """Each promise in the first sentence points at the page code that keeps it."""
-    first = text().split("\n\n", 2)[1]
+    """The live demo link comes first, then the pitch. Each promise in the pitch's first sentence
+    points at the page code that keeps it."""
+    parts = text().split("\n\n", 3)
+    assert parts[1] == "Live demo (no install): https://every-heir.vercel.app"
+    first = parts[2]
     assert " ".join(first.split()).startswith(PITCH)
     ui = REPO_ROOT / "web" / "src" / "ui"
     land = (ui / "Land.tsx").read_text(encoding="utf-8")

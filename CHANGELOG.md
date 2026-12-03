@@ -4309,3 +4309,9 @@ One entry per change: what changed, why, and how it was checked.
   - a request line with a malformed HTTP version gets the standard library's reply without a status line.
 - Why: review round 3 on #45 (Astra), the last under the three-round cap. It found no high.
 - Checked: three changed or new tests (the pattern forms and their refusals, a folder path with no slash, a full-URL request) failed first, then passed. The preview and Docker tests pass (17).
+
+### The README opens with the live demo link
+
+- What: a line under the title, "Live demo (no install): https://every-heir.vercel.app". The README test pins it as the first paragraph and still reads the pitch right after it.
+- Why: until now only docs/JUDGES.md linked the page, so a reader of the README had to install to see it. The try-it path (`bash scripts/judge-demo.sh`) was already in the first screen, so nothing moved to docs/.
+- Checked: the README and claims tests pass.

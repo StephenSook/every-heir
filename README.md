@@ -1,5 +1,7 @@
 # Every Heir
 
+Live demo (no install): https://every-heir.vercel.app
+
 Families who inherited land with no will add each relative and watch the land split: who owns a piece today, how small each piece is, and whose signature it may need. Every Heir replays each death under the Georgia rule in force that day, and every share shows the statute line and source behind it.
 
 Built for the Relate by Neo4j Hackathon (Devpost), December 2026.
