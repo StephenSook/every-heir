@@ -72,12 +72,31 @@ def _death_record(outcome: cc.DeathOutcome) -> dict[str, Any]:
     return {"settled": outcome.settled, "era": outcome.era_id, "codes": list(outcome.codes)}
 
 
-# The parts of a sealed prediction that are shares, and those that are deaths or shares, as
-# not_blind_because names them. The equal-split baseline is neither.
-SHARES = frozenset(
-    {"holdings_after_each_death", "holdings_after_last_death", "holdings_provisional"}
-)
-PREDICTED_OUTCOMES = SHARES | {"deaths"}
+def _by_person(deaths: list[dict[str, Any]]) -> dict[str, tuple[Any, ...]]:
+    """Each death's outcome keyed by the person who died: settled, the era it settled under,
+    and its refusal codes as a set."""
+    return {
+        d["person"]: (d["settled"], d["era"] if d["settled"] else None, frozenset(d["codes"]))
+        for d in deaths
+    }
+
+
+def _each(steps: list[dict[str, Any]]) -> list[tuple[str, Any]]:
+    """The holdings after each death, keyed by the death and not its date."""
+    return [(step["death"], _shares(step["tracts"])) for step in steps]
+
+
+def _shares(value: Any) -> Any:
+    """Holdings with each owner list sorted, so the same shares in another order compare equal.
+    A tract's value may be a refusal code instead of a list."""
+    if isinstance(value, dict):
+        return {k: _shares(v) for k, v in value.items()}
+    if isinstance(value, list):
+        items = [_shares(v) for v in value]
+        if all(isinstance(v, list) and len(v) == 2 and isinstance(v[0], str) for v in value):
+            return sorted(items)
+        return items
+    return value
 
 
 def closing_line(
@@ -102,27 +121,35 @@ def closing_line(
             if a.figure_kind in cc.DECIDED
         ):
             changed.append(check.cite)
-        moved_keys = {
-            r.removeprefix("the sealed prediction ").removesuffix(" differs from the replay")
-            for r in check.not_blind_because
-            if r.startswith("the sealed prediction ")
-        }
-        # Only the deaths and the shares count. A flag on the equal-split baseline is neither.
-        if moved_keys & PREDICTED_OUTCOMES:
-            then = deaths_cell(record[check.id]["deaths"]).replace("<br>", ", ")
-            now = deaths_cell([_death_record(d) for d in check.deaths]).replace("<br>", ", ")
-            if then != now:
-                what = f"sealed: {then}, today: {now}"
-            elif moved_keys & SHARES:
-                what = "the same rule eras, different shares"
-            else:
-                continue
-            none = (
-                ", which has no figure a court decided"
-                if check.verdict == "no decided figures"
-                else ""
-            )
-            moved.append(f"{check.cite} ({what}){none}")
+        # Each death's outcome, person by person, with refusal codes as a set, and the
+        # holdings after each death and after the last, owners in any order and without
+        # dates. A date correction, the provisional flag or the equal-split baseline is none
+        # of these.
+        sealed_deaths = record[check.id]["deaths"]
+        deaths_moved = _by_person(sealed_deaths) != _by_person(
+            [{"person": d.person, **_death_record(d)} for d in check.deaths]
+        )
+        replay = cc.family_json(check)
+        then_held = record[check.id]
+        holdings_moved = _shares(then_held["holdings_after_last_death"]) != _shares(
+            replay["holdings_after_last_death"]
+        ) or _each(then_held["holdings_after_each_death"]) != _each(
+            replay["holdings_after_each_death"]
+        )
+        then = deaths_cell(sealed_deaths).replace("<br>", ", ")
+        now = deaths_cell([_death_record(d) for d in check.deaths]).replace("<br>", ", ")
+        if deaths_moved and then != now:
+            what = f"sealed: {then}, today: {now}"
+        elif deaths_moved:
+            what = "the same rule eras, applied to different deaths"
+        elif holdings_moved:
+            what = "the same deaths, different holdings"
+        else:
+            continue
+        none = (
+            ", which has no figure a court decided" if check.verdict == "no decided figures" else ""
+        )
+        moved.append(f"{check.cite} ({what}){none}")
     line = (
         "Today's engine, which changed after the seal, gives every held-out case the same result"
         " on the figures a court decided."

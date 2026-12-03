@@ -140,7 +140,7 @@ test('live_counts_match_the_graph', async ({ page }) => {
   expect((await traffic()).requests).toBe(1);
 
   await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
-  await page.getByRole('dialog', { name: /^Is Late heir \(example\) a birth child/ }).getByRole('button', { name: 'Yes', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Add a late heir' }).getByRole('button', { name: 'Yes', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('9 owners');
   await expect(nodes).toHaveText(String(editedNodes));
   expect((await traffic()).replies[1].nodes - initial.replies[0].nodes).toBe(editedNodes - courtNodes);
