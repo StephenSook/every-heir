@@ -5,8 +5,8 @@
   "set": "rules-only",
   "mode": "release",
   "relate_version": "1.5.0",
-  "rules_sha256": "def3d9c16c4a2afedc7c6eba358f9c1631eaa372176e72e1bcfd1831921db19e",
-  "engine_sha256": "9c49769b9d0caa801a8567ce2266a48b819ec5b7990ff59d68ada95468925fbc",
+  "rules_sha256": "3808421a327a8896707aad18465b8065084e06bfaa6501bc81e7f3fb16b68e20",
+  "engine_sha256": "103880f014daf5de64e1f82307e75b7e5632076dff63f37fc500d0a2ea7f2b6c",
   "facts": {
     "people": [],
     "child_of": [],
@@ -1571,6 +1571,33 @@
       },
       {
         "labels": [
+          "Rule"
+        ],
+        "properties": {
+          "applies_to": "either",
+          "descendants": "per_stirpes",
+          "floor_den": 3,
+          "floor_num": 1,
+          "gap_reason": "",
+          "id": "ga-ocga-53-2-1-2022",
+          "person_checked": false,
+          "person_problems": [
+            "no person has checked quotes ['after-born-children', 'children-first-degree', 'effective-date', 'hb327-chapter-2-starts-at-53-2-2', 'hb327-father-proof', 'hb327-father-side', 'hb327-keeps-after-born-rule', 'hb327-mother-side', 'spouse-alone', 'spouse-and-descendants']"
+          ],
+          "problems": [],
+          "requires_election": false,
+          "spouse_mode": "share_with_child_lines",
+          "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 86 (2022.11), checked against the acts of 2023 to 2026",
+          "unsettled_line_counts": [],
+          "verified": true
+        },
+        "dates": {
+          "end_before": "2027-01-01",
+          "start": "2022-07-01"
+        }
+      },
+      {
+        "labels": [
           "SurvivorshipRule"
         ],
         "properties": {
@@ -1952,6 +1979,81 @@
           "Quote"
         ],
         "properties": {
+          "cite": "Ga. L. 2025, HB 327, Section 34",
+          "file": "sources/ga-laws/2025-hb327.txt",
+          "id": "ga-ocga-53-2-1-2022/hb327-chapter-2-starts-at-53-2-2",
+          "reading_text": "Said title is further amended by revising Code Section 53-2-2, which is reserved, as follows:",
+          "sha256": "e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b",
+          "text": "Said title is further amended by revising Code Section 53-2-2, which is reserved, as follows:",
+          "url": "https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-27(b)",
+          "file": "sources/ga-laws/2025-hb327.txt",
+          "id": "ga-ocga-53-2-1-2022/hb327-keeps-after-born-rule",
+          "reading_text": "the requirements of paragraph (1) of subsection (b) of Code Section 53-2-1 shall remain",
+          "sha256": "e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b",
+          "text": "the requirements of paragraph (1) of subsection (b) of Code Section 53-2-1 shall remain",
+          "url": "https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(1)",
+          "file": "sources/ga-laws/2025-hb327.txt",
+          "id": "ga-ocga-53-2-1-2022/hb327-mother-side",
+          "reading_text": "A child born out of wedlock may inherit in the same manner as though legitimate",
+          "sha256": "e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b",
+          "text": "A child born out of wedlock may inherit in the same manner as though legitimate",
+          "url": "https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(2)(A)",
+          "file": "sources/ga-laws/2025-hb327.txt",
+          "id": "ga-ocga-53-2-1-2022/hb327-father-side",
+          "reading_text": "A child born out of wedlock may not inherit from or through the child's father,",
+          "sha256": "e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b",
+          "text": "A child born out of wedlock may not inherit from or through the child's father,",
+          "url": "https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(2)(A)(vi)",
+          "file": "sources/ga-laws/2025-hb327.txt",
+          "id": "ga-ocga-53-2-1-2022/hb327-father-proof",
+          "reading_text": "There is other clear and convincing evidence that the child is the child of the",
+          "sha256": "e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b",
+          "text": "There is other clear and convincing evidence that the child is the child of the",
+          "url": "https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
           "cite": "O.C.G.A. 53-1-1(b)",
           "file": "sources/ocga/r85/53-1-1.txt",
           "id": "ga-ocga-53-2-1/effective-date",
@@ -1959,6 +2061,21 @@
           "sha256": "8fb93d551cea36289587bed86ea6119eee373bfa95621cffaf49ad07c9eb9bc4",
           "text": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired.",
           "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-1-1(b)",
+          "file": "sources/ocga/r86/53-1-1.txt",
+          "id": "ga-ocga-53-2-1-2022/effective-date",
+          "reading_text": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired.",
+          "sha256": "8fb93d551cea36289587bed86ea6119eee373bfa95621cffaf49ad07c9eb9bc4",
+          "text": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired.",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
         },
         "dates": {}
       },
@@ -1997,6 +2114,21 @@
           "Quote"
         ],
         "properties": {
+          "cite": "O.C.G.A. 53-2-1(b)(1)",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "id": "ga-ocga-53-2-1-2022/after-born-children",
+          "reading_text": "Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
           "cite": "O.C.G.A. 53-2-1(c)(1)",
           "file": "sources/ocga/r85/53-2-1.txt",
           "id": "ga-ocga-53-2-1/spouse-alone",
@@ -2027,6 +2159,36 @@
           "Quote"
         ],
         "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(1)",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "id": "ga-ocga-53-2-1-2022/spouse-alone",
+          "reading_text": "Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir.",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir.",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(1)",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "id": "ga-ocga-53-2-1-2022/spouse-and-descendants",
+          "reading_text": "If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child’s share, per stirpes; provided, however, that the spouse’s portion shall not be less than a one-third share;",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child’s share, per stirpes; provided, however, that the spouse’s portion shall not be less than a one-third share;",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
           "cite": "O.C.G.A. 53-2-1(c)(3)",
           "file": "sources/ocga/r85/53-2-1.txt",
           "id": "ga-ocga-53-2-1/children-first-degree",
@@ -2034,6 +2196,21 @@
           "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
           "text": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;",
           "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(3)",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "id": "ga-ocga-53-2-1-2022/children-first-degree",
+          "reading_text": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
         },
         "dates": {}
       },
@@ -2621,6 +2798,96 @@
         "end": "ga-ocga-53-10-2/simultaneous-death",
         "properties": {
           "id": "simultaneous-death"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/after-born-children",
+        "properties": {
+          "id": "after-born-children"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/children-first-degree",
+        "properties": {
+          "id": "children-first-degree"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/effective-date",
+        "properties": {
+          "id": "effective-date"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/hb327-chapter-2-starts-at-53-2-2",
+        "properties": {
+          "id": "hb327-chapter-2-starts-at-53-2-2"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/hb327-father-proof",
+        "properties": {
+          "id": "hb327-father-proof"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/hb327-father-side",
+        "properties": {
+          "id": "hb327-father-side"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/hb327-keeps-after-born-rule",
+        "properties": {
+          "id": "hb327-keeps-after-born-rule"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/hb327-mother-side",
+        "properties": {
+          "id": "hb327-mother-side"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/spouse-alone",
+        "properties": {
+          "id": "spouse-alone"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/spouse-and-descendants",
+        "properties": {
+          "id": "spouse-and-descendants"
         },
         "dates": {}
       },

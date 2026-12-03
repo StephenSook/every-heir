@@ -2,7 +2,7 @@
 
 Every test and store number comes from this sheet. It's built by `uv run python scripts/make_facts.py` from the repo's own run, and `--check` fails when it's stale.
 
-Last built on top of commit `9ce9abab9334`, on 2026-12-03. MEASURED means the repo's own code computed it from committed files.
+Last built on top of commit `b2c7747c0238`, on 2026-12-03. MEASURED means the repo's own code computed it from committed files.
 
 | Key | Value | Tag | What it counts | Source |
 |---|---|---|---|---|
@@ -25,9 +25,9 @@ Last built on top of commit `9ce9abab9334`, on 2026-12-03. MEASURED means the re
 | `court.sealed.refused.spouse_not_covered` | 1 | MEASURED | figures refused as spouse_not_covered | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |
 | `court.sealed.refused.survivorship_unclear` | 3 | MEASURED | figures refused as survivorship_unclear | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |
 | `families.total` | 9 | MEASURED | families encoded from Georgia court opinions | families/*.json |
-| `graph.nodes` | 65 | MEASURED | nodes in the committed store | data/every-heir.rl (relate-db, read-only) |
+| `graph.nodes` | 76 | MEASURED | nodes in the committed store | data/every-heir.rl (relate-db, read-only) |
 | `graph.relationship_types` | 7 | MEASURED | relationship types in the committed store | data/every-heir.rl (relate-db, read-only) |
-| `graph.relationships` | 69 | MEASURED | relationships in the committed store | data/every-heir.rl (relate-db, read-only) |
+| `graph.relationships` | 79 | MEASURED | relationships in the committed store | data/every-heir.rl (relate-db, read-only) |
 | `model_test.full.development.A.cost_usd` | 0.16 | MEASURED | Reed v. Norman (development) dollars arm A spent, from each reply's own usage (the full run, R = 5, the headline) | uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md) |
 | `model_test.full.development.A.court_figure_stated` | 0 | MEASURED | Reed v. Norman (development) answers where the recorded facts don't decide the share and arm A gave the court's figure, over all runs (the full run, R = 5, the headline) | uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md) |
 | `model_test.full.development.A.decided_right` | 45 | MEASURED | Reed v. Norman (development) answers where the recorded facts decide the share and arm A matched the court, over all runs (the full run, R = 5, the headline) | uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md) |
@@ -161,5 +161,5 @@ Last built on top of commit `9ce9abab9334`, on 2026-12-03. MEASURED means the re
 | `reed.two_line_paths` | 2 | MEASURED | lines of descent behind it | data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27 |
 | `reed.two_line_share` | 5/8 | MEASURED | the share of the one Reed owner whose share comes down two lines | data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27 |
 | `relate.capability_families` | 14 | MEASURED | of the 24 Relate capability families, the ones the judged path uses | uv run python scripts/relate_footprint.py |
-| `rules.eras` | 7 | MEASURED | Georgia rule eras in the rules file | rules/georgia.json, read by everyheir.rules.load_rules |
+| `rules.eras` | 8 | MEASURED | Georgia rule eras in the rules file | rules/georgia.json, read by everyheir.rules.load_rules |
 | `rules.eras_checked` | 5 | MEASURED | eras whose quotes match their source text and that carry a recorded check that still counts (a second-copy cross-check by a Claude session Stephen delegated the check to, or Stephen's own read) | rules/georgia.json, read by everyheir.rules.load_rules |

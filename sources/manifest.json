@@ -57,6 +57,126 @@
       "bytes": 3720511
     },
     {
+      "id": "ocga-r86-title53",
+      "title": "Official Code of Georgia Annotated, Title 53, release 86 (2022.11), Public.Resource.Org transform",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html",
+      "license": "CC0-1.0 (repository unicourt/cic-code-ga, LICENSE file)",
+      "kind": "statute",
+      "content_check": "html-contains",
+      "must_contain": "t53c02a01s53-2-1",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/ocga/r86/53-1-1.txt",
+          "from_id": "t53c01a01s53-1-1",
+          "to_id": "t53c01a01s53-1-1-comment.3",
+          "after_heading": true,
+          "cut_before": "History.",
+          "span": "statute",
+          "sha256": "8fb93d551cea36289587bed86ea6119eee373bfa95621cffaf49ad07c9eb9bc4"
+        },
+        {
+          "path": "sources/ocga/r86/53-2-1.txt",
+          "from_id": "t53c02a01s53-2-1",
+          "to_id": "t53c02a01s53-2-1-comment.35",
+          "after_heading": true,
+          "cut_before": "History.",
+          "span": "statute",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+        },
+        {
+          "path": "sources/ocga/r86/53-10-2.txt",
+          "from_id": "t53c10s53-10-2",
+          "to_id": "t53c10s53-10-2-comment.637",
+          "after_heading": true,
+          "cut_before": "History.",
+          "span": "statute",
+          "sha256": "a720b3ff94b2c53e7a41e6c1314746038817f04cfc6495276f6eb922eee25757"
+        }
+      ],
+      "sha256": "5e292fc3b03aa094951aa7c426dcace8864d6ae8eaa1ac0bf3ea21fea71e0d06",
+      "bytes": 3721015
+    },
+    {
+      "id": "ga-sro-2023",
+      "title": "2023 Session of the Georgia General Assembly: Legislation Passed, Senate Research Office",
+      "url": "https://www.legis.ga.gov/api/document/docs/default-source/senate-research-office-document-library/final-passage-doc-2023-pdf.pdf?sfvrsn=31e63f20_0",
+      "license": "Georgia statute text and legislative documents (government edicts)",
+      "kind": "legislative-summary",
+      "content_check": "pdf",
+      "store": "pdf-text",
+      "path": "sources/legis/sro-2023.txt",
+      "span": "annotation",
+      "extracted_with": "pdftotext 26.04.0 -layout",
+      "note": "Not the Legislative Counsel's table of Code sections amended: that 2023 summary could not be found. This report gives a synopsis of each bill passed in 2023, grouped by Senate committee, with no list of Code sections.",
+      "sha256": "c2959c11ca76075e854e9e9848b8a06be34241d3c3945f2cc61b762adf1c4fb0",
+      "bytes": 596347,
+      "text_sha256": "22285e586d220253b463d3c318807c384e163b5165d9757bb27091b1ff3deadf"
+    },
+    {
+      "id": "ga-lc-summary-2024",
+      "title": "Summary of General Statutes Enacted at the 2024 Session of the General Assembly of Georgia, Office of Legislative Counsel, with its table of Code sections amended and enacted",
+      "url": "https://www.legis.ga.gov/api/document/docs/default-source/legislative-counsel-document-library/2024-general-statutes-summary-pdf.pdf?sfvrsn=38862f9_8",
+      "license": "Georgia statute text and legislative documents (government edicts)",
+      "kind": "legislative-summary",
+      "content_check": "pdf",
+      "store": "pdf-text",
+      "path": "sources/legis/summary-2024.txt",
+      "span": "annotation",
+      "extracted_with": "pdftotext 26.04.0 -layout",
+      "sha256": "4efa5bc94c3bb7eec9fd56ef0feda89cea7df79582983e9e2f72f69619596e7b",
+      "bytes": 2421235,
+      "text_sha256": "128a3c098083357cff620e719e0cdfee3fe46196c0d356475151278130531af0"
+    },
+    {
+      "id": "ga-lc-summary-2025",
+      "title": "Summary of General Statutes Enacted at the 2025 Session of the General Assembly of Georgia, Office of Legislative Counsel, with its table of Code sections amended and enacted",
+      "url": "https://www.legis.ga.gov/api/document/docs/default-source/legislative-counsel-document-library/25sumdoc.pdf?sfvrsn=95973fc9_4",
+      "license": "Georgia statute text and legislative documents (government edicts)",
+      "kind": "legislative-summary",
+      "content_check": "pdf",
+      "store": "pdf-text",
+      "path": "sources/legis/summary-2025.txt",
+      "span": "annotation",
+      "extracted_with": "pdftotext 26.04.0 -layout",
+      "sha256": "529a4532bd164327b815828b8ef5cf3d50098b25e44bd5dcae9cfc0fd955930d",
+      "bytes": 2077875,
+      "text_sha256": "e9671d6bd118f66912238d489f70cf3e682c1c2c4203369e1b618e002a314c07"
+    },
+    {
+      "id": "ga-lc-summary-2026",
+      "title": "Summary of General Statutes Enacted at the 2026 Session of the General Assembly of Georgia, Office of Legislative Counsel, with its table of Code sections amended and enacted",
+      "url": "https://www.legis.ga.gov/api/document/docs/default-source/general-statutes/sumdoc2026_finalb6de4f3e-b2e8-49d5-bc38-34c4f39c2207.pdf?sfvrsn=5a8f5400_3",
+      "license": "Georgia statute text and legislative documents (government edicts)",
+      "kind": "legislative-summary",
+      "content_check": "pdf",
+      "store": "pdf-text",
+      "path": "sources/legis/summary-2026.txt",
+      "span": "annotation",
+      "extracted_with": "pdftotext 26.04.0 -layout",
+      "sha256": "e4bea5dea73f3997393d3914f69cf1871482135a751349591573b86049e7719e",
+      "bytes": 1014513,
+      "text_sha256": "458b1c0270d74940849d3d72f582bf6b4d615f3f9a93cece973adf670e71b118"
+    },
+    {
+      "id": "ga-laws-2025-hb327",
+      "title": "HB 327 (2025), LC 48 1516S/AP, as signed by the Governor",
+      "url": "https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download",
+      "license": "Georgia statute text and legislative documents (government edicts)",
+      "kind": "session-law",
+      "content_check": "pdf",
+      "store": "pdf-text",
+      "path": "sources/ga-laws/2025-hb327.txt",
+      "span": "statute",
+      "extracted_with": "pdftotext 26.04.0 -layout",
+      "sha256": "8d3be4c493ee3e52646fc2df55057838a3d4193a913e72fbde4dcbc21110a0fb",
+      "bytes": 430450,
+      "text_sha256": "e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b",
+      "page_images": [
+        "https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download"
+      ]
+    },
+    {
       "id": "cap-ga-157-183",
       "title": "Reed v. Norman, 157 Ga. 183 (1924), Caselaw Access Project bulk JSON",
       "url": "https://static.case.law/ga/157/cases/0183-01.json",

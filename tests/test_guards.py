@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SELFTESTS = {
     "scripts/research_leak_guard.sh": [
         "PASS public files",
-        "PASS rejected all eight planted violations",
+        "PASS rejected all ten planted violations",
     ],
     "scripts/no_ai_trailers.sh": ["PASS clean history", "PASS rejected both forbidden lines"],
     "scripts/relate_version_assert.py": ["PASS installed package", "PASS rejected different"],

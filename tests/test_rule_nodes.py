@@ -36,8 +36,8 @@ WHERE (r:Rule AND NOT (r.verified AND r.gap_reason = '')) OR (r:SurvivorshipRule
 RETURN r.id AS id ORDER BY id
 """
 HEX64 = re.compile(r"[0-9a-f]{64}")
-# Eras verified by machine whose person check is still to come. None today.
-AWAITING_PERSON_CHECK: set[str] = set()
+# Eras verified by machine whose person check is still to come.
+AWAITING_PERSON_CHECK = {"ga-ocga-53-2-1-2022"}
 
 
 def sha256_of(file: str | None) -> str | None:
@@ -93,6 +93,7 @@ def test_every_usable_rule_node_in_a_fresh_graph_passes(
         "ga-1985-ocga-53-4-2",
         "ga-ocga-53-10-2",
         "ga-ocga-53-2-1",
+        "ga-ocga-53-2-1-2022",
     ]
     # Gap and unverified eras settle nothing, so they are left out, by name.
     assert skipped == ["ga-1968-gap", "ga-before-1863"]

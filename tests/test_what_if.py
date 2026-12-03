@@ -6,7 +6,7 @@ import ast
 import inspect
 import json
 from dataclasses import asdict, replace
-from datetime import date
+from datetime import date, timedelta
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
@@ -23,6 +23,8 @@ from everyheir.rules import REPO_ROOT, load_rules
 OLD = "ga-1969-widow-takes"
 MODERN = "ga-ocga-53-2-1"
 DAY = date(2015, 2, 3)
+# The first day no rule era covers, so a death then is refused whatever eras are added.
+NEWEST_END = max(load_rules().eras, key=lambda era: era.start).end
 
 
 def snapshot(g: Graph) -> bytes:
@@ -259,7 +261,7 @@ def test_an_inherited_share_passes_on_the_given_day_only_in_the_answer() -> None
 @pytest.mark.parametrize(
     ("who", "day", "code"),
     [
-        ("owner", date(2026, 12, 3), "no_era"),
+        ("owner", NEWEST_END, "no_era"),
         ("child", DAY, "bad_value"),
         ("original", DAY, "bad_value"),
     ],
@@ -278,17 +280,24 @@ def test_only_a_living_owner_can_pass_a_share_under_a_known_rule(
     assert snapshot(g) == before
 
 
-def test_a_death_past_the_newest_era_says_so_plainly() -> None:
+def newest_cutoff() -> tuple[str, date, str]:
+    """The newest era's id, the first day it doesn't cover, and the month before that day."""
     newest = max(load_rules().eras, key=lambda e: e.start)
-    assert newest.end == date(2022, 7, 1)
+    assert newest.end is not None
+    return newest.id, newest.end, f"{newest.end - timedelta(days=1):%B %Y}"
+
+
+def test_a_death_past_the_newest_era_says_so_plainly() -> None:
+    era_id, end, month = newest_cutoff()
+    day = end + timedelta(days=3)
     g = owners()
     before = snapshot(g)
-    (scenario,) = g.what_if(dies_tomorrow="owner", tract="land", on=date(2026, 12, 4)).scenarios
+    (scenario,) = g.what_if(dies_tomorrow="owner", tract="land", on=day).scenarios
     assert scenario.refusal
     (reason,) = scenario.refusal.reasons
     assert reason.code == "no_era"
-    assert reason.message.startswith("no rule era covers deaths after June 2022 yet")
-    assert newest.id in reason.message and "2026-12-04" in reason.message
+    assert reason.message.startswith(f"no rule era covers deaths after {month} yet")
+    assert era_id in reason.message and day.isoformat() in reason.message
     assert snapshot(g) == before
 
 
@@ -450,11 +459,12 @@ def test_cli_uses_tomorrow_at_each_call(
     args = ["what-if", "--family", "reed-v-norman", "--dies-tomorrow", "owner", "--tract", "land"]
     assert cli.main(args) == 0
     assert "hypothetical: owners of land on 2015-02-03" in capsys.readouterr().out
-    Clock.current = date(2022, 12, 31)
+    _, end, month = newest_cutoff()
+    Clock.current = end - timedelta(days=1)
     assert cli.main(args) == 1
     out = capsys.readouterr().out
-    assert "no_era" in out and "2023-01-01" in out
-    assert "no_era: no rule era covers deaths after June 2022 yet" in out
+    assert "no_era" in out and end.isoformat() in out
+    assert f"no_era: no rule era covers deaths after {month} yet" in out
     assert all(line.startswith("hypothetical: ") for line in out.splitlines())
 
 

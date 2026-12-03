@@ -254,6 +254,13 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
         for quote_id, share in SHARE_LINE_QUOTES.items():
             if quote_id not in rule_text:
                 problems.append(f"no quote {quote_id} for {share}")
+    # Statute text an era's dates rest on beyond its own section, such as the act that left it
+    # unchanged. Each phrase must be in its quote, like any other evidence.
+    coverage = (raw.get("evidence") or {}).get("coverage")
+    if coverage is not None:
+        problems.extend(
+            _check_evidence("coverage", _evidence_items(coverage), rule_text, date_text)
+        )
     return (not problems, problems)
 
 

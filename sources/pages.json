@@ -369,6 +369,76 @@
       "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c01a01s53-1-1"
     },
     {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "spouse-and-descendants",
+      "source": "ocga-r86-title53",
+      "file": "sources/ocga/r86/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "spouse-alone",
+      "source": "ocga-r86-title53",
+      "file": "sources/ocga/r86/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "children-first-degree",
+      "source": "ocga-r86-title53",
+      "file": "sources/ocga/r86/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "after-born-children",
+      "source": "ocga-r86-title53",
+      "file": "sources/ocga/r86/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "effective-date",
+      "source": "ocga-r86-title53",
+      "file": "sources/ocga/r86/53-1-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html#t53c01a01s53-1-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "hb327-keeps-after-born-rule",
+      "source": "ga-laws-2025-hb327",
+      "file": "sources/ga-laws/2025-hb327.txt",
+      "url": "https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download"
+    },
+    {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "hb327-mother-side",
+      "source": "ga-laws-2025-hb327",
+      "file": "sources/ga-laws/2025-hb327.txt",
+      "url": "https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download"
+    },
+    {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "hb327-father-proof",
+      "source": "ga-laws-2025-hb327",
+      "file": "sources/ga-laws/2025-hb327.txt",
+      "url": "https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download"
+    },
+    {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "hb327-chapter-2-starts-at-53-2-2",
+      "source": "ga-laws-2025-hb327",
+      "file": "sources/ga-laws/2025-hb327.txt",
+      "url": "https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download"
+    },
+    {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "hb327-father-side",
+      "source": "ga-laws-2025-hb327",
+      "file": "sources/ga-laws/2025-hb327.txt",
+      "url": "https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download"
+    },
+    {
       "rule": "ga-ocga-53-10-2",
       "quote": "simultaneous-death",
       "source": "ocga-r85-title53",

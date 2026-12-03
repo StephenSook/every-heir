@@ -1,8 +1,8 @@
 {
   "file": "rules/georgia.json",
-  "sha256": "def3d9c16c4a2afedc7c6eba358f9c1631eaa372176e72e1bcfd1831921db19e",
+  "sha256": "3808421a327a8896707aad18465b8065084e06bfaa6501bc81e7f3fb16b68e20",
   "frozen_on": "2026-12-03",
-  "reason": "Record the delegated person checks of the 1982 and 1985 eras of O.C.G.A. 53-4-2, and note that O.C.G.A. 53-4-3 continues past its quoted clause while the engine refuses every husband in the 1982 era.",
+  "reason": "Add ga-ocga-53-2-1-2022 for deaths from 2022-07-01 to 2027-01-01: O.C.G.A. 53-2-1 as Code release 86 prints it, byte for byte release 85's text, checked against the tables of Code sections amended at the 2024 to 2026 sessions, the 2023 Senate Research Office report and HB 327 (2025) as signed, whose own text the era's coverage evidence quotes.",
   "note": "This hash identifies the current rules. The held-out seal uses rules/frozen.json.",
   "history": [
     {
@@ -74,6 +74,11 @@
       "sha256": "d2e80b88da2900cd93e0657666d75347a5f2f7b82295bbf52e08abd45946ecf0",
       "frozen_on": "2026-12-03",
       "reason": "Two read eras of O.C.G.A. 53-4-2: the 1982 Official Code (Nov 1, 1982 to Jul 1, 1985) and the 1985 amendment (Jul 1, 1985 to Jan 1, 1998), each quoted from search snippets of two printings or from the Digital Library of Georgia's session laws. The 1982 husband-with-children quote ends where both printings agree."
+    },
+    {
+      "sha256": "def3d9c16c4a2afedc7c6eba358f9c1631eaa372176e72e1bcfd1831921db19e",
+      "frozen_on": "2026-12-03",
+      "reason": "Record the delegated person checks of the 1982 and 1985 eras of O.C.G.A. 53-4-2, and note that O.C.G.A. 53-4-3 continues past its quoted clause while the engine refuses every husband in the 1982 era."
     }
   ]
 }

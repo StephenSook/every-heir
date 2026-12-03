@@ -161,10 +161,10 @@ uv run python scripts/rollback_check.py
 It prints:
 
 ```text
-committed store data/every-heir.rl: 65 nodes, 69 relationships
-copy opened for writing: 65 nodes, 69 relationships
-after one CREATE inside the transaction: 66 nodes, 69 relationships
-after rollback_transaction: 65 nodes, 69 relationships, no rollback-probe node
+committed store data/every-heir.rl: 76 nodes, 79 relationships
+copy opened for writing: 76 nodes, 79 relationships
+after one CREATE inside the transaction: 77 nodes, 79 relationships
+after rollback_transaction: 76 nodes, 79 relationships, no rollback-probe node
 data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
 ```
 
@@ -293,9 +293,11 @@ License: Apache 2.0 (binary)
 | Source | Version or date | License | Use in the graph |
 | --- | --- | --- | --- |
 | Georgia Supreme Court and Court of Appeals opinions, [Caselaw Access Project](https://case.law) bulk JSON | the year in each case's citation | CC0 1.0 | The families in `families/`: people, child links, marriages, deaths and holdings, each fact with a quote from the opinion, plus the court's own figures for the check |
-| [Official Code of Georgia Annotated, Title 53](https://unicourt.github.io/cic-code-ga/), release 85, from Public.Resource.Org via `unicourt/cic-code-ga` | 2022 | CC0 1.0 | `Quote` nodes for the current Code's rule |
+| [Official Code of Georgia Annotated, Title 53](https://unicourt.github.io/cic-code-ga/), releases 85 and 86, from Public.Resource.Org via `unicourt/cic-code-ga` | 2022 | CC0 1.0 | `Quote` nodes for the current Code's rule |
+| Official Code of Georgia Annotated, 1982, search snippets of two printings from [Google Books](https://books.google.com) | 1982 | Government edicts | `Quote` nodes for the 1982 era |
 | Earlier Codes of Georgia, scans on the [Internet Archive](https://archive.org) | printed 1861, 1867, 1873 and 1933 | Public domain (government edicts) | `Quote` nodes for earlier rule eras |
-| Georgia Laws (session laws), [Digital Library of Georgia](https://dlg.usg.edu) text layer | 1968 and 1969 | Government edicts | `Quote` nodes for when the rule changed |
+| Georgia Laws (session laws), [Digital Library of Georgia](https://dlg.usg.edu) text layer | 1968, 1969, 1981 and 1985 | Government edicts | `Quote` nodes for when the rule changed |
+| HB 327 as signed, from [gov.georgia.gov](https://gov.georgia.gov), and the General Assembly's summaries of the acts passed, from [legis.ga.gov](https://www.legis.ga.gov): the Legislative Counsel's for 2024 to 2026 and the Senate Research Office's for 2023 | 2023 to 2026 | Government edicts | The check that 53-2-1 didn't change after release 86, and `Quote` nodes from HB 327 |
 
 Every source's URL, SHA-256 and the lines read from it are in `sources/manifest.json`.
 Find a readable page for each statute quote and each court opinion in [`sources/pages.json`](sources/pages.json) (an Internet Archive scan page, a Code section, a session-law record, a Google Books volume or a case.law page).

@@ -4,7 +4,7 @@
 
 Georgia only. This is information, not legal advice.
 
-Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `def3d9c16c4a2afedc7c6eba358f9c1631eaa372176e72e1bcfd1831921db19e`.
+Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `3808421a327a8896707aad18465b8065084e06bfaa6501bc81e7f3fb16b68e20`.
 
 Under every era the engine works the same way:
 
@@ -24,6 +24,7 @@ Every refusal code, with a plain reason and a fix, is on [refusals.md](refusals.
 | `ga-1982-ocga-53-4-2` | 1982-11-01 | 1985-07-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
 | `ga-1985-ocga-53-4-2` | 1985-07-01 | 1998-01-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/4. With exactly 4 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
 | `ga-ocga-53-2-1` | 1998-01-01 | 2022-07-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3. | Verified, with a recorded check. |
+| `ga-ocga-53-2-1-2022` | 2022-07-01 | 2027-01-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3. | Verified, but no check is recorded yet, so it's refused on the release path. |
 
 ## Georgia law before the Code of 1863 (not verified)
 
@@ -254,6 +255,54 @@ With descendants, the spouse counts as one more child line and takes that share,
 > Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired.
 
 [O.C.G.A. 53-1-1(b)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-1-1.txt`, SHA-256 `8fb93d551cea36289587bed86ea6119eee373bfa95621cffaf49ad07c9eb9bc4`.
+
+## O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 86 (2022.11), checked against the acts of 2023 to 2026
+
+`ga-ocga-53-2-1-2022`, from 2022-07-01 until 2027-01-01. Verified, but no check is recorded yet, so it's refused on the release path.
+
+HB 327 (2025), effective July 1, 2025, rewrote 53-2-2 to 53-2-5 and added 53-2-9: when a child born out of wedlock inherits, how a father is proved, and children from assisted reproduction. It doesn't change 53-2-1, and it says 53-2-1(b)(1) still applies. The engine doesn't model those sections. It states each child's eligibility as an assumption. The 2023 source is a Senate Research Office synopsis, not the Legislative Counsel's table, which couldn't be found. SB 135 (2023) changed paternity testing standards, which bear on proof, not on shares.
+
+With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3.
+
+> If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child’s share, per stirpes; provided, however, that the spouse’s portion shall not be less than a one-third share;
+
+[O.C.G.A. 53-2-1(c)(1)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir.
+
+[O.C.G.A. 53-2-1(c)(1)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;
+
+[O.C.G.A. 53-2-1(c)(3)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;
+
+[O.C.G.A. 53-2-1(b)(1)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired.
+
+[O.C.G.A. 53-1-1(b)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-1-1.txt`, SHA-256 `8fb93d551cea36289587bed86ea6119eee373bfa95621cffaf49ad07c9eb9bc4`.
+
+> the requirements of paragraph (1) of subsection (b) of Code Section 53-2-1 shall remain
+
+[Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-27(b)](https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download), source file `sources/ga-laws/2025-hb327.txt`, SHA-256 `e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b`.
+
+> A child born out of wedlock may inherit in the same manner as though legitimate
+
+[Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(1)](https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download), source file `sources/ga-laws/2025-hb327.txt`, SHA-256 `e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b`.
+
+> There is other clear and convincing evidence that the child is the child of the
+
+[Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(2)(A)(vi)](https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download), source file `sources/ga-laws/2025-hb327.txt`, SHA-256 `e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b`.
+
+> Said title is further amended by revising Code Section 53-2-2, which is reserved, as follows:
+
+[Ga. L. 2025, HB 327, Section 34](https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download), source file `sources/ga-laws/2025-hb327.txt`, SHA-256 `e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b`.
+
+> A child born out of wedlock may not inherit from or through the child's father,
+
+[Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(2)(A)](https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download), source file `sources/ga-laws/2025-hb327.txt`, SHA-256 `e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b`.
 
 ## O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)
 

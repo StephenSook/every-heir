@@ -4746,7 +4746,9 @@
       "died_from": "2023-06-01",
       "died_to": "2023-06-01",
       "election": null,
-      "era_ids": [],
+      "era_ids": [
+       "ga-ocga-53-2-1-2022"
+      ],
       "id": "parent",
       "name": "Parent",
       "settled": false
@@ -4755,11 +4757,45 @@
      "descendants": null,
      "descent_over_bound": false,
      "development": false,
-     "eras": [],
+     "eras": [
+      {
+       "applies_to": "either",
+       "descendants": "per_stirpes",
+       "end_before": "2027-01-01",
+       "floor_den": 3,
+       "floor_num": 1,
+       "gap_code": null,
+       "gap_reason": "",
+       "id": "ga-ocga-53-2-1-2022",
+       "person_checked": false,
+       "person_problems": [
+        "no person has checked quotes ['after-born-children', 'children-first-degree', 'effective-date', 'hb327-chapter-2-starts-at-53-2-2', 'hb327-father-proof', 'hb327-father-side', 'hb327-keeps-after-born-rule', 'hb327-mother-side', 'spouse-alone', 'spouse-and-descendants']"
+       ],
+       "problems": [],
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "hb327-chapter-2-starts-at-53-2-2",
+        "hb327-father-proof",
+        "hb327-father-side",
+        "hb327-keeps-after-born-rule",
+        "hb327-mother-side",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
+       "start": "2022-07-01",
+       "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 86 (2022.11), checked against the acts of 2023 to 2026",
+       "unsettled_line_counts": [],
+       "verified": true
+      }
+     ],
      "refused": [
       {
-       "code": "no_era",
-       "message": "no rule era has been entered for a death on 2023-06-01"
+       "code": "not_person_checked",
+       "message": "rule era ga-ocga-53-2-1-2022 has no recorded check that still counts: no person has checked quotes ['after-born-children', 'children-first-degree', 'effective-date', 'hb327-chapter-2-starts-at-53-2-2', 'hb327-father-proof', 'hb327-father-side', 'hb327-keeps-after-born-rule', 'hb327-mother-side', 'spouse-alone', 'spouse-and-descendants']"
       }
      ],
      "spouses": null,
@@ -19527,7 +19563,7 @@
    "family": "survivorship-unverified"
   }
  ],
- "engine_sha256": "9c49769b9d0caa801a8567ce2266a48b819ec5b7990ff59d68ada95468925fbc",
+ "engine_sha256": "103880f014daf5de64e1f82307e75b7e5632076dff63f37fc500d0a2ea7f2b6c",
  "generator": "ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py",
  "int64_max": "9223372036854775807",
  "rationals": {
@@ -36022,5 +36058,5 @@
    }
   ]
  },
- "rules_sha256": "def3d9c16c4a2afedc7c6eba358f9c1631eaa372176e72e1bcfd1831921db19e"
+ "rules_sha256": "3808421a327a8896707aad18465b8065084e06bfaa6501bc81e7f3fb16b68e20"
 }

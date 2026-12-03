@@ -1,6 +1,6 @@
 {
   "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
-  "built_at_commit": "9ce9abab9334ab150126b45498f72b6c2c4b6652",
+  "built_at_commit": "b2c7747c0238a15ef3c57641c5647ab3ad3a729a",
   "built_on": "2026-12-03",
   "facts": {
     "court.development.figures": {
@@ -118,7 +118,7 @@
       "source": "families/*.json"
     },
     "graph.nodes": {
-      "value": 65,
+      "value": 76,
       "tag": "MEASURED",
       "what": "nodes in the committed store",
       "source": "data/every-heir.rl (relate-db, read-only)"
@@ -130,7 +130,7 @@
       "source": "data/every-heir.rl (relate-db, read-only)"
     },
     "graph.relationships": {
-      "value": 69,
+      "value": 79,
       "tag": "MEASURED",
       "what": "relationships in the committed store",
       "source": "data/every-heir.rl (relate-db, read-only)"
@@ -934,7 +934,7 @@
       "source": "uv run python scripts/relate_footprint.py"
     },
     "rules.eras": {
-      "value": 7,
+      "value": 8,
       "tag": "MEASURED",
       "what": "Georgia rule eras in the rules file",
       "source": "rules/georgia.json, read by everyheir.rules.load_rules"

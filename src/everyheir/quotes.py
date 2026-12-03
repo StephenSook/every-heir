@@ -85,6 +85,9 @@ def manifest_files(root: Path) -> dict[str, SourceFile]:
     for source in data["sources"]:
         if source["store"] in ("whole", "snippets"):
             entries = [(source["path"], source["sha256"], source["span"])]
+        elif source["store"] == "pdf-text":
+            # The repo keeps the PDF's text layer; its own SHA-256 is text_sha256.
+            entries = [(source["path"], source["text_sha256"], source["span"])]
         else:
             entries = [(e["path"], e["sha256"], e["span"]) for e in source["extracts"]]
         for path, digest, span in entries:

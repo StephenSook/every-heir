@@ -31,7 +31,7 @@ Stdout
 
 ```text
 Every Heir court check. Not legal advice.
-rules def3d9c16c4a  engine 9c49769b9d0c  mode: release (only eras a person has checked)
+rules 3808421a327a  engine 103880f014da  mode: release (only eras a person has checked)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, not seen before
   deaths, under the rule eras:
@@ -186,7 +186,7 @@ Stdout
 ```text
 Every Heir holdings. Not legal advice.
 Reed v. Norman, 157 Ga. 183 (1924)
-rules def3d9c16c4a  engine 9c49769b9d0c  mode: release (only eras a person has checked)
+rules 3808421a327a  engine 103880f014da  mode: release (only eras a person has checked)
 
 deaths up to 1920-12-31, in the family file's order:
   jj-reed (J. J. Reed), died between 1898-01-01 and 1899-12-31: settled under ga-1863-widow-elects
@@ -258,7 +258,7 @@ Not legal advice.
 
 ## `everyheir what-if`
 
-Ask what one death would change, then roll back every change. Every line starts with `hypothetical:`. A death tomorrow is refused with `no_era`, because no rule era covers deaths after June 2022 yet. Earlier deaths in the family, and whether the person is a living owner, are checked first.
+Ask what one death would change, then roll back every change. Every line starts with `hypothetical:`. A death on or after 2027-01-01 is refused with `no_era`, because no rule era covers it yet. Earlier deaths in the family, and whether the person is a living owner, are checked first.
 
 ```bash
 uv run --frozen everyheir what-if --family ID (--both-orders PERSON | --dies-tomorrow PERSON --tract TRACT | --death PERSON --era ERA) [--development]
@@ -282,7 +282,7 @@ Stdout
 hypothetical: jj-reed settled under ga-1969-widow-takes
 hypothetical: rachel-norman-reed receives 1/2 [spouse-and-descendants] https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text
 hypothetical: jc-reed receives 1/2 [children-first-degree] https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt
-hypothetical: graph before 65 nodes 57 relationships, during 65 nodes 60 relationships, after 65 nodes 57 relationships
+hypothetical: graph before 76 nodes 67 relationships, during 76 nodes 70 relationships, after 76 nodes 67 relationships
 hypothetical: the store was not changed.
 ```
 
@@ -673,7 +673,7 @@ Stdout
 
 ```text
 Every Heir court check. Not legal advice.
-rules def3d9c16c4a  engine 9c49769b9d0c  mode: release (only eras a person has checked)
+rules 3808421a327a  engine 103880f014da  mode: release (only eras a person has checked)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, not seen before
   deaths, under the rule eras:
@@ -1141,7 +1141,7 @@ Stdout
 Relate v1.5.0
 relate-db 1.5.0
 data/every-heir.rl
-sha256 2b32aa48b240ed89fe66d7bb7129f6e989d429f158015e395323bd39c0ef5c74
+sha256 a54683fc195e6eb40037a1f795ee2a1a091f588e4be861c290aa260e40d9281b
 matches data/MANIFEST.sha256
 Relate 1.5.0, opened read-only with no RELATE_PREVIEW
 owners equal data/export/reed-v-norman.json on 2 dates
@@ -1239,10 +1239,10 @@ uv run --frozen python -I -B scripts/rollback_check.py
 Stdout
 
 ```text
-committed store data/every-heir.rl: 65 nodes, 69 relationships
-copy opened for writing: 65 nodes, 69 relationships
-after one CREATE inside the transaction: 66 nodes, 69 relationships
-after rollback_transaction: 65 nodes, 69 relationships, no rollback-probe node
+committed store data/every-heir.rl: 76 nodes, 79 relationships
+copy opened for writing: 76 nodes, 79 relationships
+after one CREATE inside the transaction: 77 nodes, 79 relationships
+after rollback_transaction: 76 nodes, 79 relationships, no rollback-probe node
 data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
 ```
 
@@ -1304,7 +1304,7 @@ Stdout
 
 ```text
 data/every-heir.rl
-sha256 2b32aa48b240ed89fe66d7bb7129f6e989d429f158015e395323bd39c0ef5c74
+sha256 a54683fc195e6eb40037a1f795ee2a1a091f588e4be861c290aa260e40d9281b
 matches data/MANIFEST.sha256
 Relate 1.5.0, opened read-only with no RELATE_PREVIEW
 owners equal data/export/reed-v-norman.json on 2 dates
@@ -2358,7 +2358,7 @@ Stdout
 
 ```text
 {
-  "sha256": "2b32aa48b240ed89fe66d7bb7129f6e989d429f158015e395323bd39c0ef5c74",
+  "sha256": "a54683fc195e6eb40037a1f795ee2a1a091f588e4be861c290aa260e40d9281b",
   "constraints": 100
 }
 ```

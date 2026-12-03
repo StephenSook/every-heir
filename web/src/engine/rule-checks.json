@@ -1,5 +1,5 @@
 {
-  "rules_sha256": "def3d9c16c4a2afedc7c6eba358f9c1631eaa372176e72e1bcfd1831921db19e",
+  "rules_sha256": "3808421a327a8896707aad18465b8065084e06bfaa6501bc81e7f3fb16b68e20",
   "checks": {
     "ga-before-1863": {
       "verified": false,
@@ -28,6 +28,10 @@
     "ga-ocga-53-2-1": {
       "verified": true,
       "person_checked": true
+    },
+    "ga-ocga-53-2-1-2022": {
+      "verified": true,
+      "person_checked": false
     },
     "ga-ocga-53-10-2": {
       "verified": true,
@@ -79,6 +83,16 @@
     "ga-ocga-53-2-1/children-first-degree": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;",
     "ga-ocga-53-2-1/after-born-children": "Children of the decedent who are born after the decedent\u2019s death are considered children in being at the decedent\u2019s death, provided they were conceived prior to the decedent\u2019s death, were born within ten months of the decedent\u2019s death, and survived 120 hours or more after birth;",
     "ga-ocga-53-2-1/effective-date": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year\u2019s support, succession, or inheritance shall be impaired.",
+    "ga-ocga-53-2-1-2022/spouse-and-descendants": "If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child\u2019s share, per stirpes; provided, however, that the spouse\u2019s portion shall not be less than a one-third share;",
+    "ga-ocga-53-2-1-2022/spouse-alone": "Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir.",
+    "ga-ocga-53-2-1-2022/children-first-degree": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;",
+    "ga-ocga-53-2-1-2022/after-born-children": "Children of the decedent who are born after the decedent\u2019s death are considered children in being at the decedent\u2019s death, provided they were conceived prior to the decedent\u2019s death, were born within ten months of the decedent\u2019s death, and survived 120 hours or more after birth;",
+    "ga-ocga-53-2-1-2022/effective-date": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year\u2019s support, succession, or inheritance shall be impaired.",
+    "ga-ocga-53-2-1-2022/hb327-keeps-after-born-rule": "the requirements of paragraph (1) of subsection (b) of Code Section 53-2-1 shall remain",
+    "ga-ocga-53-2-1-2022/hb327-mother-side": "A child born out of wedlock may inherit in the same manner as though legitimate",
+    "ga-ocga-53-2-1-2022/hb327-father-proof": "There is other clear and convincing evidence that the child is the child of the",
+    "ga-ocga-53-2-1-2022/hb327-chapter-2-starts-at-53-2-2": "Said title is further amended by revising Code Section 53-2-2, which is reserved, as follows:",
+    "ga-ocga-53-2-1-2022/hb327-father-side": "A child born out of wedlock may not inherit from or through the child's father,",
     "ga-ocga-53-10-2/simultaneous-death": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter."
   }
 }

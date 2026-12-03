@@ -3601,3 +3601,14 @@ One entry per change: what changed, why, and how it was checked.
 - What: the eras branch takes in main through 5757441, including PR #21's read fixes. Every generated file is rebuilt and a CHANGES row records the combined engine. The commands page says scripts/freeze_rules.py writes `rules/current.json` and leaves the held-out seal's hash in `rules/frozen.json` alone, and that check-opinions exits 2 when the rules hash in `rules/current.json` doesn't match. `check-opinions` now prints "seen before the held-out freeze (rules/frozen.json)" in place of "seen before the rules froze".
 - Why: main's commands page still said freeze_rules writes `rules/frozen.json`, and the freeze-wording test caught it along with the CLI's own line.
 - Checked: the freeze-wording test passes over every doc main added. The commands page regenerates and passes its check.
+
+### Carry 53-2-1 forward to the end of 2026, checked against what changed since
+
+- What: a new era, `ga-ocga-53-2-1-2022`, covers deaths from 2022-07-01 to 2027-01-01 with the 1998 era's values, quoted from Code release 86 (2022.11), the last public release. Its text of 53-1-1, 53-2-1 and 53-10-2 is release 85's byte for byte. A current-text test checks the rest:
+  - the Legislative Counsel's tables of Code sections amended at the 2024, 2025 and 2026 sessions list hundreds of sections, but never 53-2-1;
+  - the Senate Research Office's 2023 report names no act changing it, and the manifest says plainly it isn't the Legislative Counsel's table, which couldn't be found;
+  - HB 327 (2025), as signed, rewrites 53-2-2 to 53-2-5 and adds 53-2-9, and never revises 53-2-1.
+
+  The era's new `coverage` evidence quotes the signed act on each point: its first chapter 2 revision is 53-2-2, it says 53-2-1(b)(1) still applies, and a child born out of wedlock still inherits from the father only with proof. The new era waits for a person check before release mode uses it. A death on or after 2027-01-01 is refused with `no_era`, and the commands page and the what-if tests read that date from the rules file. scripts/fetch_sources.py gains a `pdf-text` store: the repo keeps a PDF's text layer, and the manifest pins both the PDF's SHA-256 at its origin and the text's. The leak guard lets the General Assembly's summaries keep the Legislative Counsel's public phone numbers, and its self-test proves nothing else is exempt.
+- Why: the families this is for have deaths in 2025 and 2026, and every death after June 2022 was refused.
+- Checked: the era tests failed first on the old rules and manifest. A 2026 death with three children settles 1/3 and 2/9 each in development mode. Release mode refuses it with `not_person_checked` until the person check, and refuses 2027-01-01 with `no_era`. A coverage phrase its quote doesn't state unverifies the era. `fetch_sources.py --check` passes on all six new sources.

@@ -369,11 +369,18 @@ def test_a_person_check_lapses_when_a_quoted_source_file_changes(tmp_path: Path)
     extract = root / "sources" / "ocga" / "r85" / "53-2-1.txt"
     extract.write_text(extract.read_text(encoding="utf-8") + " extra words\n", encoding="utf-8")
     manifest = root / "sources" / "manifest.json"
-    text = manifest.read_text(encoding="utf-8")
-    old = manifest_files(REPO_ROOT)["sources/ocga/r85/53-2-1.txt"].sha256
-    new = hashlib.sha256(extract.read_bytes()).hexdigest()
-    assert text.count(old) == 1
-    manifest.write_text(text.replace(old, new), encoding="utf-8")
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    # Release 86 prints the same text, so only the release-85 entry is re-pinned.
+    (entry,) = [
+        e
+        for s in data["sources"]
+        if s["id"] == "ocga-r85-title53"
+        for e in s["extracts"]
+        if e["path"] == "sources/ocga/r85/53-2-1.txt"
+    ]
+    assert entry["sha256"] == manifest_files(REPO_ROOT)["sources/ocga/r85/53-2-1.txt"].sha256
+    entry["sha256"] = hashlib.sha256(extract.read_bytes()).hexdigest()
+    manifest.write_text(json.dumps(data), encoding="utf-8")
     era = load_rules(root).era("ga-ocga-53-2-1")
     assert era.verified, era.problems
     assert not era.person_checked

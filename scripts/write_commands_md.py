@@ -58,6 +58,13 @@ def python_script(
     )
 
 
+# The first day no rule era covers, read from the rules file, so the page follows a new era.
+NEWEST_END = max(
+    json.loads((ROOT / "rules" / "georgia.json").read_text(encoding="utf-8"))["eras"],
+    key=lambda era: era["from"],
+)["to"]
+
+
 COMMANDS = (
     Command(
         "everyheir check-opinions",
@@ -95,8 +102,8 @@ COMMANDS = (
         f"{CLI} what-if --family ID (--both-orders PERSON | --dies-tomorrow PERSON --tract TRACT"
         " | --death PERSON --era ERA) [--development]",
         "Ask what one death would change, then roll back every change. Every line starts with"
-        " `hypothetical:`. A death tomorrow is refused with `no_era`, because no rule era covers"
-        " deaths after June 2022 yet. Earlier deaths in the family, and whether the person is a"
+        f" `hypothetical:`. A death on or after {NEWEST_END} is refused with `no_era`, because no"
+        " rule era covers it yet. Earlier deaths in the family, and whether the person is a"
         " living owner, are checked first.",
         "Reads the family and rules. It builds the graph in memory and leaves it as it was.",
         (

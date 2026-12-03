@@ -845,6 +845,142 @@
           "rule_sha256": "9faabadcda2312b86bcd37fb620c6097e6459f2596cc3fa5081af1c0a1aef1ba"
         }
       ]
+    },
+    {
+      "id": "ga-ocga-53-2-1-2022",
+      "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 86 (2022.11), checked against the acts of 2023 to 2026",
+      "from": "2022-07-01",
+      "to": "2027-01-01",
+      "start_basis": "coverage",
+      "start_note": "O.C.G.A. 53-2-1 took effect January 1, 1998. This era covers deaths from 2022-07-01, where the release-85 era ends, and quotes release 86 (2022.11), whose text of 53-1-1, 53-2-1 and 53-10-2 is byte for byte release 85's.",
+      "to_reason": "No Code release after 86 is public. The Legislative Counsel's tables of Code sections amended at the 2024, 2025 and 2026 sessions don't list 53-2-1, and the Senate Research Office's 2023 report names no act changing it. Acts of the 2027 session haven't been read, so a death on or after 2027-01-01 is refused.",
+      "note": "HB 327 (2025), effective July 1, 2025, rewrote 53-2-2 to 53-2-5 and added 53-2-9: when a child born out of wedlock inherits, how a father is proved, and children from assisted reproduction. It doesn't change 53-2-1, and it says 53-2-1(b)(1) still applies. The engine doesn't model those sections. It states each child's eligibility as an assumption. The 2023 source is a Senate Research Office synopsis, not the Legislative Counsel's table, which couldn't be found. SB 135 (2023) changed paternity testing standards, which bear on proof, not on shares.",
+      "spouse": {
+        "mode": "share_with_child_lines",
+        "floor": [
+          1,
+          3
+        ],
+        "requires_election": false,
+        "applies_to": "either"
+      },
+      "descendants": "per_stirpes",
+      "evidence": {
+        "from": {
+          "quote": "effective-date",
+          "says": "shall be effective on January 1, 1998"
+        },
+        "spouse.floor": {
+          "quote": "spouse-and-descendants",
+          "says": "shall not be less than a one-third share"
+        },
+        "spouse.mode": {
+          "quote": "spouse-and-descendants",
+          "says": "the spouse shall share equally with the children"
+        },
+        "spouse.requires_election": {
+          "quote": "spouse-and-descendants",
+          "says": "the spouse shall share equally"
+        },
+        "spouse.applies_to": {
+          "quote": "spouse-alone",
+          "says": "survived by a spouse"
+        },
+        "descendants": {
+          "quote": "children-first-degree",
+          "says": "taking, per stirpes, the share that child would have taken if in life"
+        },
+        "coverage": [
+          {
+            "quote": "hb327-chapter-2-starts-at-53-2-2",
+            "says": "revising Code Section 53-2-2"
+          },
+          {
+            "quote": "hb327-keeps-after-born-rule",
+            "says": "Code Section 53-2-1 shall remain"
+          },
+          {
+            "quote": "hb327-father-side",
+            "says": "may not inherit from or through the child's father"
+          },
+          {
+            "quote": "hb327-father-proof",
+            "says": "other clear and convincing evidence"
+          }
+        ]
+      },
+      "quotes": [
+        {
+          "id": "spouse-and-descendants",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(1)",
+          "text": "If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child’s share, per stirpes; provided, however, that the spouse’s portion shall not be less than a one-third share;"
+        },
+        {
+          "id": "spouse-alone",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(1)",
+          "text": "Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir."
+        },
+        {
+          "id": "children-first-degree",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(3)",
+          "text": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;"
+        },
+        {
+          "id": "after-born-children",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(b)(1)",
+          "text": "Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;"
+        },
+        {
+          "id": "effective-date",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-1-1.txt",
+          "cite": "O.C.G.A. 53-1-1(b)",
+          "text": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired."
+        },
+        {
+          "id": "hb327-keeps-after-born-rule",
+          "source": "ga-laws-2025-hb327",
+          "file": "sources/ga-laws/2025-hb327.txt",
+          "text": "the requirements of paragraph (1) of subsection (b) of Code Section 53-2-1 shall remain",
+          "cite": "Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-27(b)"
+        },
+        {
+          "id": "hb327-mother-side",
+          "source": "ga-laws-2025-hb327",
+          "file": "sources/ga-laws/2025-hb327.txt",
+          "text": "A child born out of wedlock may inherit in the same manner as though legitimate",
+          "cite": "Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(1)"
+        },
+        {
+          "id": "hb327-father-proof",
+          "source": "ga-laws-2025-hb327",
+          "file": "sources/ga-laws/2025-hb327.txt",
+          "text": "There is other clear and convincing evidence that the child is the child of the",
+          "cite": "Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(2)(A)(vi)"
+        },
+        {
+          "id": "hb327-chapter-2-starts-at-53-2-2",
+          "source": "ga-laws-2025-hb327",
+          "file": "sources/ga-laws/2025-hb327.txt",
+          "text": "Said title is further amended by revising Code Section 53-2-2, which is reserved, as follows:",
+          "cite": "Ga. L. 2025, HB 327, Section 34"
+        },
+        {
+          "id": "hb327-father-side",
+          "source": "ga-laws-2025-hb327",
+          "file": "sources/ga-laws/2025-hb327.txt",
+          "text": "A child born out of wedlock may not inherit from or through the child's father,",
+          "cite": "Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(2)(A)"
+        }
+      ]
     }
   ],
   "survivorship": [

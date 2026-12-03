@@ -266,7 +266,9 @@ REFUSED = {
     # "Unless the shares exceed four in number": with four child lines it isn't read whether the
     # widow's own share counts, so the count is refused.
     "four-child-lines-1990": Refuses(lambda: family("1990-08-01", 4), ("shares_count_unsettled",)),
-    "first-day-after-release-85": Refuses(lambda: family("2022-07-01", 1), ("no_era",)),
+    # The 2022 era waits for a person check before release, and nothing covers 2027 yet.
+    "first-day-after-release-85": Refuses(lambda: family("2022-07-01", 1), ("not_person_checked",)),
+    "first-day-of-2027": Refuses(lambda: family("2027-01-01", 1), ("no_era",)),
     # "The nearest degree in which there is any survivor": with no child alive, which degree
     # the grandchildren stand in is not settled by a read case.
     "every-child-predeceased-2006": Refuses(
