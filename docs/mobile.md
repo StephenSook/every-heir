@@ -545,3 +545,10 @@ From `ios/scripts/scan-binary.sh` on the build 2 archive:
 - A launch failure ("The store did not open" or "This copy did not verify") has no retry for the
   same reason: the bundled store either fails its SHA-256 check or will not open, and reading it
   again cannot change that.
+- When an owner has two lines of descent with the same number of steps, the phones may number
+  them in a different order from the web. Both phones list the shortest line first and keep the
+  order they walked the family in for a tie. The web keeps the order of the Cypher query, which
+  breaks a tie by the people's ids. The shares and the arithmetic on each line are the same.
+  Only the "Line 1 of 2" and "Line 2 of 2" labels of tied lines can swap.
+- The phones show one tract, the one with the lowest id. Every family the app ships, and every
+  family you enter on a phone, has one tract, so no shipped data has a second tract to miss.

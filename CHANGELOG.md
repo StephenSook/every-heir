@@ -4139,3 +4139,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `docs/mobile.md` now gives the core vectors as 58 deaths in 52 families (28 settle, 30 refuse, 22 refusal codes) with 219 settled shares (209 with a line, 144 through two links or more), the exports as 11 deaths with 6 settled, and the random corpus as 967 deaths (556 settled, 411 refused). `docs/mobile-test.md` gives the iPhone as 1.1 (9) and the test-function counts as 103, 13, 103 and 27. A new test, `tests/test_mobile_doc_counts.py`, recomputes every one of these numbers from the vectors, exports, test sources and build files.
 - Why: the audit found these counts stale (M12, L12). The vectors moved with the floor citation and the replay fix, and new tests changed the function counts, but nothing checked the docs.
 - Checked: the test fails 5 of 5 on the old docs and passes on the new ones. ruff, ruff format and mypy pass on it.
+
+### The mobile docs list tied-line numbering and the one tract as known limits
+
+- What: `docs/mobile.md` "Known limits" adds two entries. Tied lines of descent can be numbered differently on the phones and the web: both phones keep their walk order for a tie, the web keeps the Cypher query's order, and the shares and arithmetic are the same. The phones show one tract, the one with the lowest id, and every shipped or entered family has one tract.
+- Why: the audit (L7, L8) found both. They are deferred as known limits.
+- Checked: the iPhone (`Worksheet.lines`) and Android (`FamilyStore` path walk) both sort by step count and keep walk order for ties, `cypher/owner_paths.cypher` orders by owner, length and node ids, both phones pick the tract with the smallest id, and every family in `data/export` has one tract.
