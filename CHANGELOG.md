@@ -3813,3 +3813,141 @@ One entry per change: what changed, why, and how it was checked.
 - What: README's phone section now says "Apple approved iPhone build 6 (1.0) on December 3, 2026. The App Store link goes here when the app is live." and "Its signed APK goes on the repo's v1.0.0 release, with its SHA-256 sidecar, when the repository goes public." docs/mobile.md records the approval (App Store Connect read version 1.0 as PENDING_DEVELOPER_RELEASE, manual release) and adds build 8 (1.1) to the build table. claims.yml replaces the three build 6 rows with one approval row, points the two APK rows at the new sentence and adds a sidecar row bound to release-android.sh's sha256-sidecars check. tests/test_claims_ledger.py follows: the untested list names the approval row, and the App Store link line is the one phone sentence besides the full-record line that is not a claim.
 - Why: build 6 was approved on December 3 and is no longer in review, and the APK release date now depends on when the repository goes public. Both new lines stay true whichever way version 1.0 is released.
 - Checked: App Store Connect's API on 2026-12-03 read version 1.0 as PENDING_DEVELOPER_RELEASE with releaseType MANUAL. `gh release view v1.0.0` finds no release yet. claims_grep, the claims ledger tests and the README tests pass.
+
+### The agent guide runs the unclear-date check before holdings, and the README says the raw line skips it
+
+- What:
+  - The AGENTS.md Holdings section now runs `cypher/holdings_unclear.cypher` first, with the same parameters, and reports `as_of_unclear` if it returns a row. It does the same for `read_cypher` over MCP.
+  - The README says the raw `relate` line and `read_cypher` with that one query skip the check, and points to `everyheir holdings` for the checked answer.
+- Why: the cross-lane audit found the guide sent an agent straight to holdings.cypher. On 1899-06-01 that query prints an owner row for Reed, while `everyheir holdings` refuses because J. J. Reed's death range includes the date.
+- Checked: both new tests failed first. The relate CLI printed a row for 1899-06-01, holdings_unclear returned J. J. Reed, and `everyheir holdings` exited 1.
+
+### The CLI says Georgia only, and a held-out case reads "predicted before the court's answers were added"
+
+- What:
+  - `everyheir holdings` and `everyheir check-opinions` open with "Georgia only. Not legal advice.", and holdings closes with it.
+  - A held-out family's header in check-opinions now reads "held-out set, predicted before the court's answers were added" instead of "not seen before".
+  - The sealed result line is unchanged byte for byte. The commands page is regenerated.
+- Why: the cross-lane audit found:
+  - the CLI never said Georgia only, as the README, the web app and the phones do;
+  - "not seen before" sat right above the rerun's "not blind" lines and read as a contradiction.
+- Checked: the banner, header and holdings tests failed first. The pinned Reed transcript test still proves every other line is as it was at 5d4a77c.
+
+### The refusal list has rows for the entry server's bad_arguments and tool_error
+
+- What: docs/refusals.json and docs/refusals.md list `bad_arguments` (the tool's arguments don't match its schema) and `tool_error` (the tool stopped on an error it didn't expect), both raised when a model calls a tool. The every-code-has-a-row test now scans the entry server's `_refusal` calls too.
+- Why: the cross-lane audit found `everyheir mcp` returned both codes with no row in the list.
+- Checked: the scan test failed first with both codes missing. A new test drives the server with bad arguments and with a tool that raises, and matches each fix to its row.
+
+### The court cases table names a held-out case whose deaths settle differently today
+
+- What: the closing line under the README's court cases table says today's engine gives every held-out case the same result on the figures a court decided. It then names each case whose deaths settle differently today, computed from the sealed record and today's replay. Today that's Gigger v. White: refused as `unverified_era` at the seal, settled under `ga-1985-ocga-53-4-2` today, and it has no figure a court decided.
+- Why: the cross-lane audit found that "the same result" compared only verdicts, so it hid Gigger's change.
+- Checked: the new test failed first. `write_court_families.py --check` passes.
+
+### holdings keys each statute line by its era
+
+- What: `everyheir holdings` lists each statute line the shares rest on once per (era, quote id), shown as `quote-id (era):`. It used to key by quote id alone.
+- Why: the cross-lane audit found five quote ids reused across eras with different sources. A family that crosses eras printed only the first era's text and link. children-first-degree, for one, is Code of 1861 text in 1950 and the 1982 O.C.G.A. in 1990.
+- Checked: the new test builds a 1950 and 1990 family that settles under ga-1863-widow-elects and ga-1985-ocga-53-4-2, and failed first. The pinned Reed transcript test maps the lines back to their 5d4a77c form and still matches. The commands page is regenerated.
+
+### The README says the MCP entry tools don't ask the eligibility question
+
+- What: the README's MCP section says the entry tools take each child link as the facts state it and don't ask the eligibility question, which the web app and the phone apps ask. The adoption limit now says the question comes "in the web app or a phone app".
+- Why: the cross-lane audit found the README said every family you enter yourself answers the question, but `add_child_link` takes only the two ids.
+- Checked: the new test failed first. It also checks that add_child_link's schema holds only child and parent.
+
+### The README names the 1982 floor citation as a limit
+
+- What: a README limit line says that when the 1982 to 1985 widow's floor of one-fifth applies, the share cites the child's-part sentence, not the one-fifth clause.
+- Why: from the eras' review. The 1985 era's quote already holds its one-fourth clause, but the 1982 era's child's-part quote stops before the one-fifth clause. Changing the citation needs all four engines and their parity vectors at once, so it waits until after build 8.
+- Checked: the new test settles six child lines in 1983 to a widow's 1/5 citing spouse-and-descendants without "fifth". It failed first on the missing line, and it fails again once the citation is fixed, so the line comes out with the fix.
+
+### The README shows what-if --dies-tomorrow
+
+- What: a new README section, "If an owner died tomorrow", shows `everyheir what-if --dies-tomorrow` on J. C. Reed with its real output from 2026-12-03. The death goes in inside a transaction that's always rolled back, and the graph counts show it: 67 relationships before, 79 during, 67 after. The record names no heir for him, so it refuses with `no_heirs_in_scope`. A death on or after 2027-01-01, where the newest rule era ends, is refused with `no_era`.
+- Why: the orchestrator lifted the hold on describing this once #25 was merged and green.
+- Checked: the new test failed first. It runs the command with the CLI's today() frozen to the run date, compares the block byte for byte, and checks the cutoff against the newest era's end in rules/georgia.json. The commands page already reads its cutoff from the rules.
+
+### The what-if section leads with a real settlement, labelled as a hypothetical
+
+- What: the README section is now "Ask what one death would change". It leads with `what-if --death jj-reed --era ga-1969-widow-takes` on Reed, which asks what J. J. Reed's estate would have been if the 1969 rule had applied. It says plainly that the court applied the 1863 rule, so this isn't what happened. It settles 1/2 each to Rachel Norman Reed and J. C. Reed, and the counts show the rollback (67, 70, 67). The dies-tomorrow refusal on J. C. Reed follows, then the 2027-01-01 cutoff.
+- Why: a refusal is a weak first example of the feature. Every example stays on real people from the 1924 opinion, as the project's real-data rule requires.
+- Checked: the test runs both commands and compares both blocks byte for byte, the dies-tomorrow one with today() frozen to its run date. It requires the hypothetical label. It failed against the README without the section.
+
+### The agent guide names the earliest record, the retry date and the eligibility question
+
+- What: AGENTS.md now covers three things the raw path doesn't check:
+  - the queries don't know the family file's earliest record, and `everyheir holdings` exits 2 and names it for an earlier date;
+  - after `as_of_unclear`, a retry may use a date before the death's range starts or on or after its last day;
+  - before each `add_child_link` the agent asks the eligibility question, and reports `inheritance_unconfirmed` without a yes.
+- Why: review round 1 on #32 (Astra) found:
+  - the raw queries return J. J. Reed at 1/1 on 1883-02-28, where the CLI exits 2;
+  - the old retry advice ruled out the range's last day, which already answers (1899-12-31);
+  - the entry steps linked a child with no question, so a 2010 death settled the whole estate to that child.
+- Checked: both new tests failed first. They run the CLI on 1899-12-31 (exit 0) and 1883-02-28 (exit 2).
+
+### The README scopes the apps' eligibility question to a family you enter yourself
+
+- What: the README says the web app and the phone apps ask the eligibility question before each child link of a family you enter yourself.
+- Why: review round 1 on #32 (Astra) found that the web's Edit family sheet on a court family adds a child with no question, so "before each child link" overstated it. That gap is the web lane's to fix.
+- Checked: the README test failed first.
+
+### The check-opinions header says "predicted" only when the seal holds the case
+
+- What: a family's header says "predicted before the court's answers were added" only for a held-out case the sealed record holds. A held-out case whose answers aren't added yet says so. Any other unseen family says "not seen before the held-out freeze (rules/frozen.json)".
+- Why: review round 1 on #32 (Astra) found the header credited a prediction to any family with seen_before_freeze false, a development family included. That flag only records when the builder saw the figures.
+- Checked: the new test failed first on a development family. It also covers a held-out case with no sealed entry.
+
+### The court table's closing line compares each decided figure and the replay
+
+- What: the closing line compares each figure a court decided, one by one, with the seal. It then names each case whose replay differs from the sealed prediction, with "the same rule eras, different shares" when only the shares moved. `scripts/write_court_families.py` has `closing_line` for this.
+- Why: review round 1 on #32 (Astra) found that comparing verdicts missed a changed figure in a family already refused, and comparing death eras missed a share change under the same era.
+- Checked: the new test plants both (a Jones v. Alexander figure, a Roach v. Roach share) and failed first. Today the line still names only Gigger v. White.
+
+### The MCP refusal reasons cover what the server says
+
+- What: `bad_arguments` now says the arguments aren't a JSON object, a field is missing or extra, or a value doesn't fit. `tool_error` says the tool raised an error it didn't expect.
+- Why: review round 1 on #32 (Astra) found the old reason left out a value that doesn't fit, and the test compared only the fix.
+- Checked: the new test probes all four argument problems, and each gets bad_arguments with the listed fix. It failed first.
+
+### The web court page is regenerated, and a Python test keeps it current
+
+- What: web/src/evidence/court.json is regenerated. Gigger v. White's four figures now show 1/4 matched under today's engine instead of `unverified_era`. A new Python test runs web/scripts/court-evidence.py and compares its output with the committed file.
+- Why: review round 1 on #32 (Astra) found the page still showed the result from before #25. Only a browser test compared the file.
+- Checked: the new test failed first.
+
+### The mixed-era citation test pins each era's own link
+
+- What: the test now checks that each era's statute line carries that era's own link for children-first-degree, not just that the two links differ.
+- Why: review round 1 on #32 (Astra) found the test passed with the two links swapped.
+- Checked: with the links swapped in cli.py, the new test fails. The old one passed.
+
+### The agent guide stops when the eligibility answer isn't known
+
+- What: AGENTS.md step 2 now handles each answer to the eligibility question:
+  - on a yes, the agent links the child;
+  - on a no, it leaves the child out and says the shares leave them out;
+  - if the person doesn't know, it reports `inheritance_unconfirmed` and stops, without calling settle_all or read_holdings.
+- Why: review round 2 on #32 (Astra) found that the guide withheld an unconfirmed link and then settled anyway. With a parent dying in 2010, the confirmed sibling's share changed from 1/2 to 1/1.
+- Checked: the test failed first. It also now requires the question before add_child_link: with the link moved first, it fails.
+
+### The court table's closing line compares refusal reasons and only real outcome changes
+
+- What: the per-figure comparison includes a refused figure's reasons. A case is named under "the replay differs" only when its deaths' eras or its shares differ from the sealed prediction. A flag on the equal-split baseline, or a death's person-checked mark, doesn't count.
+- Why: review round 2 on #32 (Astra) found:
+  - a figure refused for different reasons read as the same result;
+  - a baseline-only change was called "the same rule eras, different shares".
+- Checked: the test plants a reasons change (Bell v. Carter) and a baseline-only change (Payton v. Johnson), and failed first. The README line didn't change.
+
+### The MCP refusal test checks the reason the server gives
+
+- What: each bad-arguments probe also checks the start of the server's own reason, for example "The tool needs these fields (parent)".
+- Why: review round 2 on #32 (Astra) found the test passed with the server's reason swapped.
+- Checked: with the missing-field reason swapped for the extra-field one in mcp_server.py, the test fails.
+
+### The court evidence script reads its own checkout
+
+- What: web/scripts/court-evidence.py finds its data from its own path instead of the installed package's.
+- Why: review round 2 on #32 (Astra) found its test could read a sibling checkout through a shared virtual environment.
+- Checked: the regenerated court.json is byte for byte the committed one, and its test passes.

@@ -29,6 +29,11 @@ WORDING: dict[str, tuple[str, str]] = {
         " where the nearest relatives take, is not built yet.",
         NO_FAMILY_FIX + " The engine stops here instead of guessing.",
     ),
+    "bad_arguments": (
+        "The tool's arguments don't match its schema: they aren't a JSON object, a field is"
+        " missing or extra, or a value doesn't fit.",
+        "Use the tool schema from tools/list.",
+    ),
     "already_linked": (
         "This child is already linked to this parent.",
         "Enter each child link once.",
@@ -197,6 +202,10 @@ WORDING: dict[str, tuple[str, str]] = {
         "A link names someone who has not been entered.",
         "Add the person first.",
     ),
+    "tool_error": (
+        "The tool raised an error it didn't expect, so nothing it was asked to do can be trusted.",
+        "Start a new connection and enter the facts again.",
+    ),
     "unknown_tool": (
         "There is no tool by that name.",
         "Use one of the tools listed.",
@@ -265,6 +274,9 @@ def table(
     when["owner_estate_unsettled"] = {"holdings"}
     when["settle_first"] = {"model_tool"}
     when["unknown_tool"] = {"model_tool"}
+    # Raised by the entry server (everyheir mcp) around a tool call.
+    when["bad_arguments"] = {"model_tool"}
+    when["tool_error"] = {"model_tool"}
     # Raised by the client, before add_child, when the eligibility question isn't answered yes.
     when["inheritance_unconfirmed"] = {"entry"}
     when["store_not_verified"] = {"phone_store"}
