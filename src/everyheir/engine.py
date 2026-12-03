@@ -121,6 +121,14 @@ class Share:
 
 
 @dataclass(frozen=True)
+class LeftOut:
+    person: str
+    name: str
+    reason: str
+    detail: str
+
+
+@dataclass(frozen=True)
 class Settlement:
     decedent: str
     era_id: str
@@ -1224,6 +1232,13 @@ class Graph:
         return Scenario(order, tuple(settlements))
 
     # Reading ownership.
+
+    def left_out(self, decedent: str) -> list[LeftOut]:
+        """Relatives who took no share at this settled death, with the reason for each."""
+        return [
+            LeftOut(r["person"], r["name"] or r["person"], r["reason"], ", ".join(r["details"]))
+            for r in self.query(query("left_out"), x=decedent)
+        ]
 
     def holdings(self, tract: str, as_of: date) -> Holdings:
         """Owners of a tract on a date. Raises ShareRangeError if a path's product or a sum

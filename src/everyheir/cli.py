@@ -27,12 +27,19 @@ from typing import Any, Never
 
 from everyheir import court_check as cc
 from everyheir import export, sealed
-from everyheir.engine import Graph, Refusal, Settlement
+from everyheir.engine import Graph, LeftOut, Refusal, Settlement
 from everyheir.families import FamilyError, build_graph, date_range, family_paths, load_family
 from everyheir.rules import REPO_ROOT, load_rules
 
 RELEASE = "release (only eras a person has checked)"
 DEVELOPMENT = "development (eras no person has checked yet are used, and marked)"
+LEFT_OUT_WORDING = {
+    "died_before": "died before this death, {}",
+    "treated_as_died_before": "treated as dying before this death under {}",
+    "line_taken_by_closer": "{} took this line's share",
+    "outside_the_line_that_took": "the estate went to {}",
+    "unexplained": "the graph does not explain why",
+}
 
 
 def _frac(value: Fraction | None) -> str:
@@ -250,7 +257,11 @@ def _when(span: tuple[date, date]) -> str:
 
 
 def _death_block(
-    raw: dict[str, Any], person: str, result: Settlement | Refusal | None, blocked: str | None
+    raw: dict[str, Any],
+    person: str,
+    result: Settlement | Refusal | None,
+    blocked: str | None,
+    left_out: Sequence[LeftOut] = (),
 ) -> list[str]:
     names = {p["id"]: p["name"] for p in raw["people"]}
     head = f"  {person} ({names[person]}), {_when(_span(raw, person))}: "
@@ -272,6 +283,9 @@ def _death_block(
         f"    {s.heir:<{width}}  {f'{s.num}/{s.den}':<6} {s.name}  [{s.quote_id}]"
         for s in result.shares
     ]
+    for relative in left_out:
+        why = LEFT_OUT_WORDING[relative.reason].format(relative.detail)
+        lines.append(f"    took nothing: {relative.name} ({why})")
     lines += [f"    assumed: {a}" for a in result.assumptions]
     return lines
 
@@ -333,7 +347,8 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
             print(f"deaths up to {as_of}, in the family file's order:")
         blocked = None
         for person, result in counted:
-            print("\n".join(_death_block(raw, person, result, blocked)))
+            left_out = graph.left_out(person) if isinstance(result, Settlement) else []
+            print("\n".join(_death_block(raw, person, result, blocked, left_out)))
             if isinstance(result, Refusal):
                 blocked = person
         for person in later:

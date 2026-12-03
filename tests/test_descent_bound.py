@@ -71,6 +71,7 @@ def test_no_cypher_file_walks_child_of_without_the_bound() -> None:
     assert {name for name, _ in quantified} == {
         "baseline_descendants.cypher",
         "descendants.cypher",
+        "left_out.cypher",
         "guard_add_child.cypher",
         "guard_add_marriage.cypher",
         "loop_path.cypher",
