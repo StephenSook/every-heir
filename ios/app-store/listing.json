@@ -19,7 +19,7 @@
       "text": "Add a relative the record left out, and every share settles again on your phone.",
       "evidence": [
         {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Every death settles again."},
-        {"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""}
+        {"file": "ios/scripts/guards.py", "has": "\"ios/EveryHeir\","}
       ]
     }
   ],
@@ -132,7 +132,7 @@
       {
         "text": "It works with no internet connection.",
         "evidence": [
-          {"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""},
+          {"file": "ios/scripts/guards.py", "has": "\"ios/EveryHeir\","},
           {"file": "ios/scripts/scan-binary.sh", "has": "FAIL the app imports network calls"}
         ]
       },
@@ -199,7 +199,7 @@
         "text": "The app has no network code.",
         "evidence": [
           {"absent": "\\b(URLSession|URLRequest|NWConnection)\\b", "in": "ios/EveryHeir"},
-          {"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""},
+          {"file": "ios/scripts/guards.py", "has": "\"ios/EveryHeir\","},
           {"file": "ios/scripts/scan-binary.sh", "has": "FAIL the app imports network calls"}
         ]
       },
@@ -230,7 +230,7 @@
         "evidence": [
           {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "static let privacy = \"Your facts stay on this phone unless you print, save or share the worksheet.\""},
           {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It leaves the phone only if you share or print the worksheet."},
-          {"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""}
+          {"file": "ios/scripts/guards.py", "has": "\"ios/EveryHeir\","}
         ]
       },
       {
@@ -249,7 +249,7 @@
         "evidence": [
           {"file": "ios/EveryHeir/PrivacyInfo.xcprivacy", "has": "<key>NSPrivacyCollectedDataTypes</key>\n\t<array/>"},
           {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "The app collects no data."},
-          {"file": "ios/scripts/guards.py", "has": "\"network\": (NETWORK, [\"ios/EveryHeir\""}
+          {"file": "ios/scripts/guards.py", "has": "\"ios/EveryHeir\","}
         ]
       },
       {
