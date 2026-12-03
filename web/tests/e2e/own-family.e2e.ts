@@ -228,6 +228,33 @@ test('asks for a widow election when the entered facts use that rule', async ({ 
   await expect(page.locator('.land-case time')).toHaveAttribute('datetime', '1920-01-04');
 });
 
+test('the worksheet states what the shares assume, a widow who took dower included', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  await page.getByLabel('Date of death or range').fill('1920-01-01 to 1920-01-04');
+  await eligibility.selectOption('yes');
+  await page.getByRole('combobox', { name: "Widow's election" }).selectOption('dower');
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('1 owner');
+  await page.getByRole('button', { name: 'Open worksheet' }).click();
+  const assumed = page.locator('[data-worksheet-assumptions]');
+  await expect(assumed.getByRole('heading', { level: 2 })).toHaveText('What these shares assume');
+  await expect(assumed.getByRole('heading', { level: 3 })).toHaveText(["Parent's death"]);
+  // The release engine's sentences, in its order (src/everyheir/engine.py).
+  await expect(assumed.getByRole('listitem')).toHaveText([
+    'Spouse is treated as married to Parent at the death, as entered',
+    "Child's birth date is not recorded; treated as born before Parent died",
+    "Child is treated as a birth child able to inherit from Parent: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+    'Spouse took dower, so she has no share of the fee; the land is subject to her dower',
+  ]);
+  // Each sentence is printed once, not again under each owner's path.
+  await expect(page.locator('[data-worksheet]').getByText(/is treated as a birth child/)).toHaveCount(1);
+  await page.emulateMedia({ media: 'print' });
+  await expect(assumed).toBeVisible();
+});
+
 test('fix this focuses the field the refusal names', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);

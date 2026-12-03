@@ -228,6 +228,20 @@
   white-space: pre-wrap;
 }
 
+.worksheet-assumptions {
+  padding-block: var(--s-5);
+  border-block-end: var(--edge);
+}
+
+.worksheet-assumptions ul {
+  padding-inline-start: var(--s-5);
+}
+
+.worksheet-assumptions li {
+  margin-block-end: var(--s-1);
+  break-inside: avoid;
+}
+
 .worksheet-owner ol {
   padding-inline-start: var(--s-5);
 }
