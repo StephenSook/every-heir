@@ -4133,3 +4133,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `parity.test.ts`, `parity-settle.test.ts` and `verify.e2e.ts` compare the page's deaths with the exports and random vectors, leaving out `assumptions`. The settle test checks that each recorded settled death has an `assumptions` list.
 - Why: CI's web job failed on 89cc996 because Python now records each settled death's assumption lines and the page doesn't work them out yet. The web lane adds them and then compares them.
 - Checked: CI's web job is the check (node isn't available locally).
+
+### The mobile docs' counts are recomputed by a test
+
+- What: `docs/mobile.md` now gives the core vectors as 58 deaths in 52 families (28 settle, 30 refuse, 22 refusal codes) with 219 settled shares (209 with a line, 144 through two links or more), the exports as 11 deaths with 6 settled, and the random corpus as 967 deaths (556 settled, 411 refused). `docs/mobile-test.md` gives the iPhone as 1.1 (9) and the test-function counts as 103, 13, 103 and 27. A new test, `tests/test_mobile_doc_counts.py`, recomputes every one of these numbers from the vectors, exports, test sources and build files.
+- Why: the audit found these counts stale (M12, L12). The vectors moved with the floor citation and the replay fix, and new tests changed the function counts, but nothing checked the docs.
+- Checked: the test fails 5 of 5 on the old docs and passes on the new ones. ruff, ruff format and mypy pass on it.

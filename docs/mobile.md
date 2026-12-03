@@ -45,12 +45,12 @@ Its tests compare it with the Python engine's own output, never with a number ty
   what the engine's reads returned and what it decided for each death. It also writes rational
   cases from Python's `fractions.Fraction`.
 - `ios/EveryHeirCore/Tests/Vectors/core-vectors.json` is that output, committed. It records the
-  engine's SHA-256 and the rules' SHA-256 it came from. It holds 56 deaths in 50 families: 23
-  settle and 33 refuse, across 22 refusal codes. A line 30 generations deep settles. A line 31
+  engine's SHA-256 and the rules' SHA-256 it came from. It holds 58 deaths in 52 families: 28
+  settle and 30 refuse, across 22 refusal codes. A line 30 generations deep settles. A line 31
   generations deep is refused. Each settled share carries its line of child links from the
   person who died. The generator checks that the lines in share order give the same sentences
   as the engine. The core tests compare each phone line with the engine's.
-  There are 198 settled shares, 191 with a line and 144 through two links or more. A planted control
+  There are 219 settled shares, 209 with a line and 144 through two links or more. A planted control
   that gives the son's line to the daughter and hers to the son fails on both phones. Count them:
 
       python3 -c 'import json; d=json.load(open("ios/EveryHeirCore/Tests/Vectors/core-vectors.json")); x=[c for f in d["deaths"] for c in f["deaths"]]; print(len(x), sum("settled" in c for c in x), sum("refused" in c for c in x))'
@@ -155,9 +155,9 @@ after the SHA-256 check:
   the bundled `add_*` statements. The deaths are settled again in the export's order. Each
   death is compared (settled, era, person-checked, refusal codes, shares), and so are every
   tract's owners at the end of each settled death's date range (owner, fraction, path count,
-  died unsettled). 11 deaths, 5 settled, owners at 5 dates.
+  died unsettled). 11 deaths, 6 settled, owners at 6 dates.
 - The 500 test families in `vectors/random.json` (seed 20261204),
-  the same way: 959 deaths, 518 settled and 441 refused across 10 refusal codes, owners at 518
+  the same way: 967 deaths, 556 settled and 411 refused across 10 refusal codes, owners at 556
   dates.
 - A control: a changed share, a settled death shown as refused, a changed owner row, a missing
   date and a missing death are each reported as one difference.
