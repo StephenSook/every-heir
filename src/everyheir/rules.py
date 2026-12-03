@@ -387,7 +387,7 @@ def _quote(q: dict[str, Any], files: dict[str, SourceFile]) -> Quote:
         entry.url if entry else "",
         entry.sha256 if entry else "",
         q.get("cite") or "",
-        reading_text(q["text"]),
+        reading_text(q["text"], entry.reading if entry else ""),
     )
 
 

@@ -33,7 +33,22 @@ SCAN_BREAK = re.compile(r"(?<=[A-Za-z])- (?=[a-z])")
 BROKEN_WORD = re.compile(r"[A-Za-z]+- [a-z]+")
 
 
-def reading_text(text: str) -> str:
+# Google Books search snippets print OCR text with a space on both sides of each punctuation
+# mark ("( 2 ) If , upon", "one - fifth"). A source that names this rule gets its reading text
+# closed up: no space before , ; : . or ), none after (, and none around a hyphen between two
+# letters. Only spaces change, so the words and the punctuation stay the source's own.
+OCR_SPACING = "google-ocr-spacing"
+OCR_SPACE_BEFORE = re.compile(r"\s+(?=[,;:.)])")
+OCR_SPACE_AFTER = re.compile(r"(?<=\()\s+")
+OCR_SPACED_HYPHEN = re.compile(r"(?<=[A-Za-z]) - (?=[A-Za-z])")
+READING_RULES = frozenset({"", OCR_SPACING})
+
+
+def reading_text(text: str, rule: str = "") -> str:
+    if rule not in READING_RULES:
+        raise ValueError(f"no reading rule named {rule}")
+    if rule == OCR_SPACING:
+        text = OCR_SPACED_HYPHEN.sub("-", OCR_SPACE_AFTER.sub("", OCR_SPACE_BEFORE.sub("", text)))
     return SCAN_BREAK.sub("", text)
 
 
@@ -58,6 +73,7 @@ class SourceFile:
     sha256: str
     span: str
     title: str
+    reading: str = ""
 
 
 def manifest_files(root: Path) -> dict[str, SourceFile]:
@@ -65,7 +81,7 @@ def manifest_files(root: Path) -> dict[str, SourceFile]:
     data: dict[str, Any] = json.loads((root / "sources" / "manifest.json").read_text("utf-8"))
     files: dict[str, SourceFile] = {}
     for source in data["sources"]:
-        if source["store"] == "whole":
+        if source["store"] in ("whole", "snippets"):
             entries = [(source["path"], source["sha256"], source["span"])]
         else:
             entries = [(e["path"], e["sha256"], e["span"]) for e in source["extracts"]]
@@ -73,9 +89,16 @@ def manifest_files(root: Path) -> dict[str, SourceFile]:
             if span not in SPANS:
                 raise ValueError(f"{path}: span {span!r} is not one of {sorted(SPANS)}")
             files[path] = SourceFile(
-                source["id"], source["kind"], source["url"], path, digest, span, source["title"]
-            )
+                source["id"], source["kind"], source["url"], path, digest, span,
+                source["title"], source.get("reading", ""),
+            )  # fmt: skip
     return files
+
+
+# A snippet skips text where it prints "...". A quote must sit inside one stretch of a snippet,
+# so the stretches are joined with a mark no quote holds.
+SNIPPET_SKIP = re.compile(r"\.\.\.|\u2026")
+SNIPPET_GAP = " \u241e "
 
 
 @cache
@@ -83,6 +106,13 @@ def _text_of(path: Path, digest: str) -> str:
     raw = path.read_bytes()
     if path.suffix == ".json":
         data = json.loads(raw)
+        if "snippets" in data:
+            return SNIPPET_GAP.join(
+                normalise(part)
+                for snippet in data["snippets"]
+                for part in SNIPPET_SKIP.split(snippet["text"])
+                if normalise(part)
+            )
         body = data["casebody"]
         parts = [body.get("head_matter") or ""] + [o.get("text", "") for o in body["opinions"]]
         return normalise(" ".join(parts))
