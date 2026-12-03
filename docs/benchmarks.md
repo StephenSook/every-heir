@@ -47,6 +47,37 @@ The machine was busy at the start of every run.
 | 3 | 2.4 | 2.4 | 2.5 | 11.0 |
 | Median | 2.4 | 2.4 | 2.5 | - |
 
+## github-ubuntu-24.04
+
+AMD EPYC 9V45 96-Core Processor, 2 CPUs, 8 GB, Linux 7.0.0-1020-azure. [Timing record](../benchmarks/time-to-first-answer-github-ubuntu-24.04.json).
+
+### Warm uv cache
+
+Timed on 2026-12-03 at commit `081a52f` with 3 runs.
+Used `uv 0.11.17 (x86_64-unknown-linux-gnu)` and Python `3.13.13`.
+The one-minute load at the start ranged from 1.2 to 1.3.
+The machine was busy at the start of every run.
+
+| Run | First answer (s) | Sealed line (s) | Total (s) | Load at start |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 1.3 | 1.3 | 1.3 | 1.3 |
+| 2 | 1.0 | 1.0 | 1.1 | 1.2 |
+| 3 | 1.0 | 1.0 | 1.0 | 1.2 |
+| Median | 1.0 | 1.0 | 1.1 | - |
+
+### Cold uv cache
+
+Timed on 2026-12-03 at commit `081a52f` with 3 runs.
+Used `uv 0.11.17 (x86_64-unknown-linux-gnu)` and Python `3.13.13`.
+The one-minute load at the start ranged from 0.8 to 1.0.
+
+| Run | First answer (s) | Sealed line (s) | Total (s) | Load at start |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 3.1 | 3.1 | 3.1 | 0.8 |
+| 2 | 2.2 | 2.2 | 2.3 | 1.0 |
+| 3 | 1.9 | 1.9 | 1.9 | 1.0 |
+| Median | 2.2 | 2.2 | 2.3 | - |
+
 ## Model test
 
 The full model test took these median times per scored run.

@@ -3314,3 +3314,9 @@ One entry per change: what changed, why, and how it was checked.
 - Why: the first record had no CPU count, so the writer could not say the machine was busy. Every run's load was at least half the CPU count, so it now says so.
 - Note: the cold run had to write to a copy of the record. The timer's clean check lets its own record through only while it is untracked, and the record is now committed. That fix follows in its own commit.
 - Checked: `make_facts.py --check`, `write_benchmarks_md.py --check` and `write_commands_md.py --check` pass. The timing, facts, README and commands tests pass.
+
+### Add the GitHub Actions runner's first-answer timing
+
+- What: benchmarks/time-to-first-answer-github-ubuntu-24.04.json is the record the time-first-answer workflow uploaded (run 47044551410, at `081a52f`, 2026-12-03): an ubuntu-24.04 runner with 2 CPUs (AMD EPYC 9V45) and 8 GB, median 2.2 s to the first answer with an empty uv cache and 1.0 s warm, 3 runs each. FACTS gains its `quickstart.github-ubuntu-24.04.*` rows, docs/benchmarks.md its tables, and the README one sentence ("about 2 s cold and about 1 s warm"). docs/commands.md is rebuilt because `relate_footprint.py` prints README line numbers, which moved by one.
+- Why: a neutral second machine for the quick start's speed, next to the busy Mac.
+- Checked: the three writer checks pass, and the timing, facts, README and commands tests pass. The bench/time-first-answer branch is deleted after this commit.

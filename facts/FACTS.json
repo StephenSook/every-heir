@@ -1,6 +1,6 @@
 {
   "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
-  "built_at_commit": "4c0df86bd30dbb5dbe1ab8f1d89935968900b1d7",
+  "built_at_commit": "081a52f0104f710587aaf6dc3e8aa08a975f2a49",
   "built_on": "2026-12-03",
   "facts": {
     "court.development.figures": {
@@ -716,6 +716,96 @@
       "tag": "MEASURED",
       "what": "the pre-registration commit every model-test record names",
       "source": "uv run everyheir model-test --check (eval/PREREG.md)"
+    },
+    "quickstart.github-ubuntu-24.04.cold.commit": {
+      "value": "081a52f",
+      "tag": "MEASURED",
+      "what": "timed commit, uv cache cold",
+      "source": "benchmarks/time-to-first-answer-github-ubuntu-24.04.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
+    },
+    "quickstart.github-ubuntu-24.04.cold.first_answer_seconds": {
+      "value": "2.2",
+      "tag": "MEASURED",
+      "what": "median seconds from launching bash scripts/judge-demo.sh in a fresh clone to its first figure row, uv cache cold",
+      "source": "benchmarks/time-to-first-answer-github-ubuntu-24.04.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
+    },
+    "quickstart.github-ubuntu-24.04.cold.load_1m": {
+      "value": "0.8 to 1.0",
+      "tag": "MEASURED",
+      "what": "lowest to highest one-minute load at the start, uv cache cold",
+      "source": "benchmarks/time-to-first-answer-github-ubuntu-24.04.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
+    },
+    "quickstart.github-ubuntu-24.04.cold.measured_on": {
+      "value": "2026-12-03",
+      "tag": "MEASURED",
+      "what": "date, uv cache cold",
+      "source": "benchmarks/time-to-first-answer-github-ubuntu-24.04.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
+    },
+    "quickstart.github-ubuntu-24.04.cold.runs": {
+      "value": 3,
+      "tag": "MEASURED",
+      "what": "timed runs, uv cache cold",
+      "source": "benchmarks/time-to-first-answer-github-ubuntu-24.04.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
+    },
+    "quickstart.github-ubuntu-24.04.cold.sealed_line_seconds": {
+      "value": "2.2",
+      "tag": "MEASURED",
+      "what": "median seconds from launching bash scripts/judge-demo.sh in a fresh clone to its \"Sealed blind result\" line, uv cache cold",
+      "source": "benchmarks/time-to-first-answer-github-ubuntu-24.04.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
+    },
+    "quickstart.github-ubuntu-24.04.cold.total_seconds": {
+      "value": "2.3",
+      "tag": "MEASURED",
+      "what": "median seconds from launching bash scripts/judge-demo.sh in a fresh clone to the end of the run, uv cache cold",
+      "source": "benchmarks/time-to-first-answer-github-ubuntu-24.04.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
+    },
+    "quickstart.github-ubuntu-24.04.machine": {
+      "value": "AMD EPYC 9V45 96-Core Processor, 2 CPUs, 8 GB, Linux 7.0.0-1020-azure",
+      "tag": "MEASURED",
+      "what": "machine for the timings",
+      "source": "benchmarks/time-to-first-answer-github-ubuntu-24.04.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
+    },
+    "quickstart.github-ubuntu-24.04.warm.commit": {
+      "value": "081a52f",
+      "tag": "MEASURED",
+      "what": "timed commit, uv cache warm",
+      "source": "benchmarks/time-to-first-answer-github-ubuntu-24.04.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
+    },
+    "quickstart.github-ubuntu-24.04.warm.first_answer_seconds": {
+      "value": "1.0",
+      "tag": "MEASURED",
+      "what": "median seconds from launching bash scripts/judge-demo.sh in a fresh clone to its first figure row, uv cache warm",
+      "source": "benchmarks/time-to-first-answer-github-ubuntu-24.04.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
+    },
+    "quickstart.github-ubuntu-24.04.warm.load_1m": {
+      "value": "1.2 to 1.3",
+      "tag": "MEASURED",
+      "what": "lowest to highest one-minute load at the start, uv cache warm",
+      "source": "benchmarks/time-to-first-answer-github-ubuntu-24.04.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
+    },
+    "quickstart.github-ubuntu-24.04.warm.measured_on": {
+      "value": "2026-12-03",
+      "tag": "MEASURED",
+      "what": "date, uv cache warm",
+      "source": "benchmarks/time-to-first-answer-github-ubuntu-24.04.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
+    },
+    "quickstart.github-ubuntu-24.04.warm.runs": {
+      "value": 3,
+      "tag": "MEASURED",
+      "what": "timed runs, uv cache warm",
+      "source": "benchmarks/time-to-first-answer-github-ubuntu-24.04.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
+    },
+    "quickstart.github-ubuntu-24.04.warm.sealed_line_seconds": {
+      "value": "1.0",
+      "tag": "MEASURED",
+      "what": "median seconds from launching bash scripts/judge-demo.sh in a fresh clone to its \"Sealed blind result\" line, uv cache warm",
+      "source": "benchmarks/time-to-first-answer-github-ubuntu-24.04.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
+    },
+    "quickstart.github-ubuntu-24.04.warm.total_seconds": {
+      "value": "1.1",
+      "tag": "MEASURED",
+      "what": "median seconds from launching bash scripts/judge-demo.sh in a fresh clone to the end of the run, uv cache warm",
+      "source": "benchmarks/time-to-first-answer-github-ubuntu-24.04.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
     },
     "quickstart.mac.cold.commit": {
       "value": "4c0df86",
