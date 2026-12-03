@@ -4166,3 +4166,9 @@ One entry per change: what changed, why, and how it was checked.
   - relate-notes says the footprint script prints the first hit per family, and every hit with `--list`.
 - Why: from the cross-lane audit (M8, L4, L10, L13). Each sentence said more, or other, than the code does.
 - Checked: the README, claims-ledger, relate-notes, own-family, rules-only and from-empty tests pass. `fromempty --check` and `own-family-vectors.py --check` are current.
+
+### The web engine checks a death's date before counting descendants
+
+- What: `settle.ts` refuses a death with no date (`no_death_date`) before it runs the descent-depth check (`descent_too_deep`), the order engine.py and both phones use.
+- Why: from the cross-lane audit (L9). For an undated person with a line deeper than 30 generations, the web gave descent_too_deep and the others no_death_date.
+- Checked: the page settles only people the `deaths` query lists, and that query lists only dated people, so no page path reaches this case and no web test can show the old order. CI's web suite runs unchanged on the new order.
