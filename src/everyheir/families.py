@@ -90,8 +90,15 @@ class Expected:
     quote: str
 
 
+DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
 def _date(value: Any, label: str, problems: list[str]) -> date | None:
     if value is None:
+        return None
+    # date.fromisoformat also reads 20100101 and other forms, so check the written form first.
+    if not isinstance(value, str) or not DAY.fullmatch(value):
+        problems.append(f"{label}: {value!r} is not a YYYY-MM-DD date")
         return None
     try:
         return date.fromisoformat(value)

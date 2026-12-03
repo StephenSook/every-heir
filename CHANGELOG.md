@@ -4172,3 +4172,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `settle.ts` refuses a death with no date (`no_death_date`) before it runs the descent-depth check (`descent_too_deep`), the order engine.py and both phones use.
 - Why: from the cross-lane audit (L9). For an undated person with a line deeper than 30 generations, the web gave descent_too_deep and the others no_death_date.
 - Checked: the page settles only people the `deaths` query lists, and that query lists only dated people, so no page path reaches this case and no web test can show the old order. CI's web suite runs unchanged on the new order.
+
+### The family loader refuses a single day not written YYYY-MM-DD
+
+- What: `families.py` refuses an `alive_on` or `born_by` that isn't written `YYYY-MM-DD` before parsing it. CHANGES-AFTER-SEAL resolves the previous row to 73175f9 and adds the new engine digest.
+- Why: from the cross-lane audit (L1). The format page and the web and phone forms take `YYYY-MM-DD`, but Python's date parser also read `19230127`, `1923-1-27` and a date with a time.
+- Checked: the new test (three such forms refused, the committed Reed file clean) failed first, then passed. Every committed family still loads. The rebuilt outputs changed only the engine digest and build commit.

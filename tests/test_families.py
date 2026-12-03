@@ -301,3 +301,15 @@ def test_a_named_person_whose_death_has_no_upper_bound_needs_a_role() -> None:
     raw = reed()
     person(raw, "rachel-norman-reed")["died"] = {"after": "1920"}
     assert any(p.startswith("person rachel-norman-reed.named") for p in problems(raw))
+
+
+def test_a_single_day_must_be_written_yyyy_mm_dd() -> None:
+    """alive_on and born_by are single days written YYYY-MM-DD, as the format page says and the
+    web and phone forms require. Python's date parser also reads 20100101, so the loader checks
+    the form first."""
+    for compact in ("19230127", "1923-1-27", "1923-01-27T00:00"):
+        raw = reed()
+        person(raw, "jc-reed")["alive_on"] = compact
+        assert any(f"{compact!r} is not a YYYY-MM-DD date" in p for p in problems(raw)), compact
+    raw = reed()
+    assert not any("is not a YYYY-MM-DD date" in p for p in problems(raw))
