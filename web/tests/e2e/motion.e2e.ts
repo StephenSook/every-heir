@@ -228,19 +228,19 @@ test('land_bar_holds_still_across_the_replay', async ({ page }) => {
   const maxYear = await slider.evaluate((input: HTMLInputElement) => Number(input.max));
   const holdings = page.locator('[data-holdings-asof]');
   const stage = page.locator('.land-stage');
-  const note = page.locator('.asof-note');
-  const noteSlot = page.locator('.asof-note-wrap');
-  const noteSizer = noteSlot.locator('.asof-note-sizer');
+  const headline = page.locator('.land-answer');
+  const headlineSizer = headline.locator('.land-answer-sizer');
+  const refusal = page.getByRole('alert').filter({ hasText: 'as_of_unclear' });
   const stepTops: number[] = [];
   const stepDetailsTops: number[] = [];
   for (let year = firstYear; year <= maxYear; year++) {
     await slider.press(year === firstYear ? 'Home' : 'ArrowRight');
     await expect(holdings).toHaveAttribute('data-holdings-asof', new RegExp(`^${year}-`));
-    await expect(note).toHaveCSS('max-width', 'none');
-    await expect(noteSizer).toHaveCount(1);
-    const heights = await noteSlot.evaluate((slot) => ({
+    await expect(headline).toHaveCSS('max-width', 'none');
+    await expect(headlineSizer).toHaveCount(1);
+    const heights = await headline.evaluate((slot) => ({
       slot: slot.getBoundingClientRect().height,
-      sizer: slot.querySelector('.asof-note-sizer')!.getBoundingClientRect().height,
+      sizer: slot.querySelector('.land-answer-sizer')!.getBoundingClientRect().height,
     }));
     expect(heights.slot).toBe(heights.sizer);
     const { top, detailsTop } = await stage.evaluate((element) => {
@@ -252,11 +252,12 @@ test('land_bar_holds_still_across_the_replay', async ({ page }) => {
     });
     stepTops.push(top);
     stepDetailsTops.push(detailsTop);
+    // The engine refuses an unclear date.
     if (year === firstYear) {
-      await expect(note).toHaveText('Death date uncertain for J. J. Reed.');
-      await expect(note).toBeVisible();
+      await expect(refusal.getByText('as_of_unclear', { exact: true })).toBeVisible();
+      await expect(refusal.getByText('J. J. Reed died between 1898-01-01 and 1899-12-31.', { exact: true })).toBeVisible();
     } else if (year === firstYear + 1) {
-      await expect(note).toHaveText('');
+      await expect(refusal).toHaveCount(0);
     }
   }
   expect(Math.max(...stepTops) - Math.min(...stepTops), 'Slider bar drift').toBeLessThanOrEqual(0.5);

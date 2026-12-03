@@ -272,6 +272,17 @@ finally:
     for (let i = 0; i < Math.abs(year - current); i++) await slider.press(forward ? 'ArrowRight' : 'ArrowLeft');
     const list = page.locator(`[data-holdings-asof="${date}"]`);
     await expect(list).toBeVisible();
+    const code = page.getByText('as_of_unclear', { exact: true });
+    // The engine refuses an unclear date.
+    if (expected[date].unclear.length) {
+      await expect(list.getByText('as_of_unclear', { exact: true })).toBeVisible();
+      for (const name of expected[date].unclear) {
+        const person = reed.facts.people.find((entry) => entry.name === name)!;
+        await expect(list.getByText(`${name} died between ${person.died_from} and ${person.died_to}.`, { exact: true })).toBeVisible();
+      }
+      await expect(list.locator('[data-owner]')).toHaveCount(0);
+      continue;
+    }
     const actual = await list.locator('[data-owner]').evaluateAll((rows) => rows.map((row) => {
       const { owner, num, den, paths } = (row as HTMLElement).dataset;
       return [owner, num, den, paths];
@@ -280,9 +291,7 @@ finally:
     for (const row of expected[date].rows) {
       await expect(list.locator(`[data-owner="${row[0]}"]`)).toContainText(`${row[1]}/${row[2]}`);
     }
-    if (expected[date].unclear.length) {
-      await expect(page.locator('.asof-note')).toContainText(expected[date].unclear.join(', '));
-    } else await expect(page.locator('.asof-note')).toHaveText('');
+    await expect(code).toHaveCount(0);
   }
   const share = page.locator('[data-owner="jc-reed"] button');
   await share.click();
@@ -332,7 +341,9 @@ test('owners_read_in_one_order_everywhere', async ({ page }) => {
   await expect(opener).toBeFocused();
 
   await page.getByRole('slider', { name: 'Year' }).press('Home');
-  await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', `${first - 1}-12-31`);
+  // The engine refuses an unclear date.
+  const refusal = page.getByRole('alert').filter({ hasText: 'as_of_unclear' });
+  await expect(refusal).toHaveAttribute('data-holdings-asof', `${first - 1}-12-31`);
   const earlierCount = await owners.count();
   expect(earlierCount).toBeLessThan(names.length);
   await expect(page.getByRole('button', { name: `Whose signature (${earlierCount})`, exact: true })).toBeVisible();

@@ -5,6 +5,7 @@ import type { Snapshot } from '../engine/protocol';
 import type { Share } from '../engine/rational';
 import { dateText } from './answer';
 import { ActionBlock } from './ActionBlock';
+import { AsOfRefusal } from './AsOfRefusal';
 import { orderLandRows } from './land-layout';
 import { formatPathLine, fraction, pathDeathText } from './path-text';
 import { deathNotWorkedOut } from './refusal-text';
@@ -33,7 +34,8 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
   edited: boolean;
   ownStore?: string;
 }) {
-  const rows = orderLandRows(snapshot?.rows ?? []);
+  const unclear = !!snapshot?.unclear.length;
+  const rows = unclear ? [] : orderLandRows(snapshot?.rows ?? []);
   const names = new Map(Array.from(people, ([id, { name }]) => [id, name]));
   return <article class="record-page worksheet" data-worksheet>
     <header class="worksheet-heading">
@@ -43,9 +45,10 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
       <p class="record-label">Relate {family.relate_version} · {ownStore ? 'Rules export' : 'Source store'} SHA-256 <code>{ownStore ?? store.sha256}</code></p>
       {ownStore && <p class="own-tract">{family.facts.tracts[0].name}</p>}
       <p>Information, not legal advice. Bring this worksheet to a lawyer.</p>
-      {snapshot && <ActionBlock class="record-action" onClick={() => window.print()}>Print worksheet</ActionBlock>}
+      {snapshot && !unclear && <ActionBlock class="record-action" onClick={() => window.print()}>Print worksheet</ActionBlock>}
     </header>
     {!snapshot ? <p>{failed ? 'The shares could not be read.' : 'Reading shares'}</p>
+      : unclear ? <AsOfRefusal snapshot={snapshot} people={people} />
       : rows.length === 0 ? <p>No recorded owners.</p>
       : <>
         <table class="record-table worksheet-shares">

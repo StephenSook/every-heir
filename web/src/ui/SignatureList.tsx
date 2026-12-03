@@ -3,7 +3,7 @@ import { useContext, useEffect, useId, useRef, useState } from 'preact/hooks';
 import type { Person } from '../engine/export-types';
 import { originalHoldingsDate, type Snapshot } from '../engine/protocol';
 import type { Holding } from '../engine/verify';
-import { dateText } from './answer';
+import { dateText, unclearAnswer } from './answer';
 import { orderLandRows } from './land-layout';
 
 export const signatureLimit = 'Owners under the facts entered here. A lawyer confirms who must sign.';
@@ -12,7 +12,6 @@ export const WorksheetHref = createContext('#/worksheet');
 
 export function ownerStatus(row: Holding, person: Person | undefined, snapshot: Snapshot) {
   if (row.died_unsettled) return { status: 'Estate unsettled', missing: 'Confirm the estate record and heirs.' };
-  if (snapshot.unclear.includes(row.owner)) return { status: 'Death date uncertain', missing: 'Confirm the death date.' };
   if (snapshot.asof !== originalHoldingsDate && person?.alive_on && person.alive_on >= snapshot.asof) {
     return { status: 'Living on record', missing: '' };
   }
@@ -44,7 +43,8 @@ export function SignatureList({ snapshot, people }: {
     requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
   }
 
-  const rows = orderLandRows(snapshot.rows);
+  const unclear = snapshot.unclear.length > 0;
+  const rows = unclear ? [] : orderLandRows(snapshot.rows);
   // The label keeps its own element, so "Whose signature" stays a fixed phrase beside the count.
   const heading = <><span>Whose signature</span> ({rows.length})</>;
   const content = <>
@@ -56,7 +56,7 @@ export function SignatureList({ snapshot, people }: {
         return <tr key={`${row.tract}/${row.owner}`}><th scope="row">{people.get(row.owner)?.name ?? row.owner}</th>
           <td>{row.num}/{row.den}</td><td>{status}{missing && <small>{missing}</small>}</td></tr>;
       })}</tbody>
-    </table> : <p>No recorded owners.</p>}
+    </table> : <p>{unclear ? unclearAnswer : 'No recorded owners.'}</p>}
     <a class="record-action" href={worksheetHref}>Print worksheet</a>
     <p class="record-limit">{signatureLimit}</p>
   </>;

@@ -15,7 +15,7 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
   newHeir?: string;
   highlighted: ReadonlySet<string>;
   replayHighlighted: ReadonlySet<string>;
-  choose: (owner: string, button: HTMLButtonElement) => void;
+  choose?: (owner: string, button: HTMLButtonElement) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [desktop, setDesktop] = useState(false);
@@ -69,10 +69,10 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
                 return <li key={id} style={diagram
                   ? { left: x - chart.cardWidth / 2, top: y - chart.cardHeight / 2, width: chart.cardWidth, height: chart.cardHeight }
                   : undefined}>
-                  <button type="button" aria-expanded={selected === id} data-line={highlighted.has(id) || undefined}
+                  <button type="button" disabled={!choose} aria-expanded={selected === id} data-line={highlighted.has(id) || undefined}
                     data-replay-line={replayHighlighted.has(id) || undefined}
                     data-dead={dead || undefined} data-new-heir={id === newHeir || undefined}
-                    data-person={id} onClick={(event) => choose(id, event.currentTarget)}>
+                    data-person={id} onClick={(event) => choose?.(id, event.currentTarget)}>
                     <span>{person.name}</span>
                     {years.length > 0 && <small>{years.join(' · ')}</small>}
                     {(holding || highlighted.has(id)) && <div class="family-card-value">

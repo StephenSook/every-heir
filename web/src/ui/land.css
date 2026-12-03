@@ -12,6 +12,16 @@
   margin: 0;
 }
 
+/* Reserve room for the refusal headline while the slider shows known shares. */
+.land-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.land-answer > span { grid-area: 1 / 1; overflow-wrap: anywhere; }
+.land-answer-sizer { visibility: hidden; }
+.land-answer-sizer::before { content: attr(data-label); }
+
 main p.land-stopped-band {
   max-width: none;
   margin-block: var(--s-3) 0;
@@ -207,30 +217,10 @@ main p.land-stopped-band {
 .date-slider button:not(:disabled),
 .tail-toggle,
 .land-owners button,
-.family button,
+.family button:not(:disabled),
 .path-view button { cursor: pointer; }
 .date-slider button:disabled { color: var(--quiet); background: var(--soft); }
 .tail-toggle { margin-block-start: var(--s-3); }
-
-.asof-note-wrap {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  margin-block: var(--s-2);
-}
-
-.asof-note.asof-note-slot,
-.asof-note-sizer {
-  grid-area: 1 / 1;
-  line-height: 1.45;
-  min-height: 1lh;
-  max-width: none;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.asof-note-wrap .asof-note-sizer,
-.asof-note-slot:empty { visibility: hidden; }
 
 .land-details {
   display: grid;

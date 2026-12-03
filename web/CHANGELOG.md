@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- On a date inside a death's date range (Reed v. Norman on 1920-06-01), the page refuses as the CLI does: the headline says "Shares are not known on this date.", a stop card with as_of_unclear names each such death with its recorded range and gives the catalogue's reason and fix ("Ask about a date before the range or from its last day onward."), no fraction shows on the land, family cards, signature list or path, and the worksheet prints no shares for that date.
 - A new test works out all 500 random vectors with the page's own settlement code (settle.ts) under the full release rule book and compares every settlement, refusal and owner fraction with the Python engine's results, so the web is tested as one of the runtimes that give the same shares.
 - The Check page's disclosure of command output is labelled "Last lines of everyheir check-opinions": it holds the summary that ends that command's output, not all of it.
 - The Check page's sealed card labels its equal-split count as the rerun: "Equal split in the rerun with the current engine: 1 of 7". The sealed record itself has baseline_matched 0.

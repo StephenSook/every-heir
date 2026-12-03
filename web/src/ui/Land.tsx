@@ -5,6 +5,7 @@ import type { Refusal, Snapshot, WorkerRequest, WorkerResponse } from '../engine
 import type { LandCrossing } from '../motion/land-motion';
 import { ActionBlock } from './ActionBlock';
 import { AnswerHeadline } from './AnswerHeadline';
+import { AsOfRefusal } from './AsOfRefusal';
 import { CommandMenu } from './CommandMenu';
 import { CourtCheckTable } from './CourtCheckTable';
 import { DateSlider, type DateTick } from './DateSlider';
@@ -46,36 +47,6 @@ function deathTimeline(facts: Facts, deaths: Deaths, withStopped = false) {
 
 function asofForYear(year: number, ticks: ReadonlyMap<number, DateTick>) {
   return ticks.get(year)?.asof ?? `${year}-12-31`;
-}
-
-function uncertaintyNote(names: string[]) {
-  return names.length ? `Death date uncertain for ${names.join(', ')}.` : '';
-}
-
-export function longestAsOfNote(facts: Facts, deaths: Deaths, withStopped = false) {
-  const { ticks, ticksByYear } = deathTimeline(facts, deaths, withStopped);
-  const ranges = facts.people.filter(({ died_from, died_to }) => died_from && died_to && died_from < died_to);
-  if (!ranges.length) return '';
-
-  let longest = '';
-  function consider(asof: string) {
-    const names = ranges.filter(({ died_from, died_to }) => died_from! <= asof && asof < died_to!)
-      .map(({ name }) => name);
-    const note = uncertaintyNote(names);
-    if (note.length > longest.length) longest = note;
-  }
-
-  if (ticks.length) {
-    const max = ticks.at(-1)!.year + 1;
-    for (let year = ticks[0].year - 1; year <= max; year++) consider(asofForYear(year, ticksByYear));
-  } else {
-    // An unsettled export has no slider ticks. Size from the recorded deaths' first possible dates.
-    const recorded = new Set(deaths.map(({ person }) => person));
-    for (const { id, died_from } of ranges) {
-      if (recorded.has(id)) consider(died_from!);
-    }
-  }
-  return longest;
 }
 
 function peopleOnPaths(paths: Snapshot['paths'], owners: string[]) {
@@ -139,7 +110,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const today = new Date().toLocaleDateString('sv-SE');
   const todayResult = todayRead?.facts === facts ? todayRead : undefined;
   const { dates, ticksByYear, ticks } = useMemo(() => deathTimeline(facts, deaths, !!privateFamily), [facts, deaths, privateFamily]);
-  const noteSizer = useMemo(() => ticks.length ? longestAsOfNote(facts, deaths, !!privateFamily) : '', [facts, deaths, ticks, privateFamily]);
+  const unclear = snapshot.unclear.length > 0;
+  const rows = unclear ? [] : snapshot.rows;
   const year = Number(snapshot.asof.slice(0, 4));
   const firstYear = ticks.length ? ticks[0].year - 1 : undefined;
   const lastTick = ticks.at(-1);
@@ -249,9 +221,11 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         if (date !== wanted.current) continue;
         if (next.kind !== 'holdings' || next.asof !== date) throw new Error('The date did not update.');
         const crossed = dates.filter(({ died_to }) => died_to! > snapshot.asof && died_to! <= date);
-        if (!linkedDate && crossed.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (!linkedDate && !unclear && !next.unclear.length && crossed.length
+          && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
           setCrossing({ before: snapshot, after: next, deaths: crossed.map(({ id }) => id) });
         }
+        if (next.unclear.length) setSelected(undefined);
         setFailed(false);
         setSnapshot(next);
         if (date !== snapshot.asof) setComparison(undefined);
@@ -380,7 +354,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   return <>
     {menu}
     <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={displayDate}
-      rows={snapshot.rows} editStopped={notices.length > 0 && !replayMode} />
+      rows={rows} unclear={unclear} editStopped={notices.length > 0 && !replayMode} />
     {deaths.filter(({ settled }) => !settled).flatMap(({ person, codes }) =>
       [...new Set(codes)].map((code) => <p key={`${person}/${code}`}>
         {deathNotWorkedOut(names.get(person) ?? person, code, !!privateFamily)}
@@ -404,28 +378,22 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       feedback={feedback} hasFeedback={editFailed || notices.length > 0}
       apply={(changes) => { void change({ kind: 'edit', changes }); }} /> : feedback}
     {failed && <p role="alert">The date did not update.</p>}
-    {comparison && <LateHeirReplay before={comparison.before.rows} after={snapshot.rows} names={names}
+    {!unclear && comparison && !comparison.before.unclear.length && <LateHeirReplay before={comparison.before.rows} after={rows} names={names}
       newHeir={comparison.newHeir} dismiss={() => setComparison(undefined)} />}
     <WorksheetHref.Provider value={worksheetHref}><LandBar rows={snapshot.rows} asof={displayDate} names={names} newHeir={comparison?.newHeir}
       selected={selected} select={selectOwner} crossing={crossing} childLinks={facts.child_of} lightLines={setJoining}
-      finishCrossing={finishCrossing}
+      finishCrossing={finishCrossing} refusal={unclear ? <AsOfRefusal snapshot={snapshot} people={people} /> : undefined}
       signatures={<SignatureList snapshot={snapshot} people={people} />}
-      family={(patterns) => <FamilyCards facts={facts} asof={snapshot.asof} rows={snapshot.rows} patterns={patterns} newHeir={comparison?.newHeir}
-        selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} choose={selectOwner} />}
-      path={selected && <PathView key={selected} owner={selected} snapshot={snapshot} version={family.relate_version}
+      family={(patterns) => <FamilyCards facts={facts} asof={snapshot.asof} rows={rows} patterns={patterns} newHeir={comparison?.newHeir}
+        selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} choose={unclear ? undefined : selectOwner} />}
+      path={!unclear && selected && <PathView key={selected} owner={selected} snapshot={snapshot} version={family.relate_version}
         tracts={facts.tracts} names={names} childLinks={privateFamily ? facts.child_of : undefined}
         courtFamilyId={edited || privateFamily ? undefined : family.family_id}
         close={closePath} />}>
-      {displayDate && <>
-        <DateSlider ticks={ticks} asof={displayDate} choose={(year) => {
-          setReplayMode(undefined);
-          void choose(year);
-        }} />
-        <div class="asof-note-wrap">
-          <p class="asof-note-sizer" aria-hidden="true">{noteSizer}</p>
-          <p class="asof-note asof-note-slot">{uncertaintyNote(snapshot.unclear.map((id) => names.get(id) ?? id))}</p>
-        </div>
-      </>}
+      {displayDate && <DateSlider ticks={ticks} asof={displayDate} choose={(year) => {
+        setReplayMode(undefined);
+        void choose(year);
+      }} />}
       {phone && <div class="edit-actions">{secondaryActions}</div>}
     </LandBar></WorksheetHref.Provider>
     {privateFamily && <p class="asof-note">No sale or gift by an heir is recorded, and deeds are not read.</p>}

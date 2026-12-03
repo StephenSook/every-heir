@@ -1,0 +1,19 @@
+import { expect, test } from 'vitest';
+import refusalText from '../../../docs/refusals.json';
+import { deathRefusalReason, refusalCopy } from './refusal-text';
+
+test('as_of_unclear uses the agreed catalogue wording on all three clients', () => {
+  // Pinned until docs/refusals.json carries as_of_unclear; then the catalogue is the only source.
+  expect(refusalCopy('as_of_unclear')).toEqual({
+    reason: 'The record gives a range for when a person who held a share died. It does not show whether the share had passed by the date you asked about.',
+    fix: 'Ask about a date before the range or from its last day onward.',
+  });
+});
+
+test('a catalogued code reads from docs/refusals.json, and typed-in families get their own no-heirs line', () => {
+  const noHeirs = refusalText.refusals.find(({ code }) => code === 'no_heirs_in_scope')!;
+  expect(refusalCopy('no_heirs_in_scope')).toEqual({ reason: noHeirs.reason, fix: noHeirs.fix });
+  expect(deathRefusalReason('no_heirs_in_scope', false)).toBe(noHeirs.reason);
+  expect(deathRefusalReason('no_heirs_in_scope', true))
+    .toBe('No spouse or descendant of this person is entered here. Add them to work out this death.');
+});

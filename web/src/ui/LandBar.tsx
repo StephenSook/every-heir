@@ -7,7 +7,7 @@ import { dateText } from './answer';
 import { landPattern, layoutLandBar, orderLandRows, planLandLabels, segmentRows, type LandPattern } from './land-layout';
 
 export function LandBar({ rows, asof, names, selected, select, family, path, signatures, children, newHeir,
-  crossing, childLinks, lightLines, finishCrossing }: {
+  crossing, childLinks, lightLines, finishCrossing, refusal }: {
   rows: Holding[];
   asof?: string;
   names: ReadonlyMap<string, string>;
@@ -17,6 +17,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   family: (patterns: ReadonlyMap<string, LandPattern>) => ComponentChildren;
   path: ComponentChildren;
   signatures: ComponentChildren;
+  refusal?: ComponentChildren;
   children: ComponentChildren;
   crossing?: LandCrossing;
   childLinks: FamilyExport['facts']['child_of'];
@@ -31,9 +32,9 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   const [measureLabel, setMeasureLabel] = useState<(text: string) => number>();
   const [openTail, setOpenTail] = useState(false);
   const ordered = orderLandRows(rows);
-  const layout = layoutLandBar(ordered, width);
-  const { segments } = layout;
-  const labels = measureLabel ? planLandLabels(layout, names, width, measureLabel) : [];
+  const layout = refusal ? undefined : layoutLandBar(ordered, width);
+  const segments = layout?.segments ?? [];
+  const labels = layout && measureLabel ? planLandLabels(layout, names, width, measureLabel) : [];
   const pieces = segments.map((segment, index) => ({
     segment, pattern: landPattern(segment, index), owners: segmentRows(segment).map(({ owner }) => owner),
   }));
@@ -107,7 +108,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
       <div class="land-rail">
         {path}
         {signatures}
-        <ol class="land-owners" role="list" aria-label={asof ? `Owners of the tract on ${dateText(asof)}` : 'Original owners of the tract'}
+        {refusal ?? <ol class="land-owners" role="list" aria-label={asof ? `Owners of the tract on ${dateText(asof)}` : 'Original owners of the tract'}
           data-holdings-asof={asof}
           onKeyDown={(event) => {
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -130,7 +131,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
               </button>
             </li>;
           })}
-        </ol>
+        </ol>}
       </div>
       {family(patterns)}
     </div>
