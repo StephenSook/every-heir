@@ -4,7 +4,7 @@
 
 Georgia only. This is information, not legal advice.
 
-Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `d12c8c3e43a1df42da80957fadf2b4a68ba9ba3dc75be3e7ecb45b2ca6534831`.
+Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `b5b1b297532a2f30151b36a05a2d42fb9ed016cf29aed41b5324fc87109323f0`.
 
 Under every era the engine works the same way:
 
@@ -184,7 +184,7 @@ With descendants, the spouse counts as one more child line and takes that share,
 
 `ga-1985-ocga-53-4-2`, from 1985-07-01 until 1998-01-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-03.
 
-The 1985 act replaced paragraphs (1) and (2) and repealed the separate rule for a surviving husband. Paragraph (4) still governs descendants.
+The 1985 act replaced paragraphs (1) and (2) and repealed the separate rule for a surviving husband. Paragraph (4) still governs descendants. Act 685 lets the surviving spouse renounce the share within nine months. The engine doesn't model renunciation and assumes none.
 
 With descendants, the spouse counts as one more child line and takes that share, but never less than 1/4. With exactly 4 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares.
 

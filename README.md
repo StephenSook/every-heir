@@ -550,6 +550,8 @@ The 1982 and 1985 eras were read after the test was registered, so today's case 
 - A family file's facts aren't machine-bound to their quotes. The court check and the sealed digests catch edits.
 - Adoption isn't modeled. Every child link is treated as a birth child, and a family you enter yourself answers [one question](docs/family-format.md#before-each-child-link-required) before each link.
 - The eligibility question also refuses a child born outside the marriage who's linked to the mother, though Georgia lets that child inherit from the mother. That rule's text isn't encoded yet.
+- It assumes no heir renounced their share. Georgia lets an heir renounce within nine months in most cases (O.C.G.A. 53-1-20, and Act 685 for a spouse from 1985 to 1997), and that isn't modeled.
+- At the exact count where a spouse's floor might apply (five child lines from 1982 to 1985, four from 1985 to 1997), the statute doesn't say whether the spouse's own share counts, so the engine refuses with `shares_count_unsettled`. Tolbert v. Murrell (Supreme Court of Georgia, 1984) and the General Assembly's summary of the 1985 act are leads to settle it.
 - A year's support isn't modeled. If one was set apart from a tract, that land left the estate, but the engine still splits it among the heirs. Deeds aren't read either, so a sale or gift by an heir after a death doesn't change who the engine says owns the land.
 - The descendant and holdings reads follow every path through the family, one row per path. A real family stays small (a test settles all 121 deaths of a six-generation family in under 5 seconds), but a made-up graph full of repeated cousin marriages can grow exponentially.
 

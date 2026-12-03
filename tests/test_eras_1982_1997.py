@@ -194,3 +194,14 @@ def test_no_committed_share_in_the_1982_era_cites_surviving_husband() -> None:
     ]
     assert len(cited) >= 25, "the scan found too few 1982 shares to mean anything"
     assert "surviving-husband" not in cited
+
+
+def test_renunciation_and_the_exact_floor_count_are_named_as_limits() -> None:
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    limits = readme.split("### Limits", 1)[1].split("\n### ", 1)[0]
+    assert "It assumes no heir renounced their share." in limits
+    assert "O.C.G.A. 53-1-20" in limits and "Act 685" in limits
+    assert "`shares_count_unsettled`" in limits and "Tolbert v. Murrell" in limits
+    rules = json.loads((REPO_ROOT / "rules/georgia.json").read_text(encoding="utf-8"))
+    (era,) = [e for e in rules["eras"] if e["id"] == "ga-1985-ocga-53-4-2"]
+    assert "renounce" in era["note"]
