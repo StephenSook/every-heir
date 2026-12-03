@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- The path panel's lines come from Relate's own owner_paths.cypher query, in its order, for court, edited and typed-in families; two people with one name still keep their own steps.
 - A printed page no longer shows the loading strip over its text when you print in the second after the page is ready.
 - The as_of_unclear card takes its reason and fix only from docs/refusals.json, the catalogue the phones use too.
 - Closing the signature sheet, the edit sheet or the family entry form no longer pulls focus back to its opener after you have moved on, so a quick key press after closing reaches the control you chose.
