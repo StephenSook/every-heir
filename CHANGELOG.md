@@ -4080,6 +4080,12 @@ One entry per change: what changed, why, and how it was checked.
 - Why: build 9 carries the eligibility question on both entry paths, the floor citation fix and the launch cleanup notice, and App Review asks which device the build was tested on.
 - Checked: the IPA from `cf6a898` passes check-ipa, scan-binary and the upload pre-checks, and its bundled store, rules, manifest and refusals match the repo byte for byte. On the phone, 12 of 12 UI tests pass in one run. On an erased iPhone SE (3rd generation) Simulator with iOS 26.5, the 8 three-screens UI tests pass. `check_listing.py` passes with 89 sentences.
 
+### The review notes name the own-family form's real choices
+
+- What: step 6 of the App Store review notes now says 'Answering "No" instead, or leaving it on "Choose yes or no", stops under "Shares stopped" with inheritance_unconfirmed'. It said "No" or "Unknown", but the own-family form's picker offers "Choose yes or no", "Yes" and "No". "Unknown" is on the Add a relative sheet only.
+- Why: a reviewer following step 6 would look for a choice the form does not have. Found while reviewing build 10's eligibility change.
+- Checked: `check_listing.py` passes with 89 sentences. The sentence's evidence now includes the picker's labels in `OwnFamilySheet.swift`.
+
 ### Python's replay skips a death that held no share
 
 - What: `court_check.replay` and `export.settle_in_order` skip a listed death of someone who held no share then: not a first holder, and given nothing by an earlier death. The web and phone apps already skip it. A refusal still stops every later death. CHANGES-AFTER-SEAL resolves the previous row to 901b4b4 and adds the new engine digest.
