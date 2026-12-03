@@ -1,10 +1,8 @@
 import EveryHeirCore
 import Foundation
 
-/// A family a person enters on "Start your own family", as the web's OwnFamilyForm takes it: the
-/// same fields, the same checks with the same words, and the same calls in the same order (the
-/// first holder, their holding, each heir, each marriage, each child link, then the first
-/// holder's death settled and the owners read on its last day).
+/// The facts a person enters on "Start your own family". The form checks them in the web's order.
+/// It sends all facts before any death settles.
 struct OwnFamilyEntry: Equatable, Sendable {
     enum Evidence: String, Equatable, Sendable {
         case alive
@@ -47,13 +45,33 @@ struct OwnFamilyEntry: Equatable, Sendable {
     var holder = ""
     var tract = ""
     var share = ""
-    var death = ""
-    var heirs: [Heir] = []
-    var marriages: [Marriage] = []
+    var death = "" { didSet { followQualifyingWidows() } }
+    var heirs: [Heir] = [] { didSet { followQualifyingWidows() } }
+    var marriages: [Marriage] = [] { didSet { followQualifyingWidows() } }
     var children: [ChildLink] = []
     /// The widow's election: empty for Unknown, or child_part, dower, none.
     var election = ""
+    /// The last qualifying widows the form saw; never empty once set.
+    private var lastWidowKey: [String] = []
     private var made = 0
+
+    /// The qualifying widows, as the web keys the widow's election (ca7bef9 and 3c02e6c on
+    /// lane/web): the chosen spouses who are female and survive the death, by id. Empty while the
+    /// death date is unfinished or a spouse is in two marriages.
+    private var widowKey: [String] {
+        (status(eras: [])?.spouses ?? []).filter { $0.sex == "F" && $0.status == .survives }.map(\.id).sorted()
+    }
+
+    /// The widow's election keeps its answer until the set of qualifying widows changes from one
+    /// set to a different one, as the web's does: a spouse who never qualified, a moved death date
+    /// that keeps the same widow, names and the tract leave it, and a moment with no qualifying
+    /// widow (a date being retyped) leaves it too.
+    private mutating func followQualifyingWidows() {
+        let key = widowKey
+        guard !key.isEmpty else { return }
+        if !lastWidowKey.isEmpty && lastWidowKey != key { election = "" }
+        lastWidowKey = key
+    }
 
     static let namesMessage = "Enter a name or role for each person and a name for the tract."
     static let deathMessage = "Enter the death date as YYYY-MM-DD, or join two dates with \"to\"."
@@ -112,16 +130,48 @@ struct OwnFamilyEntry: Equatable, Sendable {
         children[i].eligible = eligible
     }
 
-    /// A changed spouse clears the spouse's sex, as the web does.
+    /// A changed spouse clears the spouse's sex, as the web does, in one change: a moment with the
+    /// new spouse and the old sex would count as a different widow. The widow's election is asked
+    /// again once a different widow qualifies (see `followQualifyingWidows`).
     mutating func marry(_ id: String, spouse: String) {
         guard let i = marriages.firstIndex(where: { $0.id == id }) else { return }
-        marriages[i].spouse = spouse
-        marriages[i].sex = ""
+        var marriage = marriages[i]
+        marriage.spouse = spouse
+        marriage.sex = ""
+        marriages[i] = marriage
     }
 
     mutating func removeMarriage(_ id: String) { marriages.removeAll { $0.id == id } }
 
     mutating func removeChildLink(_ id: String) { children.removeAll { $0.id == id } }
+
+    /// The form filled from the court family's example, replacing what was entered, as the web's
+    /// "Try the 1899 court death" does. Each child is linked to the first holder and answered yes,
+    /// because the 1899 court record treats each child in the example as the holder's heir. The
+    /// widow's election is left for the person to answer. Row ids continue from this form's own.
+    mutating func fill(from example: CourtExample) {
+        var made = made
+        let marriages = example.marriages.map { m -> Marriage in
+            made += 1
+            return Marriage(id: "marriage-\(made)", spouse: m.spouse, sex: m.sex)
+        }
+        let children = example.children.map { child -> ChildLink in
+            made += 1
+            return ChildLink(id: "link-\(made)", child: child, parent: Self.holderID, eligible: true)
+        }
+        var next = OwnFamilyEntry()
+        next.made = made
+        next.holder = example.holder
+        next.tract = example.tract
+        next.share = example.share
+        next.death = example.death
+        next.heirs = example.heirs
+        next.marriages = marriages
+        next.children = children
+        next.election = ""
+        if next.lastWidowKey.isEmpty { next.lastWidowKey = lastWidowKey }
+        self = next
+    }
 
     // MARK: - What the form shows
 
@@ -167,32 +217,33 @@ struct OwnFamilyEntry: Equatable, Sendable {
         return (parts[0], parts.count == 3 ? parts[2] : parts[0])
     }
 
-    /// Whether the widow's election matters, as the web decides it: a rule era needing it spans
-    /// the death, a wife married to the first holder survives them, and a child line survives.
-    func electionNeeded(eras: [ElectionEra]) -> Bool {
-        guard let span = deathSpan,
-            eras.contains(where: { $0.start <= span.from && ($0.end.map { span.to < $0 } ?? true) })
-        else { return false }
-        let wife = marriages.contains { m in
-            m.sex == "F" && heirs.contains { $0.id == m.spouse && survives($0, span.to) }
-        }
-        return wife && childLineSurvives(span.to)
+    /// The same spouse in two marriage rows, in the web's words (cbe14c6 on lane/web): an entry
+    /// error, shown beside the marriage rows and on "Work out shares", with no election asked and
+    /// nothing sent to the engine. Nil when each spouse is in one marriage.
+    var duplicateMarriage: String? {
+        var seen: Set<String> = []
+        guard let repeated = marriages.first(where: { !$0.spouse.isEmpty && !seen.insert($0.spouse).inserted }),
+            let spouse = heirs.first(where: { $0.id == repeated.spouse })
+        else { return nil }
+        return Self.duplicateMarriageMessage(trim(spouse.name))
     }
 
-    private func survives(_ heir: Heir, _ day: String) -> Bool { heir.day > day }
-
-    private func childLineSurvives(_ day: String) -> Bool {
-        var seen: Set<String> = [Self.holderID]
-        func find(_ parent: String) -> Bool {
-            children.contains { link in
-                guard link.parent == parent, !seen.contains(link.child) else { return false }
-                seen.insert(link.child)
-                guard let child = heirs.first(where: { $0.id == link.child }) else { return false }
-                return survives(child, day) || (child.evidence == .died && child.day < day && find(child.id))
-            }
-        }
-        return find(Self.holderID)
+    static func duplicateMarriageMessage(_ name: String) -> String {
+        "\(name) is in more than one marriage. Enter each marriage once."
     }
+
+    /// Who outlived the first holder and whether the election is asked (`OwnFamilyStatus`), when
+    /// the death date is whole and no spouse is in two marriages.
+    func status(eras: [ElectionEra]) -> OwnFamilyStatus.Result? {
+        guard let span = deathSpan, duplicateMarriage == nil else { return nil }
+        let eraNeedsElection = eras.contains { $0.start <= span.from && ($0.end.map { span.to < $0 } ?? true) }
+        return OwnFamilyStatus.of(
+            decedent: Self.holderID, death: span, eraNeedsElection: eraNeedsElection, heirs: heirs,
+            marriages: marriages, children: children)
+    }
+
+    /// Whether the widow's election is asked: only when the engine would read the answer.
+    func electionNeeded(eras: [ElectionEra]) -> Bool { status(eras: eras)?.electionNeeded ?? false }
 
     // MARK: - The calls
 
@@ -204,14 +255,14 @@ struct OwnFamilyEntry: Equatable, Sendable {
             && children.allSatisfy { !$0.child.isEmpty && !$0.parent.isEmpty }
     }
 
+    /// Whether "Work out shares" can be pressed: every required field has a value, or a spouse is
+    /// in two marriages, which the page reports on the press even with a field still empty.
+    var submittable: Bool { complete || duplicateMarriage != nil }
+
     struct Calls: Equatable, Sendable {
         let entries: [StoreEntry.Call]
         /// The child links as entered, for the worksheet's link sentences.
         let links: [Settle.ChildLink]
-        /// The first holder's death, settled after the entries.
-        let decedent: String
-        /// The day the owners are read: the last possible day of the death.
-        let asOf: String
         /// A refusal at the call after the entries: an heir's date in the right shape that is not
         /// a real day, refused as bad_value at that heir's call, after the calls before it.
         var stop: String? = nil
@@ -227,11 +278,13 @@ struct OwnFamilyEntry: Equatable, Sendable {
         case ready(Calls)
     }
 
-    /// The web's checks in the web's order, then the calls. A date in the right shape that is not
+    /// The web's checks in the web's order, then the calls. A spouse in two marriages is reported
+    /// first, before an empty field, as the page reports it. A date in the right shape that is not
     /// a real day is refused as bad_value at its own call, as the engine refuses it there: the
     /// first holder's dates at the first call, an heir's at that heir's call (`Calls.stop`), so a
     /// refusal at an earlier call comes first.
     func check(electionEras: [ElectionEra]) -> Checked {
+        if let duplicateMarriage { return .message(duplicateMarriage) }
         guard complete else { return .incomplete }
         if trim(holder).isEmpty || trim(tract).isEmpty || heirs.contains(where: { trim($0.name).isEmpty }) {
             return .message(Self.namesMessage)
@@ -279,8 +332,7 @@ struct OwnFamilyEntry: Equatable, Sendable {
         }
         return .ready(
             Calls(
-                entries: entries, links: children.map { Settle.ChildLink(child: $0.child, parent: $0.parent) },
-                decedent: Self.holderID, asOf: span.to, stop: stop))
+                entries: entries, links: children.map { Settle.ChildLink(child: $0.child, parent: $0.parent) }, stop: stop))
     }
 
     /// A real day, as the engine's `date` takes one: year 0000 is refused.

@@ -280,6 +280,11 @@ struct FamilyRow: Decodable, Sendable {
         let died_to: StoreDate?
         let alive_on: StoreDate?
 
+        var deathRange: Edit.DateRange? {
+            guard let from = died_from?.civil, let to = died_to?.civil else { return nil }
+            return Edit.DateRange(from: from, to: to)
+        }
+
         static func == (a: PersonRow, b: PersonRow) -> Bool {
             a.id == b.id && a.name == b.name && a.born_from?.civil == b.born_from?.civil
                 && a.died_from?.civil == b.died_from?.civil && a.died_to?.civil == b.died_to?.civil

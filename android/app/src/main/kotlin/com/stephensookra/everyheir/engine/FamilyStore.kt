@@ -5,42 +5,73 @@ import android.content.res.AssetManager
 import com.stephensookra.everyheir.core.CivilDate
 import com.stephensookra.everyheir.core.Edit
 import com.stephensookra.everyheir.core.Outcome
-import com.stephensookra.everyheir.core.Plan
+import com.stephensookra.everyheir.core.PathArithmetic
 import com.stephensookra.everyheir.core.Rational
 import com.stephensookra.everyheir.core.Reason
 import com.stephensookra.everyheir.core.Settle
 import com.stephensookra.everyheir.core.civilDate
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.LinkOption
+import kotlin.io.path.ExperimentalPathApi
+import kotlin.io.path.deleteRecursively
 
 internal data class FamilyPerson(val id: String, val name: String, val aliveOn: CivilDate?)
 
-internal data class DeathMoment(val id: String, val name: String, val from: CivilDate?, val day: CivilDate) {
-    val died: String
-        get() = if (from == null || from.year == day.year) "${day.year}" else "${from.year} to ${day.year}"
+internal data class DeathMoment(
+    val id: String,
+    val name: String,
+    val from: CivilDate?,
+    val day: CivilDate,
+    val refusals: List<FamilyStore.Stop> = emptyList(),
+) {
+    val settled: Boolean get() = refusals.isEmpty()
+    val died: String get() = deathYears(from, day)
+
+    fun refusalLines(): List<String> = refusals.distinctBy { it.code }.map { "$name's death is not worked out: ${it.reason}" }
 }
 
-internal data class Statute(val title: String, val quote: StatuteQuote)
+private fun deathYears(from: CivilDate?, to: CivilDate): String =
+    if (from == null || from.year == to.year) "${to.year}" else "${from.year} to ${to.year}"
+
+internal data class PathEra(val id: String, val title: String)
 internal data class StatuteQuote(val readingText: String, val cite: String, val text: String, val url: String)
 internal data class Transfer(
-    val death: DeathMoment, val to: String, val share: Rational, val statute: Statute, val heir: String = "",
+    val from: String,
+    val to: String,
+    val fromName: String,
+    val toName: String,
+    val share: Rational,
+    val quote: StatuteQuote,
+    val death: Edit.DateRange,
+    val era: PathEra,
+    val effectiveOn: CivilDate,
 ) {
     fun passage(shareText: String) =
-        "${death.name} (died ${death.died}) passed $shareText to $to under ${statute.title}."
+        "$fromName (died ${deathYears(death.from, death.to)}) passed $shareText to $toName under ${era.title}."
+
+    fun deathText() = pathDeathText(fromName, death.from, death.to, era.title)
 }
 
-internal data class SharePath(val share: Rational, val transfers: List<Transfer>)
+/** One line of descent: the first holder's [initial] share, each transfer on the way, and the [share] it ends on. */
+internal data class SharePath(val initial: Rational, val share: Rational, val transfers: List<Transfer>) {
+    /** The line written out step by step, as the page writes it. */
+    val arithmetic: PathArithmetic get() = PathArithmetic(initial, transfers.map { it.fromName to it.share })
+}
 internal data class Holding(val owner: StoreRunner.Owner, val share: Rational, val paths: List<SharePath>)
 internal sealed interface OwnerReadFailure {
     data class OutOfRange(val stop: FamilyStore.Stop) : OwnerReadFailure
     data class Other(val error: Exception) : OwnerReadFailure
 }
 
+internal data class AsOfRefusal(val ranges: List<String>, val stop: FamilyStore.Stop)
+
 internal data class Land(
     val moment: DeathMoment,
     val holdings: List<Holding> = emptyList(),
     val missing: List<String> = emptyList(),
     val readFailure: OwnerReadFailure? = null,
+    val asOfRefusal: AsOfRefusal? = null,
 ) {
     val day: CivilDate get() = moment.day
 }
@@ -58,6 +89,7 @@ internal data class FamilySnapshot(
 ) {
     val recordDate: CivilDate? get() = people.mapNotNull { it.aliveOn }.maxOrNull()
     val own: Boolean get() = ownLinks != null
+    val latestSettledIndex: Int get() = days.indexOfLast { it.moment.settled }
 
     /**
      * What an entered family assumes about each child link on this step's line, the engine's own
@@ -65,7 +97,7 @@ internal data class FamilySnapshot(
      */
     fun assumptions(transfer: Transfer): List<String> {
         val links = ownLinks ?: return emptyList()
-        return Settle.childLine(transfer.death.id, transfer.heir, links, people.associate { it.id to it.name })
+        return Settle.childLine(transfer.from, transfer.to, links, people.associate { it.id to it.name })
     }
 }
 
@@ -75,10 +107,9 @@ internal interface FamilySession : AutoCloseable {
     fun undo(): FamilySnapshot
 
     /**
-     * Works out the shares of a family the person entered, as the web's own-family form does: the
-     * form's checks, then a fresh copy of the rules-only store checked by hash, every call in the
-     * form's order, the first holder's death settled and the owners read. On success it becomes the
-     * family shown. Null when the form is not complete.
+     * Enters the facts into a verified copy of the rules-only store. Settles each death that holds
+     * a share. If a later death is refused, the family shown keeps the shares already worked out.
+     * Returns null when the form is incomplete.
      */
     fun startOwn(entry: OwnFamilyEntry, eras: List<OwnFamilyEntry.ElectionEra>): FamilyStore.OwnAttempt?
 
@@ -109,11 +140,11 @@ internal class FamilyStore(
 
     /** What "Work out shares" did. */
     sealed interface OwnAttempt {
-        /** The entered family is now the family shown. */
-        data class Shown(val snapshot: FamilySnapshot) : OwnAttempt
-        /** Shares stopped: nothing was entered, and the family shown stays. */
-        data class Refused(val stop: Stop) : OwnAttempt
-        /** A field is wrong, in the web's words; the entered facts stay. */
+        /** The entered family is shown with each settlement and any later refusal. */
+        data class Shown(val snapshot: FamilySnapshot, val deaths: List<StoreRunner.Death>) : OwnAttempt
+        /** The form stays open. A settlement refusal includes the death and all its reasons. */
+        data class Refused(val stop: Stop, val death: StoreRunner.Death? = null) : OwnAttempt
+        /** A field is wrong. The form keeps the entered facts. */
         data class Message(val text: String) : OwnAttempt
     }
 
@@ -123,7 +154,14 @@ internal class FamilyStore(
         val directory: File, val snapshot: FamilySnapshot, val working: File = directory.resolve("working.rl"),
     )
 
-    override fun open(): FamilySnapshot = rebuild(emptyList()).also { opened = it }.snapshot
+    @OptIn(ExperimentalPathApi::class)
+    override fun open(): FamilySnapshot {
+        Files.newDirectoryStream(cache.toPath(), "every-heir-*").use { entries ->
+            entries.filter { Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS) }
+                .forEach { it.deleteRecursively() }
+        }
+        return rebuild(emptyList()).also { opened = it }.snapshot
+    }
 
     override fun addChild(name: String, parent: String, bornYear: String, aliveOn: String): Attempt {
         val trimmedName = name.trim()
@@ -183,32 +221,34 @@ internal class FamilyStore(
         }
     }
 
-    /** Each call in its own transaction; the first refusal stops it. Then the death settles. */
+    /** Enter all facts before the first settlement freezes them. */
     private fun enterOwn(db: Database, calls: OwnFamilyEntry.Calls, digest: String): OwnAttempt {
         for (entry in calls.entries) {
             runner.enter(db, entry)?.let { return OwnAttempt.Refused(stop(it)) }
         }
         calls.stop?.let { code -> return OwnAttempt.Refused(stop(Reason(code, "an heir's evidence date is not a real day"))) }
-        val plan = when (val outcome = runner.settle(db, calls.decedent)) {
-            is Outcome.Refused -> return OwnAttempt.Refused(stop(outcome.reasons.first()))
-            is Outcome.Ok -> outcome.value
+        val deaths = runner.settleAll(db, OwnFamilyEntry.tractId)
+        val last = deaths.last()
+        val refusal = last.outcome as? Outcome.Refused
+        val stops = refusal?.reasons.orEmpty().map { stop(it, own = true) }
+        if (refusal != null && deaths.size == 1) {
+            return OwnAttempt.Refused(stops.first(), last)
         }
+        val refused = if (refusal == null) emptyMap() else mapOf(last.person to stops)
         val snapshot = db.connect().use { conn ->
-            read(conn, EngineVersion.read(conn, assets), digest, listOf(plan), canUndo = false)
+            val moments = deathMoments(conn, refused)
+            read(conn, EngineVersion.read(conn, assets), digest, canUndo = false, deaths = moments, ownLinks = calls.links)
         }
-        // The owners are read before the family can be shown, as the engine reads them after
-        // settling: a share that does not fit 64 bits stops it here, and the family shown before
-        // stays.
-        for (land in snapshot.days) {
-            when (val failure = land.readFailure) {
-                is OwnerReadFailure.OutOfRange -> return OwnAttempt.Refused(
-                    stop(Reason(Settle.outOfRange, "a share of ${OwnFamilyEntry.tractId} on ${land.day} does not fit in 64 bits")),
-                )
-                is OwnerReadFailure.Other -> throw failure.error
-                null -> Unit
-            }
+        // Verify the opening date before replacing the family shown.
+        val land = snapshot.days[snapshot.latestSettledIndex]
+        when (val failure = land.readFailure) {
+            is OwnerReadFailure.OutOfRange -> return OwnAttempt.Refused(
+                stop(Reason(Settle.outOfRange, "a share of ${OwnFamilyEntry.tractId} on ${land.day} does not fit in 64 bits")),
+            )
+            is OwnerReadFailure.Other -> throw failure.error
+            null -> Unit
         }
-        return OwnAttempt.Shown(snapshot.copy(ownLinks = calls.links))
+        return OwnAttempt.Shown(snapshot, deaths)
     }
 
     override fun electionEras(): List<OwnFamilyEntry.ElectionEra> {
@@ -247,9 +287,9 @@ internal class FamilyStore(
         check(previous.verificationFailure == null)
         val result = Database.open(current.working.path).use { db ->
             val outcome = try {
-                runner.edit(db, changes) { conn, plans ->
+                runner.edit(db, changes) { conn, _ ->
                     // A prospective holdings failure must roll back the whole edit.
-                    read(conn, previous.version, previous.storeHash, plans, canUndo = true)
+                    read(conn, previous.version, previous.storeHash, canUndo = true)
                         .days.forEach { land ->
                             when (val failure = land.readFailure) {
                                 is OwnerReadFailure.OutOfRange -> throw UnreadableShare(failure.stop)
@@ -268,7 +308,7 @@ internal class FamilyStore(
             added++
             // Read committed holdings from the store before publishing the new screen state.
             db.connect().use { conn ->
-                read(conn, previous.version, previous.storeHash, outcome.settled, canUndo = true)
+                read(conn, previous.version, previous.storeHash, canUndo = true)
             }
         }
         opened = current.copy(snapshot = result)
@@ -279,9 +319,14 @@ internal class FamilyStore(
 
     private fun refuse(reason: Reason): Attempt.Refused = Attempt.Refused(stop(reason))
 
-    private fun stop(reason: Reason): Stop {
+    private fun stop(reason: Reason, own: Boolean = false): Stop {
+        if (own && reason.code == "no_heirs_in_scope") {
+            val enteredHere = "No spouse or descendant of this person is entered here. Add them to work out this death."
+            return Stop(reason.code, enteredHere, "", enteredHere)
+        }
         val copy = catalog[reason.code]
-        return Stop(reason.code, copy?.reason ?: reason.message, copy?.fix.orEmpty(), reason.message)
+        val text = copy?.reason ?: if (own) reason.code else reason.message
+        return Stop(reason.code, text, copy?.fix.orEmpty(), reason.message)
     }
 
     private fun rebuild(history: List<List<Edit.Change>>, requireVerified: Boolean = false): Opened {
@@ -298,7 +343,6 @@ internal class FamilyStore(
             val snapshot = BundledStore.openVerified(assets, dir.resolve("working.rl")).use { db ->
                 db.connect().use { conn -> transact(conn, { true }) { queries.run(conn, "clear_derived") } }
                 val replay = runner.replay(db, reference.deaths.map { it.id })
-                var plans = replay.mapNotNull { (it.outcome as? Outcome.Ok)?.value }
                 val refused = replay.firstNotNullOfOrNull { death ->
                     val outcome = death.outcome as? Outcome.Refused
                     outcome?.let { "${death.person}: ${it.reasons.first().code}" }
@@ -316,10 +360,9 @@ internal class FamilyStore(
                 for (batch in history) {
                     val outcome = runner.edit(db, batch)
                     check(outcome.result.committed) { outcome.result.message }
-                    plans = outcome.settled
                 }
                 db.connect().use { conn ->
-                    read(conn, reference.version, digest, plans, history.isNotEmpty(), verdict, reference.deaths)
+                    read(conn, reference.version, digest, history.isNotEmpty(), verdict, reference.deaths)
                 }
             }
             return Opened(dir, snapshot)
@@ -335,11 +378,11 @@ internal class FamilyStore(
         return Tract(row.text("id"), row.optionalText("name") ?: row.text("id"))
     }
 
-    private fun deathMoments(conn: Database.Connection): List<DeathMoment> {
+    private fun deathMoments(conn: Database.Connection, refused: Map<String, List<Stop>> = emptyMap()): List<DeathMoment> {
         val people = queries.run(conn, "family").single().nested("people").associateBy { it.text("id") }
-        return queries.run(conn, "deaths").map { it.deathRow() }.filter { it.settled }.map {
+        return queries.run(conn, "deaths").map { it.deathRow() }.filter { it.settled || it.id in refused }.map {
             val person = people.getValue(it.id)
-            DeathMoment(it.id, it.name, person.day("died_from"), requireNotNull(person.day("died_to")))
+            DeathMoment(it.id, it.name, person.day("died_from"), requireNotNull(person.day("died_to")), refused[it.id].orEmpty())
         }
     }
 
@@ -355,42 +398,45 @@ internal class FamilyStore(
             Result.failure(error)
         }
 
-    private fun read(
-        conn: Database.Connection,
-        version: String,
-        digest: String,
-        plans: List<Plan>,
-        canUndo: Boolean,
-        verificationFailure: String? = null,
-        deaths: List<DeathMoment> = deathMoments(conn),
-    ): FamilySnapshot {
-        val tract = tract(conn)
-        val family = queries.run(conn, "family").single()
-        val people = family.nested("people").map { FamilyPerson(it.text("id"), it.text("name"), it.day("alive_on")) }
-        val names = people.associate { it.id to it.name }
-        val moments = deaths.associateBy { it.id }
-        val holders = queries.run(conn, "tract_holders", mapOf("tract" to tract.id))
-        val cited = plans.flatMap { plan ->
-            plan.shares.map { mapOf("era" to plan.eraId, "quote" to it.quote) }
+    internal fun readTransfers(conn: Database.Connection): List<Transfer> =
+        buildTransfers(readTransferRows(conn))
+
+    internal fun readTransferRows(conn: Database.Connection): TransferRows {
+        val edges = queries.run(conn, "store_relationships").filter { it["type"] == "PASSED_TO" }
+        val nodes = queries.run(conn, "store_nodes")
+        val cited = edges.map { edge ->
+            val props = edge.map("props")
+            mapOf("era" to props.text("rule"), "quote" to props.text("quote"))
         }.distinct()
         val quotes = queries.run(conn, "quotes_cited", mapOf("cited" to cited)).associate { row ->
             (row.text("era") to row.text("id")) to
                 StatuteQuote(row.text("reading_text"), row.text("cite"), row.text("text"), row.text("url"))
         }
         check(quotes.size == cited.size) { "A share's quote is missing from the store." }
-        val transfers = plans.associate { plan ->
-            val death = moments.getValue(plan.decedent)
-            val context = queries.run(conn, "death_context", mapOf("x" to death.id)).single()
-            val era = context.nested("eras").single { it.text("id") == plan.eraId }
-            death.id to plan.shares.map { share ->
-                Transfer(
-                    death, names.getValue(share.heir), share.share,
-                    Statute(era.text("title"), quotes.getValue(plan.eraId to share.quote)), share.heir,
-                ) to share.heir
-            }
-        }
+        return TransferRows(edges, nodes, quotes)
+    }
+
+    internal fun read(
+        conn: Database.Connection,
+        version: String,
+        digest: String,
+        canUndo: Boolean,
+        verificationFailure: String? = null,
+        deaths: List<DeathMoment> = deathMoments(conn),
+        ownLinks: List<Settle.ChildLink>? = null,
+    ): FamilySnapshot {
+        val tract = tract(conn)
+        val family = queries.run(conn, "family").single()
+        val personRows = family.nested("people")
+        val peopleById = personRows.associateBy { it.text("id") }
+        val people = personRows.map { FamilyPerson(it.text("id"), it.text("name"), it.day("alive_on")) }
+        val holders = queries.run(conn, "tract_holders", mapOf("tract" to tract.id))
+        val transfers = readTransfers(conn).groupBy { it.from }
+        val refusalLines = deaths.filterNot { it.settled }.associate { it.id to it.refusalLines() }
         val days = deaths.map { moment ->
             val day = moment.day
+            val refusal = readAsOfRefusal(conn, tract.id, day, peopleById)
+            if (refusal != null) return@map Land(moment, asOfRefusal = refusal)
             val owners = readOwners(conn, tract.id, day).getOrElse { error ->
                 val failure = when (error) {
                     is StoreRunner.HoldingsOutOfRange -> OwnerReadFailure.OutOfRange(
@@ -403,34 +449,90 @@ internal class FamilyStore(
             }
             val paths = mutableMapOf<String, MutableList<SharePath>>()
             fun walk(person: String, path: SharePath) {
-                val outgoing = transfers[person].orEmpty().filter { it.first.death.day <= day }
+                val outgoing = transfers[person].orEmpty().filter { it.effectiveOn <= day }
                 if (outgoing.isEmpty()) {
                     paths.getOrPut(person) { mutableListOf() }.add(path)
                     return
                 }
                 check(path.transfers.size < Settle.chainBound)
-                for ((transfer, heir) in outgoing) {
-                    walk(heir, SharePath(path.share * transfer.share, path.transfers + transfer))
+                for (transfer in outgoing) {
+                    walk(transfer.to, SharePath(path.initial, path.share * transfer.share, path.transfers + transfer))
                 }
             }
             for (holder in holders) {
-                walk(holder.text("person"), SharePath(Rational.fromWire(holder.text("num"), holder.text("den")), emptyList()))
+                val initial = Rational.fromWire(holder.text("num"), holder.text("den"))
+                walk(holder.text("person"), SharePath(initial, initial, emptyList()))
             }
             check(owners.map { it.id }.toSet() == paths.keys) { "The paths and holdings differ on $day." }
             val holdings = owners.map { owner ->
                 val share = Rational.fromWire(owner.num, owner.den)
-                val lines = paths.getValue(owner.id)
+                // Shortest line first, as the page orders them (web/src/engine/paths.ts); ties keep the walk's order.
+                val lines = paths.getValue(owner.id).sortedBy { it.transfers.size }
                 check(lines.size.toLong() == owner.paths && lines.fold(Rational.zero) { sum, line -> sum + line.share } == share) {
                     "The paths and holding differ for ${owner.id} on $day."
                 }
                 Holding(owner, share, lines)
             }
-            val missing = holdings.filter { it.owner.diedUnsettled }.map { "${it.owner.name} died. Their heirs are not entered." } +
-                queries.run(conn, "holdings_unclear", mapOf("tract" to tract.id, "as_of" to day.toString()))
-                    .map { "${it.text("name")}: the date of death is a range that includes $day. A closer date settles it." }
+            val missing = holdings.filter { it.owner.diedUnsettled }.flatMap { (owner) ->
+                if (ownLinks != null) refusalLines[owner.id].orEmpty() + "Confirm the estate record and heirs."
+                else listOf("${owner.name} died. Their heirs are not entered.")
+            }
             Land(moment, holdings, missing)
         }
-        return FamilySnapshot(tract.name, version, digest, days, people, verificationFailure, canUndo)
+        return FamilySnapshot(tract.name, version, digest, days, people, verificationFailure, canUndo, ownLinks)
+    }
+
+    private fun readAsOfRefusal(
+        conn: Database.Connection, tract: String, day: CivilDate, peopleById: Map<String, Row>,
+    ): AsOfRefusal? {
+        val unclear = queries.run(conn, "holdings_unclear", mapOf("tract" to tract, "as_of" to day.toString()))
+        if (unclear.isEmpty()) return null
+        val ranges = unclear.map { row ->
+            val person = peopleById.getValue(row.text("id"))
+            deathSentence(row.text("name"), requireNotNull(person.day("died_from")), requireNotNull(person.day("died_to")))
+        }
+        // The words come only from the bundled catalogue. A missing row shows the code alone,
+        // and StoreParityTest fails before a build ships without it.
+        val code = "as_of_unclear"
+        val copy = catalog[code]
+        val reason = copy?.reason.orEmpty()
+        return AsOfRefusal(ranges, Stop(code, reason, copy?.fix.orEmpty(), reason))
+    }
+}
+
+internal data class TransferRows(
+    val edges: List<Row>,
+    val nodes: List<Row>,
+    val quotes: Map<Pair<String, String>, StatuteQuote>,
+)
+
+internal fun buildTransfers(rows: TransferRows): List<Transfer> {
+    val people = rows.nodes.filter { "Person" in it.strings("labels") }
+        .map { it.map("props") }.associateBy { it.text("id") }
+    val rules = rows.nodes.filter { "Rule" in it.strings("labels") }
+        .map { it.map("props") }.filter { it["verified"] == true }.associateBy { it.text("id") }
+    return rows.edges.map { edge ->
+        val from = edge.text("start")
+        val to = edge.text("end")
+        val props = edge.map("props")
+        val rule = props.text("rule")
+        val title = rules[rule]?.get("title") as? String
+        check(!title.isNullOrBlank()) { "Missing rule title for $rule." }
+        val person = people[from]
+        val diedFrom = person?.get("died_from") as? CivilDate
+        val diedTo = person?.get("died_to") as? CivilDate
+        check(diedFrom != null && diedTo != null) { "Missing death range for $from." }
+        Transfer(
+            from = from,
+            to = to,
+            fromName = person?.get("name") as? String ?: from,
+            toName = people[to]?.get("name") as? String ?: to,
+            share = Rational.of(props.integer("num"), props.integer("den")),
+            quote = rows.quotes.getValue(rule to props.text("quote")),
+            death = Edit.DateRange(diedFrom, diedTo),
+            era = PathEra(rule, title),
+            effectiveOn = requireNotNull(props.day("died_to")),
+        )
     }
 }
 

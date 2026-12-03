@@ -13,6 +13,8 @@ enum Palette {
     static let lime = Color(hex: 0x68F12B)
     /// Brand text on paper: 7.78:1.
     static let green = Color(hex: 0x245535)
+    /// Big blocks, and the land bar's first pattern; paper text on it is 5.75:1.
+    static let forest = Color(hex: 0x236C3C)
     /// Action blocks; paper text on it is 10.66:1.
     static let slate = Color(hex: 0x2C3A38)
     /// Dark panels; paper text 13.97:1, lime 10.52:1.
@@ -66,7 +68,15 @@ enum Typeface {
     static func mono(_ size: CGFloat = TypeSize.micro, weight: CGFloat = 500, relativeTo style: UIFont.TextStyle = .footnote)
         -> Font
     {
-        Font(scaled(uiFont(monoName, size: size, weight: weight), style))
+        Font(monoUIFont(size, weight: weight, relativeTo: style))
+    }
+
+    /// The mono face as a UIFont, scaled for Dynamic Type, for text that is measured before it
+    /// is drawn (the land bar's label rail).
+    static func monoUIFont(
+        _ size: CGFloat = TypeSize.micro, weight: CGFloat = 500, relativeTo style: UIFont.TextStyle = .footnote
+    ) -> UIFont {
+        scaled(uiFont(monoName, size: size, weight: weight), style)
     }
 
     static func body(_ size: CGFloat = TypeSize.body, relativeTo style: UIFont.TextStyle = .body) -> Font {

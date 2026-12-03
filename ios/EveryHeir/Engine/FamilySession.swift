@@ -3,8 +3,7 @@ import Foundation
 import Relate
 import SwiftUI
 
-/// A settled death and the date its owners are read on: the end of the death's date range,
-/// the date the engine's expected values use.
+/// A death on the timeline. Owners are read at the end of its date range.
 struct Moment: Equatable, Sendable, Identifiable {
     let id: String
     let name: String
@@ -12,11 +11,25 @@ struct Moment: Equatable, Sendable, Identifiable {
     let asOf: CivilDate
     /// The rule eras the death's dates fall in, with their quotes. The plan names the one used.
     let eras: [EraInfo]
+    /// The codes of a stopped death. A settled death has none.
+    var refusalCodes: [String]? = nil
+    var unclearRanges: [String] = []
+
+    var settled: Bool { refusalCodes == nil }
 
     /// The death's year, or its range of years: "1920", "1898 to 1899".
     var died: String {
         guard let from = diedFrom, from.year != asOf.year else { return String(asOf.year) }
         return "\(from.year) to \(asOf.year)"
+    }
+
+    func refusalNotes(refusals: Refusals?, typedIn: Bool) -> [String] {
+        var seen: Set<String> = []
+        return (refusalCodes ?? []).filter { seen.insert($0).inserted }.map { code in
+            let enteredReason = typedIn ? Refusals.enteredReason(for: code) : nil
+            let reason = enteredReason ?? refusals?.entry(code)?.reason ?? code
+            return "\(name)'s death is not worked out: \(reason)"
+        }
     }
 }
 
@@ -31,7 +44,7 @@ struct Snapshot: Equatable, Sendable {
     let tract: String
     let tractName: String
     let holders: [TractHolderRow]
-    /// The settled deaths, in the order they settle.
+    /// The settled deaths in order, followed by the stopped death if there is one.
     let moments: [Moment]
     let people: [FamilyRow.PersonRow]
     let children: [FamilyRow.LinkRow]
@@ -83,15 +96,42 @@ struct StopCard: Equatable, Sendable {
     let code: String
     let reason: String
     let fix: String
-    /// The engine's own sentence for this refusal.
+    /// Extra detail when it differs from the reason.
     let detail: String
 
-    init(code: String, detail: String, refusals: Refusals?) {
+    /// A card whose words come only from the bundled catalogue's row for `code`. A missing row
+    /// shows the code alone, and FamilySessionTests fails before a build ships without it.
+    init(catalogued code: String, refusals: Refusals?) {
         let entry = refusals?.entry(code)
         self.code = code
-        self.reason = entry?.reason ?? detail
-        self.fix = entry?.fix ?? ""
-        self.detail = detail
+        reason = entry?.reason ?? ""
+        fix = entry?.fix ?? ""
+        detail = reason
+    }
+
+    init(code: String, detail: String, refusals: Refusals?, typedIn: Bool = false) {
+        let entry = refusals?.entry(code)
+        self.code = code
+        if typedIn, let reason = Refusals.enteredReason(for: code) {
+            self.reason = reason
+            self.fix = ""
+            self.detail = reason
+        } else {
+            self.reason = entry?.reason ?? detail
+            self.fix = entry?.fix ?? ""
+            self.detail = detail
+        }
+    }
+}
+
+struct AsOfRefusal: Equatable, Sendable {
+    let ranges: [String]
+    let card: StopCard
+
+    init?(ranges: [String], refusals: Refusals?) {
+        guard !ranges.isEmpty else { return nil }
+        self.ranges = ranges
+        card = StopCard(catalogued: "as_of_unclear", refusals: refusals)
     }
 }
 
@@ -121,7 +161,7 @@ final class FamilySession: ObservableObject {
     @Published private(set) var storeHash = ""
     @Published private(set) var database: Database?
     @Published private(set) var snapshot: Snapshot?
-    /// Which settled death's date the land screen shows.
+    /// Which death's date the land screen shows.
     @Published var selected = 0
     @Published private(set) var report: EditReport?
     @Published private(set) var busy = false
@@ -315,10 +355,8 @@ final class FamilySession: ObservableObject {
         case message(String)
     }
 
-    /// Works out the shares of a family the person entered, as the web's own-family form does: a
-    /// fresh copy of the rules-only store, checked by hash, then every call in the form's order,
-    /// the first holder's death settled, and the owners read. On success it becomes the family
-    /// shown. Nil when the form is not complete or a call is already running.
+    /// Enter the facts on a fresh rules-only store. Show the shares if at least one death settles.
+    /// Return nil if the form is incomplete or a call is running.
     func startOwn(_ entry: OwnFamilyEntry, eras: [OwnFamilyEntry.ElectionEra]) async -> OwnResult? {
         guard !busy else { return nil }
         let calls: OwnFamilyEntry.Calls
@@ -336,7 +374,7 @@ final class FamilySession: ObservableObject {
             switch try await Self.openOwn(calls, workRoot: workRoot) {
             case .refused(let reasons):
                 let first = reasons[0]
-                return .refused(StopCard(code: first.code, detail: first.message, refusals: refusals))
+                return .refused(StopCard(code: first.code, detail: first.message, refusals: refusals, typedIn: true))
             case .ok(let opened):
                 adopt(opened)
                 ownLinks = calls.links
@@ -391,27 +429,26 @@ final class FamilySession: ObservableObject {
     /// The worksheet for the selected date. Its owners come from the store and its lines of
     /// descent from the snapshot's plans, so both must be one state: it refuses to start while an
     /// edit or Undo is settling, and throws if one started during the read.
-    func worksheet(made: Date = Date(), afterRead: (() async -> Void)? = nil) async throws -> Worksheet? {
+    func worksheet(asOf requestedDate: CivilDate? = nil, made: Date = Date(), afterRead: (() async -> Void)? = nil)
+        async throws -> Worksheet?
+    {
         guard !busy else { throw Failure.settling }
-        guard case .ready = stage, let database, let snapshot, let moment else { return nil }
+        guard case .ready = stage, let database, let snapshot, let asOf = requestedDate ?? moment?.asOf else { return nil }
         let started = generation
         let tract = snapshot.tract
-        let asOf = moment.asOf.description
-        let (owners, unclear) = try await database.read { tx in
-            (
-                try StoreHoldings.owners(of: tract, asOf: asOf, in: tx),
-                try tx.run(BundledCypher.statement(named: "holdings_unclear", ["tract": .string(tract), "as_of": .string(asOf)]))
-                    .decode(UnclearRow.self)
-            )
+        let (owners, ranges): ([OwnerRow], [String]) = try await database.read { tx in
+            let ranges = try Self.unclearRanges(tx, tract: tract, asOf: asOf, people: snapshot.people)
+            guard ranges.isEmpty else { return ([], ranges) }
+            return (try StoreHoldings.owners(of: tract, asOf: asOf.description, in: tx), ranges)
         }
         #if DEBUG
             // Tests run an edit here, while the read's results wait, to prove the check below.
             await afterRead?()
         #endif
         guard !busy, generation == started else { throw Failure.settling }
-        return Worksheet.build(
-            snapshot: snapshot, owners: owners, unclear: unclear, asOf: moment.asOf, made: made,
-            version: version, storeHash: storeHash, ownLinks: ownLinks)
+        return try Worksheet.build(
+            snapshot: snapshot, owners: owners, unclearRanges: ranges, asOf: asOf, made: made,
+            version: version, storeHash: storeHash, ownLinks: ownLinks, refusals: refusals)
     }
 
     private func adopt(_ opened: Opened) {
@@ -421,7 +458,7 @@ final class FamilySession: ObservableObject {
         snapshot = opened.snapshot
         version = opened.version
         storeHash = opened.storeHash
-        selected = max(0, opened.snapshot.moments.count - 1)
+        selected = opened.snapshot.moments.lastIndex(where: \.settled) ?? 0
         stage = .ready(opened.verdict)
         if let old, old != opened.directory { try? FileManager.default.removeItem(at: old) }
     }
@@ -476,9 +513,7 @@ final class FamilySession: ObservableObject {
             snapshot: snapshot)
     }
 
-    /// A family the person entered, on a fresh copy of the rules-only store: the copy is checked
-    /// by its own manifest line, then each call runs in one transaction (StoreEntry), then the
-    /// first holder's death settles. The first refusal stops it and the copy is removed.
+    /// The entered family or the reason the form could not show it.
     enum OwnRun: Sendable {
         case ok(Opened)
         case refused([Reason])
@@ -504,28 +539,28 @@ final class FamilySession: ObservableObject {
                 try? FileManager.default.removeItem(at: directory)
                 return .refused([Reason(code, "an heir's evidence date is not a real day")])
             }
-            switch try await StoreSettle.settle(calls.decedent, on: database) {
-            case .refused(let reasons):
+            let (plans, stopped) = try await StoreSettle.settleAll(of: OwnFamilyEntry.tractID, on: database)
+            if plans.isEmpty, let stopped {
                 try? FileManager.default.removeItem(at: directory)
-                return .refused(reasons)
-            case .ok(let plan):
-                // The owners are read before the family can be shown, as the engine reads them
-                // after settling: a share that does not fit 64 bits stops it here, and the family
-                // shown before stays.
-                do {
-                    _ = try await database.read { tx in
-                        try StoreHoldings.owners(of: OwnFamilyEntry.tractID, asOf: calls.asOf, in: tx)
-                    }
-                } catch StoreHoldings.Failure.outOfRange(let tract, let asOf) {
-                    try? FileManager.default.removeItem(at: directory)
-                    return .refused([Reason(Settle.outOfRange, "a share of \(tract) on \(asOf) does not fit in 64 bits")])
-                }
-                let snapshot = try await Self.read(database, plans: [plan])
-                return .ok(
-                    Opened(
-                        database: database, directory: directory, version: version, storeHash: storeHash,
-                        verdict: .verified, snapshot: snapshot))
+                return .refused(stopped.reasons)
             }
+            let snapshot = try await Self.read(database, plans: plans, stopped: stopped)
+            guard let moment = snapshot.moments.last(where: \.settled) else {
+                throw Failure.noDeathDate(OwnFamilyEntry.holderID)
+            }
+            // Check the owners only when the date can be answered.
+            if moment.unclearRanges.isEmpty {
+                _ = try await database.read { tx in
+                    try StoreHoldings.owners(of: snapshot.tract, asOf: moment.asOf.description, in: tx)
+                }
+            }
+            return .ok(
+                Opened(
+                    database: database, directory: directory, version: version, storeHash: storeHash,
+                    verdict: .verified, snapshot: snapshot))
+        } catch StoreHoldings.Failure.outOfRange(let tract, let asOf) {
+            try? FileManager.default.removeItem(at: directory)
+            return .refused([Reason(Settle.outOfRange, "a share of \(tract) on \(asOf) does not fit in 64 bits")])
         } catch {
             try? FileManager.default.removeItem(at: directory)
             throw error
@@ -561,8 +596,8 @@ final class FamilySession: ObservableObject {
         let moments: [Moment]
     }
 
-    /// The tract and the settled deaths, in settle order, with their dates and eras.
-    nonisolated static func shape(_ tx: Relate.Transaction) throws -> Shape {
+    /// The tract and its timeline in date order.
+    nonisolated static func shape(_ tx: Relate.Transaction, stopped: StoreSettle.StoppedDeath? = nil) throws -> Shape {
         var tracts: [(id: String, name: String)] = []
         for record in try tx.run(BundledCypher.statement(named: "store_nodes")).records {
             guard let labels = record["labels"]?.listValue, labels.contains(.string("Tract")),
@@ -573,24 +608,29 @@ final class FamilySession: ObservableObject {
         guard let tract = tracts.sorted(by: { $0.id < $1.id }).first else { throw Failure.noTract }
 
         var moments: [Moment] = []
-        for death in try tx.run(BundledCypher.statement(named: "deaths")).decode(DeathListRow.self) where death.settled {
+        let deaths = try tx.run(BundledCypher.statement(named: "deaths")).decode(DeathListRow.self)
+        for death in deaths where death.settled || death.id == stopped?.person {
             guard
                 let row = try tx.run(BundledCypher.statement(named: "death_context", ["x": .string(death.id)]))
                     .decode(DeathContextRow.self).first,
                 let asOf = row.died_to?.civil
             else { throw Failure.noDeathDate(death.id) }
+            let codes = death.settled ? nil : stopped?.reasons.map(\.code)
+            let eras = death.settled ? row.eras.map { EraInfo(id: $0.id, title: $0.title, quotes: $0.quotes) } : []
             moments.append(
                 Moment(
                     id: row.id, name: row.name, diedFrom: row.died_from?.civil, asOf: asOf,
-                    eras: row.eras.map { EraInfo(id: $0.id, title: $0.title, quotes: $0.quotes) }))
+                    eras: eras, refusalCodes: codes))
         }
         return Shape(tract: tract.id, tractName: tract.name, moments: moments)
     }
 
     /// Everything the screens read, from the working copy as it now stands.
-    nonisolated static func read(_ database: Database, plans: [Plan]) async throws -> Snapshot {
+    nonisolated static func read(
+        _ database: Database, plans: [Plan], stopped: StoreSettle.StoppedDeath? = nil
+    ) async throws -> Snapshot {
         try await database.read { tx in
-            let layout = try Self.shape(tx)
+            let layout = try Self.shape(tx, stopped: stopped)
             let holders = try tx.run(BundledCypher.statement(named: "tract_holders", ["tract": .string(layout.tract)]))
                 .decode(TractHolderRow.self)
             guard let family = try tx.run(BundledCypher.statement(named: "family")).decode(FamilyRow.self).first else {
@@ -602,9 +642,28 @@ final class FamilySession: ObservableObject {
             }
             let quotes = try tx.run(BundledCypher.statement(named: "quotes_cited", ["cited": .list(cited)]))
                 .decode(CitedQuoteRow.self)
+            let moments = try layout.moments.map { moment in
+                var checked = moment
+                checked.unclearRanges = try Self.unclearRanges(tx, tract: layout.tract, asOf: moment.asOf, people: family.people)
+                return checked
+            }
             return Snapshot(
-                tract: layout.tract, tractName: layout.tractName, holders: holders, moments: layout.moments,
+                tract: layout.tract, tractName: layout.tractName, holders: holders, moments: moments,
                 people: family.people, children: family.children, plans: plans, quotes: quotes)
+        }
+    }
+
+    nonisolated private static func unclearRanges(
+        _ tx: Relate.Transaction, tract: String, asOf: CivilDate, people: [FamilyRow.PersonRow]
+    ) throws -> [String] {
+        let rows = try tx.run(
+            BundledCypher.statement(named: "holdings_unclear", ["tract": .string(tract), "as_of": .string(asOf.description)])
+        ).decode(UnclearRow.self)
+        return try rows.map { row in
+            guard let range = people.first(where: { $0.id == row.id })?.deathRange else {
+                throw Failure.noDeathDate(row.id)
+            }
+            return "\(row.name) died \(Worksheet.deathDateText(range))."
         }
     }
 

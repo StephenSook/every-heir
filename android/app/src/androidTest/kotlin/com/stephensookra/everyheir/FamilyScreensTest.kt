@@ -6,6 +6,8 @@ import android.os.ParcelFileDescriptor
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.unit.dp
@@ -40,6 +42,8 @@ class FamilyScreensTest {
     private val lastDeath by lazy { holdings.keys().asSequence().max() }
     private val owners by lazy { ownersOn(lastDeath) }
     private val version by lazy { InstrumentationRegistry.getArguments().getString("relateLockVersion") }
+    private val legalLine = "Georgia only. A worksheet to bring to a lawyer. Not legal advice."
+    private val landLine = "Georgia only. Not legal advice."
 
     @Before
     fun waitForVerifiedLand() {
@@ -66,6 +70,7 @@ class FamilyScreensTest {
         click("next-death")
         tag("headline").assertTextEquals("${owners.size} owners")
         tag("limit-line").assertTextEquals("Owners under the facts entered here. A lawyer confirms who must sign.")
+        reveal(tag("land-legal-line")).assertIsDisplayed().assertTextEquals(landLine)
     }
 
     @Test
@@ -170,6 +175,7 @@ class FamilyScreensTest {
     @Test
     fun worksheetShowsReadingTextCitationAndVerbatim() {
         openWorksheet()
+        assertReedDeathOn("sheet-owner-jc-reed")
         assertQuoteOn("sheet-owner-jc-reed")
         capture("worksheet-quotes")
     }
@@ -177,7 +183,42 @@ class FamilyScreensTest {
     @Test
     fun ownerOpensSharePathsWithTheSameQuote() {
         click("owner-jc-reed")
+        assertReedDeathOn("share-paths")
         assertQuoteOn("share-paths")
+    }
+
+    @Test
+    fun sharePathsShowTheArithmeticWithTheTotalFirst() {
+        click("owner-jc-reed")
+        val paths = hasAnyAncestor(hasTestTag("share-paths"))
+        val sum = ui.onNode(paths and hasTestTag("path-sum"))
+        sum.assertContentDescriptionEquals("one half plus one eighth equals five eighths")
+        ui.onAllNodes(paths and hasTestTag("path-step-arithmetic"))
+            .assertAny(hasContentDescription("times one fourth of Rachel Norman Reed's one half"))
+        val equations = ui.onAllNodes(paths and hasTestTag("path-equation"))
+        equations.assertAny(hasContentDescription("one times one half times one fourth equals one eighth"))
+        // positionInRoot is the layout position; bounds are clipped to the screen below the fold.
+        val top = sum.fetchSemanticsNode().positionInRoot.y
+        val below = equations.fetchSemanticsNodes().map { it.positionInRoot.y }
+        assertTrue("total at $top, lines at $below", below.isNotEmpty() && below.all { top < it })
+    }
+
+    private fun assertReedDeathOn(container: String) {
+        val inContainer = hasAnyAncestor(hasTestTag(container))
+        val line = ui.onAllNodes(inContainer and hasText(reedDeathLine()), useUnmergedTree = true).onFirst()
+        reveal(line).assertIsDisplayed()
+    }
+
+    private fun reedDeathLine(): String {
+        val era = court.getJSONArray("deaths").getJSONObject(0).getString("era")
+        val rules = instrumentation.context.assets.open("rules-export/rules-only.json").bufferedReader()
+            .use { JSONObject(it.readText()) }
+        val nodes = rules.getJSONObject("store").getJSONArray("nodes")
+        val rule = List(nodes.length(), nodes::getJSONObject).single {
+            it.getJSONArray("labels").optString(0) == "Rule" && it.getJSONObject("properties").getString("id") == era
+        }
+        val title = rule.getJSONObject("properties").getString("title")
+        return "J. J. Reed died between January 1, 1898 and December 31, 1899. $title."
     }
 
     private fun assertQuoteOn(container: String) {
@@ -223,7 +264,7 @@ class FamilyScreensTest {
     fun worksheetHoldsTheLegalLineAndEveryHoldingsPath() {
         openWorksheet()
         waitForTag("legal-line")
-        tag("legal-line").assertTextEquals("A worksheet to bring to a lawyer. Not legal advice.")
+        tag("legal-line").assertTextEquals(legalLine)
         tag("store-hash").assertExists()
         tag("share-pdf").assertHasClickAction().assertTextContains("Share")
         tag("print-pdf").assertHasClickAction().assertTextContains("Print")
@@ -253,6 +294,12 @@ class FamilyScreensTest {
             val file = File.createTempFile("worksheet-test-", ".pdf", target.cacheDir)
             try {
                 val text = worksheetText(snapshot, land)
+                assertEquals(legalLine, text.lineSequence().last())
+                val deathLine = reedDeathLine()
+                val lines = text.lineSequence().map { it.trim() }.toList()
+                assertTrue(lines.zipWithNext().any { (arithmetic, death) ->
+                    arithmetic == "× 1/2 of J. J. Reed's 1/1" && death == deathLine
+                })
                 val quote = childrenQuote()
                 assertTrue(text.contains(quote.getString("reading_text")))
                 assertTrue(text.contains(quote.getString("cite")))
@@ -291,6 +338,54 @@ class FamilyScreensTest {
         click("close-sheet")
         openWorksheet()
         assertTargets("share-pdf", "print-pdf")
+    }
+
+    /**
+     * One primary action per screen, as web f5339e8 has it: "Next death" is the land screen's one
+     * filled green button, the rest are plain paper, lime fills no button and "↗" is gone. "→"
+     * marks the buttons that open another view, and TalkBack does not read it. The add-relative
+     * sheet's Add button is that sheet's green primary.
+     */
+    @Test
+    fun theLandScreenHasOneGreenPrimaryAndPlainSecondaries() {
+        val actions = listOf("previous-death", "next-death", "start-own-family", "add-relative", "open-worksheet")
+        // The court family opens on its last death, where Next death is off; then step back one,
+        // where Next death is on. A button that is off is soft, never green or lime.
+        fun check(on: String, off: String) {
+            ui.waitUntil(timeoutMillis = 10_000) { !disabled(on) && disabled(off) }
+            val fills = actions.associateWith { fill(it) }
+            val green = fills.filterValues { it == Palette.green.toArgb() }.keys.toList()
+            assertEquals("fills: $fills", if (on == "next-death") listOf("next-death") else emptyList<String>(), green)
+            for (action in actions - "next-death" - off) assertEquals(action, Palette.paper.toArgb(), fills.getValue(action))
+            assertTrue("lime fills a button: $fills", Palette.lime.toArgb() !in fills.values)
+            assertTrue("$off is off but green: $fills", fills.getValue(off) != Palette.green.toArgb())
+        }
+        check(on = "previous-death", off = "next-death")
+        click("previous-death")
+        check(on = "next-death", off = "previous-death")
+        ui.onAllNodesWithText("↗", substring = true, useUnmergedTree = true).assertCountEquals(0)
+
+        // The arrow is drawn on exactly the buttons that open another view, and is not read.
+        val arrows = ui.onAllNodesWithTag("action-arrow", useUnmergedTree = true).fetchSemanticsNodes()
+        val withArrow = actions.filter { action ->
+            arrows.any { arrow -> generateSequence(arrow.parent) { it.parent }.any { it.config.getOrElse(SemanticsProperties.TestTag) { "" } == action } }
+        }
+        assertEquals(listOf("start-own-family", "open-worksheet"), withArrow)
+        tag("open-worksheet").assertTextEquals("Worksheet")
+        tag("start-own-family").assertTextEquals("Start your own family")
+        ui.onAllNodesWithText("→", substring = true).assertCountEquals(0)
+
+        openPreset()
+        assertEquals(Palette.green.toArgb(), fill("add-button"))
+    }
+
+    private fun disabled(tag: String) = tag(tag).fetchSemanticsNode().config.contains(SemanticsProperties.Disabled)
+
+    /** A button's fill: a pixel inside its border and padding, away from its label. */
+    private fun fill(tag: String): Int {
+        val node = reveal(this.tag(tag))
+        ui.waitForIdle()
+        return node.captureToImage().toPixelMap()[8, 8].toArgb()
     }
 
     private fun openWorksheet() {

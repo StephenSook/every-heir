@@ -49,14 +49,17 @@ object BundledStore {
         }
     }
 
-    internal fun pinnedDigest(manifest: String, store: Store = Store.Court): String {
+    internal fun pinnedDigest(manifest: String, store: Store = Store.Court): String = pinnedDigest(manifest, store.asset)
+
+    /** The SHA-256 the manifest pins for [asset], the path it names the file by. */
+    internal fun pinnedDigest(manifest: String, asset: String): String {
         val entries = mutableMapOf<String, String>()
         for (line in manifest.split('\n').filter { it.isNotEmpty() }) {
             val (digest, path) = manifestLine.matchEntire(line)?.destructured
                 ?: unverified("the store's manifest could not be read")
             if (entries.put(path, digest) != null) unverified("the store's manifest could not be read")
         }
-        return entries[store.asset] ?: unverified("the manifest does not name ${store.asset}")
+        return entries[asset] ?: unverified("the manifest does not name $asset")
     }
 
     private fun unverified(message: String): Nothing = throw Unverified(Reason("store_not_verified", message))

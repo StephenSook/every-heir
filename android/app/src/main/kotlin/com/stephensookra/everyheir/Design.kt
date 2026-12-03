@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -19,6 +20,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -35,6 +37,8 @@ internal object Palette {
     val ink = Color(0xff0f1513)
     val lime = Color(0xff68f12b)
     val green = Color(0xff245535)
+    /** Big blocks, and the land bar's first pattern; paper text on it is 5.75:1. */
+    val forest = Color(0xff236c3c)
     val slate = Color(0xff2c3a38)
     val panel = Color(0xff1b2625)
     val soft = Color(0xffe7e9db)
@@ -76,6 +80,11 @@ internal fun Label(text: String, modifier: Modifier = Modifier, color: Color = P
     Text(text, modifier, color = color, style = mono.copy(fontSize = size.sp, lineHeight = (size + 6).sp))
 }
 
+/**
+ * A button. Paper with a rule is a plain secondary; [Palette.green] is a screen's one primary
+ * action, as the page has it (web f5339e8). [arrow] adds "→" for a button that opens another view;
+ * TalkBack reads only [text].
+ */
 @Composable
 internal fun Action(
     text: String,
@@ -83,6 +92,7 @@ internal fun Action(
     modifier: Modifier = Modifier,
     fill: Color = Palette.paper,
     enabled: Boolean = true,
+    arrow: Boolean = false,
 ) {
     val background = if (enabled) fill else Palette.soft
     val ink = if (fill == Palette.paper) Palette.ink else Palette.paper
@@ -93,7 +103,12 @@ internal fun Action(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (enabled) ink else Palette.quiet, style = mono.copy(fontSize = 15.sp), textAlign = TextAlign.Center)
+        val color = if (enabled) ink else Palette.quiet
+        val style = mono.copy(fontSize = 15.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(text, Modifier.weight(1f, fill = false), color = color, style = style, textAlign = TextAlign.Center)
+            if (arrow) Text(" →", Modifier.clearAndSetSemantics { testTag = "action-arrow" }, color = color, style = style)
+        }
     }
 }
 
