@@ -3807,3 +3807,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the two fetcher tests that stub PDF extraction also stub the extractor's version lookup.
 - Why: CI on 12d2585 failed both with "No such file or directory: 'pdftotext'". Review round 4 (Astra) found the same.
 - Checked: with PATH limited to /usr/bin:/bin, both failed before the stub and pass after it.
+
+### Say Apple approved iPhone build 6, and tie the APK release to the repository going public
+
+- What: README's phone section now says "Apple approved iPhone build 6 (1.0) on December 3, 2026. The App Store link goes here when the app is live." and "Its signed APK goes on the repo's v1.0.0 release, with its SHA-256 sidecar, when the repository goes public." docs/mobile.md records the approval (App Store Connect read version 1.0 as PENDING_DEVELOPER_RELEASE, manual release) and adds build 8 (1.1) to the build table. claims.yml replaces the three build 6 rows with one approval row, points the two APK rows at the new sentence and adds a sidecar row bound to release-android.sh's sha256-sidecars check. tests/test_claims_ledger.py follows: the untested list names the approval row, and the App Store link line is the one phone sentence besides the full-record line that is not a claim.
+- Why: build 6 was approved on December 3 and is no longer in review, and the APK release date now depends on when the repository goes public. Both new lines stay true whichever way version 1.0 is released.
+- Checked: App Store Connect's API on 2026-12-03 read version 1.0 as PENDING_DEVELOPER_RELEASE with releaseType MANUAL. `gh release view v1.0.0` finds no release yet. claims_grep, the claims ledger tests and the README tests pass.
