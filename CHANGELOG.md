@@ -4207,3 +4207,9 @@ One entry per change: what changed, why, and how it was checked.
   The generator's settle loop now holds a waiting death the way `court_check.settle_listed` does. No other case changed. The web vector test skips this one case until the web lane's settleAll does the same, and their next batch drops the skip.
 - Why: review round 1 on #43 (Astra) found the gap in Python, and the web and phone settle loops share it. The vector holds all four engines to one answer.
 - Checked: the new test failed first (no such case), then passed. `own-family-vectors.py --check` is current.
+
+### The phones settle a death that waited for its share
+
+- What: the iPhone's `StoreSettle.settleAll` and Android's `StoreRunner.settleAll` hold the death of someone with no share yet and settle it as soon as a settlement gives them one, in date order. A refusal still stops the rest.
+- Why: they skipped such a death for good, which left the share with a dead owner in the `child_range_starts_first` case. The phone form takes one date per heir, so it can't enter that family today, but the court example and later forms can carry ranges.
+- Checked: the mobile lane runs the phone device suites and ci-local on this commit for build 10. The Android app module doesn't compile here without their local relate-android build, and the iPhone app wasn't built here.
