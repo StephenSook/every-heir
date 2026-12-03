@@ -1,0 +1,53 @@
+"""Check the README's MCP example against the committed store."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+
+import pytest
+
+from everyheir.rules import REPO_ROOT
+from test_readme import fence_after
+
+SCRIPT = REPO_ROOT / "scripts" / "mcp_ask.py"
+
+
+def test_the_mcp_check_matches_the_readme() -> None:
+    run = subprocess.run(
+        [sys.executable, "-I", str(SCRIPT)],
+        cwd=REPO_ROOT,
+        env={k: v for k, v in os.environ.items() if k != "RELATE_PREVIEW"},
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert run.returncode == 0, run.stdout + run.stderr
+    lines = run.stdout.splitlines()
+    assert "Tools: get_schema, read_cypher" in lines
+    row = json.loads(next(line for line in lines if line.startswith("{")))
+    assert (row["owner"], row["num"], row["den"], row["paths"]) == ("jc-reed", "5", "8", 2)
+    refusal = next(line for line in lines if line.startswith("Write refused: "))
+    assert 0 < len(refusal.removeprefix("Write refused: ")) <= 200
+    assert lines[-1] == "SHA-256 unchanged."
+
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("### Ask the store yourself\n", 1)[1].split("\n### ", 1)[0]
+    example = section.split("uv run python scripts/mcp_ask.py\n```", 1)[1]
+    assert run.stdout == fence_after(example, "It prints:")
+
+
+def test_an_earlier_holdings_date_fails_the_row_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    spec = importlib.util.spec_from_file_location("mcp_ask", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, spec.name, module)
+    spec.loader.exec_module(module)
+
+    monkeypatch.setitem(module.ASK, "as_of", "1890-01-01")
+    monkeypatch.setenv("RELATE_PREVIEW", "not-a-feature")
+    with pytest.raises(module.Failed, match=r"J\. C\. Reed's row"):
+        module.check()

@@ -1,0 +1,8 @@
+id:ID,name:string,sex:string,born_from:date,born_to:date,died_from:date,died_to:date,alive_on:date,spouse_election:string
+roach-child-1,his son who signed the December 1993 deed,,,,,,2004-08-23,
+roach-child-2,"a child of the 1998 decedent (not named, 2 of 6)",,,,,,2004-08-23,
+roach-child-3,"a child of the 1998 decedent (not named, 3 of 6)",,,,,,2004-08-23,
+roach-child-4,"a child of the 1998 decedent (not named, 4 of 6)",,,,,,2004-08-23,
+roach-child-5,"a child of the 1998 decedent (not named, 5 of 6)",,,,,,2004-08-23,
+roach-child-6,"a child of the 1998 decedent (not named, 6 of 6)",,,,,,2004-08-23,
+roach-decedent,"a son of Joseph S. Roach, Sr. (the 1998 decedent)",M,,,1998-09-13,1998-09-13,,

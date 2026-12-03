@@ -10,6 +10,10 @@ everyheir check-opinions --require-match exit 1 unless every figure a court deci
 everyheir holdings --family ID --asof YYYY-MM-DD [--development]
                                          who owns each tract of one family on a date, with
                                          every settled share's statute line and source
+everyheir explain [--tract TRACT] [--asof YYYY-MM-DD]
+                                         show Relate's PROFILE plan for the holdings query
+everyheir mcp                            serve the model test's seven entry tools over MCP
+                                         stdio, on a fresh in-memory graph
 """
 
 from __future__ import annotations
@@ -27,7 +31,8 @@ from typing import Any
 from everyheir import court_check as cc
 from everyheir import export, sealed
 from everyheir.engine import Graph, Refusal, Settlement
-from everyheir.families import FamilyError, build_graph, date_range, load_family
+from everyheir.explain import explain
+from everyheir.families import FamilyError, build_graph, date_range, family_paths, load_family
 from everyheir.rules import REPO_ROOT, load_rules
 
 RELEASE = "release (only eras a person has checked)"
@@ -298,16 +303,60 @@ def _owner_lines(graph: Graph, raw: dict[str, Any], as_of: date) -> tuple[list[s
     return lines, ""
 
 
+def _earliest_record(raw: dict[str, Any]) -> date | None:
+    """Find the earliest birth, born-by date, death or date someone was known alive."""
+    found: list[date] = []
+    for person in raw["people"]:
+        for key in ("born", "died"):
+            span = date_range(person.get(key))
+            if span is not None:
+                found.append(span[0])
+        for key in ("born_by", "alive_on"):
+            if person.get(key):
+                found.append(date.fromisoformat(person[key]))
+    return min(found, default=None)
+
+
+def _before_the_record(raw: dict[str, Any], as_of: date) -> str:
+    """Explain why the date is too early, or return an empty string."""
+    earliest = _earliest_record(raw)
+    if earliest is None or as_of >= earliest:
+        return ""
+    return (
+        f"{as_of} is before anything this family file records (its earliest date is"
+        f" {earliest}). Ask for {earliest} or later."
+    )
+
+
+def _undated_holding(raw: dict[str, Any]) -> str:
+    """Explain the assumption behind an answer before the first death."""
+    deaths = [
+        (span, p["id"]) for p in raw["people"] if (span := date_range(p.get("died"))) is not None
+    ]
+    if not deaths:
+        return "  assumed: the family file doesn't date when the holding began"
+    span, person = min(deaths)
+    return (
+        f"  assumed: the family file records who held the land only as of the first death"
+        f" ({person}, {_when(span)}), and doesn't date when the holding began"
+    )
+
+
 def holdings(family: str, as_of: date, development: bool = False, root: Path = REPO_ROOT) -> int:
+    paths = family_paths(root)
     path = root / "families" / f"{family}.json"
-    if not path.is_file():
-        known = ", ".join(sorted(p.stem for p in (root / "families").glob("*.json")))
+    if path not in paths or not path.is_file():
+        known = ", ".join(sorted(p.stem for p in paths))
         print(f"no family {family} in families/; the families are: {known}", file=sys.stderr)
         return 2
     try:
         raw = load_family(path, root)
     except FamilyError as error:
         print(f"family file refused by the loader: {error}", file=sys.stderr)
+        return 2
+    too_early = _before_the_record(raw, as_of)
+    if too_early:
+        print(too_early, file=sys.stderr)
         return 2
     book = load_rules(root)
     print("Every Heir holdings. Not legal advice.")
@@ -346,6 +395,8 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
             code = 1
         else:
             lines, reason = _owner_lines(graph, raw, as_of)
+            if lines and not counted:
+                lines.append(_undated_holding(raw))
             if lines:
                 print("\n".join(lines))
             if reason:
@@ -384,11 +435,15 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
     held.add_argument("--family", required=True, help="a family id, as in families/<id>.json")
     held.add_argument("--asof", required=True, type=_date, help="the date, YYYY-MM-DD")
     held.add_argument("--development", action="store_true", help="also run unchecked eras")
+    profile = commands.add_parser("explain", help="show Relate's PROFILE plan for holdings")
+    profile.add_argument("--tract", default="reed-premises", help="the tract id")
+    profile.add_argument("--asof", default="1920-12-31", type=_date, help="the date, YYYY-MM-DD")
     commands.add_parser(
         "model-test",
         add_help=False,
         help="the with-graph and without-graph model test (everyheir model-test --help)",
     )
+    commands.add_parser("mcp", help="enter a family over MCP stdio")
     given = list(sys.argv[1:] if argv is None else argv)
     if given[:1] == ["model-test"]:
         from everyheir.modeltest import command
@@ -397,6 +452,12 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
     args = parser.parse_args(given)
     if args.command == "holdings":
         return holdings(args.family, args.asof, args.development, root)
+    if args.command == "explain":
+        return explain(args.tract, args.asof, root)
+    if args.command == "mcp":
+        from everyheir import mcp_server
+
+        return mcp_server.serve(root)
     # The seal pin names this repository's own sealed record, so it applies to its root only.
     pin = sealed.PIN if root == REPO_ROOT else None
     return check_opinions(

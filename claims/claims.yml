@@ -1,0 +1,900 @@
+# The claims ledger. scripts/claims_grep.py checks every row (see its docstring):
+# a WIRED row's wording is on its surface, its proof is in one of its files, and its test
+# (path::name) is defined in that file. A claim no test can check says why in untested.
+# Values are JSON, so any YAML 1.2 reader reads this file the same way.
+- id: primitive-relate-database
+  surface: "README.md"
+  says: "`relate.Database`"
+  technology: "Relate 1.5.0 embedded engine (relate-db)"
+  proof: "relate.Database"
+  in: ["src/everyheir/store.py", "src/everyheir/engine.py"]
+  test: "tests/test_store.py::test_the_store_is_one_rl_file_holding_the_bundled_family"
+  status: WIRED
+- id: primitive-read-only-true
+  surface: "README.md"
+  says: "`read_only=True`"
+  technology: "Relate read-only open"
+  proof: "read_only=True"
+  in: ["src/everyheir/store.py"]
+  test: "tests/test_store.py::test_store_read_only_refuses_write"
+  status: WIRED
+- id: primitive-begin-transaction
+  surface: "README.md"
+  says: "`begin_transaction`"
+  technology: "Relate transactions"
+  proof: "begin_transaction"
+  in: ["src/everyheir/engine.py"]
+  test: "tests/test_engine.py::test_settling_writes_passed_to_edges_that_sum_to_one"
+  status: WIRED
+- id: primitive-commit-transaction
+  surface: "README.md"
+  says: "`commit_transaction`"
+  technology: "Relate transactions"
+  proof: "commit_transaction"
+  in: ["src/everyheir/engine.py"]
+  test: "tests/test_engine.py::test_settling_writes_passed_to_edges_that_sum_to_one"
+  status: WIRED
+- id: primitive-rollback-transaction
+  surface: "README.md"
+  says: "`rollback_transaction`"
+  technology: "Relate transactions"
+  proof: "rollback_transaction"
+  in: ["src/everyheir/engine.py"]
+  test: "tests/test_engine.py::test_a_bad_sum_found_after_the_write_rolls_the_write_back"
+  status: WIRED
+- id: primitive-db-ontology-set
+  surface: "README.md"
+  says: "`db.ontology.set`"
+  technology: "Relate ontology preview"
+  proof: "db.ontology.set"
+  in: ["cypher/ontology_set.cypher"]
+  test: "tests/test_ontology.py::test_a_new_graph_applies_the_ontology_and_keeps_the_apply_row"
+  status: WIRED
+- id: primitive-db-ontology-apply
+  surface: "README.md"
+  says: "`db.ontology.apply()`"
+  technology: "Relate ontology preview"
+  proof: "db.ontology.apply()"
+  in: ["cypher/ontology_apply.cypher"]
+  test: "tests/test_ontology.py::test_a_new_graph_applies_the_ontology_and_keeps_the_apply_row"
+  status: WIRED
+- id: primitive-exists-match-any-shortest-p-child-of-1-3
+  surface: "README.md"
+  says: "`EXISTS { MATCH ANY SHORTEST (p)-[:CHILD_OF]->{1,30}(c) }`"
+  technology: "Cypher 25 ANY SHORTEST reachability"
+  proof: "EXISTS { MATCH ANY SHORTEST (p)-[:CHILD_OF]->{1,30}(c) }"
+  in: ["cypher/guard_add_child.cypher"]
+  test: "tests/test_engine.py::test_a_person_cannot_be_their_own_ancestor"
+  status: WIRED
+- id: primitive-exists-match-any-shortest-a-child-of-1-3
+  surface: "README.md"
+  says: "`EXISTS { MATCH ANY SHORTEST (a)-[:CHILD_OF]->{1,30}(b) }`"
+  technology: "Cypher 25 ANY SHORTEST reachability"
+  proof: "EXISTS { MATCH ANY SHORTEST (a)-[:CHILD_OF]->{1,30}(b) }"
+  in: ["cypher/guard_add_marriage.cypher"]
+  test: "tests/test_married_in_line.py::test_a_child_cannot_then_marry_their_parent"
+  status: WIRED
+- id: primitive-x-child-of-1-30-d-person
+  surface: "README.md"
+  says: "`(x)<-[:CHILD_OF]-{1,30}(d:Person)`"
+  technology: "Cypher 25 quantified path pattern"
+  proof: "(x)<-[:CHILD_OF]-{1,30}(d:Person)"
+  in: ["cypher/descendants.cypher"]
+  test: "tests/test_descent_bound.py::test_a_descendant_thirty_generations_down_inherits"
+  status: WIRED
+- id: primitive-all-k-in-nodes-p-1-1
+  surface: "README.md"
+  says: "`all(k IN nodes(p)[1..-1]`"
+  technology: "Cypher 25 quantified path pattern"
+  proof: "all(k IN nodes(p)[1..-1]"
+  in: ["cypher/descendants.cypher"]
+  test: "tests/test_engine.py::test_per_stirpes_reaches_down_through_two_predeceased_generations"
+  status: WIRED
+- id: primitive-g-passed-to-0-30-o-person
+  surface: "README.md"
+  says: "`(g)-[:PASSED_TO]->{0,30}(o:Person)`"
+  technology: "Cypher 25 quantified path pattern"
+  proof: "(g)-[:PASSED_TO]->{0,30}(o:Person)"
+  in: ["cypher/holdings.cypher"]
+  test: "tests/test_holdings.py::test_after_the_second_death_the_grandchildren_split_their_parents_third"
+  status: WIRED
+- id: primitive-relationships-p
+  surface: "README.md"
+  says: "`relationships(p)`"
+  technology: "Cypher 25 quantified path pattern"
+  proof: "relationships(p)"
+  in: ["cypher/holdings.cypher"]
+  test: "tests/test_holdings.py::test_after_the_second_death_the_grandchildren_split_their_parents_third"
+  status: WIRED
+- id: primitive-date-as-of
+  surface: "README.md"
+  says: "`date($as_of)`"
+  technology: "Cypher 25 quantified path pattern"
+  proof: "date($as_of)"
+  in: ["cypher/holdings.cypher"]
+  test: "tests/test_holdings.py::test_before_the_first_death_the_original_holder_owns_it_all"
+  status: WIRED
+- id: primitive-db-ontology-get
+  surface: "README.md"
+  says: "`db.ontology.get`"
+  technology: "Relate ontology preview"
+  proof: "db.ontology.get"
+  in: ["cypher/store_ontology.cypher"]
+  test: "tests/test_store.py::test_the_store_opens_with_the_ontology_and_no_environment_variable"
+  status: WIRED
+- id: primitive-show-constraints
+  surface: "README.md"
+  says: "`SHOW CONSTRAINTS`"
+  technology: "Cypher schema read"
+  proof: "SHOW CONSTRAINTS"
+  in: ["cypher/store_constraints.cypher"]
+  test: "tests/test_ontology.py::test_the_applied_constraints_cover_every_kind"
+  status: WIRED
+- id: primitive-call-dbms-components
+  surface: "README.md"
+  says: "`CALL dbms.components()`"
+  technology: "Cypher procedure"
+  proof: "CALL dbms.components()"
+  in: ["cypher/engine_version.cypher"]
+  test: "ios/EveryHeirTests/EngineShellTests.swift::testTheVersionComesFromTheBundledStatementAndIsThePinnedRelease"
+  status: WIRED
+- id: primitive-cli-clone-str-folder-str-dest
+  surface: "README.md"
+  says: "`[cli, \"clone\", str(folder), str(dest)]`"
+  technology: "relate CLI 1.5.0 clone"
+  proof: "[cli, \"clone\", str(folder), str(dest)]"
+  in: ["src/everyheir/store.py"]
+  test: "tests/test_graph_paths.py::test_a_new_rl_path_makes_one_file_with_the_ontology_in_band"
+  status: WIRED
+- id: single-file-mode
+  surface: "README.md"
+  says: "Mode: single file."
+  technology: "Relate single-file .rl store"
+  proof: "STORE = REPO_ROOT / \"data\" / \"every-heir.rl\""
+  in: ["src/everyheir/store.py"]
+  test: "tests/test_store.py::test_the_store_is_one_rl_file_holding_the_bundled_family"
+  status: WIRED
+- id: relate-db-pin
+  surface: "README.md"
+  says: "It's pinned to Relate 1.5.0: the `relate-db` Python package runs the engine"
+  technology: "relate-db 1.5.0"
+  proof: "relate-db==1.5.0"
+  in: ["pyproject.toml", "requirements.txt"]
+  test: "tests/test_version.py::test_relate_db_is_pinned_to_1_5_0"
+  status: WIRED
+- id: relate-cli-writes-stores
+  surface: "README.md"
+  says: "the `relate` CLI writes the stores"
+  technology: "relate CLI 1.5.0"
+  proof: "\"clone\""
+  in: ["src/everyheir/store.py"]
+  test: "tests/test_graph_paths.py::test_a_new_rl_path_makes_one_file_with_the_ontology_in_band"
+  status: WIRED
+- id: relate-cli-pin
+  surface: "README.md"
+  says: "It needs the relate CLI 1.5.0"
+  technology: "relate CLI 1.5.0"
+  proof: "PIN = \"1.5.0\""
+  in: ["scripts/relate_version_assert.py"]
+  test: "ios/scripts/ci-local-ios.sh::relate-version"
+  status: WIRED
+- id: judge-quick-start
+  surface: "README.md"
+  says: "`bash scripts/judge-demo.sh`"
+  technology: "keyless quick start"
+  proof: "uv run --frozen everyheir check-opinions"
+  in: ["scripts/judge-demo.sh"]
+  test: "tests/test_judge_demo.py::test_with_uv_it_prints_the_readme_line"
+  status: WIRED
+- id: sealed-blind-test
+  surface: "README.md"
+  says: "the engine's predictions were committed in `2da54fc`"
+  technology: "sealed held-out court check"
+  proof: "Pin(\"2da54fc\""
+  in: ["src/everyheir/sealed.py"]
+  test: "tests/test_sealed.py::test_the_pin_is_the_record_at_the_seal_commit"
+  status: WIRED
+- id: holdings-command
+  surface: "README.md"
+  says: "`uv run everyheir holdings`"
+  technology: "everyheir CLI"
+  proof: "add_parser(\"holdings\""
+  in: ["src/everyheir/cli.py"]
+  test: "tests/test_holdings_command.py::test_the_owners_on_the_court_date_equal_the_export"
+  status: WIRED
+- id: holdings-lists-family-ids
+  surface: "README.md"
+  says: "If `holdings` reports an unknown family id, pick an id from the list it prints."
+  technology: "everyheir CLI"
+  proof: "the families are: {known}"
+  in: ["src/everyheir/cli.py"]
+  test: "tests/test_holdings_command.py::test_an_unknown_family_lists_only_family_ids"
+  status: WIRED
+- id: holdings-refuses-before-the-record
+  surface: "README.md"
+  says: "A date before the earliest date in the family file is refused with exit 2"
+  technology: "everyheir CLI"
+  proof: "is before anything this family file records"
+  in: ["src/everyheir/cli.py"]
+  test: "tests/test_holdings_command.py::test_a_date_before_anything_the_family_file_records_is_refused"
+  status: WIRED
+- id: holdings-undated-first-holding
+  surface: "README.md"
+  says: "with an `assumed:` line saying the file doesn't date when that holding began"
+  technology: "everyheir CLI"
+  proof: "doesn't date when the holding began"
+  in: ["src/everyheir/cli.py"]
+  test: "tests/test_holdings_command.py::test_the_earliest_record_answers_with_the_undated_holding_assumption"
+  status: WIRED
+- id: store-opens-read-only
+  surface: "README.md"
+  says: "`uv run python scripts/store_opens.py data/every-heir.rl`"
+  technology: "read-only store check"
+  proof: "did not open read-only"
+  in: ["scripts/store_opens.py"]
+  test: "tests/test_store_opens.py::test_the_committed_store_opens_and_returns_the_export_rows"
+  status: WIRED
+- id: mcp-door
+  surface: "README.md"
+  says: "\"args\": [\"serve\", \"--mcp\", \"stdio\", \"--read-only\", \"--database\", \"data/every-heir.rl\"]"
+  technology: "relate serve --mcp (read-only)"
+  proof: "\"--mcp\""
+  in: ["tests/test_mcp_door.py"]
+  test: "tests/test_mcp_door.py::test_the_readme_config_serves_the_store_read_only"
+  status: WIRED
+- id: mcp-two-tools
+  surface: "README.md"
+  says: "The server has two tools, `read_cypher` and `get_schema`."
+  technology: "relate serve --mcp (read-only)"
+  proof: "[\"get_schema\", \"read_cypher\"]"
+  in: ["tests/test_mcp_door.py"]
+  test: "tests/test_mcp_door.py::test_the_readme_config_serves_the_store_read_only"
+  status: WIRED
+- id: docker-compose-page
+  surface: "README.md"
+  says: "then serves the page at http://127.0.0.1:8080/."
+  technology: "Docker Compose"
+  proof: "\"127.0.0.1:8080:8080\""
+  in: ["compose.yaml"]
+  untested: "CI does not run Docker. compose.yaml maps the page to 127.0.0.1:8080, and tests/test_dockerfile.py checks the image copies every file the page needs."
+  status: WIRED
+- id: rebuild-check
+  surface: "README.md"
+  says: "uv run python scripts/build_store.py --check"
+  technology: "store rebuild check"
+  proof: "\"--check\""
+  in: ["scripts/build_store.py"]
+  test: "tests/test_store.py::test_the_build_check_passes_on_the_committed_data"
+  status: WIRED
+- id: from-empty-vector
+  surface: "README.md"
+  says: "`uv run python -m everyheir.fromempty` writes `vectors/from-empty.json`"
+  technology: "entry vector"
+  proof: "OUT = REPO_ROOT / \"vectors\" / \"from-empty.json\""
+  in: ["src/everyheir/fromempty.py"]
+  test: "tests/test_rules_only.py::test_the_committed_vector_equals_a_fresh_build"
+  status: WIRED
+- id: random-vectors
+  surface: "README.md"
+  says: "500 made-up families from a fixed seed"
+  technology: "random vectors"
+  proof: "COUNT = 500"
+  in: ["src/everyheir/vectors.py"]
+  test: "tests/test_vectors.py::test_the_committed_file_equals_a_fresh_build"
+  status: WIRED
+- id: scale-121-deaths
+  surface: "README.md"
+  says: "a test settles all 121 deaths of a six-generation family in under 5 seconds"
+  technology: "scale test"
+  proof: "assert len(deaths) == 121"
+  in: ["tests/test_scale.py"]
+  test: "tests/test_scale.py::test_a_six_generation_family_settles_every_death_within_the_stated_time"
+  status: WIRED
+- id: scale-5-seconds
+  surface: "README.md"
+  says: "in under 5 seconds"
+  technology: "scale test"
+  proof: "SECONDS = 5.0"
+  in: ["tests/test_scale.py"]
+  test: "tests/test_scale.py::test_a_six_generation_family_settles_every_death_within_the_stated_time"
+  status: WIRED
+- id: sources-manifest
+  surface: "README.md"
+  says: "Every source's URL, SHA-256 and the lines read from it are in `sources/manifest.json`."
+  technology: "source manifest"
+  proof: "\"sha256\""
+  in: ["sources/manifest.json"]
+  test: "tests/test_rules.py::test_an_edited_source_file_unverifies_the_era"
+  status: WIRED
+- id: source-pages
+  surface: "README.md"
+  says: "Find a readable page for each statute quote and each court opinion in [`sources/pages.json`](sources/pages.json) (an Internet Archive scan page, a Code section, a session-law record or a case.law page)."
+  technology: "source page index"
+  proof: "\"statutes\": ["
+  in: ["sources/pages.json"]
+  test: "tests/test_source_pages.py::test_page_urls_follow_the_source_manifest"
+  status: WIRED
+- id: worksheet-not-advice
+  surface: "README.md"
+  says: "A worksheet to bring to a lawyer, not legal advice."
+  technology: "printable worksheet"
+  proof: "not legal advice. Bring this worksheet to a lawyer."
+  in: ["web/src/ui/Worksheet.tsx"]
+  test: "web/tests/e2e/worksheet.e2e.ts::says_not_legal_advice"
+  status: WIRED
+- id: license
+  surface: "README.md"
+  says: "The code is under the [Apache License 2.0](LICENSE)."
+  technology: "Apache-2.0"
+  proof: "license = \"Apache-2.0\""
+  in: ["pyproject.toml"]
+  test: "tests/test_readme_licenses.py::test_the_code_is_under_the_apache_license_the_readme_names"
+  status: WIRED
+- id: claims-ledger
+  surface: "README.md"
+  says: "It also checks [claims/claims.yml](claims/claims.yml), which names the file behind each claim in this README and the test that checks it, or says why no test can."
+  technology: "claims ledger"
+  proof: "LEDGER = Path(\"claims\") / \"claims.yml\""
+  in: ["scripts/claims_grep.py"]
+  test: "tests/test_claims_ledger.py::test_the_repos_own_ledger_passes_and_covers_the_readme"
+  status: WIRED
+- id: law-page
+  surface: "README.md"
+  says: "Each rule era and the statute text behind it is in [docs/law.md](docs/law.md)."
+  technology: "generated law page"
+  proof: "OUTPUT = \"docs/law.md\""
+  in: ["src/everyheir/law.py"]
+  test: "tests/test_law.py::test_the_committed_page_is_what_the_rules_give"
+  status: WIRED
+- id: judges-no-key
+  surface: "docs/JUDGES.md"
+  says: "You don't need a key or an account."
+  technology: "keyless quick start"
+  proof: "def test_the_quick_start_is_one_keyless_command"
+  in: ["tests/test_readme.py"]
+  test: "tests/test_readme.py::test_the_quick_start_is_one_keyless_command"
+  status: WIRED
+- id: judges-engine-in-browser
+  surface: "docs/JUDGES.md"
+  says: "The page runs the engine in your browser"
+  technology: "@relate/relate-wasm 1.5.0"
+  proof: "\"@relate/relate-wasm\": \"1.5.0\""
+  in: ["web/package.json"]
+  test: "web/tests/e2e/worker.e2e.ts::worker_reports_the_engine_version"
+  status: WIRED
+- id: judges-land-1919
+  surface: "docs/JUDGES.md"
+  says: "[the land on December 31, 1919](https://every-heir.vercel.app/#/?asof=1919-12-31)"
+  technology: "page route"
+  proof: "'#/?asof=1919-12-31'"
+  in: ["web/tests/e2e/judge.e2e.ts"]
+  test: "web/tests/e2e/judge.e2e.ts::every_deep_link_resolves"
+  status: WIRED
+- id: judges-reed-paths
+  surface: "docs/JUDGES.md"
+  says: "[J. C. Reed's two paths](https://every-heir.vercel.app/#/owner/jc-reed?asof=1920-12-31)"
+  technology: "page route"
+  proof: "'#/owner/jc-reed?asof=1920-12-31'"
+  in: ["web/tests/e2e/judge.e2e.ts"]
+  test: "web/tests/e2e/judge.e2e.ts::every_deep_link_resolves"
+  status: WIRED
+- id: judges-reed-five-eighths
+  surface: "docs/JUDGES.md"
+  says: "He holds 5/8 of the land"
+  technology: "holdings read"
+  proof: "assert shares[\"jc-reed\"] == Fraction(5, 8)"
+  in: ["tests/test_export.py"]
+  test: "tests/test_export.py::test_reed_ends_with_the_courts_figures"
+  status: WIRED
+- id: judges-worksheet
+  surface: "docs/JUDGES.md"
+  says: "It prints each owner's share, the path behind it and the facts still missing."
+  technology: "printable worksheet"
+  proof: "Facts still missing."
+  in: ["web/src/ui/Worksheet.tsx"]
+  test: "web/tests/e2e/worksheet.e2e.ts::print_css_has_every_owner_and_statute_line"
+  status: WIRED
+- id: judges-worksheet-route
+  surface: "docs/JUDGES.md"
+  says: "[the worksheet](https://every-heir.vercel.app/#/worksheet)"
+  technology: "page route"
+  proof: "'#/worksheet'"
+  in: ["web/tests/e2e/judge.e2e.ts"]
+  test: "web/tests/e2e/judge.e2e.ts::every_deep_link_resolves"
+  status: WIRED
+- id: judges-python
+  surface: "docs/JUDGES.md"
+  says: "You need bash and Python 3.12 or later."
+  technology: "Python 3.12"
+  proof: "requires-python = \">=3.12\""
+  in: ["pyproject.toml"]
+  test: "tests/test_judge_demo.py::test_without_uv_an_old_python_is_refused_by_name"
+  status: WIRED
+- id: judges-quick-start
+  surface: "docs/JUDGES.md"
+  says: "bash scripts/judge-demo.sh"
+  technology: "keyless quick start"
+  proof: "uv run --frozen everyheir check-opinions"
+  in: ["scripts/judge-demo.sh"]
+  test: "tests/test_judge_demo.py::test_with_uv_it_prints_the_readme_line"
+  status: WIRED
+- id: judges-sealed
+  surface: "docs/JUDGES.md"
+  says: "the engine's predictions were committed in `2da54fc`"
+  technology: "sealed held-out court check"
+  proof: "Pin(\"2da54fc\""
+  in: ["src/everyheir/sealed.py"]
+  test: "tests/test_sealed.py::test_the_pin_is_the_record_at_the_seal_commit"
+  status: WIRED
+- id: judges-check-page
+  surface: "docs/JUDGES.md"
+  says: "shows the sealed check and the exact output of `everyheir check-opinions`"
+  technology: "court check page"
+  proof: "Exact output of everyheir check-opinions"
+  in: ["web/src/ui/CourtCheckTable.tsx"]
+  test: "web/tests/e2e/check.e2e.ts::totals_equal_evidence_json"
+  status: WIRED
+- id: judges-check-route
+  surface: "docs/JUDGES.md"
+  says: "[court check page](https://every-heir.vercel.app/#/check)"
+  technology: "page route"
+  proof: "'#/check'"
+  in: ["web/tests/e2e/judge.e2e.ts"]
+  test: "web/tests/e2e/judge.e2e.ts::every_deep_link_resolves"
+  status: WIRED
+- id: judges-relate-cli
+  surface: "docs/JUDGES.md"
+  says: "The `relate` line needs the relate CLI 1.5.0."
+  technology: "relate CLI 1.5.0"
+  proof: "PIN = \"1.5.0\""
+  in: ["scripts/relate_version_assert.py"]
+  test: "ios/scripts/ci-local-ios.sh::relate-version"
+  status: WIRED
+- id: judges-page-link
+  surface: "README.md"
+  says: "[docs/JUDGES.md](docs/JUDGES.md) has the same walk with links into the page, and where each judging criterion is answered."
+  technology: "judge itinerary"
+  proof: "DOC = REPO_ROOT / \"docs\" / \"JUDGES.md\""
+  in: ["tests/test_judges.py"]
+  test: "tests/test_judges.py::test_every_page_link_is_a_route_the_page_test_opens"
+  status: WIRED
+- id: phone-ios-swiftui
+  surface: "README.md"
+  says: "The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0."
+  technology: "SwiftUI"
+  proof: "import SwiftUI"
+  in: ["ios/EveryHeir/App/EveryHeirApp.swift"]
+  test: "ios/EveryHeirUITests/ThreeScreensUITests.swift::testLaunchShowsTheCourtFamilysHeadline"
+  status: WIRED
+- id: phone-ios-relate-pin
+  surface: "README.md"
+  says: "The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0."
+  technology: "Relate Swift package 1.5.0"
+  proof: "exactVersion: 1.5.0"
+  in: ["ios/project.yml"]
+  test: "ios/EveryHeirTests/EngineShellTests.swift::testTheVersionComesFromTheBundledStatementAndIsThePinnedRelease"
+  status: WIRED
+- id: phone-ios-build6-uploaded
+  surface: "README.md"
+  says: "Build 6, uploaded on December 2, 2026, is in App Review, set for manual release."
+  technology: "App Store Connect"
+  proof: "| 1.0 | 6 | 2026-12-02"
+  in: ["docs/mobile.md"]
+  untested: "An App Store Connect record. docs/mobile.md holds what App Store Connect showed, and no offline test can read it."
+  status: WIRED
+- id: phone-ios-app-review
+  surface: "README.md"
+  says: "Build 6, uploaded on December 2, 2026, is in App Review, set for manual release."
+  technology: "App Review"
+  proof: "Build 6, the one in App Review"
+  in: ["docs/mobile.md"]
+  untested: "An App Store Connect state. docs/mobile.md holds what App Store Connect showed, and no offline test can read it."
+  status: WIRED
+- id: phone-ios-manual-release
+  surface: "README.md"
+  says: "Build 6, uploaded on December 2, 2026, is in App Review, set for manual release."
+  technology: "App Store Connect"
+  proof: "\"releaseType\": \"MANUAL\""
+  in: ["ios/scripts/asc_version.py"]
+  untested: "An App Store Connect setting that ios/scripts/asc_version.py sends. No offline test can read the store's setting."
+  status: WIRED
+- id: phone-android-kotlin
+  surface: "README.md"
+  says: "The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108."
+  technology: "Kotlin"
+  proof: "org.jetbrains.kotlin"
+  in: ["android/app/build.gradle.kts"]
+  test: "android/scripts/ci-local-android.sh::app-build"
+  status: WIRED
+- id: phone-android-relate-aar
+  surface: "README.md"
+  says: "The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108."
+  technology: "relate-android AAR 1.5.1"
+  proof: "relate-android 1.5.1 is not released"
+  in: ["android/relate-android.lock"]
+  test: "android/scripts/ci-local-android.sh::aar-fetch-ctl"
+  status: WIRED
+- id: phone-android-pr-1108
+  surface: "README.md"
+  says: "The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108."
+  technology: "relate-android AAR 1.5.1"
+  proof: "relatedb/relate PR #1108"
+  in: ["android/relate-android.lock"]
+  test: "android/scripts/ci-local-android.sh::aar-fetch-ctl"
+  status: WIRED
+- id: phone-android-version
+  surface: "README.md"
+  says: "Its signed APK goes on the repo's v1.0.0 release on December 10."
+  technology: "Android release"
+  proof: "versionName = \"1.0.0\""
+  in: ["android/app/build.gradle.kts"]
+  untested: "A planned release on December 10. android/scripts/release-android.sh checks the signed APK when it is built."
+  status: WIRED
+- id: phone-android-signed
+  surface: "README.md"
+  says: "Its signed APK goes on the repo's v1.0.0 release on December 10."
+  technology: "Android release"
+  proof: "apksigner\" verify"
+  in: ["android/scripts/release-android.sh"]
+  test: "android/scripts/release-android.sh::apk-signature"
+  status: WIRED
+- id: phone-ios-device
+  surface: "README.md"
+  says: "The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a Galaxy A16."
+  technology: "real-phone run"
+  proof: "6 of 6 tests passed on Stephen's iPhone 17 Pro"
+  in: ["docs/mobile-test.md"]
+  untested: "A run on Stephen's own iPhone, recorded in docs/mobile-test.md."
+  status: WIRED
+- id: phone-android-devices
+  surface: "README.md"
+  says: "The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a Galaxy A16."
+  technology: "real-phone run"
+  proof: "31 of 31 on the Pixel 10 and 31 of 31 on the Galaxy A16"
+  in: ["docs/mobile-test.md"]
+  untested: "Runs on Stephen's own Pixel 10 and Galaxy A16, recorded in docs/mobile-test.md."
+  status: WIRED
+- id: phone-no-network-guard
+  surface: "README.md"
+  says: "Neither app makes a network call."
+  technology: "no-network guard"
+  proof: "\"network\": (NETWORK, [\"ios/EveryHeir\", \"android/app/src/main\"]"
+  in: ["ios/scripts/guards.py"]
+  test: "ios/scripts/ci-local-ios.sh::guard-network"
+  status: WIRED
+- id: phone-network-guard-runs
+  surface: "README.md"
+  says: "A guard fails on any networking API in either app's code, and the Android release check fails on any APK that asks for the INTERNET permission."
+  technology: "no-network guard"
+  proof: "check guard-network python3 -I ios/scripts/guards.py network"
+  in: ["ios/scripts/ci-local-ios.sh"]
+  test: "ios/scripts/ci-local-ios.sh::guard-network-ctl"
+  status: WIRED
+- id: phone-apk-internet
+  surface: "README.md"
+  says: "A guard fails on any networking API in either app's code, and the Android release check fails on any APK that asks for the INTERNET permission."
+  technology: "Android release"
+  proof: "check apk-permissions \"$here/check-apk.sh\" \"$apk\""
+  in: ["android/scripts/release-android.sh"]
+  test: "android/scripts/release-android.sh::apk-permissions"
+  status: WIRED
+- id: phone-apk-internet-fails
+  surface: "README.md"
+  says: "A guard fails on any networking API in either app's code, and the Android release check fails on any APK that asks for the INTERNET permission."
+  technology: "Android release"
+  proof: "FAIL: the APK requests android.permission.INTERNET"
+  in: ["android/scripts/check-apk.sh"]
+  untested: "check-apk.sh's failing branch has no planted control yet. The passing check runs in both phone ci-local scripts."
+  status: WIRED
+- id: heirs-property-extent
+  surface: "README.md"
+  says: "A 2023 USDA Forest Service paper estimated how much there is from parcel records: \"The method estimated 444,172 heirs’ parcels for the U.S., not including territories.\" ([Dobbs and Johnson Gaither, 2023](https://research.fs.usda.gov/treesearch/66881))"
+  technology: "cited source"
+  proof: "The method estimated 444,172 heirs’ parcels for the U.S., not including territories."
+  in: ["docs/cited.json"]
+  test: "tests/test_cited.py::test_each_quote_is_in_the_readme_in_quotes_beside_its_link"
+  status: WIRED
+- id: heirs-property-extent-checked
+  surface: "README.md"
+  says: "A 2023 USDA Forest Service paper estimated how much there is from parcel records: \"The method estimated 444,172 heirs’ parcels for the U.S., not including territories.\" ([Dobbs and Johnson Gaither, 2023](https://research.fs.usda.gov/treesearch/66881))"
+  technology: "cited source"
+  proof: "the quote is not in the PDF's text"
+  in: ["scripts/check_cited.py"]
+  test: "tests/test_cited.py::test_the_pdf_check_needs_the_bytes_the_hash_and_the_quote"
+  status: WIRED
+- id: relate-cli-read-only-refusal
+  surface: "README.md"
+  says: "a read-only open refuses it with exit code 6 (`WriteOnReadOnlyAccessDatabase`)"
+  technology: "relate CLI read-only open"
+  proof: "assert result.returncode == 6"
+  in: ["tests/test_relate_cli_block.py"]
+  test: "tests/test_relate_cli_block.py::test_the_refused_write_exits_6_and_says_why"
+  status: WIRED
+- id: relate-cli-writable-control
+  surface: "README.md"
+  says: "The same statement works on a copy opened for writing"
+  technology: "relate CLI read-only open"
+  proof: "def test_the_same_write_works_on_a_copy_opened_for_writing"
+  in: ["tests/test_relate_cli_block.py"]
+  test: "tests/test_relate_cli_block.py::test_the_same_write_works_on_a_copy_opened_for_writing"
+  status: WIRED
+- id: relate-cli-block-output
+  surface: "README.md"
+  says: "These lines open the committed store read-only and pass values in as parameters."
+  technology: "relate CLI parameters"
+  proof: "assert \"\".join(out) == shown"
+  in: ["tests/test_relate_cli_block.py"]
+  test: "tests/test_relate_cli_block.py::test_the_block_prints_what_the_readme_shows_and_leaves_the_store_alone"
+  status: WIRED
+- id: relate-holdings-profile
+  surface: "README.md"
+  says: "`uv run everyheir explain` shows Relate's PROFILE plan for the holdings query on the committed store."
+  technology: "relate CLI PROFILE"
+  proof: "PROFILE {query}"
+  in: ["src/everyheir/explain.py"]
+  test: "tests/test_explain.py::test_explain_prints_the_profile_and_keeps_the_store_bytes"
+  status: WIRED
+- id: csv-seed-block
+  surface: "README.md"
+  says: "These lines build a new store from Reed v. Norman in a temp folder and ask it who owns the land at the end of 1920, with the same holdings query the engine uses."
+  technology: "relate import"
+  proof: "def test_the_readme_block_runs_as_printed"
+  in: ["tests/test_csv_import.py"]
+  test: "tests/test_csv_import.py::test_the_readme_block_runs_as_printed"
+  status: WIRED
+- id: csv-block-stops-on-failure
+  surface: "README.md"
+  says: "Each line runs only if the one before it worked, so a failed temp folder or import stops the block."
+  technology: "relate import"
+  proof: "def test_the_readme_block_stops_when_the_import_fails"
+  in: ["tests/test_csv_import.py"]
+  test: "tests/test_csv_import.py::test_the_readme_block_stops_when_the_import_fails"
+  status: WIRED
+- id: csv-stored-types
+  surface: "README.md"
+  says: "It also checks every stored value and type against the engine's own store."
+  technology: "relate import"
+  proof: "def test_an_imported_family_stores_what_the_engine_stores"
+  in: ["tests/test_csv_import.py"]
+  test: "tests/test_csv_import.py::test_an_imported_family_stores_what_the_engine_stores"
+  status: WIRED
+- id: csv-exact-fractions
+  surface: "README.md"
+  says: "Shares import as whole-number numerators and denominators, and death dates as dates, so the fractions stay exact."
+  technology: "relate import typed CSV headers"
+  proof: "\"num:int\""
+  in: ["scripts/write_csv.py"]
+  test: "tests/test_csv_import.py::test_an_imported_family_stores_what_the_engine_stores"
+  status: WIRED
+- id: csv-every-family-vs-engine
+  surface: "README.md"
+  says: "A test imports every court family this way and checks its owners against the engine's on the day before each death, the last day each death could have happened, and each date the export records."
+  technology: "relate import"
+  proof: "def test_an_imported_family_owns_what_the_engine_says"
+  in: ["tests/test_csv_import.py"]
+  test: "tests/test_csv_import.py::test_an_imported_family_owns_what_the_engine_says"
+  status: WIRED
+- id: csv-check-drift
+  surface: "README.md"
+  says: "`--check` fails if they've drifted."
+  technology: "relate import"
+  proof: "def test_check_fails_on_a_changed_file"
+  in: ["tests/test_csv_import.py"]
+  test: "tests/test_csv_import.py::test_check_fails_on_a_changed_file"
+  status: WIRED
+- id: readme-results-block
+  surface: "README.md"
+  says: "### Answers the recorded facts support"
+  technology: "FACTS-bound README results"
+  proof: "def render_block"
+  in: ["scripts/write_readme_results.py"]
+  test: "tests/test_readme_results.py::test_the_committed_block_is_what_the_facts_give"
+  status: WIRED
+- id: readme-results-court-figure-alone
+  surface: "README.md"
+  says: "Claude alone gave the court's own figure"
+  technology: "model test records"
+  proof: "def stated_alone_without_survival"
+  in: ["scripts/write_readme_results.py"]
+  test: "tests/test_readme_results.py::test_who_died_first_is_checked_against_the_records"
+  status: WIRED
+- id: troubleshooting-relate-missing
+  surface: "README.md"
+  says: "The shell says `relate: command not found`, or the demo ends with `relate CLI is not on PATH. Run bash scripts/install-relate.sh (see README section 'Install the relate CLI').`"
+  technology: "relate CLI PATH check"
+  proof: "relate CLI is not on PATH. Run bash scripts/install-relate.sh (see README section 'Install the relate CLI')."
+  in: ["scripts/judge-demo.sh"]
+  test: "tests/test_judge_demo.py::test_without_relate_it_prints_the_readme_install_line"
+  status: WIRED
+- id: troubleshooting-install-command
+  surface: "README.md"
+  says: "Run `bash scripts/install-relate.sh`."
+  technology: "relate CLI installer"
+  proof: "install -m 0755 \"$work/relate\" \"$dir/relate\""
+  in: ["scripts/install-relate.sh"]
+  test: "tests/test_install_relate.py::test_a_file_matching_its_pin_installs_and_prints_the_readme_version"
+  status: WIRED
+- id: troubleshooting-install-folder
+  surface: "README.md"
+  says: "The script installs into `~/.local/bin` unless you give it another folder as its argument."
+  technology: "relate CLI installer"
+  proof: "dir=${1:-$HOME/.local/bin}"
+  in: ["scripts/install-relate.sh"]
+  test: "tests/test_readme_troubleshooting.py::test_missing_relate_message_and_install_link"
+  status: WIRED
+- id: troubleshooting-refused-write
+  surface: "README.md"
+  says: "Relate refuses the write on the committed store with exit code 6."
+  technology: "relate CLI read-only open"
+  proof: "assert result.returncode == 6"
+  in: ["tests/test_relate_cli_block.py"]
+  test: "tests/test_relate_cli_block.py::test_the_refused_write_exits_6_and_says_why"
+  status: WIRED
+- id: troubleshooting-read-only-example
+  surface: "README.md"
+  says: "The [CLI example](#check-it-yourself-with-the-relate-cli) opens the store read-only."
+  technology: "relate CLI read-only open"
+  proof: "assert len(lines) == 3 and all(\"--read-only\" in line for line in lines)"
+  in: ["tests/test_relate_cli_block.py"]
+  test: "tests/test_relate_cli_block.py::test_the_block_prints_what_the_readme_shows_and_leaves_the_store_alone"
+  status: WIRED
+- id: troubleshooting-unchanged-store
+  surface: "README.md"
+  says: "The file stays byte for byte the same."
+  technology: "relate CLI read-only open"
+  proof: "assert hashlib.sha256(store.STORE.read_bytes()).hexdigest() == before"
+  in: ["tests/test_relate_cli_block.py"]
+  test: "tests/test_relate_cli_block.py::test_the_block_prints_what_the_readme_shows_and_leaves_the_store_alone"
+  status: WIRED
+- id: troubleshooting-write-on-copy
+  surface: "README.md"
+  says: "To try the write on a copy, run `dir=\"$(mktemp -d \"${TMPDIR:-/tmp}/every-heir.XXXXXX\")\" && cp data/every-heir.rl \"$dir/every-heir.rl\" && DO_NOT_TRACK=1 relate --database \"$dir/every-heir.rl\" \"MATCH (p:Person {id: 'jc-reed'}) SET p.name = 'Someone else'\"`."
+  technology: "relate CLI writable copy"
+  proof: "def test_read_only_write_and_writable_copy"
+  in: ["tests/test_readme_troubleshooting.py"]
+  test: "tests/test_readme_troubleshooting.py::test_read_only_write_and_writable_copy"
+  status: WIRED
+- id: troubleshooting-shallow-clone
+  surface: "README.md"
+  says: "In a shallow clone, `uv run everyheir model-test --check` stops with `PROBLEM: --check needs the full git history, and this clone is shallow: run git fetch --unshallow`."
+  technology: "model-test history check"
+  proof: "--check needs the full git history, and this clone is shallow: run"
+  in: ["src/everyheir/modeltest/records.py"]
+  test: "tests/test_readme_troubleshooting.py::test_shallow_clone_message_and_fix"
+  status: WIRED
+- id: troubleshooting-unshallow-fix
+  surface: "README.md"
+  says: "Run `git fetch --unshallow`, then run the check again."
+  technology: "Git shallow clone"
+  proof: "git fetch --unshallow"
+  in: ["src/everyheir/modeltest/records.py"]
+  test: "tests/test_readme_troubleshooting.py::test_shallow_clone_message_and_fix"
+  status: WIRED
+- id: troubleshooting-compose-missing-sha
+  surface: "README.md"
+  says: "If you run `docker compose up --build` without `EVERY_HEIR_BUILD_SHA`, Compose stops with `Set EVERY_HEIR_BUILD_SHA to the full Git commit SHA as shown in the README`."
+  technology: "Docker Compose build argument"
+  proof: "${EVERY_HEIR_BUILD_SHA:?Set EVERY_HEIR_BUILD_SHA to the full Git commit SHA as shown in the README}"
+  in: ["compose.yaml"]
+  test: "tests/test_readme_troubleshooting.py::test_compose_config_requires_the_build_sha"
+  status: WIRED
+- id: troubleshooting-compose-sha-fix
+  surface: "README.md"
+  says: "Run `EVERY_HEIR_BUILD_SHA=\"$(git rev-parse HEAD)\" docker compose up --build`."
+  technology: "Docker Compose build argument"
+  proof: "EVERY_HEIR_BUILD_SHA=\"$(git rev-parse HEAD)\" docker compose up --build"
+  in: ["tests/test_readme_troubleshooting.py"]
+  test: "tests/test_readme_troubleshooting.py::test_compose_message_command_and_quick_start_link"
+  status: WIRED
+- id: troubleshooting-without-docker
+  surface: "README.md"
+  says: "The [keyless quick start](#keyless-quick-start-without-docker) runs without Docker."
+  technology: "judge quick start"
+  proof: "uv run --frozen everyheir check-opinions"
+  in: ["scripts/judge-demo.sh"]
+  test: "tests/test_judge_demo.py::test_with_uv_it_prints_the_readme_line"
+  status: WIRED
+- id: troubleshooting-python-version
+  surface: "README.md"
+  says: "If you use python3 older than 3.12 without uv, `bash scripts/judge-demo.sh` exits 2 with `judge-demo: needs uv, or Python 3.12 or later as python3`."
+  technology: "judge quick start Python version check"
+  proof: "judge-demo: needs uv, or Python 3.12 or later as $python"
+  in: ["scripts/judge-demo.sh"]
+  test: "tests/test_judge_demo.py::test_without_uv_an_old_python_is_refused_by_name"
+  status: WIRED
+- id: troubleshooting-python-override
+  surface: "README.md"
+  says: "Install uv or set `PYTHON` to Python 3.12 or later. For example, run `PYTHON=python3.12 bash scripts/judge-demo.sh`."
+  technology: "judge quick start Python override"
+  proof: "python=${PYTHON:-python3}"
+  in: ["scripts/judge-demo.sh"]
+  test: "tests/test_readme_troubleshooting.py::test_old_python_message_and_override"
+  status: WIRED
+- id: ai-use-core-path
+  surface: "README.md"
+  says: "No model runs on the core path."
+  technology: "model-test source boundary"
+  proof: "def test_core_paths_do_not_use_anthropic"
+  in: ["tests/test_readme_ai_use.py"]
+  test: "tests/test_readme_ai_use.py::test_core_paths_do_not_use_anthropic"
+  status: WIRED
+- id: ai-use-model-call
+  surface: "README.md"
+  says: "The shares come from the engine, and the only model call is the optional model test."
+  technology: "model-test request"
+  proof: "self.client.messages.create("
+  in: ["src/everyheir/modeltest/runner.py"]
+  test: "tests/test_readme_ai_use.py::test_core_paths_do_not_use_anthropic"
+  status: WIRED
+- id: model-test-pinned-api
+  surface: "README.md"
+  says: "The model test calls Anthropic's API with the model `claude-opus-5-5`."
+  technology: "Anthropic API model pin"
+  proof: "MODEL = \"claude-opus-5-5\""
+  in: ["src/everyheir/modeltest/runner.py"]
+  test: "tests/test_modeltest_offline.py::test_request_names_no_fallback_model"
+  status: WIRED
+- id: model-test-api-key
+  surface: "README.md"
+  says: "To re-run it, put your own key in `ANTHROPIC_API_KEY`, in `.env` or in your shell"
+  technology: "model-test key loading"
+  proof: "def load_env(root: Path) -> None:"
+  in: ["src/everyheir/modeltest/command.py"]
+  test: "tests/test_modeltest_offline.py::test_the_env_file_is_read_for_the_two_keys_only"
+  status: WIRED
+- id: model-test-registered-command
+  surface: "README.md"
+  says: "run a command from [eval/RUN-COMMANDS.md](eval/RUN-COMMANDS.md), such as `uv run --extra model-test everyheir model-test --runs 1 --max-usd 10`."
+  technology: "model-test registered command"
+  proof: "assert KEYED_COMMAND in registered.splitlines()"
+  in: ["tests/test_readme_ai_use.py"]
+  test: "tests/test_readme_ai_use.py::test_readme_commands_match_the_parser_and_registration"
+  status: WIRED
+- id: model-test-optional-extra
+  surface: "README.md"
+  says: "The `model-test` extra installs `anthropic`."
+  technology: "model-test optional dependency"
+  proof: "anthropic==2.14.0"
+  in: ["pyproject.toml"]
+  test: "tests/test_readme_ai_use.py::test_readme_commands_match_the_parser_and_registration"
+  status: WIRED
+- id: model-test-keyed-run-checks
+  surface: "README.md"
+  says: "A keyed run needs a clean Git tree, the pinned model and a dollar cap above zero and at most $75."
+  technology: "model-test keyed run checks"
+  proof: "dirty = tree_problem(root)"
+  in: ["src/everyheir/modeltest/command.py"]
+  test: "tests/test_modeltest_offline.py::test_a_keyed_run_needs_a_key_the_pinned_model_and_a_cap"
+  status: WIRED
+- id: model-test-offline-check
+  surface: "README.md"
+  says: "`uv run everyheir model-test --check` re-scores every published record set without a key."
+  technology: "model-test offline scoring"
+  proof: "records.check_at_registration(root)"
+  in: ["src/everyheir/modeltest/command.py"]
+  test: "tests/test_modeltest_offline.py::test_check_passes_on_the_committed_records"
+  status: WIRED
+- id: family-entry-mcp
+  surface: "README.md"
+  says: "`uv run everyheir mcp` serves the seven model test tools over stdio."
+  technology: "MCP stdio server"
+  proof: "from everyheir.modeltest.tools import TOOLS, Session"
+  in: ["src/everyheir/mcp_server.py"]
+  test: "tests/test_mcp_server.py::test_mcp_lists_registered_tools"
+  status: WIRED
+- id: family-entry-session-graph
+  surface: "README.md"
+  says: "Each connection starts with a fresh graph in memory, so nothing is written to the committed store."
+  technology: "in-memory family entry graph"
+  proof: "self.entry = Graph.new(book=book)"
+  in: ["src/everyheir/modeltest/tools.py"]
+  test: "tests/test_mcp_server.py::test_mcp_replays_all_arm_b_runs"
+  status: WIRED
+- id: family-entry-instructions
+  surface: "README.md"
+  says: "The server's instructions to the client say Georgia only, not legal advice."
+  technology: "MCP initialize instructions"
+  proof: "\"instructions\": \"Georgia only, not legal advice\""
+  in: ["src/everyheir/mcp_server.py"]
+  test: "tests/test_mcp_server.py::test_mcp_initialize"
+  status: WIRED

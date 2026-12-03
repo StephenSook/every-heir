@@ -38,7 +38,17 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   await expect(output).toBeVisible();
   expect(await output.textContent()).toBe(summary);
   await expect(output).toHaveCSS('font-family', /monospace/);
-  await expect(main.getByRole('table', { name: 'Model test' })).toContainText('Not run yet');
+  const facts = JSON.parse(readFileSync(new URL('facts/FACTS.json', cwd), 'utf8')).facts;
+  const fact = (key: string) => String(facts[`model_test.full.held_out.${key}`].value);
+  const modelTest = main.getByRole('table', { name: 'Answers the recorded facts support' });
+  const of = (arm: string, top: string, bottom: string) => `${fact(`${arm}.${top}`)} of ${fact(`${arm}.${bottom}`)}`;
+  const cells = (row: RegExp) => modelTest.getByRole('row', { name: row }).getByRole('cell');
+  await expect(cells(/^Matched the court/)).toHaveText([of('A', 'decided_right', 'decided_total'), of('B', 'decided_right', 'decided_total')]);
+  await expect(cells(/^Stopped where/))
+    .toHaveText([of('A', 'open_refused', 'open_total'), of('B', 'open_refused', 'open_total')]);
+  await expect(cells(/^Gave a figure/)).toHaveText([fact('A.stated_where_undecided'), fact('B.stated_where_undecided')]);
+  await expect(main.getByText(`On those ${fact('A.stated_where_undecided')}, Claude alone gave the court's own figure`)).toBeVisible();
+  await expect(main.getByText('Not run yet')).toHaveCount(0);
   await main.getByText('Compare court figures', { exact: true }).click();
   await expect(main.getByRole('table', { name: /Figures from Reed v\. Norman/ })).toBeVisible();
   await expectAccessible(page, testInfo);

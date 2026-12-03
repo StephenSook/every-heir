@@ -2831,3 +2831,551 @@ One entry per change: what changed, why, and how it was checked.
   moved Cypher files, so the iPhone lane's `--check` would fail after the merge.
 - Checked: both generators' `--check` pass, the hash vectors already matched, and
   `swift test --package-path ios/EveryHeirCore` ran 20 tests with no failures.
+
+### Add the claims ledger, checked by the claims grep
+
+- What: `claims/claims.yml` has one row per claim the README makes: the surface, its exact
+  wording, the technology, a proof literal, the files that must hold it, and WIRED or BLOCKED.
+  `scripts/claims_grep.py` now checks it after the CLAIMS block: a WIRED row's wording is on its
+  surface and its proof is in one of its named files, a BLOCKED row has a reason and isn't on
+  its surface yet, ids are unique, and every literal in the CLAIMS block has a row. Values are
+  JSON, so any YAML 1.2 reader agrees with the parser, which refuses anything else. The README
+  says the grep checks the ledger, and the selftest gains a ledger case.
+- Why: plan step 5. The CLAIMS block proved a literal is somewhere in the code. The ledger ties
+  each claim to the exact file that does it, and covers the claims that aren't Relate literals
+  (the pins, the sealed commit, the MCP door, the scale test, the worksheet wording).
+- Checked: 17 ledger tests ran red first. The repo's ledger has 38 rows, all WIRED, and the
+  grep exits 0. Seven mutants of the check each failed a test.
+
+### Write docs/law.md from the rules file, with a --check
+
+- What: `src/everyheir/law.py` and `scripts/write_law.py` write `docs/law.md` from
+  `rules/georgia.json`. It has a table of every rule era (dates, what the engine does under it,
+  status), then a section per era with its note and every quote word for word with its cite,
+  source URL and source file SHA-256, then the 53-10-2 survivorship rule. The words for what
+  the engine does follow plan_shares, spouse_takes and the refusal reasons. Every refusal code
+  it names is one docs/refusals.json lists. A note's reference to research kept outside the repo
+  is left out of the page, and the rules file is untouched. `--check` writes nothing and exits 1
+  when the page is stale. The README links it, with a ledger row.
+- Why: plan step 5 (the legal detail goes to docs/law.md, off the README's first screen).
+- Checked: the law tests ran red first (no module). Eleven tests cover the page being current,
+  a stale page failing --check, every quote verbatim with cite, URL and hash, a row and section
+  per era, each row's words matching that era's spouse rule, notes without research references,
+  refusal codes that exist, "Georgia only" and "not legal advice", and no dashes or semicolons
+  in the page's own words. Seven mutants each failed a test.
+
+### Add docs/JUDGES.md, the three-minute judge itinerary
+
+- What: `docs/JUDGES.md` walks a judge through three steps: watch the land split on the page,
+  run the keyless quick start from a fresh clone, and ask the committed store with the CLI or
+  the `relate` line. Then a table of where each of the Official Rules' five criteria is
+  answered. Page links go to https://every-heir.vercel.app, and the README's itinerary links
+  the doc. Thirteen claims.yml rows cover its claims, and one more covers the README link.
+- Why: plan step 5 (the judge's door, with deep links).
+- Checked: ten tests ran red first (no doc). Every page link is a route the page's own e2e
+  tests open, every repo link and anchor resolves, every command is one the README runs in its
+  tests, the expected line is the README's, the criteria are the rules' five in order with
+  their points, and there are no dashes or semicolons outside code. The claims grep exits 0.
+
+### Add the README's phone apps section, each sentence a ledger row
+
+- What: the README's held `### Phone apps` section, in its template slot. It names the iPhone
+  app (SwiftUI, Relate Swift package 1.5.0, build 6 in App Review with manual release), the
+  Android app (Kotlin, the Relate Android library 1.5.1 built from the relatedb/relate commit that
+  merged PR #1108, its signed APK on the v1.0.0 release on December 10), the three phones they
+  ran on, and that neither makes a network call, with the guard and the release check behind
+  that. Sixteen claims.yml rows prove its seven sentences from docs/mobile.md,
+  docs/mobile-test.md, the iOS and Android build files and their guard and release scripts.
+  `### Phone apps` is no longer a held heading.
+- Why: plan step 5, the phone facts the orchestrator set, from docs/mobile.md and
+  docs/mobile-test.md.
+- Checked: the heading test and a new test that every sentence in the section is a WIRED README
+  row ran red first. A planted unledgered sentence fails the new test. The claims grep exits 0.
+
+### Cite how much heirs' property there is, with a checked source record
+
+- What: the README's use case now quotes, word for word, the sentence from Dobbs and Johnson
+  Gaither (2023) that estimates 444,172 heirs' parcels in the U.S., linked to the USDA Forest
+  Service Treesearch page. `docs/cited.json`
+  records the paper, its page and PDF URLs, the PDF's SHA-256 and size, the quote and where it
+  is. `scripts/check_cited.py` checks every record is whole and its quote is in the README in
+  quotes beside its link. With `--fetch` it downloads the PDF again and checks the hash, the
+  size and that the PDF's text holds the quote. Two claims.yml rows.
+- Why: a rival audit found the use case named the problem without a source.
+- Checked: the cited tests ran red first (no script). `check_cited.py --fetch` passed against
+  the live PDF on 2026-12-02 (1,633,017 bytes, the quote on page 1). Planted changes to the
+  number, the link, a missing field, a bad hash, non-PDF bytes and a wrong number in the PDF
+  text each fail. The claims grep exits 0.
+
+### Commit the mutation catalog, its runner and the recorded result
+
+- What: `tests/mutation/mutants.json` holds 109 mutants. They cover the engine's share math and
+  refusals, add_holding, four shared Cypher files, the model-test harness, the claims grep and
+  the law page writer. Each one names its file, the old and new text, its tests and, where
+  needed, a pytest -k selection. `tests/mutation/run.py` runs each selection once on the
+  unchanged code first, so a test that already fails can't count as a kill. It then applies
+  each mutant, runs its tests and puts every touched file back byte for byte. law.py's mutants
+  rewrite docs/law.md first, so the content tests read the mutant's page. Only a pytest failure
+  counts as a kill. `--record` writes `tests/mutation/results.json`. A new sums_to_one unit
+  test covers a plan short of 1.
+- Why: plan step 5. The mutants run during the build lived only in scratch scripts.
+- Checked: the catalog tests ran red first (no runner, no record). They check that every
+  mutant's old text is in its file exactly once and that no mutant's tests check the engine
+  digest. They check that only exit 1 counts as a kill, and that a throwaway tree kills a real
+  change, lets a comment change survive and restores the file. They also check that the record
+  is for this catalog with every mutant killed. The first full run killed 103 of 110. Five
+  engine refusal mutants survived because they ran against test_engine alone, so engine
+  mutants now also run test_engine_election and test_edge_cases. One survived because a plan
+  short of 1 wasn't tested directly, so there's a new unit test. client-02 (`api_key=None`)
+  was dropped as equivalent, because the Anthropic client reads ANTHROPIC_API_KEY itself when
+  the key is None. runner-11 now uses the selection that kills it.
+
+### Say Docker is optional in the README's setup line
+
+- What: "There's no key, no account and no Docker." is now "You don't need a key, an account
+  or Docker." The old line sat right above the Docker Compose section and read as if there
+  were no Docker path.
+- Why: README clarity, found while writing the clean-clone gate.
+- Checked: the README tests and the claims grep pass. No ledger row quoted the old line.
+
+### Copy the files the page build reads into the Docker web stage
+
+- What: the Dockerfile's web stage now copies `data/MANIFEST.sha256`, `data/every-heir.rl` and
+  `web/scripts/`. The page build reads the first two (rules-store.ts imports the manifest, and
+  the build-json plugin checks the store against its pin), and `npm run build` runs
+  `scripts/size-check.mjs`. `tests/test_dockerfile.py` reads the web code's relative imports,
+  the repo-root paths its build-time plugins read and the build script's `node` commands, and
+  checks each one is under a COPY of the web stage.
+- Why: the clean-clone gate's Docker half failed at `npm run build` on 1e1e5b3. CI builds the
+  page from a full checkout, so only the README's `docker compose up --build` broke. The PWA
+  plugin's error ("Couldn't find configuration for either precaching or runtime caching")
+  hid the first missing file.
+- Checked: the new test ran red twice, first on the manifest and size-check script, then on the
+  store once it also read build-time paths. `docker build --target web-build` failed before the
+  fix and passed after (31 precache entries, the size check within budget).
+
+### Add "Check it yourself with the relate CLI" to the README, run as printed
+
+- What: three lines a judge can paste against `data/every-heir.rl`, each a read-only open. The
+  first passes J. C. Reed's id as a parameter and prints both parents. The second prints each
+  settled death and its rule era. The third tries to rename J. C. Reed, and the read-only open
+  refuses with exit code 6 (`WriteOnReadOnlyAccessDatabase`). The README shows their exact
+  output. Three claims.yml rows. relate_footprint.py is unchanged, because none of its 24
+  families covers a read-only open or parameters.
+- Why: the GraphAcademy "Get Started with Relate" course's read-only, parameterized pattern,
+  on the shipped store.
+- Checked: the block's tests ran red first (no section). They run every line from the README
+  text, compare the output byte for byte, and check the store's SHA-256 and the files beside
+  it are unchanged. They check the write exits 6 with WriteOnReadOnlyAccessDatabase, and that
+  the same statement exits 0 on a writable copy and changes the name there, so the read-only
+  open is the only reason for the refusal. My first draft used `CREATE (:Person {id:
+  'nobody'})`. It also exited 6, but only because a constraint rejected it, and that last test
+  is what caught it.
+
+### Make the README's refused-write line print the same in CI as in an agent shell
+
+- What: the "Check it yourself with the relate CLI" block's last line now sends both output
+  streams to /dev/null (`> /dev/null 2>&1`), so it prints only `refused, exit 6` everywhere. The
+  block's tests run each line with only PATH, HOME, TMPDIR and LANG, and look for the error name
+  on either stream.
+- Why: d5116df went red in CI. relate prints a refused write's error as JSON on stdout in a plain
+  shell or CI, but only on stderr when it thinks an agent runs it (`CLAUDECODE` or `AI_AGENT`
+  set). My local runs had both set, so the shown output matched only there.
+- Checked: with the plain-shell env the test failed locally the same way CI did, then passed
+  after the fix. The block also prints exactly what the README shows from `env -i` with only
+  PATH and HOME. The full suite ran with `CLAUDECODE` and `AI_AGENT` unset.
+
+### Add data/csv and a "Seed a store from CSV" README block, checked against the engine
+
+- What: `scripts/write_csv.py` writes `data/csv/<family>/` for each of the 9 court families from
+  `data/export`: people.csv and tracts.csv as nodes, and held.csv, passed_to.csv (one row per
+  share of a settled death), child_of.csv and married.csv as relationships. A file is written
+  only when it has rows, since `relate import` refuses one with only a header. `--check` fails
+  on any drift. The README's new block builds a store from Reed v. Norman with `relate import`
+  in a temp folder and runs `cypher/holdings.cypher` on it. Four claims.yml rows.
+- Why: the GraphAcademy course's CSV import step, on our own data. I used `relate import`, not
+  LOAD CSV + MERGE, because its typed headers (`num:int`, `died_to:date`) carry exact fractions
+  and real dates. The tests below show they arrive the same as the engine's values.
+- Checked: the tests ran red first (no script, no files). For each family, the test builds the
+  engine's own store with `store.build_folder` and compares owners with the imported store's.
+  It compares on the day before each death, the last day each death could have happened, and
+  every date the export records, and the engine's answers on the export's dates must equal the
+  export's. Reed v. Norman's people, tract and four relationship types (HELD, PASSED_TO,
+  CHILD_OF, MARRIED) equal the committed store's, property for property. A planted 1/5 for
+  dj-norman's 1/4 moved his 1920 share from 1/8 to 1/10, so the comparison can fail. The README
+  block runs as printed, its store lands under TMPDIR, and `git status --ignored` is the same
+  before and after. The committed store, the exports, the rules hash and the engine digest
+  didn't change. The tests run relate with a plain-shell env, and the full suite ran with
+  `CLAUDECODE` and `AI_AGENT` unset, as in CI.
+
+### Move the model test's pilot and full run earlier in the pre-registration
+
+- What: eval/PREREG.md now runs the pilot on Wed Dec 2, right after this change is pushed, and the
+  full run right after the pilot's summary is read. Before, they were set for Dec 3 and Dec 4. A
+  paragraph in "Changes before any held-out call" says why and that nothing else moved.
+- Why: each step now starts when the one before it finishes, instead of waiting on a date.
+- Checked: no held-out case has been sent to a model, and eval/ has no records yet. The cases,
+  arms, prompts, scoring, model, settings, ceilings and hash table are unchanged, and
+  `model-test --check` passes with this commit as the registration commit.
+
+### Test the model test's "no records yet" path on an empty folder, not the repo
+
+- What: three tests in tests/test_modeltest_offline.py point `records.RECORDS` at an empty temp
+  folder before running `--check`, instead of reading the repo's eval/records.
+- Why: they asserted "No model-test run is recorded yet." against the real repo, so the first real
+  record would turn them red with nothing wrong. They test the no-records path, and now they do
+  that whatever the repo holds.
+- Checked: with the pilot's records in the working tree, all three failed before this change and
+  pass after it. The full suite is green.
+
+### Record the model test's pilot run
+
+- What: eval/records/2026-12-02 holds the pilot's 12 runs (R = 1 per case per arm, 6 cases, 2
+  arms) and their summary, as `model-test --runs 1 --max-usd 10` wrote them on Dec 2. It spent
+  $0.68 of the $10 cap in 178 s, with no infrastructure failures and no run left unmade.
+- Why: the pilot the pre-registration at d897c19 schedules.
+- Checked: the records name d897c19 as the registration commit. `model-test --check` passes with
+  no key, and a new test runs it on every committed record set. That test failed with
+  eval/records moved aside and passes with it. Neither record file contains an API key.
+
+### Record the model test's full run
+
+- What: eval/records/2026-12-02-full holds the full run's 60 runs (R = 5 per case per arm, 6
+  cases, 2 arms) and their summary. It spent $3.06 of the $40 cap in 894 s, with no
+  infrastructure failures, no safety refusals and no run left unmade. The command was the
+  registered command plus --label, because the pilot holds the date's default folder:
+  `model-test --runs 5 --max-usd 40 --label 2026-12-02-full`. Nothing else differs from the
+  registration.
+- Why: the full run the pre-registration at d897c19 schedules, started once the pilot's summary
+  was read.
+- Checked: the records name d897c19 as the registration commit, and `model-test --check` passes
+  with no key on both record sets. Neither record file contains an API key.
+
+### Freeze the model test's results into FACTS, the full run beside the pilot
+
+- What: scripts/make_facts.py adds 35 model-test facts, rebuilt from the committed records the way
+  `model-test --check` re-scores them, and only once that check passes. For the full run and the
+  pilot each: runs, runs per case, dollars, infrastructure errors, runs not made, right and scored
+  answers per arm for the held-out set and for Reed v. Norman, arm A's court figures given where
+  the recorded facts don't decide one, and arm B's answers lost to a wrongly entered fact. Also the
+  registration commit and the held-out target and family counts. The full run is labelled the
+  headline and the pilot the pilot. The full run's source says it ran as the registered command
+  plus --label, because the pilot holds the date's default folder. A record set the sheet doesn't
+  name stops the build.
+- Why: the FACTS freeze in the finish plan. Every public number must come from this sheet.
+- Checked: the new tests ran red first (no such facts). They match every right and scored count
+  against the per-target lines `model-test --check` prints, the court-figure and entry counts
+  against its per-run lines, and runs and dollars against runs.json and summary.json. They check
+  the labels and the disclosure, and that an unnamed record set fails. `make_facts.py --check`
+  passes. Full run: held-out arm A 20 of 35, arm B 35 of 35, Reed v. Norman 45 of 45 for both
+  arms, $3.06, no infrastructure errors.
+
+### Show the model test's results on the court check page
+
+- What: `/#/check` showed "Not run yet" under Model test, and the Playwright test required that
+  text. The table now reads `web/src/evidence/model-test.json`, which
+  `web/scripts/model-test-evidence.py` writes from `facts/FACTS.json` alone. It shows the full
+  run, alone and with the graph, for the held-out figures and Reed v. Norman, then one line that
+  arm A gave the court's figure on 15 held-out answers where the recorded facts don't decide one,
+  then the run count, the spend, the pilot's two held-out scores and the registration commit.
+  The Playwright test now reads FACTS and asserts the full-run counts on the page.
+- Why: Codex review of PR #14, finding 9. The judge page has to match the committed results.
+- Checked: four new pytest tests failed first (no script, no evidence file). They check the
+  committed evidence equals the script's output, that every number in it equals its FACTS row
+  (32 values across both sets), that a missing fact stops the script with nothing on stdout, and
+  that the table reads the evidence file. The web build and the Playwright run aren't run from
+  this machine, since node is blocked here.
+
+### Check every family's CSV import against the engine's store, value and stored type
+
+- What: a new test in tests/test_csv_import.py imports each of the 9 families' CSV files and
+  builds the same family with the engine. For Person, Tract, HELD, PASSED_TO, CHILD_OF, MARRIED
+  and DIED_WITH it compares every property's value and its stored type from relate's
+  `valueType()`, so dates must be DATE and share fractions INTEGER. A second test is a planted
+  control on Jones v. Alexander: dropping PASSED_TO's died_from column, or moving every died_to
+  from 1924-12-31 to 1924-01-01, must make PASSED_TO differ while Person stays equal.
+- Why: Codex review of PR #14, finding 4. Both of those changes left every sampled holdings date
+  the same, and the property comparison only ran on Reed v. Norman.
+- Checked: all 9 families match on every carried label and type. Both planted changes fail the
+  comparison.
+
+### Make the README's CSV block stop on a failed temp folder or import
+
+- What: the "Seed a store from CSV" block now chains its lines with `&&` and builds the store at
+  `"$dir/reed.rl"`, so a failed `mktemp` or a failed `relate import` stops it under plain bash.
+  The README says so in one bullet, and says the import test also compares stored values and
+  types. Both bullets have claims rows. The block's test now runs it with plain `bash -c`, not
+  `bash -euo pipefail`.
+- Why: Codex review of PR #14, finding 5. With `mktemp` failing, plain bash went on to import into
+  `/reed.rl`. The test's `-e` hid that.
+- Checked: two new tests failed first under plain bash with a logging `relate` shim on PATH. With
+  TMPDIR pointing at a missing folder, the block now exits non-zero and never calls relate. With
+  the shim failing `import`, it exits 6 after exactly one call, the import. The block still prints
+  the 8 rows shown.
+
+### Show the model test as answers the recorded facts support, three numbers per arm
+
+- What: FACTS splits each arm's answers, held-out and Reed v. Norman, the way the scorer already
+  counts them. `decided_right` of `decided_total` is where the recorded facts decide the share and
+  the arm matched the court. `open_refused` of `open_total` is where they don't, and the arm
+  stopped with an accepted reason. `court_figure_stated` (now for both arms) and
+  `stated_where_undecided` count figures given where the facts don't decide one. That last count
+  comes from `records.outcomes()`, which runs the same scorer as the summaries but stays out of
+  summary.json, so the committed records still pass `--check`. Each arm also gets `cost_usd` and
+  `p50_seconds`, and `right` and `total` stay. The court check page shows a table, "Answers the
+  recorded facts support". In the full run, Claude alone matched 15 of 15, stopped 5 of 20 and
+  gave 15 figures the facts don't support. With the graph it was 15 of 15, 20 of 20 and 0. One
+  sentence says those 15 were the court's own figure, reached by assuming who died first.
+- Why: "20 of 35 against 35 of 35" read as if the graph were more accurate. On the 15 answers that
+  made the difference, Claude alone gave the court's figure, and the answer key scores those
+  targets as ones the recorded facts can't decide. Three numbers per arm say what each arm did.
+  The key names are the ones the docs and the film bind to.
+- Checked: the FACTS tests failed first. They read every per-run line `model-test --check` prints
+  for the four counts and the court figures given. They also count the figures given where the
+  facts don't decide straight from runs.json, without the scorer, and recompute each arm's cost
+  and median time from runs.json. They also check `right` = `decided_right` + `open_refused` for
+  every arm. The evidence tests check all 94 values against FACTS, and that the page's sentence
+  holds (figures given where the facts don't decide equal the court figures given).
+  check.e2e.ts asserts each row's two cells exactly. Two mutants whose target text moved into
+  `_score_answer` were updated, still killed, and the whole catalog re-recorded. The web build
+  and Playwright weren't run here (node is blocked).
+
+### Check where the Dockerfile puts each file the page reads, not only that it copies it
+
+- What: tests/test_dockerfile.py now resolves each `COPY` destination against the web stage's `WORKDIR` and checks that every repo file the page reaches by a relative path lands at `/app/<the same path>`. A later `COPY` of the same file wins, the way Docker applies them.
+- Why: a Codex review of PR #14 found the test only checked that each file was copied somewhere. A file copied to the wrong folder passed the test and broke the page in the image.
+- Checked: a new test plants two wrong destinations (vercel.json under `/app/web/`, the Cypher folder under `/app/queries/`) and both are caught. It failed first against the old check. The committed Dockerfile passes.
+
+### Stop the mutation runner cleanly: restore on a signal, refuse an empty or unknown selection
+
+- What: tests/mutation/run.py turns SIGTERM, SIGHUP and SIGINT into a normal exit, so the `finally` that puts the mutated file back always runs. `--only` with an id the catalog doesn't have, or a selection that ends up empty, stops with exit 2 before any test runs.
+- Why: a Codex review of PR #14 found that a stopped run could leave a mutant in the source tree, and that a typo in `--only` ran nothing and reported success.
+- Checked: new tests start the runner on a slow mutant, send each signal and confirm the file is byte for byte what it was. All six new tests failed first. Unknown and empty selections exit 2 with the reason and run no test.
+
+### Name every label and relationship the store holds in the README's graph model line
+
+- What: the README's "What the graph models" line now names `Quote`, `SurvivorshipRule` and `STATED_BY`, and says `DIED_WITH` appears only when a family records no order of death, so the committed store has none.
+- Why: the line named `DIED_WITH`, which the committed store doesn't hold, and left out `STATED_BY`, which it does.
+- Checked: tests/test_readme_model.py reads every label and relationship type from data/every-heir.rl with the relate CLI and fails on any the line doesn't name, and on any name the ontology doesn't define. It failed first on the old line.
+
+### Say who checked each rule era, instead of "checked by a person"
+
+- What: docs/law.md now names each recorded check that still counts. Every quote of the 1863, 1969, 1998 and simultaneous-death rules was cross-checked by a Claude session Stephen delegated the check to, and for O.C.G.A. 53-2-1 Stephen Sookra also read every quote except the O.C.G.A. 53-1-1(b) one. The FACTS description of `rules.eras_checked` says the same. The table cell reads "Verified, with a recorded check."
+- Why: the page and FACTS said "each quote checked by a person" for eras whose only check was the delegated Claude session's.
+- Checked: new tests in tests/test_law.py failed first. They read the status line of each checked rule, Stephen's line on 53-2-1, and that a check whose quotes changed since it was recorded isn't named (the same digest test rules.check_people uses). No page or FACTS line says "checked by a person". src/everyheir/rules.py is unchanged, so the engine digest doesn't move.
+
+### Tie each model-test record set to one of the two run commands PREREG registers
+
+- What: `model-test --check` reads the two run commands eval/PREREG.md registers (`--runs 1 --max-usd 10` and `--runs 5 --max-usd 40`). Each record set must have run both arms under one of them, and no command may have two record sets. PREREG is unchanged.
+- Why: a Codex review of PR #14 found the check trusted a record set's own `runs_per_case`. A set that ran 2 per case matched its own summary and passed, though no registered command runs 2.
+- Checked: tests/test_record_schedule.py failed first. It reads the two commands from PREREG, passes the committed pilot and full run, and catches a set off the registered commands, a second set for one command, and a set that ran only one arm. With the pilot's command taken out of the registration, `records.check` itself reports the pilot's set. The offline tests that build one-arm fake record sets to test re-scoring now leave out the command check's own messages for those sets.
+
+### Bind each model-test record set to the code and data its runs read, by git
+
+- What: `model-test --check` finds the commit that added each record set's runs.json and requires every run input there (src, cypher, rules, families, pyproject.toml and uv.lock) to match the registration commit. A record set no commit holds yet, or one recorded after an input changed, is a problem.
+- Why: a Codex review of PR #14 asked for the runner's source to be bound to each record set. Both committed sets already sit in commits whose run inputs match the registration commit d897c19, so git binds them without a new field in the records. Git can't show a file edited but never committed while a run was going. That limit is written in the check's docstring.
+- Checked: tests/test_record_inputs.py failed first. It passes the committed sets, and in a throwaway git repo it catches a set recorded after a source change, a set no commit holds yet and an unknown registration commit, and passes a set recorded after a change outside the run inputs.
+
+### Write down the two run commands with labels that don't collide, beside PREREG
+
+- What: eval/RUN-COMMANDS.md gives PREREG's two registered run commands as registered, then the form that runs both on one day: the full run adds `--label 2026-12-02-full`, exactly as the Dec 2 full run did. Each full-run fact in FACTS points to the note. PREREG is unchanged.
+- Why: a Codex review of PR #14 found that PREREG's two commands, run on the same day, collide on the records folder. The second stops before any call (src/everyheir/modeltest/command.py checks the folder first), so the full run needed `--label`.
+- Checked: tests/test_run_commands.py failed first on the FACTS pointer. It checks that the first block is word for word what PREREG registers, that the second adds only a label, that the labelled folder holds a 5-per-case run with a $40 cap and the date's folder a 1-per-case run with a $10 cap, and that the CLI takes `--label`.
+
+### Judge each model-test record set by the tree it was registered under
+
+- What: `model-test --check` and the FACTS writer now read the rules, the family files and the sealed record from the registration commit's own tree (`git archive` into a temporary folder), and build the case list and the expected prompts from that. eval/PREREG.md and eval/scoring.json are unchanged.
+- Why: the check built its case list from the live rules. Once the 1982 to 1997 eras are encoded, gigger-v-white would stop being a family the runs left out, and both committed record sets would fail a check they passed when they were made.
+- Checked: tests/test_check_registered.py failed first. In a local clone it breaks one quote in every era, so no era verifies under the live rules. The old check then reports problems and the new one reports none. The tree it reads holds the registration commit's rules byte for byte, and an unknown commit stops the check. `everyheir model-test --check` and `make_facts.py --check` pass on the committed records.
+
+### Check the run inputs at every commit that changed a record set, not only the one that added it
+
+- What: `model-test --check` now walks every commit that changed a file in a record set's folder (adds, rewrites, deletes, re-adds) and compares each one's run inputs with the registration commit's. Each commit whose inputs differ is its own problem, naming the commit.
+- Why: review round 2 found the check read only the first commit that added runs.json. A later rewrite from changed code, a summary.json rewrite, or a delete and re-add all passed.
+- Checked: three new tests in tests/test_record_inputs.py build each case in a temporary repo and failed first, returning no problem. Both committed record sets still pass, since each folder was changed by one commit only (fdbbbc7, 6f54332).
+
+### Refuse a record set whose files differ from the last commit
+
+- What: `model-test --check` now reports a record set whose folder holds an edit, a staged change, a deletion or an untracked file that HEAD doesn't have, naming each file. If git can't read the folder's state, that's a problem too, not a pass.
+- Why: review round 2 found that an uncommitted edit to runs.json was checked as if git had recorded it, so the commit binding said nothing about what was actually read.
+- Checked: the new test in tests/test_record_inputs.py edits a committed runs.json, then adds an untracked file, and failed first. The git-failure test was written after the code, so I broke the check by hand and watched it fail before restoring it. Both committed record sets are clean in the working tree.
+
+### Follow a record's files back through renames when checking their run inputs
+
+- What: `model-test --check` follows each committed file in a record set's folder back through renames (`git log --follow`), so a commit that recorded it under another path is checked too. A git failure while reading that history is reported as its own problem, where before it read as "no commit records it yet".
+- Why: review round 2 found that a `git mv` made the rename commit the only one the check saw. A record made from changed code under another name, with the code reverted before the move, passed.
+- Checked: new tests in tests/test_record_inputs.py move a folder and move a single file, and both failed first, returning no problem. A test that fails git's history read failed first with the old "no commit" message. Both committed record sets still pass.
+
+### Stop model-test --check in a shallow clone, with how to fix it
+
+- What: `model-test --check` asks git whether the clone is shallow before anything else. If it is, the check stops with one problem, "--check needs the full git history, and this clone is shallow: run git fetch --unshallow", and never reads the registration commit's tree. If git can't answer, that's a problem too.
+- Why: review round 2 found that in a shallow clone `registered_commit` can return the graft root, and the commits that changed a record set can be cut off, so the check could compare against the wrong tree.
+- Checked: tests/test_record_history.py failed first. It makes a real `--depth 1` clone, checks that `check` and `check_at_registration` stop there, and checks that the registration tree is never read. CI checks out with `fetch-depth: 0`, so its run is unaffected.
+
+### Say plainly what model-test --check binds and what git can't show
+
+- What: eval/RUN-COMMANDS.md and the `input_problems` docstring now say what the check reads: the run inputs at every commit that recorded, rewrote or moved a record set, the full history, and record files with no changes git hasn't recorded. They also say what it can't see. A run made on code that was edited and put back before the commit, or never committed, leaves nothing in git, so the check binds the committed inputs, not what ran in memory.
+- Why: review round 2 asked for the limit to be stated where --check is described, so nobody reads the binding as more than it is.
+- Checked: the new test in tests/test_run_commands.py failed first, then passed with both texts in place. Every behaviour the note names is in records.py: `_record_commits`, `_uncommitted` and `history_problems`.
+
+### List record sets from git, so a deleted runs.json can't hide one
+
+- What: `model-test --check` takes its record sets from every folder under eval/records that the last commit holds a file in, plus any working-tree folder with a runs.json. A folder whose runs.json is gone is still checked. Its uncommitted deletion is named, a committed one reads "the last commit holds no runs.json", and the re-scoring step reports the missing file instead of skipping the folder. Git lists names with `-z` and `core.quotepath=false`.
+- Why: review round 3 found that both loops asked the working tree for runs.json. Deleting it and keeping summary.json made the record set silently disappear from the check.
+- Checked: two new tests in tests/test_record_inputs.py failed first: an uncommitted then a committed delete of runs.json, and the folder listing. The test helper now writes summary.json too, as real record sets do. Both committed record sets still pass.
+
+### Read record paths unquoted, so a non-ASCII folder keeps its history
+
+- What: the record-set checks list files with `-z` and `core.quotepath=false`, through one helper. A record folder whose name holds non-ASCII letters is followed back through renames like any other, and its changed files are named as written.
+- Why: review round 3 found that `git ls-files` quotes non-ASCII paths by default. `git log --follow` then got an escaped string and returned no history, so a commit that recorded the set under its old name went unchecked.
+- Checked: the new test in tests/test_record_inputs.py records from changed code, reverts, moves the set to `rés` and adds `é.json`. It failed first, with the history lost and the name quoted. The working-tree git-failure test now fails the new listing helper.
+
+### Walk every merged branch for a record set's commits, and skip merges that only carry records
+
+- What: the commits that changed a record folder are read with `--full-history`, so a side branch a merge brought in is never dropped. A merge that leaves the folder exactly as one of its parents had it is left out. It only carries that parent's records, and that parent's own commits are walked and checked.
+- Why: review round 3 found that git's default history drops a side branch when the merge's record files match one parent. A record file written on that branch from other code went unchecked. Skipping merges that carry a parent's records keeps a merge of main into a branch (like a7674da) from being flagged for main's newer code.
+- Checked: the new test in tests/test_record_inputs.py failed first. Its side branch writes a file into the record folder from changed code and deletes it before the merge. Guard tests cover a merge that keeps the first parent's records, a merge that brings records in from the side, and an identical record on a side branch. With the skip turned off by hand, the first two went red. In a scratch clone I merged this branch into origin/main (b30621e): the registration still resolves to d897c19 and no record set has a problem.
+
+### Derive the model test's run inputs from a trace of what a run opens
+
+- What: `RUN_INPUTS` now holds the ontology, the sources the rules' quotes are checked against, and the sealed held-out record, besides the package, the Cypher, the rules, the family files and the lockfiles. tests/trace/run_reads.py traces every repository file a run opens in a fresh interpreter, with an audit hook set before the package loads. It does what `everyheir model-test` does: the rules, the preflight, the registration, the case list, and both arms of every case against a scripted client. tests/test_run_inputs.py fails if a traced file isn't covered, or if an entry is never read (the lockfiles excepted, since uv reads them before Python starts).
+- Why: review round 3 found the list was written from memory and missed files a run reads. cypher.py loads ontology/every-heir.yaml, the rules check their quotes against sources/, and the case list reads results/held-out-sealed.json.
+- Checked: the cover test failed first and named the 30 uncovered files (1 ontology, 1 sealed record, 28 sources). Both committed record sets still pass: none of the new inputs changed between d897c19 and fdbbbc7 or 6f54332. eval/RUN-COMMANDS.md names the new list.
+
+### Build the registered case list with the registration commit's own code and Cypher
+
+- What: `model-test --check` and the FACTS builder get the registered case list from `registered_case_list`. It runs the registration tree's own `case_list` in a fresh interpreter, with that tree's src first on the path, and fails unless the package really came from the tree. The list comes back as JSON with fractions and dates tagged, and is rebuilt into today's types. A field this code can't read stops the check instead of guessing.
+- Why: review round 3 found the historical case list was built with this checkout's Cypher, ontology and engine. A Cypher file removed later would break the check on old records, a failure that says nothing about the records.
+- Checked: three new tests in tests/test_check_registered.py failed first. With today's cypher/ folder emptied, the in-process build raises FileNotFoundError and the snapshot build returns the same case list as before. A snapshot whose own `case_list` is sabotaged makes the build fail with its message, which proves the snapshot's code ran. `check_at_registration` goes through the new function. Both committed record sets pass and FACTS doesn't change.
+
+### A readable page for every statute quote and every opinion
+
+- What: `sources/pages.json` gives each statute quote in `rules/georgia.json` (26 rule and quote pairs) and each opinion a family file quotes (9) a page a person can open: the Internet Archive scan page (`details/<id>/page/nN`, with the printed page where the scan has one), the Code section's anchor on the Public.Resource.Org page, the Digital Library of Georgia record, or the case.law reader with its plain HTML copy. It also records the five links checked by hand. The README points to it under "Where the data lives". `rules/georgia.json` and `sources/manifest.json` don't change.
+- Why: the manifest's URLs are raw downloads (a 3 to 12 MB djvu text file, a bulk JSON), which a judge can't read at the quoted line.
+- Checked: tests/test_source_pages.py failed first (the file didn't exist). It checks every quote pair and every family's opinion has exactly one entry, and builds every URL from `sources/manifest.json`. The scan pages came from archive.org's search inside each book, which gives the scan leaf, and each item's `page_numbers.json`, which gives that leaf's page index. Two of them, n2756 and n31, agree with the page links the manifest already held. By hand with the TinyFish fetch tool: the three Code anchors are the headings for 53-2-1, 53-10-2 and 53-1-1, the 1861 Code page loads as that book, and Reed v. Norman's plain HTML copy holds the quoted sentence. The case.law reader is a JavaScript app the fetch tool didn't render, and the other eight opinions' links are built from the same pattern without being opened.
+
+### A troubleshooting section in the README
+
+- What: "Troubleshooting" under "Setup and run" covers five problems, each with what the reader sees and the fix: the relate CLI not found (install it with `scripts/install-relate.sh`), a write refused with exit 6 on the read-only store (expected, with a line that tries it on a copy), `model-test --check` in a shallow clone (`git fetch --unshallow`), Docker Compose without `EVERY_HEIR_BUILD_SHA`, and Python older than 3.12 without uv (`PYTHON=python3.12`). Each claim has a row in `claims/claims.yml`.
+- Why: each of these stops a judge with a message and no next step in the README.
+- Checked: tests/test_readme_troubleshooting.py failed first (7 tests, no section). Every quoted message is compared with the text the code prints. The tests run each fix where CI can: the read-only write exits 6 and leaves the store's SHA-256 as it was, the copy line writes to a copy in a temp folder, a `git clone --depth 1` of the repo gets the shallow-clone PROBLEM line from `model-test --check` and `git fetch --unshallow` then makes it whole, `docker compose config` fails without the variable and passes with a 40-hex SHA, and judge-demo with no uv and an old Python exits 2 with the quoted line. The copy line uses `mktemp -d "${TMPDIR:-/tmp}/every-heir.XXXXXX"`, the README's own pattern, because macOS `mktemp -d` with no template ignores `TMPDIR`.
+
+### Refuse a holdings date before the family file's earliest record
+
+- What: `everyheir holdings` refuses an as-of date before the earliest born, born_by, died or alive_on date in the family file. It exits 2 with "<date> is before anything this family file records (its earliest date is <date>). Ask for <date> or later." on stderr and nothing on stdout. For Reed v. Norman that date is 1883-03-01, J. C. Reed's birth. A date that's allowed but falls before the first death still answers, now with an `assumed:` line saying the file records who held the land only as of the first death and doesn't date when the holding began. The README's two holdings lines and the AGENTS.md exit-code row say so, with two claims rows. This ports d02728d from the self-audit branch onto today's main, without its changelog text.
+- Why: `holdings --asof 1700-01-01` exited 0 and named J. J. Reed as owner, a date with nothing in the record behind it.
+- Checked: 13 tests in tests/test_holdings_command.py failed on the parent commit. Before the floor, 1700-01-01 and 1883-02-28 are refused with nothing on stdout. On it, 1883-03-01 answers jj-reed 1/1 with the assumed line. After it, 1890-06-30 keeps its answer and gains the line, and 1920-12-31 has no such line. Every family in `families/` is refused the day before its earliest date, read straight from the file's text, and answers from that date on.
+
+### Say in the README how AI was used, and how to re-run or check the model test
+
+- What: "How I used AI" before "Limits" says which AI tools built and reviewed the code, that each finding was checked against the source, and that no model runs on the core path. "The model test" says it calls Anthropic's API with `claude-opus-5-5`, that a re-run takes your own key in `ANTHROPIC_API_KEY` (in `.env` or the shell) and a registered command from `eval/RUN-COMMANDS.md`, what a keyed run refuses without, and that `uv run everyheir model-test --check` re-scores every published record set with no key. Each line has a claims row.
+- Why: a judge reading the README couldn't tell what AI did, or how to check the model test's published numbers without paying for a run.
+- Checked: tests/test_readme_ai_use.py failed first on the README tests (no section). The paragraph must equal the approved text. The model id must equal `eval/config.json` and `runner.MODEL`, and no other model id may appear in the README. The parser accepts `--check`, `--runs` and `--max-usd`, the `model-test` extra holds anthropic, and the keyed command is one of the registered lines. `load_env` reads the key from a `.env` file, and with no key the keyed command prints "ANTHROPIC_API_KEY is not set" and returns 2 without making a client. No file under `src/everyheir` outside `modeltest` imports anthropic, and nothing under `scripts/` or `web/src/` names it.
+
+### Stop listing the sealed answers file as a family
+
+- What: `everyheir holdings` builds its list of families with `family_paths()`, which leaves out `families/held-out-answers.json`, and treats `--family held-out-answers` as an unknown family: exit 2 with the usual "no family ... the families are: ..." line, before anything opens the file. The README and the AGENTS.md exit-code row tell the reader to pick an id from the list the command prints, instead of from the `families/` folder, which holds the answers file too.
+- Why: the unknown-family message listed held-out-answers as if it were a family, and `--family held-out-answers` got past that check and failed later in the loader with a different message.
+- Checked: both new cases in tests/test_holdings_command.py failed on the parent commit: the list held held-out-answers, and the answers file reached the loader. Now an unknown id and held-out-answers both exit 2 with nothing on stdout and the list equal to `family_paths()`, and a stub in place of the loader fails the test if either id reaches it. No other listing of the folder was found in `src/`, `scripts/`, the README, AGENTS.md or docs/JUDGES.md.
+
+### Print Relate's own PROFILE plan for the holdings query
+
+- What: `uv run everyheir explain [--tract TRACT] [--asof YYYY-MM-DD]` runs `PROFILE` on the text of `cypher/holdings.cypher` with the relate CLI, read-only on `data/every-heir.rl`, and prints the row count, the planner and runtime from the plan's own args (`planner relate 1.5.0, runtime relate 1.5.0`), one line per operator with its rows, db hits and time, and the total db hits and elapsed time. Fused operators show "-" and the operator they were fused into. Without the relate CLI it prints judge-demo's install line and exits 2. The README shows the command and a real run's output under "Relate's plan for the holdings query". The command is a use of Relate capability family 14 (EXPLAIN and PROFILE shown to a user), so `scripts/relate_footprint.py` now finds 14 of the 24 families, and docs/relate-notes.md's table and the FACTS sheet say so.
+- Why: the README said the holdings query follows each path with Relate, and there was no one-line way for a judge to see Relate's own plan and counters for it.
+- Checked: tests/test_explain.py failed first (7 cases, no such command). The tests check the shape, not the times: the first three lines, ProduceResults first with 8 rows, an Expand over PASSED_TO, a fused operator, integer rows and db hits, and a total equal to the sum. The README's pasted output must have the same first lines and the same operators in the same order as a live run. The store's SHA-256 doesn't change. A PATH without relate gives the install line and exit 2, a bad date exits 2, and a missing store passes relate's own error through with exit 1. The relate-db Python package's plan has no planner version, so the command uses the relate CLI, as measured before it was written.
+
+### Serve the model test's entry tools over MCP
+
+- What: `uv run everyheir mcp` is an MCP server over stdio with the model test's seven entry tools (add_person, add_child_link, add_marriage, record_election, set_first_owner, settle_all, read_holdings). Each call goes to `modeltest.tools.Session`, so it runs the same engine the model test's arm B used, on a fresh in-memory graph per connection. It is hand-rolled JSON-RPC with no new dependency: initialize (with the instructions "Georgia only, not legal advice"), ping, tools/list and tools/call. Arguments are checked against each tool's schema before the engine sees them, a bad call comes back as an `isError` result with code `bad_arguments`, and an unexpected exception becomes a `tool_error` result instead of a crash. The README has a client config under "Enter a family with MCP", and AGENTS.md says which tools to call in which order and how to report a refusal.
+- Why: the README's MCP door only reads the committed store. An agent had no way to enter a family of its own and have the engine settle it.
+- Checked: tests/test_mcp_server.py failed first (8 cases, no `mcp` command). The tests drive the server through its real stdio. tools/list equals `eval/prompts/arm-b-tools.json`. Every arm B run in `eval/records/2026-12-02-full` (30 runs, 505 tool calls), replayed through the server one process per run, gives the recorded reply and the matching `isError`. Every `.rl` file under `data/` has the same SHA-256 before and after. A non-JSON line, a batch, an unknown method, a bad tool name and eight bad argument sets each get the right error, and the server still answers after each. `uv run everyheir mcp` answers initialize and lists the seven tools when started as the README's config starts it.
+
+### Record how each Internet Archive page was found, and hold it to the manifest's own links
+
+- What: each Internet Archive entry in `sources/pages.json` now carries its `scan_leaf`, and the note says how the page was found: archive.org's search inside the book gives the leaf the quote is on, and the item's `page_numbers.json` gives that leaf's page index, the nN in the URL. tests/test_source_pages.py now checks the leaf is a whole number no smaller than the index, and that the link is one of the manifest's own `page_images` links for that book when the manifest lists any. Its docstring no longer says every URL is built from the manifest.
+- Why: the review round's Grok pass found the test accepted any page number for an Internet Archive book, so a wrong leaf would pass, while the docstring said each URL was built from the manifest. Three of the four books (1861, 1933 and the second 1867 copy) have their page in the manifest, and the 1873 page (n29, leaf 30) doesn't.
+- Checked: the tightened test failed on the previous `pages.json` (no `scan_leaf`). A planted n2755 in place of n2756 for the 1933 Code fails it. The 1873 page rests on the same search-inside and page-numbers lookup as the other three, and wasn't opened by hand.
+
+### Link the refusals page from the law page
+
+- What: docs/law.md now says every refusal code is on [refusals.md](refusals.md), with [refusals.json](refusals.json) kept as the data link. The sentence is written by `law.render()`, so the page was rebuilt with scripts/write_law.py.
+- Why: the refusals page (D6) is the readable list, and the law page linked only the JSON.
+- Checked: `write_law.py --check` failed on the old page and passes on the rebuilt one. A new test in tests/test_law.py asserts both links and that both files exist. It failed before the rebuild.
+
+### Name the test behind each claim in claims/claims.yml
+
+- What: every WIRED row in claims/claims.yml now names the test that checks it, as `path::name`, or says in `untested` why no test can. scripts/claims_grep.py fails a row with neither, with both, or whose test file is missing or defines no test of that name. It reads a test by its file's own syntax: Python `def`, Swift `func`, Kotlin `fun`, Playwright `test('...')`, and a ci-local script's `check NAME` line. Its last line counts the two kinds. The README's ledger sentence now says the ledger names the test too. A new test checks the Apache License 2.0 claim against LICENSE and pyproject.toml.
+- Why: a proof literal shows the code exists. The test field shows which run would fail if the claim stopped being true.
+- Rows: 72 name a test. 8 say why none can: the App Store Connect upload, review state and manual release, the runs on Stephen's own phones, the planned December 10 Android release, the Docker page (CI doesn't run Docker), and check-apk.sh's failing branch, which has no planted control yet. A test pins that list, so a new untested row needs it changed on purpose. One row's test covers part of its sentence: the worksheet e2e checks each owner and statute line, but no web test asserts the "facts still missing" list yet.
+- Checked: with the license test not yet written, claims_grep named that row and exited 1. The new tests in tests/test_claims_ledger.py failed 24 times against the old checker, which refuses the field, and all pass now, as does `claims_grep.py --selftest`.
+
+### Put the results the recorded facts support at the top of the README
+
+- What: a block headed "Answers the recorded facts support" now sits under the README's first lines, above the judge itinerary. It shows the sealed blind court check (3 of 7 matched, 0 mismatched, 4 refused), an equal split on the same 7 figures (1 of 7), Reed v. Norman (9 of 9), and the model test on the held-out families alone and with the graph: matched where the facts decide (15 of 15, 15 of 15), stopped where they don't (5 of 20, 20 of 20), figures the facts don't support (15, 0), cost and median seconds. `scripts/write_readme_results.py` writes it between RESULTS markers from facts/FACTS.json, and `--check` fails when the block drifts.
+- Why: the README's results sat in the middle of the page, and the model test wasn't on it at all. The three-number wording matches the court check page's table.
+- Guards: the sentence saying Claude alone gave the court's own figure because the facts don't say who died first is written only while FACTS says every such figure was the court's, the committed records count the same 15, and eval/scoring.json says each of those targets is undecided only by `survivorship_unclear`. The writer also refuses if the equal split's figures aren't the sealed check's figures, or the graph didn't stop on every undecided answer. Two claims ledger rows name the tests behind the block.
+- Checked: `--check` failed on the empty markers and passes on the written block. tests/test_readme_results.py checks the committed block, a stale block, the block's place on the page, that each number follows its fact, each refusal, and a missing fact. claims_grep passes with 74 tested rows.
+
+### Walk through one model test case on docs/model-test.md
+
+- What: docs/model-test.md, written by `scripts/write_model_test_md.py` from the full run's records, eval/scoring.json and facts/FACTS.json. It shows the first held-out answer arm A gave alone where the facts decide nothing (Bell v. Carter, run 1: `1/6`, the court's figure, scored `stated_where_undecided`), then arm B on the same case and run: all 16 tool calls in order, the `read_holdings` reply carrying `survivorship_unclear`, and its `refused_accepted` score. Then the results table, the development case and the pilot, and how to check it.
+- Why: the README gives the numbers. This page shows what one wrong answer and one right refusal look like in the records.
+- Guards: the writer picks the example the same way every time and refuses if it is not the court's figure scored wrong, if the arm B run for that case and run was not refused with a code eval/scoring.json accepts, or if any table number in FACTS differs from a count over runs.json. `--check` fails when the page drifts.
+- Checked: built by Codex from a brief, reviewed here. With the writer moved away, tests/test_model_test_doc.py failed (2 failed, 20 errors). With it, 26 pass, `--check` passes, and the full suite passes (1034). The table matches the README results block, which a test asserts.
+
+### Time a fresh clone's first answer with scripts/time_first_answer.py
+
+- What: `scripts/time_first_answer.py --cache warm|cold` clones the committed HEAD into a temp folder, runs the README's quick start `bash scripts/judge-demo.sh` there, and records the seconds to the first figure row, to the "Sealed blind result" line and to the end. It writes each run and the median to benchmarks/time-to-first-answer.json, keyed by cache mode. Cold runs give uv a new empty package cache.
+- Why: D11 asks for a measured time to first answer on a fresh clone. This is the tool that measures it. The record and the FACTS row follow in their own commit.
+- Guards: it refuses, and writes nothing, when the repo has uncommitted changes, the clone's HEAD isn't the repo's, the quick start exits non-zero, or either line never appears. The clock starts after the clone. Temp folders are removed.
+- Checked: built by Codex from a brief, reviewed here. With the script moved away, tests/test_time_first_answer.py failed to load. With it, 11 pass, including the line matching on the real `check-opinions` output.
+
+### Record how busy the machine was during each first-answer timing
+
+- What: each run in benchmarks/time-to-first-answer.json now carries `load_1m_at_start`, the machine's 1-minute load average when the run started. The medians stay over the three timings only.
+- Why: other work on the same machine slows a run. The first real timing ran while other builds were running, so the record says so instead of hiding it.
+- Checked: the record test sets a fixed load and asserts it on every run. Against the previous script it failed (2 failed). With the change, 11 pass.
+
+### List every command with its exit codes and real output on docs/commands.md
+
+- What: docs/commands.md, written by `scripts/write_commands_md.py`, has a section for each of the 44 commands: the three `everyheir` subcommands and the `model-test` modes, every file in scripts/ and every file in web/scripts/. Each gives the command line, what it does, what it reads or writes, and what each exit code means. 30 commands that are keyless, offline and read-only (or have a `--check` mode) are run for the page, which shows the exit code and stdout exactly. The rest show their `--help` text where safe and say why they weren't run (an API key, the network, Node, a live deployment, or they write tracked files).
+- Why: D8. A judge or a new reader can see what every script does and what a non-zero exit means without opening the code.
+- Guards: `--check` reruns every example and fails when any output changes. A test fails when a script or subcommand has no section, or when a listed exit code isn't in that script's source. The leak guard's file count, which differs per checkout, is shown as `<count>` and the page says so.
+- Checked: built by Codex from a brief, reviewed here, plus sections for the two scripts that landed after its base (write_model_test_md.py, time_first_answer.py) and a fix to the results writer's summary. With the writer moved away, tests/test_commands_doc.py failed (5 failed). With it, all 8 pass, and the full suite passes (1053).
+
+### Put the measured time to first answer in FACTS, the README and docs/benchmarks.md
+
+- What: benchmarks/time-to-first-answer.json holds the first real timings, taken by `scripts/time_first_answer.py` on fresh clones of `de3ccee`: 3 runs with a warm uv cache (median 1.1 s to the first answer, 1.2 s to the end) and 3 with an empty one (2.6 s, 2.7 s). `scripts/make_facts.py` reads the record into 11 MEASURED rows (`quickstart.*`). `scripts/write_benchmarks_md.py` writes docs/benchmarks.md (each run, its load average, the medians, the model test's median seconds, and how to time it yourself) and a sentence under the README's expected output, both from FACTS, with `--check`. The timer's clean check now lets through exactly its own `--out` file, so a cold run can follow a warm one.
+- Why: D11. The quick start's speed is a claim, so it is a measured number with its record in the repo.
+- Caveats on the page: one machine (Apple M5 Pro, 48 GB, macOS 27.0), other builds were running (load 14.7 to 18.2 on 15 cores), and the first answer arrives with the whole report because `check-opinions` prints when it finishes. A quiet re-run before submission is an open item.
+- Checked: built by Codex from a brief, reviewed here. Without the facts code and the page writer, the new tests failed (8 failed). With them, `make_facts.py --check`, `write_benchmarks_md.py --check` and `write_commands_md.py --check` pass, and the full suite passes (1066).
+
+### Key the first-answer timings by machine, round the README line, and add a GitHub runner timing workflow
+
+- What: every `quickstart` fact is now keyed by machine (`quickstart.mac.*`) and carries the date and the load range of its runs. The README sentence rounds to whole seconds from FACTS ("about 1 s with a warm uv cache and about 3 s with an empty one, measured on an Apple M5 Pro on 2026-12-02") and says "busy" only when every run's load was at least half the machine's CPU count. `scripts/time_first_answer.py` records the CPU count, reads the chip on Linux from /proc/cpuinfo, and takes `--machine NAME`, writing benchmarks/time-to-first-answer-NAME.json for a machine other than the Mac. `.github/workflows/time-first-answer.yml` times 3 cold and 3 warm runs on an ubuntu-24.04 runner and uploads the record as an artifact. It runs only on a push to bench/** or by hand, with `contents: read`, actions pinned by SHA and no secrets.
+- Why: the first timings ran on a busy machine. The page and README now say how busy and when, and a second, neutral machine is one push away.
+- Checked: built by Codex from a brief, reviewed here (the upload-artifact SHA matches its v4.6.2 tag). With the previous facts builder, page writer and timer and without the workflow, the new tests failed (18 failed). With them, the three writer checks pass and the full suite passes (1080).
+
+### Time the first answer again with the CPU count recorded
+
+- What: benchmarks/time-to-first-answer.json now holds new runs on fresh clones of `4c0df86` (2026-12-03): warm median 1.0 s to the first answer, cold 2.4 s, 3 runs each, with the CPU count (15) and the load at each start (10.4 warm, 11.0 cold). FACTS, docs/benchmarks.md and the README sentence are rebuilt from it. The README now says "about 1 s with a warm uv cache and about 2 s with an empty one, measured on a busy Apple M5 Pro on 2026-12-03".
+- Why: the first record had no CPU count, so the writer could not say the machine was busy. Every run's load was at least half the CPU count, so it now says so.
+- Note: the cold run had to write to a copy of the record. The timer's clean check lets its own record through only while it is untracked, and the record is now committed. That fix follows in its own commit.
+- Checked: `make_facts.py --check`, `write_benchmarks_md.py --check` and `write_commands_md.py --check` pass. The timing, facts, README and commands tests pass.
+
+### Add the GitHub Actions runner's first-answer timing
+
+- What: benchmarks/time-to-first-answer-github-ubuntu-24.04.json is the record the time-first-answer workflow uploaded (run 47044551410, at `081a52f`, 2026-12-03): an ubuntu-24.04 runner with 2 CPUs (AMD EPYC 9V45) and 8 GB, median 2.2 s to the first answer with an empty uv cache and 1.0 s warm, 3 runs each. FACTS gains its `quickstart.github-ubuntu-24.04.*` rows, docs/benchmarks.md its tables, and the README one sentence ("about 2 s cold and about 1 s warm"). docs/commands.md is rebuilt because `relate_footprint.py` prints README line numbers, which moved by one.
+- Why: a neutral second machine for the quick start's speed, next to the busy Mac.
+- Checked: the three writer checks pass, and the timing, facts, README and commands tests pass. The bench/time-first-answer branch is deleted after this commit.
+
+### Merge main (3d98909) into lane/docs: name the test behind main's new claims, and list explain and mcp
+
+- What: main's 30 new claims rows (the holdings date floor, the source pages, the PROFILE plan, the README troubleshooting and AI-use sections) each now name the existing test that checks them, as the ledger requires since D13. None needed an untested reason. docs/commands.md gains `everyheir explain` and `everyheir mcp`, each with its help text and why it isn't run for the page (explain's timings change every run, mcp waits on stdin). The command guide's two "calls the Anthropic API" lines now say "calls the model's API with a key", since main's AI-use test keeps that name out of scripts/. FACTS is rebuilt by its generator, not merged by hand.
+- Checked: claims_grep reports 104 tested rows and 8 untested. Every writer check passes, and the full suite passes (1126).
+
+### Let the first-answer timer run when its own committed record is modified
+
+- What: `scripts/time_first_answer.py` reads `git status -z` entry by entry and lets through the entry for its `--out` file whatever its status, untracked or modified. Any other changed or untracked path still refuses, and both paths of a rename count.
+- Why: since the record was committed, a warm run rewrote it, git showed it as modified, and the cold run that followed refused with "source repo has uncommitted changes". The 2026-12-03 cold timing had to write to a copy.
+- Checked: built by Codex from a brief, reviewed here. With the previous timer, the new tracked-record test failed (1 failed). With the fix, the timer's 23 tests pass, and so do the commands and benchmarks page tests.

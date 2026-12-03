@@ -1,5 +1,5 @@
 """Write docs/mcp-session.md: one MCP session against the committed store, run by the scripted
-client in tests/test_mcp_door.py with the README's server config. No model picks the calls.
+client in scripts/mcp_client.py with the README's server config. No model picks the calls.
 
     uv run python scripts/mcp_session.py            # run the session, write the page
     uv run python scripts/mcp_session.py --check    # run it again, exit 1 if the page differs
@@ -20,9 +20,11 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any, TextIO
 
+from everyheir.cypher import query
+
 REPO = Path(__file__).resolve().parent.parent
 PAGE = REPO / "docs" / "mcp-session.md"
-DOOR = REPO / "tests" / "test_mcp_door.py"
+CLIENT = Path(__file__).with_name("mcp_client.py")
 # Keys a read_cypher reply carries that change from run to run, or that only describe how the
 # query ran. The page leaves them out and names them.
 TIMING = ("_ms", "plan", "plan_cache", "stats", "notifications")
@@ -51,10 +53,10 @@ class Tee:
         self.stream.close()
 
 
-def door() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("test_mcp_door", DOOR)
+def load_client() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("mcp_client", CLIENT)
     if spec is None or spec.loader is None:
-        raise Failed(f"can't load {DOOR.relative_to(REPO)}")
+        raise Failed(f"can't load {CLIENT.name}")
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
@@ -88,11 +90,11 @@ def is_timing(key: str) -> bool:
 
 def session() -> str:
     """Run the session and return the page."""
-    module = door()
+    module = load_client()
     store_file = REPO / "data" / "every-heir.rl"
     before = hashlib.sha256(store_file.read_bytes()).hexdigest()
-    holdings: str = module.query("holdings")
-    client = module.Session(module.readme_server())
+    holdings = query("holdings")
+    client: Any = module.Session(module.readme_server())
     tee = Tee(client.process.stdin)
     client.process.stdin = tee
     steps: list[str] = []
@@ -190,7 +192,7 @@ def session() -> str:
         "# An MCP session against the committed store\n\n"
         "Scripted client, no model. `scripts/mcp_session.py` sends each request below, in this"
         " order, to the server config the README prints. The client is the `Session` class in"
-        " `tests/test_mcp_door.py`. No language model chooses the calls.\n\n"
+        " `scripts/mcp_client.py`. No language model chooses the calls.\n\n"
         + fence("json", config)
         + "\n\nEach request is the line the client wrote to the server's stdin, shown indented."
         " Each tool reply's `content[0].text` is a JSON string, so the page shows it parsed"

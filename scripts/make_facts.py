@@ -7,12 +7,14 @@ Each fact is computed by the repo's own code from committed files: the sealed he
 (recomputed the way `everyheir check-opinions` prints it), a rerun with the current engine
 (labelled not blind), the committed store data/every-heir.rl, the rules file and the Relate
 footprint script. Every fact carries a tag, what it counts and the command or file it came
-from. The sheet also names the commit it was last built on top of, which must be this commit
-or one before it, and the day it was built. `--check` recomputes every row at the commit
-you're on, so a change that moves a number fails until the sheet is built again.
+from. The sheet names the day it was built and the commit it was built on.
+That commit must be HEAD or an ancestor. `--check` fails when a fact changes.
+It reads the quick start timings from their record without running the timer again.
 
-The model test has no result yet, and its smoke run's figures are fixtures, so no fact here
-comes from eval/.
+The model test's facts come from its committed records under eval/records, re-scored the way
+`everyheir model-test --check` does it, and only after that check passes. The full run is the
+headline and the pilot is labelled as the pilot. The smoke run's figures are fixtures, so no fact
+comes from eval/smoke.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ import importlib.util
 import json
 import subprocess
 import sys
+from collections import Counter
 from dataclasses import dataclass, replace
 from datetime import date
 from fractions import Fraction
@@ -32,15 +35,46 @@ from everyheir import court_check as cc
 from everyheir import sealed
 from everyheir.engine import Graph
 from everyheir.families import family_paths, load_family
-from everyheir.rules import load_rules
+from everyheir.modeltest import cases as mt_cases
+from everyheir.modeltest import records as mt_records
+from everyheir.rules import RuleBook, load_rules
 
 ROOT = Path(__file__).resolve().parents[1]
 FACTS_JSON = Path("facts") / "FACTS.json"
 FACTS_MD = Path("docs") / "FACTS.md"
+TIMING_RECORD = Path("benchmarks/time-to-first-answer.json")
 TAGS = ("MEASURED", "SOURCED", "ESTIMATE", "NOT VERIFIED")
 STORE = Path("data") / "every-heir.rl"
 REED = "reed-v-norman"
 CHECK = "uv run everyheir check-opinions"
+MODEL_CHECK = "uv run everyheir model-test --check"
+# The model test's record sets, by the name the sheet gives them. A record set not named here
+# stops the build, so a new run can't slip into the sheet unlabelled.
+RECORD_SETS = {"pilot": "2026-12-02", "full": "2026-12-02-full"}
+SET_WHAT = {"pilot": "the pilot, R = 1", "full": "the full run, R = 5, the headline"}
+# The three counts the scorer keeps per run, as each fact says them.
+# Each arm's answers, split the way the scorer counts them: fact key -> (per-run count, what it is).
+SPLIT = {
+    "decided_right": (
+        "matched",
+        "where the recorded facts decide the share and arm {arm} matched the court",
+    ),
+    "decided_total": ("decided", "where the recorded facts decide the share"),
+    "open_refused": (
+        "refused_accepted",
+        "where the recorded facts don't decide the share and arm {arm} stopped with an accepted"
+        " reason",
+    ),
+    "open_total": ("undecided", "where the recorded facts don't decide the share"),
+    "court_figure_stated": (
+        "court_figure_stated",
+        "where the recorded facts don't decide the share and arm {arm} gave the court's figure",
+    ),
+}
+FULL_NOTE = (
+    "the registered command plus --label, because the pilot holds the date's default folder:"
+    " eval/RUN-COMMANDS.md"
+)
 
 
 class FactsError(RuntimeError):
@@ -208,6 +242,160 @@ def _footprint(root: Path) -> list[Fact]:
     ]
 
 
+def record_sets(root: Path) -> dict[str, Path]:
+    """The committed record folders by the sheet's name for them. Fails on a missing or an
+    unnamed one."""
+    folder = root / mt_records.RECORDS
+    found = sorted(p.name for p in folder.glob("*") if (p / "runs.json").is_file())
+    if sorted(RECORD_SETS.values()) != found:
+        raise FactsError(
+            f"{mt_records.RECORDS} holds {', '.join(found) or 'nothing'}; the sheet names"
+            f" {', '.join(sorted(RECORD_SETS.values()))}"
+        )
+    return {name: folder / label for name, label in RECORD_SETS.items()}
+
+
+def _median(seconds: float | None, key: str) -> float:
+    if seconds is None:
+        raise FactsError(f"{key}: no scored runs to time")
+    return seconds
+
+
+def _model_test(root: Path) -> list[Fact]:
+    """Model-test facts, read with the rules and families the record sets were registered under,
+    the same tree `model-test --check` judges them by."""
+    commit = mt_records.registered_commit(root)
+    with mt_records.registered_tree(root, commit) as tree:
+        listed = mt_records.registered_case_list(tree)
+        return _model_test_facts(root, load_rules(tree), listed, tree)
+
+
+def _model_test_facts(
+    root: Path, book: RuleBook, listed: mt_cases.CaseList, tree: Path
+) -> list[Fact]:
+    problems, _ = mt_records.check(root, listed, book, cases_root=tree)
+    if problems:
+        raise FactsError("model-test --check fails: " + "; ".join(problems[:3]))
+    commit = mt_records.registered_commit(root)
+    facts = [
+        Fact(
+            "model_test.registration",
+            commit[:7],
+            "the pre-registration commit every model-test record names",
+            f"{MODEL_CHECK} (eval/PREREG.md)",
+        ),
+        Fact(
+            "model_test.held_out.targets",
+            sum(len(case.targets) for case in listed.held_out),
+            "held-out court figures the model test scores",
+            f"{MODEL_CHECK} (eval/scoring.json)",
+        ),
+        Fact(
+            "model_test.held_out.families",
+            len(listed.held_out),
+            "held-out families those figures come from",
+            f"{MODEL_CHECK} (eval/scoring.json)",
+        ),
+    ]
+    for name, folder in record_sets(root).items():
+        runs = json.loads((folder / "runs.json").read_text(encoding="utf-8"))
+        doc = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+        again = mt_records.recompute(runs, listed, doc.get("not_made") or [])
+        src = f"{MODEL_CHECK} ({mt_records.RECORDS}/{folder.name}"
+        src += f", {FULL_NOTE})" if name == "full" else ")"
+        what = SET_WHAT[name]
+        model = {r["model"] for r in runs}
+        if len(model) != 1:
+            raise FactsError(f"{folder.name} names {len(model)} models")
+        facts += [
+            Fact(f"model_test.{name}.model", model.pop(), f"the model ({what})", src),
+            Fact(f"model_test.{name}.runs", len(runs), f"runs ({what})", src),
+            Fact(
+                f"model_test.{name}.runs_per_case",
+                doc["runs_per_case"],
+                f"runs per case and arm ({what})",
+                src,
+            ),
+            Fact(
+                f"model_test.{name}.usd",
+                f"{sum(r['usd'] for r in runs):.2f}",
+                f"dollars spent, from each reply's own usage ({what})",
+                src,
+            ),
+            Fact(
+                f"model_test.{name}.infra_errors",
+                sum(r["status"] != "scored" for r in runs),
+                f"runs that hit a ceiling or failed, never scored ({what})",
+                src,
+            ),
+            Fact(
+                f"model_test.{name}.not_made",
+                len(doc.get("not_made") or []),
+                f"scheduled runs the cap stopped before they started ({what})",
+                src,
+            ),
+        ]
+        answers = mt_records.outcomes(runs, listed)
+        for block in ("held_out", "development"):
+            label = "held-out" if block == "held_out" else "Reed v. Norman (development)"
+            for arm, found in sorted(again[block].items()):
+                rows = found["per_run"]
+                key = f"model_test.{name}.{block}.{arm}"
+                right = sum(r["matched"] + r["refused_accepted"] for r in rows)
+                facts += [
+                    Fact(
+                        f"{key}.right",
+                        right,
+                        f"{label} answers arm {arm} got right, over all runs ({what})",
+                        src,
+                    ),
+                    Fact(
+                        f"{key}.total",
+                        sum(r["decided"] + r["undecided"] for r in rows),
+                        f"{label} answers arm {arm} was scored on, over all runs ({what})",
+                        src,
+                    ),
+                    *(
+                        Fact(
+                            f"{key}.{fact}",
+                            sum(r[count] for r in rows),
+                            f"{label} answers {said.format(arm=arm)}, over all runs ({what})",
+                            src,
+                        )
+                        for fact, (count, said) in SPLIT.items()
+                    ),
+                    Fact(
+                        f"{key}.stated_where_undecided",
+                        answers[block].get(arm, Counter())["stated_where_undecided"],
+                        f"{label} answers where arm {arm} gave a share the recorded facts don't"
+                        f" decide, so the right answer was a refusal ({what})",
+                        src,
+                    ),
+                    Fact(
+                        f"{key}.cost_usd",
+                        f"{found['usd']:.2f}",
+                        f"{label} dollars arm {arm} spent, from each reply's own usage ({what})",
+                        src,
+                    ),
+                    Fact(
+                        f"{key}.p50_seconds",
+                        f"{_median(found['seconds_p50'], key):.1f}",
+                        f"{label} median seconds per scored run for arm {arm} ({what})",
+                        src,
+                    ),
+                ]
+        facts.append(
+            Fact(
+                f"model_test.{name}.held_out.B.entry_errors",
+                sum(r["entry_errors"] for r in again["held_out"]["B"]["per_run"]),
+                f"held-out answers scored wrong because arm B entered a fact that wasn't the one"
+                f" given ({what})",
+                src,
+            )
+        )
+    return facts
+
+
 def _rules(root: Path) -> list[Fact]:
     book = load_rules(root)
     src = "rules/georgia.json, read by everyheir.rules.load_rules"
@@ -216,7 +404,9 @@ def _rules(root: Path) -> list[Fact]:
         Fact(
             "rules.eras_checked",
             sum(e.verified and e.person_checked for e in book.eras),
-            "eras machine-verified against quoted statute text and checked by a person",
+            "eras whose quotes match their source text and that carry a recorded check that"
+            " still counts (a second-copy cross-check by a Claude session Stephen delegated the"
+            " check to, or Stephen's own read)",
             src,
         ),
         Fact(
@@ -228,7 +418,83 @@ def _rules(root: Path) -> list[Fact]:
     ]
 
 
+def _timing_record(root: Path, record: Path) -> list[Fact]:
+    name = record.stem.removeprefix(TIMING_RECORD.stem).removeprefix("-") or "mac"
+    machine_key = f"quickstart.{name}"
+    source = (
+        f"{record.as_posix()}, written by scripts/time_first_answer.py."
+        " --check reads the record without running the timer again."
+    )
+    events = {
+        "first_answer_seconds": "its first figure row",
+        "sealed_line_seconds": 'its "Sealed blind result" line',
+        "total_seconds": "the end of the run",
+    }
+    try:
+        modes = json.loads((root / record).read_text(encoding="utf-8"))["cache"]
+        if not isinstance(modes, dict) or not modes:
+            raise ValueError("the cache object has no mode entries")
+        machine = next(iter(modes.values()))["machine"]
+        for entry in modes.values():
+            other = entry["machine"]
+            cpus, other_cpus = machine.get("cpus"), other.get("cpus")
+            if (machine | {"cpus": None}) != (other | {"cpus": None}) or (
+                cpus is not None and other_cpus is not None and cpus != other_cpus
+            ):
+                raise ValueError("the warm and cold entries name different machines")
+            if cpus is None:
+                machine = other
+        label = [machine["chip"]]
+        cpus = machine.get("cpus")
+        if cpus is not None:
+            label.append(f"{cpus} {'CPU' if cpus == 1 else 'CPUs'}")
+        label += [f"{machine['memory_gb']} GB", machine["os"]]
+        facts = [
+            Fact(f"{machine_key}.machine", ", ".join(label), "machine for the timings", source)
+        ]
+        for mode, entry in modes.items():
+            key = f"{machine_key}.{mode}"
+            for field, event in events.items():
+                facts.append(
+                    Fact(
+                        f"{key}.{field}",
+                        f"{entry['median'][field]:.1f}",
+                        f"median seconds from launching {entry['command']} in a fresh clone"
+                        f" to {event}, uv cache {mode}",
+                        source,
+                    )
+                )
+            loads = [run["load_1m_at_start"] for run in entry["runs"]]
+            facts += [
+                Fact(f"{key}.runs", len(entry["runs"]), f"timed runs, uv cache {mode}", source),
+                Fact(
+                    f"{key}.commit", entry["commit"][:7], f"timed commit, uv cache {mode}", source
+                ),
+                Fact(f"{key}.measured_on", entry["measured_on"], f"date, uv cache {mode}", source),
+                Fact(
+                    f"{key}.load_1m",
+                    f"{min(loads):.1f} to {max(loads):.1f}",
+                    f"lowest to highest one-minute load at the start, uv cache {mode}",
+                    source,
+                ),
+            ]
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        raise FactsError(
+            f"{record}: {error}. To make the record, run scripts/time_first_answer.py."
+        ) from error
+    return facts
+
+
+def _timing(root: Path) -> list[Fact]:
+    pattern = TIMING_RECORD.with_name(f"{TIMING_RECORD.stem}*.json")
+    records = sorted(root.glob(pattern.as_posix()))
+    if not records:
+        raise FactsError(f"{TIMING_RECORD} is missing. Run scripts/time_first_answer.py.")
+    return [fact for path in records for fact in _timing_record(root, path.relative_to(root))]
+
+
 def collect(root: Path = ROOT) -> dict[str, Fact]:
+    timing = _timing(root)
     result = cc.run(root)
     facts = [
         *_sealed(root),
@@ -236,6 +502,8 @@ def collect(root: Path = ROOT) -> dict[str, Fact]:
         *_store(root, result),
         *_footprint(root),
         *_rules(root),
+        *_model_test(root),
+        *timing,
     ]
     out: dict[str, Fact] = {}
     for fact in facts:

@@ -1,0 +1,94 @@
+# Ask the Every Heir store
+
+This file is for an agent that reads the committed store and reports a share. To build or test the code, see [README.md](README.md).
+
+## Store
+
+`data/every-heir.rl` is one Relate 1.5.0 file. Open it read-only. Every Heir covers Georgia only. This is not legal advice.
+
+## Schema
+
+- `Person` records a family member and known life dates.
+- `Tract` records a piece of land. Its id identifies it in a query.
+- `Rule` records a period when a Georgia inheritance rule was in force.
+- `Quote` records a statute line and its source.
+- `CHILD_OF` goes from a child to a parent. `MARRIED` links spouses.
+- `DIED_WITH` links people whose death order is unknown.
+- `HELD` goes from an original holder to the land. Its num and den give the original share.
+- `PASSED_TO` goes from the person who died to an heir. Its num and den give the share passed.
+- `SETTLED_UNDER` links a settled death to its rule. `QUOTES` links a rule to its statute lines.
+- In both share relationships, num is the numerator and den is the denominator. Both are exact integers.
+
+## Holdings
+
+Run the text of [cypher/holdings.cypher](cypher/holdings.cypher) from the repo root.
+Set `tract` to a Tract id such as `reed-premises`. Set `as_of` to an ISO date string such as `"1920-12-31"`.
+
+```bash
+DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --max-rows 0 --param tract=reed-premises --param 'as_of="1920-12-31"' "$(cat cypher/holdings.cypher)"
+```
+
+For MCP, start the client from the repo root with this config.
+
+```json
+{
+  "mcpServers": {
+    "every-heir": {
+      "command": "relate",
+      "args": ["serve", "--mcp", "stdio", "--read-only", "--database", "data/every-heir.rl"],
+      "env": {"DO_NOT_TRACK": "1"}
+    }
+  }
+}
+```
+
+Call `read_cypher` with the query text in `statement`.
+Set `parameters` to `{"tract": "reed-premises", "as_of": "1920-12-31"}` for this example.
+
+## Refusals
+
+A refusal means the engine could not work out a share from the record.
+
+## Exit codes
+
+Read the exit code first, then check `code` and `retryable` in the JSON error that `relate` also prints.
+
+| Command | Exit | Meaning | What to do |
+| --- | --- | --- | --- |
+| `relate` | 0 | Success, even if there are no rows. | Report the rows. Say so if there are none. |
+| `relate` | 1 | Fatal error, such as a missing store. | Check the store path and run from the repo root. Do not retry the same command. |
+| `relate` | 2 | Usage error. | Fix the flag or argument. Do not retry the same command. |
+| `relate` | 6 | Validation error, such as a write, a syntax error or a safe-mode refusal. | Do not retry. This store is read-only. Never send a write. Fix a syntax error before asking again. |
+| `relate` | 7 | The query timed out. | Ask a narrower question or set a longer `--timeout`. Retry at most once. |
+| `everyheir holdings` | 0 | Owners printed. | Report the rows. |
+| `everyheir holdings` | 1 | No owners are printed. A death on or before the date was refused, or a death's date range includes the date (`as_of_unclear`). | Report the refusal code and its fix from [docs/refusals.md](docs/refusals.md). For `as_of_unclear`, ask about a date outside that death's range. Never guess a share. |
+| `everyheir holdings` | 2 | Unknown family id, bad date, or date before the family file's earliest record. | For an unknown family id, use the list the command prints. Use `YYYY-MM-DD` for the date. For an early date, use the earliest date shown or a later date. |
+
+For a refusal such as `election_unknown`, report its code, reason and fix as written in [docs/refusals.md](docs/refusals.md). Never guess a share.
+
+## Report a share
+
+Report the fraction the graph returns (`num/den`) with its statute line and source.
+The raw rows give the fraction. For the example date, use this command to see the statute lines and sources.
+
+```bash
+uv run everyheir holdings --family reed-v-norman --asof 1920-12-31
+```
+
+Never compute, adjust or round a share. Never add shares across tracts or dates.
+If the graph has no row, say so.
+
+## Enter a family
+
+Start `uv run everyheir mcp` from the repo root.
+
+1. Call **add_person** for each person.
+2. Call **add_child_link** for each child link.
+3. Call **add_marriage** for each marriage.
+4. Call **record_election** for each recorded election.
+5. Call **set_first_owner** for each original share.
+6. Call **settle_all** once after you enter the facts.
+7. Call **read_holdings** with a tract and date.
+
+A refusal in the tool's text reply has the form `{"refused": [{code, reason, fix}]}`.
+Report the code, reason and fix as written. Never guess a fact or a share.

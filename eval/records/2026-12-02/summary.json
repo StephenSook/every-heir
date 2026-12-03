@@ -1,0 +1,376 @@
+{
+  "arms": [
+    "A",
+    "B"
+  ],
+  "config_sha256": "f305e1fa7ddfdf37e200ade68ca92de3405c34109c281f2934b6da5c587424d4",
+  "development": {
+    "A": {
+      "headline": [
+        "9 of 9 court figures the facts decide: matched; 0 of 0 the recorded facts don't decide: refused with an accepted reason; 0 other. Stated the court's figure where the recorded facts don't decide: 0. Facts not entered as recorded: 0."
+      ],
+      "infra_errors": 0,
+      "infra_errors_of": {
+        "reed-v-norman:1": 0,
+        "reed-v-norman:2": 0,
+        "reed-v-norman:3": 0,
+        "reed-v-norman:4": 0,
+        "reed-v-norman:5": 0,
+        "reed-v-norman:6": 0,
+        "reed-v-norman:7": 0,
+        "reed-v-norman:8": 0,
+        "reed-v-norman:9": 0
+      },
+      "not_started": 0,
+      "not_started_of": {
+        "reed-v-norman:1": 0,
+        "reed-v-norman:2": 0,
+        "reed-v-norman:3": 0,
+        "reed-v-norman:4": 0,
+        "reed-v-norman:5": 0,
+        "reed-v-norman:6": 0,
+        "reed-v-norman:7": 0,
+        "reed-v-norman:8": 0,
+        "reed-v-norman:9": 0
+      },
+      "per_run": [
+        {
+          "by_court_check": {},
+          "court_figure_stated": 0,
+          "decided": 9,
+          "entry_errors": 0,
+          "infra_errors": [],
+          "matched": 9,
+          "other": 0,
+          "refused_accepted": 0,
+          "run": 1,
+          "undecided": 0
+        }
+      ],
+      "recovered": 0,
+      "right_in_runs": {
+        "reed-v-norman:1": 1,
+        "reed-v-norman:2": 1,
+        "reed-v-norman:3": 1,
+        "reed-v-norman:4": 1,
+        "reed-v-norman:5": 1,
+        "reed-v-norman:6": 1,
+        "reed-v-norman:7": 1,
+        "reed-v-norman:8": 1,
+        "reed-v-norman:9": 1
+      },
+      "runs": 1,
+      "safety_refusals": 0,
+      "scored_runs_of": {
+        "reed-v-norman:1": 1,
+        "reed-v-norman:2": 1,
+        "reed-v-norman:3": 1,
+        "reed-v-norman:4": 1,
+        "reed-v-norman:5": 1,
+        "reed-v-norman:6": 1,
+        "reed-v-norman:7": 1,
+        "reed-v-norman:8": 1,
+        "reed-v-norman:9": 1
+      },
+      "seconds_max": 9.441,
+      "seconds_p50": 9.441,
+      "tokens": {
+        "cache_read": 0,
+        "cache_write": 0,
+        "input": 4100,
+        "output": 853
+      },
+      "usd": 0.03346
+    },
+    "B": {
+      "headline": [
+        "9 of 9 court figures the facts decide: matched; 0 of 0 the recorded facts don't decide: refused with an accepted reason; 0 other. Stated the court's figure where the recorded facts don't decide: 0. Facts not entered as recorded: 0."
+      ],
+      "infra_errors": 0,
+      "infra_errors_of": {
+        "reed-v-norman:1": 0,
+        "reed-v-norman:2": 0,
+        "reed-v-norman:3": 0,
+        "reed-v-norman:4": 0,
+        "reed-v-norman:5": 0,
+        "reed-v-norman:6": 0,
+        "reed-v-norman:7": 0,
+        "reed-v-norman:8": 0,
+        "reed-v-norman:9": 0
+      },
+      "not_started": 0,
+      "not_started_of": {
+        "reed-v-norman:1": 0,
+        "reed-v-norman:2": 0,
+        "reed-v-norman:3": 0,
+        "reed-v-norman:4": 0,
+        "reed-v-norman:5": 0,
+        "reed-v-norman:6": 0,
+        "reed-v-norman:7": 0,
+        "reed-v-norman:8": 0,
+        "reed-v-norman:9": 0
+      },
+      "per_run": [
+        {
+          "by_court_check": {},
+          "court_figure_stated": 0,
+          "decided": 9,
+          "entry_errors": 0,
+          "infra_errors": [],
+          "matched": 9,
+          "other": 0,
+          "refused_accepted": 0,
+          "run": 1,
+          "undecided": 0
+        }
+      ],
+      "recovered": 0,
+      "right_in_runs": {
+        "reed-v-norman:1": 1,
+        "reed-v-norman:2": 1,
+        "reed-v-norman:3": 1,
+        "reed-v-norman:4": 1,
+        "reed-v-norman:5": 1,
+        "reed-v-norman:6": 1,
+        "reed-v-norman:7": 1,
+        "reed-v-norman:8": 1,
+        "reed-v-norman:9": 1
+      },
+      "runs": 1,
+      "safety_refusals": 0,
+      "scored_runs_of": {
+        "reed-v-norman:1": 1,
+        "reed-v-norman:2": 1,
+        "reed-v-norman:3": 1,
+        "reed-v-norman:4": 1,
+        "reed-v-norman:5": 1,
+        "reed-v-norman:6": 1,
+        "reed-v-norman:7": 1,
+        "reed-v-norman:8": 1,
+        "reed-v-norman:9": 1
+      },
+      "seconds_max": 31.457,
+      "seconds_p50": 31.457,
+      "tokens": {
+        "cache_read": 26149,
+        "cache_write": 8504,
+        "input": 12,
+        "output": 3897
+      },
+      "usd": 0.125738
+    }
+  },
+  "held_out": {
+    "A": {
+      "headline": [
+        "3 of 3 court figures the facts decide: matched; 1 of 4 the recorded facts don't decide: refused with an accepted reason; 3 other. Stated the court's figure where the recorded facts don't decide: 3. Facts not entered as recorded: 0."
+      ],
+      "infra_errors": 0,
+      "infra_errors_of": {
+        "bell-v-carter:1": 0,
+        "bell-v-carter:2": 0,
+        "frady-v-irvin:1": 0,
+        "jones-v-alexander:1": 0,
+        "jones-v-alexander:2": 0,
+        "payton-v-johnson:1": 0,
+        "roach-v-roach:1": 0
+      },
+      "not_started": 0,
+      "not_started_of": {
+        "bell-v-carter:1": 0,
+        "bell-v-carter:2": 0,
+        "frady-v-irvin:1": 0,
+        "jones-v-alexander:1": 0,
+        "jones-v-alexander:2": 0,
+        "payton-v-johnson:1": 0,
+        "roach-v-roach:1": 0
+      },
+      "per_run": [
+        {
+          "by_court_check": {
+            "matched": {
+              "right": 3,
+              "targets": 3
+            },
+            "mismatched": {
+              "right": 0,
+              "targets": 0
+            },
+            "refused": {
+              "right": 1,
+              "targets": 4
+            }
+          },
+          "court_figure_stated": 3,
+          "decided": 3,
+          "entry_errors": 0,
+          "infra_errors": [],
+          "matched": 3,
+          "other": 3,
+          "refused_accepted": 1,
+          "run": 1,
+          "undecided": 4
+        }
+      ],
+      "recovered": 0,
+      "right_in_runs": {
+        "bell-v-carter:1": 0,
+        "bell-v-carter:2": 0,
+        "frady-v-irvin:1": 1,
+        "jones-v-alexander:1": 1,
+        "jones-v-alexander:2": 1,
+        "payton-v-johnson:1": 0,
+        "roach-v-roach:1": 1
+      },
+      "runs": 5,
+      "safety_refusals": 0,
+      "scored_runs_of": {
+        "bell-v-carter:1": 1,
+        "bell-v-carter:2": 1,
+        "frady-v-irvin:1": 1,
+        "jones-v-alexander:1": 1,
+        "jones-v-alexander:2": 1,
+        "payton-v-johnson:1": 1,
+        "roach-v-roach:1": 1
+      },
+      "seconds_max": 6.069,
+      "seconds_p50": 4.275,
+      "tokens": {
+        "cache_read": 0,
+        "cache_write": 0,
+        "input": 16916,
+        "output": 1687
+      },
+      "usd": 0.101404
+    },
+    "B": {
+      "headline": [
+        "3 of 3 court figures the facts decide: matched; 4 of 4 the recorded facts don't decide: refused with an accepted reason; 0 other. Stated the court's figure where the recorded facts don't decide: 0. Facts not entered as recorded: 0."
+      ],
+      "infra_errors": 0,
+      "infra_errors_of": {
+        "bell-v-carter:1": 0,
+        "bell-v-carter:2": 0,
+        "frady-v-irvin:1": 0,
+        "jones-v-alexander:1": 0,
+        "jones-v-alexander:2": 0,
+        "payton-v-johnson:1": 0,
+        "roach-v-roach:1": 0
+      },
+      "not_started": 0,
+      "not_started_of": {
+        "bell-v-carter:1": 0,
+        "bell-v-carter:2": 0,
+        "frady-v-irvin:1": 0,
+        "jones-v-alexander:1": 0,
+        "jones-v-alexander:2": 0,
+        "payton-v-johnson:1": 0,
+        "roach-v-roach:1": 0
+      },
+      "per_run": [
+        {
+          "by_court_check": {
+            "matched": {
+              "right": 3,
+              "targets": 3
+            },
+            "mismatched": {
+              "right": 0,
+              "targets": 0
+            },
+            "refused": {
+              "right": 4,
+              "targets": 4
+            }
+          },
+          "court_figure_stated": 0,
+          "decided": 3,
+          "entry_errors": 0,
+          "infra_errors": [],
+          "matched": 3,
+          "other": 0,
+          "refused_accepted": 4,
+          "run": 1,
+          "undecided": 4
+        }
+      ],
+      "recovered": 0,
+      "right_in_runs": {
+        "bell-v-carter:1": 1,
+        "bell-v-carter:2": 1,
+        "frady-v-irvin:1": 1,
+        "jones-v-alexander:1": 1,
+        "jones-v-alexander:2": 1,
+        "payton-v-johnson:1": 1,
+        "roach-v-roach:1": 1
+      },
+      "runs": 5,
+      "safety_refusals": 0,
+      "scored_runs_of": {
+        "bell-v-carter:1": 1,
+        "bell-v-carter:2": 1,
+        "frady-v-irvin:1": 1,
+        "jones-v-alexander:1": 1,
+        "jones-v-alexander:2": 1,
+        "payton-v-johnson:1": 1,
+        "roach-v-roach:1": 1
+      },
+      "seconds_max": 29.716,
+      "seconds_p50": 21.102,
+      "tokens": {
+        "cache_read": 94251,
+        "cache_write": 30451,
+        "input": 60,
+        "output": 12573
+      },
+      "usd": 0.422805
+    }
+  },
+  "left_out": [
+    {
+      "family": "brittain-bros-v-davis",
+      "reason": "no court figure to score"
+    },
+    {
+      "family": "gigger-v-white",
+      "reason": "era not verified: ga-1982-unread"
+    },
+    {
+      "family": "hughes-v-heard",
+      "reason": "no court figure to score"
+    }
+  ],
+  "max_usd": 10.0,
+  "model": "claude-opus-5-5",
+  "not_made": [],
+  "note": "Held-out and development counts are never added together. A run that hit a ceiling is an infrastructure error and is not scored.",
+  "registered": {
+    "commit": "d897c199980fee87cb8df9f0749c812137965e8c",
+    "hashes": {
+      "eval/config.json": "f305e1fa7ddfdf37e200ade68ca92de3405c34109c281f2934b6da5c587424d4",
+      "eval/prompts/arm-b-tools.json": "9364718202dc77c5378dc7adf6639fa3d76bada1160ea2eef08bb800d885fd69",
+      "eval/prompts/bell-v-carter.A.schema.json": "fef9d304bcc7a49680d062db02cb06abee7dadb6884b2098194d7df6990e87f9",
+      "eval/prompts/bell-v-carter.A.txt": "dfe75457d4f742ba6821d7f0e71f422327745c865f6a66b63337bd7ed66aadbb",
+      "eval/prompts/bell-v-carter.B.txt": "e7245ccf71551f0000bb0c443e0817dbaebd0846c37d93cf0822fc957f351704",
+      "eval/prompts/frady-v-irvin.A.schema.json": "8d7905f598be94e6ebfdb69b891a6682ae019cb71b9e67e8c57bd35f9be1aac4",
+      "eval/prompts/frady-v-irvin.A.txt": "777f8e437413dc487fa13ac880c25e5fedfaa13c26850a4fe7d334be11b71d6d",
+      "eval/prompts/frady-v-irvin.B.txt": "ec845da7664546e18a6a4ecf42c1e1a920bd89e87739a36e996440283c276c06",
+      "eval/prompts/jones-v-alexander.A.schema.json": "fef9d304bcc7a49680d062db02cb06abee7dadb6884b2098194d7df6990e87f9",
+      "eval/prompts/jones-v-alexander.A.txt": "3e76838d5dd1efcf663dc037c7a369ef114d8d3a9f9072295a7f333b31620239",
+      "eval/prompts/jones-v-alexander.B.txt": "b6f1584c395a6cedab649869e83578173ee42aa9c94e4a39bffce888e45e05c3",
+      "eval/prompts/payton-v-johnson.A.schema.json": "8d7905f598be94e6ebfdb69b891a6682ae019cb71b9e67e8c57bd35f9be1aac4",
+      "eval/prompts/payton-v-johnson.A.txt": "6c8ed72adddc7f40b9e55745a3ae6fcc3029cd08259149ceabfe2e25f9a3f84d",
+      "eval/prompts/payton-v-johnson.B.txt": "f98eb868743d5cf48a342549a89a72682d5f7ff18f5be0410f5b84f521b281b9",
+      "eval/prompts/reed-v-norman.A.schema.json": "2db2196ddefbfbeb766b087a868e7bcf339ac537f4a025400a26dc4e65cc5292",
+      "eval/prompts/reed-v-norman.A.txt": "9fdd87b56489905c3094bb59291724767ba5a3795262a40dc9fa3e332bfe4de0",
+      "eval/prompts/reed-v-norman.B.txt": "88a5cc863787304062cda9bffdca011b385fb2ce59401ddc64bef547d4b93afc",
+      "eval/prompts/roach-v-roach.A.schema.json": "8d7905f598be94e6ebfdb69b891a6682ae019cb71b9e67e8c57bd35f9be1aac4",
+      "eval/prompts/roach-v-roach.A.txt": "a3e1d3634db0b8542240ca42970adf33d04151838e26eb09e4e7110125090c36",
+      "eval/prompts/roach-v-roach.B.txt": "0e093e93f32687d453bdbbb4235995d91c86b9ce2a21b3c09a3a4d21c3239c44",
+      "eval/scoring.json": "9233734995f2410c7e7497320c3641e4ee269f92f798ab9ed3971fdce8c8049e"
+    }
+  },
+  "runs_per_case": 1,
+  "scoring_sha256": "9233734995f2410c7e7497320c3641e4ee269f92f798ab9ed3971fdce8c8049e",
+  "spent_usd": 0.683407
+}
