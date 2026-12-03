@@ -28,9 +28,9 @@ from everyheir.rules import REPO_ROOT, load_rules
 OUT = REPO_ROOT / "web" / "tests" / "fixtures" / "own-family-vectors.json"
 NOTE = (
     "Test fixture, not evidence. Role-named families, and the court example with the names from"
-    " Reed v. Norman (1924), entered one call at a time into a copy of data/rules-only.rl, then"
-    " every death that holds a share settled in date order. Each expect is the Python engine's"
-    " own output in release mode."
+    " Reed v. Norman (1924), entered one call at a time into a fresh graph that holds the same"
+    " rules as data/rules-only.rl, then every death that holds a share settled in date order."
+    " Each expect is the Python engine's own output in release mode."
 )
 ALIVE = "2012-01-01"
 

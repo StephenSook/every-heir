@@ -169,3 +169,33 @@ def test_a_check_whose_quotes_changed_is_not_named() -> None:
     assert [c["checked_by"] for c in law.counted_checks(era, REPO_ROOT)] == [
         "Claude orchestrator (delegated by Stephen)"
     ]
+
+
+def test_the_summary_names_the_code_the_engine_gives_when_every_child_died_first() -> None:
+    """With no spouse and every child dead first, the engine refuses: all_children_predeceased
+    when a grandchild survives, no_heirs_in_scope when no descendant does. The page says both."""
+    from datetime import date
+
+    from everyheir.engine import Graph, Refusal
+
+    def codes(grandchild: bool) -> set[str]:
+        g = Graph.new()
+        try:
+            g.add_person("x", "decedent", died=(date(2010, 6, 1), date(2010, 6, 1)), sex="M")
+            g.add_person("c", "child", died=(date(2005, 1, 1), date(2005, 1, 1)))
+            g.add_child("c", "x")
+            if grandchild:
+                g.add_person("g", "grandchild", alive_on=date(2011, 1, 1))
+                g.add_child("g", "c")
+            g.add_holding("x", "t", "t", 1, 1)
+            result = g.settle("x")
+        finally:
+            g.close()
+        assert isinstance(result, Refusal)
+        return {r.code for r in result.reasons}
+
+    assert codes(grandchild=True) == {"all_children_predeceased"}
+    assert codes(grandchild=False) == {"no_heirs_in_scope"}
+    page = " ".join((REPO_ROOT / law.OUTPUT).read_text(encoding="utf-8").split())
+    assert "`all_children_predeceased` when a child's descendants survive" in page
+    assert "`no_heirs_in_scope` when no descendant survives" in page

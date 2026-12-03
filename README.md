@@ -32,7 +32,7 @@ Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scrip
 
 **Judge itinerary**
 
-1. From a fresh clone, run `bash scripts/judge-demo.sh` (the [quick start](#keyless-quick-start-without-docker)). For every court case in the repo it prints the court's share, the engine's share and an equal split's share for each heir, then the totals.
+1. From a fresh clone, run `bash scripts/judge-demo.sh` (the [quick start](#keyless-quick-start-without-docker)). For every court case in the repo it prints, for each figure the court gave, the court's share, the engine's share and an equal split's share, then the totals. A figure can cover one heir or several together.
 2. [Ask the store yourself](#ask-the-store-yourself). One read-only `relate` line on `data/every-heir.rl` shows J. C. Reed holding 5/8 of the land by two paths.
 3. Point your own agent at the same store with the [MCP config](#ask-the-store-yourself), or replay any family on any date from its earliest record with `uv run everyheir holdings`.
 
@@ -80,7 +80,7 @@ It's pinned to Relate 1.5.0: the `relate-db` Python package runs the engine, and
 | Android | The same check. The asset is hashed with `DigestOutputStream` while it's copied into a read-only reference and a working copy, `dir.resolve("working.rl")`. The working copy settles every death again and must match the reference. | Same as the iPhone. | [BundledStore.kt](android/app/src/main/kotlin/com/stephensookra/everyheir/engine/BundledStore.kt), [FamilyStore.kt](android/app/src/main/kotlin/com/stephensookra/everyheir/engine/FamilyStore.kt) |
 
 - Why one file and not a folder: Relate builds a store as a folder, and `relate clone` copies it into one `.rl` file. One file has one SHA-256 for `data/MANIFEST.sha256` to pin, so `store_opens.py` and both phones check they have the committed store before they read it.
-- Why not only in memory: the committed file is the result a judge checks, so it opens with one read-only command and no build. Only the page rebuilds in memory, for the reasons in its row.
+- Why not only in memory: the committed file is the result a judge checks, so it opens with one read-only command and no build. The page and `everyheir holdings` still work a family out in memory, from its export or its family file.
 - A whole MCP session against the committed file, request by request, from a scripted client with no model: [docs/mcp-session.md](docs/mcp-session.md).
 - What Relate 1.5.0 does that shaped the code (no gcd function, 64-bit integers, random segment names, read-only opens, safe mode) is in [docs/relate-notes.md](docs/relate-notes.md), each point measured again by a test. It also lists the seven issues I filed on Relate while building this. Five are merged upstream: [#1131](https://github.com/relatedb/relate/issues/1131) by [PR #1147](https://github.com/relatedb/relate/pull/1147), [#1132](https://github.com/relatedb/relate/issues/1132) by [PR #1149](https://github.com/relatedb/relate/pull/1149), [#1194](https://github.com/relatedb/relate/issues/1194) by [PR #1225](https://github.com/relatedb/relate/pull/1225), [#1195](https://github.com/relatedb/relate/issues/1195) by [PR #1231](https://github.com/relatedb/relate/pull/1231) and [#1196](https://github.com/relatedb/relate/issues/1196) by [PR #1224](https://github.com/relatedb/relate/pull/1224). They merged after Relate 1.5.0, so none is in a release yet. Two are open: [#1133](https://github.com/relatedb/relate/issues/1133) and [#1134](https://github.com/relatedb/relate/issues/1134).
 
@@ -288,7 +288,7 @@ License: Apache 2.0 (binary)
 
 ## Where the data lives
 
-- The committed store is `data/every-heir.rl`, one Relate 1.5.0 file holding Reed v. Norman with every death settled. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family.
+- The committed store is `data/every-heir.rl`, one Relate 1.5.0 file holding Reed v. Norman with every death that passes a share settled. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family.
 - Inspect it with `uv run python scripts/store_opens.py data/every-heir.rl`, or with the lines in [Ask the store yourself](#ask-the-store-yourself).
 - Rebuild it with `uv run python scripts/build_store.py`, as in [Rebuild the data](#rebuild-the-data).
 
@@ -302,12 +302,12 @@ License: Apache 2.0 (binary)
 | Official Code of Georgia Annotated, 2025 Supplement, Volume 40 (Titles 52 and 53), from [legis.ga.gov](https://www.legis.ga.gov) | 2025 | Government edicts | The check that 53-2-1's text didn't change from the 2021 edition through 2025 |
 | HB 327 as signed, from [gov.georgia.gov](https://gov.georgia.gov), and the Legislative Counsel's summaries of the acts passed at the 2023 to 2026 sessions, from [legis.ga.gov](https://www.legis.ga.gov) | 2023 to 2026 | Government edicts | The check that 53-2-1 didn't change after release 86, and `Quote` nodes from HB 327 |
 
-Every source's URL, SHA-256 and the lines read from it are in `sources/manifest.json`.
+Every source's URL, SHA-256 and the span read from it are in `sources/manifest.json`. The lines a family quotes are in its family file.
 Find a readable page for each statute quote and each court opinion in [`sources/pages.json`](sources/pages.json) (an Internet Archive scan page, a Code section, a session-law record, a Google Books volume or a case.law page).
 
 ### Ask the store yourself
 
-`data/every-heir.rl` is the committed Relate store for Reed v. Norman, with every death settled. Each line runs on it or on the same family:
+`data/every-heir.rl` is the committed Relate store for Reed v. Norman, with every death that passes a share settled. Each line runs on it or on the same family:
 
 ```bash
 uv run everyheir holdings --family reed-v-norman --asof 1920-12-31
@@ -469,7 +469,7 @@ The record names no spouse or child for J. C. Reed, so it refuses instead of gue
 `uv run everyheir mcp` serves the seven model test tools over stdio.
 Each connection starts with a fresh graph in memory, so nothing is written to the committed store.
 The server's instructions to the client say Georgia only, not legal advice.
-The entry tools take each child link as the facts state it and don't ask the eligibility question. The web app asks it before every child link it adds (a family you enter yourself, the Edit sheet and the late-heir example), and the phone apps ask it before every child link they add (a family you enter yourself and the Add a relative sheet).
+The entry tools take each child link as the facts state it and don't ask the eligibility question. The web app asks it before every child link you add (a family you enter yourself, the Edit sheet and the late-heir example), and the phone apps ask it before every child link you add (a family you enter yourself and the Add a relative sheet). The court example fills Yes from the court record.
 Use this config and start your MCP client from the repo root.
 
 ```json
@@ -565,7 +565,7 @@ They print:
 
 ### Rebuild the data
 
-The committed data is built from the family files, the Georgia rules and the engine. `data/every-heir.rl` holds Reed v. Norman with every death settled, and `data/export/` holds one export per family, plus `rules-only.json`. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family. It's where you start your own family: copy it, open the copy for writing, and make the calls in [docs/family-format.md](docs/family-format.md#start-your-own-family-from-the-rules-only-store) in order. `data/export/rules-only.json` holds the same content as JSON, so a client can build its empty graph without opening a `.rl` file.
+The committed data is built from the family files, the Georgia rules and the engine. `data/every-heir.rl` holds Reed v. Norman with every death that passes a share settled, and `data/export/` holds one export per family, plus `rules-only.json`. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family. It's where you start your own family: copy it, open the copy for writing, and make the calls in [docs/family-format.md](docs/family-format.md#start-your-own-family-from-the-rules-only-store) in order. `data/export/rules-only.json` holds the same content as JSON, so a client can build its empty graph without opening a `.rl` file.
 
 ```
 uv run python scripts/build_store.py          # writes data/every-heir.rl, data/rules-only.rl, data/export/*.json and data/MANIFEST.sha256
@@ -574,9 +574,9 @@ uv run python scripts/build_store.py --check  # writes nothing and exits 1 if an
 
 Writing a store needs the relate CLI 1.5.0, because each store is copied into one `.rl` file with `relate clone`. The check doesn't need it.
 
-A `.rl` file isn't byte-for-byte reproducible. Relate 1.5.0 names a store's node segments at random, so two builds of the same store give different bytes. So the check compares the exports byte for byte, and for each store compares what it holds with a rebuild: every node and relationship, every constraint, and its ontology. It also checks that `data/rules-only.rl` holds exactly what `rules-only.json` says. It never compares a `.rl` hash. `data/MANIFEST.sha256` pins both committed `.rl` files as they were built, along with every file in `data/export/` and the rules file.
+A `.rl` file isn't byte-for-byte reproducible. Relate 1.5.0 names a store's node segments at random, so two builds of the same store give different bytes. So the check compares the exports byte for byte, and for each store compares what it holds with a rebuild: every node and relationship, every constraint, and its ontology. It also checks that `data/rules-only.rl` holds exactly what `rules-only.json` says. It never compares a rebuilt `.rl` with the committed one by hash. `data/MANIFEST.sha256` pins both committed `.rl` files as they were built, along with every file in `data/export/` and the rules file.
 
-`uv run python -m everyheir.fromempty` writes `vectors/from-empty.json`: a family with role names only, entered one call at a time into a copy of `data/rules-only.rl`, with what each call gives, 3 calls the engine refuses, the settlement and the owners on two dates. It's a test fixture, not evidence. Add `--check` to compare without writing.
+`uv run python -m everyheir.fromempty` writes `vectors/from-empty.json`: a family with role names only, entered one call at a time into a new graph that holds the same rules as `data/rules-only.rl` (a test replays it on a copy of that file), with what each call gives, 3 calls the engine refuses, the settlement and the owners on two dates. It's a test fixture, not evidence. Add `--check` to compare without writing.
 
 `uv run python -m everyheir.vectors` writes `vectors/random.json`: 500 made-up families from a fixed seed, in the same format as the exports, with the engine's own results. Each one is labelled as test data, not evidence. Add `--check` to compare without writing.
 
@@ -614,7 +614,7 @@ The 1982 and 1985 eras were read after the test was registered, so today's case 
 ### Limits
 
 - A family file's facts aren't machine-bound to their quotes. The court check and the sealed digests catch edits.
-- Adoption isn't modeled. Every child link is treated as a birth child, and the web app asks [one question](docs/family-format.md#before-each-child-link-required) before every child link it adds, as the phone apps do for a family you enter yourself.
+- Adoption isn't modeled. Every child link is treated as a birth child, and the apps ask [one question](docs/family-format.md#before-each-child-link-required) before every child link you add. The court example fills Yes from the court record.
 - The eligibility question also refuses a child born outside the marriage who's linked to the mother, though Georgia lets that child inherit from the mother. That rule's text isn't encoded yet.
 - It assumes no heir renounced their share. Georgia lets an heir renounce within nine months in most cases (O.C.G.A. 53-1-20, and Act 685 for a spouse from 1985 to 1997), and that isn't modeled.
 - At the exact count where a spouse's floor might apply (five child lines from 1982 to 1985, four from 1985 to 1997), the statute doesn't say whether the spouse's own share counts, so the engine refuses with `shares_count_unsettled`. Tolbert v. Murrell (Supreme Court of Georgia, 1984) and the General Assembly's summary of the 1985 act are leads to settle it.

@@ -4103,3 +4103,78 @@ One entry per change: what changed, why, and how it was checked.
 - What: `docs/family-format.md` gains a section on the page's saved file, `every-heir-family.json`. It lists each field `web/src/ui/family-file.ts` reads, plus a new optional `died_to` on an heir who died: `YYYY-MM-DD`, on or after `day`. Without it the death was on `day`, so older files open the same. A `died_to` before `day` refuses with "Heir N's death range must start with the earlier date." The new `web/tests/fixtures/family-file-roundtrip.py` writes `family-file-roundtrip.json` from the Reed export: the court example saved this way, plus one file the page must refuse, with its message.
 - Why: from the cross-lane audit (H1). The saved file keeps one date per heir, so a reopened court example lost Rachel Norman Reed's 1920 range. The Python family files already store `died` as `[from, to]` and need no change. The web lane reads `died_to` in family-file.ts and tests against this fixture.
 - Checked: three new tests (the generator's --check, the saved range and the refused message, the format section) failed first, then passed.
+
+### The store writer checks the relate CLI version exactly
+
+- What: `store.relate_cli` compares the first line of `relate --version` with "Relate v1.5.0" whole, not as a prefix.
+- Why: from the cross-lane audit (L11). "Relate v1.5.0rc1" or "Relate v1.5.01" passed the store writer while the CI guard refused them.
+- Checked: the new test (three near-miss versions refused, 1.5.0 accepted) failed without the fix, then passed. The store and AGENTS tests pass.
+
+### An unclear tract prints no owners for any tract
+
+- What: `everyheir holdings` returns no owner lines when any tract's date is unclear. Before, it had already printed the earlier tracts' owners before the as_of_unclear exit 1.
+- Why: from the cross-lane audit (L2). AGENTS.md says exit 1 prints no owners. No committed family has two tracts, so only a user's own family file could hit this.
+- Checked: the new test (two tracts, the second unclear) failed first, then passed. The holdings command, AGENTS and commands tests pass.
+
+### Two test files wrapped to the lint limit
+
+- What: a 111-character line in `tests/test_inheritance_assumptions.py` is split, and a trailing blank line in `tests/test_own_family_vectors.py` is dropped.
+- Why: CI's lint job failed on 89cc996. I had run pytest on those commits but not ruff over the whole tree.
+- Checked: `ruff check` and `ruff format --check` over src, tests and scripts pass.
+
+### The web parity tests compare deaths without the new assumption lines
+
+- What: `parity.test.ts`, `parity-settle.test.ts` and `verify.e2e.ts` compare the page's deaths with the exports and random vectors, leaving out `assumptions`. The settle test checks that each recorded settled death has an `assumptions` list.
+- Why: CI's web job failed on 89cc996 because Python now records each settled death's assumption lines and the page doesn't work them out yet. The web lane adds them and then compares them.
+- Checked: CI's web job is the check (node isn't available locally).
+
+### AGENTS.md says what the entry tools return and where they stop
+
+- What: AGENTS.md now says that **read_holdings** gives no statute line or source, and points to the section of docs/law.md for each death's era. A new list, "What the entry tools don't do", names four limits and what to do instead:
+  - settle_all's refusals sit inside `deaths`;
+  - a death that held no share is left out;
+  - after a refusal, read_holdings refuses every date from the first day of that death's range;
+  - read_holdings doesn't check the earliest record.
+
+  The holdings line now says the engine treats a date inside a death range as unclear even when another fact shows the share hadn't passed. The exit-code line now says relate prints a JSON error with `code` and `retryable` for a query error in `--mode jsonl`, and plain text for a usage error.
+- Why: from the cross-lane audit (H3, M2, M3, M4, M9, L3). The entry tools are fixed for the model test, so their limits are written down, not changed.
+- Checked: a new test pins the four limits and checks two against the real tools: a refused death inside an ok reply, and a holder reported before their birth. It failed without the AGENTS change. I ran relate 1.5.0 by hand: a syntax error with `--mode jsonl` printed `{"error":{"code":"validation_error",...,"retryable":false}}`, and an unknown flag printed plain text with exit 2. The AGENTS tests pass.
+
+### The format guide and law page match what the engine does
+
+- What, in `docs/family-format.md`:
+  - The simultaneous-death line says the other person takes nothing from the estate, and only a decedent's own descendant's line passes on by representation.
+  - A pre-1969 widow needs an election only when a child line survives. With no descendants she takes the whole estate without one.
+  - The call table says each entry call checks settled_count, and that the holdings read can give as_of_unclear.
+  - The loader paragraph says what the loader checks and what the engine refuses at settle, with the spouse-sex and election lines naming who refuses each.
+  - The deaths key says a listed death that held no share is skipped.
+- What, in `docs/law.md` (from `law.py`): a spouse alone takes the whole estate only where the era's rule covers them, and with every child dead first the refusal is all_children_predeceased if a descendant survives and no_heirs_in_scope if none does.
+- Why: from the cross-lane audit (M10, M11, L1, L5, L6). The guides told a reader the wrong outcome in each of these cases.
+- Checked: a new law test settles both every-child-dead cases and finds the two codes the page names. The law, guide and refusal tests pass.
+
+### README, JUDGES and relate-notes say what the code does
+
+- What:
+  - The judge demo prints a row for each figure the court gave, and a figure can cover several heirs.
+  - The page and `everyheir holdings` work a family out in memory.
+  - The store holds Reed v. Norman with every death that passes a share settled.
+  - The source manifest holds each source's span, and a family file holds the lines it quotes.
+  - The store check never compares a rebuilt `.rl` with the committed one by hash.
+  - The from-empty vector and the shared own-family vectors are entered into a fresh graph holding the same rules as `data/rules-only.rl` (their notes now say so too).
+  - The apps ask the eligibility question before every child link you add, and the court example fills Yes from the record. The claims rows and README tests follow the new wording.
+  - JUDGES.md says the page loads every recorded death into a live graph and Edit family works each death out again.
+  - relate-notes says the footprint script prints the first hit per family, and every hit with `--list`.
+- Why: from the cross-lane audit (M8, L4, L10, L13). Each sentence said more, or other, than the code does.
+- Checked: the README, claims-ledger, relate-notes, own-family, rules-only and from-empty tests pass. `fromempty --check` and `own-family-vectors.py --check` are current.
+
+### The web engine checks a death's date before counting descendants
+
+- What: `settle.ts` refuses a death with no date (`no_death_date`) before it runs the descent-depth check (`descent_too_deep`), the order engine.py and both phones use.
+- Why: from the cross-lane audit (L9). For an undated person with a line deeper than 30 generations, the web gave descent_too_deep and the others no_death_date.
+- Checked: the page settles only people the `deaths` query lists, and that query lists only dated people, so no page path reaches this case and no web test can show the old order. CI's web suite runs unchanged on the new order.
+
+### The family loader refuses a single day not written YYYY-MM-DD
+
+- What: `families.py` refuses an `alive_on` or `born_by` that isn't written `YYYY-MM-DD` before parsing it. CHANGES-AFTER-SEAL resolves the previous row to 73175f9 and adds the new engine digest.
+- Why: from the cross-lane audit (L1). The format page and the web and phone forms take `YYYY-MM-DD`, but Python's date parser also read `19230127`, `1923-1-27` and a date with a time.
+- Checked: the new test (three such forms refused, the committed Reed file clean) failed first, then passed. Every committed family still loads. The rebuilt outputs changed only the engine digest and build commit.

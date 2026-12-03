@@ -56,4 +56,3 @@ def test_the_court_example_keeps_each_heirs_death_range() -> None:
     assert case["unclear"] == {"1920-06-01": ["rachel-norman-reed"]}
     assert "1920-06-01" not in case["owners"]
     assert case["owners"]["1921-01-01"] == {"jc-reed": "1/2", "rachel-norman-reed": "1/2"}
-

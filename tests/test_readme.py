@@ -203,14 +203,14 @@ def test_the_readme_says_the_mcp_entry_tools_skip_the_eligibility_question() -> 
     section = text.split("### Enter a family with MCP", 1)[1].split(" ### ", 1)[0]
     assert (
         "The entry tools take each child link as the facts state it and don't ask the eligibility"
-        " question. The web app asks it before every child link it adds (a family you enter"
+        " question. The web app asks it before every child link you add (a family you enter"
         " yourself, the Edit sheet and the late-heir example), and the phone apps ask it before"
-        " every child link they add (a family you enter yourself and the Add a relative sheet)."
-        in section
+        " every child link you add (a family you enter yourself and the Add a relative sheet)."
+        " The court example fills Yes from the court record." in section
     )
     assert (
-        "the web app asks [one question](docs/family-format.md#before-each-child-link-required)"
-        " before every child link it adds, as the phone apps do for a family you enter yourself."
+        "the apps ask [one question](docs/family-format.md#before-each-child-link-required)"
+        " before every child link you add. The court example fills Yes from the court record."
         in text
     )
 

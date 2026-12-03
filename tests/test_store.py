@@ -213,3 +213,25 @@ def test_a_store_missing_a_constraint_is_stale(
     assert staged is not None
     assert store.problems(staged, reed_export(), REED, load_rules()) == []
     assert len(store.constraints(staged)) == len(store.constraints(built)) + 4
+
+
+def test_the_store_writer_accepts_only_relate_1_5_0_exactly(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The CI guard compares the version exactly, so the store writer must too: a release
+    candidate or a later patch whose name starts with "Relate v1.5.0" is not 1.5.0."""
+
+    def shown(text: str) -> None:
+        monkeypatch.setattr(shutil, "which", lambda _: "/bin/relate")
+        monkeypatch.setattr(
+            subprocess,
+            "run",
+            lambda *_, **__: subprocess.CompletedProcess([], 0, f"{text}\nLicense: x\n", ""),
+        )
+
+    for other in ("Relate v1.5.0rc1", "Relate v1.5.01", "Relate v1.5.0-dev"):
+        shown(other)
+        with pytest.raises(store.StoreError, match=r"not 1\.5\.0"):
+            store.relate_cli()
+    shown("Relate v1.5.0")
+    assert store.relate_cli() == "/bin/relate"

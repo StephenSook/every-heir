@@ -26,9 +26,11 @@ const i64Max = (1n << 63n) - 1n;
 // This is the release engine's settlement order. Graph reads use the same Cypher.
 export function settle(db: RelateDb, x: string): Death {
   function refuse(...codes: string[]): never { throw new ReplayRefusal(x, codes); }
-  if (query<{ over: boolean }>(db, 'descent_over_bound', { x })[0].over) refuse('descent_too_deep');
   const [{ name, died_from, died_to, election, eras }] = query<Context>(db, 'death_context', { x });
+  // The same order as engine.py and the phones: a death with no date is refused before its
+  // descendants are counted.
   if (!died_from) refuse('no_death_date');
+  if (query<{ over: boolean }>(db, 'descent_over_bound', { x })[0].over) refuse('descent_too_deep');
   if (eras.length === 0) refuse('no_era');
   const [era] = eras;
   if (eras.length !== 1 || died_from < era.start || (era.end_before && died_to >= era.end_before)) refuse('era_span');

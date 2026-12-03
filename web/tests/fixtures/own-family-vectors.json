@@ -1,5 +1,5 @@
 {
-  "note": "Test fixture, not evidence. Role-named families, and the court example with the names from Reed v. Norman (1924), entered one call at a time into a copy of data/rules-only.rl, then every death that holds a share settled in date order. Each expect is the Python engine's own output in release mode.",
+  "note": "Test fixture, not evidence. Role-named families, and the court example with the names from Reed v. Norman (1924), entered one call at a time into a fresh graph that holds the same rules as data/rules-only.rl, then every death that holds a share settled in date order. Each expect is the Python engine's own output in release mode.",
   "label": "test fixture, not evidence",
   "mode": "release",
   "rules_sha256": "fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d",

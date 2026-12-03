@@ -300,7 +300,7 @@
   status: WIRED
 - id: sources-manifest
   surface: "README.md"
-  says: "Every source's URL, SHA-256 and the lines read from it are in `sources/manifest.json`."
+  says: "Every source's URL, SHA-256 and the span read from it are in `sources/manifest.json`."
   technology: "source manifest"
   proof: "\"sha256\""
   in: ["sources/manifest.json"]
@@ -892,7 +892,7 @@
   status: WIRED
 - id: web-eligibility-every-child-link
   surface: "README.md"
-  says: "The web app asks it before every child link it adds (a family you enter yourself, the Edit sheet and the late-heir example)"
+  says: "The web app asks it before every child link you add (a family you enter yourself, the Edit sheet and the late-heir example)"
   technology: "child-eligibility question"
   proof: "const unconfirmed = eligibilityRefusal(change.eligible);"
   in: ["web/src/engine/edit-facts.ts"]
@@ -900,7 +900,7 @@
   status: WIRED
 - id: phone-ios-eligibility-own-family
   surface: "README.md"
-  says: "and the phone apps ask it before every child link they add (a family you enter yourself and the Add a relative sheet)"
+  says: "and the phone apps ask it before every child link you add (a family you enter yourself and the Add a relative sheet)"
   technology: "child-eligibility question"
   proof: "if children.contains(where: { $0.eligible != true }) { return .refused(Self.ineligible) }"
   in: ["ios/EveryHeir/Engine/OwnFamily.swift"]
@@ -908,7 +908,7 @@
   status: WIRED
 - id: phone-ios-eligibility-add-relative
   surface: "README.md"
-  says: "and the phone apps ask it before every child link they add (a family you enter yourself and the Add a relative sheet)"
+  says: "and the phone apps ask it before every child link you add (a family you enter yourself and the Add a relative sheet)"
   technology: "child-eligibility question"
   proof: "guard relative.eligibility == .yes else {"
   in: ["ios/EveryHeir/Engine/FamilySession.swift"]
@@ -916,7 +916,7 @@
   status: WIRED
 - id: phone-android-eligibility-own-family
   surface: "README.md"
-  says: "and the phone apps ask it before every child link they add (a family you enter yourself and the Add a relative sheet)"
+  says: "and the phone apps ask it before every child link you add (a family you enter yourself and the Add a relative sheet)"
   technology: "child-eligibility question"
   proof: "if (children.any { it.eligible != true }) return Checked.Refused(ineligible)"
   in: ["android/app/src/main/kotlin/com/stephensookra/everyheir/engine/OwnFamily.kt"]
@@ -924,7 +924,7 @@
   status: WIRED
 - id: phone-android-eligibility-add-relative
   surface: "README.md"
-  says: "and the phone apps ask it before every child link they add (a family you enter yourself and the Add a relative sheet)"
+  says: "and the phone apps ask it before every child link you add (a family you enter yourself and the Add a relative sheet)"
   technology: "child-eligibility question"
   proof: "if (eligibility != ChildEligibility.Yes) {"
   in: ["android/app/src/main/kotlin/com/stephensookra/everyheir/engine/FamilyStore.kt"]
