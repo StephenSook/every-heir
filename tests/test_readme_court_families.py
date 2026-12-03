@@ -81,3 +81,18 @@ def test_each_replay_line_exits_1_only_when_a_death_is_refused(
         assert today[family].cite in out
         refused = any(not d.settled for d in today[family].deaths)
         assert code == (1 if refused else 0), family
+
+
+def test_the_closing_line_names_each_case_whose_deaths_settle_differently_today() -> None:
+    """The verdicts compare figures a court decided. A case with none can still settle
+    differently today, and the README says so instead of calling it the same result."""
+    block = README.read_text(encoding="utf-8").split("<!-- COURT-FAMILIES:END -->", 1)[0]
+    closing = " ".join(block.rstrip().splitlines()[-1].split())
+    assert closing.startswith(
+        "Today's engine, which changed after the seal, gives every held-out case the same result"
+        " on the figures a court decided."
+    ), closing
+    assert (
+        "Gigger v. White, 277 Ga. 68 (2003) (sealed: 1 refused: `unverified_era`, today: 1 under"
+        " `ga-1985-ocga-53-4-2`), which has no figure a court decided"
+    ) in closing, closing

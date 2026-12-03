@@ -3832,3 +3832,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: docs/refusals.json and docs/refusals.md list `bad_arguments` (the tool's arguments don't match its schema) and `tool_error` (the tool stopped on an error it didn't expect), both raised when a model calls a tool. The every-code-has-a-row test now scans the entry server's `_refusal` calls too.
 - Why: the cross-lane audit found `everyheir mcp` returned both codes with no row in the list.
 - Checked: the scan test failed first with both codes missing. A new test drives the server with bad arguments and with a tool that raises, and matches each fix to its row.
+
+### The court cases table names a held-out case whose deaths settle differently today
+
+- What: the closing line under the README's court cases table says today's engine gives every held-out case the same result on the figures a court decided. It then names each case whose deaths settle differently today, computed from the sealed record and today's replay. Today that's Gigger v. White: refused as `unverified_era` at the seal, settled under `ga-1985-ocga-53-4-2` today, and it has no figure a court decided.
+- Why: the cross-lane audit found that "the same result" compared only verdicts, so it hid Gigger's change.
+- Checked: the new test failed first. `write_court_families.py --check` passes.

@@ -114,10 +114,26 @@ def render_block(root: Path = ROOT) -> str:
         if c.id == s.id and c.verdict != s.verdict
     ]
     agree = (
-        "Today's engine, which changed after the seal, gives every held-out case the same result."
+        "Today's engine, which changed after the seal, gives every held-out case the same result"
+        " on the figures a court decided."
         if not differ
         else "Today's engine gives a different result for " + ", ".join(differ) + "."
     )
+    # A verdict compares only figures a court decided, so a case can settle differently today
+    # with the same verdict. Each such case is named.
+    moved = []
+    for c in today.families:
+        if c.set != "held-out":
+            continue
+        then = deaths_cell(record[c.id]["deaths"]).replace("<br>", ", ")
+        now = deaths_cell([_death_record(d) for d in c.deaths]).replace("<br>", ", ")
+        if then != now:
+            none = (
+                ", which has no figure a court decided" if c.verdict == "no decided figures" else ""
+            )
+            moved.append(f"{c.cite} (sealed: {then}, today: {now}){none}")
+    if moved:
+        agree += " The deaths settle differently today for " + " and ".join(moved) + "."
     out = [START, *HEADER, *(row for _, row in sorted(rows)), ""]
     out += ["The rule eras in the table, from `rules/georgia.json`:", ""]
     out += [f"- `{era}`: {titles[era]}" for era in dict.fromkeys(sorted(eras))]
