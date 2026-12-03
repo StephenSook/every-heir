@@ -2,7 +2,7 @@
 
 Every number on the README, the page, the write-up and the film comes from this sheet. It's built by `uv run python scripts/make_facts.py` from the repo's own run, and `--check` fails when it's stale.
 
-Last built on top of commit `875c3d7cd5e5`, on 2026-12-02. MEASURED means the repo's own code computed it from committed files.
+Last built on top of commit `7b8b9570bb74`, on 2026-12-02. MEASURED means the repo's own code computed it from committed files.
 
 | Key | Value | Tag | What it counts | Source |
 |---|---|---|---|---|
@@ -33,6 +33,6 @@ Last built on top of commit `875c3d7cd5e5`, on 2026-12-02. MEASURED means the re
 | `reed.smallest_share` | 1/40 | MEASURED | the smallest share of the Reed land | data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27 |
 | `reed.two_line_paths` | 2 | MEASURED | lines of descent behind it | data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27 |
 | `reed.two_line_share` | 5/8 | MEASURED | the share of the one Reed owner whose share comes down two lines | data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27 |
-| `relate.capability_families` | 12 | MEASURED | of the 24 Relate capability families, the ones the judged path uses | uv run python scripts/relate_footprint.py |
+| `relate.capability_families` | 13 | MEASURED | of the 24 Relate capability families, the ones the judged path uses | uv run python scripts/relate_footprint.py |
 | `rules.eras` | 6 | MEASURED | Georgia rule eras in the rules file | rules/georgia.json, read by everyheir.rules.load_rules |
 | `rules.eras_checked` | 3 | MEASURED | eras machine-verified against quoted statute text and checked by a person | rules/georgia.json, read by everyheir.rules.load_rules |

@@ -286,6 +286,12 @@ Server opened the store read-only.
 SHA-256 unchanged.
 ```
 
+[AGENTS.md](AGENTS.md) tells an agent how to ask the store and report a share. The relate CLI can install Relate's own agent skill for Claude Code.
+
+```bash
+relate skill install --agent claude-code
+```
+
 Open the store in Neo4j Browser over Bolt with read-only access on loopback only.
 
 ```bash
