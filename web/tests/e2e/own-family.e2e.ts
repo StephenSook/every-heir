@@ -7,6 +7,7 @@ import { fillOwnFamily } from './own-family-fixture';
 import { expectAccessible, expectReady } from './privacy';
 
 const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
+const roach = parseExport(readFileSync(new URL('../../../data/export/roach-v-roach.json', import.meta.url), 'utf8'));
 
 test('fills the 1899 court death from the export', async ({ page }) => {
   const { facts, expected } = reed;
@@ -72,6 +73,63 @@ test('fills the 1899 court death from the export', async ({ page }) => {
     await expect(row.locator('.land-owner-name')).toHaveText(person(owner).name);
     await expect(row.locator('strong')).toHaveText(`${num}/${den}`);
   }
+});
+
+test('loads and works out the Roach court example without requests', async ({ context, page }) => {
+  const { facts, expected } = roach;
+  const [holding] = facts.held;
+  const person = (id: string) => facts.people.find((entry) => entry.id === id)!;
+  const holder = person(holding.person);
+  const tract = facts.tracts.find(({ id }) => id === holding.tract)!;
+  const children = facts.child_of.filter(({ parent }) => parent === holder.id);
+  const year = holder.died_from!.slice(0, 4);
+  const asof = Object.keys(expected).sort().at(-1)!;
+  const requests: string[] = [];
+  context.on('request', (request) => requests.push(request.url()));
+
+  await page.goto('./');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  const submit = page.getByRole('button', { name: 'Work out shares', exact: true });
+  await expect(submit).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Try the 1899 court death', exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  const beforeExample = requests.length;
+  expect(beforeExample).toBeGreaterThan(0);
+  await page.getByRole('button', { name: `Try the ${year} court death`, exact: true }).click();
+
+  await expect(page.locator('.own-family > p')).toHaveText(`Filled from the ${year} court record. Work out shares.`);
+  await expect(page.getByLabel('First holder', { exact: true })).toHaveValue(holder.name);
+  await expect(page.getByLabel('Tract name')).toHaveValue(tract.name);
+  await expect(page.getByLabel('First holder share')).toHaveValue(`${holding.num}/${holding.den}`);
+  await expect(page.getByLabel('Date of death or range')).toHaveValue(holder.died_from!);
+  await expect(page.getByRole('group', { name: /^Heir \d+$/ })).toHaveCount(children.length);
+  await expect(page.getByRole('group', { name: /^Child link \d+$/ })).toHaveCount(children.length);
+  await expect(page.getByRole('group', { name: /^Marriage \d+$/ })).toHaveCount(facts.married.length);
+  await expect(page.getByRole('combobox', { name: "Widow's election" })).toHaveCount(0);
+  for (const [index, { child }] of children.entries()) {
+    const heir = person(child);
+    const row = page.getByRole('group', { name: `Heir ${index + 1}`, exact: true });
+    await expect(row.getByLabel('Name or role')).toHaveValue(heir.name);
+    await expect(row.getByLabel('Survival evidence')).toHaveValue('alive');
+    await expect(row.getByLabel('Evidence date')).toHaveValue(heir.alive_on!);
+    const link = page.getByRole('group', { name: `Child link ${index + 1}`, exact: true });
+    await expect(link.getByRole('combobox', { name: 'Child', exact: true })).toHaveValue(child);
+    await expect(link.getByRole('combobox', { name: 'Parent', exact: true }).locator('option:checked')).toHaveText(holder.name);
+    await expect(link.getByRole('combobox', { name: /^Is / })).toHaveValue('yes');
+  }
+
+  await submit.click();
+  const owners = page.getByRole('list', { name: /^Owners of the tract on / });
+  await expect(owners).toHaveAttribute('data-holdings-asof', asof);
+  const shares = expected[asof].filter(({ tract }) => tract === holding.tract);
+  await expect(owners.getByRole('listitem')).toHaveCount(shares.length);
+  for (const { owner, num, den } of shares) {
+    const row = owners.locator(`[data-owner="${owner}"]`);
+    await expect(row.locator('.land-owner-name')).toHaveText(person(owner).name);
+    await expect(row.locator('strong')).toHaveText(`${num}/${den}`);
+  }
+  expect(requests.slice(beforeExample)).toEqual([]);
 });
 
 test('shows the engine refusal card when owner shares overflow', async ({ page }) => {

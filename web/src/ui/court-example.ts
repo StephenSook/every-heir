@@ -33,3 +33,8 @@ export function courtExample(facts: FamilyExport['facts']) {
     children: children.map(({ child, parent }) => ({ child, parent })),
   };
 }
+
+export function courtExampleYear(death: string) {
+  const [from, to] = death.split(' to ');
+  return (to ?? from).slice(0, 4);
+}

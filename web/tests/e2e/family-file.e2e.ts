@@ -79,6 +79,12 @@ test('saves and opens the 1899 family with the same fields and shares', async ({
   // Saving goes to a download, not to the network or browser storage.
   expect(requests.slice(ready).map((request) => request.url()).filter((url) => !url.startsWith('blob:'))).toEqual([]);
   expect(await storage()).toEqual(stored);
+  // Opening a file replaces the example, so the help line stops naming the court record.
+  const help = page.locator('.own-family > p').first();
+  await expect(help).toHaveText(/^Filled from the 1899 court record\./);
+  await open.setInputFiles({ name: 'every-heir-family.json', mimeType: 'application/json', buffer: contents });
+  await expectForm(form, saved);
+  await expect(help).toHaveText('Your facts stay in this tab. Save a family file to keep them.');
 
   const workOut = form.getByRole('button', { name: 'Work out shares', exact: true });
   await workOut.click();

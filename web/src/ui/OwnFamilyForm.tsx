@@ -1,12 +1,13 @@
 import { createPortal } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { facts as roachFacts } from '../../../data/export/roach-v-roach.json';
 import { childEligibility } from '../engine/child-eligibility';
 import type { FamilyExport } from '../engine/export-types';
 import type { ElectionEra, OwnStep } from '../engine/own-family';
 import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { ActionBlock } from './ActionBlock';
 import { CommandMenu } from './CommandMenu';
-import { courtExample, type Heir } from './court-example';
+import { courtExample, courtExampleYear, type Heir } from './court-example';
 import {
   deathDateMessage, deathSpan, familyFieldLimits, firstHolder as holderId, parseFamilyFile,
   serializeFamilyFile, shareMessage, shareParts, type FamilyFileValues,
@@ -18,6 +19,7 @@ import { goTo, useRoute } from './router';
 import './own-family.css';
 
 const tractId = 'tract';
+const roachExample = courtExample(roachFacts as FamilyExport['facts']);
 const duplicateMarriage = Symbol('duplicate marriage');
 type Marriage = { id: string; spouse: string; sex: '' | 'F' | 'M' };
 type ChildLink = { id: string; child: string; parent: string; eligible: '' | 'yes' | 'no' };
@@ -55,6 +57,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
   const [electionEras, setElectionEras] = useState<ElectionEra[]>();
   const [electionAnswer, setElectionAnswer] = useState<FamilyFileValues['electionAnswer']>('');
   const [exampleLoads, setExampleLoads] = useState(0);
+  const [exampleYear, setExampleYear] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const election = useRef<HTMLSelectElement>(null);
@@ -226,6 +229,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
       setElectionAnswer(values.electionAnswer);
       focusedExample.current = 0;
       setExampleLoads(0);
+      setExampleYear('');
       setRefusal(undefined);
       setError('');
       onDraftInput?.();
@@ -236,8 +240,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
     }
   }
 
-  function loadCourtExample() {
-    const example = courtFacts && courtExample(courtFacts);
+  function loadCourtExample(example: ReturnType<typeof courtExample>) {
     if (!example) return;
     setHolder(example.holder);
     setTract(example.tract);
@@ -245,12 +248,13 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
     setDeath(example.death);
     setHeirs(example.heirs);
     setMarriages(example.marriages.map(({ spouse, sex }, index) => ({ id: `marriage-${index}`, spouse, sex: sex ?? '' })));
-    // The 1899 court record treats each child in this example as the holder's heir.
+    // These court records identify the linked children as heirs.
     setChildren(example.children.map(({ child }, index) => ({ id: `child-${index}`, child, parent: holderId, eligible: 'yes' })));
     setElectionAnswer('');
     setRefusal(undefined);
     setError('');
     setFileError('');
+    setExampleYear(courtExampleYear(example.death));
     setExampleLoads((count) => count + 1);
   }
 
@@ -320,12 +324,18 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
   return <article class="own-family">
     {menu}
     <Heading ref={heading} tabIndex={-1}>{title}</Heading>
-    <p>{exampleLoads ? "Filled from the 1899 court record. Answer the widow's election, then work out shares."
-      : 'Your facts stay in this tab. Save a family file to keep them.'}</p>
+    <p>{exampleYear ? `Filled from the ${exampleYear} court record. ${
+      electionNeeded ? "Answer the widow's election, then work out shares." : 'Work out shares.'
+    }` : 'Your facts stay in this tab. Save a family file to keep them.'}</p>
     <form ref={formRef} autoComplete="off" noValidate={!!duplicateMarriageError}
       onInput={() => { setFileError(''); onDraftInput?.(); }} onSubmit={(event) => { void submit(event); }}>
       <div class="own-actions">
-        {courtFacts && <button type="button" disabled={busy} onClick={loadCourtExample}>Try the 1899 court death</button>}
+        {courtFacts && <button type="button" disabled={busy} onClick={() => loadCourtExample(courtExample(courtFacts))}>
+          Try the 1899 court death
+        </button>}
+        {roachExample && <button type="button" disabled={busy} onClick={() => loadCourtExample(roachExample)}>
+          Try the {courtExampleYear(roachExample.death)} court death
+        </button>}
         <button type="button" disabled={busy} onClick={saveFamilyFile}>Save family file</button>
       </div>
       <label>Open family file <input type="file" accept=".json,application/json" disabled={busy}

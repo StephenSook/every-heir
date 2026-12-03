@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { parseExport } from '../engine/verify';
-import { courtExample } from './court-example';
+import { courtExample, courtExampleYear } from './court-example';
 
 const exports = new URL('../../../data/export/', import.meta.url);
 
@@ -26,4 +26,25 @@ test.each(['reed-v-norman.json', 'roach-v-roach.json'])('fills the form from %s'
     children,
   });
   expect(courtExample(facts)?.heirs).toHaveLength(heirs.length);
+});
+
+test('uses the Roach holder, death year and all six children from the export', () => {
+  const { facts } = parseExport(readFileSync(new URL('roach-v-roach.json', exports), 'utf8'));
+  const [holding] = facts.held;
+  const holder = facts.people.find(({ id }) => id === holding.person)!;
+  const tract = facts.tracts.find(({ id }) => id === holding.tract)!;
+  const children = facts.child_of.filter(({ parent }) => parent === holder.id);
+  const example = courtExample(facts)!;
+
+  expect(example).toMatchObject({
+    holder: holder.name,
+    tract: tract.name,
+    share: `${holding.num}/${holding.den}`,
+    death: holder.died_from,
+    marriages: [],
+    children,
+  });
+  expect(example.heirs.map(({ id }) => id)).toEqual(children.map(({ child }) => child));
+  expect(example.heirs).toHaveLength(6);
+  expect(courtExampleYear(example.death)).toBe(holder.died_from!.slice(0, 4));
 });
