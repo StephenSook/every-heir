@@ -51,10 +51,10 @@ def unchecked_root(tmp_path: Path) -> Path:
 
 def refreeze(root: Path) -> None:
     """Freeze a copied rules file as it now stands, as scripts/freeze_rules.py would."""
-    frozen = root / "rules" / "frozen.json"
-    data = json.loads(frozen.read_text(encoding="utf-8"))
+    current = root / cc.CURRENT
+    data = json.loads(current.read_text(encoding="utf-8"))
     data["sha256"] = hashlib.sha256((root / "rules" / "georgia.json").read_bytes()).hexdigest()
-    frozen.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    current.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
 def test_check_opinions_prints_no_score_when_the_rules_differ_from_the_freeze(
@@ -66,7 +66,7 @@ def test_check_opinions_prints_no_score_when_the_rules_differ_from_the_freeze(
     path.write_bytes(path.read_bytes() + b"\n")
     assert cli.main(["check-opinions"], root=tmp_path) == 2
     captured = capsys.readouterr()
-    assert "not the frozen rules" in captured.err
+    assert "rules/current.json" in captured.err
     assert "matched" not in captured.out
     refreeze(tmp_path)
     assert cli.main(["check-opinions"], root=tmp_path) == 0

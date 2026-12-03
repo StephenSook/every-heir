@@ -1,6 +1,6 @@
 {
   "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
-  "built_at_commit": "f37a4e49aeaa15ff9d370e5684b3f2c8fc411cd6",
+  "built_at_commit": "ebccad6abd02a033cec210c33f5a99b3d17fcc6d",
   "built_on": "2026-12-03",
   "facts": {
     "court.development.figures": {
@@ -118,7 +118,7 @@
       "source": "families/*.json"
     },
     "graph.nodes": {
-      "value": 44,
+      "value": 76,
       "tag": "MEASURED",
       "what": "nodes in the committed store",
       "source": "data/every-heir.rl (relate-db, read-only)"
@@ -130,7 +130,7 @@
       "source": "data/every-heir.rl (relate-db, read-only)"
     },
     "graph.relationships": {
-      "value": 49,
+      "value": 79,
       "tag": "MEASURED",
       "what": "relationships in the committed store",
       "source": "data/every-heir.rl (relate-db, read-only)"
@@ -934,13 +934,13 @@
       "source": "uv run python scripts/relate_footprint.py"
     },
     "rules.eras": {
-      "value": 6,
+      "value": 8,
       "tag": "MEASURED",
       "what": "Georgia rule eras in the rules file",
       "source": "rules/georgia.json, read by everyheir.rules.load_rules"
     },
     "rules.eras_checked": {
-      "value": 3,
+      "value": 6,
       "tag": "MEASURED",
       "what": "eras whose quotes match their source text and that carry a recorded check that still counts (a second-copy cross-check by a Claude session Stephen delegated the check to, or Stephen's own read)",
       "source": "rules/georgia.json, read by everyheir.rules.load_rules"

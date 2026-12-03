@@ -1,0 +1,76 @@
+{
+ "engine_sha256": "1d60b0497a3c9f6fb52ffb03501ea8f24c1f48d7f2633c4c88944822837b7782",
+ "family": "gigger-v-white",
+ "family_file_sha256": "25b7bbb7e5a4510333fe157b12dbf1247de84754fada4ef79e25d78e0bcf0c44",
+ "mode": "development",
+ "prediction": {
+  "baseline_deaths": [
+   {
+    "codes": [],
+    "era": "baseline-equal-split",
+    "person": "gigger-decedent",
+    "person_checked": false,
+    "settled": true
+   }
+  ],
+  "deaths": [
+   {
+    "codes": [],
+    "era": "ga-1985-ocga-53-4-2",
+    "person": "gigger-decedent",
+    "person_checked": false,
+    "settled": true
+   }
+  ],
+  "holdings_after_each_death": [
+   {
+    "as_of": "1988-12-31",
+    "death": "gigger-decedent",
+    "tracts": {
+     "dekalb-house-and-land": [
+      [
+       "gigger-daughter-1",
+       "1/4"
+      ],
+      [
+       "gigger-daughter-2",
+       "1/4"
+      ],
+      [
+       "gigger-husband",
+       "1/4"
+      ],
+      [
+       "gigger-son",
+       "1/4"
+      ]
+     ]
+    }
+   }
+  ],
+  "holdings_after_last_death": {
+   "dekalb-house-and-land": [
+    [
+     "gigger-daughter-1",
+     "1/4"
+    ],
+    [
+     "gigger-daughter-2",
+     "1/4"
+    ],
+    [
+     "gigger-husband",
+     "1/4"
+    ],
+    [
+     "gigger-son",
+     "1/4"
+    ]
+   ]
+  },
+  "holdings_provisional": false
+ },
+ "rules_sha256": "d2e80b88da2900cd93e0657666d75347a5f2f7b82295bbf52e08abd45946ecf0",
+ "set": "held-out",
+ "written_before_any_comparison": true
+}

@@ -80,7 +80,7 @@ def _person(pid: str, name: str, sex: str | None = None) -> dict[str, Any]:
 def family(rng: random.Random, book: RuleBook) -> dict[str, Any]:
     """One made-up family with its holding and its deaths in date order."""
     spans = windows(book)
-    weights = [30 if era.person_checked else 2 for _, _, era in spans]
+    weights = [30 if era.person_checked else 1 for _, _, era in spans]
     final = spans[-1][1]
     first, last, era = rng.choices(spans, weights=weights)[0]
     died = _day(rng, first, last)

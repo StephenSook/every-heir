@@ -23,7 +23,9 @@ import hashlib
 import html
 import json
 import re
+import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 from pathlib import Path
@@ -128,6 +130,9 @@ def check_kind(source: dict[str, Any], body: bytes) -> None:
         text = body.decode("utf-8")
         if source["must_contain"] not in text:
             raise ValueError(f"{source['id']}: expected text not in download ({len(body)} bytes)")
+    elif kind == "pdf":
+        if not body.startswith(b"%PDF-"):
+            raise ValueError(f"{source['id']}: download is not a PDF ({len(body)} bytes)")
     elif kind == "json-casebody":
         data = json.loads(body)
         if "casebody" not in data or not data["casebody"].get("opinions"):
@@ -136,18 +141,84 @@ def check_kind(source: dict[str, Any], body: bytes) -> None:
         raise ValueError(f"{source['id']}: unknown content check {kind}")
 
 
+def check_snippets(source: dict[str, Any]) -> list[str]:
+    """A snippet source is search-result text saved once, with each snippet's query, feed URL,
+    fetch time and the SHA-256 of the saved feed. It can't be downloaded again as one
+    document, so the committed file is the source and must keep its pinned SHA-256."""
+    body = (REPO / source["path"]).read_bytes()
+    if hashlib.sha256(body).hexdigest() != source["sha256"] or len(body) != source["bytes"]:
+        return [
+            f"{source['id']}: committed snippet file differs from the SHA-256 the manifest pins"
+        ]
+    return []
+
+
+def pdf_tool() -> str:
+    """The extractor and its version, as the manifest records it beside each text layer."""
+    run = subprocess.run(["pdftotext", "-v"], capture_output=True, text=True, timeout=30)
+    first = (run.stderr or run.stdout).splitlines()[0].strip()
+    return f"{first.replace(' version ', ' ')} -layout"
+
+
+def pdf_text(body: bytes) -> str:
+    """The text layer of a PDF, as `pdftotext -layout` prints it."""
+    with tempfile.TemporaryDirectory() as folder:
+        pdf = Path(folder) / "source.pdf"
+        pdf.write_bytes(body)
+        run = subprocess.run(
+            ["pdftotext", "-layout", str(pdf), "-"], capture_output=True, check=True, timeout=120
+        )
+    return run.stdout.decode("utf-8")
+
+
+def check_pdf_text(
+    source: dict[str, Any],
+    body: bytes,
+    write: bool,
+    origin_changed: bool = False,
+    first_pin: bool = False,
+) -> list[str]:
+    """A PDF source keeps only its text layer in the repo. The manifest pins the PDF's SHA-256 at
+    origin (sha256) and the committed text's (text_sha256). The text is written when the source
+    is added or its PDF changed, with the pdftotext version recorded. --check never re-extracts
+    it, so a different pdftotext can't move it, and it checks the origin bytes and the committed
+    text against their pins."""
+    path = REPO / source["path"]
+    if first_pin and not write:
+        return [
+            f"{source['id']}: no origin hash pinned yet: run without --check to pin and extract"
+        ]
+    if write and (origin_changed or not path.exists()):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(pdf_text(body), encoding="utf-8")
+        source["text_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        source["extracted_with"] = pdf_tool()
+    if not path.exists():
+        return [f"{source['id']}: committed text {source['path']} is missing"]
+    if hashlib.sha256(path.read_bytes()).hexdigest() != source.get("text_sha256"):
+        return [f"{source['id']}: committed text differs from the SHA-256 the manifest pins"]
+    return []
+
+
 def process(source: dict[str, Any], write: bool) -> list[str]:
+    if source["store"] == "snippets":
+        return check_snippets(source)
     problems: list[str] = []
     body = fetch(source["url"])
     check_kind(source, body)
     digest = hashlib.sha256(body).hexdigest()
-    if source.get("sha256") and source["sha256"] != digest:
+    # A changed origin, or one never pinned before, needs its extract written fresh.
+    first_pin = not source.get("sha256")
+    origin_changed = source.get("sha256") != digest
+    if origin_changed and source.get("sha256"):
         was, now = source["sha256"][:12], digest[:12]
         problems.append(f"{source['id']}: origin bytes changed ({was} -> {now})")
     source["sha256"] = digest
     source["bytes"] = len(body)
 
-    if source["store"] == "whole":
+    if source["store"] == "pdf-text":
+        problems += check_pdf_text(source, body, write, origin_changed, first_pin)
+    elif source["store"] == "whole":
         path = REPO / source["path"]
         if path.exists() and path.read_bytes() != body:
             problems.append(f"{source['id']}: committed file differs from origin")
@@ -169,13 +240,23 @@ def process(source: dict[str, Any], write: bool) -> list[str]:
     return problems
 
 
+def chosen(manifest: dict[str, Any], only: list[str]) -> list[dict[str, Any]]:
+    """The sources to fetch, in manifest order: all of them, or the ones named."""
+    known = {source["id"] for source in manifest["sources"]}
+    unknown = [name for name in only if name not in known]
+    if unknown:
+        raise SystemExit(f"no source with id {', '.join(unknown)}")
+    return [s for s in manifest["sources"] if not only or s["id"] in only]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="compare with origin, write nothing")
+    parser.add_argument("--only", nargs="*", default=[], help="fetch only these source ids")
     args = parser.parse_args()
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     problems: list[str] = []
-    for index, source in enumerate(manifest["sources"]):
+    for index, source in enumerate(chosen(manifest, args.only)):
         if index:
             time.sleep(PACE_SECONDS)
         found = process(source, write=not args.check)

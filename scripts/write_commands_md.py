@@ -58,6 +58,13 @@ def python_script(
     )
 
 
+# The first day no rule era covers, read from the rules file, so the page follows a new era.
+NEWEST_END = max(
+    json.loads((ROOT / "rules" / "georgia.json").read_text(encoding="utf-8"))["eras"],
+    key=lambda era: era["from"],
+)["to"]
+
+
 COMMANDS = (
     Command(
         "everyheir check-opinions",
@@ -70,7 +77,11 @@ COMMANDS = (
         (
             (0, "The replay finished. A mismatch can still appear without `--require-match`."),
             (1, "The seal record or a family failed to load, or the match gate failed."),
-            (2, "The arguments, answer file, frozen rules or new seal failed validation."),
+            (
+                2,
+                "The arguments, the answer file, the rules hash in `rules/current.json` or a new"
+                " seal failed validation.",
+            ),
         ),
         example=f"{CLI} check-opinions",
     ),
@@ -91,8 +102,8 @@ COMMANDS = (
         f"{CLI} what-if --family ID (--both-orders PERSON | --dies-tomorrow PERSON --tract TRACT"
         " | --death PERSON --era ERA) [--development]",
         "Ask what one death would change, then roll back every change. Every line starts with"
-        " `hypothetical:`. A death tomorrow is refused with `no_era`, because no rule era covers"
-        " deaths after June 2022 yet. Earlier deaths in the family, and whether the person is a"
+        f" `hypothetical:`. A death on or after {NEWEST_END} is refused with `no_era`, because no"
+        " rule era covers it yet. Earlier deaths in the family, and whether the person is a"
         " living owner, are checked first.",
         "Reads the family and rules. It builds the graph in memory and leaves it as it was.",
         (
@@ -219,9 +230,17 @@ COMMANDS = (
         "scripts/freeze_rules.py",
         '"why the rules changed"',
         "Record a new rules hash and the reason for changing it.",
-        "Writes `rules/frozen.json` if the rules hash changed.",
-        ((0, "The command saved the freeze or the rules hash already matched."), BAD_ARGS),
-        skip="it can write the tracked rules freeze.",
+        "Writes the new hash and the reason to `rules/current.json` if the rules hash changed."
+        " The held-out seal's hash in `rules/frozen.json` never changes.",
+        (
+            (
+                0,
+                "The command saved the new hash in `rules/current.json`, or the hash already"
+                " matched.",
+            ),
+            BAD_ARGS,
+        ),
+        skip="it can write `rules/current.json`.",
     ),
     Command(
         "scripts/install-relate.sh",

@@ -4,7 +4,7 @@
 
 Georgia only. This is information, not legal advice.
 
-Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b`.
+Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d`.
 
 Under every era the engine works the same way:
 
@@ -21,8 +21,10 @@ Every refusal code, with a plain reason and a fix, is on [refusals.md](refusals.
 | `ga-1863-widow-elects` | 1863-01-01 | 1968-04-08 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. A widow takes it only when the record shows she elected a child's part. After dower, or with no election, the land goes to the descendants. An unknown election is refused (`election_unknown`). The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
 | `ga-1968-gap` | 1968-04-08 | 1969-07-01 | Refuses every death in these dates (`rule_date_disputed`). | Refused: the 1968 act ending the widow's election was approved April 8, 1968 and has no effective-date section, while Seymour v. Presley (1977) applies the old rule to every widow whose husband died before July 1, 1969. |
 | `ga-1969-widow-takes` | 1969-07-01 | 1982-11-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
-| `ga-1982-unread` | 1982-11-01 | 1998-01-01 | Refuses every death in these dates (`unverified_era`). | Not verified: the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read. |
+| `ga-1982-ocga-53-4-2` | 1982-11-01 | 1985-07-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
+| `ga-1985-ocga-53-4-2` | 1985-07-01 | 1998-01-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/4. With exactly 4 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
 | `ga-ocga-53-2-1` | 1998-01-01 | 2022-07-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3. | Verified, with a recorded check. |
+| `ga-ocga-53-2-1-2022` | 2022-07-01 | 2027-01-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3. | Verified, with a recorded check. |
 
 ## Georgia law before the Code of 1863 (not verified)
 
@@ -130,19 +132,107 @@ With descendants, the spouse counts as one more child line and takes that share,
 
 [Ga. L. 1969, p. 124](https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text), source file `sources/dlg/ga-laws-1969/act-139-approved.txt`, SHA-256 `93c6b99b19ec662c2d4f1c41281314cdf6d1f64694870062d9a07e64350fdcdb`.
 
-## November 1982 to 1997 (not verified)
+## 1982 Official Code. A widow takes a child's part.
 
-`ga-1982-unread`, from 1982-11-01 until 1998-01-01. Not verified: the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read.
+`ga-1982-ocga-53-4-2`, from 1982-11-01 until 1985-07-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-03.
 
-The 1982 Official Code wording of the inheritance rules has not been read. The 1985 act (Ga. L. 1985, p. 1257) that gave either spouse a child's part, at least one-fourth, is read, but it only covers deaths that leave a spouse, and the rule for children alone in these years is in the unread 1982 wording. So these deaths are refused until that text is read.
+The 1982 Code text comes from search snippets of two printings, Google Books volumes OBhKAQAAIAAJ and mM9JAQAAIAAJ. No page image was available. Ga. L. 1975, p. 797 and Ga. L. 1977, p. 201 changed adoption only. The engine doesn't model adoption: a child link counts as a birth child, and the settlement says so as an assumption. O.C.G.A. 53-4-3 continues past the quoted clause with an exception for a wife's separate estate when children survive; the engine refuses every husband in this era (spouse_not_covered).
 
-Refuses every death in these dates (`unverified_era`).
+With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares.
+
+> deceased children, the wife shall have a child's part, unless the shares
+
+[O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> the wife shall have a child's part, unless the shares exceed five in number
+
+[O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> in which case the wife shall have one-fifth part of the estate; (3)
+
+[O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> If, upon the death of the husband, there are children or
+
+[O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> (1) Upon the death of the husband without lineal descendants, the wife is his sole heir and upon the
+
+[O.C.G.A. § 53-4-2(1) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> Children shall stand in the first degree from the intestate and inherit
+
+[O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> lineal descendants of children shall stand in the place of their deceased parents
+
+[O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> the distribution is per stirpes and not per capita; (5)
+
+[O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> Upon the death of the wife, the husband is her sole heir and, upon payment of her individual debts, if any, may take possession of her estate without
+
+[O.C.G.A. § 53-4-3 (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> shall take effect on November 1, 1982
+
+[Ga. L. 1981, Ex. Sess., p. 9, Section 5](https://dlg.usg.edu/record/dlg_zlgl_427010381/fulltext.text), source file `sources/dlg/ga-laws-1981-ex/act-1-section-5.txt`, SHA-256 `7cdbf75b64a806f12104aeea8b6e1fe31f0ca31cb2f15bdab6dcdbe342593681`.
+
+## 1985 amendment. Either surviving spouse takes a child's part.
+
+`ga-1985-ocga-53-4-2`, from 1985-07-01 until 1998-01-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-03.
+
+The 1985 act replaced paragraphs (1) and (2) and repealed the separate rule for a surviving husband. Paragraph (4) still governs descendants. Act 685 lets the surviving spouse renounce the share within nine months. The engine doesn't model renunciation and assumes none.
+
+With descendants, the spouse counts as one more child line and takes that share, but never less than 1/4. With exactly 4 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares.
+
+> (2) If, upon the death of the husband or wife, there are children or representatives of deceased children, the surviving spouse shall have a child's part, unless the shares exceed four in number, in which case the surviving spouse shall have one-fourth part of the estate
+
+[Ga. L. 1985, p. 1258, Section 1 (O.C.G.A. § 53-4-2(2))](https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text), source file `sources/dlg/ga-laws-1985/act-685-section-1.txt`, SHA-256 `160e4fc37a8d9c000449ec39ddd1387b6c6c361c9fff3a4a4bedee76c707a881`.
+
+> (1) Upon the death of the husband or wife without lineal descendants, the surviving spouse is the sole heir and upon payment of that deceased spouse's debts, if any, may take possession of the estate without administration;
+
+[Ga. L. 1985, p. 1258, Section 1 (O.C.G.A. § 53-4-2(1))](https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text), source file `sources/dlg/ga-laws-1985/act-685-section-1.txt`, SHA-256 `160e4fc37a8d9c000449ec39ddd1387b6c6c361c9fff3a4a4bedee76c707a881`.
+
+> No election by the surviving spouse shall be necessary to entitle that spouse to the portion of the estate allowed by this paragraph
+
+[Ga. L. 1985, p. 1258, Section 1 (O.C.G.A. § 53-4-2(2))](https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text), source file `sources/dlg/ga-laws-1985/act-685-section-1.txt`, SHA-256 `160e4fc37a8d9c000449ec39ddd1387b6c6c361c9fff3a4a4bedee76c707a881`.
+
+> is amended by striking paragraphs (1) and (2) of Code Section 53-4-2, relating to heirs upon the death of the husband or wife, and inserting in their place new paragraphs (1) and (2)
+
+[Ga. L. 1985, p. 1258, Section 1](https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text), source file `sources/dlg/ga-laws-1985/act-685-section-1.txt`, SHA-256 `160e4fc37a8d9c000449ec39ddd1387b6c6c361c9fff3a4a4bedee76c707a881`.
+
+> Children shall stand in the first degree from the intestate and inherit
+
+[O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> lineal descendants of children shall stand in the place of their deceased parents
+
+[O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> the distribution is per stirpes and not per capita; (5)
+
+[O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> repealing Code Section 53-4-3
+
+[Ga. L. 1985, p. 1258, Section 2](https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text), source file `sources/dlg/ga-laws-1985/act-685-section-2.txt`, SHA-256 `da12c8a40bd940cdd1804bdf0e742b35e61f450265087db88b1e4ab5d63e01a6`.
+
+> This Act shall become effective upon July 1, 1985, and shall apply in all cases in which a person dies intestate on or after July 1, 1985.
+
+[Ga. L. 1985, p. 1259, Section 3](https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text), source file `sources/dlg/ga-laws-1985/act-685-section-3.txt`, SHA-256 `b1ff47f66765e16682c5e1ad712e5d3ae4bfa4a411f8b61a1657326aa55d56cb`.
+
+> Approved April 10, 1985.
+
+[Ga. L. 1985, p. 1259, approval line](https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text), source file `sources/dlg/ga-laws-1985/act-685-approved.txt`, SHA-256 `78de95573e3856f8f6c5a8a7669bf59e4aed63caa55887e02f16e98e9882463e`.
 
 ## O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)
 
 `ga-ocga-53-2-1`, from 1998-01-01 until 2022-07-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-02. Stephen Sookra also read every quote except the O.C.G.A. 53-1-1(b) one, on 2026-12-02.
 
-The Code text checked here is release 85, dated 2022.07. A death on or after 2022-07-01 may fall under a later amendment that has not been read, so it is refused.
+The Code text checked here is release 85, dated 2022.07. Deaths from 2022-07-01 settle under ga-ocga-53-2-1-2022, which carries the same text on release 86.
 
 With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3.
 
@@ -165,6 +255,54 @@ With descendants, the spouse counts as one more child line and takes that share,
 > Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired.
 
 [O.C.G.A. 53-1-1(b)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-1-1.txt`, SHA-256 `8fb93d551cea36289587bed86ea6119eee373bfa95621cffaf49ad07c9eb9bc4`.
+
+## O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 86 (2022.11), checked against the acts of 2023 to 2026
+
+`ga-ocga-53-2-1-2022`, from 2022-07-01 until 2027-01-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-03.
+
+HB 327 (2025), effective July 1, 2025, rewrote 53-2-2 to 53-2-5 and added 53-2-9: when a child born out of wedlock inherits, how a father is proved, and children from assisted reproduction. It doesn't change 53-2-1, and it says 53-2-1(b)(1) still applies. The engine doesn't model those sections. It states each child's eligibility as an assumption. SB 135 (2023) changed paternity testing standards, which bear on proof, not on shares.
+
+With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3.
+
+> If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child’s share, per stirpes; provided, however, that the spouse’s portion shall not be less than a one-third share;
+
+[O.C.G.A. 53-2-1(c)(1)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir.
+
+[O.C.G.A. 53-2-1(c)(1)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;
+
+[O.C.G.A. 53-2-1(c)(3)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;
+
+[O.C.G.A. 53-2-1(b)(1)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired.
+
+[O.C.G.A. 53-1-1(b)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-1-1.txt`, SHA-256 `8fb93d551cea36289587bed86ea6119eee373bfa95621cffaf49ad07c9eb9bc4`.
+
+> the requirements of paragraph (1) of subsection (b) of Code Section 53-2-1 shall remain
+
+[Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-27(b)](https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download), source file `sources/ga-laws/2025-hb327.txt`, SHA-256 `e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b`.
+
+> A child born out of wedlock may inherit in the same manner as though legitimate
+
+[Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(1)](https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download), source file `sources/ga-laws/2025-hb327.txt`, SHA-256 `e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b`.
+
+> There is other clear and convincing evidence that the child is the child of the
+
+[Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(2)(A)(vi)](https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download), source file `sources/ga-laws/2025-hb327.txt`, SHA-256 `e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b`.
+
+> Said title is further amended by revising Code Section 53-2-2, which is reserved, as follows:
+
+[Ga. L. 2025, HB 327, Section 34](https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download), source file `sources/ga-laws/2025-hb327.txt`, SHA-256 `e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b`.
+
+> A child born out of wedlock may not inherit from or through the child's father,
+
+[Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(2)(A)](https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download), source file `sources/ga-laws/2025-hb327.txt`, SHA-256 `e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b`.
 
 ## O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)
 
