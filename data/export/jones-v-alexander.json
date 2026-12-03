@@ -6,7 +6,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "bde1bd8d5e6ed4cfc5d1f5bd396b9a3abe0886202ce7b87ded35eda912fed2f5",
+  "engine_sha256": "52a5d1b0cd7ba7213324216f0ab481647198d0485f3fea33f4abee41b5843a59",
   "facts": {
     "people": [
       {
@@ -18,7 +18,15 @@
         "id": "dillard-child-2",
         "name": "a child of the 1950 decedent (not named, 2 of 4)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "In September, 1972 warranty deeds were conveyed to",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)",
+        "evidence": {
+          "alive_on": [
+            "In September, 1972 warranty deeds were conveyed to",
+            "and by the remaining three surviving children of"
+          ]
+        }
       },
       {
         "alive_on": "1972-09-01",
@@ -29,7 +37,15 @@
         "id": "dillard-child-3",
         "name": "a child of the 1950 decedent (not named, 3 of 4)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "In September, 1972 warranty deeds were conveyed to",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)",
+        "evidence": {
+          "alive_on": [
+            "In September, 1972 warranty deeds were conveyed to",
+            "and by the remaining three surviving children of"
+          ]
+        }
       },
       {
         "alive_on": "1972-09-01",
@@ -40,7 +56,15 @@
         "id": "dillard-child-4",
         "name": "a child of the 1950 decedent (not named, 4 of 4)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "In September, 1972 warranty deeds were conveyed to",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)",
+        "evidence": {
+          "alive_on": [
+            "In September, 1972 warranty deeds were conveyed to",
+            "and by the remaining three surviving children of"
+          ]
+        }
       },
       {
         "alive_on": "1976-12-17",
@@ -51,7 +75,17 @@
         "id": "dillard-child-appellee",
         "name": "a daughter of the 1950 decedent (the appellee)",
         "sex": "F",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "Additionally, she sought damages and attorney fees.",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)",
+        "evidence": {
+          "sex": [
+            "Additionally, she sought damages and attorney fees."
+          ],
+          "alive_on": [
+            "filed suit on December 17,1976 to remove a cloud from the title"
+          ]
+        }
       },
       {
         "alive_on": null,
@@ -62,7 +96,17 @@
         "id": "mollie-nunnally",
         "name": "Mollie Nunnally",
         "sex": "F",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "through a deed to her maternal grandmother, Mollie Nunnally",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)",
+        "evidence": {
+          "sex": [
+            "through a deed to her maternal grandmother, Mollie Nunnally"
+          ],
+          "died": [
+            "In 1924 Mollie Nunnally died leaving no will; thus, her interest in the property passed by intestacy to her only heirs, her three survivng children."
+          ]
+        }
       },
       {
         "alive_on": "1972-09-01",
@@ -73,7 +117,15 @@
         "id": "nunnally-child-2",
         "name": "another child of Mollie Nunnally (not named)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "In September, 1972 warranty deeds were conveyed to",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)",
+        "evidence": {
+          "alive_on": [
+            "In September, 1972 warranty deeds were conveyed to",
+            "by the two surviving children of Mollie Nunnally"
+          ]
+        }
       },
       {
         "alive_on": "1972-09-01",
@@ -84,7 +136,15 @@
         "id": "nunnally-child-3",
         "name": "another child of Mollie Nunnally (not named)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "In September, 1972 warranty deeds were conveyed to",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)",
+        "evidence": {
+          "alive_on": [
+            "In September, 1972 warranty deeds were conveyed to",
+            "by the two surviving children of Mollie Nunnally"
+          ]
+        }
       },
       {
         "alive_on": null,
@@ -95,7 +155,17 @@
         "id": "nunnally-daughter",
         "name": "a daughter of Mollie Nunnally (the wife who died in 1950)",
         "sex": "F",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "Mollie Nunnally’s daughter, was married to",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)",
+        "evidence": {
+          "sex": [
+            "Mollie Nunnally’s daughter, was married to"
+          ],
+          "died": [
+            "at the time of her death in 1950. She left no will."
+          ]
+        }
       },
       {
         "alive_on": "1952-02-18",
@@ -106,50 +176,78 @@
         "id": "nunnally-daughter-husband",
         "name": "the husband of that daughter (grantor to B. M. Jones)",
         "sex": "M",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "In addition to her husband, the only heirs of",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)",
+        "evidence": {
+          "sex": [
+            "In addition to her husband, the only heirs of"
+          ],
+          "alive_on": [
+            "In a warranty deed dated February 18,1952 and recorded March 4, 1960"
+          ]
+        }
       }
     ],
     "child_of": [
       {
         "child": "nunnally-child-2",
-        "parent": "mollie-nunnally"
+        "parent": "mollie-nunnally",
+        "quote": "her three survivng children",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)"
       },
       {
         "child": "nunnally-child-3",
-        "parent": "mollie-nunnally"
+        "parent": "mollie-nunnally",
+        "quote": "her three survivng children",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)"
       },
       {
         "child": "nunnally-daughter",
-        "parent": "mollie-nunnally"
+        "parent": "mollie-nunnally",
+        "quote": "Mollie Nunnally’s daughter, was married to",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)"
       },
       {
         "child": "dillard-child-2",
-        "parent": "nunnally-daughter"
+        "parent": "nunnally-daughter",
+        "quote": "were her four surviving children, one of whom is appellee",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)"
       },
       {
         "child": "dillard-child-3",
-        "parent": "nunnally-daughter"
+        "parent": "nunnally-daughter",
+        "quote": "were her four surviving children, one of whom is appellee",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)"
       },
       {
         "child": "dillard-child-4",
-        "parent": "nunnally-daughter"
+        "parent": "nunnally-daughter",
+        "quote": "were her four surviving children, one of whom is appellee",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)"
       },
       {
         "child": "dillard-child-appellee",
-        "parent": "nunnally-daughter"
+        "parent": "nunnally-daughter",
+        "quote": "were her four surviving children, one of whom is appellee",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)"
       }
     ],
     "married": [
       {
         "a": "nunnally-daughter",
-        "b": "nunnally-daughter-husband"
+        "b": "nunnally-daughter-husband",
+        "quote": "Mollie Nunnally’s daughter, was married to",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)"
       }
     ],
     "died_with": [],
     "tracts": [
       {
         "id": "polk-county-land",
-        "name": "certain property located in Polk County, Georgia"
+        "name": "certain property located in Polk County, Georgia",
+        "quote": "her interest in the property passed by intestacy to her only heirs, her three survivng children",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)"
       }
     ],
     "held": [
@@ -157,7 +255,9 @@
         "person": "mollie-nunnally",
         "tract": "polk-county-land",
         "num": "1",
-        "den": "1"
+        "den": "1",
+        "quote": "her interest in the property passed by intestacy to her only heirs, her three survivng children",
+        "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)"
       }
     ]
   },

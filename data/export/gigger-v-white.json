@@ -6,7 +6,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "bde1bd8d5e6ed4cfc5d1f5bd396b9a3abe0886202ce7b87ded35eda912fed2f5",
+  "engine_sha256": "52a5d1b0cd7ba7213324216f0ab481647198d0485f3fea33f4abee41b5843a59",
   "facts": {
     "people": [
       {
@@ -18,7 +18,18 @@
         "id": "gigger-daughter-1",
         "name": "a daughter of the decedent (appellant, 1 of 2)",
         "sex": "F",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "neither daughter lived in the house after that",
+        "cite": "Gigger v. White, 277 Ga. 68 (2003)",
+        "evidence": {
+          "sex": [
+            "neither daughter lived in the house after that"
+          ],
+          "alive_on": [
+            "counterclaimed for equitable partition, requesting sale of the property",
+            "until this litigation commenced in 2001"
+          ]
+        }
       },
       {
         "alive_on": "2001-01-01",
@@ -29,7 +40,18 @@
         "id": "gigger-daughter-2",
         "name": "a daughter of the decedent (appellant, 2 of 2)",
         "sex": "F",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "neither daughter lived in the house after that",
+        "cite": "Gigger v. White, 277 Ga. 68 (2003)",
+        "evidence": {
+          "sex": [
+            "neither daughter lived in the house after that"
+          ],
+          "alive_on": [
+            "counterclaimed for equitable partition, requesting sale of the property",
+            "until this litigation commenced in 2001"
+          ]
+        }
       },
       {
         "alive_on": null,
@@ -40,7 +62,17 @@
         "id": "gigger-decedent",
         "name": "the decedent (mother of the appellants)",
         "sex": "F",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "shortly after the death of their mother",
+        "cite": "Gigger v. White, 277 Ga. 68 (2003)",
+        "evidence": {
+          "sex": [
+            "shortly after the death of their mother"
+          ],
+          "died": [
+            "who died intestate in 1988"
+          ]
+        }
       },
       {
         "alive_on": null,
@@ -51,7 +83,17 @@
         "id": "gigger-husband",
         "name": "her husband (stepfather of her children)",
         "sex": "M",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "who was the stepfather of her children",
+        "cite": "Gigger v. White, 277 Ga. 68 (2003)",
+        "evidence": {
+          "sex": [
+            "who was the stepfather of her children"
+          ],
+          "died": [
+            "died in 1994"
+          ]
+        }
       },
       {
         "alive_on": "2001-01-01",
@@ -62,34 +104,52 @@
         "id": "gigger-son",
         "name": "a son of the decedent (appellant)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "counterclaimed for equitable partition, requesting sale of the property",
+        "cite": "Gigger v. White, 277 Ga. 68 (2003)",
+        "evidence": {
+          "alive_on": [
+            "counterclaimed for equitable partition, requesting sale of the property",
+            "until this litigation commenced in 2001"
+          ]
+        }
       }
     ],
     "child_of": [
       {
         "child": "gigger-daughter-1",
-        "parent": "gigger-decedent"
+        "parent": "gigger-decedent",
+        "quote": "are the children of",
+        "cite": "Gigger v. White, 277 Ga. 68 (2003)"
       },
       {
         "child": "gigger-daughter-2",
-        "parent": "gigger-decedent"
+        "parent": "gigger-decedent",
+        "quote": "are the children of",
+        "cite": "Gigger v. White, 277 Ga. 68 (2003)"
       },
       {
         "child": "gigger-son",
-        "parent": "gigger-decedent"
+        "parent": "gigger-decedent",
+        "quote": "are the children of",
+        "cite": "Gigger v. White, 277 Ga. 68 (2003)"
       }
     ],
     "married": [
       {
         "a": "gigger-decedent",
-        "b": "gigger-husband"
+        "b": "gigger-husband",
+        "quote": "At her death, decedent was married to",
+        "cite": "Gigger v. White, 277 Ga. 68 (2003)"
       }
     ],
     "died_with": [],
     "tracts": [
       {
         "id": "dekalb-house-and-land",
-        "name": "a parcel of real property located in DeKalb County, Georgia (a house and land)"
+        "name": "a parcel of real property located in DeKalb County, Georgia (a house and land)",
+        "quote": "Decedent owned the subject property, which consisted of a house and land",
+        "cite": "Gigger v. White, 277 Ga. 68 (2003)"
       }
     ],
     "held": [
@@ -97,7 +157,9 @@
         "person": "gigger-decedent",
         "tract": "dekalb-house-and-land",
         "num": "1",
-        "den": "1"
+        "den": "1",
+        "quote": "Decedent owned the subject property, which consisted of a house and land",
+        "cite": "Gigger v. White, 277 Ga. 68 (2003)"
       }
     ]
   },

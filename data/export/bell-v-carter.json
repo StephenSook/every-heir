@@ -6,7 +6,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "bde1bd8d5e6ed4cfc5d1f5bd396b9a3abe0886202ce7b87ded35eda912fed2f5",
+  "engine_sha256": "52a5d1b0cd7ba7213324216f0ab481647198d0485f3fea33f4abee41b5843a59",
   "facts": {
     "people": [
       {
@@ -18,7 +18,10 @@
         "id": "carter-child-3",
         "name": "one of the six children of Mary A. Carter (not named, 3 of 6)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "leaving six children, all of age ami under no legal disability",
+        "cite": "Bell v. Carter, 138 Ga. 530 (1912)",
+        "evidence": {}
       },
       {
         "alive_on": null,
@@ -29,7 +32,10 @@
         "id": "carter-child-4",
         "name": "one of the six children of Mary A. Carter (not named, 4 of 6)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "leaving six children, all of age ami under no legal disability",
+        "cite": "Bell v. Carter, 138 Ga. 530 (1912)",
+        "evidence": {}
       },
       {
         "alive_on": null,
@@ -40,7 +46,10 @@
         "id": "carter-child-5",
         "name": "one of the six children of Mary A. Carter (not named, 5 of 6)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "leaving six children, all of age ami under no legal disability",
+        "cite": "Bell v. Carter, 138 Ga. 530 (1912)",
+        "evidence": {}
       },
       {
         "alive_on": null,
@@ -51,7 +60,10 @@
         "id": "carter-child-6",
         "name": "one of the six children of Mary A. Carter (not named, 6 of 6)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "leaving six children, all of age ami under no legal disability",
+        "cite": "Bell v. Carter, 138 Ga. 530 (1912)",
+        "evidence": {}
       },
       {
         "alive_on": null,
@@ -62,7 +74,14 @@
         "id": "james-t-carter",
         "name": "James T. Carter",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "Mrs. Mary A. Carter, the mother of the defendant in fi. fa., died intestate in 1909, leaving six children, all of age ami under no legal disability, among them the defendant in fi. fa.",
+        "cite": "Bell v. Carter, 138 Ga. 530 (1912)",
+        "evidence": {
+          "born_by": [
+            "Mrs. Mary A. Carter, the mother of the defendant in fi. fa., died intestate in 1909, leaving six children, all of age ami under no legal disability, among them the defendant in fi. fa."
+          ]
+        }
       },
       {
         "alive_on": "1911-09-07",
@@ -73,7 +92,21 @@
         "id": "laura-e-carter",
         "name": "Laura E. Carter",
         "sex": "F",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "her dependent and .infirm daughter, Miss Laura E. Carter",
+        "cite": "Bell v. Carter, 138 Ga. 530 (1912)",
+        "evidence": {
+          "sex": [
+            "her dependent and .infirm daughter, Miss Laura E. Carter"
+          ],
+          "born_by": [
+            "Mrs. Mary A. Carter, the mother of the defendant in fi. fa., died intestate in 1909, leaving six children, all of age ami under no legal disability, among them the defendant in fi. fa."
+          ],
+          "alive_on": [
+            "Miss Laura E. Carter filed her claim",
+            "Claim. Before Judge J. B. Park. Morgan superior court. September 7, 1911."
+          ]
+        }
       },
       {
         "alive_on": null,
@@ -84,33 +117,55 @@
         "id": "mary-a-carter",
         "name": "Mary A. Carter",
         "sex": "F",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "Mrs. Mary A. Carter, the mother of the defendant in fi. fa., died intestate in 1909, leaving six children, all of age ami under no legal disability, among them the defendant in fi. fa.",
+        "cite": "Bell v. Carter, 138 Ga. 530 (1912)",
+        "evidence": {
+          "sex": [
+            "Mrs. Mary A. Carter, the mother of the defendant in fi. fa., died intestate in 1909, leaving six children, all of age ami under no legal disability, among them the defendant in fi. fa."
+          ],
+          "died": [
+            "Mrs. Mary A. Carter, the mother of the defendant in fi. fa., died intestate in 1909, leaving six children, all of age ami under no legal disability, among them the defendant in fi. fa."
+          ]
+        }
       }
     ],
     "child_of": [
       {
         "child": "carter-child-3",
-        "parent": "mary-a-carter"
+        "parent": "mary-a-carter",
+        "quote": "leaving six children, all of age ami under no legal disability",
+        "cite": "Bell v. Carter, 138 Ga. 530 (1912)"
       },
       {
         "child": "carter-child-4",
-        "parent": "mary-a-carter"
+        "parent": "mary-a-carter",
+        "quote": "leaving six children, all of age ami under no legal disability",
+        "cite": "Bell v. Carter, 138 Ga. 530 (1912)"
       },
       {
         "child": "carter-child-5",
-        "parent": "mary-a-carter"
+        "parent": "mary-a-carter",
+        "quote": "leaving six children, all of age ami under no legal disability",
+        "cite": "Bell v. Carter, 138 Ga. 530 (1912)"
       },
       {
         "child": "carter-child-6",
-        "parent": "mary-a-carter"
+        "parent": "mary-a-carter",
+        "quote": "leaving six children, all of age ami under no legal disability",
+        "cite": "Bell v. Carter, 138 Ga. 530 (1912)"
       },
       {
         "child": "james-t-carter",
-        "parent": "mary-a-carter"
+        "parent": "mary-a-carter",
+        "quote": "the mother of the defendant in fi. fa.",
+        "cite": "Bell v. Carter, 138 Ga. 530 (1912)"
       },
       {
         "child": "laura-e-carter",
-        "parent": "mary-a-carter"
+        "parent": "mary-a-carter",
+        "quote": "her dependent and .infirm daughter, Miss Laura E. Carter",
+        "cite": "Bell v. Carter, 138 Ga. 530 (1912)"
       }
     ],
     "married": [],
@@ -118,7 +173,9 @@
     "tracts": [
       {
         "id": "carter-152-acres",
-        "name": "152 acres of land (Morgan County homestead lands)"
+        "name": "152 acres of land (Morgan County homestead lands)",
+        "quote": "At the time of her death Mrs. Carter owned the title to 152 acres of land",
+        "cite": "Bell v. Carter, 138 Ga. 530 (1912)"
       }
     ],
     "held": [
@@ -126,7 +183,9 @@
         "person": "mary-a-carter",
         "tract": "carter-152-acres",
         "num": "1",
-        "den": "1"
+        "den": "1",
+        "quote": "At the time of her death Mrs. Carter owned the title to 152 acres of land",
+        "cite": "Bell v. Carter, 138 Ga. 530 (1912)"
       }
     ]
   },

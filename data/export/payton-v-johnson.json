@@ -6,7 +6,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "bde1bd8d5e6ed4cfc5d1f5bd396b9a3abe0886202ce7b87ded35eda912fed2f5",
+  "engine_sha256": "52a5d1b0cd7ba7213324216f0ab481647198d0485f3fea33f4abee41b5843a59",
   "facts": {
     "people": [
       {
@@ -18,7 +18,21 @@
         "id": "james-payton-sr",
         "name": "James Payton, Sr.",
         "sex": "M",
-        "spouse_election": "child_part"
+        "spouse_election": "child_part",
+        "quote": "He was survived by his widow, Rena Payton, and by two adult children who were born of a previous marriage.",
+        "cite": "Payton v. Johnson, 228 Ga. 810 (1972)",
+        "evidence": {
+          "sex": [
+            "He was survived by his widow, Rena Payton, and by two adult children who were born of a previous marriage."
+          ],
+          "died": [
+            "died intestate in 1941 owning a farm consisting of approximately 103 acres in Bibb County."
+          ],
+          "spouse_election": [
+            "While the evidence certainly did not demand a finding that the widow took a child’s part, yet it was sufficient to justify such a finding, and accordingly the judgment of the trial court in favor of appellees shows no reversible error.",
+            "Judgment affirmed."
+          ]
+        }
       },
       {
         "alive_on": null,
@@ -29,7 +43,17 @@
         "id": "payton-jr",
         "name": "a son of James Payton, Sr., by a previous marriage",
         "sex": "M",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "continued to occupy the farm until his death in 1970",
+        "cite": "Payton v. Johnson, 228 Ga. 810 (1972)",
+        "evidence": {
+          "sex": [
+            "continued to occupy the farm until his death in 1970"
+          ],
+          "died": [
+            "continued to occupy the farm until his death in 1970"
+          ]
+        }
       },
       {
         "alive_on": null,
@@ -40,7 +64,10 @@
         "id": "payton-other-child",
         "name": "the other adult child of James Payton, Sr., by a previous marriage",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "and by two adult children who were born of a previous marriage",
+        "cite": "Payton v. Johnson, 228 Ga. 810 (1972)",
+        "evidence": {}
       },
       {
         "alive_on": null,
@@ -51,30 +78,51 @@
         "id": "rena-payton",
         "name": "Rena Payton",
         "sex": "F",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "He was survived by his widow, Rena Payton, and by two adult children who were born of a previous marriage.",
+        "cite": "Payton v. Johnson, 228 Ga. 810 (1972)",
+        "evidence": {
+          "sex": [
+            "He was survived by his widow, Rena Payton, and by two adult children who were born of a previous marriage."
+          ],
+          "born_by": [
+            "Both the widow, who was in her 60’s, and one of the children"
+          ],
+          "died": [
+            "Rena Payton died intestate in 1950, survived by two sisters"
+          ]
+        }
       }
     ],
     "child_of": [
       {
         "child": "payton-jr",
-        "parent": "james-payton-sr"
+        "parent": "james-payton-sr",
+        "quote": "and by two adult children who were born of a previous marriage",
+        "cite": "Payton v. Johnson, 228 Ga. 810 (1972)"
       },
       {
         "child": "payton-other-child",
-        "parent": "james-payton-sr"
+        "parent": "james-payton-sr",
+        "quote": "and by two adult children who were born of a previous marriage",
+        "cite": "Payton v. Johnson, 228 Ga. 810 (1972)"
       }
     ],
     "married": [
       {
         "a": "james-payton-sr",
-        "b": "rena-payton"
+        "b": "rena-payton",
+        "quote": "He was survived by his widow, Rena Payton, and by two adult children who were born of a previous marriage.",
+        "cite": "Payton v. Johnson, 228 Ga. 810 (1972)"
       }
     ],
     "died_with": [],
     "tracts": [
       {
         "id": "bibb-county-farm",
-        "name": "a farm consisting of approximately 103 acres in Bibb County"
+        "name": "a farm consisting of approximately 103 acres in Bibb County",
+        "quote": "died intestate in 1941 owning a farm consisting of approximately 103 acres in Bibb County.",
+        "cite": "Payton v. Johnson, 228 Ga. 810 (1972)"
       }
     ],
     "held": [
@@ -82,7 +130,9 @@
         "person": "james-payton-sr",
         "tract": "bibb-county-farm",
         "num": "1",
-        "den": "1"
+        "den": "1",
+        "quote": "died intestate in 1941 owning a farm consisting of approximately 103 acres in Bibb County.",
+        "cite": "Payton v. Johnson, 228 Ga. 810 (1972)"
       }
     ]
   },

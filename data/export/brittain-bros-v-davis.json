@@ -6,7 +6,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "bde1bd8d5e6ed4cfc5d1f5bd396b9a3abe0886202ce7b87ded35eda912fed2f5",
+  "engine_sha256": "52a5d1b0cd7ba7213324216f0ab481647198d0485f3fea33f4abee41b5843a59",
   "facts": {
     "people": [
       {
@@ -18,7 +18,15 @@
         "id": "davis-daughter-1",
         "name": "a daughter of J. W. Davis (not named, 1 of 4)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "he did not know that his mother and sisters owned said interests",
+        "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)",
+        "evidence": {
+          "alive_on": [
+            "he did not know that his mother and sisters owned said interests",
+            "On March 23, 1926, petitioner purchased from defendant a described tract of land"
+          ]
+        }
       },
       {
         "alive_on": "1926-03-23",
@@ -29,7 +37,15 @@
         "id": "davis-daughter-2",
         "name": "a daughter of J. W. Davis (not named, 2 of 4)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "he did not know that his mother and sisters owned said interests",
+        "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)",
+        "evidence": {
+          "alive_on": [
+            "he did not know that his mother and sisters owned said interests",
+            "On March 23, 1926, petitioner purchased from defendant a described tract of land"
+          ]
+        }
       },
       {
         "alive_on": "1926-03-23",
@@ -40,7 +56,15 @@
         "id": "davis-daughter-3",
         "name": "a daughter of J. W. Davis (not named, 3 of 4)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "he did not know that his mother and sisters owned said interests",
+        "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)",
+        "evidence": {
+          "alive_on": [
+            "he did not know that his mother and sisters owned said interests",
+            "On March 23, 1926, petitioner purchased from defendant a described tract of land"
+          ]
+        }
       },
       {
         "alive_on": "1926-03-23",
@@ -51,7 +75,15 @@
         "id": "davis-daughter-4",
         "name": "a daughter of J. W. Davis (not named, 4 of 4)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "he did not know that his mother and sisters owned said interests",
+        "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)",
+        "evidence": {
+          "alive_on": [
+            "he did not know that his mother and sisters owned said interests",
+            "On March 23, 1926, petitioner purchased from defendant a described tract of land"
+          ]
+        }
       },
       {
         "alive_on": "1926-02-03",
@@ -62,7 +94,15 @@
         "id": "jc-davis",
         "name": "a son of J. W. Davis (grantor to the defendant)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "On February 3, 1926,",
+        "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)",
+        "evidence": {
+          "alive_on": [
+            "On February 3, 1926,",
+            "by warranty deed conveyed said land to the defendant, thus attempting to convey to it the interest of his deceased father therein"
+          ]
+        }
       },
       {
         "alive_on": null,
@@ -73,7 +113,17 @@
         "id": "jw-davis",
         "name": "J. W. Davis",
         "sex": "M",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "J. W. Davis was the father of",
+        "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)",
+        "evidence": {
+          "sex": [
+            "J. W. Davis was the father of"
+          ],
+          "died": [
+            "J. W. Davis died on February 24, 1920, without leaving a will."
+          ]
+        }
       },
       {
         "alive_on": "1927-03-18",
@@ -84,7 +134,18 @@
         "id": "mary-h-davis-widow",
         "name": "the widow of J. W. Davis",
         "sex": "F",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "left as his heirs his wife,",
+        "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)",
+        "evidence": {
+          "sex": [
+            "left as his heirs his wife,"
+          ],
+          "alive_on": [
+            "since the filing of this suit, died intestate, leaving six named heirs at law, including the petitioner",
+            "On March 18, 1927,"
+          ]
+        }
       },
       {
         "alive_on": "1927-03-18",
@@ -95,46 +156,70 @@
         "id": "wt-davis-petitioner",
         "name": "a son of J. W. Davis (the petitioner)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "On March 18, 1927,",
+        "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)",
+        "evidence": {
+          "alive_on": [
+            "On March 18, 1927,",
+            "filed against Brittain Brothers Company his petition in which he made these allegations"
+          ]
+        }
       }
     ],
     "child_of": [
       {
         "child": "davis-daughter-1",
-        "parent": "jw-davis"
+        "parent": "jw-davis",
+        "quote": "five named children, and petitioner",
+        "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)"
       },
       {
         "child": "davis-daughter-2",
-        "parent": "jw-davis"
+        "parent": "jw-davis",
+        "quote": "five named children, and petitioner",
+        "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)"
       },
       {
         "child": "davis-daughter-3",
-        "parent": "jw-davis"
+        "parent": "jw-davis",
+        "quote": "five named children, and petitioner",
+        "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)"
       },
       {
         "child": "davis-daughter-4",
-        "parent": "jw-davis"
+        "parent": "jw-davis",
+        "quote": "five named children, and petitioner",
+        "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)"
       },
       {
         "child": "jc-davis",
-        "parent": "jw-davis"
+        "parent": "jw-davis",
+        "quote": "thus attempting to convey to it the interest of his deceased father therein",
+        "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)"
       },
       {
         "child": "wt-davis-petitioner",
-        "parent": "jw-davis"
+        "parent": "jw-davis",
+        "quote": "He believed that his father’s interest had been conveyed out of him.",
+        "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)"
       }
     ],
     "married": [
       {
         "a": "jw-davis",
-        "b": "mary-h-davis-widow"
+        "b": "mary-h-davis-widow",
+        "quote": "left as his heirs his wife,",
+        "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)"
       }
     ],
     "died_with": [],
     "tracts": [
       {
         "id": "davis-half-interest",
-        "name": "the undivided half interest of J. W. Davis in a described tract of land"
+        "name": "the undivided half interest of J. W. Davis in a described tract of land",
+        "quote": "At the date of the death of J. W. Davis, he was seized and possessed-of a half undivided interest in said land.",
+        "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)"
       }
     ],
     "held": [
@@ -142,7 +227,9 @@
         "person": "jw-davis",
         "tract": "davis-half-interest",
         "num": "1",
-        "den": "1"
+        "den": "1",
+        "quote": "At the date of the death of J. W. Davis, he was seized and possessed-of a half undivided interest in said land.",
+        "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)"
       }
     ]
   },

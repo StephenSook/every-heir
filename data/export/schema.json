@@ -40,7 +40,10 @@
             "type": "object",
             "additionalProperties": false,
             "required": ["child", "parent"],
-            "properties": { "child": { "$ref": "#/$defs/id" }, "parent": { "$ref": "#/$defs/id" } }
+            "properties": {
+              "child": { "$ref": "#/$defs/id" }, "parent": { "$ref": "#/$defs/id" },
+              "quote": { "$ref": "#/$defs/opinion_text" }, "cite": { "$ref": "#/$defs/opinion_text" }
+            }
           }
         },
         "married": { "type": "array", "items": { "$ref": "#/$defs/pair" } },
@@ -51,7 +54,10 @@
             "type": "object",
             "additionalProperties": false,
             "required": ["id", "name"],
-            "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string" } }
+            "properties": {
+              "id": { "$ref": "#/$defs/id" }, "name": { "type": "string" },
+              "quote": { "$ref": "#/$defs/opinion_text" }, "cite": { "$ref": "#/$defs/opinion_text" }
+            }
           }
         },
         "held": {
@@ -64,7 +70,9 @@
               "person": { "$ref": "#/$defs/id" },
               "tract": { "$ref": "#/$defs/id" },
               "num": { "$ref": "#/$defs/digits" },
-              "den": { "$ref": "#/$defs/positive" }
+              "den": { "$ref": "#/$defs/positive" },
+              "quote": { "$ref": "#/$defs/opinion_text" },
+              "cite": { "$ref": "#/$defs/opinion_text" }
             }
           }
         }
@@ -153,6 +161,17 @@
   },
   "allOf": [
     {
+      "if": { "properties": { "set": { "enum": ["development", "held-out"] } } },
+      "then": {
+        "properties": {
+          "facts": {
+            "properties": { "people": { "items": { "required": ["quote", "cite", "evidence"] } } },
+            "additionalProperties": { "items": { "required": ["quote", "cite"] } }
+          }
+        }
+      }
+    },
+    {
       "if": { "required": ["set"], "properties": { "set": { "const": "rules-only" } } },
       "then": {
         "required": ["store"],
@@ -177,6 +196,7 @@
     }
   ],
   "$defs": {
+    "opinion_text": { "type": "string", "pattern": "\\S" },
     "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
     "code": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
     "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
@@ -188,7 +208,10 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["a", "b"],
-      "properties": { "a": { "$ref": "#/$defs/id" }, "b": { "$ref": "#/$defs/id" } }
+      "properties": {
+        "a": { "$ref": "#/$defs/id" }, "b": { "$ref": "#/$defs/id" },
+        "quote": { "$ref": "#/$defs/opinion_text" }, "cite": { "$ref": "#/$defs/opinion_text" }
+      }
     },
     "person": {
       "type": "object",
@@ -213,7 +236,15 @@
         "died_from": { "$ref": "#/$defs/nullable_date" },
         "died_to": { "$ref": "#/$defs/nullable_date" },
         "alive_on": { "$ref": "#/$defs/nullable_date" },
-        "spouse_election": { "type": ["string", "null"] }
+        "spouse_election": { "type": ["string", "null"] },
+        "quote": { "$ref": "#/$defs/opinion_text" },
+        "cite": { "$ref": "#/$defs/opinion_text" },
+        "evidence": {
+          "description": "The opinion text for each recorded field. A person known only by a family link has an empty map.",
+          "type": "object",
+          "propertyNames": { "type": "string", "pattern": "^(sex|born|born_by|died|alive_on|spouse_election)$" },
+          "additionalProperties": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/opinion_text" } }
+        }
       }
     },
     "node_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)?$" },

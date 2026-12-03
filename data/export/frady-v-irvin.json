@@ -6,7 +6,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "bde1bd8d5e6ed4cfc5d1f5bd396b9a3abe0886202ce7b87ded35eda912fed2f5",
+  "engine_sha256": "52a5d1b0cd7ba7213324216f0ab481647198d0485f3fea33f4abee41b5843a59",
   "facts": {
     "people": [
       {
@@ -18,7 +18,18 @@
         "id": "frady-daughter",
         "name": "his daughter (the appellee)",
         "sex": "F",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "Bertie Green Property to your daughter",
+        "cite": "Frady v. Irvin, 245 Ga. 307 (1980)",
+        "evidence": {
+          "sex": [
+            "Bertie Green Property to your daughter"
+          ],
+          "alive_on": [
+            "elapsed before the appellee filed a response to the appellants’ interrogatories",
+            "(June 12, 1978 — August 28, 1978)"
+          ]
+        }
       },
       {
         "alive_on": null,
@@ -29,7 +40,17 @@
         "id": "frady-decedent",
         "name": "the decedent (co-owner of the Bertie Green Place)",
         "sex": "M",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "his heirs at law were and are his widow",
+        "cite": "Frady v. Irvin, 245 Ga. 307 (1980)",
+        "evidence": {
+          "sex": [
+            "his heirs at law were and are his widow"
+          ],
+          "died": [
+            "died intestate on April 28, 1971, that there has been no administration of his estate"
+          ]
+        }
       },
       {
         "alive_on": "1979-05-19",
@@ -40,7 +61,17 @@
         "id": "frady-son",
         "name": "his son (the appellant who claimed by inheritance)",
         "sex": "M",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "alleged in his original complaint that the warranty deed",
+        "cite": "Frady v. Irvin, 245 Ga. 307 (1980)",
+        "evidence": {
+          "sex": [
+            "alleged in his original complaint that the warranty deed"
+          ],
+          "alive_on": [
+            "following the May 19,1979 filing of"
+          ]
+        }
       },
       {
         "alive_on": "1979-08-24",
@@ -51,30 +82,49 @@
         "id": "frady-widow",
         "name": "his widow",
         "sex": "F",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "his heirs at law were and are his widow",
+        "cite": "Frady v. Irvin, 245 Ga. 307 (1980)",
+        "evidence": {
+          "sex": [
+            "his heirs at law were and are his widow"
+          ],
+          "alive_on": [
+            "is still in life.",
+            "Submitted August 24, 1979"
+          ]
+        }
       }
     ],
     "child_of": [
       {
         "child": "frady-daughter",
-        "parent": "frady-decedent"
+        "parent": "frady-decedent",
+        "quote": "and his two children, appellant",
+        "cite": "Frady v. Irvin, 245 Ga. 307 (1980)"
       },
       {
         "child": "frady-son",
-        "parent": "frady-decedent"
+        "parent": "frady-decedent",
+        "quote": "and his two children, appellant",
+        "cite": "Frady v. Irvin, 245 Ga. 307 (1980)"
       }
     ],
     "married": [
       {
         "a": "frady-decedent",
-        "b": "frady-widow"
+        "b": "frady-widow",
+        "quote": "his heirs at law were and are his widow",
+        "cite": "Frady v. Irvin, 245 Ga. 307 (1980)"
       }
     ],
     "died_with": [],
     "tracts": [
       {
         "id": "bertie-green-place",
-        "name": "the Bertie Green Place"
+        "name": "the Bertie Green Place",
+        "quote": "as tenants in common",
+        "cite": "Frady v. Irvin, 245 Ga. 307 (1980)"
       }
     ],
     "held": [
@@ -82,13 +132,17 @@
         "person": "frady-decedent",
         "tract": "bertie-green-place",
         "num": "1",
-        "den": "2"
+        "den": "2",
+        "quote": "as tenants in common",
+        "cite": "Frady v. Irvin, 245 Ga. 307 (1980)"
       },
       {
         "person": "frady-widow",
         "tract": "bertie-green-place",
         "num": "1",
-        "den": "2"
+        "den": "2",
+        "quote": "as tenants in common",
+        "cite": "Frady v. Irvin, 245 Ga. 307 (1980)"
       }
     ]
   },

@@ -6,7 +6,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "bde1bd8d5e6ed4cfc5d1f5bd396b9a3abe0886202ce7b87ded35eda912fed2f5",
+  "engine_sha256": "52a5d1b0cd7ba7213324216f0ab481647198d0485f3fea33f4abee41b5843a59",
   "facts": {
     "people": [
       {
@@ -18,7 +18,15 @@
         "id": "roach-child-1",
         "name": "his son who signed the December 1993 deed",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "have appealed from this finding",
+        "cite": "Roach v. Roach, 285 Ga. 389 (2009)",
+        "evidence": {
+          "alive_on": [
+            "have appealed from this finding",
+            "On August 23, 2004,"
+          ]
+        }
       },
       {
         "alive_on": "2004-08-23",
@@ -29,7 +37,15 @@
         "id": "roach-child-2",
         "name": "a child of the 1998 decedent (not named, 2 of 6)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "have appealed from this finding",
+        "cite": "Roach v. Roach, 285 Ga. 389 (2009)",
+        "evidence": {
+          "alive_on": [
+            "have appealed from this finding",
+            "On August 23, 2004,"
+          ]
+        }
       },
       {
         "alive_on": "2004-08-23",
@@ -40,7 +56,15 @@
         "id": "roach-child-3",
         "name": "a child of the 1998 decedent (not named, 3 of 6)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "have appealed from this finding",
+        "cite": "Roach v. Roach, 285 Ga. 389 (2009)",
+        "evidence": {
+          "alive_on": [
+            "have appealed from this finding",
+            "On August 23, 2004,"
+          ]
+        }
       },
       {
         "alive_on": "2004-08-23",
@@ -51,7 +75,15 @@
         "id": "roach-child-4",
         "name": "a child of the 1998 decedent (not named, 4 of 6)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "have appealed from this finding",
+        "cite": "Roach v. Roach, 285 Ga. 389 (2009)",
+        "evidence": {
+          "alive_on": [
+            "have appealed from this finding",
+            "On August 23, 2004,"
+          ]
+        }
       },
       {
         "alive_on": "2004-08-23",
@@ -62,7 +94,15 @@
         "id": "roach-child-5",
         "name": "a child of the 1998 decedent (not named, 5 of 6)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "have appealed from this finding",
+        "cite": "Roach v. Roach, 285 Ga. 389 (2009)",
+        "evidence": {
+          "alive_on": [
+            "have appealed from this finding",
+            "On August 23, 2004,"
+          ]
+        }
       },
       {
         "alive_on": "2004-08-23",
@@ -73,7 +113,15 @@
         "id": "roach-child-6",
         "name": "a child of the 1998 decedent (not named, 6 of 6)",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "have appealed from this finding",
+        "cite": "Roach v. Roach, 285 Ga. 389 (2009)",
+        "evidence": {
+          "alive_on": [
+            "have appealed from this finding",
+            "On August 23, 2004,"
+          ]
+        }
       },
       {
         "alive_on": null,
@@ -84,33 +132,55 @@
         "id": "roach-decedent",
         "name": "a son of Joseph S. Roach, Sr. (the 1998 decedent)",
         "sex": "M",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "who later died intestate himself on September 13, 1998.",
+        "cite": "Roach v. Roach, 285 Ga. 389 (2009)",
+        "evidence": {
+          "sex": [
+            "who later died intestate himself on September 13, 1998."
+          ],
+          "died": [
+            "who later died intestate himself on September 13, 1998."
+          ]
+        }
       }
     ],
     "child_of": [
       {
         "child": "roach-child-1",
-        "parent": "roach-decedent"
+        "parent": "roach-decedent",
+        "quote": "in which they, as the heirs at law of their father, deeded the property to themselves",
+        "cite": "Roach v. Roach, 285 Ga. 389 (2009)"
       },
       {
         "child": "roach-child-2",
-        "parent": "roach-decedent"
+        "parent": "roach-decedent",
+        "quote": "in which they, as the heirs at law of their father, deeded the property to themselves",
+        "cite": "Roach v. Roach, 285 Ga. 389 (2009)"
       },
       {
         "child": "roach-child-3",
-        "parent": "roach-decedent"
+        "parent": "roach-decedent",
+        "quote": "in which they, as the heirs at law of their father, deeded the property to themselves",
+        "cite": "Roach v. Roach, 285 Ga. 389 (2009)"
       },
       {
         "child": "roach-child-4",
-        "parent": "roach-decedent"
+        "parent": "roach-decedent",
+        "quote": "in which they, as the heirs at law of their father, deeded the property to themselves",
+        "cite": "Roach v. Roach, 285 Ga. 389 (2009)"
       },
       {
         "child": "roach-child-5",
-        "parent": "roach-decedent"
+        "parent": "roach-decedent",
+        "quote": "in which they, as the heirs at law of their father, deeded the property to themselves",
+        "cite": "Roach v. Roach, 285 Ga. 389 (2009)"
       },
       {
         "child": "roach-child-6",
-        "parent": "roach-decedent"
+        "parent": "roach-decedent",
+        "quote": "in which they, as the heirs at law of their father, deeded the property to themselves",
+        "cite": "Roach v. Roach, 285 Ga. 389 (2009)"
       }
     ],
     "married": [],
@@ -118,7 +188,9 @@
     "tracts": [
       {
         "id": "floyd-county-tract",
-        "name": "a 76.57-acre tract in Land Lot 174 (the disputed 3.3 acres lie within it)"
+        "name": "a 76.57-acre tract in Land Lot 174 (the disputed 3.3 acres lie within it)",
+        "quote": "issued an administrator’s deed conveying a 76.57-acre tract of the property to",
+        "cite": "Roach v. Roach, 285 Ga. 389 (2009)"
       }
     ],
     "held": [
@@ -126,7 +198,9 @@
         "person": "roach-decedent",
         "tract": "floyd-county-tract",
         "num": "1",
-        "den": "1"
+        "den": "1",
+        "quote": "issued an administrator’s deed conveying a 76.57-acre tract of the property to",
+        "cite": "Roach v. Roach, 285 Ga. 389 (2009)"
       }
     ]
   },
