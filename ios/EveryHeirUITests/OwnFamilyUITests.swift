@@ -131,6 +131,152 @@ final class OwnFamilyUITests: XCTestCase {
         XCTAssertTrue(element("owner-heir-2").exists)
     }
 
+    /// The same spouse in two marriages is an entry error, as on the page (cbe14c6 on lane/web): the
+    /// line shows beside the marriage rows, the widow's election is not asked, "Work out shares"
+    /// shows the same line and the form stays open, and fixing the rows clears both lines.
+    func testTheSameSpouseInTwoMarriagesIsAnEntryError() throws {
+        let cell = app.staticTexts["engine-cell"]
+        XCTAssertTrue(cell.waitForExistence(timeout: 30))
+        wait(for: cell, "label CONTAINS[c] %@", "verified on this phone")
+
+        app.buttons["start-own-family"].tap()
+        XCTAssertTrue(app.staticTexts["Start your own family"].waitForExistence(timeout: 10))
+        type("own-holder", "Parent")
+        type("own-tract", "Home tract")
+        type("own-share", "1/1")
+        type("own-death", "1950-05-01")
+        for (n, name) in [(1, "Child"), (2, "Wife")] {
+            app.buttons["add-heir"].tap()
+            type("heir-\(n)-name", name)
+            choose("heir-\(n)-evidence", "Known alive on")
+            type("heir-\(n)-day", "2015-01-01")
+        }
+        app.buttons["add-marriage"].tap()
+        choose("marriage-1-spouse", "Wife")
+        choose("marriage-1-sex", "Male")
+        app.buttons["add-link"].tap()
+        choose("link-1-child", "Child")
+        choose("link-1-parent", "Parent")
+        choose("link-1-eligible", "Yes")
+        app.buttons["add-marriage"].tap()
+        choose("marriage-2-spouse", "Wife")
+        choose("marriage-2-sex", "Female")
+
+        let message = "Wife is in more than one marriage. Enter each marriage once."
+        let line = element("marriage-duplicate")
+        XCTAssertTrue(line.waitForExistence(timeout: 10), "no line beside the marriages")
+        XCTAssertEqual(line.label, message)
+        XCTAssertFalse(app.buttons["own-election"].exists)
+        app.buttons["work-out-shares"].tap()
+        let shown = element("own-message")
+        XCTAssertTrue(shown.waitForExistence(timeout: 10), "no line on the press")
+        XCTAssertEqual(shown.label, message)
+        XCTAssertTrue(app.staticTexts["Start your own family"].exists, "the form closed")
+        snap("own-duplicate-marriage")
+
+        choose("marriage-1-sex", "Female")
+        app.buttons["marriage-2-remove"].tap()
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: element("marriage-duplicate"))
+        waitForExpectations(timeout: 10)
+        XCTAssertFalse(element("own-message").exists)
+        XCTAssertTrue(app.buttons["own-election"].waitForExistence(timeout: 10), "no election question")
+    }
+
+    /// "Try the 1899 court death" fills the form from the court family's export, as the page's
+    /// button does (web e2c3f68): it replaces what was entered, leaves the widow's election for the
+    /// person and brings it into view, asks it again on a second load, and the shares match the export.
+    func testTheCourtExampleFillsTheFormFromTheExport() throws {
+        let reed = try ThreeScreensUITests.courtExport()
+        let cell = app.staticTexts["engine-cell"]
+        XCTAssertTrue(cell.waitForExistence(timeout: 30))
+        wait(for: cell, "label CONTAINS[c] %@", "verified on this phone")
+
+        app.buttons["start-own-family"].tap()
+        XCTAssertTrue(app.staticTexts["Start your own family"].waitForExistence(timeout: 10))
+        let share = app.textFields["own-share"]
+        share.tap()
+        share.typeText("1/3")
+        app.buttons["Done"].firstMatch.tap()
+        app.buttons["court-example"].tap()
+        XCTAssertTrue(
+            app.staticTexts["Filled from the 1899 court record. Answer the widow's election, then work out shares."]
+                .waitForExistence(timeout: 10))
+        let election = app.buttons["own-election"]
+        XCTAssertTrue(election.waitForExistence(timeout: 10), "no election question")
+        XCTAssertTrue(wholeOnScreen(election), "the election is not brought into view")
+        XCTAssertTrue(election.label.contains("Unknown") || (election.value as? String) == "Unknown", election.label)
+        snap("own-court-example")
+        // The form's one primary action is green; going back is plain, and its arrow is not read.
+        XCTAssertTrue(near(fill("work-out-shares"), 0x245535), "Work out shares is not green")
+        XCTAssertTrue(near(fill("own-back-to-court"), 0xF4F3EB), "Back to court family is not plain")
+        XCTAssertEqual(app.buttons["own-back-to-court"].label, "Back to court family")
+
+        let expected: [String: String] = [
+            "own-holder": "J. J. Reed", "own-tract": "the premises in dispute, Catoosa County", "own-share": "1/1",
+            "own-death": "1898-01-01 to 1899-12-31", "heir-1-name": "Rachel Norman Reed", "heir-1-day": "1920-01-01",
+            "heir-2-name": "J. C. Reed", "heir-2-day": "1923-01-27",
+        ]
+        for (id, value) in expected {
+            let field = app.textFields[id]
+            XCTAssertTrue(field.waitForExistence(timeout: 10), id)
+            XCTAssertEqual(field.value as? String, value, id)
+        }
+        XCTAssertFalse(app.textFields["heir-3-name"].exists)
+        for (id, words) in [
+            ("heir-1-evidence", "Died on"), ("heir-2-evidence", "Known alive on"),
+            ("marriage-1-spouse", "Rachel Norman Reed"), ("marriage-1-sex", "Female"),
+            ("link-1-child", "J. C. Reed"), ("link-1-parent", "J. J. Reed"), ("link-1-eligible", "Yes"),
+        ] {
+            let picker = app.buttons[id]
+            XCTAssertTrue(picker.exists, id)
+            XCTAssertTrue(picker.label.contains(words) || (picker.value as? String) == words, "\(id): \(picker.label)")
+        }
+
+        choose("own-election", "Dower")
+        app.buttons["court-example"].tap()
+        XCTAssertTrue(wholeOnScreen(app.buttons["own-election"]), "the election is not brought into view again")
+        XCTAssertTrue(app.buttons["own-election"].label.contains("Unknown") || (app.buttons["own-election"].value as? String) == "Unknown")
+        choose("own-election", "Child's part")
+        app.buttons["work-out-shares"].tap()
+
+        // The owners on the last day of J. J. Reed's death, as the export names them.
+        let holder = try XCTUnwrap(reed.people.first { $0.id == "jj-reed" })
+        let rows = try XCTUnwrap(reed.expected[try XCTUnwrap(holder.died_to)])
+        XCTAssertTrue(element("owner-\(rows[0].owner)").waitForExistence(timeout: 30))
+        XCTAssertEqual(app.staticTexts["headline"].label, "\(rows.count) owners")
+        for row in rows {
+            let name = try XCTUnwrap(reed.people.first { $0.id == row.owner }).name
+            let owner = element("owner-\(row.owner)")
+            XCTAssertTrue(owner.exists, row.owner)
+            // Each share is compared with the export in CourtExampleTests, through the engine.
+            XCTAssertTrue(owner.label.contains(name), owner.label)
+        }
+
+        let reason = "Rachel Norman Reed's death is not worked out: No spouse or descendant of this person is entered here. "
+            + "Add them to work out this death."
+        let asOf = app.staticTexts["as-of"]
+        XCTAssertTrue(asOf.label.contains("1899-12-31"), asOf.label)
+        // A predicate, not a subscript: the apostrophe in "Reed's" breaks a string-identifier query.
+        let reasonText = app.staticTexts.matching(NSPredicate(format: "label == %@", reason)).firstMatch
+        XCTAssertTrue(reasonText.exists, "the stopped death is missing from the land")
+        let widow = element("owner-rachel-norman-reed")
+        XCTAssertFalse(widow.label.contains("estate not worked out"), widow.label)
+        let next = app.buttons["next-death"]
+        if !next.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(next.isEnabled)
+        next.tap()
+        wait(for: asOf, "label CONTAINS %@", "1920-01-01")
+        wait(for: widow, "label CONTAINS %@", "estate not worked out")
+        XCTAssertFalse(next.isEnabled)
+
+        app.buttons["open-worksheet"].tap()
+        XCTAssertTrue(app.staticTexts["FACTS STILL MISSING"].waitForExistence(timeout: 30))
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label == %@", reason)).firstMatch.exists,
+            "the worksheet omits the reason")
+        XCTAssertTrue(app.staticTexts["Estate unsettled"].exists)
+    }
+
     // MARK: - Helpers
 
     /// A screenshot kept in the result bundle, to look at the screens the test drove.
@@ -139,6 +285,29 @@ final class OwnFamilyUITests: XCTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+    }
+
+    /// A button's fill: a pixel 4 points inside its top-left corner, read once it is on screen.
+    private func fill(_ id: String) -> [Int] {
+        let button = app.buttons[id]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), id)
+        XCTAssertTrue(wholeOnScreen(button) || { app.swipeUp(velocity: .slow); return wholeOnScreen(button) }(), id)
+        let image = button.screenshot().image
+        guard let cg = image.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return [] }
+        let x = Int(4 * image.scale), y = Int(4 * image.scale)
+        var data = [UInt8](repeating: 0, count: 4)
+        data.withUnsafeMutableBytes { bytes in
+            let context = CGContext(
+                data: bytes.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            context?.draw(cg, in: CGRect(x: -x, y: y - cg.height + 1, width: cg.width, height: cg.height))
+        }
+        return [Int(data[0]), Int(data[1]), Int(data[2])]
+    }
+
+    private func near(_ pixel: [Int], _ hex: Int) -> Bool {
+        let want = [(hex >> 16) & 0xFF, (hex >> 8) & 0xFF, hex & 0xFF]
+        return pixel.count == 3 && zip(pixel, want).allSatisfy { abs($0 - $1) <= 10 }
     }
 
     private func element(_ id: String) -> XCUIElement {

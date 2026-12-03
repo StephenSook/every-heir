@@ -6,17 +6,36 @@ import UIKit
 /// descent behind it with the rule and the quoted words for each step, the facts still missing,
 /// the date, the Relate version and the store's SHA-256. Every number is the engine's: the
 /// owners and shares come from `holdings`, each step's share from the engine's plan for that
-/// death. Nothing here does arithmetic on a share.
+/// death. The only arithmetic here writes each line out step by step (PathArithmetic, as the
+/// page does): the running share before each step and the line's product, which the tests hold
+/// to the engine's share.
 struct Worksheet: Equatable, Sendable {
+    enum Failure: Error, Equatable, CustomStringConvertible {
+        case missingRuleTitle(String)
+        case missingDeathRange(String)
+
+        var description: String {
+            switch self {
+            case .missingRuleTitle(let id): "Missing rule title for \(id)."
+            case .missingDeathRange(let id): "Missing death range for \(id)."
+            }
+        }
+    }
+
     struct Step: Equatable, Sendable {
+        struct RuleEra: Equatable, Sendable {
+            let id: String
+            let title: String
+        }
+
         /// Whose estate passed the share on.
         let from: String
-        let died: String
         /// The part of that estate this line took, as the engine planned it.
         let share: String
         /// Who took it.
         let to: String
-        let rule: String
+        let death: Edit.DateRange
+        let era: RuleEra
         /// The quoted words, as the engine prints them for reading (scan hyphens joined).
         let readingText: String
         /// The words exactly as the scanned source has them.
@@ -28,8 +47,39 @@ struct Worksheet: Equatable, Sendable {
         /// step's line, from the person who gave the share down to the person who took it.
         var assumptions: [String] = []
 
+        var rule: String { era.title }
+
         /// "J. J. Reed (died 1898 to 1899) passed 1/2 to Rachel Norman Reed under <rule>."
-        var line: String { "\(from) (died \(died)) passed \(share) to \(to) under \(rule)." }
+        var line: String {
+            let died = death.from.year == death.to.year ? String(death.to.year) : "\(death.from.year) to \(death.to.year)"
+            return "\(from) (died \(died)) passed \(share) to \(to) under \(rule)."
+        }
+
+        var deathText: String {
+            let date = Worksheet.deathDateText(death)
+            return "\(from) died \(date). \(era.title)."
+        }
+    }
+
+    static func deathDateText(_ range: Edit.DateRange) -> String {
+        let fromDate = dateText(range.from)
+        return range.from == range.to ? fromDate : "between \(fromDate) and \(dateText(range.to))"
+    }
+
+    private static let monthNames: [String] = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US")
+        return formatter.monthSymbols
+    }()
+
+    private static func dateText(_ date: CivilDate) -> String {
+        "\(monthNames[date.month - 1]) \(date.day), \(date.year)"
+    }
+
+    /// One line of descent: its steps from the first holder, and the line written out step by step.
+    struct Line: Equatable, Sendable {
+        let steps: [Step]
+        let arithmetic: PathArithmetic
     }
 
     struct Owner: Equatable, Sendable {
@@ -37,10 +87,17 @@ struct Worksheet: Equatable, Sendable {
         let name: String
         let share: String
         let words: String
-        /// "Died. Heirs not entered." for an owner whose own death is not settled.
+        /// The status of an owner who died and still holds the share.
         let status: String?
-        let lines: [[Step]]
+        let lines: [Line]
+        /// "1/2 + 1/8 = 5/8" for an owner who holds through more than one line: each line's
+        /// product, then the owner's share as `holdings` reads it. Said in words for VoiceOver.
+        var sum: String? = nil
+        var spokenSum: String? = nil
     }
+
+    /// A share in words for VoiceOver, as the rows say it.
+    static func spoken(_ share: Rational) -> String { FractionWords.say(num: share.numText, den: share.denText) }
 
     let place: String
     let asOf: String
@@ -49,101 +106,150 @@ struct Worksheet: Equatable, Sendable {
     let storeHash: String
     let owners: [Owner]
     let missing: [String]
+    let asOfRefusal: AsOfRefusal?
     /// A family the person entered, not the court's.
     var own = false
 
-    static let legal = "A worksheet to bring to a lawyer. Not legal advice."
+    static let disclaimer = "A worksheet to bring to a lawyer. Not legal advice."
+    static let legal = "Georgia only. \(disclaimer)"
+    /// The land screen's short line beside the shares.
+    static let landLegal = "Georgia only. Not legal advice."
     static let limit = "Owners under the facts entered here. A lawyer confirms who must sign."
     static let nothingMissing = "None under the facts entered here."
     /// The web's line for a family a person entered.
     static let deeds = "No sale or gift by an heir is recorded, and deeds are not read."
 
     static func build(
-        snapshot: Snapshot, owners: [OwnerRow], unclear: [UnclearRow], asOf: CivilDate, made: Date,
-        version: String, storeHash: String, ownLinks: [Settle.ChildLink]? = nil
-    ) -> Worksheet {
-        let sheetOwners = owners.map { row in
-            Owner(
+        snapshot: Snapshot, owners: [OwnerRow], unclearRanges: [String], asOf: CivilDate, made: Date,
+        version: String, storeHash: String, ownLinks: [Settle.ChildLink]? = nil, refusals: Refusals? = nil
+    ) throws -> Worksheet {
+        let refusal = AsOfRefusal(ranges: unclearRanges, refusals: refusals)
+        let readableOwners = refusal == nil ? owners : []
+        let sheetOwners = try readableOwners.map { row in
+            let paths = try lines(to: row.owner, in: snapshot, asOf: asOf, ownLinks: ownLinks)
+            var owner = Owner(
                 id: row.owner, name: row.name, share: "\(row.num)/\(row.den)",
                 words: FractionWords.say(num: row.num, den: row.den),
-                status: row.died_unsettled ? "Died. Heirs not entered." : nil,
-                lines: lines(to: row.owner, in: snapshot, asOf: asOf, ownLinks: ownLinks))
+                status: row.died_unsettled ? "Estate unsettled" : nil,
+                lines: paths)
+            if paths.count > 1 {
+                let total = try Rational(wireNum: row.num, wireDen: row.den)
+                let products = paths.map(\.arithmetic.product)
+                owner.sum = PathArithmetic.sum(products, total: total)
+                owner.spokenSum = PathArithmetic.sum(products, total: total, say: spoken, plus: "plus", equals: "equals")
+            }
+            return owner
         }
-        var missing = owners.filter(\.died_unsettled).map { "\($0.name) died. Their heirs are not entered." }
-        missing += unclear.map { "\($0.name): the date of death is a range that includes \(asOf). A closer date settles it." }
+        let typedIn = ownLinks != nil
+        let missing = readableOwners.filter(\.died_unsettled).flatMap { row -> [String] in
+            if let death = snapshot.moments.first(where: { $0.id == row.owner && !$0.settled }) {
+                return death.refusalNotes(refusals: refusals, typedIn: typedIn)
+            }
+            return [typedIn ? "Confirm the estate record and heirs." : "\(row.name) died. Their heirs are not entered."]
+        }
         let day = ISO8601DateFormatter()
         day.formatOptions = [.withFullDate]
         return Worksheet(
             place: snapshot.tractName, asOf: asOf.description, made: day.string(from: made), version: version,
-            storeHash: storeHash, owners: sheetOwners, missing: missing, own: ownLinks != nil)
+            storeHash: storeHash, owners: sheetOwners, missing: missing, asOfRefusal: refusal, own: typedIn)
     }
 
     /// Every line of descent from the tract's first holders to `owner` on `asOf`: follow each
     /// settled death's plan from the holder, as the `holdings` statement follows PASSED_TO edges
     /// (a death passes its share on only once its date range has ended by `asOf`).
+    /// Shortest line first, as the page orders them (web/src/engine/paths.ts); ties keep the walk's
+    /// order.
     static func lines(to owner: String, in snapshot: Snapshot, asOf: CivilDate, ownLinks: [Settle.ChildLink]? = nil)
-        -> [[Step]]
+        throws -> [Line]
     {
         let plans = Dictionary(snapshot.plans.map { ($0.decedent, $0) }, uniquingKeysWith: { a, _ in a })
-        let names = Dictionary(snapshot.people.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
+        let people = Dictionary(snapshot.people.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let names = people.mapValues(\.name)
         let moments = Dictionary(snapshot.moments.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        var out: [[Step]] = []
+        var out: [Line] = []
 
-        func walk(_ person: String, _ path: [Step]) {
-            guard path.count <= Settle.chainBound, let plan = plans[person], let moment = moments[person],
-                moment.asOf <= asOf
-            else {
-                if person == owner { out.append(path) }
-                return
+        func walk(_ person: String, _ path: [Step], _ initial: Rational, _ givers: [(from: String, share: Rational)]) throws {
+            if path.count <= Settle.chainBound, let plan = plans[person] {
+                // The family and death context rows come from the same store as the cited quotes.
+                guard let giver = people[person], let death = giver.deathRange else {
+                    throw Failure.missingDeathRange(person)
+                }
+                guard let era = moments[person]?.eras.first(where: { $0.id == plan.eraID }),
+                    !era.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                else { throw Failure.missingRuleTitle(plan.eraID) }
+
+                if death.to <= asOf {
+                    for share in plan.shares {
+                        // A missing cited quote falls back to the era's own words.
+                        let cited = snapshot.quote(era: plan.eraID, id: share.quote)
+                        let words = era.quotes.first { $0.id == share.quote }
+                        let step = Step(
+                            from: giver.name, share: share.share.description, to: snapshot.name(share.heir),
+                            death: death, era: .init(id: era.id, title: era.title),
+                            readingText: cited?.reading_text ?? words?.text ?? "",
+                            exactText: cited?.text ?? words?.text ?? "", cite: cited?.cite ?? "",
+                            source: cited?.url ?? words?.url ?? "",
+                            assumptions: ownLinks.map {
+                                Settle.childLine(from: person, to: share.heir, links: $0, names: names)
+                            } ?? [])
+                        try walk(share.heir, path + [step], initial, givers + [(giver.name, share.share)])
+                    }
+                    return
+                }
             }
-            let era = moment.eras.first { $0.id == plan.eraID }
-            for share in plan.shares {
-                // The display fields come from quotes_cited. A store without them (none ships)
-                // falls back to the era's own words with no cite; a test holds every cite present.
-                let cited = snapshot.quote(era: plan.eraID, id: share.quote)
-                let words = era?.quotes.first { $0.id == share.quote }
-                let step = Step(
-                    from: moment.name, died: moment.died, share: share.share.description,
-                    to: snapshot.name(share.heir), rule: era?.title ?? plan.eraID,
-                    readingText: cited?.reading_text ?? words?.text ?? "",
-                    exactText: cited?.text ?? words?.text ?? "", cite: cited?.cite ?? "",
-                    source: cited?.url ?? words?.url ?? "",
-                    assumptions: ownLinks.map {
-                        Settle.childLine(from: person, to: share.heir, links: $0, names: names)
-                    } ?? [])
-                walk(share.heir, path + [step])
+            if person == owner {
+                out.append(Line(steps: path, arithmetic: PathArithmetic(initial: initial, transfers: givers)))
             }
         }
-        for holder in snapshot.holders { walk(holder.person, []) }
-        return out
+        for holder in snapshot.holders {
+            try walk(holder.person, [], Rational(wireNum: holder.num, wireDen: holder.den), [])
+        }
+        return out.enumerated()
+            .sorted { ($0.element.steps.count, $0.offset) < ($1.element.steps.count, $1.offset) }
+            .map(\.element)
     }
 
     /// The sheet as plain text, in reading order: the PDF, the print and the tests read this.
     var text: String {
-        var out = ["EVERY HEIR WORKSHEET", place, "As of \(asOf)", "", "OWNERS"]
-        for owner in owners {
-            out.append("\(owner.name): \(owner.share) (\(owner.words))")
-            if let status = owner.status { out.append("  \(status)") }
-            for (i, line) in owner.lines.enumerated() {
-                out.append("  Line \(i + 1) of \(owner.lines.count)")
-                for step in line {
-                    out.append("    \(step.line)")
-                    if !step.readingText.isEmpty { out.append("      \"\(step.readingText)\"") }
-                    let source = [step.cite, step.source].filter { !$0.isEmpty }.joined(separator: ", ")
-                    if !source.isEmpty { out.append("      Source: \(source)") }
-                    out += step.assumptions.map { "      \($0)" }
-                }
-            }
+        var out = ["EVERY HEIR WORKSHEET", place, "As of \(asOf)", ""]
+        if let refusal = asOfRefusal {
+            out += refusal.ranges + [refusal.card.code, refusal.card.reason, refusal.card.fix, ""]
+        } else {
+            out += ownershipTextLines
         }
-        out += ["", "FACTS STILL MISSING"]
-        out += missing.isEmpty ? [Self.nothingMissing] : missing
-        out += ["", Self.limit]
         if own { out.append(Self.deeds) }
         out += [
             "Made \(made) on Relate \(version).", "Store SHA-256: \(storeHash)", "",
             Self.legal,
         ]
         return out.joined(separator: "\n")
+    }
+
+    private var ownershipTextLines: [String] {
+        var out = ["OWNERS"]
+        for owner in owners {
+            out.append("\(owner.name): \(owner.share) (\(owner.words))")
+            if let status = owner.status { out.append("  \(status)") }
+            if let sum = owner.sum { out.append("  \(sum)") }
+            for (i, line) in owner.lines.enumerated() {
+                out.append("  Line \(i + 1) of \(owner.lines.count)")
+                let arithmetic = line.arithmetic.transfers()
+                for (n, step) in line.steps.enumerated() {
+                    out.append("    \(step.line)")
+                    out.append("      \(arithmetic[n])")
+                    out.append("      \(step.deathText)")
+                    if !step.readingText.isEmpty { out.append("      \"\(step.readingText)\"") }
+                    let source = [step.cite, step.source].filter { !$0.isEmpty }.joined(separator: ", ")
+                    if !source.isEmpty { out.append("      Source: \(source)") }
+                    out += step.assumptions.map { "      \($0)" }
+                }
+                out.append("    \(line.arithmetic.equation())")
+            }
+        }
+        out += ["", "FACTS STILL MISSING"]
+        out += missing.isEmpty ? [Self.nothingMissing] : missing
+        out += ["", Self.limit]
+        return out
     }
 
     /// The text set for paper: the mono face for figures and labels, the system face for words.

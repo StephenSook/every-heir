@@ -36,6 +36,33 @@ enum StoreSettle {
         }
     }
 
+    struct StoppedDeath: Sendable {
+        let person: String
+        let reasons: [Reason]
+    }
+
+    /// Settle a new family's deaths in date order. Stop at the first refusal.
+    static func settleAll(of tract: String, on db: Database) async throws -> (plans: [Plan], stopped: StoppedDeath?) {
+        let (deaths, holders) = try await db.read { tx in
+            let deaths = try tx.run(statement("deaths", [:])).decode(DeathListRow.self)
+            let holders = try tx.run(statement("tract_holders", ["tract": .string(tract)])).decode(TractHolderRow.self)
+            return (deaths, Set(holders.map(\.person)))
+        }
+        var holding = holders
+        var plans: [Plan] = []
+        // Only the first holders and heirs who have received a share can pass one on.
+        for death in deaths where !death.settled && holding.contains(death.id) {
+            switch try await settle(death.id, on: db) {
+            case .ok(let plan):
+                plans.append(plan)
+                holding.formUnion(plan.shares.map { $0.heir })
+            case .refused(let reasons):
+                return (plans, StoppedDeath(person: death.id, reasons: reasons))
+            }
+        }
+        return (plans, nil)
+    }
+
     /// Settle the deaths in this order, each in its own transaction, as the export and the court
     /// check replay them: the first refusal stops every later death (`earlier_death_refused`).
     static func replay(_ deaths: [String], on db: Database, development: Bool = false) async throws -> [Death] {

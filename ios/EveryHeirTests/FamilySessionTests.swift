@@ -1,6 +1,7 @@
 import CoreGraphics
 import EveryHeirCore
 import Foundation
+import PDFKit
 import Relate
 import UIKit
 import XCTest
@@ -61,6 +62,50 @@ final class FamilySessionTests: XCTestCase {
             let got = try await owners(session, at: moment)
             let want = try XCTUnwrap(export.expected[moment.asOf.description])
             XCTAssertEqual(lines(got), lines(want, tract: snapshot.tract), moment.asOf.description)
+        }
+    }
+
+    func testTheReedWorksheetRefusesADateInsideTheDeathRange() async throws {
+        let session = try await opened()
+        let range = "Rachel Norman Reed died between January 1, 1920 and December 31, 1920."
+        // The card's words are the bundled catalogue row, so a missing row fails here.
+        let entry = try XCTUnwrap(try Refusals.load().entry("as_of_unclear"), "the catalogue has no as_of_unclear row")
+        let reason = entry.reason
+        let fix = entry.fix
+        XCTAssertFalse(reason.isEmpty)
+        XCTAssertFalse(fix.isEmpty)
+        for date in ["1920-01-01", "1920-06-01"] {
+            let day = try XCTUnwrap(CivilDate(iso: date))
+            let read = try await session.worksheet(asOf: day)
+            let sheet = try XCTUnwrap(read)
+            XCTAssertEqual(sheet.asOf, date)
+            XCTAssertTrue(sheet.owners.isEmpty)
+            let refusal = try XCTUnwrap(sheet.asOfRefusal)
+            XCTAssertEqual(refusal.ranges, [range])
+            XCTAssertEqual(refusal.card.code, "as_of_unclear")
+            XCTAssertEqual(refusal.card.reason, reason)
+            XCTAssertEqual(refusal.card.fix, fix)
+            let block = [range, "as_of_unclear", reason, fix]
+            XCTAssertTrue(sheet.text.contains(block.joined(separator: "\n")))
+            XCTAssertFalse(sheet.text.contains("\nOWNERS\n"))
+            XCTAssertNil(sheet.text.range(of: #"\b\d+/\d+\b"#, options: .regularExpression))
+
+            let pdf = try XCTUnwrap(PDFDocument(data: sheet.pdf()))
+            // PDFKit reads the mono face's underscores out of line ("as of unclear _ _"), so both
+            // sides compare with underscores read as spaces.
+            func words(_ text: String) -> String {
+                text.replacingOccurrences(of: "_", with: " ").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            }
+            let pdfText = words(try XCTUnwrap(pdf.string))
+            XCTAssertTrue(pdfText.contains(words(block.joined(separator: " "))))
+            XCTAssertNil(pdfText.range(of: #"\b\d+/\d+\b"#, options: .regularExpression))
+        }
+        for date in ["1919-12-31", "1920-12-31"] {
+            let day = try XCTUnwrap(CivilDate(iso: date))
+            let read = try await session.worksheet(asOf: day)
+            let sheet = try XCTUnwrap(read)
+            XCTAssertNil(sheet.asOfRefusal)
+            XCTAssertFalse(sheet.owners.isEmpty)
         }
     }
 
@@ -296,7 +341,17 @@ final class FamilySessionTests: XCTestCase {
             for (owner, row) in zip(sheet.owners, rows) {
                 XCTAssertEqual(owner.share, "\(row.num)/\(row.den)")
                 XCTAssertEqual(owner.lines.count, row.paths, owner.id)
-                for step in owner.lines.joined() {
+                // Each line ends on its product, the lines add up to the share `holdings` read, and
+                // an owner with more than one line shows that sum first.
+                XCTAssertEqual(
+                    owner.lines.map(\.arithmetic.product).sum(), try Rational(wireNum: row.num, wireDen: row.den),
+                    owner.id)
+                for line in owner.lines {
+                    XCTAssertEqual(line.arithmetic.steps.map(\.share.description), line.steps.map(\.share), owner.id)
+                    XCTAssertTrue(sheet.text.contains(line.arithmetic.equation()), owner.id)
+                }
+                XCTAssertEqual(owner.sum != nil, owner.lines.count > 1, owner.id)
+                for step in owner.lines.flatMap(\.steps) {
                     XCTAssertFalse(step.rule.isEmpty)
                     XCTAssertTrue(snapshot.people.contains { $0.name == step.to }, step.to)
                     XCTAssertFalse(step.readingText.isEmpty, "\(owner.id) \(step.from)")
@@ -305,7 +360,9 @@ final class FamilySessionTests: XCTestCase {
                 }
                 XCTAssertTrue(sheet.text.contains(owner.name))
             }
-            XCTAssertTrue(sheet.text.contains(Worksheet.legal))
+            XCTAssertEqual(
+                sheet.text.split(separator: "\n").last,
+                "Georgia only. A worksheet to bring to a lawyer. Not legal advice.")
             XCTAssertTrue(sheet.text.contains(session.storeHash))
             XCTAssertTrue(sheet.text.contains(moment.asOf.description))
         }
@@ -318,7 +375,127 @@ final class FamilySessionTests: XCTestCase {
         let last = try XCTUnwrap(snapshot.moments.last)
         let lastOwners = try await owners(session, at: last)
         let heir = try XCTUnwrap(lastOwners.first { $0.paths > 0 })
-        XCTAssertNotEqual(Worksheet.lines(to: heir.owner, in: bare, asOf: last.asOf).count, heir.paths)
+        XCTAssertNotEqual(try Worksheet.lines(to: heir.owner, in: bare, asOf: last.asOf).count, heir.paths)
+    }
+
+    /// Each line of descent written out step by step, as the page writes it
+    /// (web/src/ui/path-text.test.ts reads J. C. Reed's second line in 1920 the same way): the
+    /// lines' total first, the share each heir took of the giver's running share, and each line's
+    /// product.
+    func testJCReedsLineThroughRachelNormanReedReadsAsTheWebDoes() async throws {
+        let session = try await opened()
+        let snapshot = try XCTUnwrap(session.snapshot)
+        session.selected = try XCTUnwrap(snapshot.moments.firstIndex { $0.name == "Rachel Norman Reed" })
+        let made = try await session.worksheet()
+        let text = try XCTUnwrap(made).text
+        XCTAssertTrue(text.contains("  1/2 + 1/8 = 5/8\n  Line 1 of 2"), text)
+        XCTAssertTrue(text.contains("      × 1/4 of Rachel Norman Reed's 1/2\n"), text)
+        XCTAssertTrue(text.contains("    1/1 × 1/2 × 1/4 = 1/8\n"), text)
+    }
+
+    func testJCReedsStepsCarryTheExportedDeathRangesAndRuleEras() async throws {
+        struct RulesExport: Decodable {
+            struct Store: Decodable {
+                struct Node: Decodable {
+                    struct Properties: Decodable {
+                        let id: String
+                        let title: String?
+                    }
+                    let labels: [String]
+                    let properties: Properties
+                }
+                let nodes: [Node]
+            }
+            let store: Store
+        }
+
+        let reed = try Export.load("reed-v-norman")
+        let folder = try XCTUnwrap(Bundle(for: FamilySessionTests.self).url(forResource: "export", withExtension: nil))
+        let rules = try JSONDecoder().decode(
+            RulesExport.self, from: Data(contentsOf: folder.appendingPathComponent("rules-only.json")))
+        let session = try await opened()
+        let snapshot = try XCTUnwrap(session.snapshot)
+        session.selected = try XCTUnwrap(snapshot.moments.firstIndex { $0.asOf.description == "1920-12-31" })
+        let made = try await session.worksheet()
+        let sheet = try XCTUnwrap(made)
+        let holding = try XCTUnwrap(sheet.owners.first { $0.id == "jc-reed" })
+        XCTAssertEqual(holding.lines.map { $0.steps.count }, [1, 2])
+
+        for step in holding.lines.flatMap(\.steps) {
+            let person = try XCTUnwrap(reed.facts.people.first { $0.name == step.from }, step.from)
+            let death = try XCTUnwrap(reed.deaths.first { $0.person == person.id }, person.id)
+            let eraID = try XCTUnwrap(death.era, person.id)
+            let rule = try XCTUnwrap(rules.store.nodes.first { $0.labels.contains("Rule") && $0.properties.id == eraID })
+            XCTAssertEqual(step.death.from.description, try XCTUnwrap(person.died_from), person.id)
+            XCTAssertEqual(step.death.to.description, try XCTUnwrap(person.died_to), person.id)
+            XCTAssertEqual(step.era.id, eraID, person.id)
+            XCTAssertEqual(step.era.title, try XCTUnwrap(rule.properties.title), person.id)
+        }
+    }
+
+    func testOneDayDeathTextUsesTheExactDate() throws {
+        // Test fixture: one transfer on a single day.
+        let day = try XCTUnwrap(CivilDate(iso: "1920-12-31"))
+        let step = Worksheet.Step(
+            from: "Test Person", share: "1/1", to: "Test Heir",
+            death: .init(from: day, to: day), era: .init(id: "test-era", title: "Test rule era"),
+            readingText: "", exactText: "", cite: "", source: "")
+        XCTAssertEqual(step.deathText, "Test Person died December 31, 1920. Test rule era.")
+    }
+
+    func testDeathRangeTextFollowsTheArithmeticInTheExport() async throws {
+        let session = try await opened()
+        let made = try await session.worksheet()
+        let sheet = try XCTUnwrap(made)
+        let holding = try XCTUnwrap(sheet.owners.first { $0.id == "jc-reed" })
+        let first = try XCTUnwrap(holding.lines.first)
+        let step = try XCTUnwrap(first.steps.first)
+        let arithmetic = try XCTUnwrap(first.arithmetic.transfers().first)
+        let expected = "J. J. Reed died between January 1, 1898 and December 31, 1899. "
+            + "Code of 1863 through the Code of 1933: the widow elects a child's part or dower."
+        XCTAssertEqual(step.deathText, expected)
+        XCTAssertTrue(sheet.text.contains("      \(arithmetic)\n      \(expected)\n"))
+    }
+
+    func testAPathStepWithoutARuleTitleThrows() async throws {
+        let session = try await opened()
+        let snapshot = try XCTUnwrap(session.snapshot)
+        let asOf = try XCTUnwrap(session.moment?.asOf)
+        // Test fixture: replace the matched rule's title with a blank title.
+        let moments = snapshot.moments.map { moment in
+            guard moment.id == "jj-reed" else { return moment }
+            return Moment(
+                id: moment.id, name: moment.name, diedFrom: moment.diedFrom, asOf: moment.asOf,
+                eras: moment.eras.map { EraInfo(id: $0.id, title: " ", quotes: $0.quotes) })
+        }
+        let incomplete = Snapshot(
+            tract: snapshot.tract, tractName: snapshot.tractName, holders: snapshot.holders, moments: moments,
+            people: snapshot.people, children: snapshot.children, plans: snapshot.plans, quotes: snapshot.quotes)
+        XCTAssertThrowsError(try Worksheet.lines(to: "jc-reed", in: incomplete, asOf: asOf)) { error in
+            XCTAssertEqual(error as? Worksheet.Failure, .missingRuleTitle("ga-1863-widow-elects"))
+        }
+    }
+
+    func testAPathStepWithoutEitherDeathDateThrows() async throws {
+        let session = try await opened()
+        let snapshot = try XCTUnwrap(session.snapshot)
+        let asOf = try XCTUnwrap(session.moment?.asOf)
+        for omitStart in [true, false] {
+            // Test fixture: remove one endpoint from the person row.
+            let people = snapshot.people.map { person in
+                guard person.id == "jj-reed" else { return person }
+                return FamilyRow.PersonRow(
+                    id: person.id, name: person.name, born_from: person.born_from,
+                    died_from: omitStart ? nil : person.died_from, died_to: omitStart ? person.died_to : nil,
+                    alive_on: person.alive_on)
+            }
+            let incomplete = Snapshot(
+                tract: snapshot.tract, tractName: snapshot.tractName, holders: snapshot.holders, moments: snapshot.moments,
+                people: people, children: snapshot.children, plans: snapshot.plans, quotes: snapshot.quotes)
+            XCTAssertThrowsError(try Worksheet.lines(to: "jc-reed", in: incomplete, asOf: asOf)) { error in
+                XCTAssertEqual(error as? Worksheet.Failure, .missingDeathRange("jj-reed"))
+            }
+        }
     }
 
     /// The parts of a family's export the quote test reads: its people, each settled death's era
@@ -365,7 +542,7 @@ final class FamilySessionTests: XCTestCase {
             session.selected = i
             let made = try await session.worksheet()
             let sheet = try XCTUnwrap(made)
-            for step in sheet.owners.flatMap({ $0.lines.joined() }) {
+            for step in sheet.owners.flatMap({ $0.lines.flatMap(\.steps) }) {
                 let giver = try id(step.from)
                 let heir = try id(step.to)
                 let death = try XCTUnwrap(export.deaths.first { $0.person == giver }, giver)

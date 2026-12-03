@@ -558,7 +558,7 @@
   surface: "README.md"
   says: "Neither app makes a network call."
   technology: "no-network guard"
-  proof: "\"network\": (NETWORK, [\"ios/EveryHeir\", \"android/app/src/main\"]"
+  proof: "\"ios/EveryHeir\","
   in: ["ios/scripts/guards.py"]
   test: "ios/scripts/ci-local-ios.sh::guard-network"
   status: WIRED
@@ -584,7 +584,7 @@
   technology: "Android release"
   proof: "FAIL: the APK requests android.permission.INTERNET"
   in: ["android/scripts/check-apk.sh"]
-  untested: "check-apk.sh's failing branch has no planted control yet. The passing check runs in both phone ci-local scripts."
+  untested: "check-apk.sh's failing branch has no planted control yet. The passing local check runs in android/scripts/ci-local-android.sh."
   status: WIRED
 - id: heirs-property-extent
   surface: "README.md"

@@ -1,11 +1,19 @@
 package com.stephensookra.everyheir
 
 import android.graphics.Bitmap
+import android.os.SystemClock
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.stephensookra.everyheir.core.Rational
 import org.json.JSONObject
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -84,6 +92,10 @@ class OwnFamilyScreenTest {
         tag("engine-cell").assertTextEquals("RELATE $version / RULES VERIFIED ON THIS PHONE")
         reveal(tag("deeds-line")).assertTextEquals("No sale or gift by an heir is recorded, and deeds are not read.")
         tag("add-relative").assertDoesNotExist()
+        // The views these open are elsewhere: each carries the arrow, which TalkBack does not read.
+        assertTrue(hasArrow("start-own-family") && hasArrow("back-to-court"))
+        tag("start-own-family").assertTextEquals("Start another family")
+        tag("back-to-court").assertTextEquals("Back to court family")
         capture("own-land")
 
         click("open-worksheet")
@@ -149,10 +161,175 @@ class OwnFamilyScreenTest {
     }
 
     /**
+     * The same spouse in two marriages is an entry error, as on the page (cbe14c6 on lane/web): the
+     * line shows beside the marriage rows, the widow's election is not asked, "Work out shares"
+     * shows the same line and the form stays open, and fixing the rows clears both lines.
+     */
+    @Test
+    fun theSameSpouseInTwoMarriagesIsAnEntryError() {
+        click("start-own-family")
+        waitForTag("own-form")
+        type("own-holder", "Parent")
+        type("own-tract", "Home tract")
+        type("own-share", "1/1")
+        type("own-death", "1950-05-01")
+        for ((n, name) in listOf(1 to "Child", 2 to "Wife")) {
+            click("add-heir")
+            type("heir-$n-name", name)
+            choose("heir-$n-evidence", "alive")
+            type("heir-$n-day", "2015-01-01")
+        }
+        click("add-marriage")
+        choose("marriage-1-spouse", "heir-2")
+        choose("marriage-1-sex", "M")
+        click("add-link")
+        choose("link-1-child", "heir-1")
+        choose("link-1-parent", "first-holder")
+        choose("link-1-eligible", "yes")
+        click("add-marriage")
+        choose("marriage-2-spouse", "heir-2")
+        choose("marriage-2-sex", "F")
+
+        val message = "Wife is in more than one marriage. Enter each marriage once."
+        reveal(tag("marriage-duplicate")).assertTextEquals(message)
+        tag("own-election").assertDoesNotExist()
+        click("work-out-shares")
+        waitForTag("own-message")
+        tag("own-message").assertTextEquals(message)
+        tag("own-form").assertExists()
+        capture("own-duplicate-marriage")
+
+        choose("marriage-1-sex", "F")
+        click("marriage-2-remove")
+        tag("marriage-duplicate").assertDoesNotExist()
+        tag("own-message").assertDoesNotExist()
+        waitForTag("own-election")
+    }
+
+    /**
      * Whether all of the node is inside the form's scrolling viewport. The node's own position and
      * size, not its bounds: bounds are clipped to the parent, so a card half below the fold would
      * still measure as whole.
      */
+    /**
+     * "Try the 1899 court death" fills the form from the court family's export, as the page's
+     * button does (web e2c3f68): it replaces what was entered, leaves the widow's election for the
+     * person and focuses it, asks it again on a second load, and the shares match the export.
+     */
+    @Test
+    fun theCourtExampleFillsTheFormFromTheExport() {
+        val reed = instrumentation.context.assets.open("export/reed-v-norman.json").bufferedReader()
+            .use { JSONObject(it.readText()) }
+        val facts = reed.getJSONObject("facts")
+        val people = facts.getJSONArray("people").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+            .associateBy { it.getString("id") }
+        fun name(id: String) = people.getValue(id).getString("name")
+
+        click("start-own-family")
+        waitForTag("own-form")
+        type("own-share", "1/3")
+        click("court-example")
+        tag("own-privacy").assertTextEquals("Filled from the 1899 court record. Answer the widow's election, then work out shares.")
+        tag("own-holder").assert(hasText("J. J. Reed"))
+        tag("own-tract").assert(hasText("the premises in dispute, Catoosa County"))
+        tag("own-share").assert(hasText("1/1"))
+        tag("own-death").assert(hasText("1898-01-01 to 1899-12-31"))
+        reveal(tag("heir-1-name")).assert(hasText(name("rachel-norman-reed")))
+        tag("heir-1-evidence").assertContentDescriptionEquals("Survival evidence, Died on")
+        tag("heir-1-day").assert(hasText("1920-01-01"))
+        reveal(tag("heir-2-name")).assert(hasText(name("jc-reed")))
+        tag("heir-2-evidence").assertContentDescriptionEquals("Survival evidence, Known alive on")
+        tag("heir-2-day").assert(hasText("1923-01-27"))
+        tag("heir-3-name").assertDoesNotExist()
+        reveal(tag("marriage-1-spouse")).assertContentDescriptionEquals("Surviving spouse, ${name("rachel-norman-reed")}")
+        tag("marriage-1-sex").assertContentDescriptionEquals("Spouse's sex, Female")
+        reveal(tag("link-1-child")).assertContentDescriptionEquals("Child, ${name("jc-reed")}")
+        tag("link-1-parent").assertContentDescriptionEquals("Parent, ${name("jj-reed")}")
+        reveal(tag("link-1-eligible")).assertContentDescriptionContains("killer?, Yes", substring = true)
+
+        ui.waitUntil(timeoutMillis = 5_000) { focused("own-election") }
+        tag("own-election").assertContentDescriptionEquals("Widow's election, Unknown")
+        // The form's one primary action is green; going back is plain, with the arrow.
+        assertEquals(Palette.green.toArgb(), fill("work-out-shares"))
+        assertEquals(Palette.paper.toArgb(), fill("own-back-to-court"))
+        assertTrue(hasArrow("own-back-to-court"))
+        choose("own-election", "dower")
+        click("court-example")
+        ui.waitUntil(timeoutMillis = 5_000) { focused("own-election") }
+        tag("own-election").assertContentDescriptionEquals("Widow's election, Unknown")
+        choose("own-election", "child_part")
+        click("work-out-shares")
+
+        // The owners on the last day of J. J. Reed's death, as the export expects them.
+        val asOf = people.getValue("jj-reed").getString("died_to")
+        val expected = reed.getJSONObject("expected").getJSONArray(asOf).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+        // The court family behind the sheet has the same owner ids: wait for the own family's own
+        // engine line and owner count before reading any row.
+        ui.waitUntil(timeoutMillis = 30_000) {
+            ui.onAllNodesWithText("RELATE $version / RULES VERIFIED ON THIS PHONE").fetchSemanticsNodes().isNotEmpty() &&
+                ui.onAllNodesWithTag("own-form").fetchSemanticsNodes().isEmpty()
+        }
+        tag("headline").assertTextEquals("${expected.size} owners")
+        for (row in expected) {
+            val share = Rational.fromWire(row.getString("num"), row.getString("den"))
+            reveal(tag("owner-${row.getString("owner")}"))
+                .assertContentDescriptionContains("${name(row.getString("owner"))}, ${share.spoken()}", substring = true)
+        }
+        tag("as-of").assertTextEquals("As of $asOf, after J. J. Reed died (1898 to 1899)")
+        val stopped = "Rachel Norman Reed's death is not worked out: " +
+            "No spouse or descendant of this person is entered here. Add them to work out this death."
+        reveal(ui.onNodeWithText(stopped)).assertIsDisplayed()
+        ui.onNodeWithText("No spouse or descendant survived", substring = true).assertDoesNotExist()
+        capture("own-court-example")
+        reveal(tag("next-death-year")).assertTextEquals("1920")
+    }
+
+    @Test
+    fun aLaterRefusalKeepsTheShareOnTheLandAndWorksheet() {
+        // Test fixture. The child and grandchild died on the same day.
+        click("start-own-family")
+        waitForTag("own-form")
+        type("own-holder", "first holder")
+        type("own-tract", "the home place")
+        type("own-share", "1/1")
+        type("own-death", "2001-03-01")
+        for ((index, label) in listOf("child", "grandchild").withIndex()) {
+            val n = index + 1
+            click("add-heir")
+            type("heir-$n-name", label)
+            choose("heir-$n-evidence", "died")
+            type("heir-$n-day", "2005-06-01")
+        }
+        for ((index, parent) in listOf("first-holder", "heir-1").withIndex()) {
+            val n = index + 1
+            click("add-link")
+            choose("link-$n-child", "heir-$n")
+            choose("link-$n-parent", parent)
+            choose("link-$n-eligible", "yes")
+        }
+        click("work-out-shares")
+        waitForTag("owner-heir-1")
+        ui.waitUntil(timeoutMillis = 5_000) { ui.onAllNodesWithTag("own-form").fetchSemanticsNodes().isEmpty() }
+
+        val note = "child's death is not worked out: The record does not show whether someone outlived the person who died."
+        tag("as-of").assertTextEquals("As of 2001-03-01, after first holder died (2001)")
+        reveal(ui.onNodeWithText(note)).assertIsDisplayed()
+        reveal(tag("next-death-year")).assertTextEquals("2005")
+        tag("owner-heir-1").assertContentDescriptionEquals("child, one")
+        click("next-death")
+        tag("as-of").assertTextEquals("As of 2005-06-01, after child died (2005)")
+        reveal(tag("owner-heir-1")).assertContentDescriptionEquals("child, one, estate not worked out")
+        val ownerRow = hasAnyAncestor(hasTestTag("owner-heir-1"))
+        reveal(ui.onNode(ownerRow and hasText("estate not worked out"), useUnmergedTree = true)).assertIsDisplayed()
+        tag("owner-heir-2").assertDoesNotExist()
+        tag("next-death").assertIsNotEnabled()
+
+        click("open-worksheet")
+        waitForTag("share-pdf")
+        reveal(ui.onNodeWithText("FACTS STILL MISSING")).assertIsDisplayed()
+        reveal(ui.onNodeWithText(note)).assertIsDisplayed()
+    }
+
     private fun wholeInForm(tag: String): Boolean {
         val form = this.tag("own-form").fetchSemanticsNode().boundsInWindow
         val node = ui.onAllNodesWithTag(tag).fetchSemanticsNodes().singleOrNull() ?: return false
@@ -161,11 +338,62 @@ class OwnFamilyScreenTest {
     }
 
     private fun tag(tag: String) = ui.onNodeWithTag(tag)
-    private fun reveal(node: SemanticsNodeInteraction) = if (node.isDisplayed()) node else node.performScrollTo()
-    private fun click(tag: String) = reveal(this.tag(tag)).assertIsEnabled().performClick()
 
+    /** A button's fill: a pixel inside its border and padding, away from its label. */
+    private fun fill(tag: String): Int {
+        val node = reveal(this.tag(tag))
+        ui.waitForIdle()
+        return node.captureToImage().toPixelMap()[8, 8].toArgb()
+    }
+
+    /** Whether the button tagged [tag] draws the arrow that marks a move to another view. */
+    private fun hasArrow(tag: String) = ui.onAllNodesWithTag("action-arrow", useUnmergedTree = true).fetchSemanticsNodes()
+        .any { arrow -> generateSequence(arrow.parent) { it.parent }.any { it.config.getOrElse(SemanticsProperties.TestTag) { "" } == tag } }
+    private fun focused(tag: String) = tag(tag).fetchSemanticsNode().config.getOrElse(SemanticsProperties.Focused) { false }
+    private fun reveal(node: SemanticsNodeInteraction) = if (node.isDisplayed()) node else node.performScrollTo()
+    private fun click(tag: String) = aim(this.tag(tag)).assertIsEnabled().performClick()
+
+    /**
+     * Types into a field, then puts the keyboard down as a person taps Done. While the keyboard
+     * moves, the form changes size under the next tap: a tap aimed at the old place can land
+     * outside the sheet and close it (seen on the emulator, a button clipped to nothing by the
+     * rising keyboard as it was tapped).
+     */
     private fun type(tag: String, text: String) {
         reveal(this.tag(tag)).performTextInput(text)
+        Espresso.closeSoftKeyboard()
+        still(this.tag("own-form"))
+    }
+
+    /** Brings the node wholly into view and waits until it stops moving, so a tap lands on it. */
+    private fun aim(node: SemanticsNodeInteraction): SemanticsNodeInteraction {
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        while (true) {
+            ui.waitForIdle()
+            val n = node.fetchSemanticsNode()
+            val seen = n.boundsInWindow
+            if (n.size.height > 0 && seen.width >= n.size.width - 1 && seen.height >= n.size.height - 1) {
+                still(node)
+                if (node.fetchSemanticsNode().boundsInWindow == seen) return node
+            } else {
+                node.performScrollTo()
+            }
+            check(SystemClock.uptimeMillis() < deadline) { "never wholly in view and still: $seen of ${n.size}" }
+        }
+    }
+
+    /** Waits until the node is drawn in the same place twice, 150 ms apart. */
+    private fun still(node: SemanticsNodeInteraction) {
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        var last: Rect? = null
+        while (true) {
+            ui.waitForIdle()
+            val seen = node.fetchSemanticsNode().boundsInWindow
+            if (seen == last) return
+            check(SystemClock.uptimeMillis() < deadline) { "never still: $seen" }
+            last = seen
+            Thread.sleep(150)
+        }
     }
 
     /** Opens a menu and taps the choice with this value. */

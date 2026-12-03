@@ -59,13 +59,13 @@ Everything runs on your phone, with no account and no sign-in. It works with no 
 
 Georgia law only. A worksheet to bring to a lawyer. Not legal advice.
 
-## What's New in This Version (423 characters)
+## What's New in This Version (507 characters)
 
-New: start your own family. Enter who first held the land, the heirs, their marriages and their child links, and the app works out each share under Georgia law. If the law at that death needs a widow's election, the form asks for it. The worksheet says which child links it takes as you entered them. Your facts stay on this phone unless you print, save or share the worksheet.
+New: start your own family. Enter who first held the land, the heirs, their marriages and their child links, and the app works out each share under Georgia law. If the law at that death needs a widow's election, the form asks for it. The worksheet says which child links it takes as you entered them. Each worksheet step now shows who died, when they died, and which rule era applies. Your facts stay on this phone unless you print, save or share the worksheet.
 
 Buttons you can't press yet now look dimmed.
 
-## Review notes (2018 characters)
+## Review notes (2729 characters)
 
 The same text is in `review-notes.txt`.
 

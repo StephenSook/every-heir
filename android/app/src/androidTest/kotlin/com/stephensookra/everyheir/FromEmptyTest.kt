@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.stephensookra.everyheir.core.*
 import com.stephensookra.everyheir.engine.*
+import java.io.ByteArrayOutputStream
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -92,6 +93,60 @@ class FromEmptyTest {
         assertNotEquals(BundledStore.pinnedDigest(manifest), rulesOnly)
         val bytes = app.assets.open("data/rules-only.rl").use { it.readBytes() }
         assertEquals(rulesOnly, java.security.MessageDigest.getInstance("SHA-256").digest(bytes).hex())
+    }
+
+    @Test
+    fun anOverlappingDeathDateStopsTheLandAndWorksheet() = withRulesOnlyCopy { db ->
+        // Test fixture. Three siblings inherited before their death ranges began.
+        val tract = "tract"
+        fun day(value: String) = requireNotNull(civilDate(value))
+        val firstDeath = day("2001-03-01")
+        val entries = mutableListOf<StoreRunner.Entry>(
+            StoreRunner.Entry.Person(Edit.Person("first", "First holder", died = Edit.DateRange(firstDeath, firstDeath))),
+            StoreRunner.Entry.Holding(Edit.Holding("first", tract, "Test tract", "1", "1")),
+        )
+        for ((id, name, range) in listOf(
+            Triple("early", "Early child", day("2005-02-01") to day("2005-06-01")),
+            Triple("late", "Late child", day("2005-04-01") to day("2005-12-31")),
+            Triple("later", "Later child", day("2005-05-01") to day("2006-01-31")),
+        )) {
+            val heir = "$id-heir"
+            entries += listOf(
+                StoreRunner.Entry.Person(Edit.Person(id, name, died = Edit.DateRange(range.first, range.second))),
+                StoreRunner.Entry.Person(Edit.Person(heir, "Child of $name", aliveOn = day("2010-01-01"))),
+                StoreRunner.Entry.Child(id, "first"),
+                StoreRunner.Entry.Child(heir, id),
+            )
+        }
+        for (entry in entries) assertNull(runner.enter(db, entry))
+        val deaths = runner.settleAll(db, tract)
+        assertEquals(4, deaths.size)
+        assertTrue(deaths.all { it.outcome is Outcome.Ok })
+        val snapshot = FamilyStore(app.assets, app.cacheDir).use { store ->
+            db.connect().use { store.read(it, "1.5.0", "test fixture", canUndo = false) }
+        }
+        val overlap = snapshot.days.single { it.moment.id == "early" }
+        assertEquals(day("2005-06-01"), overlap.day)
+        val refusal = requireNotNull(overlap.asOfRefusal)
+        val ranges = listOf(
+            "Late child died between April 1, 2005 and December 31, 2005.",
+            "Later child died between May 1, 2005 and January 31, 2006.",
+        )
+        assertEquals(ranges, refusal.ranges)
+        assertEquals("as_of_unclear", refusal.stop.code)
+        assertTrue(overlap.holdings.isEmpty())
+        val text = worksheetText(snapshot, overlap, "2026-12-03")
+        val block = ranges + listOf(refusal.stop.code, refusal.stop.reason, refusal.stop.fix)
+        assertTrue(text.contains(block.joinToString("\n")))
+        assertFalse(text.contains("\nOWNERS\n"))
+        assertFalse(Regex("""\b\d+/\d+\b""").containsMatchIn(text))
+        val pdf = ByteArrayOutputStream().apply { WorksheetPdf(app, text).writeTo(this) }
+        assertEquals("%PDF-", pdf.toByteArray().take(5).toByteArray().decodeToString())
+
+        val last = snapshot.days.last()
+        assertEquals(day("2006-01-31"), last.day)
+        assertNull(last.asOfRefusal)
+        assertEquals(setOf("early-heir", "late-heir", "later-heir"), last.holdings.map { it.owner.id }.toSet())
     }
 
     @Test

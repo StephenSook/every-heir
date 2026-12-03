@@ -1,7 +1,7 @@
 # The Android release key's public certificate. Nothing here is secret.
 # The keystore itself is outside the repo and its password is in the macOS Keychain only
-# (android/scripts/release-android.sh reads both). Once the app is in Play App Signing, this
-# key is the upload key.
+# (android/scripts/release-android.sh reads both). This key signs the APK attached to the
+# GitHub Release.
 alias=every-heir
 store_type=pkcs12
 subject=CN=Stephen Sookra, O=Every Heir
