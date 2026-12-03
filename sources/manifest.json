@@ -519,6 +519,32 @@
       "sha256": "aa81138ea78bb07a35a6e9f70b0538bcad1b06699179de0acda9ba20d8c4d90e",
       "bytes": 5945,
       "span": "opinion"
+    },
+    {
+      "id": "gb-ocga-1982-official",
+      "title": "Official Code of Georgia Annotated, 1982, Google Books volume OBhKAQAAIAAJ: search snippets. 1982 Official Code, read from search snippets of two printings. No page image.",
+      "url": "https://books.google.com/books?id=OBhKAQAAIAAJ",
+      "license": "Georgia statute text (government edicts), as Google Books' volumes feed returned it",
+      "kind": "statute",
+      "store": "snippets",
+      "path": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+      "span": "statute",
+      "reading": "google-ocr-spacing",
+      "sha256": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d",
+      "bytes": 24500
+    },
+    {
+      "id": "gb-ocga-1982-harrison",
+      "title": "Code of Georgia Annotated (Harrison), 1982, \"Code of 1981\", Google Books volume mM9JAQAAIAAJ: search snippets. 1982 Official Code, read from search snippets of two printings. No page image.",
+      "url": "https://books.google.com/books?id=mM9JAQAAIAAJ",
+      "license": "Georgia statute text (government edicts), as Google Books' volumes feed returned it",
+      "kind": "statute",
+      "store": "snippets",
+      "path": "sources/ga-1982-ocga/mM9JAQAAIAAJ.json",
+      "span": "statute",
+      "reading": "google-ocr-spacing",
+      "sha256": "01a4e1336b12db511599a705dc9d247af36dc2344c0989f6d15911bd6726422e",
+      "bytes": 14388
     }
   ]
 }

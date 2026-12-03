@@ -1,0 +1,303 @@
+{
+  "volume": "OBhKAQAAIAAJ",
+  "title": "Official Code of Georgia Annotated",
+  "date": "1982",
+  "read_as": "1982 Official Code, read from search snippets of two printings. No page image.",
+  "how": "Each snippet is the description Google Books' volumes feed returned for this volume when asked the query shown, at the time shown. The text is the feed's XML parsed, HTML entities decoded, no-break spaces made spaces and runs of whitespace made one space. Nothing else is changed: the OCR spacing and the \"...\" where a snippet skips text are the feed's own. feed_sha256 is the SHA-256 of the feed answer as saved. The feed answers aren't committed.",
+  "snippets": [
+    {
+      "query": "\"53-4-3\" \"separate estate\" \"husband\" \"per capita\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%2253-4-3%22+%22separate+estate%22+%22husband%22+%22per+capita%22",
+      "fetched_utc": "2026-12-03T00:47:24Z",
+      "feed_sha256": "9bed7d7d263ddd47924ac7c13837054e6eb9cf2fd65f5a810693beeb49fee458",
+      "text": "... 53-4-3 . Inheritance by husband , children , and descendants of intestate ... separate estate without remainder or limitation over , which can and does ... per capita among all of the parties in the case . Weinman v . Scarborough ..."
+    },
+    {
+      "query": "\"Children shall stand in the first degree\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22Children+shall+stand+in+the+first+degree%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:32:38Z",
+      "feed_sha256": "d8f478fa4d803d25a85e1020009cacd4f15937fe848ce29f55224c9123d56e61",
+      "text": "... Children shall stand in the first degree from the intestate and inherit equally all property of every description ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"First cousins shall stand next in degree\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22First+cousins+shall+stand+next+in+degree%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:44:44Z",
+      "feed_sha256": "d65fcafdd9ab3028cb714d3ed6b395b94fc7fb2fae2fd2ccc169bec0c5086fa5",
+      "text": "... First cousins shall stand next in degree ; and ( 11 ) The more remote degrees of kinship shall be determined by ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"If, upon the death of the husband, there are children\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22If%2C+upon+the+death+of+the+husband%2C+there+are+children%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:34:27Z",
+      "feed_sha256": "5c5f3f4f77736037c74cdf71ef8d7b49fe22f3fc0ad45793faedef4f1cbee197",
+      "text": "... 53-4-2 . Rules of inheritance generally . The following rules shall ... If , upon the death of the husband , there are children or rep- resentatives ... 53-4-2 DESCENT AND DISTRIBUTION."
+    },
+    {
+      "query": "\"In all degrees more remote than\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22In+all+degrees+more+remote+than%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:44:27Z",
+      "feed_sha256": "03c393ac96a68ae448a4275c6d57f294ad132ca0840993448c94339a2079a842",
+      "text": "... In all degrees more remote than those specified in paragraphs ( 1 ) through ( 6 ) of this Code section , the ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"In such case, her separate estate shall be equally divided\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22In+such+case%2C+her+separate+estate+shall+be+equally+divided%22",
+      "fetched_utc": "2026-12-03T00:38:18Z",
+      "feed_sha256": "b192ee8daaa4ee3e5dca5fe9544beb0e043905775797fa4d1e9b367272583f62",
+      "text": "... In such case , her separate estate shall be equally divided , share and share alike , between the husband and offspring per capita , and the descendants of children shall take per stirpes . ( Orig . Code 1863 , § 1711 ; Code 1868 ..."
+    },
+    {
+      "query": "\"In such case, her separate estate shall be equally divided\" \"113-902\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22In+such+case%2C+her+separate+estate+shall+be+equally+divided%22+%22113-902%22",
+      "fetched_utc": "2026-12-03T00:40:09Z",
+      "feed_sha256": "2ec086808bb6d5f9893c72867c244294aa698ee2bb3cb00df40e75e16657f363",
+      "text": "... In such case , her separate estate shall be equally divided , share and share alike , between the husband and ... 113-902 . ) JUDICIAL DECISIONS Cited in Bryan v . Rooks , 25 Ga . 622 ( 1858 ) ; John Doe v . Roe , 29 Ga . 58 ( 1859 ) ..."
+    },
+    {
+      "query": "\"Posthumous children\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22Posthumous+children%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:32:55Z",
+      "feed_sha256": "49a01be08f8000a3d416c5aabc8df5e4d8906b3b4eec60ee8a61f38ece2fe489",
+      "text": "... Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance . The ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"The father and mother inherit equally with brothers and sisters\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22The+father+and+mother+inherit+equally+with+brothers+and+sisters%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:42:31Z",
+      "feed_sha256": "27e0e17f709fe6db7fa6b52548e9d528e8931c06f0dbe4940a7a3595d7dbbbde",
+      "text": "... The father and mother inherit equally with brothers and sisters and stand in the same degree ; ( 7 ) In all degrees ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"Uncles and aunts shall stand next in degree\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22Uncles+and+aunts+shall+stand+next+in+degree%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:44:35Z",
+      "feed_sha256": "2cb3cbdea379711f4c95f558fc4d106b0abdebc6da291a3a066604df64b17eff",
+      "text": "... Uncles and aunts shall stand next in degree , with the children of any deceased uncle or aunt inheriting in the ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"Upon the death of the wife\" \"53-4-3\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22Upon+the+death+of+the+wife%22+%2253-4-3%22",
+      "fetched_utc": "2026-12-03T00:33:12Z",
+      "feed_sha256": "70dc4444c18b79d07ae07f674889366dfe2258e4c8ca08f9d89a5733cf60a70a",
+      "text": "... 53-4-3 . Inheritance by husband , children , and descendants of intestate . Upon the death of the wife , the husband is her sole heir and , upon payment of her individual debts , if any , may take possession of her estate without ..."
+    },
+    {
+      "query": "\"Whenever the husband or wife\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22Whenever+the+husband+or+wife%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:35:27Z",
+      "feed_sha256": "cfd2658d19a473e954905c149fef8b60edefa3c79e41df00bb1031e2aeef448d",
+      "text": "... 53-4-2 . Rules of inheritance generally . The following rules shall determine who are the heirs at law of a deceased ... Whenever the husband or wife of a 267 53-4-1 53-4-2 DESCENT AND DISTRIBUTION."
+    },
+    {
+      "query": "\"accounting for advancements\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22accounting+for+advancements%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:32:47Z",
+      "feed_sha256": "81a89cabbb17da9a811ce8bdea50607e3450af19bfce9f7c0f93ddea97728a0b",
+      "text": "... Accounting for advancements . Duty , $ 53-4-51 . Defined , §53-4-50 . Duty to account for advancements , §53-4-51 ... 53-4-2 . Bonds , surety . In kind distributions . Refunding bonds in cases of Brothers . distribution in kind , §53-4-14 ."
+    },
+    {
+      "query": "\"adopted by a mutual parent\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22adopted+by+a+mutual+parent%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:41:57Z",
+      "feed_sha256": "11696bd755e61f528b9771ec21fa297bfff30514c2f06c152e5a4df23d5b3480",
+      "text": "... adopted by a mutual parent of the intestate shall stand in the same degree and inherit equally from each other . The ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"are dead at the time of the death of the intestate\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22are+dead+at+the+time+of+the+death+of+the+intestate%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:44:10Z",
+      "feed_sha256": "70b09c34e6aa505ebc45c199edea9a79f3b0b54bfb97bab95a6e4d434971e69c",
+      "text": "... intestate and inherit equally all property of every description , accounting ... are dead at the time of death of the intestate , then the distribution shall ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"as though the nephews and nieces were all alive\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22as+though+the+nephews+and+nieces+were+all+alive%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:44:18Z",
+      "feed_sha256": "f0acb8ba3d241f2b16d4fc8f3bfdb7a89ba883915d94a2005a6281ada8983987",
+      "text": "... as though the nephews and nieces were all alive , the children of the deceased nephew or niece standing in the place ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"between the husband and offspring per capita\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22between+the+husband+and+offspring+per+capita%22",
+      "fetched_utc": "2026-12-03T00:33:37Z",
+      "feed_sha256": "849b1bf87a30217b22ba493cfa83bd2302d08aeaf5adc9fac3c1e8366e4f398b",
+      "text": "... between the husband and offspring per capita , and the descendants of children shall take per stirpes . ( Orig . Code 1863 , § 1711 ; Code 1868 , § 1751 ; Ga . L. 1871-72 , p . 48 , § 1 ; Code 1873 , § 1761 ; Code 1882 , § 1761 ; Civil ..."
+    },
+    {
+      "query": "\"between the nephews and nieces, per capita\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22between+the+nephews+and+nieces%2C+per+capita%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:42:14Z",
+      "feed_sha256": "9127be52147c9403f24f78cabfe9a95b78c76ad1ae3dce6b33aafed23e923043",
+      "text": "... between the nephews and nieces per capita ; and if any of the nephews and nieces are dead , leaving children ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"brothers and sisters of the half blood, and brothers and sisters adopted\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22brothers+and+sisters+of+the+half+blood%2C+and+brothers+and+sisters+adopted%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:44:01Z",
+      "feed_sha256": "244c6d5c3f2b543b7d2482c25cb3a28bfeb06b3f25b1ad943613439bbdefe75e",
+      "text": "... brothers and sisters of the half blood , and brothers and sisters adopted by a mutual parent of the intestate shall ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"counting the steps from the claimant\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22counting+the+steps+from+the+claimant%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:45:01Z",
+      "feed_sha256": "e4129dcb5606e23e7336ddcaba46c124ca12e23c92c2bfaa9142e88cd50f6d71",
+      "text": "... counting the steps from the claimant to the closest common ancestor and from the ancestor to the intestate . The sum ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"deceased children, the wife shall have a child's part\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22deceased+children%2C+the+wife+shall+have+a+child%27s+part%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:37:27Z",
+      "feed_sha256": "fb76cc2673f297f7fb986c1a98e9de6b18c71a821cd76836db56b1ea47128d08",
+      "text": "... 53-4-2 . Rules of inheritance generally . The following rules shall ... deceased children , the wife shall have a child's part , unless the shares ... 53-4-2 DESCENT AND DISTRIBUTION."
+    },
+    {
+      "query": "\"grandfathers and grandmothers of the intestate\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22grandfathers+and+grandmothers+of+the+intestate%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:42:48Z",
+      "feed_sha256": "246aff04d3f966a976bbae5044c393cfbfe6646d2c06914bfd76f03f50d6dc1a",
+      "text": "... grandfathers and grandmothers of the intestate shall stand next in degree ; ( 9 ) Uncles and aunts shall stand next ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"in which case the wife shall have one-fifth part of the estate\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22in+which+case+the+wife+shall+have+one-fifth+part+of+the+estate%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:34:44Z",
+      "feed_sha256": "86d02cd6600537d4ec18702ec86cc808a6b3b969525e3495e8c5109077797379",
+      "text": "... 53-4-2 . Rules of inheritance generally . The following rules shall determine who are the heirs at law of a deceased ... in which case the wife shall have one - fifth part of the estate ; ( 3 ) Whenever the husband or wife of a 267 53-4-1 53- ..."
+    },
+    {
+      "query": "\"inherit equally all property of every description\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22inherit+equally+all+property+of+every+description%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:35:43Z",
+      "feed_sha256": "5389ee54429f86e3465ef6077d8c5ab1897fe65b8e6aca91c5c22a2ea3095fd7",
+      "text": "... inherit equally all property of every description , accounting for advancements as provided in Article 3 of this ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"inherit equally with the whole blood\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22inherit+equally+with+the+whole+blood%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:41:48Z",
+      "feed_sha256": "9f5a384d7ae08428bc9e47dd64b7f5fbf8b6c5910b3b85736a49078a912f3c7f",
+      "text": "... inherit equally with the whole blood . Brothers and sisters of the whole blood , brothers and sisters of the half ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"lineal descendants of children shall stand in the place of their deceased parents\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22lineal+descendants+of+children+shall+stand+in+the+place+of+their+deceased+parents%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:35:52Z",
+      "feed_sha256": "02dba93d77b3ef1f1f6f5bf97af3725240e35bf1c2bd31b7047acb08b84c2af9",
+      "text": "... lineal descendants of children shall stand in the place of their deceased parents , but in all cases of inheri ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"maternal next of kin shall stand on an equal footing\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22maternal+next+of+kin+shall+stand+on+an+equal+footing%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:42:39Z",
+      "feed_sha256": "611f6810cf17c964118a199f4b6586ff952121da36ba36b232386d35d854c53d",
+      "text": "... maternal next of kin shall stand on an equal footing ; ( 8 ) The grandfathers and grandmothers of the intestate ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"may take possession of her estate without administration unless she died intestate\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22may+take+possession+of+her+estate+without+administration+unless+she+died+intestate%22",
+      "fetched_utc": "2026-12-03T00:36:43Z",
+      "feed_sha256": "47de9cbd70c5f457c9709667b7fc14be01a40427076f4c486be819185cc1be6b",
+      "text": "... may take possession of her estate without administration unless she died intestate leaving a separate estate without remainder or limitation over , which can and does take effect , and leaves , with the husband , a surviving child or ..."
+    },
+    {
+      "query": "\"may take possession of his estate without administration\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22may+take+possession+of+his+estate+without+administration%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:32:04Z",
+      "feed_sha256": "ba43e8436a345eefb3ca1bb79fa89d7ca4070956989e1eb25b258b2fc66ef620",
+      "text": "... 53-4-2 . Rules of inheritance generally . The following rules shall ... may take possession of his estate without administration ; ( 2 ) If , upon ... 53-4-2 DESCENT AND DISTRIBUTION."
+    },
+    {
+      "query": "\"more remote degrees of kinship shall be determined\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22more+remote+degrees+of+kinship+shall+be+determined%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:44:52Z",
+      "feed_sha256": "a72c8db83f3000540b8cc6f8ac0ee80a4c14efa56c82afef2565ef211f71e467",
+      "text": "... more remote degrees of kinship shall be determined by counting the steps from the claimant to the closest common ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"no representation further than this among collaterals\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22no+representation+further+than+this+among+collaterals%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:42:05Z",
+      "feed_sha256": "59f5b9528a80a5bd6e0689d749b55bf9cd3107680811ad4f41b911ea5b6f50da",
+      "text": "... no representation further than this among collaterals . If all the brothers and sisters are dead at the time of ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"payment of her individual debts\"  \"53-4-3\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22payment+of+her+individual+debts%22++%2253-4-3%22",
+      "fetched_utc": "2026-12-03T00:33:21Z",
+      "feed_sha256": "3849010b28ad3cd24df40ce2677ea689723194b842c21f19a37c78747dc34baa",
+      "text": "... 53-4-3 . Inheritance by husband , children , and descendants of intestate . Upon the death of the wife , the husband is her sole heir and , upon payment of her individual debts , if any , may take possession of her estate without ..."
+    },
+    {
+      "query": "\"per stirpes and not per capita\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22per+stirpes+and+not+per+capita%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:33:04Z",
+      "feed_sha256": "273e254f6f286424916d4cd9c2592a6377da825bc8243f178edb47c847acfff6",
+      "text": "... per stirpes and not per capita ; ( 5 ) Brothers and sisters of the intestate shall stand in the second degree and ... 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"standing in place of the parent\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22standing+in+place+of+the+parent%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:42:22Z",
+      "feed_sha256": "c6c237158cec8a6fbe1c1a9e5bb09432dc9dea6eae37100375595baa164a0d1c",
+      "text": "... parent of the intestate shall stand in the same degree and inherit equally from each other . The children or grandchildren of deceased brothers and sisters shall represent and stand in the place of their deceased parents , but there ..."
+    },
+    {
+      "query": "\"surviving child or children\" \"53-4-3\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22surviving+child+or+children%22+%2253-4-3%22",
+      "fetched_utc": "2026-12-03T00:36:17Z",
+      "feed_sha256": "494f4a2af041e1f60fc726f90c8bdafc0a53a64bc5e91ff0c978d86a6b40970f",
+      "text": "... 53-4-3 . Inheritance by husband , children , and descendants of intestate . Upon the death of the wife , the ... surviving child or children or descendants of a child or children . In such ... 53-4-3 53-4-3 DESCENT AND DISTRIBUTION."
+    },
+    {
+      "query": "\"tance from a lineal ancestor the distribution is per stirpes\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22tance+from+a+lineal+ancestor+the+distribution+is+per+stirpes%22",
+      "fetched_utc": "2026-12-03T00:39:52Z",
+      "feed_sha256": "8c658bcd1374d1e373d4c0182e0a7dedc2f90cca20bb0bea5e48d63365608607",
+      "text": "... tance from a lineal ancestor the distribution is per stirpes and not per capita ; ( 5 ) Brothers and sisters of the intestate shall stand in the second degree and shall inherit if there is no surviving spouse , child , or rep ..."
+    },
+    {
+      "query": "\"the degree of kinship\" \"53-4-2\" \"chains\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22the+degree+of+kinship%22+%2253-4-2%22+%22chains%22",
+      "fetched_utc": "2026-12-03T00:43:22Z",
+      "feed_sha256": "8d2d16771ea10e83a7f0fd5e1dc900297556d7ad9692e569089375549748089e",
+      "text": "... chains shall be the degree of kinship . ( Laws 1804 , Cobb's 1851 Digest , p . 291 ; Laws 1827 , Cobb's 1851 Digest , p . 294 ; 268 53-4-2 53-4-2 WILLS , TRUSTS , AND ESTATES."
+    },
+    {
+      "query": "\"the wife shall have a child's part\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22the+wife+shall+have+a+child%27s+part%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:34:35Z",
+      "feed_sha256": "a73f1ae814142f733dd5c6cc9fdcada3f17964dc22ba4d4be2c2c9f2a3044622",
+      "text": "... 53-4-2 . Rules of inheritance generally . The following rules shall determine who are the heirs at law of a deceased ... the wife shall have a child's part , unless the shares exceed five in number , in which case the wife shall have one - ..."
+    },
+    {
+      "query": "\"upon the payment of his debts\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22upon+the+payment+of+his+debts%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:37:19Z",
+      "feed_sha256": "c6abe17bb42c0adc2c7ab2af1525001c015d4f5cab6e2e48fe3de925d49e311f",
+      "text": "... 53-4-2 . Rules of inheritance generally . The following rules shall ... upon the payment of his debts , if any , may take possession of his estate ... 53-4-2 DESCENT AND DISTRIBUTION."
+    },
+    {
+      "query": "\"which can and does take effect\" \"53-4-3\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22which+can+and+does+take+effect%22+%2253-4-3%22",
+      "fetched_utc": "2026-12-03T00:36:09Z",
+      "feed_sha256": "1e56836009e228e763574e91b462140228bafd7af45f564de5503271cef597db",
+      "text": "... 53-4-3 . Inheritance by husband , children , and descendants of intestate . Upon the death of the wife , the ... which can and does take effect , and leaves , with the husband , a surviving ... 53-4-3 53-4-3 DESCENT AND DISTRIBUTION."
+    },
+    {
+      "query": "\"wife is his sole heir\" \"53-4-2\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22wife+is+his+sole+heir%22+%2253-4-2%22",
+      "fetched_utc": "2026-12-03T00:31:55Z",
+      "feed_sha256": "7fc52e102e672137dee7f40458ef72fa3d5b87845e4b970badf36f58a9cf26a6",
+      "text": "... 53-4-2 . Rules of inheritance generally . The following rules shall determine who are the heirs at law of a deceased person : ( 1 ) Upon the death of the husband without lineal descendants , the wife is his sole heir and upon the ..."
+    },
+    {
+      "query": "\"without remainder or limitation over\" \"53-4-3\"",
+      "feed_url": "https://www.google.com/books/feeds/volumes?q=%22without+remainder+or+limitation+over%22+%2253-4-3%22",
+      "fetched_utc": "2026-12-03T00:33:29Z",
+      "feed_sha256": "a21fdbc069a4f6b5cce36f32094ed3dbafa48494923d2ecce4f7d7fa799a7c73",
+      "text": "... 53-4-3 . Inheritance by husband , children , and descendants of intestate . Upon the death of the wife , the ... without remainder or limitation over , which can and does take effect , and ... 53-4-3 53-4-3 DESCENT AND DISTRIBUTION."
+    }
+  ]
+}
