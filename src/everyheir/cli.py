@@ -66,11 +66,16 @@ def _death_line(outcome: cc.DeathOutcome, width: int) -> str:
 
 
 def family_lines(check: cc.FamilyCheck) -> list[str]:
-    seen = (
-        "seen before the held-out freeze (rules/frozen.json)"
-        if check.seen_before_freeze
-        else "not seen before"
-    )
+    unsealed = {"there is no sealed record", "the sealed record has no entry for this family"}
+    if check.seen_before_freeze:
+        seen = "seen before the held-out freeze (rules/frozen.json)"
+    elif check.set == "held-out" and check.answers != "revealed":
+        seen = "the court's answers aren't added yet"
+    elif check.set == "held-out" and not unsealed & set(check.not_blind_because):
+        # The seal holds this case's prediction, committed before its answers.
+        seen = "predicted before the court's answers were added"
+    else:
+        seen = "not seen before the held-out freeze (rules/frozen.json)"
     lines = [f"{check.cite}, {check.set} set, {seen}"]
     width = max((len(d.person) for d in check.deaths), default=0)
     lines.append("  deaths, under the rule eras:")
@@ -227,7 +232,7 @@ def check_opinions(
         )
         return 2
     mode = DEVELOPMENT if development else RELEASE
-    print("Every Heir court check. Not legal advice.")
+    print("Every Heir court check. Georgia only. Not legal advice.")
     print(f"rules {result.rules_sha256[:12]}  engine {result.engine_sha256[:12]}  mode: {mode}")
     for check in result.families:
         print()
@@ -368,6 +373,17 @@ def _undated_holding(raw: dict[str, Any]) -> str:
     )
 
 
+def statute_lines(settled: list[Settlement]) -> list[str]:
+    """Each quote the shares rest on, once, with its text and source. A quote id names a
+    different line in each era, so each is keyed and shown with its era."""
+    quotes = {(r.era_id, s.quote_id): s for r in settled for s in r.shares}
+    lines: list[str] = []
+    for (era_id, quote_id), share in quotes.items():
+        lines.append(f'  {quote_id} ({era_id}): "{share.quote_text}"')
+        lines.append(f"    {share.source_url}")
+    return lines
+
+
 def holdings(family: str, as_of: date, development: bool = False, root: Path = REPO_ROOT) -> int:
     paths = family_paths(root)
     path = root / "families" / f"{family}.json"
@@ -385,7 +401,7 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
         print(too_early, file=sys.stderr)
         return 2
     book = load_rules(root)
-    print("Every Heir holdings. Not legal advice.")
+    print("Every Heir holdings. Georgia only. Not legal advice.")
     print(raw["opinion"]["cite"])
     mode = DEVELOPMENT if development else RELEASE
     print(f"rules {book.sha256[:12]}  engine {cc.engine_sha256()[:12]}  mode: {mode}")
@@ -408,13 +424,10 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
         for person in later:
             print(f"not counted on {as_of}: {person} ({_when(_span(raw, person))})")
         settled = [r for _, r in counted if isinstance(r, Settlement)]
-        quotes = {s.quote_id: s for r in settled for s in r.shares}
-        if quotes:
+        if lines := statute_lines(settled):
             print()
             print("the statute lines the shares above rest on:")
-            for quote_id, share in quotes.items():
-                print(f'  {quote_id}: "{share.quote_text}"')
-                print(f"    {share.source_url}")
+            print("\n".join(lines))
         print()
         unsettled = [p for p, r in counted if not isinstance(r, Settlement)]
         if unsettled:
@@ -432,7 +445,7 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
     finally:
         graph.close()
     print()
-    print("Not legal advice.")
+    print("Georgia only. Not legal advice.")
     return code
 
 

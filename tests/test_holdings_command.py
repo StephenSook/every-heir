@@ -56,22 +56,25 @@ def test_the_owners_on_the_court_date_equal_the_export(
     assert "mode: release (only eras a person has checked)" in out
     assert "  total 1\n" in out
     assert "doesn't date when the holding began" not in out
-    assert out.rstrip().endswith("Not legal advice.")
+    assert out.splitlines()[0] == "Every Heir holdings. Georgia only. Not legal advice."
+    assert out.rstrip().endswith("\nGeorgia only. Not legal advice.")
 
 
 def test_every_settled_share_shows_its_statute_line_and_source(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     _, out, _ = run(capsys, "--family", REED, "--asof", "1920-12-31")
-    shares = [s for r in settlements(REED) if isinstance(r, Settlement) for s in r.shares]
+    shares = [
+        (r.era_id, s) for r in settlements(REED) if isinstance(r, Settlement) for s in r.shares
+    ]
     assert len(shares) >= 4
-    for share in shares:
+    for era_id, share in shares:
         assert re.search(
             rf"^    {re.escape(share.heir)}\s+{share.num}/{share.den}\s.*\[{share.quote_id}\]$",
             out,
             flags=re.MULTILINE,
         ), share.heir
-        assert f'{share.quote_id}: "{share.quote_text}"' in out
+        assert f'{share.quote_id} ({era_id}): "{share.quote_text}"' in out
         assert share.source_url in out
 
 
@@ -116,6 +119,12 @@ def test_left_out_lines_follow_rachels_shares_and_keep_the_original_output(
     previous = re.sub(
         r"rules [0-9a-f]{12}  engine [0-9a-f]{12}", "rules <hash>  engine <hash>", previous
     )
+    # The first and last lines later gained "Georgia only."; everything else is as it was.
+    assert previous.count("Georgia only. Not legal advice.") == 2
+    previous = previous.replace("Georgia only. Not legal advice.", "Not legal advice.")
+    # Each statute line later gained its era, since a quote id names a different line per era.
+    previous, cited = re.subn(r'(?m)^  ([a-z0-9-]+) \(ga-[a-z0-9-]+\): "', r'  \1: "', previous)
+    assert cited >= 2
     assert hashlib.sha256(previous.encode()).hexdigest() == (
         "fb0b5343cac683225654f33619874ab91d7079a59560cd91d7f080b73c3b3d45"
     ), previous
@@ -262,3 +271,43 @@ def test_every_family_answers_from_its_own_earliest_date(
     code, out, err = run(capsys, *args, str(first))
     assert code in {0, 1}, err
     assert f"owners on {first}" in out
+
+
+def test_the_statute_lines_keep_each_eras_own_quote() -> None:
+    """Quote ids repeat across eras with different sources. A family that crosses eras cites
+    each death's own era: children-first-degree is Code of 1861 text in 1950 and the 1982
+    O.C.G.A. in 1990."""
+    from datetime import date
+
+    from everyheir.engine import Graph
+
+    later = date(2030, 1, 1)
+    g = Graph.new(book=load_rules(REPO_ROOT))
+    try:
+        g.add_person("a", "father", died=(date(1950, 6, 1), date(1950, 6, 1)), sex="M")
+        g.add_holding("a", "t", "the tract", 1, 1)
+        g.add_person("b", "son", died=(date(1990, 6, 1), date(1990, 6, 1)), sex="M")
+        g.add_child("b", "a")
+        g.add_person("c", "daughter", alive_on=later)
+        g.add_child("c", "a")
+        g.add_person("d", "grandchild", alive_on=later)
+        g.add_child("d", "b")
+        settled = [g.settle("a"), g.settle("b")]
+    finally:
+        g.close()
+    assert all(isinstance(s, Settlement) for s in settled), settled
+    eras = [s.era_id for s in settled if isinstance(s, Settlement)]
+    assert eras == ["ga-1863-widow-elects", "ga-1985-ocga-53-4-2"]
+    lines = cli.statute_lines([s for s in settled if isinstance(s, Settlement)])
+    cited = [line for line in lines if line.startswith("  children-first-degree (")]
+    assert [line.split(":", 1)[0] for line in cited] == [
+        "  children-first-degree (ga-1863-widow-elects)",
+        "  children-first-degree (ga-1985-ocga-53-4-2)",
+    ]
+    urls = [lines[lines.index(line) + 1].strip() for line in cited]
+    book = load_rules(REPO_ROOT)
+    want = [
+        next(q.url for q in book.era(era).quotes if q.id == "children-first-degree")
+        for era in ("ga-1863-widow-elects", "ga-1985-ocga-53-4-2")
+    ]
+    assert urls == want and len(set(want)) == 2, urls

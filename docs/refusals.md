@@ -1,6 +1,6 @@
 # Refusals
 
-Every Heir stops and names the reason when the record can't settle a question, instead of guessing. This page lists all 45 refusal codes. Each code has a reason and a step to take.
+Every Heir stops and names the reason when the record can't settle a question, instead of guessing. This page lists all 47 refusal codes. Each code has a reason and a step to take.
 
 It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and `--check` fails when it's stale. Not legal advice.
 
@@ -76,5 +76,7 @@ It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and 
 
 | Code | Why | What to do |
 | --- | --- | --- |
+| `bad_arguments` | The tool's arguments don't match its schema: they aren't a JSON object, a field is missing or extra, or a value doesn't fit. | Use the tool schema from tools/list. |
 | `settle_first` | The deaths are not settled yet, so the graph has no owners to read. | Enter every fact, then settle the deaths once. |
+| `tool_error` | The tool raised an error it didn't expect, so nothing it was asked to do can be trusted. | Start a new connection and enter the facts again. |
 | `unknown_tool` | There is no tool by that name. | Use one of the tools listed. |

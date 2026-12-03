@@ -178,3 +178,81 @@ def test_the_pitch_opens_the_readme_and_each_part_is_on_the_page() -> None:
     signatures = (ui / "SignatureList.tsx").read_text(encoding="utf-8")
     assert "export function SignatureList" in signatures and ">Whose signature<" in signatures
     assert "signatures={<SignatureList snapshot={snapshot} people={people} />}" in land
+
+
+def test_the_raw_relate_line_says_it_skips_the_unclear_check() -> None:
+    """The raw holdings query answers on a date inside a death's range. The README says so and
+    points to the command that checks it."""
+    text = " ".join((REPO_ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert (
+        "The `relate` line skips the check for a death whose date range includes the date"
+        " ([holdings_unclear.cypher](cypher/holdings_unclear.cypher)), and so does `read_cypher`"
+        " with that one query. Run `everyheir holdings` for the checked answer." in text
+    )
+
+
+def test_the_readme_says_the_mcp_entry_tools_skip_the_eligibility_question() -> None:
+    """The web app and the phones ask one question before each child link. The MCP entry tools
+    take only the two ids, so the README says they don't ask it."""
+    from everyheir.modeltest.tools import TOOLS
+
+    (tool,) = [t for t in TOOLS if t["name"] == "add_child_link"]
+    assert set(tool["input_schema"]["properties"]) == {"child", "parent"}
+    text = " ".join((REPO_ROOT / "README.md").read_text(encoding="utf-8").split())
+    section = text.split("### Enter a family with MCP", 1)[1].split(" ### ", 1)[0]
+    assert (
+        "The entry tools take each child link as the facts state it and don't ask the eligibility"
+        " question. The web app and the phone apps ask it before each child link of a family"
+        " you enter yourself." in section
+    )
+    assert (
+        "a family you enter yourself in the web app or a phone app answers [one question]" in text
+    )
+
+
+def test_the_what_if_blocks_are_what_the_commands_print(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Both what-if blocks are real output, byte for byte. The past-death one is labelled a
+    hypothetical, since the court applied the 1863 rule. The dies-tomorrow one is pinned to the
+    date it was run, and the cutoff it names is the end of the newest era in the rules."""
+    import shlex
+    from datetime import date
+
+    from everyheir.rules import load_rules
+
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("\n### Ask what one death would change\n", 1)[1].split("\n### ", 1)[0]
+    blocks = re.findall(r"```(\w+)\n(.*?)```", section, flags=re.DOTALL)
+    assert [kind for kind, _ in blocks] == ["bash", "text", "bash", "text"]
+    (past, past_out), (tomorrow, tomorrow_out) = [
+        (blocks[i][1].strip(), blocks[i + 1][1]) for i in (0, 2)
+    ]
+    flat = " ".join(section.split())
+    assert "if the 1969 rule had applied to his death" in flat
+    assert "The court applied the 1863 rule, so this isn't what happened." in flat
+
+    words = shlex.split(past)
+    assert words[:3] == ["uv", "run", "everyheir"] and "--death" in words
+    assert cli.main(words[3:]) == 0
+    assert capsys.readouterr().out == past_out
+
+    ran = re.search(r"On (\d{4}-\d{2}-\d{2}) it printed:", section)
+    assert ran, "the dies-tomorrow block needs the date it was run"
+    run_day = date.fromisoformat(ran[1])
+
+    class RunDay(date):
+        @classmethod
+        def today(cls) -> RunDay:
+            return cls(run_day.year, run_day.month, run_day.day)
+
+    monkeypatch.setattr(cli, "date", RunDay)
+    words = shlex.split(tomorrow)
+    assert words[:3] == ["uv", "run", "everyheir"] and "--dies-tomorrow" in words
+    assert cli.main(words[3:]) == 1
+    assert capsys.readouterr().out == tomorrow_out
+
+    newest = max(load_rules(REPO_ROOT).eras, key=lambda era: era.start)
+    assert newest.end is not None
+    assert f"A death dated on or after {newest.end.isoformat()}" in flat
+    assert run_day < newest.end

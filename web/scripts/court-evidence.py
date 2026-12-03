@@ -2,15 +2,16 @@
 
 import json
 from dataclasses import asdict, replace
+from pathlib import Path
 
 from everyheir import cli, sealed
 from everyheir import court_check as cc
 from everyheir.families import family_paths, load_family
-from everyheir.rules import REPO_ROOT
 
 
 def main() -> None:
-    root = REPO_ROOT
+    # This checkout's data, from the script's own path, not wherever the installed package points.
+    root = Path(__file__).resolve().parents[2]
     problems, _ = sealed.record_problems(root, sealed.PIN)
     if problems:
         raise SystemExit("\n".join(problems))

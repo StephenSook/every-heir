@@ -30,7 +30,11 @@ def test_check_opinions_prints_each_family_and_the_summary(
 ) -> None:
     assert cli.main(["check-opinions", "--development"]) == 0
     out = capsys.readouterr().out
-    assert "Not legal advice." in out
+    assert out.splitlines()[0] == "Every Heir court check. Georgia only. Not legal advice."
+    # A held-out case was predicted at the seal, before its answers came in. "Not seen before"
+    # read as a contradiction of the rerun's "not blind" line below it.
+    assert "Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's" in out
+    assert "not seen before" not in out
     assert "Reed v. Norman, 157 Ga. 183 (1924), development set" in out
     assert "figures a court decided: 9 of 9 matched" in out
     assert "the equal split matched 0 of 9" in out
@@ -200,3 +204,20 @@ def test_the_bell_death_line_reads_survivorship_unclear_x5(
     assert cli.main(["check-opinions"]) == 0
     lines = [x for x in capsys.readouterr().out.splitlines() if "mary-a-carter" in x]
     assert lines and lines[0].endswith("refused: survivorship_unclear x5")
+
+
+def test_the_header_says_predicted_only_for_a_held_out_case_with_a_sealed_entry() -> None:
+    """The seen_before_freeze flag records when the builder saw the figures, not that a
+    prediction was saved. Only a held-out case the seal holds was predicted before its answers."""
+    from dataclasses import replace
+
+    from everyheir import court_check as cc
+
+    run = cc.run(REPO_ROOT)
+    predicted = "predicted before the court's answers were added"
+    bell = next(c for c in run.families if c.id == "bell-v-carter")
+    reed = next(c for c in run.families if c.set == "development")
+    assert predicted in cli.family_lines(bell)[0]
+    assert predicted not in cli.family_lines(replace(reed, seen_before_freeze=False))[0]
+    unsealed = replace(bell, not_blind_because=("the sealed record has no entry for this family",))
+    assert predicted not in cli.family_lines(unsealed)[0]

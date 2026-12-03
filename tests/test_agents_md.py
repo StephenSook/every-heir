@@ -223,3 +223,47 @@ def test_readme_skill_install_and_check_use_a_temporary_home(tmp_path: Path) -> 
         )
         assert run.returncode == 0, run.stdout + run.stderr
         assert (tmp_path / ".claude/skills/relate/SKILL.md").is_file()
+
+
+def test_the_holdings_section_runs_the_unclear_check_first() -> None:
+    """On a date inside a death's range, holdings.cypher still returns rows, while
+    `everyheir holdings` refuses as_of_unclear. The guide runs the same check first."""
+    guide = AGENTS.read_text(encoding="utf-8")
+    section = guide.split("\n## Holdings\n", 1)[1].split("\n## ", 1)[0]
+    assert "[cypher/holdings_unclear.cypher](cypher/holdings_unclear.cypher)" in section
+    assert section.index("holdings_unclear.cypher") < section.index("(cypher/holdings.cypher)")
+    assert "as_of_unclear" in section
+    assert "first `cypher/holdings_unclear.cypher`, then `cypher/holdings.cypher`" in section
+
+
+def test_the_holdings_guidance_names_the_earliest_record_and_the_retry_boundary() -> None:
+    """The raw queries answer before the family file's earliest record, where the CLI exits 2.
+    A death range's last day already counts as after the death, so a retry may use it."""
+    guide = " ".join(AGENTS.read_text(encoding="utf-8").split())
+    section = guide.split("## Holdings", 1)[1].split(" ## ", 1)[0]
+    assert "earliest record" in section and "exits 2" in section
+    assert "on or after its last day" in section
+    unclear = run_cli("everyheir holdings", ["--family", "reed-v-norman", "--asof", "1899-12-31"])
+    assert unclear.returncode == 0, unclear.stdout
+    early = run_cli("everyheir holdings", ["--family", "reed-v-norman", "--asof", "1883-02-28"])
+    assert early.returncode == 2 and "earliest" in early.stderr + early.stdout
+
+
+def test_the_entry_steps_ask_the_eligibility_question_before_each_child_link() -> None:
+    """The entry tools take a child link as given, so the agent asks the question the apps ask
+    and stops with inheritance_unconfirmed unless the answer is yes."""
+    guide = " ".join(AGENTS.read_text(encoding="utf-8").split())
+    section = guide.split("## Enter a family", 1)[1].split(" ## ", 1)[0]
+    assert "(docs/family-format.md#before-each-child-link-required)" in section
+    assert "inheritance_unconfirmed" in section
+    # The question comes before the link, not after it is saved.
+    assert section.index("before-each-child-link-required") < section.index("**add_child_link**")
+    # An unanswered question could change every share, so nothing is settled or read.
+    assert (
+        "If the person doesn't know, report `inheritance_unconfirmed` and stop. Don't call"
+        " **settle_all** or **read_holdings**, because that child could change every share."
+        in section
+    )
+    assert "On a no, don't link that child, and say the shares leave them out." in section
+    doc = (REPO_ROOT / "docs/family-format.md").read_text(encoding="utf-8")
+    assert "\n### Before each child link (required)\n" in doc

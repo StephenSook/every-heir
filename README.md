@@ -259,7 +259,7 @@ The rule eras in the table, from `rules/georgia.json`:
 - `ga-1969-widow-takes`: 1969 to 1982: the widow takes a child's part with no election
 - `ga-ocga-53-2-1`: O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)
 
-Today's engine, which changed after the seal, gives every held-out case the same result.
+Today's engine, which changed after the seal, gives every held-out case the same result on the figures a court decided. The replay differs from the sealed prediction for Gigger v. White, 277 Ga. 68 (2003) (sealed: 1 refused: `unverified_era`, today: 1 under `ga-1985-ocga-53-4-2`), which has no figure a court decided.
 <!-- COURT-FAMILIES:END -->
 
 ### Install the relate CLI
@@ -340,6 +340,7 @@ To point your own agent at the store, add this to your MCP client's config. It n
 ```
 
 Ask it for `read_cypher` with the text of `cypher/holdings.cypher` as the statement and `{"tract": "reed-premises", "as_of": "1920-12-31"}` as the parameters, and you get the same eight rows as the `relate` line.
+The `relate` line skips the check for a death whose date range includes the date ([holdings_unclear.cypher](cypher/holdings_unclear.cypher)), and so does `read_cypher` with that one query. Run `everyheir holdings` for the checked answer.
 
 `uv run python scripts/mcp_config.py` prints both configs with this clone's absolute paths, so your client can start from any folder.
 
@@ -401,11 +402,55 @@ J. J. Reed -> Rachel Norman Reed -> J. C. Reed
 
 Writes fail because the store is loaded read-only, and Ctrl-C stops the server.
 
+### Ask what one death would change
+
+`everyheir what-if` asks what one death would change.
+It adds the death inside a transaction, asks the engine to settle it, and always rolls the transaction back, so the graph ends as it began.
+It runs on a graph built in memory from the family file, and `data/every-heir.rl` isn't opened.
+Every line starts with `hypothetical:`.
+
+This asks what J. J. Reed's estate would have been if the 1969 rule had applied to his death.
+The court applied the 1863 rule, so this isn't what happened.
+
+```bash
+uv run everyheir what-if --family reed-v-norman --death jj-reed --era ga-1969-widow-takes
+```
+
+It prints:
+
+```text
+hypothetical: jj-reed settled under ga-1969-widow-takes
+hypothetical: rachel-norman-reed receives 1/2 [spouse-and-descendants] https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text
+hypothetical: jc-reed receives 1/2 [children-first-degree] https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt
+hypothetical: graph before 76 nodes 67 relationships, during 76 nodes 70 relationships, after 76 nodes 67 relationships
+hypothetical: the store was not changed.
+```
+
+Under the 1969 rule the widow takes a child's part with no election, so Rachel Norman Reed and J. C. Reed would each take half. The counts show the rollback: 67 relationships before, 70 while the settlement was in, and 67 after.
+
+`--dies-tomorrow` asks the same about a living owner who dies tomorrow.
+A death dated on or after 2027-01-01, where the newest rule era in `rules/georgia.json` ends, is refused with `no_era`.
+
+```bash
+uv run everyheir what-if --family reed-v-norman --dies-tomorrow jc-reed --tract reed-premises
+```
+
+On 2026-12-03 it printed:
+
+```text
+hypothetical: jc-reed: no_heirs_in_scope: no spouse or descendant survived J. C. Reed. other relatives are not covered
+hypothetical: graph before 76 nodes 67 relationships, during 76 nodes 79 relationships, after 76 nodes 67 relationships
+hypothetical: the store was not changed.
+```
+
+The record names no spouse or child for J. C. Reed, so it refuses instead of guessing. The counts show the rollback again: 67, 79 and 67.
+
 ### Enter a family with MCP
 
 `uv run everyheir mcp` serves the seven model test tools over stdio.
 Each connection starts with a fresh graph in memory, so nothing is written to the committed store.
 The server's instructions to the client say Georgia only, not legal advice.
+The entry tools take each child link as the facts state it and don't ask the eligibility question. The web app and the phone apps ask it before each child link of a family you enter yourself.
 Use this config and start your MCP client from the repo root.
 
 ```json
@@ -550,10 +595,11 @@ The 1982 and 1985 eras were read after the test was registered, so today's case 
 ### Limits
 
 - A family file's facts aren't machine-bound to their quotes. The court check and the sealed digests catch edits.
-- Adoption isn't modeled. Every child link is treated as a birth child, and a family you enter yourself answers [one question](docs/family-format.md#before-each-child-link-required) before each link.
+- Adoption isn't modeled. Every child link is treated as a birth child, and a family you enter yourself in the web app or a phone app answers [one question](docs/family-format.md#before-each-child-link-required) before each link.
 - The eligibility question also refuses a child born outside the marriage who's linked to the mother, though Georgia lets that child inherit from the mother. That rule's text isn't encoded yet.
 - It assumes no heir renounced their share. Georgia lets an heir renounce within nine months in most cases (O.C.G.A. 53-1-20, and Act 685 for a spouse from 1985 to 1997), and that isn't modeled.
 - At the exact count where a spouse's floor might apply (five child lines from 1982 to 1985, four from 1985 to 1997), the statute doesn't say whether the spouse's own share counts, so the engine refuses with `shares_count_unsettled`. Tolbert v. Murrell (Supreme Court of Georgia, 1984) and the General Assembly's summary of the 1985 act are leads to settle it.
+- When the 1982 to 1985 widow's floor of one-fifth applies, the share cites the child's-part sentence, not the one-fifth clause.
 - A year's support isn't modeled. If one was set apart from a tract, that land left the estate, but the engine still splits it among the heirs. Deeds aren't read either, so a sale or gift by an heir after a death doesn't change who the engine says owns the land.
 - A fact carries the date something was true: a birth or death range, or a day someone was alive. No fact carries the date a court, a record or a relative reported it, so the engine answers who held a share on a date, not what anyone knew on that date.
 - The descendant and holdings reads follow every path through the family, one row per path. A real family stays small (a test settles all 121 deaths of a six-generation family in under 5 seconds), but a made-up graph full of repeated cousin marriages can grow exponentially.

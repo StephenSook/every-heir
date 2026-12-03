@@ -72,6 +72,70 @@ def _death_record(outcome: cc.DeathOutcome) -> dict[str, Any]:
     return {"settled": outcome.settled, "era": outcome.era_id, "codes": list(outcome.codes)}
 
 
+# The parts of a sealed prediction that are shares, and those that are deaths or shares, as
+# not_blind_because names them. The equal-split baseline is neither.
+SHARES = frozenset(
+    {"holdings_after_each_death", "holdings_after_last_death", "holdings_provisional"}
+)
+PREDICTED_OUTCOMES = SHARES | {"deaths"}
+
+
+def closing_line(
+    today: tuple[cc.FamilyCheck, ...] | list[cc.FamilyCheck],
+    blind: tuple[cc.FamilyCheck, ...] | list[cc.FamilyCheck],
+    record: dict[str, Any],
+) -> str:
+    """Compare each held-out case with the seal: every figure a court decided, one by one, and
+    the replay against the sealed prediction, which also catches a share that changed under the
+    same era."""
+    sealed_by_id = {c.id: c for c in blind}
+    changed: list[str] = []
+    moved: list[str] = []
+    for check in today:
+        if check.set != "held-out":
+            continue
+        then_figures = sealed_by_id[check.id].figures
+        # A refused figure's answer is its reasons, so the codes are compared too.
+        if any(
+            (a.graph, a.verdict, a.codes) != (b.graph, b.verdict, b.codes)
+            for a, b in zip(then_figures, check.figures, strict=True)
+            if a.figure_kind in cc.DECIDED
+        ):
+            changed.append(check.cite)
+        moved_keys = {
+            r.removeprefix("the sealed prediction ").removesuffix(" differs from the replay")
+            for r in check.not_blind_because
+            if r.startswith("the sealed prediction ")
+        }
+        # Only the deaths and the shares count. A flag on the equal-split baseline is neither.
+        if moved_keys & PREDICTED_OUTCOMES:
+            then = deaths_cell(record[check.id]["deaths"]).replace("<br>", ", ")
+            now = deaths_cell([_death_record(d) for d in check.deaths]).replace("<br>", ", ")
+            if then != now:
+                what = f"sealed: {then}, today: {now}"
+            elif moved_keys & SHARES:
+                what = "the same rule eras, different shares"
+            else:
+                continue
+            none = (
+                ", which has no figure a court decided"
+                if check.verdict == "no decided figures"
+                else ""
+            )
+            moved.append(f"{check.cite} ({what}){none}")
+    line = (
+        "Today's engine, which changed after the seal, gives every held-out case the same result"
+        " on the figures a court decided."
+        if not changed
+        else "Today's engine gives a different result on a figure a court decided for "
+        + ", ".join(changed)
+        + "."
+    )
+    if moved:
+        line += " The replay differs from the sealed prediction for " + " and ".join(moved) + "."
+    return line
+
+
 def render_block(root: Path = ROOT) -> str:
     problems, _ = sealed.record_problems(root, sealed.PIN)
     if problems:
@@ -107,17 +171,7 @@ def render_block(root: Path = ROOT) -> str:
         era["id"]: era["title"]
         for era in json.loads((root / "rules" / "georgia.json").read_text(encoding="utf-8"))["eras"]
     }
-    differ = [
-        f"{c.cite} (sealed {s.verdict}, today {c.verdict})"
-        for c in today.families
-        for s in blind.families
-        if c.id == s.id and c.verdict != s.verdict
-    ]
-    agree = (
-        "Today's engine, which changed after the seal, gives every held-out case the same result."
-        if not differ
-        else "Today's engine gives a different result for " + ", ".join(differ) + "."
-    )
+    agree = closing_line(today.families, blind.families, record)
     out = [START, *HEADER, *(row for _, row in sorted(rows)), ""]
     out += ["The rule eras in the table, from `rules/georgia.json`:", ""]
     out += [f"- `{era}`: {titles[era]}" for era in dict.fromkeys(sorted(eras))]
