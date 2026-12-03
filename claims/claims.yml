@@ -176,6 +176,20 @@
   proof: "add_parser(\"holdings\""
   in: ["src/everyheir/cli.py"]
   status: WIRED
+- id: holdings-refuses-before-the-record
+  surface: "README.md"
+  says: "A date before the earliest date in the family file is refused with exit 2"
+  technology: "everyheir CLI"
+  proof: "is before anything this family file records"
+  in: ["src/everyheir/cli.py"]
+  status: WIRED
+- id: holdings-undated-first-holding
+  surface: "README.md"
+  says: "with an `assumed:` line saying the file doesn't date when that holding began"
+  technology: "everyheir CLI"
+  proof: "doesn't date when the holding began"
+  in: ["src/everyheir/cli.py"]
+  status: WIRED
 - id: store-opens-read-only
   surface: "README.md"
   says: "`uv run python scripts/store_opens.py data/every-heir.rl`"

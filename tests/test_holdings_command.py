@@ -6,16 +6,21 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 
 from everyheir import cli, export
 from everyheir.engine import Refusal, Settlement
-from everyheir.families import build_graph, load_family
+from everyheir.families import build_graph, family_paths, load_family
 from everyheir.rules import REPO_ROOT, load_rules
 
 REED = "reed-v-norman"
+UNDATED = (
+    "  assumed: the family file records who held the land only as of the first death"
+    " (jj-reed, died between 1898-01-01 and 1899-12-31), and doesn't date when the holding began"
+)
 
 
 def run(capsys: pytest.CaptureFixture[str], *args: str) -> tuple[int, str, str]:
@@ -49,6 +54,7 @@ def test_the_owners_on_the_court_date_equal_the_export(
     assert "Reed v. Norman, 157 Ga. 183 (1924)" in out
     assert "mode: release (only eras a person has checked)" in out
     assert "  total 1\n" in out
+    assert "doesn't date when the holding began" not in out
     assert out.rstrip().endswith("Not legal advice.")
 
 
@@ -76,6 +82,7 @@ def test_before_any_death_the_original_holders_own_the_land(
     doc = json.loads((REPO_ROOT / "data" / "export" / f"{REED}.json").read_text())
     assert owner_rows(out) == {h["person"]: f"{h['num']}/{h['den']}" for h in doc["facts"]["held"]}
     assert "no death in this family file falls on or before 1890-06-30" in out
+    assert UNDATED in out.splitlines()
 
 
 def test_a_later_death_is_named_and_not_counted(capsys: pytest.CaptureFixture[str]) -> None:
@@ -153,3 +160,48 @@ def test_an_unknown_family_or_date_is_refused_by_name(capsys: pytest.CaptureFixt
         cli.main(["holdings", "--family", REED, "--asof", "1920-13-01"])
     assert exit_.value.code == 2
     assert "not a date" in capsys.readouterr().err
+
+
+def earliest_in_file(path: Path) -> date:
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    fields = [p.get(key) for p in raw["people"] for key in ("born", "born_by", "died", "alive_on")]
+    found = re.findall(r"\d{4}-\d{2}-\d{2}", json.dumps(fields))
+    return date.fromisoformat(min(found))
+
+
+@pytest.mark.parametrize("as_of", ["1700-01-01", "1883-02-28"])
+def test_a_date_before_anything_the_family_file_records_is_refused(
+    capsys: pytest.CaptureFixture[str], as_of: str
+) -> None:
+    code, out, err = run(capsys, "--family", REED, "--asof", as_of)
+    assert code == 2
+    assert out == ""
+    assert err == (
+        f"{as_of} is before anything this family file records (its earliest date is"
+        " 1883-03-01). Ask for 1883-03-01 or later.\n"
+    )
+
+
+def test_the_earliest_record_answers_with_the_undated_holding_assumption(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert earliest_in_file(REPO_ROOT / "families" / f"{REED}.json") == date(1883, 3, 1)
+    code, out, _ = run(capsys, "--family", REED, "--asof", "1883-03-01")
+    assert code == 0, out
+    assert owner_rows(out) == {"jj-reed": "1/1"}
+    assert UNDATED in out.splitlines()
+
+
+@pytest.mark.parametrize("path", family_paths(), ids=lambda path: path.stem)
+def test_every_family_answers_from_its_own_earliest_date(
+    capsys: pytest.CaptureFixture[str], path: Path
+) -> None:
+    first = earliest_in_file(path)
+    args = ("--family", path.stem, "--development", "--asof")
+    code, out, err = run(capsys, *args, str(first - timedelta(days=1)))
+    assert code == 2
+    assert out == ""
+    assert f"(its earliest date is {first})" in err
+    code, out, err = run(capsys, *args, str(first))
+    assert code in {0, 1}, err
+    assert f"owners on {first}" in out

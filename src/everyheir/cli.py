@@ -298,6 +298,45 @@ def _owner_lines(graph: Graph, raw: dict[str, Any], as_of: date) -> tuple[list[s
     return lines, ""
 
 
+def _earliest_record(raw: dict[str, Any]) -> date | None:
+    """Find the earliest birth, born-by date, death or date someone was known alive."""
+    found: list[date] = []
+    for person in raw["people"]:
+        for key in ("born", "died"):
+            span = date_range(person.get(key))
+            if span is not None:
+                found.append(span[0])
+        for key in ("born_by", "alive_on"):
+            if person.get(key):
+                found.append(date.fromisoformat(person[key]))
+    return min(found, default=None)
+
+
+def _before_the_record(raw: dict[str, Any], as_of: date) -> str:
+    """Explain why the date is too early, or return an empty string."""
+    earliest = _earliest_record(raw)
+    if earliest is None or as_of >= earliest:
+        return ""
+    return (
+        f"{as_of} is before anything this family file records (its earliest date is"
+        f" {earliest}). Ask for {earliest} or later."
+    )
+
+
+def _undated_holding(raw: dict[str, Any]) -> str:
+    """Explain the assumption behind an answer before the first death."""
+    deaths = [
+        (span, p["id"]) for p in raw["people"] if (span := date_range(p.get("died"))) is not None
+    ]
+    if not deaths:
+        return "  assumed: the family file doesn't date when the holding began"
+    span, person = min(deaths)
+    return (
+        f"  assumed: the family file records who held the land only as of the first death"
+        f" ({person}, {_when(span)}), and doesn't date when the holding began"
+    )
+
+
 def holdings(family: str, as_of: date, development: bool = False, root: Path = REPO_ROOT) -> int:
     path = root / "families" / f"{family}.json"
     if not path.is_file():
@@ -308,6 +347,10 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
         raw = load_family(path, root)
     except FamilyError as error:
         print(f"family file refused by the loader: {error}", file=sys.stderr)
+        return 2
+    too_early = _before_the_record(raw, as_of)
+    if too_early:
+        print(too_early, file=sys.stderr)
         return 2
     book = load_rules(root)
     print("Every Heir holdings. Not legal advice.")
@@ -346,6 +389,8 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
             code = 1
         else:
             lines, reason = _owner_lines(graph, raw, as_of)
+            if lines and not counted:
+                lines.append(_undated_holding(raw))
             if lines:
                 print("\n".join(lines))
             if reason:
