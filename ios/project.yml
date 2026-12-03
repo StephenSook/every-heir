@@ -86,6 +86,8 @@ targets:
       - path: ../vectors
         type: folder
         buildPhase: resources
+      - path: ../web/tests/fixtures/own-family-vectors.json
+        buildPhase: resources
     dependencies:
       - target: EveryHeir
       - package: Relate

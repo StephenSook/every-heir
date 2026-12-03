@@ -181,7 +181,8 @@ final class OwnFamilyTests: XCTestCase {
         e = good
         e.death = "2010-05-01 to 2010-06-30"
         guard case .ready(let calls) = e.check(electionEras: []) else { return XCTFail("a range did not check") }
-        XCTAssertEqual(calls.asOf, "2010-06-30")
+        guard case .person(let holder)? = calls.entries.first else { return XCTFail("no first holder") }
+        XCTAssertEqual(holder.died?.to.description, "2010-06-30")
     }
 
     func testTheCallsAreTheWebsInItsOrder() throws {
@@ -207,8 +208,6 @@ final class OwnFamilyTests: XCTestCase {
                 .child(child: id["child 2"]!, parent: x),
                 .child(child: id["grandchild 1"]!, parent: id["child 2"]!),
             ])
-        XCTAssertEqual(calls.decedent, x)
-        XCTAssertEqual(calls.asOf, "2010-05-01")
     }
 
     func testTheRowsClearAnswersAndLinksAsTheWebDoes() {
@@ -498,8 +497,7 @@ final class OwnFamilyTests: XCTestCase {
         XCTAssertEqual(whole, ["a child": "1/1"])
     }
 
-    /// "Try the 1899 court death", answered with a child's part (as the 1899 court held), gets the
-    /// owners the court family's export expects on the last day of J. J. Reed's death.
+    /// The court example keeps the 1899 split and stops at Rachel Norman Reed's death.
     func testTheCourtExampleGetsTheExportsOwners() async throws {
         let export = try Export.load("reed-v-norman")
         let names = Dictionary(uniqueKeysWithValues: export.facts.people.map { ($0.id, $0.name) })
@@ -516,6 +514,35 @@ final class OwnFamilyTests: XCTestCase {
         XCTAssertEqual(shown, .shown)
         let got = try await shares(session, asOf: asOf)
         XCTAssertEqual(got, Dictionary(uniqueKeysWithValues: rows.map { (names[$0.owner]!, "\($0.num)/\($0.den)") }))
+        XCTAssertEqual(session.moment?.asOf.description, asOf)
+        let snapshot = try XCTUnwrap(session.snapshot)
+        XCTAssertEqual(snapshot.moments.map(\.id), [OwnFamilyEntry.holderID, "rachel-norman-reed"])
+        XCTAssertEqual(snapshot.moments.map(\.refusalCodes), [nil, ["no_heirs_in_scope"]])
+        session.selected = try XCTUnwrap(snapshot.moments.firstIndex { $0.id == "rachel-norman-reed" })
+        let read = try await session.worksheet()
+        let worksheet = try XCTUnwrap(read)
+        XCTAssertEqual(worksheet.asOf, "1920-01-01")
+        XCTAssertEqual(worksheet.owners.first { $0.id == "rachel-norman-reed" }?.share, got["Rachel Norman Reed"])
+        XCTAssertEqual(worksheet.missing, [
+            "Rachel Norman Reed's death is not worked out: No spouse or descendant of this person is entered here. "
+                + "Add them to work out this death."
+        ])
+    }
+
+    func testTheFirstDeathWithoutHeirsStopsTheForm() async throws {
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        var entry = fromEmpty()
+        entry.heirs = []
+        entry.marriages = []
+        entry.children = []
+        guard case .refused(let card)? = await session.startOwn(entry, eras: []) else { return XCTFail("not refused") }
+        XCTAssertEqual(card.code, "no_heirs_in_scope")
+        XCTAssertEqual(card.reason, "No spouse or descendant of this person is entered here. Add them to work out this death.")
+        XCTAssertTrue(card.fix.isEmpty)
+        XCTAssertNil(session.snapshot)
+        XCTAssertFalse(session.isOwn)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path), [])
     }
 
     /// The from-empty family, worked out on the phone, gets the engine's era and owners, read by

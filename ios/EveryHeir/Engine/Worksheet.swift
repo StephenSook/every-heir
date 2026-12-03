@@ -83,7 +83,7 @@ struct Worksheet: Equatable, Sendable {
         let name: String
         let share: String
         let words: String
-        /// "Died. Heirs not entered." for an owner whose own death is not settled.
+        /// The status of an owner who died and still holds the share.
         let status: String?
         let lines: [Line]
         /// "1/2 + 1/8 = 5/8" for an owner who holds through more than one line: each line's
@@ -113,14 +113,14 @@ struct Worksheet: Equatable, Sendable {
 
     static func build(
         snapshot: Snapshot, owners: [OwnerRow], unclear: [UnclearRow], asOf: CivilDate, made: Date,
-        version: String, storeHash: String, ownLinks: [Settle.ChildLink]? = nil
+        version: String, storeHash: String, ownLinks: [Settle.ChildLink]? = nil, refusals: Refusals? = nil
     ) throws -> Worksheet {
         let sheetOwners = try owners.map { row in
             let paths = try lines(to: row.owner, in: snapshot, asOf: asOf, ownLinks: ownLinks)
             var owner = Owner(
                 id: row.owner, name: row.name, share: "\(row.num)/\(row.den)",
                 words: FractionWords.say(num: row.num, den: row.den),
-                status: row.died_unsettled ? "Died. Heirs not entered." : nil,
+                status: row.died_unsettled ? "Estate unsettled" : nil,
                 lines: paths)
             if paths.count > 1 {
                 let total = try Rational(wireNum: row.num, wireDen: row.den)
@@ -130,13 +130,19 @@ struct Worksheet: Equatable, Sendable {
             }
             return owner
         }
-        var missing = owners.filter(\.died_unsettled).map { "\($0.name) died. Their heirs are not entered." }
+        let typedIn = ownLinks != nil
+        var missing = owners.filter(\.died_unsettled).flatMap { row -> [String] in
+            if let death = snapshot.moments.first(where: { $0.id == row.owner && !$0.settled }) {
+                return death.refusalNotes(refusals: refusals, typedIn: typedIn)
+            }
+            return [typedIn ? "Confirm the estate record and heirs." : "\(row.name) died. Their heirs are not entered."]
+        }
         missing += unclear.map { "\($0.name): the date of death is a range that includes \(asOf). A closer date settles it." }
         let day = ISO8601DateFormatter()
         day.formatOptions = [.withFullDate]
         return Worksheet(
             place: snapshot.tractName, asOf: asOf.description, made: day.string(from: made), version: version,
-            storeHash: storeHash, owners: sheetOwners, missing: missing, own: ownLinks != nil)
+            storeHash: storeHash, owners: sheetOwners, missing: missing, own: typedIn)
     }
 
     /// Every line of descent from the tract's first holders to `owner` on `asOf`: follow each

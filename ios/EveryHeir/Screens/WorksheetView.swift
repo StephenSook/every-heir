@@ -43,7 +43,9 @@ struct WorksheetView: View {
             if sheet.missing.isEmpty {
                 Text(Worksheet.nothingMissing).font(Typeface.body()).foregroundStyle(Palette.ink)
             } else {
-                ForEach(sheet.missing, id: \.self) { Text($0).font(Typeface.body()).foregroundStyle(Palette.ink) }
+                ForEach(Array(sheet.missing.enumerated()), id: \.offset) { _, note in
+                    Text(note).font(Typeface.body()).foregroundStyle(Palette.ink)
+                }
             }
             Text(Worksheet.limit).font(Typeface.body(14, relativeTo: .footnote)).foregroundStyle(Palette.quiet)
             if sheet.own {

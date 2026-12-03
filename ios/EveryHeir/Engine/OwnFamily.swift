@@ -1,10 +1,8 @@
 import EveryHeirCore
 import Foundation
 
-/// A family a person enters on "Start your own family", as the web's OwnFamilyForm takes it: the
-/// same fields, the same checks with the same words, and the same calls in the same order (the
-/// first holder, their holding, each heir, each marriage, each child link, then the first
-/// holder's death settled and the owners read on its last day).
+/// The facts a person enters on "Start your own family". The form checks them in the web's order.
+/// It sends all facts before any death settles.
 struct OwnFamilyEntry: Equatable, Sendable {
     enum Evidence: String, Equatable, Sendable {
         case alive
@@ -265,10 +263,6 @@ struct OwnFamilyEntry: Equatable, Sendable {
         let entries: [StoreEntry.Call]
         /// The child links as entered, for the worksheet's link sentences.
         let links: [Settle.ChildLink]
-        /// The first holder's death, settled after the entries.
-        let decedent: String
-        /// The day the owners are read: the last possible day of the death.
-        let asOf: String
         /// A refusal at the call after the entries: an heir's date in the right shape that is not
         /// a real day, refused as bad_value at that heir's call, after the calls before it.
         var stop: String? = nil
@@ -338,8 +332,7 @@ struct OwnFamilyEntry: Equatable, Sendable {
         }
         return .ready(
             Calls(
-                entries: entries, links: children.map { Settle.ChildLink(child: $0.child, parent: $0.parent) },
-                decedent: Self.holderID, asOf: span.to, stop: stop))
+                entries: entries, links: children.map { Settle.ChildLink(child: $0.child, parent: $0.parent) }, stop: stop))
     }
 
     /// A real day, as the engine's `date` takes one: year 0000 is refused.

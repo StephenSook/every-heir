@@ -36,6 +36,12 @@ struct LandView: View {
                                 .foregroundStyle(Palette.ink)
                                 .accessibilityIdentifier("as-of")
                         }
+                        let notes = snapshot.moments.flatMap {
+                            $0.refusalNotes(refusals: session.refusals, typedIn: session.isOwn)
+                        }
+                        ForEach(notes, id: \.self) { note in
+                            Text(note).font(Typeface.body()).foregroundStyle(Palette.stop)
+                        }
                         OwnersPanel(tract: snapshot.tract, asOf: moment.asOf.description)
                         stepper(count: snapshot.moments.count)
                         Text(Worksheet.limit)
@@ -233,7 +239,7 @@ struct OwnersPanel: View {
                     VStack(alignment: .leading, spacing: Space.s1) {
                         Text(owner.name).font(Typeface.body()).foregroundStyle(Palette.ink)
                         if owner.died_unsettled {
-                            Text("Died. Heirs not entered.").font(Typeface.body(13)).foregroundStyle(Palette.stop)
+                            Text("estate not worked out").font(Typeface.body(13)).foregroundStyle(Palette.stop)
                         }
                     }
                     Spacer(minLength: Space.s3)

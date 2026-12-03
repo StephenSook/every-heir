@@ -251,6 +251,30 @@ final class OwnFamilyUITests: XCTestCase {
             // Each share is compared with the export in CourtExampleTests, through the engine.
             XCTAssertTrue(owner.label.contains(name), owner.label)
         }
+
+        let reason = "Rachel Norman Reed's death is not worked out: No spouse or descendant of this person is entered here. "
+            + "Add them to work out this death."
+        let asOf = app.staticTexts["as-of"]
+        XCTAssertTrue(asOf.label.contains("1899-12-31"), asOf.label)
+        // A predicate, not a subscript: the apostrophe in "Reed's" breaks a string-identifier query.
+        let reasonText = app.staticTexts.matching(NSPredicate(format: "label == %@", reason)).firstMatch
+        XCTAssertTrue(reasonText.exists, "the stopped death is missing from the land")
+        let widow = element("owner-rachel-norman-reed")
+        XCTAssertFalse(widow.label.contains("estate not worked out"), widow.label)
+        let next = app.buttons["next-death"]
+        if !next.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(next.isEnabled)
+        next.tap()
+        wait(for: asOf, "label CONTAINS %@", "1920-01-01")
+        wait(for: widow, "label CONTAINS %@", "estate not worked out")
+        XCTAssertFalse(next.isEnabled)
+
+        app.buttons["open-worksheet"].tap()
+        XCTAssertTrue(app.staticTexts["FACTS STILL MISSING"].waitForExistence(timeout: 30))
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label == %@", reason)).firstMatch.exists,
+            "the worksheet omits the reason")
+        XCTAssertTrue(app.staticTexts["Estate unsettled"].exists)
     }
 
     // MARK: - Helpers
