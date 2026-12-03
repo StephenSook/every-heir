@@ -187,7 +187,12 @@ Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figu
 Rerun with the current engine (not blind): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7
   families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
   not blind: the engine changed since sealing
+
+J. C. Reed's row from the relate CLI, read-only on data/every-heir.rl:
+{"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
 ```
+
+Without the relate CLI, the last line is "relate CLI is not on PATH. Run bash scripts/install-relate.sh (see README section 'Install the relate CLI')."
 
 The first line is Reed v. Norman, the case the rules were built on. Every figure the court decided matches.
 
