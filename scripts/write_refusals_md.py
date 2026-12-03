@@ -1,0 +1,76 @@
+"""Write docs/refusals.md from docs/refusals.json: every refusal code, grouped by when it can
+happen, with the reason the page and the phones show and what to add or change. With --check,
+exit 1 if the committed page is not what a fresh run gives.
+
+    uv run python scripts/write_refusals_md.py [--check]
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "docs" / "refusals.json"
+OUTPUT = ROOT / "docs" / "refusals.md"
+# Each value `when` takes, in the order a family meets them, with its heading.
+GROUPS = (
+    ("entry", "While you enter the family"),
+    ("settle", "When a death is settled"),
+    ("court_check", "When the shares are checked against a court"),
+)
+
+
+def cell(text: str) -> str:
+    return " ".join(text.split()).replace("|", "\\|")
+
+
+def render(data: dict[str, Any]) -> str:
+    refusals: list[dict[str, Any]] = data["refusals"]
+    known = {name for name, _ in GROUPS}
+    for row in refusals:
+        unknown = set(row["when"]) - known
+        if unknown or not row["when"]:
+            raise ValueError(f"{row['code']}: when {row['when']!r}")
+    out = [
+        "# Refusals",
+        "",
+        "Every Heir stops and names the reason when the record can't settle a question, instead"
+        " of guessing. This page lists every refusal code the engine, the page and the phones can"
+        f" give ({len(refusals)} in all), with the reason they show and what to add or change.",
+        "",
+        "It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and"
+        " `--check` fails when it's stale. Not legal advice.",
+    ]
+    for name, heading in GROUPS:
+        rows = sorted((r for r in refusals if name in r["when"]), key=lambda r: r["code"])
+        if not rows:
+            continue
+        out += ["", f"## {heading}", "", "| Code | Why | What to do |", "| --- | --- | --- |"]
+        out += [f"| `{r['code']}` | {cell(r['reason'])} | {cell(r['fix'])} |" for r in rows]
+    return "\n".join(out) + "\n"
+
+
+def main(argv: list[str]) -> int:
+    text = render(json.loads(SOURCE.read_text(encoding="utf-8")))
+    target = OUTPUT
+    if argv[:1] == ["--path"] and len(argv) >= 2:
+        target, argv = Path(argv[1]), argv[2:]
+    if argv == ["--check"]:
+        if not target.is_file() or target.read_text(encoding="utf-8") != text:
+            print(f"{target.name} is stale: run scripts/write_refusals_md.py", file=sys.stderr)
+            return 1
+        print(f"{target.name} is current")
+        return 0
+    if argv:
+        print("usage: write_refusals_md.py [--path FILE] [--check]", file=sys.stderr)
+        return 2
+    target.write_text(text, encoding="utf-8")
+    print(f"wrote {target.name}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

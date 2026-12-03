@@ -16,12 +16,12 @@ The shares aren't typed in. Each death is replayed under the Georgia rule in for
 
 Heirs' property is land passed down with no will. Each time an owner dies, their share splits among the heirs the law names on that date. After a few generations it's hard to say who owns what, and a sale, a loan or a clear title needs that answer.
 
-Every Heir holds the family as a graph: who's whose child, who married whom, who died when, and who first held the land. It settles each death in date order under the Georgia rule in force that day and passes the share down each line. Then it answers who owns each tract on any date, as exact fractions, with the statute line and source behind every share. When the record can't settle a death, like when nobody knows who died first, it refuses and names the reason instead of guessing.
+Every Heir holds the family as a graph: who's whose child, who married whom, who died when, and who first held the land. It settles each death in date order under the Georgia rule in force that day and passes the share down each line. Then it answers who owns each tract on any date, as exact fractions, with the statute line and source behind every share. When the record can't settle a death, like when nobody knows who died first, it refuses and names the reason instead of guessing. Every reason it can give, with what to add or change, is in [docs/refusals.md](docs/refusals.md).
 
 ## How it uses Relate
 
 - Mode: single file.
-- Why this mode: One family store is small, a judge can open it with one command, and it's committed so the result can be checked without running the build.
+- Why this mode: One committed file that a judge opens read-only with one command, so the result can be checked without running the build. In memory it would vanish with the process, and a folder has no single SHA-256 to pin, commit and bundle on the phones.
 - What the graph models: `Person` nodes linked by `CHILD_OF`, `MARRIED` and `DIED_WITH` (no evidence of who died first), `HELD` from an original holder to a `Tract`, and `PASSED_TO` from each person who died to each heir, with the share as a fraction and the rule and quote behind it. Each settled death points at its `Rule` era with `SETTLED_UNDER`, and each rule points at the statute lines it rests on with `QUOTES`. What every node and relationship means is in [ontology/every-heir.yaml](ontology/every-heir.yaml), and the store keeps that ontology inside the `.rl` file.
 
 ```mermaid
@@ -54,6 +54,7 @@ It's pinned to Relate 1.5.0: the `relate-db` Python package runs the engine, and
 - Why one file and not a folder: Relate builds a store as a folder, and `relate clone` copies it into one `.rl` file. One file has one SHA-256 for `data/MANIFEST.sha256` to pin, so `store_opens.py` and both phones check they have the committed store before they read it.
 - Why not only in memory: the committed file is the result a judge checks, so it opens with one read-only command and no build. Only the page rebuilds in memory, for the reasons in its row.
 - A whole MCP session against the committed file, request by request, from a scripted client with no model: [docs/mcp-session.md](docs/mcp-session.md).
+- What Relate 1.5.0 does that shaped the code (no gcd function, 64-bit integers, random segment names, read-only opens, safe mode) is in [docs/relate-notes.md](docs/relate-notes.md), each point measured again by a test. It also lists the seven issues I filed on Relate while building this: [#1131](https://github.com/relatedb/relate/issues/1131), [#1132](https://github.com/relatedb/relate/issues/1132), [#1133](https://github.com/relatedb/relate/issues/1133), [#1134](https://github.com/relatedb/relate/issues/1134), [#1194](https://github.com/relatedb/relate/issues/1194), [#1195](https://github.com/relatedb/relate/issues/1195), [#1196](https://github.com/relatedb/relate/issues/1196).
 
 ### J. C. Reed's two paths
 
@@ -70,6 +71,22 @@ flowchart LR
   J -- "PASSED_TO 1/2" --> C
   R -- "PASSED_TO 1/4" --> C
 ```
+
+### Questions the graph answers
+
+Each row is a question the CLI, the page or the apps ask the store, the pattern at its heart, and the file it lives in. Every file only reads. A test runs each one read-only on `data/every-heir.rl` and checks its answer for Reed v. Norman.
+
+| Question | Pattern | File |
+| --- | --- | --- |
+| Who owns what share of a tract on a date, and by how many paths? | `(g)-[:PASSED_TO]->{0,30}(o:Person)` | [holdings.cypher](cypher/holdings.cypher) |
+| Whose death may or may not have happened by that date, so their share can't be placed? | `date($as_of) < o.died_to` | [holdings_unclear.cypher](cypher/holdings_unclear.cypher) |
+| Which descendants could take a share of a death, and did each one survive? | `(x)<-[:CHILD_OF]-{1,30}(d:Person)` | [descendants.cypher](cypher/descendants.cypher) |
+| Was the person who died married, and did the spouse survive? | `(x:Person {id: $x})-[:MARRIED]-(s:Person)` | [spouses.cypher](cypher/spouses.cypher) |
+| Do the shares from one death add up to exactly 1? | `(:Person {id: $x})-[e:PASSED_TO]->()` | [sum_shares.cypher](cypher/sum_shares.cypher) |
+| Which deaths are on record, in date order, and which are settled? | `EXISTS { MATCH (p)-[:SETTLED_UNDER]->() }` | [deaths.cypher](cypher/deaths.cypher) |
+| Which Georgia rule eras wait on a widow's election? | `(r:Rule {requires_election: true})` | [election_eras.cypher](cypher/election_eras.cypher) |
+| Who first held the tract, and what share? | `(:Tract {id: $tract})<-[h:HELD]-(p:Person)` | [tract_holders.cypher](cypher/tract_holders.cypher) |
+| Which Relate version is the store running on? | `CALL dbms.components()` | [engine_version.cypher](cypher/engine_version.cypher) |
 
 ### Relate primitives
 
@@ -160,6 +177,22 @@ The sealed block is the blind test. Eight court cases were held out. Their facts
 
 The rerun block replays the same eight cases with today's engine. The engine changed after the seal, and every change is listed in `docs/CHANGES-AFTER-SEAL.md`, so this run isn't blind. Its numbers are the same.
 
+### Install the relate CLI
+
+The quick start doesn't need it. The `relate` line and the MCP config in [Ask the store yourself](#ask-the-store-yourself) do. `scripts/install-relate.sh` downloads the relate CLI 1.5.0 for macOS or Linux, on arm64 or x86_64, from the v1.5.0 release. It checks the file's SHA-256 against the one pinned in the script and installs it in `~/.local/bin` only if they match. Give it another folder as its argument if `~/.local/bin` isn't on your PATH. CI installs relate with the same script.
+
+```bash
+bash scripts/install-relate.sh
+~/.local/bin/relate --version
+```
+
+`relate --version` prints:
+
+```text
+Relate v1.5.0
+License: Apache 2.0 (binary)
+```
+
 ## Where the data lives
 
 - The committed store is `data/every-heir.rl`, one Relate 1.5.0 file holding Reed v. Norman with every death settled. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family.
@@ -187,7 +220,7 @@ DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --m
 
 - `holdings` replays one family and prints who owns each tract on that date, with the statute line and source behind every share. Any family id in `families/` works.
 - `store_opens.py` opens the committed store read-only with no `RELATE_PREVIEW` set. It checks the file's SHA-256 against `data/MANIFEST.sha256` and checks that its owners on both dates equal `data/export/reed-v-norman.json`.
-- The `relate` line needs the relate CLI 1.5.0. It runs the engine's own holdings query on the store, read-only, and prints one JSON row per owner. J. C. Reed's row:
+- The `relate` line needs the relate CLI 1.5.0 ([install it](#install-the-relate-cli)). It runs the engine's own holdings query on the store, read-only, and prints one JSON row per owner. J. C. Reed's row:
 
 ```text
 {"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}

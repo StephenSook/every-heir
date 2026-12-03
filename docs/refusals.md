@@ -1,0 +1,60 @@
+# Refusals
+
+Every Heir stops and names the reason when the record can't settle a question, instead of guessing. This page lists every refusal code the engine, the page and the phones can give (40 in all), with the reason they show and what to add or change.
+
+It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and `--check` fails when it's stale. Not legal advice.
+
+## While you enter the family
+
+| Code | Why | What to do |
+| --- | --- | --- |
+| `already_linked` | This child is already linked to this parent. | Enter each child link once. |
+| `bad_date_range` | A date range ends before it starts. | Put the earlier date first. |
+| `bad_value` | A value is not in the form the engine takes. | Check this entry's format. |
+| `child_born_before_parent` | The child's birth dates end before the parent's begin. | Check both birth dates. |
+| `cycle` | This link would make a person their own ancestor. | Check which person is the parent. |
+| `deaths_ordered` | The dates already show who died first, so the two deaths are not simultaneous. | Remove the simultaneous-death entry, or check the death dates. |
+| `duplicate_holding` | This person already holds this tract. | Enter each holding once. |
+| `duplicate_person` | A person with this id is already entered. | Use a new id, or edit the person already entered. |
+| `facts_frozen` | Shares are already worked out, so this needs to be an edit. | An edit replays every worked-out death. |
+| `inheritance_unconfirmed` | This person isn't confirmed as able to inherit from this parent. | Link them only if they're a birth child of this parent, not adopted out, not born outside the marriage without proof, and not the parent's killer. The engine can't check these facts, so it doesn't work out shares through this link. |
+| `married_in_line` | This would marry a person to their own ancestor or descendant. | Check the marriage and the parent links in the record. |
+| `tract_over_one` | This tract would be held as more than one whole. | Check the shares entered for this tract. |
+| `unknown_person` | A link names someone who has not been entered. | Add the person first. |
+
+## When a death is settled
+
+| Code | Why | What to do |
+| --- | --- | --- |
+| `all_children_predeceased` | Every child died before this person and no spouse survived. The rule for that case, where the nearest relatives take, is not built yet. | Nothing you can add changes this. The engine stops here instead of guessing. |
+| `already_settled` | This death's shares are already worked out. | To change a fact, make it as an edit; every worked-out death is then replayed. |
+| `birth_unclear` | A descendant's birth dates overlap the death, so the record does not show whether they were born before it. | Narrow the birth dates if the record supports it. The engine will not guess. |
+| `born_after` | A grandchild or later descendant was born after this person died. That case is not built yet, so the engine does not settle this death. | Check the birth date. |
+| `chain_too_deep` | A share would pass through more than 30 deaths in a row, more than the engine follows. | Nothing you can add changes this. The engine stops rather than cut a share's path short. |
+| `descent_too_deep` | Someone sits more than 30 generations below this person, more than the engine follows. | Nothing you can add changes this. The engine stops rather than leave someone out. |
+| `election_unknown` | The record does not say whether the widow took dower or a child's part, and this era's rule depends on that choice. | Add the widow's election if the record states it. |
+| `era_span` | The death dates cross the start of a new rule, so the engine cannot tell which rule applies. | Narrow the death dates if the record supports it. |
+| `no_death_date` | This person has no recorded date of death. | Add a death date or range from the record. |
+| `no_era` | No rule has been entered for a death on these dates. | Nothing you can add changes this. This period is not covered yet. |
+| `no_heirs_in_scope` | No spouse or descendant survived. Other relatives, such as parents and siblings, are not covered yet. | Nothing you can add changes this. This case is not built yet. |
+| `no_living_descendants` | No descendant is shown living, so the equal-split comparison has no one to split among. | Add a date when they were known to be alive, if the record shows one. |
+| `not_person_checked` | A person has not checked this rule's quotes yet, so results do not use it. | Nothing you can add changes this. A person has to check the rule first. |
+| `posthumous_child` | A child was born after this person died. Children born after a death are not built yet. | Nothing you can add changes this. This case is not built yet. |
+| `rule_date_disputed` | The start date of this rule is disputed: the 1968 act has no effective date, and Seymour v. Presley (1977) applies the old rule to deaths before July 1, 1969. | Nothing you can add changes this. The engine does not settle deaths in this period. |
+| `share_arithmetic_out_of_range` | A share's numbers grew too large to work out exactly. | Nothing you can add changes this. The engine stops rather than round. |
+| `share_out_of_bounds` | A worked-out share is not above 0 and at most 1, so the rule's values cannot be right. | Nothing you can add changes this. The rule needs fixing. |
+| `shares_count_unsettled` | The law is not settled on whether the spouse counts as one of the shares here, and the two readings give different shares. | Nothing you can add changes this. The engine will not pick a reading. |
+| `shares_do_not_sum` | The shares for this death do not add up to exactly 1. | Nothing you can add changes this. This is the engine checking its own work. |
+| `simultaneous_death_rule_unread` | No evidence shows who died first, and no rule for deaths in that order has been read for this date. | Nothing you can add changes this. A rule for this period has to be read first. |
+| `spouse_not_covered` | This era's rule covers widows only, and this spouse is not recorded as one. | Check the spouse's sex in the record. |
+| `survivorship_unclear` | The record does not show whether someone outlived the person who died. | Add a date when they were known to be alive, if the record shows one. |
+| `two_lines_of_descent` | Someone descends from this person by more than one line. That case is not built yet. | Nothing you can add changes this. This case is not built yet. |
+| `two_spouses` | More than one spouse survived. That case is not built yet. | Check the marriages in the record. |
+| `unverified_era` | This rule isn't verified yet. Its quotes don't check against their source, or its statute wording hasn't been read. | Nothing you can add changes this. The rule has to check first. |
+| `unverified_survivorship_rule` | This survivorship rule's quote does not check against its source. | Nothing you can add changes this. The rule has to check first. |
+
+## When the shares are checked against a court
+
+| Code | Why | What to do |
+| --- | --- | --- |
+| `earlier_death_refused` | An earlier death in this family was refused, so this one was not replayed. | Fix the earlier death first. |
