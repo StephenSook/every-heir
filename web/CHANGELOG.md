@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- In Reed v. Norman, the owner's path panel shows the opinion's own sentences about that person under "From the opinion", with the citation.
 - The path panel's lines come from Relate's own owner_paths.cypher query, in its order, for court, edited and typed-in families; two people with one name still keep their own steps.
 - A printed page no longer shows the loading strip over its text when you print in the second after the page is ready.
 - The as_of_unclear card takes its reason and fix only from docs/refusals.json, the catalogue the phones use too.
