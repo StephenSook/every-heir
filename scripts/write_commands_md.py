@@ -86,6 +86,28 @@ COMMANDS = (
         example=f"{CLI} holdings --family reed-v-norman --asof 1920-12-31",
     ),
     Command(
+        "everyheir explain",
+        f"{CLI} explain [--tract TRACT] [--asof YYYY-MM-DD]",
+        "Show Relate's own PROFILE plan for the holdings query on the committed store.",
+        "Reads `data/every-heir.rl` read-only through the relate CLI.",
+        (
+            (0, "The plan was printed."),
+            (1, "Relate failed or timed out, or its plan could not be read."),
+            (2, "The relate CLI is not on PATH, or the arguments are invalid."),
+        ),
+        skip="its per-operator timings change on every run, so its output can't be pasted exactly.",
+        help_command=f"{CLI} explain --help",
+    ),
+    Command(
+        "everyheir mcp",
+        f"{CLI} mcp",
+        "Serve the model test's seven family entry tools over MCP stdio.",
+        "Reads requests on stdin and writes replies on stdout until stdin closes.",
+        ((0, "Stdin closed and the server stopped."), BAD_ARGS),
+        skip="it waits for MCP requests on stdin.",
+        help_command=f"{CLI} mcp --help",
+    ),
+    Command(
         "everyheir model-test",
         f"{CLI} model-test [--runs N] [--max-usd USD] [--concurrency N] [--label LABEL]",
         "Run the model test with and without the graph.",
@@ -96,7 +118,7 @@ COMMANDS = (
             (1, "The command refused to save a record that contained a secret."),
             MODEL_ARGS,
         ),
-        skip="the default mode calls the Anthropic API and writes records.",
+        skip="the default mode calls the model's API with a key and writes records.",
         help_command=f"{CLI} model-test --help",
     ),
     Command(
@@ -117,7 +139,7 @@ COMMANDS = (
             (1, "A reply was unusable, a run was skipped, or a record was refused."),
             MODEL_ARGS,
         ),
-        skip="smoke mode calls the Anthropic API and writes records.",
+        skip="smoke mode calls the model's API with a key and writes records.",
         help_command=f"{CLI} model-test --help",
     ),
     python_script(

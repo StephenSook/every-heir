@@ -233,6 +233,57 @@ the premises in dispute, Catoosa County (reed-premises), owners on 1920-12-31:
 Not legal advice.
 ```
 
+## `everyheir explain`
+
+Show Relate's own PROFILE plan for the holdings query on the committed store.
+
+```bash
+uv run --frozen everyheir explain [--tract TRACT] [--asof YYYY-MM-DD]
+```
+
+Reads `data/every-heir.rl` read-only through the relate CLI.
+
+- Exit `0` means the plan was printed.
+- Exit `1` means relate failed or timed out, or its plan could not be read.
+- Exit `2` means the relate CLI is not on PATH, or the arguments are invalid.
+
+Not run for this page: its per-operator timings change on every run, so its output can't be pasted exactly.
+
+Help from `uv run --frozen everyheir explain --help`.
+
+```text
+usage: everyheir explain [-h] [--tract TRACT] [--asof ASOF]
+
+options:
+  -h, --help     show this help message and exit
+  --tract TRACT  the tract id
+  --asof ASOF    the date, YYYY-MM-DD
+```
+
+## `everyheir mcp`
+
+Serve the model test's seven family entry tools over MCP stdio.
+
+```bash
+uv run --frozen everyheir mcp
+```
+
+Reads requests on stdin and writes replies on stdout until stdin closes.
+
+- Exit `0` means stdin closed and the server stopped.
+- Exit `2` means the arguments are invalid.
+
+Not run for this page: it waits for MCP requests on stdin.
+
+Help from `uv run --frozen everyheir mcp --help`.
+
+```text
+usage: everyheir mcp [-h]
+
+options:
+  -h, --help  show this help message and exit
+```
+
 ## `everyheir model-test`
 
 Run the model test with and without the graph.
@@ -247,7 +298,7 @@ Reads the registered inputs and writes records under `eval/records/`. Use `--che
 - Exit `1` means the command refused to save a record that contained a secret.
 - Exit `2` means the arguments, credentials, registration or run setup failed a check.
 
-Not run for this page: the default mode calls the Anthropic API and writes records.
+Not run for this page: the default mode calls the model's API with a key and writes records.
 
 Help from `uv run --frozen everyheir model-test --help`.
 
@@ -364,7 +415,7 @@ Writes the runs and summary under `eval/smoke/`.
 - Exit `1` means a reply was unusable, a run was skipped, or a record was refused.
 - Exit `2` means the arguments, credentials, registration or run setup failed a check.
 
-Not run for this page: smoke mode calls the Anthropic API and writes records.
+Not run for this page: smoke mode calls the model's API with a key and writes records.
 
 Help from `uv run --frozen everyheir model-test --help`.
 
@@ -521,6 +572,9 @@ relate-cli-pin: WIRED, PIN = "1.5.0" in scripts/relate_version_assert.py, tested
 judge-quick-start: WIRED, uv run --frozen everyheir check-opinions in scripts/judge-demo.sh, tested by tests/test_judge_demo.py::test_with_uv_it_prints_the_readme_line
 sealed-blind-test: WIRED, Pin("2da54fc" in src/everyheir/sealed.py, tested by tests/test_sealed.py::test_the_pin_is_the_record_at_the_seal_commit
 holdings-command: WIRED, add_parser("holdings" in src/everyheir/cli.py, tested by tests/test_holdings_command.py::test_the_owners_on_the_court_date_equal_the_export
+holdings-lists-family-ids: WIRED, the families are: {known} in src/everyheir/cli.py, tested by tests/test_holdings_command.py::test_an_unknown_family_lists_only_family_ids
+holdings-refuses-before-the-record: WIRED, is before anything this family file records in src/everyheir/cli.py, tested by tests/test_holdings_command.py::test_a_date_before_anything_the_family_file_records_is_refused
+holdings-undated-first-holding: WIRED, doesn't date when the holding began in src/everyheir/cli.py, tested by tests/test_holdings_command.py::test_the_earliest_record_answers_with_the_undated_holding_assumption
 store-opens-read-only: WIRED, did not open read-only in scripts/store_opens.py, tested by tests/test_store_opens.py::test_the_committed_store_opens_and_returns_the_export_rows
 mcp-door: WIRED, "--mcp" in tests/test_mcp_door.py, tested by tests/test_mcp_door.py::test_the_readme_config_serves_the_store_read_only
 mcp-two-tools: WIRED, ["get_schema", "read_cypher"] in tests/test_mcp_door.py, tested by tests/test_mcp_door.py::test_the_readme_config_serves_the_store_read_only
@@ -531,6 +585,7 @@ random-vectors: WIRED, COUNT = 500 in src/everyheir/vectors.py, tested by tests/
 scale-121-deaths: WIRED, assert len(deaths) == 121 in tests/test_scale.py, tested by tests/test_scale.py::test_a_six_generation_family_settles_every_death_within_the_stated_time
 scale-5-seconds: WIRED, SECONDS = 5.0 in tests/test_scale.py, tested by tests/test_scale.py::test_a_six_generation_family_settles_every_death_within_the_stated_time
 sources-manifest: WIRED, "sha256" in sources/manifest.json, tested by tests/test_rules.py::test_an_edited_source_file_unverifies_the_era
+source-pages: WIRED, "statutes": [ in sources/pages.json, tested by tests/test_source_pages.py::test_page_urls_follow_the_source_manifest
 worksheet-not-advice: WIRED, not legal advice. Bring this worksheet to a lawyer. in web/src/ui/Worksheet.tsx, tested by web/tests/e2e/worksheet.e2e.ts::says_not_legal_advice
 license: WIRED, license = "Apache-2.0" in pyproject.toml, tested by tests/test_readme_licenses.py::test_the_code_is_under_the_apache_license_the_readme_names
 claims-ledger: WIRED, LEDGER = Path("claims") / "claims.yml" in scripts/claims_grep.py, tested by tests/test_claims_ledger.py::test_the_repos_own_ledger_passes_and_covers_the_readme
@@ -570,6 +625,7 @@ heirs-property-extent-checked: WIRED, the quote is not in the PDF's text in scri
 relate-cli-read-only-refusal: WIRED, assert result.returncode == 6 in tests/test_relate_cli_block.py, tested by tests/test_relate_cli_block.py::test_the_refused_write_exits_6_and_says_why
 relate-cli-writable-control: WIRED, def test_the_same_write_works_on_a_copy_opened_for_writing in tests/test_relate_cli_block.py, tested by tests/test_relate_cli_block.py::test_the_same_write_works_on_a_copy_opened_for_writing
 relate-cli-block-output: WIRED, assert "".join(out) == shown in tests/test_relate_cli_block.py, tested by tests/test_relate_cli_block.py::test_the_block_prints_what_the_readme_shows_and_leaves_the_store_alone
+relate-holdings-profile: WIRED, PROFILE {query} in src/everyheir/explain.py, tested by tests/test_explain.py::test_explain_prints_the_profile_and_keeps_the_store_bytes
 csv-seed-block: WIRED, def test_the_readme_block_runs_as_printed in tests/test_csv_import.py, tested by tests/test_csv_import.py::test_the_readme_block_runs_as_printed
 csv-block-stops-on-failure: WIRED, def test_the_readme_block_stops_when_the_import_fails in tests/test_csv_import.py, tested by tests/test_csv_import.py::test_the_readme_block_stops_when_the_import_fails
 csv-stored-types: WIRED, def test_an_imported_family_stores_what_the_engine_stores in tests/test_csv_import.py, tested by tests/test_csv_import.py::test_an_imported_family_stores_what_the_engine_stores
@@ -578,7 +634,32 @@ csv-every-family-vs-engine: WIRED, def test_an_imported_family_owns_what_the_eng
 csv-check-drift: WIRED, def test_check_fails_on_a_changed_file in tests/test_csv_import.py, tested by tests/test_csv_import.py::test_check_fails_on_a_changed_file
 readme-results-block: WIRED, def render_block in scripts/write_readme_results.py, tested by tests/test_readme_results.py::test_the_committed_block_is_what_the_facts_give
 readme-results-court-figure-alone: WIRED, def stated_alone_without_survival in scripts/write_readme_results.py, tested by tests/test_readme_results.py::test_who_died_first_is_checked_against_the_records
-WIRED rows: 74 name their test, 8 say why no test can check them
+troubleshooting-relate-missing: WIRED, relate CLI is not on PATH. Run bash scripts/install-relate.sh (see README section 'Install the relate CLI'). in scripts/judge-demo.sh, tested by tests/test_judge_demo.py::test_without_relate_it_prints_the_readme_install_line
+troubleshooting-install-command: WIRED, install -m 0755 "$work/relate" "$dir/relate" in scripts/install-relate.sh, tested by tests/test_install_relate.py::test_a_file_matching_its_pin_installs_and_prints_the_readme_version
+troubleshooting-install-folder: WIRED, dir=${1:-$HOME/.local/bin} in scripts/install-relate.sh, tested by tests/test_readme_troubleshooting.py::test_missing_relate_message_and_install_link
+troubleshooting-refused-write: WIRED, assert result.returncode == 6 in tests/test_relate_cli_block.py, tested by tests/test_relate_cli_block.py::test_the_refused_write_exits_6_and_says_why
+troubleshooting-read-only-example: WIRED, assert len(lines) == 3 and all("--read-only" in line for line in lines) in tests/test_relate_cli_block.py, tested by tests/test_relate_cli_block.py::test_the_block_prints_what_the_readme_shows_and_leaves_the_store_alone
+troubleshooting-unchanged-store: WIRED, assert hashlib.sha256(store.STORE.read_bytes()).hexdigest() == before in tests/test_relate_cli_block.py, tested by tests/test_relate_cli_block.py::test_the_block_prints_what_the_readme_shows_and_leaves_the_store_alone
+troubleshooting-write-on-copy: WIRED, def test_read_only_write_and_writable_copy in tests/test_readme_troubleshooting.py, tested by tests/test_readme_troubleshooting.py::test_read_only_write_and_writable_copy
+troubleshooting-shallow-clone: WIRED, --check needs the full git history, and this clone is shallow: run in src/everyheir/modeltest/records.py, tested by tests/test_readme_troubleshooting.py::test_shallow_clone_message_and_fix
+troubleshooting-unshallow-fix: WIRED, git fetch --unshallow in src/everyheir/modeltest/records.py, tested by tests/test_readme_troubleshooting.py::test_shallow_clone_message_and_fix
+troubleshooting-compose-missing-sha: WIRED, ${EVERY_HEIR_BUILD_SHA:?Set EVERY_HEIR_BUILD_SHA to the full Git commit SHA as shown in the README} in compose.yaml, tested by tests/test_readme_troubleshooting.py::test_compose_config_requires_the_build_sha
+troubleshooting-compose-sha-fix: WIRED, EVERY_HEIR_BUILD_SHA="$(git rev-parse HEAD)" docker compose up --build in tests/test_readme_troubleshooting.py, tested by tests/test_readme_troubleshooting.py::test_compose_message_command_and_quick_start_link
+troubleshooting-without-docker: WIRED, uv run --frozen everyheir check-opinions in scripts/judge-demo.sh, tested by tests/test_judge_demo.py::test_with_uv_it_prints_the_readme_line
+troubleshooting-python-version: WIRED, judge-demo: needs uv, or Python 3.12 or later as $python in scripts/judge-demo.sh, tested by tests/test_judge_demo.py::test_without_uv_an_old_python_is_refused_by_name
+troubleshooting-python-override: WIRED, python=${PYTHON:-python3} in scripts/judge-demo.sh, tested by tests/test_readme_troubleshooting.py::test_old_python_message_and_override
+ai-use-core-path: WIRED, def test_core_paths_do_not_use_anthropic in tests/test_readme_ai_use.py, tested by tests/test_readme_ai_use.py::test_core_paths_do_not_use_anthropic
+ai-use-model-call: WIRED, self.client.messages.create( in src/everyheir/modeltest/runner.py, tested by tests/test_readme_ai_use.py::test_core_paths_do_not_use_anthropic
+model-test-pinned-api: WIRED, MODEL = "claude-opus-5-5" in src/everyheir/modeltest/runner.py, tested by tests/test_modeltest_offline.py::test_request_names_no_fallback_model
+model-test-api-key: WIRED, def load_env(root: Path) -> None: in src/everyheir/modeltest/command.py, tested by tests/test_modeltest_offline.py::test_the_env_file_is_read_for_the_two_keys_only
+model-test-registered-command: WIRED, assert KEYED_COMMAND in registered.splitlines() in tests/test_readme_ai_use.py, tested by tests/test_readme_ai_use.py::test_readme_commands_match_the_parser_and_registration
+model-test-optional-extra: WIRED, anthropic==2.14.0 in pyproject.toml, tested by tests/test_readme_ai_use.py::test_readme_commands_match_the_parser_and_registration
+model-test-keyed-run-checks: WIRED, dirty = tree_problem(root) in src/everyheir/modeltest/command.py, tested by tests/test_modeltest_offline.py::test_a_keyed_run_needs_a_key_the_pinned_model_and_a_cap
+model-test-offline-check: WIRED, records.check_at_registration(root) in src/everyheir/modeltest/command.py, tested by tests/test_modeltest_offline.py::test_check_passes_on_the_committed_records
+family-entry-mcp: WIRED, from everyheir.modeltest.tools import TOOLS, Session in src/everyheir/mcp_server.py, tested by tests/test_mcp_server.py::test_mcp_lists_registered_tools
+family-entry-session-graph: WIRED, self.entry = Graph.new(book=book) in src/everyheir/modeltest/tools.py, tested by tests/test_mcp_server.py::test_mcp_replays_all_arm_b_runs
+family-entry-instructions: WIRED, "instructions": "Georgia only, not legal advice" in src/everyheir/mcp_server.py, tested by tests/test_mcp_server.py::test_mcp_initialize
+WIRED rows: 104 name their test, 8 say why no test can check them
 ```
 
 ## `scripts/fetch_sources.py`
@@ -1011,8 +1092,8 @@ Stdout
 
 ```text
  1 yes embedded open: src/everyheir/engine.py:304 (+7 more)
- 2 yes CLI with JSON output: README.md:297 (+4 more)
- 3 yes committed single-file store: scripts/judge-demo.sh:33 (+17 more)
+ 2 yes CLI with JSON output: README.md:306 (+4 more)
+ 3 yes committed single-file store: scripts/judge-demo.sh:33 (+18 more)
  4 yes constraints and indexes: cypher/store_constraints.cypher:4 (+0 more)
  5 yes graph types (the ontology, applied): cypher/ontology_apply.cypher:3 (+2 more)
  6 yes multi-hop and quantified paths: cypher/baseline_descendants.cypher:5 (+8 more)
@@ -1023,10 +1104,10 @@ Stdout
 11 no  geospatial: -
 12 yes temporal modelling: cypher/add_person.cypher:1 (+15 more)
 13 yes transactions: src/everyheir/engine.py:586 (+1 more)
-14 no  EXPLAIN and PROFILE shown to a user: -
+14 yes EXPLAIN and PROFILE shown to a user: src/everyheir/explain.py:83 (+0 more)
 15 yes MCP driven by an agent host: web/src/ui/JudgePage.tsx:7 (+0 more)
-16 yes agent skill: README.md:348 (+0 more)
-17 yes Bolt or HTTP: README.md:357 (+1 more)
+16 yes agent skill: README.md:357 (+0 more)
+17 yes Bolt or HTTP: README.md:366 (+1 more)
 18 no  pull and push: -
 19 yes WASM in a page: web/src/engine/edit-facts.ts:1 (+14 more)
 20 no  extensions: -
@@ -1034,7 +1115,7 @@ Stdout
 22 no  Arrow or pandas handoff: -
 23 no  read-only follower: -
 24 no  safe mode used on purpose: -
-13 of 24 capability families on the judged path (walked 136 files)
+14 of 24 capability families on the judged path (walked 138 files)
 ```
 
 ## `scripts/relate_forward.sh`

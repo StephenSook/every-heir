@@ -32,7 +32,7 @@ Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scrip
 
 1. From a fresh clone, run `bash scripts/judge-demo.sh` (the [quick start](#keyless-quick-start-without-docker)). For every court case in the repo it prints the court's share, the engine's share and an equal split's share for each heir, then the totals.
 2. [Ask the store yourself](#ask-the-store-yourself). One read-only `relate` line on `data/every-heir.rl` shows J. C. Reed holding 5/8 of the land by two paths.
-3. Point your own agent at the same store with the [MCP config](#ask-the-store-yourself), or replay any family on any date with `uv run everyheir holdings`.
+3. Point your own agent at the same store with the [MCP config](#ask-the-store-yourself), or replay any family on any date from its earliest record with `uv run everyheir holdings`.
 
 [docs/JUDGES.md](docs/JUDGES.md) has the same walk with links into the page, and where each judging criterion is answered.
 
@@ -272,6 +272,14 @@ Relate v1.5.0
 License: Apache 2.0 (binary)
 ```
 
+### Troubleshooting
+
+- The shell says `relate: command not found`, or the demo ends with `relate CLI is not on PATH. Run bash scripts/install-relate.sh (see README section 'Install the relate CLI').` Run `bash scripts/install-relate.sh`. The script installs into `~/.local/bin` unless you give it another folder as its argument. See [Install the relate CLI](#install-the-relate-cli).
+- Relate refuses the write on the committed store with exit code 6. This is expected. The [CLI example](#check-it-yourself-with-the-relate-cli) opens the store read-only. The file stays byte for byte the same. To try the write on a copy, run `dir="$(mktemp -d "${TMPDIR:-/tmp}/every-heir.XXXXXX")" && cp data/every-heir.rl "$dir/every-heir.rl" && DO_NOT_TRACK=1 relate --database "$dir/every-heir.rl" "MATCH (p:Person {id: 'jc-reed'}) SET p.name = 'Someone else'"`.
+- In a shallow clone, `uv run everyheir model-test --check` stops with `PROBLEM: --check needs the full git history, and this clone is shallow: run git fetch --unshallow`. Run `git fetch --unshallow`, then run the check again.
+- If you run `docker compose up --build` without `EVERY_HEIR_BUILD_SHA`, Compose stops with `Set EVERY_HEIR_BUILD_SHA to the full Git commit SHA as shown in the README`. Run `EVERY_HEIR_BUILD_SHA="$(git rev-parse HEAD)" docker compose up --build`. The [keyless quick start](#keyless-quick-start-without-docker) runs without Docker.
+- If you use python3 older than 3.12 without uv, `bash scripts/judge-demo.sh` exits 2 with `judge-demo: needs uv, or Python 3.12 or later as python3`. Install uv or set `PYTHON` to Python 3.12 or later. For example, run `PYTHON=python3.12 bash scripts/judge-demo.sh`.
+
 ## Where the data lives
 
 - The committed store is `data/every-heir.rl`, one Relate 1.5.0 file holding Reed v. Norman with every death settled. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family.
@@ -286,6 +294,7 @@ License: Apache 2.0 (binary)
 | Georgia Laws (session laws), [Digital Library of Georgia](https://dlg.usg.edu) text layer | 1968 and 1969 | Government edicts | `Quote` nodes for when the rule changed |
 
 Every source's URL, SHA-256 and the lines read from it are in `sources/manifest.json`.
+Find a readable page for each statute quote and each court opinion in [`sources/pages.json`](sources/pages.json) (an Internet Archive scan page, a Code section, a session-law record or a case.law page).
 
 ### Ask the store yourself
 
@@ -297,7 +306,7 @@ uv run python scripts/store_opens.py data/every-heir.rl
 DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --max-rows 0 --param tract=reed-premises --param 'as_of="1920-12-31"' "$(cat cypher/holdings.cypher)"
 ```
 
-- `holdings` replays one family and prints who owns each tract on that date, with the statute line and source behind every share. Any family id in `families/` works.
+- `holdings` replays one family and prints who owns each tract on that date, with the statute line and source behind every share. If `holdings` reports an unknown family id, pick an id from the list it prints. A date before the earliest date in the family file is refused with exit 2. Before the first death it still answers, with an `assumed:` line saying the file doesn't date when that holding began.
 - `store_opens.py` opens the committed store read-only with no `RELATE_PREVIEW` set. It checks the file's SHA-256 against `data/MANIFEST.sha256` and checks that its owners on both dates equal `data/export/reed-v-norman.json`.
 - The `relate` line needs the relate CLI 1.5.0 ([install it](#install-the-relate-cli)). It runs the engine's own holdings query on the store, read-only, and prints one JSON row per owner. J. C. Reed's row:
 
@@ -379,6 +388,25 @@ the premises in dispute, Catoosa County -> J. J. Reed -> Rachel Norman Reed -> J
 
 Writes fail because the store is loaded read-only, and Ctrl-C stops the server.
 
+### Enter a family with MCP
+
+`uv run everyheir mcp` serves the seven model test tools over stdio.
+Each connection starts with a fresh graph in memory, so nothing is written to the committed store.
+The server's instructions to the client say Georgia only, not legal advice.
+Use this config and start your MCP client from the repo root.
+
+```json
+{
+  "mcpServers": {
+    "every-heir-entry": {
+      "command": "uv",
+      "args": ["run", "everyheir", "mcp"],
+      "env": {"DO_NOT_TRACK": "1"}
+    }
+  }
+}
+```
+
 ### Check it yourself with the relate CLI
 
 These lines open the committed store read-only and pass values in as parameters. The last one tries a write. Each needs the relate CLI 1.5.0 and runs from the repo root.
@@ -402,6 +430,32 @@ refused, exit 6
 - The first line passes J. C. Reed's id as `$id` and follows his `CHILD_OF` links to both parents. That's why his share comes down two paths.
 - The second line lists each death the store settled and the rule era it was settled under.
 - The third line tries to rename J. C. Reed. The same statement works on a copy opened for writing, but a read-only open refuses it with exit code 6 (`WriteOnReadOnlyAccessDatabase`), and the store file stays byte for byte the same.
+
+### Relate's plan for the holdings query
+
+`uv run everyheir explain` shows Relate's PROFILE plan for the holdings query on the committed store.
+
+```bash
+uv run everyheir explain
+```
+
+```text
+Relate's own PROFILE plan for cypher/holdings.cypher, read-only on data/every-heir.rl
+8 rows for reed-premises on 1920-12-31
+planner relate 1.5.0, runtime relate 1.5.0
+Operator                      Rows  DB hits  Time (ms)  Details
+ProduceResults                   8        0      0.040  6 item(s), ordered
+  Projection                     8        0      0.458  3 item(s)
+    EagerAggregation             8        0      0.014  2 item(s), keys: o, aggregation
+      Projection                 9        0      0.817  2 item(s)
+        Expand                   9       51      0.348  p = (g)-[:PASSED_TO*0..30]->(o:Person), WHERE filter, strategy: FrontierNfa
+          NodeIndexSeek          1        2      0.116  RANGE INDEX t:Tract(id) WHERE id = $tract, (t:Tract)<-[h:HELD]-(g:Person), strategy: MorselPipeline
+            NodeIndexSeek        -        -          -  fused into 5. RANGE INDEX t:Tract(id) WHERE id = $tract
+            Expand               -        -          -  fused into 5. (t:Tract)<-[h:HELD]-(g:Person)
+Total DB hits 53, elapsed 2.718 ms
+```
+
+Times change from run to run.
 
 ### Seed a store from CSV
 
@@ -463,6 +517,20 @@ Every Heir builds on the relate-ideas item [Family Tree, But With the Awkward Pa
 
 - [Heirmap](https://github.com/lobojoel2003/Heirmap) is an open-source tool that applies the intestacy statute in force on each date of death and shows each heir's share. It models five states, Georgia included.
 - Neo4j's blog described working out heirs and their shares on a graph for Kale Yazılım's citizen records, in [2016](https://neo4j.com/blog/cypher-and-gql/graph-database-specialized-etl/) and [2017](https://neo4j.com/blog/government/graph-specialized-etl-citizens-graph/).
+
+### How I used AI
+
+I built it with AI coding tools, and I'm responsible for the result. Claude Code was my main tool for the engine, the page and the phone apps. Codex built parts of the web page, the Android app and several scripts. Codex, Gemini and Grok reviewed the code and the claims, and each finding was checked against the source before anything changed. No model runs on the core path. The shares come from the engine, and the only model call is the optional model test.
+
+### The model test
+
+The model test calls Anthropic's API with the model `claude-opus-5-5`.
+
+To re-run it, put your own key in `ANTHROPIC_API_KEY`, in `.env` or in your shell, and run a command from [eval/RUN-COMMANDS.md](eval/RUN-COMMANDS.md), such as `uv run --extra model-test everyheir model-test --runs 1 --max-usd 10`. The `model-test` extra installs `anthropic`.
+
+A keyed run needs a clean Git tree, the pinned model and a dollar cap above zero and at most $75.
+
+`uv run everyheir model-test --check` re-scores every published record set without a key.
 
 ### Limits
 
