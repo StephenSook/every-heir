@@ -258,5 +258,5 @@ encoded yet.
 
 A settled death then says what it assumed: one line for each child link a share passes
 through, "<child> is treated as a birth child able to inherit from <parent>: not adopted out,
-not born outside the marriage without proof, not the parent's killer, as entered". Every
+not born outside the marriage without proof, not the parent's killer, as entered." Every
 holdings read says "no sale or gift by an heir is recorded, and deeds are not read".

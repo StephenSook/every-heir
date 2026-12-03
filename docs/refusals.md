@@ -1,6 +1,6 @@
 # Refusals
 
-Every Heir stops and names the reason when the record can't settle a question, instead of guessing. This page lists every refusal code the engine, the page and the phones can give (40 in all), with the reason they show and what to add or change.
+Every Heir stops and names the reason when the record can't settle a question, instead of guessing. This page lists all 44 refusal codes. Each code has a reason and a step to take.
 
 It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and `--check` fails when it's stale. Not legal advice.
 
@@ -27,7 +27,7 @@ It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and 
 | Code | Why | What to do |
 | --- | --- | --- |
 | `all_children_predeceased` | Every child died before this person and no spouse survived. The rule for that case, where the nearest relatives take, is not built yet. | Nothing you can add changes this. The engine stops here instead of guessing. |
-| `already_settled` | This death's shares are already worked out. | To change a fact, make it as an edit; every worked-out death is then replayed. |
+| `already_settled` | This death's shares are already worked out. | Edit the fact you want to change. The engine replays every death it already worked out. |
 | `birth_unclear` | A descendant's birth dates overlap the death, so the record does not show whether they were born before it. | Narrow the birth dates if the record supports it. The engine will not guess. |
 | `born_after` | A grandchild or later descendant was born after this person died. That case is not built yet, so the engine does not settle this death. | Check the birth date. |
 | `chain_too_deep` | A share would pass through more than 30 deaths in a row, more than the engine follows. | Nothing you can add changes this. The engine stops rather than cut a share's path short. |
@@ -53,8 +53,22 @@ It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and 
 | `unverified_era` | This rule isn't verified yet. Its quotes don't check against their source, or its statute wording hasn't been read. | Nothing you can add changes this. The rule has to check first. |
 | `unverified_survivorship_rule` | This survivorship rule's quote does not check against its source. | Nothing you can add changes this. The rule has to check first. |
 
+## When shares are read for a date
+
+| Code | Why | What to do |
+| --- | --- | --- |
+| `as_of_unclear` | The record gives a range for when a person who held a share died. It does not show whether the share had passed by the date you asked about. | Ask about a date before the range or from its last day onward. |
+| `owner_estate_unsettled` | An owner had died by the date you asked about. The shares from that death are still unsettled. | Settle that death before asking for shares on that date. |
+
 ## When the shares are checked against a court
 
 | Code | Why | What to do |
 | --- | --- | --- |
 | `earlier_death_refused` | An earlier death in this family was refused, so this one was not replayed. | Fix the earlier death first. |
+
+## When a model calls a tool
+
+| Code | Why | What to do |
+| --- | --- | --- |
+| `settle_first` | The deaths are not settled yet, so the graph has no owners to read. | Enter every fact, then settle the deaths once. |
+| `unknown_tool` | There is no tool by that name. | Use one of the tools listed. |

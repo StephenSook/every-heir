@@ -189,7 +189,13 @@ def test_death_in_a_verified_era_no_person_has_checked_is_refused_on_release() -
     g.add_person("x", "decedent", died=(date(1975, 2, 1), date(1975, 2, 1)))
     g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
     g.add_child("c1", "x")
-    assert codes(g.settle("x")) == {"not_person_checked"}
+    result = g.settle("x")
+    assert codes(result) == {"not_person_checked"}
+    assert isinstance(result, Refusal)
+    assert result.reasons[0].message == (
+        "rule era ga-1969-widow-takes has no recorded check that still counts:"
+        " no person check, for this test"
+    )
 
 
 def test_death_in_the_disputed_1968_window_is_refused_by_name() -> None:
@@ -612,7 +618,12 @@ def test_a_simultaneous_death_rule_no_person_has_checked_is_refused_on_release()
     book = load_rules()
     unchecked = tuple(replace(r, person_checked=False) for r in book.survivorship)
     g = simultaneous_family(development=False, book=replace(book, survivorship=unchecked))
-    assert codes(g.settle("x")) == {"not_person_checked"}
+    result = g.settle("x")
+    assert codes(result) == {"not_person_checked"}
+    assert isinstance(result, Refusal)
+    assert result.reasons[0].message == (
+        "rule ga-ocga-53-10-2 has no recorded check that still counts: not person-checked"
+    )
 
 
 def test_a_simultaneous_death_from_1998_settles_on_release_once_checked() -> None:

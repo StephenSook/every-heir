@@ -1,11 +1,8 @@
-"""Every refusal code the engine can raise, with one plain reason and one fix each.
+"""Each refusal code has one plain reason and one fix.
 
-The codes come from engine.py itself: table() reads the source for every code handed to
-Reason, Refused or refuse, adds each gap era's code from the rule book, the court check's
-earlier_death_refused and the client's inheritance_unconfirmed, and joins them to the wording
-below. It stops if a code has no wording
-or the wording names a code the engine cannot raise. scripts/write_refusals.py writes the
-result to docs/refusals.json, which the page and both phones read.
+The table reads engine.py for codes passed to Reason, Refused or refuse. It adds codes from
+the rule book, client, court check, holdings reads and model tools. It checks that the wording
+matches those codes. The writer saves the table to docs/refusals.json for the page and phones.
 
 The wording lives here, outside the engine digest, so fixing a sentence does not change the
 engine the held-out run was sealed against.
@@ -38,7 +35,12 @@ WORDING: dict[str, tuple[str, str]] = {
     ),
     "already_settled": (
         "This death's shares are already worked out.",
-        "To change a fact, make it as an edit; every worked-out death is then replayed.",
+        "Edit the fact you want to change. The engine replays every death it already worked out.",
+    ),
+    "as_of_unclear": (
+        "The record gives a range for when a person who held a share died. It does not show"
+        " whether the share had passed by the date you asked about.",
+        "Ask about a date before the range or from its last day onward.",
     ),
     "bad_date_range": (
         "A date range ends before it starts.",
@@ -131,9 +133,18 @@ WORDING: dict[str, tuple[str, str]] = {
         "A person has not checked this rule's quotes yet, so results do not use it.",
         NO_FAMILY_FIX + " A person has to check the rule first.",
     ),
+    "owner_estate_unsettled": (
+        "An owner had died by the date you asked about. The shares from that death are still"
+        " unsettled.",
+        "Settle that death before asking for shares on that date.",
+    ),
     "posthumous_child": (
         "A child was born after this person died. Children born after a death are not built yet.",
         NO_FAMILY_FIX + " This case is not built yet.",
+    ),
+    "settle_first": (
+        "The deaths are not settled yet, so the graph has no owners to read.",
+        "Enter every fact, then settle the deaths once.",
     ),
     "share_arithmetic_out_of_range": (
         "A share's numbers grew too large to work out exactly.",
@@ -180,6 +191,10 @@ WORDING: dict[str, tuple[str, str]] = {
     "unknown_person": (
         "A link names someone who has not been entered.",
         "Add the person first.",
+    ),
+    "unknown_tool": (
+        "There is no tool by that name.",
+        "Use one of the tools listed.",
     ),
     "married_in_line": (
         "This would marry a person to their own ancestor or descendant.",
@@ -241,6 +256,10 @@ def table(
     book = load_rules() if book is None else book
     when = engine_codes()
     when["earlier_death_refused"] = {"court_check"}
+    when["as_of_unclear"] = {"holdings"}
+    when["owner_estate_unsettled"] = {"holdings"}
+    when["settle_first"] = {"model_tool"}
+    when["unknown_tool"] = {"model_tool"}
     # Raised by the client, before add_child, when the eligibility question isn't answered yes.
     when["inheritance_unconfirmed"] = {"entry"}
     gaps = {e.gap_code: e.gap_reason or "" for e in book.eras if e.gap_code}

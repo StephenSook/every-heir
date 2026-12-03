@@ -37,7 +37,7 @@ DEEDS_NOT_READ = "no sale or gift by an heir is recorded, and deeds are not read
 def link_assumption(child: str, parent: str) -> str:
     return (
         f"{child} is treated as a birth child able to inherit from {parent}: not adopted out,"
-        " not born outside the marriage without proof, not the parent's killer, as entered"
+        " not born outside the marriage without proof, not the parent's killer, as entered."
     )
 
 
@@ -902,7 +902,8 @@ class Graph:
         if not rule.person_checked and not self.development:
             problems = "; ".join(rule.person_problems) or "not person-checked"
             return Reason(
-                "not_person_checked", f"rule {rule.id} is not checked by a person: {problems}"
+                "not_person_checked",
+                f"rule {rule.id} has no recorded check that still counts: {problems}",
             )
         return rule
 
@@ -1009,7 +1010,8 @@ class Graph:
         if not era.person_checked and not self.development:
             problems = "; ".join(era.person_problems) or "not person-checked"
             return Reason(
-                "not_person_checked", f"rule era {era.id} is not checked by a person: {problems}"
+                "not_person_checked",
+                f"rule era {era.id} has no recorded check that still counts: {problems}",
             )
         return era
 
