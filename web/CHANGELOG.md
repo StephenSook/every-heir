@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- Start your own family stops a spouse entered in two marriage rows before anything runs: "<name> is in more than one marriage. Enter each marriage once." shows beside the marriages and on Work out shares, and the widow's election is not asked meanwhile. Before, two rows with different sexes made the form ask the election and then the engine refused with spouse_not_covered.
 - Retyping the death date (or any date) no longer wipes the widow's election. The answer is held by the form and clears only when the court example loads or a different widow qualifies; an unfinished date in between keeps it. Found by the second-family review, round 3.
 - On desktop the family tree stays a tree after an edit. When the chart is wider than its panel it scales down to fit, to no less than 75 percent (cards stay 78 px tall), and scrolls inside the panel beyond that, never the page. Playwright checks this after "Add a late heir" at 1440 and 1024 px wide, including the card sizes and opening the new heir's path.
 - The widow's election now follows the qualifying widow only: it resets when a different spouse becomes or stops being the surviving female spouse, and keeps its answer when a spouse who never qualified changes or the death date moves while the same widow survives. Found by the third-family review.

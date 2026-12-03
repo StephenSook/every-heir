@@ -11,6 +11,7 @@ import './own-family.css';
 
 const holderId = 'first-holder';
 const tractId = 'tract';
+const duplicateMarriage = Symbol('duplicate marriage');
 type Marriage = { id: string; spouse: string; sex: '' | 'F' | 'M' };
 type ChildLink = { id: string; child: string; parent: string; eligible: '' | 'yes' | 'no' };
 
@@ -47,7 +48,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
   const [marriages, setMarriages] = useState<Marriage[]>([]);
   const [children, setChildren] = useState<ChildLink[]>([]);
   const [refusal, setRefusal] = useState<Refusal>();
-  const [error, setError] = useState('');
+  const [error, setError] = useState<string | typeof duplicateMarriage>('');
   const [busy, setBusy] = useState(false);
   const [electionEras, setElectionEras] = useState<ElectionEra[]>();
   const [electionAnswer, setElectionAnswer] = useState('');
@@ -69,15 +70,30 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
   }, [send]);
 
   const people = [{ id: holderId, name: holder.trim() }, ...heirs];
+  const seenSpouses = new Set<string>();
+  const repeatedMarriage = marriages.find(({ spouse }) => {
+    if (!spouse) return false;
+    if (seenSpouses.has(spouse)) return true;
+    seenSpouses.add(spouse);
+    return false;
+  });
+  const repeatedSpouse = heirs.find(({ id }) => id === repeatedMarriage?.spouse);
+  const duplicateMarriageError = repeatedSpouse
+    ? `${repeatedSpouse.name.trim()} is in more than one marriage. Enter each marriage once.` : '';
+  const submitError = error === duplicateMarriage ? duplicateMarriageError : error;
   const dates = deathSpan(death);
   const qualifyingWidowIds = [...new Set(marriages
-    .filter(({ spouse, sex }) => sex === 'F' && dates
+    .filter(({ spouse, sex }) => !duplicateMarriageError && sex === 'F' && dates
       && heirs.some((heir) => heir.id === spouse && survives(heir, dates[1])))
     .map(({ spouse }) => spouse))].sort();
   const electionNeeded = !!dates && electionEras?.some(({ start, end }) => start <= dates[0] && (!end || dates[1] < end))
     && qualifyingWidowIds.length > 0
     && survivesInChildLine(heirs, children, dates[1]);
   const widowKey = qualifyingWidowIds.length ? JSON.stringify(qualifyingWidowIds) : '';
+
+  useLayoutEffect(() => {
+    if (error === duplicateMarriage && !duplicateMarriageError) setError('');
+  }, [error, duplicateMarriageError]);
 
   useLayoutEffect(() => {
     // An unfinished date can temporarily leave no qualifying widows.
@@ -126,6 +142,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
     event.preventDefault();
     if (busy || !electionEras) return;
     setRefusal(undefined);
+    if (duplicateMarriageError) { setError(duplicateMarriage); return; }
     setError('');
     const form = new FormData(event.currentTarget);
     const tract = String(form.get('tract') ?? '').trim();
@@ -177,7 +194,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
     <Heading ref={heading} tabIndex={-1}>{replacing ? 'Start another family' : 'Start your own family'}</Heading>
     <p>{exampleLoads ? "Filled from the 1899 court record. Answer the widow's election, then work out shares."
       : 'Your facts stay in this tab unless you print or save the worksheet.'}</p>
-    <form autoComplete="off" onSubmit={(event) => { void submit(event); }}>
+    <form autoComplete="off" noValidate={!!duplicateMarriageError} onSubmit={(event) => { void submit(event); }}>
       <div class="own-actions">
         <button type="button" disabled={busy} onClick={loadCourtExample}>Try the 1899 court death</button>
       </div>
@@ -238,6 +255,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
             <button type="button" onClick={() => setMarriages(marriages.filter(({ id }) => id !== entry.id))}>Remove marriage</button>
           </fieldset>;
         })}
+        {duplicateMarriageError && <p role="alert">{duplicateMarriageError}</p>}
         <button type="button" onClick={() => setMarriages([...marriages, { id: crypto.randomUUID(), spouse: '', sex: '' }])}>Add a marriage</button>
       </fieldset>
       <fieldset disabled={busy || !heirs.length}>
@@ -273,7 +291,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
         </select></label>
       </fieldset>}
       {refusal && <RefusalToast refusal={refusal} heading="Shares stopped" dismiss={() => setRefusal(undefined)} />}
-      {error && <p role="alert">{error}</p>}
+      {submitError && <p role="alert">{submitError}</p>}
       <div class="own-actions">
         <ActionBlock type="submit" disabled={busy || !electionEras}>{busy ? 'Working out shares' : 'Work out shares'}</ActionBlock>
         <button type="button" disabled={busy} onClick={cancel}>{replacing ? 'Cancel entry' : 'Back to court family'}</button>

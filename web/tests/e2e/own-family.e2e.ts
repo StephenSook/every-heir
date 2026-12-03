@@ -152,6 +152,60 @@ test('asks for a widow election when the entered facts use that rule', async ({ 
   await expect(page.locator('.land-case time')).toHaveAttribute('datetime', '1920-01-04');
 });
 
+test('refuses the same spouse in two marriages before working out shares', async ({ page }) => {
+  await page.addInitScript(() => {
+    const calls: WorkerRequest['kind'][] = [];
+    const BaseWorker = window.Worker;
+    window.Worker = class extends BaseWorker {
+      postMessage(message: WorkerRequest, transfer?: Transferable[] | StructuredSerializeOptions) {
+        calls.push(message.kind);
+        if (Array.isArray(transfer)) super.postMessage(message, transfer);
+        else super.postMessage(message, transfer);
+      }
+    };
+    Object.assign(window, { workerCalls: calls });
+  });
+  const calls = () => page.evaluate(() => (window as unknown as { workerCalls: WorkerRequest['kind'][] }).workerCalls);
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  await page.getByRole('group', { name: 'Heir 2', exact: true }).getByLabel('Name or role').fill('Wife');
+  await page.getByLabel('Date of death or range').fill('1950-05-01');
+  await eligibility.selectOption('yes');
+
+  const marriages = page.getByRole('group', { name: 'Marriage links' });
+  const firstMarriage = marriages.getByRole('group', { name: 'Marriage 1', exact: true });
+  await firstMarriage.getByLabel("Spouse's sex").selectOption('M');
+  await marriages.getByRole('button', { name: 'Add a marriage' }).click();
+  const secondMarriage = marriages.getByRole('group', { name: 'Marriage 2', exact: true });
+  await secondMarriage.getByLabel('Surviving spouse').selectOption({ label: 'Wife' });
+  await secondMarriage.getByLabel("Spouse's sex").selectOption('F');
+
+  const message = 'Wife is in more than one marriage. Enter each marriage once.';
+  const election = page.getByRole('combobox', { name: "Widow's election" });
+  const marriageAlert = marriages.getByRole('alert');
+  await expect(marriageAlert).toBeVisible();
+  await expect(marriageAlert).toHaveText(message);
+  await expect(election).toHaveCount(0);
+
+  const submit = page.getByRole('button', { name: 'Work out shares' });
+  await expect(submit).toBeEnabled();
+  const beforeSubmit = await calls();
+  expect(beforeSubmit).toContain('own_begin');
+  await submit.click();
+  const submitAlert = page.locator('form > [role="alert"]');
+  await expect(submitAlert).toBeVisible();
+  await expect(submitAlert).toHaveText(message);
+  const afterSubmit = await calls();
+  expect(afterSubmit).not.toContain('own_call');
+  expect(afterSubmit).toEqual(beforeSubmit);
+
+  await firstMarriage.getByLabel("Spouse's sex").selectOption('F');
+  await secondMarriage.getByRole('button', { name: 'Remove marriage' }).click();
+  await expect(page.getByText(message, { exact: true })).toHaveCount(0);
+  await expect(election).toBeVisible();
+});
+
 test('keeps the widow election while the death date is retyped', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);
@@ -232,14 +286,20 @@ test('clears the widow election when the spouse changes', async ({ page }) => {
   await replacement.getByLabel('Evidence date').fill('1951-01-01');
 
   // Keep the election field visible while editing the first marriage.
+  const firstMarriage = page.getByRole('group', { name: 'Marriage 1', exact: true });
+  await firstMarriage.getByRole('combobox', { name: "Spouse's sex" }).selectOption('M');
+  await heirs.getByRole('button', { name: 'Add an heir' }).click();
+  const otherSpouse = heirs.getByRole('group', { name: 'Heir 4', exact: true });
+  await otherSpouse.getByLabel('Name or role').fill('Other spouse');
+  await otherSpouse.getByRole('combobox', { name: 'Survival evidence' }).selectOption('alive');
+  await otherSpouse.getByLabel('Evidence date').fill('1951-01-01');
   await page.getByRole('button', { name: 'Add a marriage' }).click();
   const secondMarriage = page.getByRole('group', { name: 'Marriage 2', exact: true });
-  await secondMarriage.getByRole('combobox', { name: 'Surviving spouse' }).selectOption({ label: 'Spouse' });
+  await secondMarriage.getByRole('combobox', { name: 'Surviving spouse' }).selectOption({ label: 'Other spouse' });
   await secondMarriage.getByRole('combobox', { name: "Spouse's sex" }).selectOption('F');
   const election = page.getByRole('combobox', { name: "Widow's election" });
   await election.selectOption({ label: 'Dower' });
 
-  const firstMarriage = page.getByRole('group', { name: 'Marriage 1', exact: true });
   await firstMarriage.getByRole('combobox', { name: 'Surviving spouse' }).selectOption({ label: 'Second spouse' });
   await expect(election).toHaveValue('dower');
   await firstMarriage.getByRole('combobox', { name: "Spouse's sex" }).selectOption('F');
