@@ -5,7 +5,8 @@ Each run clones the committed HEAD into a temp folder, then starts the clock and
 answer), to the "Sealed blind result" line and to the end, and writes the runs and their median
 to benchmarks/time-to-first-answer.json. The clone itself is not timed. Warm runs use your uv
 cache. Cold runs give uv a new empty package cache, so it downloads and installs every
-dependency. A Python that uv has already installed stays installed in both.
+dependency. A Python that uv has already installed stays installed in both. Each run also
+records the machine's 1-minute load average when it starts, since other work slows a run.
 
     uv run python scripts/time_first_answer.py --cache warm|cold
         [--runs N] [--repo PATH] [--out FILE]
@@ -31,6 +32,7 @@ from typing import Any, NamedTuple
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ["bash", "scripts/judge-demo.sh"]
 NOTE = "Timing record written by scripts/time_first_answer.py, don't edit by hand"
+TIMES = ("first_answer_seconds", "sealed_line_seconds", "total_seconds")
 
 # Match the rows from family_lines and sealed_lines in src/everyheir/cli.py.
 FIGURE_HEADER = (
@@ -173,6 +175,8 @@ def measure(repo: Path, cache: str, count: int) -> dict[str, Any]:
                 cache_dir.mkdir()
                 env["UV_CACHE_DIR"] = str(cache_dir)
 
+            # Other work on the machine slows a run, so record how busy it was at the start.
+            load = round(os.getloadavg()[0], 1)
             run = time_lines(DEMO, clone, env)
             if run.returncode != 0:
                 detail = f": {run.stderr.strip()}" if run.stderr.strip() else ""
@@ -190,6 +194,7 @@ def measure(repo: Path, cache: str, count: int) -> dict[str, Any]:
                     "first_answer_seconds": round(first[0], 1),
                     "sealed_line_seconds": round(sealed[0], 1),
                     "total_seconds": round(run.total_seconds, 1),
+                    "load_1m_at_start": load,
                 }
             )
             if index == count - 1:
@@ -203,7 +208,7 @@ def measure(repo: Path, cache: str, count: int) -> dict[str, Any]:
         "python": python,
         "command": " ".join(DEMO),
         "runs": runs,
-        "median": {key: median(run[key] for run in runs) for key in runs[0]},
+        "median": {key: median(run[key] for run in runs) for key in TIMES},
         "first_answer_line": first_line,
     }
 

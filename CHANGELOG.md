@@ -3281,3 +3281,9 @@ One entry per change: what changed, why, and how it was checked.
 - Why: D11 asks for a measured time to first answer on a fresh clone. This is the tool that measures it. The record and the FACTS row follow in their own commit.
 - Guards: it refuses, and writes nothing, when the repo has uncommitted changes, the clone's HEAD isn't the repo's, the quick start exits non-zero, or either line never appears. The clock starts after the clone. Temp folders are removed.
 - Checked: built by Codex from a brief, reviewed here. With the script moved away, tests/test_time_first_answer.py failed to load. With it, 11 pass, including the line matching on the real `check-opinions` output.
+
+### Record how busy the machine was during each first-answer timing
+
+- What: each run in benchmarks/time-to-first-answer.json now carries `load_1m_at_start`, the machine's 1-minute load average when the run started. The medians stay over the three timings only.
+- Why: other work on the same machine slows a run. The first real timing ran while other builds were running, so the record says so instead of hiding it.
+- Checked: the record test sets a fixed load and asserts it on every run. Against the previous script it failed (2 failed). With the change, 11 pass.

@@ -203,6 +203,7 @@ def test_record_and_medians(
     monkeypatch.setattr(timer, "time_lines", time_lines)
     monkeypatch.setattr(timer, "command_output", command_output)
     monkeypatch.setattr(timer, "machine_info", lambda: machine)
+    monkeypatch.setattr(timer.os, "getloadavg", lambda: (3.14, 0.0, 0.0))
     out = tmp_path / "time.json"
     other_record = {"commit": "older"}
     out.write_text(json.dumps({"cache": {other: other_record}}), encoding="utf-8")
@@ -228,7 +229,9 @@ def test_record_and_medians(
         "first_answer_line": FIGURE,
     }
     keys = ("first_answer_seconds", "sealed_line_seconds", "total_seconds")
-    assert entry["runs"] == [dict(zip(keys, run, strict=True)) for run in expected]
+    assert entry["runs"] == [
+        {**dict(zip(keys, run, strict=True)), "load_1m_at_start": 3.1} for run in expected
+    ]
     assert entry["median"] == {key: median(run[key] for run in entry["runs"]) for key in keys}
     assert len(cloned_paths) == len(samples)
     assert not any(path.parent.exists() for path in cloned_paths)
