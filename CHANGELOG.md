@@ -4296,3 +4296,16 @@ One entry per change: what changed, why, and how it was checked.
   - reads every path-to-regexp form Vercel documents (literal text, a balanced regular-expression group such as `((?!general).*)`, and `:name` with `?`, `*` or `+`), and refuses any other form at load rather than dropping the rule.
 - Why: review round 2 on #45 (Astra) found the symlinked index (high) and the other four (medium).
 - Checked: three new tests (the symlinked index, the three odd paths keeping CSP and Referrer-Policy on their 404, and the pattern forms with two refused ones) failed first, then passed. The preview and Docker tests pass (15).
+
+### The preview server's last fixes: folders, full URLs, depth and pattern forms
+
+- What: `scripts/serve_preview.py` now:
+  - serves a folder's index under either spelling, as Vercel does, where it used to send a 301 that could lead to a 404;
+  - finds the same file and headers for a request that names the full URL (`GET http://host/sw.js`);
+  - checks containment with `Path.is_relative_to`, which costs the same at any path depth;
+  - reads only the two forms vercel.json uses, literal text and a regular expression in parentheses, and refuses any other path-to-regexp form (a `:name` segment, a backslash escape, braces) at load with a message naming this limit, where it used to half-translate some of them.
+- Accepted and not changed:
+  - a symlink swapped by another process during a request could still be followed, which needs a served folder other processes can write to, and the image's folder isn't one;
+  - a request line with a malformed HTTP version gets the standard library's reply without a status line.
+- Why: review round 3 on #45 (Astra), the last under the three-round cap. It found no high.
+- Checked: three changed or new tests (the pattern forms and their refusals, a folder path with no slash, a full-URL request) failed first, then passed. The preview and Docker tests pass (17).

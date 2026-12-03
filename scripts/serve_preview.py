@@ -30,57 +30,47 @@ Rules = list[tuple[re.Pattern[str], list[tuple[str, str]]]]
 
 
 def vercel_pattern(source: str) -> re.Pattern[str]:
-    """A vercel.json source as a whole-path pattern, for the path-to-regexp forms Vercel
-    documents: literal text (so the dot in "/sw.js" matches only a dot), a regular expression in
-    balanced parentheses such as "(.*)" or "((?!general).*)", and a named segment ":name" with an
-    optional ?, * or + after it. Any other form raises ValueError, so a rule is never dropped
-    without notice. The pattern matches across line breaks a decoded path can hold."""
-    tokens: list[tuple[str, str]] = []
+    """A vercel.json source as a whole-path pattern, for the two forms vercel.json uses: literal
+    text (so the dot in "/sw.js" matches only a dot) and a regular expression in balanced
+    parentheses, such as "(.*)" or "((?!general).*)". Any other path-to-regexp form (a ":name"
+    segment, a backslash escape, braces) raises ValueError at load, so a rule is never half
+    translated. The pattern matches across line breaks a decoded path can hold."""
+
+    def refuse(why: str) -> ValueError:
+        return ValueError(
+            f"the vercel.json source {source!r} {why}: this preview reads only literal text and"
+            " regular expressions in parentheses"
+        )
+
+    out: list[str] = []
     i = 0
     while i < len(source):
         char = source[i]
         if char == "(":
             depth, j = 0, i
             while j < len(source):
-                depth += {"(": 1, ")": -1}.get(source[j], 0)
                 if source[j] == "\\":
-                    j += 1
-                elif depth == 0:
+                    j += 2
+                    continue
+                depth += {"(": 1, ")": -1}.get(source[j], 0)
+                if depth == 0:
                     break
                 j += 1
             if depth != 0:
-                raise ValueError(f"unbalanced parentheses in the vercel.json source {source!r}")
-            tokens.append(("group", source[i : j + 1]))
+                raise refuse("has unbalanced parentheses")
+            out.append(source[i : j + 1])
             i = j + 1
         elif (
             char == ":"
             and i + 1 < len(source)
             and (source[i + 1].isalnum() or source[i + 1] == "_")
         ):
-            name = re.match(r":(\w+)([?*+]?)", source[i:])
-            assert name is not None
-            tokens.append(("param", name.group(2)))
-            i += len(name.group(0))
-        elif char in "{}":
-            raise ValueError(
-                f"the vercel.json source {source!r} uses a form this preview can't read"
-            )
+            raise refuse("has a named segment")
+        elif char in "{}\\)":
+            raise refuse(f"has {char!r} outside a group")
         else:
-            tokens.append(("text", char))
+            out.append(re.escape(char))
             i += 1
-    out: list[str] = []
-    for kind, value in tokens:
-        if kind == "text":
-            out.append(re.escape(value))
-        elif kind == "group":
-            out.append(value)
-        else:
-            segment = {"": "([^/]+?)", "?": "([^/]+?)", "+": "(.+)", "*": "(.*)"}[value]
-            if value in "?*" and value and out and out[-1] == "/":
-                # "/:name?" and "/:path*" also match with nothing after the slash.
-                out[-1] = f"(?:/{segment})?"
-            else:
-                out.append(segment if value != "?" else f"{segment}?")
     return re.compile("".join(out), re.DOTALL)
 
 
@@ -108,6 +98,15 @@ def clean_path(raw: str) -> str:
 class PreviewHandler(SimpleHTTPRequestHandler):
     rules: ClassVar[Rules] = []
 
+    def parse_request(self) -> bool:
+        # A request may name the full URL ("GET http://host/sw.js"). Keep only its path and
+        # query, so it finds the same file and headers as the usual form.
+        ok = super().parse_request()
+        if ok and self.path.startswith(("http://", "https://")):
+            parts = urllib.parse.urlsplit(self.path)
+            self.path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+        return ok
+
     def send_head(self) -> Any:
         # Serve only what is inside the folder: a symlink that leads out of it, the folder's
         # index included, isn't found. A path the system can't look up (one with a NUL in it)
@@ -116,6 +115,12 @@ class PreviewHandler(SimpleHTTPRequestHandler):
         try:
             path = Path(self.translate_path(self.path))
             if path.is_dir():
+                # Serve a folder's index under either spelling, as Vercel does, rather than
+                # redirecting to the slashed one.
+                parts = urllib.parse.urlsplit(self.path)
+                if not parts.path.endswith("/"):
+                    query = f"?{parts.query}" if parts.query else ""
+                    self.path = f"{parts.path}/{query}"
                 path = next(
                     (
                         path / name
@@ -127,7 +132,7 @@ class PreviewHandler(SimpleHTTPRequestHandler):
             target = path.resolve()
         except (OSError, ValueError):
             target = None
-        if target is None or (target != root and root not in target.parents):
+        if target is None or not target.is_relative_to(root):
             self.send_error(HTTPStatus.NOT_FOUND, "File not found")
             return None
         return super().send_head()

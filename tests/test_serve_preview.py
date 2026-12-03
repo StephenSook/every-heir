@@ -141,15 +141,55 @@ def test_odd_bytes_in_a_path_still_get_a_full_404_with_the_security_headers(tmp_
 
 
 def test_vercel_patterns_translate_or_fail_loudly() -> None:
+    """The preview reads the forms vercel.json uses: literal text and a regular expression in
+    balanced parentheses. Any other path-to-regexp form is refused at load with a clear
+    message, never half-translated."""
     preview = load()
-    every = preview.vercel_pattern("/:path*")
-    assert every.fullmatch("/index.html") and every.fullmatch("/") and every.fullmatch("/a/b")
     feedback = preview.vercel_pattern("/feedback/((?!general).*)")
     assert feedback.fullmatch("/feedback/x") and not feedback.fullmatch("/feedback/general")
     assert not preview.vercel_pattern("/sw.js").fullmatch("/swXjs")
-    for bad in ("/a{b}", "/(unclosed"):
+    assert preview.vercel_pattern("/(.*)").fullmatch("/a\nb")
+    for bad in ("/:path*", "/posts/:id(\\d+)", "/english\\(default\\)/x", "/a{b}", "/(unclosed"):
         try:
             preview.vercel_pattern(bad)
-        except ValueError:
+        except ValueError as error:
+            assert "this preview" in str(error), bad
             continue
         raise AssertionError(f"{bad} should be refused")
+    # Every rule vercel.json has today loads.
+    assert len(preview.header_rules()) >= 3
+
+
+def test_a_folder_path_without_its_slash_is_served_without_a_redirect(tmp_path: Path) -> None:
+    """Vercel serves a folder's index under either spelling. A 301 to the slashed spelling
+    would send a client on to a 404 where the folder has no index."""
+    import http.client
+
+    folder = site(tmp_path)
+    (folder / "brand").mkdir()
+    (folder / "brand" / "index.html").write_text("brand page", encoding="utf-8")
+    with serving(folder) as port:
+        for path, want in (("/brand?rev=1", 200), ("/assets", 404)):
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request("GET", path)
+            reply = conn.getresponse()
+            assert reply.status == want, (path, reply.status, reply.getheader("Location"))
+            if want == 200:
+                assert reply.read() == b"brand page"
+            conn.close()
+
+
+def test_a_full_url_request_finds_the_same_file_and_headers(tmp_path: Path) -> None:
+    folder = site(tmp_path)
+    with serving(folder) as port, socket.create_connection(("127.0.0.1", port)) as conn:
+        conn.sendall(
+            b"GET http://preview.test/sw.js?build=1 HTTP/1.1\r\n"
+            b"Host: preview.test\r\nConnection: close\r\n\r\n"
+        )
+        conn.settimeout(5)
+        reply = b""
+        while chunk := conn.recv(4096):
+            reply += chunk
+    head = reply.split(b"\r\n\r\n", 1)[0].lower()
+    assert b" 200 " in head.split(b"\r\n", 1)[0]
+    assert b"service-worker-allowed: /" in head and b"cache-control: no-cache" in head
