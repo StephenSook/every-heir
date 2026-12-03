@@ -91,6 +91,8 @@ If the graph has no row, say so.
 
 Start `uv run everyheir mcp` from the repo root.
 
+Everything you enter and every reply goes to your model provider as part of this conversation, and the provider may keep it. Before the person gives you real relatives' names, tell them so, and say they can enter the family in the web page or a phone app instead. The server keeps every call and its reply in memory until the connection ends, and writes none of it to disk.
+
 1. Call **add_person** for each person.
 2. Before each child link, ask the question in [Before each child link](docs/family-format.md#before-each-child-link-required). On a yes, call **add_child_link**. On a no, don't link that child, and say the shares leave them out. If the person doesn't know, report `inheritance_unconfirmed` and stop. Don't call **settle_all** or **read_holdings**, because that child could change every share. Give its reason and fix from [docs/refusals.md](docs/refusals.md).
 3. Call **add_marriage** for each marriage.

@@ -8,6 +8,8 @@ One session, unedited: Claude Code run headless, with no tools except the two th
 - Billing: my Claude plan. The session header reads `"apiKeySource": "none"`, so no API key was used. The `total_cost_usd` in the stream's last line is the CLI's own list-price estimate, not a charge.
 - Length: 5 turns, 23 seconds
 
+This session reads a public court case. A family you enter through MCP goes to the model provider the same way, with every name and share, and the provider may keep the conversation.
+
 ## The prompt
 
 ```text
