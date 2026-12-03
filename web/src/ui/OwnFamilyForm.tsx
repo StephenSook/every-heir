@@ -5,6 +5,7 @@ import type { ElectionEra, OwnStep } from '../engine/own-family';
 import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { ActionBlock } from './ActionBlock';
 import { courtExample, type Heir } from './court-example';
+import { ownFamilyStatus } from './own-family-status';
 import { runOwnSteps } from './own-family-steps';
 import { RefusalToast } from './RefusalToast';
 import './own-family.css';
@@ -18,19 +19,6 @@ type ChildLink = { id: string; child: string; parent: string; eligible: '' | 'ye
 function deathSpan(value: string): [string, string] | undefined {
   const match = /^(\d{4}-\d{2}-\d{2})(?:\s+to\s+(\d{4}-\d{2}-\d{2}))?$/.exec(value.trim());
   return match ? [match[1], match[2] ?? match[1]] : undefined;
-}
-
-function survives(heir: Heir, death: string) { return heir.day > death; }
-
-function survivesInChildLine(heirs: Heir[], links: ChildLink[], death: string) {
-  const seen = new Set([holderId]);
-  const find = (parent: string): boolean => links.some((link) => {
-    if (link.parent !== parent || seen.has(link.child)) return false;
-    seen.add(link.child);
-    const child = heirs.find(({ id }) => id === link.child);
-    return !!child && (survives(child, death) || (child.evidence === 'died' && child.day < death && find(child.id)));
-  });
-  return find(holderId);
 }
 
 export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
@@ -82,13 +70,14 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
     ? `${repeatedSpouse.name.trim()} is in more than one marriage. Enter each marriage once.` : '';
   const submitError = error === duplicateMarriage ? duplicateMarriageError : error;
   const dates = deathSpan(death);
-  const qualifyingWidowIds = [...new Set(marriages
-    .filter(({ spouse, sex }) => !duplicateMarriageError && sex === 'F' && dates
-      && heirs.some((heir) => heir.id === spouse && survives(heir, dates[1])))
-    .map(({ spouse }) => spouse))].sort();
-  const electionNeeded = !!dates && electionEras?.some(({ start, end }) => start <= dates[0] && (!end || dates[1] < end))
-    && qualifyingWidowIds.length > 0
-    && survivesInChildLine(heirs, children, dates[1]);
+  const status = dates && !duplicateMarriageError ? ownFamilyStatus({
+    decedent: holderId, death: dates, heirs, marriages, children,
+    eraNeedsElection: electionEras?.some(({ start, end }) => start <= dates[0] && (!end || dates[1] < end)) ?? false,
+  }) : undefined;
+  const electionNeeded = status?.electionNeeded ?? false;
+  const qualifyingWidowIds = (status?.spouses ?? [])
+    .filter(({ sex, status }) => sex === 'F' && status === 'survives')
+    .map(({ id }) => id).sort();
   const widowKey = qualifyingWidowIds.length ? JSON.stringify(qualifyingWidowIds) : '';
 
   useLayoutEffect(() => {
