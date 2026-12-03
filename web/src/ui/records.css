@@ -228,6 +228,10 @@
   white-space: pre-wrap;
 }
 
+.worksheet-private {
+  margin: 0 0 var(--s-3);
+}
+
 .worksheet-assumptions {
   padding-block: var(--s-5);
   border-block-end: var(--edge);

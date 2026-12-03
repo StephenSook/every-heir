@@ -156,6 +156,21 @@ test('private entry and worksheet make no requests or storage changes', async ({
     await page.evaluate(() => sessionStorage.removeItem('privacy-test-control'));
 
     const { name, eligibility } = await fillOwnFamily(page, ` ${marker}`);
+    // The notice at the start of the form says what this test checks: no request carries the
+    // family, storage is unchanged, and a reload clears it.
+    const notice = page.locator('[data-privacy-notice]');
+    await expect(notice.getByRole('heading')).toHaveText('Your family stays on this device');
+    await expect(notice.locator(':scope > p')).toHaveText('Nothing you type is sent anywhere. Every Heir has no account and stores '
+      + 'nothing on a server. What you type stays in this tab and is gone when you close or reload it, unless you save a family file.');
+    const why = notice.locator('details');
+    await expect(why.locator('p')).toBeHidden();
+    // Tall enough to tap, and still a list item, so the browser draws its open/closed marker.
+    expect((await why.locator('summary').boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(why.locator('summary')).toHaveCSS('display', 'list-item');
+    await why.getByText('Why this matters', { exact: true }).click();
+    await expect(why.locator('p')).toHaveText("Some buyers look for heirs who don't know they own a share, buy it cheaply, "
+      + "and then ask a court to divide or sell the whole property. A list of your family's owners can help them. Keep your "
+      + 'family file and worksheet private, and share them only with your lawyer.');
     await eligibility.selectOption('no');
     await page.getByRole('button', { name: 'Work out shares' }).click();
     await expect(page.getByRole('alert')).toContainText('child_not_eligible');
@@ -188,11 +203,19 @@ test('private entry and worksheet make no requests or storage changes', async ({
     expect(requests.slice(atReady).map((request) => [request.method(), request.url(), request.postData()])).toEqual([]);
 
     await page.getByRole('button', { name: 'Open worksheet' }).click();
+    // A typed family's worksheet says it is private, on screen and printed.
+    const privateLine = page.locator('[data-worksheet-private]');
+    await expect(privateLine).toHaveText("Private. This lists your family's owners. Share it only with your lawyer.");
+    await page.emulateMedia({ media: 'print' });
+    await expect(privateLine).toBeVisible();
+    await page.emulateMedia({ media: 'screen' });
     await page.reload();
     await expectReady(page);
     await expect(page.getByText(name('Child'), { exact: true })).toHaveCount(0);
     await expect(page.getByText(name('Home tract'), { exact: true })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Worksheet' })).toBeVisible();
     await expect(page.getByRole('row', { name: /J\. C\. Reed/ })).toBeVisible();
+    // The court family's worksheet lists a public court record, not the reader's family.
+    await expect(privateLine).toHaveCount(0);
   });
 });

@@ -1,0 +1,17 @@
+// What happens to a typed family on the web: it lives in the worker's memory for this tab, no
+// request carries it (network.e2e.ts), and only a saved family file keeps it after the tab closes.
+// A plain block under its own heading: a labelled section here crashed Firefox under axe.
+export function PrivacyNotice({ level }: { level: 'h2' | 'h3' }) {
+  const Heading = level;
+  return <div class="own-privacy" data-privacy-notice>
+    <Heading>Your family stays on this device</Heading>
+    <p>Nothing you type is sent anywhere. Every Heir has no account and stores nothing on a server. What you
+      type stays in this tab and is gone when you close or reload it, unless you save a family file.</p>
+    <details>
+      <summary>Why this matters</summary>
+      <p>Some buyers look for heirs who don't know they own a share, buy it cheaply, and then ask a court to
+        divide or sell the whole property. A list of your family's owners can help them. Keep your family file
+        and worksheet private, and share them only with your lawyer.</p>
+    </details>
+  </div>;
+}

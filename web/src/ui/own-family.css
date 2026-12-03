@@ -1,5 +1,10 @@
 .own-family { max-inline-size: 72rem; }
 .own-family > p { margin-block-start: var(--s-4); color: var(--quiet); }
+.own-privacy { margin-block-start: var(--s-4); padding: var(--s-3) var(--s-4); border: 1px solid var(--rule); }
+.own-privacy :is(h2, h3) { margin: 0; font-size: var(--fs-body); }
+.own-privacy p { margin: var(--s-2) 0 0; }
+/* Same as the statute scan's summary: tall enough to tap, and it keeps the open/closed marker. */
+.own-privacy summary { align-content: center; min-height: var(--tap); cursor: pointer; }
 .own-family form { display: grid; gap: var(--s-4); margin-block-start: var(--s-6); }
 
 .own-family fieldset {

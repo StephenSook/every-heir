@@ -14,6 +14,7 @@ import {
   savedHeir, serializeFamilyFile, shareMessage, shareParts, type FamilyFileValues,
 } from './family-file';
 import { ownFamilyStatus } from './own-family-status';
+import { PrivacyNotice } from './PrivacyNotice';
 import { runOwnSteps } from './own-family-steps';
 import { refusalCopy } from './refusal-text';
 import { RefusalToast } from './RefusalToast';
@@ -346,9 +347,10 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
   return <article class="own-family">
     {menu}
     <Heading ref={heading} tabIndex={-1}>{title}</Heading>
-    <p>{exampleYear ? `Filled from the ${exampleYear} court record. ${
+    <PrivacyNotice level={replacing ? 'h3' : 'h2'} />
+    {exampleYear && <p>{`Filled from the ${exampleYear} court record. ${
       electionNeeded ? "Answer the widow's election, then work out shares." : 'Work out shares.'
-    }` : 'Your facts stay in this tab. Save a family file to keep them.'}</p>
+    }`}</p>}
     <form ref={formRef} autoComplete="off" noValidate={!!duplicateMarriageError}
       onInput={() => { setFileError(''); onDraftInput?.(); }} onSubmit={(event) => { void submit(event); }}>
       <div class="own-actions">

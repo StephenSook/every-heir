@@ -44,6 +44,7 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
   const assumed = deaths.filter(({ person, settled, assumptions }) => settled && deathsShown.has(person) && assumptions?.length);
   return <article class="record-page worksheet" data-worksheet>
     <header class="worksheet-heading">
+      {ownStore && <p class="worksheet-private" data-worksheet-private><strong>Private.</strong> This lists your family's owners. Share it only with your lawyer.</p>}
       <p class="case-label">{family.title}{edited && ' · Edited family'}</p>
       <h1 tabIndex={-1}>Worksheet</h1>
       <p>{asof ? <>As of <time dateTime={asof}>{dateText(asof)}</time></> : 'Before any recorded death'}</p>
