@@ -2,12 +2,14 @@
 
 CI builds the page from a full checkout, so a file the Dockerfile forgets only breaks the
 README's `docker compose up --build`. This test reads the web code's relative imports and the
-build script's commands, and checks each file they reach is under a COPY of the web stage.
+build script's commands, and checks each file they reach is copied to the same path under
+/app as it has in the repo, since the page code reaches it by a relative path from /app/web.
 """
 
 from __future__ import annotations
 
 import json
+import posixpath
 import re
 from pathlib import Path, PurePosixPath
 
@@ -16,24 +18,43 @@ WEB = ROOT / "web"
 TEST_FILE = re.compile(r"(^|/)tests?/|\.(test|spec)\.[a-z]+$")
 
 
-def web_stage() -> list[tuple[list[str], str]]:
-    """(sources, destination) for each COPY in the web build stage, sources repo-relative."""
-    text = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+DOCKERFILE = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+
+
+def web_stage(text: str = DOCKERFILE) -> list[tuple[list[str], str]]:
+    """(sources, destination) for each COPY in the web build stage, sources repo-relative and
+    each destination made absolute against the stage's WORKDIR."""
     stage = text.split("FROM ", 2)[1]
+    workdir = "/"
     copies = []
     for line in stage.splitlines():
+        if line.startswith("WORKDIR "):
+            workdir = posixpath.join(workdir, line.split()[1])
         if line.startswith("COPY ") and "--from" not in line:
             *sources, dest = line.split()[1:]
-            copies.append((sources, dest))
+            absolute = posixpath.normpath(posixpath.join(workdir, dest))
+            copies.append((sources, absolute + ("/" if dest.endswith("/") else "")))
     return copies
 
 
-def copied(path: str) -> bool:
-    for sources, _ in web_stage():
+def image_path(path: str, text: str = DOCKERFILE) -> str | None:
+    """Where a repo-relative file (or folder, ending in /) lands in the web stage, if anywhere.
+    A later COPY of the same file wins, as in Docker."""
+    landed = None
+    for sources, dest in web_stage(text):
         for source in sources:
-            if path == source.rstrip("/") or (source.endswith("/") and path.startswith(source)):
-                return True
-    return False
+            if source.endswith("/") and path.startswith(source):
+                landed = posixpath.join(dest, path[len(source) :])
+            elif path == source:
+                into = dest.endswith("/") or len(sources) > 1
+                landed = posixpath.join(dest, posixpath.basename(path)) if into else dest
+    return landed
+
+
+def copied(path: str, text: str = DOCKERFILE) -> bool:
+    """Copied to the same place under /app as it sits in the repo, so the web code's relative
+    paths reach it."""
+    return image_path(path, text) == f"/app/{path}"
 
 
 def reached_from_web() -> set[str]:
@@ -93,3 +114,12 @@ def test_every_script_the_build_runs_is_copied() -> None:
 def test_a_forgotten_copy_is_caught() -> None:
     assert copied("data/export/reed-v-norman.json")
     assert not copied("data/rules-only.rl")
+
+
+def test_a_file_copied_to_the_wrong_place_is_caught() -> None:
+    """Vite imports ../vercel.json from /app/web, so it must land at /app/vercel.json."""
+    assert "COPY vercel.json /app/\n" in DOCKERFILE and copied("vercel.json")
+    moved = DOCKERFILE.replace("COPY vercel.json /app/\n", "COPY vercel.json /app/web/\n")
+    assert not copied("vercel.json", moved)
+    renamed = DOCKERFILE.replace("COPY cypher/ /app/cypher/", "COPY cypher/ /app/queries/")
+    assert renamed != DOCKERFILE and not copied("cypher/holdings.cypher", renamed)

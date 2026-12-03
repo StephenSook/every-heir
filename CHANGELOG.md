@@ -3139,3 +3139,9 @@ One entry per change: what changed, why, and how it was checked.
   check.e2e.ts asserts each row's two cells exactly. Two mutants whose target text moved into
   `_score_answer` were updated, still killed, and the whole catalog re-recorded. The web build
   and Playwright weren't run here (node is blocked).
+
+### Check where the Dockerfile puts each file the page reads, not only that it copies it
+
+- What: tests/test_dockerfile.py now resolves each `COPY` destination against the web stage's `WORKDIR` and checks that every repo file the page reaches by a relative path lands at `/app/<the same path>`. A later `COPY` of the same file wins, the way Docker applies them.
+- Why: a Codex review of PR #14 found the test only checked that each file was copied somewhere. A file copied to the wrong folder passed the test and broke the page in the image.
+- Checked: a new test plants two wrong destinations (vercel.json under `/app/web/`, the Cypher folder under `/app/queries/`) and both are caught. It failed first against the old check. The committed Dockerfile passes.
