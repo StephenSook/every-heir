@@ -58,6 +58,26 @@ def test_the_committed_schema_checks_the_fresh_exports(tmp_path: Path) -> None:
         validator.validate(reed)
 
 
+def test_every_court_evidence_rule_fires_on_a_committed_export() -> None:
+    """Each "if this fact is recorded, its evidence is required" rule names a field that some
+    committed court export carries, so no rule passes because its field is never exported."""
+    court = SCHEMA["allOf"][0]["then"]["properties"]["facts"]["properties"]["people"]["items"]
+    people = [
+        person
+        for path in sorted(EXPORT_DIR.glob("*.json"))
+        if path.name != "schema.json"
+        for doc in [json.loads(path.read_text(encoding="utf-8"))]
+        if doc.get("set") in ("development", "held-out")
+        for person in doc["facts"]["people"]
+    ]
+    assert people
+    for rule in court["allOf"]:
+        condition = rule["if"]
+        options = condition.get("anyOf", [condition])
+        fields = [name for option in options for name in option["required"]]
+        assert any(isinstance(p.get(f), str) for p in people for f in fields), fields
+
+
 @pytest.mark.parametrize(
     ("person_id", "missing_field"),
     [

@@ -3352,9 +3352,9 @@ One entry per change: what changed, why, and how it was checked.
 
 ### Court exports need evidence for every recorded fact, and the phone store refusal is listed
 
-- What: in a court family's export, each person's recorded sex, birth range, born-by date, death range, alive-on date and widow's election now needs its own opinion evidence in the schema, not just a quote and a cite. The schema allows the optional `born_by`. `store_not_verified`, the code both phones give when the bundled store's SHA-256 doesn't match its manifest, now has a row in docs/refusals.json and refusals.md with a reason and a fix, under "When the app checks its data". The refusal test reads Swift and Kotlin refusal calls too. A new test runs the browser type generator's `--check`.
+- What: in a court family's export, each person's recorded sex, birth range, death range, alive-on date and widow's election now needs its own opinion evidence in the schema, not just a quote and a cite. `store_not_verified`, the code both phones give when the bundled store's SHA-256 doesn't match its manifest, now has a row in docs/refusals.json and refusals.md with a reason and a fix, under "When the app checks its data". The refusal test reads Swift and Kotlin refusal calls too. A new test runs the browser type generator's `--check`.
 - Why: review round 1 on the digest batch (Astra) found the schema didn't tie evidence to recorded fields and the refusal list missed a code the phones ship. Moving the evidence rule into `$defs` then broke the type generator, which reads every def as a type, and CI's web job never runs it.
-- Checked: 8 tests failed first with the old schema and refusal list. Removing election evidence, emptying the map, or removing another fact's evidence from Reed's export fails validation. The generator check failed with `KeyError: 'type'` while the rule sat in `$defs` and passes with it inline. export-types.ts gains only `born_by?`.
+- Checked: 8 tests failed first with the old schema and refusal list. Removing election evidence, emptying the map, or removing another fact's evidence from Reed's export fails validation. The generator check failed with `KeyError: 'type'` while the rule sat in `$defs` and passes with it inline. export-types.ts is unchanged.
 
 ### "If this owner died tomorrow" says plainly that no rule era covers it yet
 
@@ -3487,3 +3487,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the registration commit's answer must give each run either null or a list of problem strings, and every record set's re-scored totals as an object. Anything else is a `RegistrationTreeError`, which `model-test --check` reports. FACTS reads each record set's runs.json and summary.json before the check, publishes from those reads, and fails if either file changed while the check ran. A registration-tree error during FACTS's own case-list read is a FactsError, not a traceback.
 - Why: review round 2 (Astra) found a verdict of `{}` or `""` passed as clean, `0` raised TypeError, and null totals raised TypeError later. It also found FACTS reread summary.json after the check, and that a timeout in its first read escaped as a traceback.
 - Checked: five malformed answers and the two FACTS cases failed first. FACTS output is unchanged.
+
+### Drop the court schema's born-by rule, which never fired
+
+- What: the court export schema no longer has a rule for a born-by date or a `born_by` property, because exports never carry that date. A born-by date is checked when the family loads, under the rule for showing a real name. A new test requires every remaining "if this fact is recorded" rule to name a field some committed court export carries.
+- Why: review round 2 (Astra) found the rule could never fire: no export has `born_by`, so deleting its evidence still validated. The earlier entry claimed the schema enforced it.
+- Checked: the new test failed first on `born_by` with zero exports carrying it. Sex, birth range, death range, alive-on and election each appear in at least two committed court exports. The browser types lose `born_by?` again.

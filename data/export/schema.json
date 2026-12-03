@@ -166,7 +166,7 @@
         "properties": {
           "facts": {
             "properties": { "people": { "items": {
-              "description": "Each recorded fact needs evidence. Either end of a birth or death range needs evidence for that range.",
+              "description": "Each recorded fact in the export needs evidence. Either end of a birth or death range needs evidence for that range. A born-by date is checked when the family loads and isn't exported.",
               "required": ["quote", "cite", "evidence"],
               "allOf": [
                 {
@@ -181,10 +181,6 @@
                     ]
                   },
                   "then": { "properties": { "evidence": { "required": ["born"] } } }
-                },
-                {
-                  "if": { "required": ["born_by"], "properties": { "born_by": { "type": "string" } } },
-                  "then": { "properties": { "evidence": { "required": ["born_by"] } } }
                 },
                 {
                   "if": {
@@ -275,7 +271,6 @@
         "sex": { "enum": ["F", "M", null] },
         "born_from": { "$ref": "#/$defs/nullable_date" },
         "born_to": { "$ref": "#/$defs/nullable_date" },
-        "born_by": { "$ref": "#/$defs/nullable_date" },
         "died_from": { "$ref": "#/$defs/nullable_date" },
         "died_to": { "$ref": "#/$defs/nullable_date" },
         "alive_on": { "$ref": "#/$defs/nullable_date" },
