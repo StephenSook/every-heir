@@ -1,10 +1,14 @@
 export const childEligibility = {
   // Engine documentation and refusal catalog at ff9486f, after this lane's engine pin.
   question: (child: string, parent: string) => `Is ${child} a birth child able to inherit from ${parent}: not adopted out, not born outside the marriage without proof, not the parent's killer?`,
-  code: 'inheritance_unconfirmed',
-  reason: "This person isn't confirmed as able to inherit from this parent.",
-  fix: "Link them only if they're a birth child of this parent, not adopted out, not born outside the marriage without proof, and not the parent's killer. The engine can't check these facts, so it doesn't work out shares through this link.",
 };
+
+// Only Yes adds a child link. No answer leaves the link unconfirmed; a definite No says the child
+// isn't counted. Each code's card text is read from docs/refusals.json, never written here.
+export function eligibilityRefusal(eligible: unknown): 'inheritance_unconfirmed' | 'child_not_eligible' | undefined {
+  if (eligible === 'yes') return undefined;
+  return eligible === 'no' ? 'child_not_eligible' : 'inheritance_unconfirmed';
+}
 
 export function childLineAssumptions(from: string, to: string, links: readonly { child: string; parent: string }[],
   names: ReadonlyMap<string, string>) {

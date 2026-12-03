@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, expect, firefox, test, webkit, type BrowserContext, type Page, type Request } from '@playwright/test';
+import { chromium, expect, firefox, test, webkit, type BrowserContext, type Locator, type Page, type Request } from '@playwright/test';
 import { addChild, landRows } from './edit-fixture';
 import { fillOwnFamily } from './own-family-fixture';
 import { expectAccessible, expectReady, openMenuAction } from './privacy';
@@ -156,9 +156,35 @@ test('private entry and worksheet make no requests or storage changes', async ({
     await page.evaluate(() => sessionStorage.removeItem('privacy-test-control'));
 
     const { name, eligibility } = await fillOwnFamily(page, ` ${marker}`);
+    // The notice at the start of the form says what this test checks: no request carries the
+    // family, storage is unchanged, and a reload clears it.
+    const notice = page.locator('[data-privacy-notice]');
+    await expect(notice.getByRole('heading')).toHaveText('Your family stays on this device');
+    await expect(notice.locator(':scope > p')).toHaveText('Nothing you type is sent anywhere. Every Heir has no account and stores '
+      + 'nothing on a server. What you type stays in this tab and is gone when you close or reload it, unless you save a '
+      + 'family file or print the worksheet.');
+    const why = notice.locator('details');
+    await expect(why.locator('p')).toBeHidden();
+    // Tall enough to tap, with a closed arrow that turns to an open one, and it opens and closes
+    // from the keyboard.
+    const summary = why.locator('summary');
+    const arrow = () => summary.evaluate((element) => getComputedStyle(element, '::before').content);
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await arrow()).toBe('"\u25B6"');
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    await expect(why.locator('p')).toBeVisible();
+    expect(await arrow()).toBe('"\u25BC"');
+    await page.keyboard.press('Enter');
+    await expect(why.locator('p')).toBeHidden();
+    expect(await arrow()).toBe('"\u25B6"');
+    await why.getByText('Why this matters', { exact: true }).click();
+    await expect(why.locator('p')).toHaveText("Some buyers look for heirs who don't know they own a share, buy it cheaply, "
+      + "and then ask a court to divide or sell the whole property. A list of your family's owners can help them. Keep your "
+      + 'family file and worksheet private, and share them only with your lawyer.');
     await eligibility.selectOption('no');
     await page.getByRole('button', { name: 'Work out shares' }).click();
-    await expect(page.getByRole('alert')).toContainText('inheritance_unconfirmed');
+    await expect(page.getByRole('alert')).toContainText('child_not_eligible');
     await eligibility.selectOption('yes');
     await page.getByRole('button', { name: 'Work out shares' }).click();
     await expect(landRows(page).getByText(name('Child'))).toBeVisible();
@@ -188,11 +214,43 @@ test('private entry and worksheet make no requests or storage changes', async ({
     expect(requests.slice(atReady).map((request) => [request.method(), request.url(), request.postData()])).toEqual([]);
 
     await page.getByRole('button', { name: 'Open worksheet' }).click();
+    // A typed family's worksheet says it is private, on screen and printed.
+    const privateLine = page.locator('[data-worksheet-private]');
+    await expect(privateLine).toHaveText("Private. This lists your family's owners. Share it only with your lawyer.");
+    await page.emulateMedia({ media: 'print' });
+    await expect(privateLine).toBeVisible();
+    await page.emulateMedia({ media: 'screen' });
     await page.reload();
     await expectReady(page);
     await expect(page.getByText(name('Child'), { exact: true })).toHaveCount(0);
     await expect(page.getByText(name('Home tract'), { exact: true })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Worksheet' })).toBeVisible();
     await expect(page.getByRole('row', { name: /J\. C\. Reed/ })).toBeVisible();
+    // The court family's worksheet lists a public court record, not the reader's family.
+    await expect(privateLine).toHaveCount(0);
   });
+});
+
+test('name and place fields ask the browser not to spellcheck, correct or remember them', async ({ page }) => {
+  // A browser's enhanced spellcheck can send field text to its maker. Every field that takes a
+  // person's name or a place turns spellcheck, autocorrect and autocomplete off.
+  const expectPrivateField = async (field: Locator, label: string) => {
+    await expect(field, label).toHaveAttribute('spellcheck', 'false');
+    await expect(field, label).toHaveAttribute('autocorrect', 'off');
+    await expect(field, label).toHaveAttribute('autocomplete', 'off');
+  };
+  await page.goto('./');
+  await expectReady(page);
+  await fillOwnFamily(page);
+  for (const label of ['First holder', 'Tract name']) {
+    await expectPrivateField(page.getByLabel(label, { exact: true }), label);
+  }
+  const names = page.getByRole('group', { name: /^Heir \d+$/ }).getByLabel('Name or role');
+  await expect(names).toHaveCount(2);
+  for (const field of await names.all()) await expectPrivateField(field, 'Name or role');
+
+  await page.getByRole('button', { name: 'Back to court family' }).click();
+  await page.getByRole('button', { name: 'Edit family' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Edit family' });
+  await expectPrivateField(sheet.getByLabel('Name or role'), 'Edit sheet name');
 });

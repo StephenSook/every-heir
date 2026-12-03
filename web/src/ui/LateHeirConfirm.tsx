@@ -5,7 +5,8 @@ export type Eligibility = '' | 'yes' | 'no';
 
 // Every way the page adds a child link asks the same question first. The late-heir example asks it
 // here: Yes adds the child; No and Unknown send the edit anyway, and the engine refuses it with
-// inheritance_unconfirmed and the catalogue's fix. Cancel, or Escape, closes it with nothing sent.
+// child_not_eligible or inheritance_unconfirmed and the catalogue's reason and fix. Cancel, or
+// Escape, closes it with nothing sent.
 export function LateHeirConfirm({ child, parent, answer, cancel }: {
   child: string;
   parent: string;

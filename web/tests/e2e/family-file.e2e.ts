@@ -52,6 +52,31 @@ async function ownerShares(page: Page, death: string) {
   return (await rows.allTextContents()).sort();
 }
 
+test('a saved and reopened 1899 family keeps the 1920 death range', async ({ page }) => {
+  await page.goto('./');
+  const form = await startFamily(page);
+  await form.getByRole('button', { name: 'Try the 1899 court death' }).click();
+  await form.getByLabel("Widow's election").selectOption('child_part');
+  const [download] = await Promise.all([page.waitForEvent('download'), form.getByRole('button', { name: 'Save family file' }).click()]);
+  const contents = await readFile(await download.path());
+  const saved = JSON.parse(contents.toString('utf8')) as FamilyFileValues;
+  // The file keeps Rachel Norman Reed's range from the record, and the whole file is the one written
+  // from the Reed export by web/tests/fixtures/family-file-roundtrip.py.
+  expect(saved.heirs.find(({ name }) => name === 'Rachel Norman Reed')).toEqual(
+    { name: 'Rachel Norman Reed', evidence: 'died', day: '1920-01-01', died_to: '1920-12-31' });
+  const shared = JSON.parse(await readFile(new URL('../fixtures/family-file-roundtrip.json', import.meta.url), 'utf8')) as { file: object };
+  expect(saved).toEqual(shared.file);
+
+  await page.reload();
+  await startFamily(page);
+  await form.getByLabel('Open family file').setInputFiles({ name: 'every-heir-family.json', mimeType: 'application/json', buffer: contents });
+  await expect(form.locator('[data-death-range]')).toHaveText(
+    ['Died between January 1, 1920 and December 31, 1920, as the record gives it. Changing the date makes it exact.']);
+  // The worker refuses a date inside the range for this family (court-example-range.test.ts).
+  await form.getByRole('button', { name: 'Work out shares', exact: true }).click();
+  await expect(landRows(page)).toBeVisible();
+});
+
 test('saves and opens the 1899 family with the same fields and shares', async ({ context, page }) => {
   const requests: Request[] = [];
   context.on('request', (request) => requests.push(request));
@@ -65,6 +90,10 @@ test('saves and opens the 1899 family with the same fields and shares', async ({
 
   const save = form.getByRole('button', { name: 'Save family file' });
   const open = form.getByLabel('Open family file');
+  // The line beside the button says what the file holds before anyone saves it.
+  const fileNote = "This file lists your family's owners. Keep it private, and share it only with your lawyer.";
+  await expect(save).toHaveAccessibleDescription(fileNote);
+  await expect(form.getByText(fileNote, { exact: true })).toBeVisible();
   for (const control of [save, open]) {
     const bounds = await control.boundingBox();
     expect(bounds?.width).toBeGreaterThanOrEqual(44);
@@ -84,7 +113,8 @@ test('saves and opens the 1899 family with the same fields and shares', async ({
   await expect(help).toHaveText(/^Filled from the 1899 court record\./);
   await open.setInputFiles({ name: 'every-heir-family.json', mimeType: 'application/json', buffer: contents });
   await expectForm(form, saved);
-  await expect(help).toHaveText('Your facts stay in this tab. Save a family file to keep them.');
+  // The privacy notice at the top already says how to keep a family, so no help line repeats it.
+  await expect(help).toHaveCount(0);
 
   const workOut = form.getByRole('button', { name: 'Work out shares', exact: true });
   await workOut.click();

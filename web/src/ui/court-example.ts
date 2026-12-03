@@ -1,6 +1,13 @@
 import type { FamilyExport } from '../engine/export-types';
 
-export type Heir = { id: string; name: string; evidence: '' | 'alive' | 'died'; day: string };
+// dayTo is set only when a court record gives an heir's death as a range (the first and last day it
+// could have been); editing the date in the form drops it, which makes the death exact.
+export type Heir = { id: string; name: string; evidence: '' | 'alive' | 'died'; day: string; dayTo?: string };
+
+// What an heir row tells the engine: alive on a day, or died within a range (one day when exact).
+export function heirLife({ evidence, day, dayTo }: Heir): { alive_on: string } | { died: [string, string] } {
+  return evidence === 'alive' ? { alive_on: day } : { died: [day, dayTo ?? day] };
+}
 
 export function courtExample(facts: FamilyExport['facts']) {
   const holding = facts.held[0];
@@ -19,7 +26,10 @@ export function courtExample(facts: FamilyExport['facts']) {
   const heirIds = new Set([...spouses, ...children.map(({ child }) => child)]);
   const heirs = [...heirIds].map((id): Heir => {
     const person = people.get(id)!;
-    if (person.died_from) return { id, name: person.name, evidence: 'died', day: person.died_from };
+    if (person.died_from) {
+      const range = person.died_to && person.died_to !== person.died_from ? { dayTo: person.died_to } : {};
+      return { id, name: person.name, evidence: 'died', day: person.died_from, ...range };
+    }
     return { id, name: person.name, evidence: person.alive_on ? 'alive' : '', day: person.alive_on ?? '' };
   });
 

@@ -894,7 +894,7 @@
   surface: "README.md"
   says: "The web app asks it before every child link you add (a family you enter yourself, the Edit sheet and the late-heir example)"
   technology: "child-eligibility question"
-  proof: "if (change.eligible !== 'yes') refuse(childEligibility.code);"
+  proof: "const unconfirmed = eligibilityRefusal(change.eligible);"
   in: ["web/src/engine/edit-facts.ts"]
   test: "web/tests/e2e/edit.e2e.ts::adding_a_child_in_the_edit_sheet_asks_the_eligibility_question"
   status: WIRED

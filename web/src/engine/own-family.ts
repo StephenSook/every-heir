@@ -10,7 +10,7 @@ import { parseShare, reducedShare, type Share } from './rational';
 import { readHoldings, writeDeath } from './replay';
 import { openRulesStore } from './rules-store';
 import { settle } from './settle';
-import { childEligibility } from './child-eligibility';
+import { eligibilityRefusal } from './child-eligibility';
 
 type EntryStep = {
   [K in 'add_person' | 'add_marriage' | 'add_child']: { call: K; args: Omit<Extract<EditChange, { kind: K }>, 'kind'> }
@@ -82,7 +82,8 @@ export class OwnFamily {
     if (step.call === 'settle_all') return this.settleAll();
     const before = storeState(this.db);
     try {
-      if (step.call === 'add_child' && eligible !== 'yes') refuse(childEligibility.code);
+      const unconfirmed = step.call === 'add_child' ? eligibilityRefusal(eligible) : undefined;
+      if (unconfirmed) refuse(unconfirmed);
       this.enter(this.db, this.facts, step);
       this.entries.push(step);
       return { ok: true };
@@ -121,15 +122,14 @@ export class OwnFamily {
   }
 
   // Settle each death in date order, as the court replay does, and stop at the first refusal.
-  // A death is settled only when the person holds a share then: a first holder, or an heir an
-  // earlier death passed a share to. An heir who died before that death is predeceased instead.
+  // A death is settled only when the person holds a share: a first holder, or an heir a settled
+  // death passed a share to. An heir who died before that death is predeceased instead.
   private settleAll(): OwnOutcome {
     const settled: SettledDeath[] = [];
-    for (const { id } of query<{ id: string }>(this.db, 'deaths')) {
-      if (this.deaths.some(({ person }) => person === id)) continue;
-      const holds = this.facts.held.some(({ person }) => person === id)
-        || this.deaths.some(({ shares }) => shares.some(({ heir }) => heir === id));
-      if (!holds) continue;
+    const holds = (id: string) => this.facts.held.some(({ person }) => person === id)
+      || this.deaths.some(({ shares }) => shares.some(({ heir }) => heir === id));
+    // Returns the refusal that stops the run, or nothing when the death settled.
+    const settleOne = (id: string): OwnOutcome | undefined => {
       const outcome = this.settleDeath(id);
       if ('refused_codes' in outcome) {
         this.stopped.splice(0, this.stopped.length,
@@ -138,6 +138,23 @@ export class OwnFamily {
       }
       if (!('era' in outcome)) throw new Error('A settlement returned no era.');
       settled.push({ person: id, era: outcome.era, shares: outcome.shares });
+    };
+    // As court_check.settle_listed: a death of someone with no share yet waits, and settles as
+    // soon as a settlement gives them one, in date order. One that never gets a share is left out.
+    const waiting: string[] = [];
+    for (const { id } of query<{ id: string }>(this.db, 'deaths')) {
+      if (this.deaths.some(({ person }) => person === id)) continue;
+      if (!holds(id)) {
+        waiting.push(id);
+        continue;
+      }
+      const stopped = settleOne(id);
+      if (stopped) return stopped;
+      for (let ready = waiting.find(holds); ready; ready = waiting.find(holds)) {
+        waiting.splice(waiting.indexOf(ready), 1);
+        const stoppedWaiting = settleOne(ready);
+        if (stoppedWaiting) return stoppedWaiting;
+      }
     }
     return { settled };
   }

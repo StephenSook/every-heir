@@ -21,8 +21,9 @@ test.each(['reed-v-norman.json', 'roach-v-roach.json'])('fills the form from %s'
     tract: tract.name,
     share: `${holding.num}/${holding.den}`,
     death: [...new Set([holder.died_from, holder.died_to])].join(' to '),
-    heirs: expect.arrayContaining(heirs.map(({ id, name, died_from, alive_on }) => ({
+    heirs: expect.arrayContaining(heirs.map(({ id, name, died_from, died_to, alive_on }) => ({
       id, name, evidence: died_from ? 'died' : 'alive', day: died_from ?? alive_on,
+      ...(died_from && died_to && died_to !== died_from ? { dayTo: died_to } : {}),
     }))),
     marriages: spouses.map((spouse) => ({ spouse, sex: facts.people.find(({ id }) => id === spouse)!.sex })),
     children,

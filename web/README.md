@@ -29,7 +29,9 @@ the response header for the same protection. After an offline reload the
 checks open Land, Path, Edit, Check, Worksheet, and Judge, with local fonts.
 In each browser the privacy check plants a control in browser storage, then
 checks that entering, refusing, navigating, and printing a private family
-sends no requests and leaves no new browser storage.
+makes the page send no requests and write no browser storage. The check stands
+in for the print dialog, so it doesn't see what the dialog does. A printed page
+or a saved PDF is a file you control.
 
 The browser checks edit guards and replays the previously settled deaths in a
 separate Relate graph. It keeps its current graph until the edit succeeds.
@@ -47,7 +49,8 @@ The web build checks `data/export/rules-only.json` against the MANIFEST and bund
 in the browser worker. For each new family, Relate WASM applies its ontology and
 creates its rule and quote graph in memory. The worksheet gives the rules export hash.
 On Land, use **Start your own family** to enter facts and work out shares.
-The form, shares, and worksheet stay in this tab until you print or save the worksheet.
+The form, shares, and worksheet stay in this tab. Only a family file you save,
+or a worksheet you print or save, leaves it.
 
 Workbox 7.4.1 brings in the deprecated build-time dependency `glob` 11.1.0. The lockfile keeps the warning and omits its upstream contact address to pass the repo's leak guard.
 
