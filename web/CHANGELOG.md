@@ -2,6 +2,12 @@
 
 ## 2026-12-03
 
+- The late-heir question no longer draws a focus box over the dialog's title.
+- On a phone, the refusal catalogue shows each refusal as a card: the code, why, and what to do.
+- When no shares are known on a date, the share bar says so in one line instead of showing an empty box.
+- The late-heir question has a title and a Cancel button.
+- The Land screen says "Georgia only. Not legal advice." once, in the footer.
+- Headings the page focuses for screen readers no longer show a focus box.
 - Adding a child through the Edit sheet or the late-heir button now asks whether the child is a birth child able to inherit; without a yes the page refuses with inheritance_unconfirmed, as the new-family form and the phones do.
 - Each death's tick under the year slider now stands clear of its label, so "1899 J. J. Reed" reads cleanly.
 - A dot now separates a statute's citation from its "See it on page N" link, so the two links no longer read as one.

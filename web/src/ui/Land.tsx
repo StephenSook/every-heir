@@ -13,7 +13,6 @@ import { EditSheet } from './EditSheet';
 import { FamilyCards } from './FamilyCards';
 import { JudgePage } from './JudgePage';
 import { LandBar } from './LandBar';
-import { shareLimit } from './limits';
 import { LateHeirConfirm, type Eligibility } from './LateHeirConfirm';
 import { LateHeirReplay, lateHeirId } from './LateHeirReplay';
 import { ModelTestTable } from './ModelTestTable';
@@ -412,7 +411,6 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       }} />}
       {phone && <div class="edit-actions">{secondaryActions}</div>}
     </LandBar></WorksheetHref.Provider>
-    <p class="record-limit" data-share-limit>{shareLimit}</p>
     {privateFamily && <p class="asof-note">No sale or gift by an heir is recorded, and deeds are not read.</p>}
     {refusedLog.length > 0 && <details class="refused-log">
       <summary>Refused edits ({refusedLog.length})</summary>

@@ -53,15 +53,27 @@ test('the late heir button asks the eligibility question first', async ({ page, 
   const button = page.getByRole('button', { name: 'Add a late heir', exact: true });
   const question = 'Is Late heir (example) a birth child able to inherit from Rachel Norman Reed: not adopted out, '
     + "not born outside the marriage without proof, not the parent's killer?";
-  const dialog = page.getByRole('dialog', { name: question });
+  // A titled dialog that reads its question as the description.
+  const dialog = page.getByRole('dialog', { name: 'Add a late heir' });
 
   // Escape closes the question with nothing sent, and focus returns to the button.
   await button.click();
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Add a late heir' })).toBeVisible();
+  await expect(dialog).toHaveAccessibleDescription(question);
   await expect(dialog.getByText(question, { exact: true })).toBeFocused();
-  await expect(dialog.getByRole('button')).toHaveText(['Yes', 'No', 'Unknown']);
+  // Focused for screen readers, but not a control: no box over the sheet's header.
+  await expect(dialog.getByText(question, { exact: true })).toHaveCSS('outline-style', 'none');
+  await expect(dialog.getByRole('group').getByRole('button')).toHaveText(['Yes', 'No', 'Unknown']);
   await expectAccessible(page, testInfo);
   await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(button).toBeFocused();
+  await expect(owners).toHaveCount(before);
+
+  // A visible Cancel button does the same, for a phone with no Escape key.
+  await button.click();
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(button).toBeFocused();
   await expect(owners).toHaveCount(before);
@@ -144,7 +156,7 @@ test('action_row_has_one_primary_and_no_lime_button', async ({ page }) => {
 test('add_child_shrinks_later_shares', async ({ page }, testInfo) => {
   await expect(landRows(page).locator('[data-owner="jc-reed"]')).toHaveAttribute('data-num', '5');
   await page.getByRole('button', { name: 'Add a late heir' }).click();
-  await page.getByRole('dialog', { name: /^Is Late heir \(example\) a birth child/ }).getByRole('button', { name: 'Yes', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Add a late heir' }).getByRole('button', { name: 'Yes', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('9 owners. Smallest share 1/50.');
   const change = page.getByRole('region', { name: 'Shares after replay' });
   await expect(change.getByText('8 owners got smaller')).toBeVisible();
@@ -159,7 +171,7 @@ test('add_child_shrinks_later_shares', async ({ page }, testInfo) => {
 
 test('the replay banner uses the new heir card name and owner share', async ({ page }) => {
   await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
-  await page.getByRole('dialog', { name: /^Is Late heir \(example\) a birth child/ }).getByRole('button', { name: 'Yes', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Add a late heir' }).getByRole('button', { name: 'Yes', exact: true }).click();
   const heir = page.getByRole('region', { name: 'Family', exact: true }).locator('button[data-new-heir="true"]');
   await expect(heir).toBeVisible();
   const name = await heir.locator(':scope > span').innerText();
@@ -176,7 +188,7 @@ test('tree_stays_after_an_edit_on_desktop', async ({ page }) => {
       await page.goto('./');
       await expectReady(page);
       await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
-      await page.getByRole('dialog', { name: /^Is Late heir \(example\) a birth child/ }).getByRole('button', { name: 'Yes', exact: true }).click();
+      await page.getByRole('dialog', { name: 'Add a late heir' }).getByRole('button', { name: 'Yes', exact: true }).click();
 
       const family = page.getByRole('region', { name: 'Family', exact: true });
       const lateHeir = family.getByRole('button', { name: /Late heir \(example\)/ });
@@ -210,7 +222,7 @@ test('tree_stays_after_an_edit_on_desktop', async ({ page }) => {
 test('undo_restores', async ({ page }) => {
   const before = await landRows(page).innerText();
   await page.getByRole('button', { name: 'Add a late heir' }).click();
-  await page.getByRole('dialog', { name: /^Is Late heir \(example\) a birth child/ }).getByRole('button', { name: 'Yes', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Add a late heir' }).getByRole('button', { name: 'Yes', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('9 owners');
   await page.getByRole('button', { name: 'Undo edit' }).click();
   await expect.poll(() => landRows(page).innerText()).toBe(before);
