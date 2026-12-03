@@ -4009,3 +4009,21 @@ One entry per change: what changed, why, and how it was checked.
 - What: on both phones, the court family's Add a relative sheet now asks the same question the own-family form and the web ask before a child link: "Is <child> a birth child able to inherit from <parent>: not adopted out, not born outside the marriage without proof, not the parent's killer?", with Yes, No and Unknown. Only Yes adds the child. No, Unknown or no answer shows the inheritance_unconfirmed stop card with the bundled catalogue's reason and fix, and nothing is saved. Changing the parent or loading the preset clears the answer. The sheet's button reads Cancel until a child is added, then Close. The answers carry VoiceOver and TalkBack labels and their selected state. The README sentence now says the phone apps ask before every child link they add, and claims.yml has one row per phone and path, each bound to its check and test. The iPhone review notes answer Yes in steps 2 and 4, and step 4 ends with Cancel.
 - Why: the web asks on every add-child path (PR #37), and the phones' court-family sheet added a child no one had confirmed could inherit.
 - Checked: on Android, 95 device tests pass and ci-local passes 21 of 21. On the iPhone, 100 unit tests and the eight three-screens UI tests pass. With each phone's check turned off, its eligibility tests fail (Android 2, iPhone 1). claims_grep, the listing check and its controls pass.
+
+### The iPhone review notes follow the screen in the order a reviewer meets it
+
+- What: the App Store review notes now say the date buttons sit below the owner list ("Scroll below the owner list, then tap "Previous death" and "Next death""). In step 6 the spouse sentence comes before "Answer "Yes", then tap "Work out shares"", because the form closes once shares are worked out. A new sentence says what "No" or "Unknown" does: it stops under "Shares stopped" with `inheritance_unconfirmed` and keeps the facts. The privacy answers say China mainland is off and why.
+- Why: the build 9 pre-submission audit (Codex, read-only) found the spouse step placed after the form had already closed, and the review notes left out the No and Unknown answers.
+- Checked: `check_listing.py` passes with 88 sentences, each with code evidence, and its controls pass. `review-notes.txt` and `STORE-TEXT.md` are regenerated from `listing.json`.
+
+### The mobile docs list the phones' failed reads as a known limit
+
+- What: `docs/mobile.md` has a "Known limits" section. A failed owner read, own-family read or worksheet shows a message with no retry, and a failed launch has no retry either.
+- Why: the audit asked for retries on these paths. They are deferred past build 9, so the docs say what a person sees today.
+- Checked: each quoted message was matched against the iPhone and Android source.
+
+### Both phones retry launch cleanup once and say what could not be cleared
+
+- What: at launch, each phone removes the working copy of facts entered last time and any worksheet PDFs. A failed removal is now tried once more. If the file is still there, the land screen shows one plain notice (`cleanup-notice`): "Facts entered last time could not be cleared from this phone.", "A worksheet PDF saved last time could not be cleared from this phone.", or both in one sentence. The court family still opens. On the iPhone, if the old working folder can't hold a new copy, the app opens from a separate folder that the next launch clears.
+- Why: the iPhone ignored a failed removal with `try?`, so a person could believe their entered facts were gone while they were still on the phone. On Android a failed removal threw and stopped the launch.
+- Checked: iPhone, 7 new cleanup unit tests, the 25 FamilySessionTests and the launch UI test pass. With cleanup made silent again, 5 of the 7 fail. Android, 101 device tests pass, including 6 new LaunchCleanupTest tests. With cleanup made silent again, 4 of the 6 fail. On the lane head, ci-local passes 21 of 21 on Android (101 device tests) and 19 of 19 on the iPhone (107 unit tests, 13 UI tests with 1 skipped).
