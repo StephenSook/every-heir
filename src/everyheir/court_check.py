@@ -25,14 +25,14 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import date
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-from everyheir.engine import BASELINE_BOOK, Graph, Refusal, ShareRangeError
+from everyheir.engine import BASELINE_BOOK, Graph, Refusal, Settlement, ShareRangeError
 from everyheir.families import (
     ANSWERS_FILENAME,
     Expected,
@@ -183,17 +183,56 @@ def first_holders(raw: dict[str, Any]) -> set[str]:
     return {h["person"] for h in raw["holdings"]}
 
 
+def settle_listed(
+    raw: dict[str, Any], settle: Callable[[str], Settlement | Refusal]
+) -> list[tuple[str, Settlement | Refusal | None]]:
+    """Settle the family's listed deaths in order. A death of someone who holds no share yet
+    waits: it settles as soon as a settlement gives them one, and is left out if none does. The
+    first refusal stops every listed death after it, which gets None (not replayed).
+
+    Only a first holder, or an heir a settled death passed a share to, holds a share at their
+    own death. A child whose death range starts before the parent's death but who is shown
+    alive after it comes first in the file, and settles once the parent's death is settled."""
+    out: list[tuple[str, Settlement | Refusal | None]] = []
+    holders = first_holders(raw)
+    waiting: list[str] = []
+    blocked = False
+
+    def settle_one(person: str) -> None:
+        nonlocal blocked
+        result = settle(person)
+        out.append((person, result))
+        if isinstance(result, Refusal):
+            blocked = True
+        else:
+            holders.update(share.heir for share in result.shares)
+
+    for person in raw["deaths"]:
+        if blocked:
+            out.append((person, None))
+            continue
+        if person not in holders:
+            waiting.append(person)
+            continue
+        settle_one(person)
+        # A death that waited settles once it holds a share, in the file's order.
+        while not blocked and (ready := next((p for p in waiting if p in holders), None)):
+            waiting.remove(ready)
+            settle_one(ready)
+    return out
+
+
 def replay(
     raw: dict[str, Any], book: RuleBook, development: bool, baseline: bool = False
 ) -> tuple[Graph, tuple[DeathOutcome, ...]]:
-    """Settle the family's deaths in order; the first refusal stops every later death. A death
-    of someone who held no share then is skipped, as the web and phone apps skip it."""
+    """Settle the family's deaths in order (settle_listed); the first refusal stops every later
+    death, and a death of someone who never held a share is left out, as the apps leave it."""
     graph = build_graph(raw, BASELINE_BOOK if baseline else book, development)
+    settle = graph.settle_baseline if baseline else graph.settle
     outcomes: list[DeathOutcome] = []
     blocked: str | None = None
-    holders = first_holders(raw)
-    for person in raw["deaths"]:
-        if blocked is not None:
+    for person, result in settle_listed(raw, settle):
+        if result is None:
             outcomes.append(
                 DeathOutcome(
                     person,
@@ -204,13 +243,7 @@ def replay(
                     (f"not replayed: the death of {blocked} was refused first",),
                 )
             )
-            continue
-        # Only a first holder, or an heir an earlier death passed a share to, holds a share at
-        # their own death. Anyone else died holding nothing, so there is nothing to settle.
-        if person not in holders:
-            continue
-        result = graph.settle_baseline(person) if baseline else graph.settle(person)
-        if isinstance(result, Refusal):
+        elif isinstance(result, Refusal):
             outcomes.append(
                 DeathOutcome(
                     person,
@@ -223,7 +256,6 @@ def replay(
             )
             blocked = person
         else:
-            holders.update(share.heir for share in result.shares)
             outcomes.append(
                 DeathOutcome(person, True, result.era_id, result.person_checked, (), ())
             )
@@ -276,7 +308,9 @@ def check_figures(
     checks: list[FigureCheck] = []
     for figure in figures:
         if figure.figure_kind == "left_open":
-            outcome = next(o for o in deaths if o.person == figure.death)
+            # A death of someone who never held a share is left out of the replay: nothing
+            # was settled or refused there.
+            outcome = next((o for o in deaths if o.person == figure.death), None)
             checks.append(
                 FigureCheck(
                     "left_open",
@@ -287,10 +321,10 @@ def check_figures(
                     None,
                     None,
                     "left_open",
-                    outcome.codes,
+                    outcome.codes if outcome else (),
                     None,
                     "not compared",
-                    outcome.settled,
+                    outcome.settled if outcome else False,
                     figure.quote,
                 )
             )

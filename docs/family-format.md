@@ -5,9 +5,10 @@ died, what the widow elected, and which land they held. The engine replays each 
 Georgia rule in force that day. `check-opinions` then compares the result with the court's
 figures.
 
-One file per opinion, at `families/<id>.json`. `src/everyheir/families.py` checks every rule
-below when a file loads. If one check fails, the whole file is refused. A test keeps this page
-and the loader's key lists in step.
+One file per opinion, at `families/<id>.json`. `src/everyheir/families.py` checks each key,
+id, date and quote below, and that each link names people in the file, when a file loads. If one check fails, the whole file is refused.
+A rule about what happens when a death settles is the engine's, and it refuses the death then.
+A test keeps this page and the loader's key lists in step.
 
 ## The opinion must be in the repo first
 
@@ -42,7 +43,7 @@ the text fails the load.
 | `children` | Rows with `child`, `parent` (person ids) and `quote`: one row per parent and child link. |
 | `marriages` | Rows with `a`, `b` (person ids) and `quote`: marriages that could leave a surviving spouse. |
 | `holdings` | Rows with `person`, `tract`, `tract_name`, `share` and `quote`: land held before the first death. `share` is `[numerator, denominator]`, `[1, 1]` for the whole tract. `tract` is an id; `tract_name` is how the opinion names the land. |
-| `deaths` | Person ids whose estates are settled, earliest death first. List only estates that held the land. |
+| `deaths` | Person ids whose estates are settled, earliest death first. List only estates that held the land. A listed death of someone who held no share then is skipped. |
 | `simultaneous_deaths` | Optional. Rows with `people` (two person ids) and `quote`: the opinion's statement that there is no evidence which of the two died first. See Dates. |
 | `expected` | The court's figures. Development families only. A held-out family has no `expected` key: its figures stay sealed (see the end of this page). |
 | `note` | Optional. Anything a reader needs, in plain words. |
@@ -57,12 +58,12 @@ Every row in `people`, `children`, `marriages`, `holdings` and `expected` may al
 | `id` | Lowercase words joined by hyphens, unique in the file. |
 | `name` | The real name, or a role such as `a son of Rachel Norman Reed by her first marriage`. |
 | `named` | `true` for a real name, `false` for a role. |
-| `sex` | `F`, `M` or `null`. Give it for every spouse: some eras cover widows only. |
+| `sex` | `F`, `M` or `null`. Give it for every spouse: some eras cover widows only, and the engine refuses a spouse with no sex there (`spouse_not_covered`). |
 | `born` | `[from, to]` dates, or `null` when the record does not say. |
 | `born_by` | A date by which the record shows the person was born, or `null`. Used only for the naming rule. |
 | `died` | `[from, to]` dates, or `null` when the person did not die in the record. |
 | `alive_on` | A date the record shows the person alive, or `null`. Say how the record shows it in `note`. |
-| `spouse_election` | On the husband's entry, and only for a death listed in `deaths`: the election his widow made in his estate. `child_part`, `dower`, `none` or `null`. |
+| `spouse_election` | On the husband's entry: the election his widow made in his estate. `child_part`, `dower`, `none` or `null`. The loader refuses it on anyone whose death isn't listed in `deaths`. |
 | `evidence` | Quotes for each fact given, as `{"fact": ["quote", ...]}`. |
 
 **Real names.** A real name is allowed only when the record places the person's birth on or
@@ -102,7 +103,8 @@ support several facts.
 - Simultaneous deaths: when the opinion says there is no evidence which of two people died
   first, add a row to `simultaneous_deaths` with that quote. For deaths from 1998-01-01 the
   engine applies O.C.G.A. 53-10-2: in each person's estate the other is treated as dying first,
-  so the other's descendants take by representation, and the result quotes the statute. No
+  so the other takes nothing from it, and the result quotes the statute. The other then
+  counts like any heir who died first. No
   older simultaneous-death rule has been read, so before 1998 the death is refused as
   `simultaneous_death_rule_unread`. The loader refuses a pair whose dates already show which
   person died first.
@@ -225,15 +227,18 @@ Settle can answer only when the store holds these facts. Each one is one field t
 5. For each child link, a yes to the question in Before each child link (required).
 
 Then the links that make someone an heir: each child to each parent, and each marriage that
-could leave a surviving spouse, with the spouse's sex. A death before July 1, 1969 with a widow
-also needs her election (see The widow's election). Without it the death is refused as
-`election_unknown`.
+could leave a surviving spouse, with the spouse's sex. A death before April 8, 1968 with a widow
+and a surviving child line also needs her election (see The widow's election). Without it the
+death is refused as `election_unknown`. A widow with no descendants takes the whole estate
+without one. A death from April 8, 1968 through June 30, 1969 is refused as
+`rule_date_disputed`, whatever the family.
 
 ### Call order
 
 Each call runs these Cypher files, and the engine can refuse it with these codes. A refused
-call leaves the store as it was. Every call checks `settled_count.cypher` first, because facts
-can't change once a death is settled (`facts_frozen`). After that, a change is an edit.
+call leaves the store as it was. Each entry call (steps 1 to 5) checks `settled_count.cypher`
+first, because facts can't change once a death is settled (`facts_frozen`). After that, a change
+is an edit.
 
 | Step | Call | Cypher files | Refused with |
 |---|---|---|---|
@@ -244,6 +249,11 @@ can't change once a death is settled (`facts_frozen`). After that, a change is a
 | 5 | `add_child`: each child to each parent | `guard_add_child.cypher`, `loop_path.cypher` or `married_link_path.cypher` on refusal, `add_child.cypher` | `already_linked`, `child_born_before_parent`, `cycle`, `facts_frozen`, `married_in_line`, `unknown_person` |
 | 6 | `settle`: each death, earliest first | the settle reads | any code `docs/refusals.json` lists for settle |
 | 7 | `holdings`: the owners of a tract on a date | `holdings.cypher`, `holdings_unclear.cypher`, `held_total.cypher` | none: it reads only |
+
+The holdings read refuses only when a share doesn't fit in 64 bits
+(`share_arithmetic_out_of_range`). It also returns the people whose death range in the tract's
+chain includes the date, other than the range's last day, and the CLI, the entry tools and the
+apps report that as `as_of_unclear`.
 
 The `forget_election` edit clears the widow's election recorded for a death. Only the web page
 sends this edit.

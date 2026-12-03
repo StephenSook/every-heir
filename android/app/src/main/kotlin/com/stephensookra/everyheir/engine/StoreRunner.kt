@@ -41,14 +41,26 @@ class StoreRunner(assets: AssetManager) {
         val holders = queries.run(conn, "tract_holders", mapOf("tract" to tract))
             .mapTo(mutableSetOf()) { it.text("person") }
         buildList {
-            for (death in deaths) {
-                // Someone who died before inheriting holds no share at their own death.
-                if (death.id !in holders) continue
-                val outcome = transact(conn, { it is Outcome.Ok }) { settleIn(conn, death.id, development = false) }
-                add(Death(death.id, outcome))
-                when (outcome) {
-                    is Outcome.Ok -> outcome.value.shares.mapTo(holders) { it.heir }
-                    is Outcome.Refused -> break
+            // Someone with no share yet waits, and settles once a settlement gives them one, in
+            // date order, as court_check.settle_listed does: a child whose death range starts
+            // before the parent's death but who outlived the parent comes first in date order.
+            // Someone who died before inheriting never gets one, so their death is left out.
+            val waiting = mutableListOf<String>()
+            deaths@ for (death in deaths) {
+                if (death.id !in holders) {
+                    waiting += death.id
+                    continue
+                }
+                var next: String? = death.id
+                while (next != null) {
+                    val id: String = next
+                    val outcome = transact(conn, { it is Outcome.Ok }) { settleIn(conn, id, development = false) }
+                    add(Death(id, outcome))
+                    when (outcome) {
+                        is Outcome.Ok -> outcome.value.shares.mapTo(holders) { it.heir }
+                        is Outcome.Refused -> break@deaths
+                    }
+                    next = waiting.firstOrNull { it in holders }?.also { waiting.remove(it) }
                 }
             }
         }

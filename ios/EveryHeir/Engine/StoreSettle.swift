@@ -50,14 +50,30 @@ enum StoreSettle {
         }
         var holding = holders
         var plans: [Plan] = []
-        // Only the first holders and heirs who have received a share can pass one on.
-        for death in deaths where !death.settled && holding.contains(death.id) {
-            switch try await settle(death.id, on: db) {
-            case .ok(let plan):
-                plans.append(plan)
-                holding.formUnion(plan.shares.map { $0.heir })
-            case .refused(let reasons):
-                return (plans, StoppedDeath(person: death.id, reasons: reasons))
+        // Only the first holders and heirs who have received a share can pass one on. A death of
+        // someone with no share yet waits, and settles once a settlement gives them one, in date
+        // order, as court_check.settle_listed does: a child whose death range starts before the
+        // parent's death but who outlived the parent comes first in date order.
+        var waiting: [String] = []
+        for death in deaths where !death.settled {
+            guard holding.contains(death.id) else {
+                waiting.append(death.id)
+                continue
+            }
+            var next: String? = death.id
+            while let id = next {
+                switch try await settle(id, on: db) {
+                case .ok(let plan):
+                    plans.append(plan)
+                    holding.formUnion(plan.shares.map { $0.heir })
+                case .refused(let reasons):
+                    return (plans, StoppedDeath(person: id, reasons: reasons))
+                }
+                if let index = waiting.firstIndex(where: { holding.contains($0) }) {
+                    next = waiting.remove(at: index)
+                } else {
+                    next = nil
+                }
             }
         }
         return (plans, nil)
