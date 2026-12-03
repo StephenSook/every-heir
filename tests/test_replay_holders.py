@@ -57,3 +57,43 @@ def test_the_export_replay_skips_the_same_death() -> None:
         assert isinstance(results[0][1], Settlement)
     finally:
         session.close()
+
+
+def test_a_skipped_death_settles_once_an_earlier_listed_death_gives_them_a_share() -> None:
+    """A child whose death range starts before the parent's death but who is shown alive after
+    it comes first in the file. Skipping the child for good would leave the share with a dead
+    owner. The replay settles the child as soon as the parent's death gives them a share."""
+    session = tools.Session(load_rules())
+    try:
+        undated = {"sex": None, "born_from": None, "born_to": None, "alive_on": None}
+        people = [
+            {"id": "parent", "name": "parent", **undated,
+             "died_from": "2010-06-01", "died_to": "2010-06-01"},
+            {"id": "child", "name": "child", **undated | {"alive_on": "2011-01-01"},
+             "died_from": "2010-01-01", "died_to": "2012-12-31"},
+            {"id": "grandchild", "name": "grandchild", **undated | {"alive_on": "2013-01-01"},
+             "died_from": None, "died_to": None},
+        ]  # fmt: skip
+        for person in people:
+            assert session.call("add_person", person) == {"ok": True}
+        for child, parent in (("child", "parent"), ("grandchild", "child")):
+            link = {"child": child, "parent": parent}
+            assert session.call("add_child_link", link) == {"ok": True}
+        owner = {"person": "parent", "tract": "t", "tract_name": "t", "num": 1, "den": 1}
+        assert session.call("set_first_owner", owner) == {"ok": True}
+        reply = session.call("settle_all", {"deaths": ["child", "parent"]})
+        assert [(d["person"], d["settled"]) for d in reply["deaths"]] == [
+            ("parent", True),
+            ("child", True),
+        ]
+        held = session.call("read_holdings", {"tract": "t", "as_of": "2013-01-01"})
+        assert [(o["owner"], o["share"]) for o in held["owners"]] == [("grandchild", "1/1")]
+        raw = session.raw | {"deaths": ["child", "parent"]}
+        graph = build_graph(raw, load_rules(), development=False)
+        try:
+            order = [p for p, r in export.settle_in_order(graph, raw)]
+        finally:
+            graph.close()
+        assert order == ["parent", "child"]
+    finally:
+        session.close()

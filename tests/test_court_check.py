@@ -536,3 +536,21 @@ def test_the_seal_gate_refuses_rules_other_than_the_frozen_rules(tmp_path: Path)
     data["sha256"] = "2" * 64
     frozen.write_text(json.dumps(data), encoding="utf-8")
     assert any("held-out freeze" in p and "rules/frozen.json" in p for p in gate(root))
+
+
+def test_a_left_open_figure_on_a_death_left_out_of_the_replay_records_no_outcome() -> None:
+    """A listed death of someone who never held a share is left out of the replay. A left_open
+    figure naming it records that nothing was settled or refused there, rather than failing."""
+    raw = reed()
+    raw["deaths"] = ["jj-reed", "elizabeth-norman-reed", "rachel-norman-reed"]
+    raw["expected"].append(
+        {
+            "death": "elizabeth-norman-reed",
+            "figure_kind": "left_open",
+            "quote": raw["expected"][0]["quote"],
+        }
+    )
+    check = cc.check_family(raw, load_rules(), development=True)
+    assert "elizabeth-norman-reed" not in [d.person for d in check.deaths]
+    left = check.figures[-1]
+    assert (left.verdict, left.codes, left.engine_settled) == ("left_open", (), False)

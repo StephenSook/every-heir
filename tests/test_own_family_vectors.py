@@ -56,3 +56,16 @@ def test_the_court_example_keeps_each_heirs_death_range() -> None:
     assert case["unclear"] == {"1920-06-01": ["rachel-norman-reed"]}
     assert "1920-06-01" not in case["owners"]
     assert case["owners"]["1921-01-01"] == {"jc-reed": "1/2", "rachel-norman-reed": "1/2"}
+
+
+def test_a_child_whose_death_range_starts_first_settles_after_the_parent() -> None:
+    """The child comes first in date order holding nothing, waits, and settles once the
+    parent's death gives the child a share. The share ends with the grandchild."""
+    import json
+
+    doc = json.loads((SCRIPT.parent / "own-family-vectors.json").read_text(encoding="utf-8"))
+    case = doc["cases"]["child_range_starts_first"]
+    assert [s["person"] for s in case["settled"]] == ["x", "c"]
+    assert case["settled"][1]["shares"] == {"g": "1/1"}
+    assert case["owners"]["2013-01-01"] == {"g": "1/1"}
+    assert case["unclear"] == {"2011-06-01": ["c"]}

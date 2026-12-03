@@ -68,7 +68,9 @@ HOLDING = {
 
 def court_example() -> list[dict[str, Any]]:
     """The entries the court-example preset makes from the Reed export: the first holder, their
-    tract, and their spouses and children. Each death keeps the range the record gives."""
+    tract, and their spouses and children. Each death keeps the range the record gives. The
+    preset leaves the widow's election for the person to answer, and this answers it as the
+    record does (child_part), so J. J. Reed's death can settle."""
     facts = json.loads((REPO_ROOT / "data" / "export" / "reed-v-norman.json").read_text())["facts"]
     people = {p["id"]: p for p in facts["people"]}
     held = facts["held"][0]
@@ -234,6 +236,30 @@ CASES: dict[str, dict[str, Any]] = {
         ],
         "dates": ["1950-06-01"],
     },
+    # A child whose death range starts before the parent's death but who is shown alive after
+    # it comes first in date order, holding nothing yet. The child's death waits, settles once
+    # the parent's death gives the child a share, and passes it to the grandchild. A date inside
+    # the child's range is unclear, even with the child known alive then.
+    "child_range_starts_first": {
+        "entries": [
+            person("x", "first holder", died="2010-06-01", sex="M"),
+            HOLDING,
+            {
+                "call": "add_person",
+                "args": {
+                    "id": "c",
+                    "name": "child",
+                    "died": ["2010-01-01", "2012-12-31"],
+                    "alive_on": "2011-01-01",
+                },
+            },
+            child("c", "x"),
+            person("g", "grandchild", alive="2013-01-01"),
+            child("g", "c"),
+        ],
+        "dates": ["2013-01-01"],
+        "unclear_dates": ["2011-06-01"],
+    },
     # The court-example preset's family. Rachel Norman Reed died in 1920, day unknown, so a
     # date inside that year is unclear. After it, her share shows with her estate unsettled:
     # the preset enters no heirs of hers.
@@ -251,29 +277,42 @@ def settle_in_order(
     quotes: dict[str, dict[str, str]],
     assumptions: dict[str, list[str]],
 ) -> list[dict[str, Any]]:
-    """Settle each death that holds a share when it happens, in date order; stop at a refusal.
-    Each settled share's quote id goes into quotes, keyed by the death and then the heir, and
-    each settled death's assumption lines go into assumptions, in the engine's order."""
+    """Settle each death that holds a share, in date order; stop at a refusal. A death of
+    someone with no share yet waits, and settles once a settlement gives them one, as
+    court_check.settle_listed does. Each settled share's quote id goes into quotes, keyed by the
+    death and then the heir, and each settled death's assumption lines go into assumptions, in
+    the engine's order."""
     holders = {e["args"]["person"] for e in entries if e["call"] == "add_holding"}
     deaths = sorted(
         (e["args"]["died"][0], e["args"]["died"][1], e["args"]["id"])
         for e in entries
         if e["call"] == "add_person" and e["args"].get("died")
     )
-    received: set[str] = set()
     settled: list[dict[str, Any]] = []
-    for _, _, x in deaths:
-        if x not in holders and x not in received:
-            continue
+    waiting: list[str] = []
+
+    def settle_one(x: str) -> bool:
         got = graph.settle(x)
         if not isinstance(got, Settlement):
             settled.append({"person": x, "refused_codes": [r.code for r in got.reasons]})
-            break
+            return False
         shares = {s.heir: f"{s.num}/{s.den}" for s in got.shares}
-        received.update(shares)
+        holders.update(shares)
         settled.append({"person": x, "era": got.era_id, "shares": dict(sorted(shares.items()))})
         quotes[x] = {s.heir: s.quote_id for s in sorted(got.shares, key=lambda s: s.heir)}
         assumptions[x] = list(got.assumptions)
+        return True
+
+    for _, _, x in deaths:
+        if x not in holders:
+            waiting.append(x)
+            continue
+        if not settle_one(x):
+            return settled
+        while ready := next((w for w in waiting if w in holders), None):
+            waiting.remove(ready)
+            if not settle_one(ready):
+                return settled
     return settled
 
 

@@ -210,6 +210,13 @@
           {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "let outcome = try await StoreEdit.edit(changes, on: database)"},
           {"file": "ios/scripts/scan-binary.sh", "has": "FAIL the app imports network calls"}
         ]
+      },
+      {
+        "text": "Tested on an iPhone 17 Pro with iOS 27.2.1.",
+        "evidence": [
+          {"file": "docs/mobile-test.md", "has": "### Record: 2026-12-03, build 9's source on the phone by XCUITest"},
+          {"file": "docs/mobile-test.md", "has": "iPhone 17 Pro (iPhone18,1), iOS 27.2.1 (24B156)"}
+        ]
       }
     ],
     [
@@ -516,8 +523,9 @@
         ]
       },
       {
-        "text": "Answering \"No\" or \"Unknown\" instead stops under \"Shares stopped\" with inheritance_unconfirmed, and the facts stay in the form.",
+        "text": "Answering \"No\" instead, or leaving it on \"Choose yes or no\", stops under \"Shares stopped\" with inheritance_unconfirmed, and the facts stay in the form.",
         "evidence": [
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "[(\"\", \"Choose yes or no\"), (\"yes\", \"Yes\"), (\"no\", \"No\")]"},
           {"file": "ios/EveryHeir/Engine/OwnFamily.swift", "has": "if children.contains(where: { $0.eligible != true }) { return .refused(Self.ineligible) }"},
           {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "StopCardView(card: card, heading: \"Shares stopped\", keptLine: false)"}
         ]

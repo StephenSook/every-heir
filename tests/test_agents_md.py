@@ -288,8 +288,10 @@ def test_the_entry_tool_limits_are_written_down_and_true() -> None:
     limits = guide.split("### What the entry tools don't do", 1)[1].split(" ## ", 1)[0]
     for words in (
         "A refused death doesn't make the whole reply a refusal",
-        "leaves out a death of someone who held no share then",
+        "leaves out a death of someone who never held a share",
+        "every death listed later comes back as `earlier_death_refused`",
         "refuses every date from the first day of that death's range",
+        "a refused death with no date stops every date",
         "doesn't check the earliest record you entered",
     ):
         assert words in limits, words
