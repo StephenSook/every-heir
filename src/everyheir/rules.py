@@ -168,6 +168,24 @@ def _check_evidence(
     return problems
 
 
+def _pinned_file_problems(root: Path, entry: SourceFile, label: str) -> list[str]:
+    """A file an era rests on must be readable, match its pin, and, for a PDF source, carry the
+    PDF's own pinned hash too."""
+    problems = []
+    if entry.is_pdf_text and not entry.origin_sha256:
+        problems.append(f"{label} has no pinned origin hash for its PDF")
+    path = root / entry.path
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError:
+        return [*problems, f"{label} file {entry.path} is missing"]
+    except OSError as error:
+        return [*problems, f"{label} file {entry.path} can't be read: {error.strerror}"]
+    if not entry.sha256 or hashlib.sha256(data).hexdigest() != entry.sha256:
+        problems.append(f"{label} file {entry.path} does not match its pin")
+    return problems
+
+
 def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
     """Check an era against its sources. Returns (verified, problems).
 
@@ -211,6 +229,10 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
                 problems.append(
                     f"quote {quote['id']}: {entry.path} is {entry.span}, not statute text"
                 )
+        if entry is not None and entry.is_pdf_text and not entry.origin_sha256:
+            problems.append(
+                f"quote {quote['id']}: {entry.source_id} has no pinned origin hash for its PDF"
+            )
         for problem in check_quote(root, quote["file"], quote["source"], quote["text"]):
             problems.append(f"quote {quote['id']}: {problem}")
         cite = quote.get("cite")
@@ -277,13 +299,9 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
                 continue
             # The dates rest on these files, so each must be present and match its pin.
             for entry in (f for f in files.values() if f.source_id == source_id):
-                path = root / entry.path
-                if not path.is_file():
-                    problems.append(f"coverage_sources: {source_id} file {entry.path} is missing")
-                elif hashlib.sha256(path.read_bytes()).hexdigest() != entry.sha256:
-                    problems.append(
-                        f"coverage_sources: {source_id} file {entry.path} does not match its pin"
-                    )
+                problems.extend(
+                    _pinned_file_problems(root, entry, f"coverage_sources: {source_id}")
+                )
         if coverage is None:
             problems.append("coverage: no evidence quote")
         quote_sources = {q["id"]: q.get("source") for q in quotes}
@@ -346,7 +364,9 @@ def rule_digest(raw: dict[str, Any], files: dict[str, SourceFile]) -> str:
         # A quote from a PDF source binds the PDF's own hash too. Other quotes add no key, so
         # their eras keep the digest their person checks recorded.
         entry = files.get(q["file"])
-        if entry is not None and entry.origin_sha256:
+        if entry is not None and entry.is_pdf_text:
+            # Always present for a PDF source, even blank, so blanking it can't rebuild a digest
+            # from before origin hashes were bound.
             q["file_origin_sha256"] = entry.origin_sha256
         others = q.get("also_in")
         if isinstance(others, list):
@@ -357,7 +377,7 @@ def rule_digest(raw: dict[str, Any], files: dict[str, SourceFile]) -> str:
     if isinstance(named, list):
         body["coverage_sources_sha256"] = {
             source_id: sorted(
-                [f.sha256, f.origin_sha256] if f.origin_sha256 else f.sha256
+                [f.sha256, f.origin_sha256] if f.is_pdf_text else f.sha256
                 for f in files.values()
                 if f.source_id == source_id
             )

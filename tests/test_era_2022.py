@@ -16,7 +16,10 @@ from pathlib import Path
 import pytest
 
 from everyheir.engine import Graph, Refusal, Settlement
-from everyheir.rules import REPO_ROOT, load_rules, verify_era
+from everyheir.rules import load_rules, verify_era
+
+# This checkout, from the test's own path, not wherever the installed package points.
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 ERA = "ga-ocga-53-2-1-2022"
 BEFORE = "ga-ocga-53-2-1"
@@ -25,11 +28,14 @@ SECTION = re.compile(r"(?<![\d.-])53-2-1(?![\d]|\.\d)")
 SUMMARIES = {year: f"sources/legis/summary-{year}.txt" for year in (2023, 2024, 2025, 2026)}
 # A row of a table of Code sections amended: "Code Section(s)", then sections joined by commas,
 # "and" or "through", then a semicolon and what happened to them.
-ROW = re.compile(r"^\s*Code Sections? (.+?)\s*;", re.MULTILINE)
+ROW_START = re.compile(r"^\s*Code sections? \d", re.IGNORECASE)
+# A row ends at its bill reference ("SB 125"); a row that wraps continues until one appears.
+BILL = re.compile(r"\b[HS][BR] \d+")
 CODE_SECTION = re.compile(r"\d+-\d+[A-Z]*-\d+(?:\.\d+)?[A-Z]*")
 # Words a row may hold besides section numbers. Anything else in a row fails the parse.
 ROW_WORDS = re.compile(
-    r"\bthrough\b|\band\b|,|\(formerly\b|\(redesignated to\b|\bCode Sections?\b|\)|\s"
+    r"\bthrough\b|\band\b|,|\(formerly\b|\(redesignated to\b|\bCode sections?\b|\)|\s",
+    re.IGNORECASE,
 )
 # A row for a whole chapter or more: "Code Title 53, Chapter 2[, Article 1]; amended".
 CHAPTER_ROW = re.compile(r"^\s*Code Titles? (\d+)(?:, Chapter (\d+))?", re.MULTILINE)
@@ -58,34 +64,46 @@ def test_release_86_prints_release_85s_text(name: str) -> None:
     assert text(f"sources/ocga/r86/{name}") == text(f"sources/ocga/r85/{name}")
 
 
-def position(section: str) -> tuple[int, ...]:
-    """53-2-1 as (53, 2, 1, 0) and 53-2-1.1 as (53, 2, 1, 1), so ranges compare in Code order."""
+def position(section: str) -> tuple[int | str, ...]:
+    """A section's place in Code order, keeping letter suffixes: 53-2-1, 53-2-1A and 53-2-1.1
+    are three different sections."""
     title, chapter, rest = section.split("-", 2)
-    numbers = [int(part) for part in re.findall(r"\d+", rest)]
-    return (int(title), int(re.sub(r"\D", "", chapter)), numbers[0], *(numbers[1:] or [0]))
+    ch = re.fullmatch(r"(\d+)([A-Z]*)", chapter)
+    sec = re.fullmatch(r"(\d+)(?:\.(\d+))?([A-Z]*)", rest)
+    assert ch and sec, section
+    return (int(title), int(ch[1]), ch[2], int(sec[1]), int(sec[2] or 0), sec[3])
+
+
+def sections_in(listed: str) -> list[tuple[str, str]]:
+    found: list[tuple[str, str]] = []
+    for part in re.split(r",|/|\band\b", listed):
+        ends = CODE_SECTION.findall(part)
+        if re.search(r"through", part) and len(ends) == 2:
+            found.append((ends[0], ends[1]))
+        else:
+            found.extend((one, one) for one in ends)
+    return found
 
 
 def rows_in(body: str) -> list[tuple[str, str]]:
-    """Every section and range in a table. A row in a shape this doesn't read fully fails
-    instead of being skipped."""
+    """Every section and range in a table, former numbers after the semicolon included. A row
+    whose list holds words this doesn't read fails instead of being skipped."""
     lines = [re.sub(r"(\d) -(\d)", r"\1-\2", line) for line in body.splitlines()]
-    starts = [n for n, line in enumerate(lines) if re.match(r"^\s*Code Sections? \d", line)]
-    # A row that wraps before its semicolon continues on the next line.
-    joined = "\n".join(
-        lines[n] if ";" in lines[n] else f"{lines[n]} {lines[n + 1]}" for n in starts
-    )
-    listed_rows = ROW.findall(joined)
-    assert len(listed_rows) == len(starts)
     found: list[tuple[str, str]] = []
-    for listed in listed_rows:
+    for n, line in enumerate(lines):
+        if not ROW_START.match(line):
+            continue
+        row, more = line, n + 1
+        while not BILL.search(row) and more < len(lines) and not ROW_START.match(lines[more]):
+            row, more = f"{row} {lines[more]}", more + 1
+        assert ";" in row, row
+        listed, after = row.split(";", 1)
+        listed = re.sub(r"^\s*Code sections?", "", listed, flags=re.IGNORECASE)
         unread = ROW_WORDS.sub("", CODE_SECTION.sub("", listed))
-        assert not unread, (listed, unread)
-        for part in re.split(r",|\band\b", listed):
-            ends = CODE_SECTION.findall(part)
-            if " through " in part and len(ends) == 2:
-                found.append((ends[0], ends[1]))
-            else:
-                found.extend((one, one) for one in ends)
+        assert not unread, (row, unread)
+        named = sections_in(listed)
+        assert named, row
+        found += named + sections_in(re.sub(r"\b[HS][BR] \d+.*$", "", after))
     return found
 
 
@@ -124,10 +142,19 @@ def test_the_table_rows_parse_ranges_in_code_order() -> None:
     assert covers(rows(2023), "53-5-61")
     assert (53, 12) in chapters_in(text(SUMMARIES[2025]))
     assert covers(rows(2024), "48-7-40.27")
+    # The lowercase "Code section" row, and former numbers listed after the semicolon.
+    assert covers(rows(2025), "35-8-8") and covers(rows(2025), "43-14-8.3")
+    assert position("53-2-1A") != position("53-2-1")
+    assert not covers([("53-2-1A", "53-2-1A")], "53-2-1")
 
 
 def test_the_parser_reads_a_spaced_number_a_chapter_row_and_refuses_unread_text() -> None:
     assert covers(rows_in("Code Sections 53 -2-1 through 53-2-5; amended."), "53-2-1")
+    assert covers(rows_in("Code section 53-2-1; amended. . . SB 1"), "53-2-1")
+    wrapped = (
+        "Code Sections 53-2-9 through 53-2-12; amended/formerly 53-2-1\n   through 53-2-4 . . SB 1"
+    )
+    assert covers(rows_in(wrapped), "53-2-1")
     assert chapters_in("Code Title 53, Chapter 2; amended.") == [(53, 2)]
     with pytest.raises(AssertionError):
         rows_in("Code Section 53-2-1 except subsection (c); amended.")
@@ -137,7 +164,7 @@ def test_the_2025_summary_says_hb_327_took_effect_july_1_2025() -> None:
     """Read only HB 327's own entry, from its "Act 310; HB 327" heading to the next act's."""
     found = text(SUMMARIES[2025])
     start = found.index("Act 310; HB 327")
-    following = re.search(r"\n\s*Act \d+; [HS]B \d+", found[start + 1 :])
+    following = re.search(r"\n\s*(?:Act \d+; [HS]B \d+|O\.C\.G\.A\. INDEX)", found[start + 1 :])
     entry = found[start : start + 1 + following.start()] if following else found[start:]
     assert "53-2-3" in entry and "Effective July 1, 2025." in entry
 
@@ -195,7 +222,7 @@ def test_the_era_carries_the_1998_values_on_release_86_quotes() -> None:
     for q in before["quotes"]:  # type: ignore[attr-defined]
         assert quotes[q["id"]]["text"] == q["text"]
         assert quotes[q["id"]]["file"] == q["file"].replace("/r85/", "/r86/")
-    loaded = load_rules().era(ERA)
+    loaded = load_rules(REPO_ROOT).era(ERA)
     assert loaded.verified, loaded.problems
 
 
@@ -257,7 +284,7 @@ def test_a_2026_death_settles_with_the_one_third_floor() -> None:
 
 
 def test_the_era_is_person_checked_and_2027_is_refused() -> None:
-    loaded = load_rules().era(ERA)
+    loaded = load_rules(REPO_ROOT).era(ERA)
     assert loaded.verified and loaded.person_checked, loaded.person_problems
     result = family(date(2027, 1, 1), development=False).settle("x")
     assert isinstance(result, Refusal)
@@ -346,3 +373,49 @@ def test_a_changed_pdf_origin_hash_changes_the_rule_digest(source_id: str) -> No
     # Eras with no PDF source keep their digest, so their person checks stand.
     other = raw_era(BEFORE)
     assert rule_digest(other, moved) == rule_digest(other, files)
+
+
+def test_a_blank_pdf_origin_hash_keeps_the_digest_bound_and_unverifies_the_era(
+    tmp_path: Path,
+) -> None:
+    """Blanking an origin hash must not rebuild the old text-only digest an earlier check
+    recorded, and an era resting on a PDF with no origin pin is unverified."""
+    from dataclasses import replace
+
+    from everyheir.quotes import manifest_files
+    from everyheir.rules import rule_digest
+
+    files = manifest_files(REPO_ROOT)
+    era = raw_era(ERA)
+    path = next(p for p, f in files.items() if f.source_id == "ga-laws-2025-hb327")
+    blank = {**files, path: replace(files[path], origin_sha256="")}
+    text_only = {p: replace(f, is_pdf_text=False) for p, f in blank.items()}
+    assert rule_digest(era, blank) != rule_digest(era, text_only)
+    root = copied_root(tmp_path)
+    manifest = root / "sources/manifest.json"
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    for source in data["sources"]:
+        if source["id"] == "ga-laws-2025-hb327":
+            del source["sha256"]
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+    verified, problems = verify_era(era, root)
+    assert not verified
+    assert any("ga-laws-2025-hb327" in p and "origin" in p for p in problems), problems
+
+
+def test_an_unreadable_coverage_file_is_a_problem_not_a_crash(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = copied_root(tmp_path)
+    target = root / "sources/legis/summary-2026.txt"
+    real = Path.read_bytes
+
+    def refuse(self: Path) -> bytes:
+        if self == target:
+            raise PermissionError(13, "Permission denied")
+        return real(self)
+
+    monkeypatch.setattr(Path, "read_bytes", refuse)
+    verified, problems = verify_era(raw_era(ERA), root)
+    assert not verified
+    assert any("summary-2026.txt" in p and "can't be read" in p for p in problems), problems

@@ -79,6 +79,7 @@ class SourceFile:
     # A PDF source keeps only its text layer: sha256 above is that text's, and this is the
     # PDF's own hash at origin. Empty for every other source.
     origin_sha256: str = ""
+    is_pdf_text: bool = False
 
 
 def manifest_files(root: Path) -> dict[str, SourceFile]:
@@ -89,8 +90,9 @@ def manifest_files(root: Path) -> dict[str, SourceFile]:
         if source["store"] in ("whole", "snippets"):
             entries = [(source["path"], source["sha256"], source["span"])]
         elif source["store"] == "pdf-text":
-            # The repo keeps the PDF's text layer; its own SHA-256 is text_sha256.
-            entries = [(source["path"], source["text_sha256"], source["span"])]
+            # The repo keeps the PDF's text layer; its own SHA-256 is text_sha256. A missing pin
+            # reads as empty, so the era that rests on it is refused rather than the load failing.
+            entries = [(source["path"], source.get("text_sha256", ""), source["span"])]
         else:
             entries = [(e["path"], e["sha256"], e["span"]) for e in source["extracts"]]
         for path, digest, span in entries:
@@ -99,7 +101,8 @@ def manifest_files(root: Path) -> dict[str, SourceFile]:
             files[path] = SourceFile(
                 source["id"], source["kind"], source["url"], path, digest, span,
                 source["title"], source.get("reading", ""), source["store"] == "snippets",
-                source["sha256"] if source["store"] == "pdf-text" else "",
+                source.get("sha256", "") if source["store"] == "pdf-text" else "",
+                source["store"] == "pdf-text",
             )  # fmt: skip
     return files
 

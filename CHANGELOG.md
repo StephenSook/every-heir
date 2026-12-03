@@ -3745,3 +3745,17 @@ One entry per change: what changed, why, and how it was checked.
   - The record says the 2023 coverage rests on the supplement, not on the Legislative Counsel table the era now cites.
 - Why: review round 2 on the eras (Astra) found that changing only the signed PDF's pinned hash left the check standing, though the check rests on it. It also found the earlier record's statements didn't match the sources.
 - Checked: re-pinning either PDF source's origin hash now changes the era's digest, and the 1998 era's digest doesn't move. The recorded words and method equal the orchestrator's text byte for byte.
+
+### Fail closed on a PDF source's pins, and read the tables row by row in full
+
+- What: a PDF source always contributes its origin hash to the rule digest, even blank, and a quote or coverage source whose PDF has no pinned origin unverifies the era. So does a coverage file that's missing, unreadable or off its pin. Each is a named problem, never a crash that stops unrelated queries.
+- The table test now:
+  - reads "Code section" in any case;
+  - joins a row's continuation lines until its bill reference;
+  - reads former section numbers after the semicolon ("amended/formerly 43-14-8.1 through 43-14-8.4");
+  - keeps letter suffixes, so 53-2-1A isn't read as 53-2-1;
+  - stops HB 327's entry at the index heading.
+
+  The era tests read this checkout, not the installed package's. A CHANGES row records the engine change.
+- Why: review round 3 on the eras (Astra) found that blanking the six origin hashes rebuilt the old text-only digest, which matched an older check. It also found an unreadable 2026 report crashed a 1920 holdings query, and the parser missed a lowercase row, former numbers and suffixes.
+- Checked: a blank origin hash changes the digest from the text-only one and unverifies the era. An unreadable report is a problem, not a crash. Positive controls: 35-8-8 and 43-14-8.3 in 2025. Every person-checked era keeps its digest.
