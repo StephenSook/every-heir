@@ -76,6 +76,9 @@ class SourceFile:
     title: str
     reading: str = ""
     is_snippet: bool = False
+    # A PDF source keeps only its text layer: sha256 above is that text's, and this is the
+    # PDF's own hash at origin. Empty for every other source.
+    origin_sha256: str = ""
 
 
 def manifest_files(root: Path) -> dict[str, SourceFile]:
@@ -96,6 +99,7 @@ def manifest_files(root: Path) -> dict[str, SourceFile]:
             files[path] = SourceFile(
                 source["id"], source["kind"], source["url"], path, digest, span,
                 source["title"], source.get("reading", ""), source["store"] == "snippets",
+                source["sha256"] if source["store"] == "pdf-text" else "",
             )  # fmt: skip
     return files
 

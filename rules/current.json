@@ -1,8 +1,8 @@
 {
   "file": "rules/georgia.json",
-  "sha256": "b5b1b297532a2f30151b36a05a2d42fb9ed016cf29aed41b5324fc87109323f0",
+  "sha256": "fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d",
   "frozen_on": "2026-12-03",
-  "reason": "Say in ga-1985-ocga-53-4-2's note that Act 685 lets the spouse renounce within nine months, and that the engine assumes no renunciation.",
+  "reason": "Bind a PDF source's own hash into rule digests, and re-record ga-ocga-53-2-1-2022's person check with the orchestrator's corrected words and method.",
   "note": "This hash identifies the current rules. The held-out seal uses rules/frozen.json.",
   "history": [
     {
@@ -104,6 +104,11 @@
       "sha256": "d12c8c3e43a1df42da80957fadf2b4a68ba9ba3dc75be3e7ecb45b2ca6534831",
       "frozen_on": "2026-12-03",
       "reason": "Bind the reports ga-ocga-53-2-1-2022's dates rest on into its rule digest (coverage_sources), and re-record its person check for the new digest."
+    },
+    {
+      "sha256": "b5b1b297532a2f30151b36a05a2d42fb9ed016cf29aed41b5324fc87109323f0",
+      "frozen_on": "2026-12-03",
+      "reason": "Say in ga-1985-ocga-53-4-2's note that Act 685 lets the spouse renounce within nine months, and that the engine assumes no renunciation."
     }
   ]
 }

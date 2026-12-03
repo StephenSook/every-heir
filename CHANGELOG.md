@@ -3712,3 +3712,12 @@ One entry per change: what changed, why, and how it was checked.
 - What: the README says the keyed run of the registered cases stops before any model call, while a `--smoke` run still calls the model. The web store evidence test finds its checkout from its own path. The prediction pin compares raw bytes.
 - Why: review round 2 on the eras (Astra) found the README sentence overbroad, the evidence test could check a sibling checkout through a shared virtual environment, and a CRLF rewrite of the prediction passed.
 - Checked: the three tests pass.
+
+### Bind each PDF source's own hash, and re-record the 2022 check with corrected words
+
+- What: a PDF source's origin hash, the signed PDF's own SHA-256, is now part of the rule digest beside its text's, for quotes and coverage sources alike. Only `ga-ocga-53-2-1-2022` uses PDF sources, so only its digest moves. Its person check is re-recorded with the orchestrator's corrected words and method. The checker, delegation words, quotes and date are unchanged.
+  - HB 327 names 53-2-1 twice, in the revised 53-2-3(3) and in 53-2-27(b). Neither amends it. The earlier record said once.
+  - The method names each quote by id, not by number.
+  - The record says the 2023 coverage rests on the supplement, not on the Legislative Counsel table the era now cites.
+- Why: review round 2 on the eras (Astra) found that changing only the signed PDF's pinned hash left the check standing, though the check rests on it. It also found the earlier record's statements didn't match the sources.
+- Checked: re-pinning either PDF source's origin hash now changes the era's digest, and the 1998 era's digest doesn't move. The recorded words and method equal the orchestrator's text byte for byte.

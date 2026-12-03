@@ -326,3 +326,23 @@ def test_a_missing_or_edited_coverage_source_unverifies_the_era(
     verified, problems = verify_era(raw_era(ERA), root)
     assert not verified
     assert any(p.startswith("coverage_sources: ga-lc-summary-2026") for p in problems), problems
+
+
+@pytest.mark.parametrize("source_id", ["ga-laws-2025-hb327", "ocga-supplement-2025-v40"])
+def test_a_changed_pdf_origin_hash_changes_the_rule_digest(source_id: str) -> None:
+    """The check rests on the signed PDF, so its origin hash is bound, not only its text's."""
+    from dataclasses import replace
+
+    from everyheir.quotes import manifest_files
+    from everyheir.rules import rule_digest
+
+    files = manifest_files(REPO_ROOT)
+    era = raw_era(ERA)
+    before = rule_digest(era, files)
+    path = next(p for p, f in files.items() if f.source_id == source_id)
+    assert files[path].origin_sha256
+    moved = {**files, path: replace(files[path], origin_sha256="0" * 64)}
+    assert rule_digest(era, moved) != before
+    # Eras with no PDF source keep their digest, so their person checks stand.
+    other = raw_era(BEFORE)
+    assert rule_digest(other, moved) == rule_digest(other, files)

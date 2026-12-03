@@ -7432,7 +7432,7 @@
    }
   }
  ],
- "engine_sha256": "d158c0facd6facfdf2e0a3c31020234b1b2e0e21f765d4dcc578b2b12458f1c3",
+ "engine_sha256": "ce8b99b1725699563d1409dfcfbbcbf1125f098e7720b622e7ded2a19507d5e8",
  "generator": "ios/EveryHeirCore/Tests/Vectors/make_edit_vectors.py",
  "holdings": [
   {
@@ -8491,5 +8491,5 @@
    "text": ""
   }
  ],
- "rules_sha256": "b5b1b297532a2f30151b36a05a2d42fb9ed016cf29aed41b5324fc87109323f0"
+ "rules_sha256": "fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d"
 }

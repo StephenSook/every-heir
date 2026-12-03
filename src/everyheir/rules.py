@@ -331,7 +331,8 @@ UNBOUND_ERA_FIELDS = frozenset({"title", "note", "to_reason", "start_note", "per
 def rule_digest(raw: dict[str, Any], files: dict[str, SourceFile]) -> str:
     """SHA-256 of the era as the engine runs it: every bound field (dates, spouse rule,
     descendants rule, evidence, quotes), the pinned digest of each quoted source file, and the
-    pinned digest of each source named in coverage_sources.
+    pinned digest of each source named in coverage_sources. For a PDF source both the text's
+    digest and the PDF's own are bound.
 
     A person check records this digest, so changing a rule value under unchanged quotes (a
     spouse floor of 4/3, say) or re-pinning a quoted file takes the era off the release path.
@@ -342,6 +343,11 @@ def rule_digest(raw: dict[str, Any], files: dict[str, SourceFile]) -> str:
         for q in raw.get("quotes") or []
     ]
     for q in body["quotes"]:
+        # A quote from a PDF source binds the PDF's own hash too. Other quotes add no key, so
+        # their eras keep the digest their person checks recorded.
+        entry = files.get(q["file"])
+        if entry is not None and entry.origin_sha256:
+            q["file_origin_sha256"] = entry.origin_sha256
         others = q.get("also_in")
         if isinstance(others, list):
             q["also_in_sha256"] = [
@@ -350,7 +356,11 @@ def rule_digest(raw: dict[str, Any], files: dict[str, SourceFile]) -> str:
     named = raw.get("coverage_sources")
     if isinstance(named, list):
         body["coverage_sources_sha256"] = {
-            source_id: sorted(f.sha256 for f in files.values() if f.source_id == source_id)
+            source_id: sorted(
+                [f.sha256, f.origin_sha256] if f.origin_sha256 else f.sha256
+                for f in files.values()
+                if f.source_id == source_id
+            )
             for source_id in named
             if isinstance(source_id, str)
         }

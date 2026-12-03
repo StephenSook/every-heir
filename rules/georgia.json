@@ -992,10 +992,10 @@
       "person_checks": [
         {
           "checked_by": "Claude orchestrator (delegated by Stephen)",
-          "words": "All ten quotes are exact in their files, and release 86's 53-1-1, 53-2-1 and 53-10-2 are byte for byte release 85's. The share values equal the 1998 era's. HB 327 names 53-2-1 once, to keep its after-born rule, and revises 53-2-3, 53-2-5 and 53-2-9, not 53-2-1. The official 2025 Code supplement prints 53-2-1 with annotations only, so its text did not change from the 2021 edition through the 2025 session, and it carries the new 53-2-3 and 53-2-27(b) text quoted here. A child born out of wedlock still inherits from the father only with proof, so the eligibility assumption holds on both sides of July 1, 2025. Coverage ends January 1, 2027 because acts of the 2027 session are unread. The match to the signed PDF rests on the manifest's pinned hash; the Governor's site refused my download with HTTP 503.",
+          "words": "All ten quotes are exact in their files, and release 86's 53-1-1, 53-2-1 and 53-10-2 are byte for byte release 85's. The share values equal the 1998 era's. HB 327 names 53-2-1 twice, in the revised 53-2-3(3), where the children of a deceased child born out of wedlock represent that child in the manner 53-2-1 provides, and in 53-2-27(b), which keeps its after-born rule. Neither amends 53-2-1. An earlier version of this check said once; my search missed a line break. The official 2025 Code supplement prints 53-2-1 with annotations only, so its text did not change from the 2021 edition through the 2025 session, and it carries the new 53-2-3 and 53-2-27(b) text quoted here. A child born out of wedlock still inherits from the father only with proof, so the eligibility assumption holds on both sides of July 1, 2025. Coverage ends January 1, 2027 because acts of the 2027 session are unread. I did not read the 2023 Legislative Counsel table the era now cites; my 2023 coverage rests on the supplement. The committed text's match to the signed PDF rests on the PDF hash pinned in the manifest; the Governor's site refused my download with HTTP 503.",
           "delegation_words": "Do this yourself. Have confidence in yourself.",
           "checked_at": "2026-12-03",
-          "method": "Independent check by the orchestrator's own script at lane/eras 1a48545 (each quote an exact substring of its file; r85 and r86 files compared by SHA-256; era values compared with ga-ocga-53-2-1), plus second copies downloaded from www.legis.ga.gov and converted with pdftotext 26.04.0 -layout: the 2025 O.C.G.A. Supplement, Volume 40 (quotes 7 to 10 found; 53-2-1 with annotations only) and HB 327 as introduced, 25 LC 48 1418 (quotes 6 to 10 found); report PERSONCHECK-2022-2026-12-03, kept outside the repo.",
+          "method": "Independent check by the orchestrator's own script on rules and sources exported at lane/eras 1a48545: each quote an exact substring of its file; release 85 and 86 files compared by SHA-256; era values compared with ga-ocga-53-2-1; HB 327 searched for 53-2-1 with a whitespace-tolerant pattern. Second copies downloaded from www.legis.ga.gov and converted with pdftotext 26.04.0 -layout: the 2025 O.C.G.A. Supplement, Volume 40, in which hb327-keeps-after-born-rule, hb327-father-side, hb327-father-proof and hb327-mother-side were found and 53-2-1 has annotations only; and HB 327 as introduced, 25 LC 48 1418, in which all five hb327- quotes were found, including hb327-chapter-2-starts-at-53-2-2. Report PERSONCHECK-2022-2026-12-03 with its correction section, kept outside the repo.",
           "quotes": [
             "spouse-and-descendants",
             "spouse-alone",
@@ -1009,7 +1009,7 @@
             "hb327-father-side"
           ],
           "quotes_sha256": "3d714e575a9d49d2df6c3f3a2202d7c3abced7e8a00bcd54b3854bd6e80815b0",
-          "rule_sha256": "b9b64b01683aa84c8aebd80c0e65f2cc7653c6bbed68ad5b070e54248a4a4290"
+          "rule_sha256": "e9f48f182c6ef9058c130e03e94b4760a51f337eeb7e73853e1d6c4176ea0151"
         }
       ]
     }
