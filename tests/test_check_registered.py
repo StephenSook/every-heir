@@ -6,9 +6,13 @@ committed records would fail a check they passed when they were made."""
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
+
+from everyheir import cypher
 from everyheir.modeltest import cases, records
 from everyheir.rules import REPO_ROOT, load_rules
 
@@ -66,3 +70,45 @@ def test_an_unknown_registration_commit_stops_the_check(tmp_path: Path) -> None:
             raise AssertionError("an unknown commit gave a tree")
     except records.RegistrationTreeError as error:
         assert "0000000000" in str(error)
+
+
+def test_the_registered_case_list_needs_none_of_todays_cypher(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A Cypher file removed after registration: building the old case list with this
+    checkout's Cypher fails, and building it with the snapshot's own files doesn't."""
+    commit = records.registered_commit(REPO_ROOT)
+    with records.registered_tree(REPO_ROOT, commit) as tree:
+        want = cases.case_list(tree, load_rules(tree))
+        empty = tmp_path / "no-cypher"
+        empty.mkdir()
+        monkeypatch.setattr(cypher, "CYPHER_DIR", empty)
+        cypher.statements.cache_clear()
+        with pytest.raises(FileNotFoundError):
+            cases.case_list(tree, load_rules(tree))
+        assert records.registered_case_list(tree) == want
+
+
+def test_the_snapshots_own_code_builds_the_case_list(tmp_path: Path) -> None:
+    commit = records.registered_commit(REPO_ROOT)
+    with records.registered_tree(REPO_ROOT, commit) as tree:
+        snapshot = tmp_path / "snapshot"
+        shutil.copytree(tree, snapshot)
+    module = snapshot / "src" / "everyheir" / "modeltest" / "cases.py"
+    with module.open("a", encoding="utf-8") as out:
+        out.write(
+            '\n\ndef case_list(*args, **kwargs):\n    raise RuntimeError("the snapshot ran")\n'
+        )
+    with pytest.raises(records.RegistrationTreeError, match="the snapshot ran"):
+        records.registered_case_list(snapshot)
+
+
+def test_check_at_registration_uses_the_snapshots_case_list(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def built_here(tree: Path) -> None:
+        raise LookupError(f"registered_case_list({tree.name})")
+
+    monkeypatch.setattr(records, "registered_case_list", built_here)
+    with pytest.raises(LookupError, match="registered_case_list"):
+        records.check_at_registration(REPO_ROOT)

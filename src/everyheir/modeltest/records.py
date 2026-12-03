@@ -21,18 +21,20 @@ import os
 import re
 import statistics
 import subprocess
+import sys
 import tarfile
 import tempfile
 from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict
+from datetime import date
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
 from everyheir.modeltest import facts, runner, scoring, tools
-from everyheir.modeltest.cases import SCORING, Case, CaseList
+from everyheir.modeltest.cases import SCORING, Case, CaseList, Target
 from everyheir.rules import RuleBook
 
 PROMPTS = "eval/prompts"
@@ -880,9 +882,77 @@ def registered_tree(root: Path, commit: str) -> Iterator[Path]:
         yield Path(folder)
 
 
+# Run in a fresh interpreter with the registration tree's own src first on the path, so the case
+# list is built by the code, Cypher, ontology, rules and families the runs were registered
+# under, not this checkout's. It prints the list as JSON, tagging fractions and dates.
+_CASE_LIST_SCRIPT = """
+import dataclasses, datetime, fractions, json, sys
+from pathlib import Path
+tree = Path(sys.argv[1]).resolve()
+sys.path.insert(0, str(tree / "src"))
+import everyheir
+if not Path(everyheir.__file__).resolve().is_relative_to(tree):
+    raise SystemExit(f"imported everyheir from {everyheir.__file__}, not the registration tree")
+from everyheir.modeltest.cases import case_list
+from everyheir.rules import load_rules
+def plain(value):
+    if dataclasses.is_dataclass(value):
+        return {f.name: plain(getattr(value, f.name)) for f in dataclasses.fields(value)}
+    if isinstance(value, fractions.Fraction):
+        return {"fraction": [value.numerator, value.denominator]}
+    if isinstance(value, datetime.date):
+        return {"date": value.isoformat()}
+    if isinstance(value, (tuple, list)):
+        return [plain(item) for item in value]
+    return value
+print(json.dumps(plain(case_list(tree, load_rules(tree)))))
+"""
+
+
+def _unplain(value: Any) -> Any:
+    if isinstance(value, dict):
+        if set(value) == {"fraction"}:
+            return Fraction(*value["fraction"])
+        if set(value) == {"date"}:
+            return date.fromisoformat(value["date"])
+        return {key: _unplain(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return tuple(_unplain(item) for item in value)
+    return value
+
+
+def registered_case_list(tree: Path) -> CaseList:
+    """The case list the registration commit's own code builds from its own files."""
+    run = subprocess.run(
+        [sys.executable, "-I", "-c", _CASE_LIST_SCRIPT, str(tree)],
+        cwd=tree, capture_output=True, text=True, timeout=600,
+    )  # fmt: skip
+    if run.returncode != 0:
+        tail = (run.stderr.strip().splitlines() or ["no output"])[-1]
+        raise RegistrationTreeError(
+            f"the registration commit's code could not list its cases: {tail}"
+        )
+    doc = _unplain(json.loads(run.stdout))
+
+    def case(raw: dict[str, Any]) -> Case:
+        return Case(**{**raw, "targets": tuple(Target(**t) for t in raw["targets"])})
+
+    try:
+        return CaseList(
+            tuple(case(c) for c in doc["held_out"]),
+            tuple(case(c) for c in doc["development"]),
+            doc["left_out"],
+        )
+    except (KeyError, TypeError) as error:
+        raise RegistrationTreeError(
+            f"this code can't read the registration commit's case list: {error}"
+        ) from error
+
+
 def check_at_registration(root: Path) -> tuple[list[str], list[str]]:
     """`check`, with the rules, the family files and the sealed record the record sets were
-    registered under, read from the registration commit's tree. A rule era encoded later then
+    registered under, read from the registration commit's tree, and the case list built by that
+    tree's own code and Cypher. A rule era encoded later, or a Cypher file removed later, then
     can't change which families the registered runs were meant to cover."""
     from everyheir.modeltest.cases import case_list
     from everyheir.rules import load_rules
@@ -895,8 +965,7 @@ def check_at_registration(root: Path) -> tuple[list[str], list[str]]:
         book = load_rules(root)
         return check(root, case_list(root, book), book)
     with registered_tree(root, commit) as tree:
-        book = load_rules(tree)
-        return check(root, case_list(tree, book), book, cases_root=tree)
+        return check(root, registered_case_list(tree), load_rules(tree), cases_root=tree)
 
 
 def write_registered(root: Path, book: RuleBook) -> None:

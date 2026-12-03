@@ -265,8 +265,8 @@ def _model_test(root: Path) -> list[Fact]:
     the same tree `model-test --check` judges them by."""
     commit = mt_records.registered_commit(root)
     with mt_records.registered_tree(root, commit) as tree:
-        book = load_rules(tree)
-        return _model_test_facts(root, book, mt_cases.case_list(tree, book), tree)
+        listed = mt_records.registered_case_list(tree)
+        return _model_test_facts(root, load_rules(tree), listed, tree)
 
 
 def _model_test_facts(
