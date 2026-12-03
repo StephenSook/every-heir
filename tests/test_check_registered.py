@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from everyheir import cypher
+from everyheir import cypher, refusals
 from everyheir.modeltest import cases, records
 from everyheir.rules import REPO_ROOT, load_rules
 
@@ -106,9 +106,73 @@ def test_the_snapshots_own_code_builds_the_case_list(tmp_path: Path) -> None:
 def test_check_at_registration_uses_the_snapshots_case_list(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    def built_here(tree: Path) -> None:
-        raise LookupError(f"registered_case_list({tree.name})")
+    def built_here(tree: Path, loaded: object = None) -> None:
+        raise LookupError(f"registered_values({tree.name})")
 
-    monkeypatch.setattr(records, "registered_case_list", built_here)
-    with pytest.raises(LookupError, match="registered_case_list"):
+    monkeypatch.setattr(records, "registered_values", built_here)
+    with pytest.raises(LookupError, match="registered_values"):
         records.check_at_registration(REPO_ROOT)
+
+
+def reword_a_fix(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A later engine change: a refusal's fix is reworded, so every replayed tool call that
+    refuses with that code replies with other text than the run recorded."""
+    reason, _ = refusals.WORDING["survivorship_unclear"]
+    monkeypatch.setitem(refusals.WORDING, "survivorship_unclear", (reason, "A reworded fix."))
+
+
+def test_an_engine_change_after_registration_does_not_fail_the_old_runs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    reword_a_fix(monkeypatch)
+    book = load_rules()
+    live, _ = records.check(REPO_ROOT, cases.case_list(REPO_ROOT, book), book)
+    assert any("replied otherwise when replayed" in p for p in live), "the change should show"
+    problems, lines = records.check_at_registration(REPO_ROOT)
+    assert problems == []
+    assert any(line.startswith(f"{records.RECORDS}/2026-12-02-full ") for line in lines)
+
+
+def test_the_registered_check_reports_what_the_registration_code_finds(tmp_path: Path) -> None:
+    """The replay still runs: a recorded reply edited after the run fails the check, found by
+    the registration commit's own code."""
+    root = clone(tmp_path)
+    path = root / records.RECORDS / "2026-12-02-full" / "runs.json"
+    runs = json.loads(path.read_text(encoding="utf-8"))
+    row = next(r for r in runs if r["arm"] == "B" and r["status"] == "scored")
+    row["output"][-1]["reply"] = {"refused": []}
+    path.write_text(json.dumps(runs, indent=2) + "\n", encoding="utf-8")
+    problems, _ = records.check_at_registration(root)
+    label = f"{records.RECORDS}/2026-12-02-full: {row['family']} arm B run {row['run']}"
+    assert f"{label}: tool call {len(row['output'])} replied otherwise when replayed" in problems
+
+
+def test_registration_code_that_cant_run_is_a_problem_not_a_pass(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def broken(tree: Path, loaded: object = None) -> None:
+        raise records.RegistrationTreeError("the registration commit's code could not run: x")
+
+    monkeypatch.setattr(records, "registered_values", broken)
+    problems, _ = records.check_at_registration(REPO_ROOT)
+    assert problems == ["the registration commit's code could not run: x"]
+
+
+def test_registration_code_that_skips_a_run_is_a_problem(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An answer that leaves a run unchecked stops the check instead of passing it."""
+    liar = tmp_path / "recheck.py"
+    liar.write_text(
+        records.RECHECK.read_text(encoding="utf-8")
+        + "\n\n_values = values\n\n\ndef values(*args, **kwargs):\n"
+        "    found = _values(*args, **kwargs)\n"
+        "    for rows in found['runs'].values():\n        rows.pop()\n    return found\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(records, "RECHECK", liar)
+    problems, _ = records.check_at_registration(REPO_ROOT)
+    assert len(problems) == 1
+    assert problems[0].startswith(
+        f"the registration commit's code did not check every run in {records.RECORDS}/"
+    )
