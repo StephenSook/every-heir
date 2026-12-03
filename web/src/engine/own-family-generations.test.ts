@@ -11,6 +11,10 @@ type Case = {
   owners: Record<string, Record<string, string>>;
   // For each settled death, the quote each heir's share rests on.
   quotes: Record<string, Record<string, string>>;
+  // For each settled death, the engine's assumption sentences in its order.
+  assumptions: Record<string, string[]>;
+  // Dates inside a death range, with the people whose range they fall in (as_of_unclear).
+  unclear?: Record<string, string[]>;
 };
 const vectors = parseExactJson(readFileSync(new URL('../../tests/fixtures/own-family-vectors.json', import.meta.url), 'utf8')) as {
   label: string; cases: Record<string, Case>;
@@ -25,7 +29,7 @@ function expectedOutcome(settled: Settled[]) {
 
 test.each(Object.keys(vectors.cases))('settles every death of %s in date order as the Python engine does', async (name) => {
   expect(vectors.label).toBe('test fixture, not evidence');
-  const { entries, settled, owners, quotes } = vectors.cases[name];
+  const { entries, settled, owners, quotes, assumptions, unclear = {} } = vectors.cases[name];
   await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
     expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });
     expect(await send({ kind: 'own_begin' })).toMatchObject({ kind: 'own_started' });
@@ -55,6 +59,13 @@ test.each(Object.keys(vectors.cases))('settles every death of %s in date order a
     const cited = Object.fromEntries(view.deaths.filter(({ settled: done }) => done).map((death) =>
       [death.person, Object.fromEntries(death.shares.map(({ heir, quote_id }) => [heir, quote_id]))]));
     expect(cited).toEqual(quotes);
+    const stated = Object.fromEntries(view.deaths.filter(({ settled: done }) => done).map((death) => [death.person, death.assumptions]));
+    expect(stated).toEqual(assumptions);
+    for (const [asof, people] of Object.entries(unclear)) {
+      const read = await send({ kind: 'own_view', asof });
+      if (read.kind !== 'own_view') throw new Error(`expected own_view, got ${read.kind}`);
+      expect(read.snapshot.unclear, asof).toEqual(people);
+    }
     if (refused) {
       const person = settled.at(-1)!.person;
       expect(view).toMatchObject({ kind: 'own_view', deaths: [
