@@ -4103,3 +4103,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `docs/family-format.md` gains a section on the page's saved file, `every-heir-family.json`. It lists each field `web/src/ui/family-file.ts` reads, plus a new optional `died_to` on an heir who died: `YYYY-MM-DD`, on or after `day`. Without it the death was on `day`, so older files open the same. A `died_to` before `day` refuses with "Heir N's death range must start with the earlier date." The new `web/tests/fixtures/family-file-roundtrip.py` writes `family-file-roundtrip.json` from the Reed export: the court example saved this way, plus one file the page must refuse, with its message.
 - Why: from the cross-lane audit (H1). The saved file keeps one date per heir, so a reopened court example lost Rachel Norman Reed's 1920 range. The Python family files already store `died` as `[from, to]` and need no change. The web lane reads `died_to` in family-file.ts and tests against this fixture.
 - Checked: three new tests (the generator's --check, the saved range and the refused message, the format section) failed first, then passed.
+
+### The store writer checks the relate CLI version exactly
+
+- What: `store.relate_cli` compares the first line of `relate --version` with "Relate v1.5.0" whole, not as a prefix.
+- Why: from the cross-lane audit (L11). "Relate v1.5.0rc1" or "Relate v1.5.01" passed the store writer while the CI guard refused them.
+- Checked: the new test (three near-miss versions refused, 1.5.0 accepted) failed without the fix, then passed. The store and AGENTS tests pass.

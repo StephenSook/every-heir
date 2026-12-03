@@ -61,8 +61,11 @@ def relate_cli() -> str:
     if path is None:
         raise StoreError("the relate CLI 1.5.0 is needed to write the .rl (relate clone)")
     shown = subprocess.run([path, "--version"], capture_output=True, text=True, check=True)
-    if not shown.stdout.startswith(RELATE_CLI_VERSION):
-        raise StoreError(f"the relate CLI is {shown.stdout.strip()!r}, not 1.5.0")
+    # The first line names the version. Compare it whole, as the CI guard does, so "v1.5.0rc1"
+    # or "v1.5.01" doesn't pass as 1.5.0.
+    first = (shown.stdout.splitlines() or [""])[0].strip()
+    if first != RELATE_CLI_VERSION:
+        raise StoreError(f"the relate CLI is {first!r}, not 1.5.0")
     return path
 
 
