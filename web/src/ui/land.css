@@ -12,6 +12,14 @@
   margin: 0;
 }
 
+main p.land-stopped-band {
+  max-width: none;
+  margin-block: var(--s-3) 0;
+  padding: var(--s-2) var(--s-3);
+  background: var(--soft);
+  color: var(--quiet);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

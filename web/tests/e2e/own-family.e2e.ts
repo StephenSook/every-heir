@@ -153,6 +153,29 @@ test('asks for a widow election when the entered facts use that rule', async ({ 
   await expect(page.locator('.land-case time')).toHaveAttribute('datetime', '1920-01-04');
 });
 
+test('fix this focuses the field the refusal names', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  const submit = page.getByRole('button', { name: 'Work out shares' });
+  const card = page.getByRole('alert');
+  const fix = card.getByRole('button', { name: 'Fix this', exact: true });
+
+  await submit.click();
+  await expect(card).toContainText('inheritance_unconfirmed');
+  await fix.click();
+  await expect(eligibility).toBeFocused();
+
+  await eligibility.selectOption('yes');
+  await page.getByLabel('Date of death or range').fill('1920-01-01 to 1920-01-04');
+  const election = page.getByRole('combobox', { name: "Widow's election" });
+  await expect(election).toBeVisible();
+  await submit.click();
+  await expect(card).toContainText('election_unknown');
+  await fix.click();
+  await expect(election).toBeFocused();
+});
+
 test('does not ask the election when the engine will refuse survivorship', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);

@@ -15,6 +15,7 @@ const tractId = 'tract';
 const duplicateMarriage = Symbol('duplicate marriage');
 type Marriage = { id: string; spouse: string; sex: '' | 'F' | 'M' };
 type ChildLink = { id: string; child: string; parent: string; eligible: '' | 'yes' | 'no' };
+type FormRefusal = Refusal & { call?: OwnStep['call'] };
 
 function deathSpan(value: string): [string, string] | undefined {
   const match = /^(\d{4}-\d{2}-\d{2})(?:\s+to\s+(\d{4}-\d{2}-\d{2}))?$/.exec(value.trim());
@@ -35,13 +36,14 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
   const [heirs, setHeirs] = useState<Heir[]>([]);
   const [marriages, setMarriages] = useState<Marriage[]>([]);
   const [children, setChildren] = useState<ChildLink[]>([]);
-  const [refusal, setRefusal] = useState<Refusal>();
+  const [refusal, setRefusal] = useState<FormRefusal>();
   const [error, setError] = useState<string | typeof duplicateMarriage>('');
   const [busy, setBusy] = useState(false);
   const [electionEras, setElectionEras] = useState<ElectionEra[]>();
   const [electionAnswer, setElectionAnswer] = useState('');
   const [exampleLoads, setExampleLoads] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const election = useRef<HTMLSelectElement>(null);
   const lastWidowKey = useRef('');
   const focusedExample = useRef(0);
@@ -79,6 +81,45 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
     .filter(({ sex, status }) => sex === 'F' && status === 'survives')
     .map(({ id }) => id).sort();
   const widowKey = qualifyingWidowIds.length ? JSON.stringify(qualifyingWidowIds) : '';
+
+  function refusalField(code: string) {
+    switch (code) {
+      case 'inheritance_unconfirmed': {
+        const link = children.find(({ child, parent, eligible }) => child && parent && eligible !== 'yes');
+        return link ? `eligibility-${link.id}` : undefined;
+      }
+      case 'election_unknown':
+        return electionNeeded ? 'election' : undefined;
+      case 'spouse_not_covered': {
+        const spouse = status?.spouses.find(({ status }) => status === 'survives');
+        const marriage = marriages.find(({ spouse: id }) => id === spouse?.id);
+        return marriage ? `spouse-sex-${marriage.id}` : undefined;
+      }
+      case 'survivorship_unclear':
+      case 'no_death_date':
+      case 'era_span':
+      case 'no_era':
+        return 'death';
+      case 'share_arithmetic_out_of_range':
+      case 'share_out_of_bounds':
+      case 'shares_count_unsettled':
+      case 'shares_do_not_sum':
+      case 'tract_over_one':
+        return 'share';
+      case 'bad_value':
+        return refusal?.call === 'add_holding' ? 'share' : undefined;
+    }
+  }
+
+  const fieldName = refusal?.reasons.map(({ code }) => refusalField(code)).find(Boolean);
+
+  function focusField(name: string) {
+    const field = formRef.current?.elements.namedItem(name);
+    if (field instanceof HTMLElement) {
+      field.focus({ preventScroll: true });
+      field.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+  }
 
   useLayoutEffect(() => {
     if (error === duplicateMarriage && !duplicateMarriageError) setError('');
@@ -183,7 +224,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
     <Heading ref={heading} tabIndex={-1}>{replacing ? 'Start another family' : 'Start your own family'}</Heading>
     <p>{exampleLoads ? "Filled from the 1899 court record. Answer the widow's election, then work out shares."
       : 'Your facts stay in this tab unless you print or save the worksheet.'}</p>
-    <form autoComplete="off" noValidate={!!duplicateMarriageError} onSubmit={(event) => { void submit(event); }}>
+    <form ref={formRef} autoComplete="off" noValidate={!!duplicateMarriageError} onSubmit={(event) => { void submit(event); }}>
       <div class="own-actions">
         <button type="button" disabled={busy} onClick={loadCourtExample}>Try the 1899 court death</button>
       </div>
@@ -196,7 +237,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
             onInput={(event) => setTract(event.currentTarget.value)} /></label>
           <label>First holder share <input name="share" value={share} required maxLength={45} placeholder="1/1"
             onInput={(event) => setShare(event.currentTarget.value)} /></label>
-          <label>Date of death or range <input value={death} required maxLength={24} placeholder="YYYY-MM-DD or two dates"
+          <label>Date of death or range <input name="death" value={death} required maxLength={24} placeholder="YYYY-MM-DD or two dates"
             onInput={(event) => setDeath(event.currentTarget.value)} /></label>
         </div>
       </fieldset>
@@ -236,7 +277,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
                 onChange={(event) => update({ spouse: event.currentTarget.value, sex: '' })}>
                 <option value="">Choose a person</option>{options(false)}
               </select></label>
-              <label>Spouse's sex <select required value={entry.sex}
+              <label>Spouse's sex <select name={`spouse-sex-${entry.id}`} required value={entry.sex}
                 onChange={(event) => update({ sex: event.currentTarget.value as Marriage['sex'] })}>
                 <option value="">Choose sex</option><option value="F">Female</option><option value="M">Male</option>
               </select></label>
@@ -264,7 +305,8 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
           {link.child && link.parent && <label class="own-eligibility">{childEligibility.question(
             people.find(({ id }) => id === link.child)?.name.trim() ?? 'this child',
             people.find(({ id }) => id === link.parent)?.name.trim() ?? 'this parent',
-          )}<select value={link.eligible} onChange={(event) => changeLink(link.id, { eligible: event.currentTarget.value as ChildLink['eligible'] })}>
+          )}<select name={`eligibility-${link.id}`} value={link.eligible}
+            onChange={(event) => changeLink(link.id, { eligible: event.currentTarget.value as ChildLink['eligible'] })}>
               <option value="">Choose yes or no</option><option value="yes">Yes</option><option value="no">No</option>
             </select></label>}
           <button type="button" onClick={() => setChildren(children.filter(({ id }) => id !== link.id))}>Remove child link</button>
@@ -273,13 +315,14 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
       </fieldset>
       {electionNeeded && <fieldset disabled={busy}>
         <legend>Election</legend>
-        <label>Widow's election <select ref={election} value={electionAnswer}
+        <label>Widow's election <select ref={election} name="election" value={electionAnswer}
           onChange={(event) => setElectionAnswer(event.currentTarget.value)}>
           <option value="">Unknown</option><option value="child_part">Child's part</option><option value="dower">Dower</option>
           <option value="none">No election of a child's part</option>
         </select></label>
       </fieldset>}
-      {refusal && <RefusalToast refusal={refusal} heading="Shares stopped" dismiss={() => setRefusal(undefined)} />}
+      {refusal && <RefusalToast refusal={refusal} heading="Shares stopped" dismiss={() => setRefusal(undefined)}
+        onFix={fieldName ? () => focusField(fieldName) : undefined} />}
       {submitError && <p role="alert">{submitError}</p>}
       <div class="own-actions">
         <ActionBlock type="submit" disabled={busy || !electionEras}>{busy ? 'Working out shares' : 'Work out shares'}</ActionBlock>

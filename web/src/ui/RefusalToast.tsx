@@ -1,7 +1,7 @@
 import type { Refusal } from '../engine/protocol';
 
-export function RefusalToast({ refusal, name, dismiss, heading = 'Edit stopped' }: {
-  refusal: Refusal; name?: string; dismiss: () => void; heading?: string;
+export function RefusalToast({ refusal, name, dismiss, heading = 'Edit stopped', onFix }: {
+  refusal: Refusal; name?: string; dismiss: () => void; heading?: string; onFix?: () => void;
 }) {
   return <article class="refusal-toast" role="alert">
     <div class="refusal-heading">
@@ -14,5 +14,6 @@ export function RefusalToast({ refusal, name, dismiss, heading = 'Edit stopped' 
       <p>{reason}</p>
       <p>{fix}</p>
     </div>)}
+    {onFix && <button type="button" class="refusal-fix" onClick={onFix}>Fix this</button>}
   </article>;
 }

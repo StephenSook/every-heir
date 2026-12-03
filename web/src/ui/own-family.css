@@ -29,6 +29,14 @@
 
 .own-family :is(input, select) { min-inline-size: 0; inline-size: 100%; }
 .own-family button:not(:disabled) { cursor: pointer; }
+.own-family .refusal-toast button.refusal-fix {
+  min-inline-size: var(--tap);
+  border-color: transparent;
+  background: transparent;
+  color: var(--paper);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .own-family fieldset:disabled { color: var(--quiet); }
 .own-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--s-3); }
 .own-family .own-row { margin-block-end: var(--s-3); background: var(--soft); }

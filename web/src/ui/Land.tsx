@@ -228,6 +228,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     const activeDate = reading.current ? wanted.current : snapshot.asof;
     const nextYear = typeof year === 'number' ? year : year(Number(activeDate.slice(0, 4)));
     const asof = linkedDate ?? asofForYear(nextYear, ticksByYear);
+    if (asof !== activeDate) setNotices([]);
     wanted.current = asof;
     if (reading.current) return;
     reading.current = true;
@@ -365,14 +366,17 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
 
   return <>
     {menu}
-    <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={snapshot.asof} rows={snapshot.rows} />
+    <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={snapshot.asof}
+      rows={snapshot.rows} editStopped={notices.length > 0 && !replayMode} />
     {privateFamily && <p class="own-tract">{facts.tracts[0].name}</p>}
     <div class="edit-actions">
       <ActionBlock class="replay-action" onClick={() => {
+        if (editing.current) return;
         if (replayMode) {
           setReplayMode(undefined);
           return;
         }
+        setNotices([]);
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setReplayMode('starting');
         void choose(firstYear);
       }}>{replayMode ? 'Pause replay' : `Replay from ${firstYear}`}</ActionBlock>
