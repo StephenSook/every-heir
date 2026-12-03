@@ -3361,3 +3361,87 @@ One entry per change: what changed, why, and how it was checked.
 - What: `everyheir what-if --dies-tomorrow` on a day past the newest rule era refuses `no_era` with "no rule era covers deaths after June 2022 yet (the newest, ga-ocga-53-2-1, ends before 2022-07-01), so a death on <day> can't be settled". The month and era come from rules/georgia.json, so the words follow when a later era is read. The engine checks this before it writes the hypothetical death.
 - Why: today every "tomorrow" is past the newest era, and the old message only said no era "has been entered" for that day. No README, page, film or write-up advertises this question until the 2022+ era lands.
 - Checked: the new engine test and the CLI test failed first. A grep of every tracked doc, the web source and the claims ledger finds "tomorrow" only in this changelog and docs/CHANGES-AFTER-SEAL.md. The phones' `no_era` message and the core vectors are unchanged.
+
+### Link the refusals page from the law page
+
+- What: docs/law.md now says every refusal code is on [refusals.md](refusals.md), with [refusals.json](refusals.json) kept as the data link. The sentence is written by `law.render()`, so the page was rebuilt with scripts/write_law.py.
+- Why: the refusals page (D6) is the readable list, and the law page linked only the JSON.
+- Checked: `write_law.py --check` failed on the old page and passes on the rebuilt one. A new test in tests/test_law.py asserts both links and that both files exist. It failed before the rebuild.
+
+### Name the test behind each claim in claims/claims.yml
+
+- What: every WIRED row in claims/claims.yml now names the test that checks it, as `path::name`, or says in `untested` why no test can. scripts/claims_grep.py fails a row with neither, with both, or whose test file is missing or defines no test of that name. It reads a test by its file's own syntax: Python `def`, Swift `func`, Kotlin `fun`, Playwright `test('...')`, and a ci-local script's `check NAME` line. Its last line counts the two kinds. The README's ledger sentence now says the ledger names the test too. A new test checks the Apache License 2.0 claim against LICENSE and pyproject.toml.
+- Why: a proof literal shows the code exists. The test field shows which run would fail if the claim stopped being true.
+- Rows: 72 name a test. 8 say why none can: the App Store Connect upload, review state and manual release, the runs on Stephen's own phones, the planned December 10 Android release, the Docker page (CI doesn't run Docker), and check-apk.sh's failing branch, which has no planted control yet. A test pins that list, so a new untested row needs it changed on purpose. One row's test covers part of its sentence: the worksheet e2e checks each owner and statute line, but no web test asserts the "facts still missing" list yet.
+- Checked: with the license test not yet written, claims_grep named that row and exited 1. The new tests in tests/test_claims_ledger.py failed 24 times against the old checker, which refuses the field, and all pass now, as does `claims_grep.py --selftest`.
+
+### Put the results the recorded facts support at the top of the README
+
+- What: a block headed "Answers the recorded facts support" now sits under the README's first lines, above the judge itinerary. It shows the sealed blind court check (3 of 7 matched, 0 mismatched, 4 refused), an equal split on the same 7 figures (1 of 7), Reed v. Norman (9 of 9), and the model test on the held-out families alone and with the graph: matched where the facts decide (15 of 15, 15 of 15), stopped where they don't (5 of 20, 20 of 20), figures the facts don't support (15, 0), cost and median seconds. `scripts/write_readme_results.py` writes it between RESULTS markers from facts/FACTS.json, and `--check` fails when the block drifts.
+- Why: the README's results sat in the middle of the page, and the model test wasn't on it at all. The three-number wording matches the court check page's table.
+- Guards: the sentence saying Claude alone gave the court's own figure because the facts don't say who died first is written only while FACTS says every such figure was the court's, the committed records count the same 15, and eval/scoring.json says each of those targets is undecided only by `survivorship_unclear`. The writer also refuses if the equal split's figures aren't the sealed check's figures, or the graph didn't stop on every undecided answer. Two claims ledger rows name the tests behind the block.
+- Checked: `--check` failed on the empty markers and passes on the written block. tests/test_readme_results.py checks the committed block, a stale block, the block's place on the page, that each number follows its fact, each refusal, and a missing fact. claims_grep passes with 74 tested rows.
+
+### Walk through one model test case on docs/model-test.md
+
+- What: docs/model-test.md, written by `scripts/write_model_test_md.py` from the full run's records, eval/scoring.json and facts/FACTS.json. It shows the first held-out answer arm A gave alone where the facts decide nothing (Bell v. Carter, run 1: `1/6`, the court's figure, scored `stated_where_undecided`), then arm B on the same case and run: all 16 tool calls in order, the `read_holdings` reply carrying `survivorship_unclear`, and its `refused_accepted` score. Then the results table, the development case and the pilot, and how to check it.
+- Why: the README gives the numbers. This page shows what one wrong answer and one right refusal look like in the records.
+- Guards: the writer picks the example the same way every time and refuses if it is not the court's figure scored wrong, if the arm B run for that case and run was not refused with a code eval/scoring.json accepts, or if any table number in FACTS differs from a count over runs.json. `--check` fails when the page drifts.
+- Checked: built by Codex from a brief, reviewed here. With the writer moved away, tests/test_model_test_doc.py failed (2 failed, 20 errors). With it, 26 pass, `--check` passes, and the full suite passes (1034). The table matches the README results block, which a test asserts.
+
+### Time a fresh clone's first answer with scripts/time_first_answer.py
+
+- What: `scripts/time_first_answer.py --cache warm|cold` clones the committed HEAD into a temp folder, runs the README's quick start `bash scripts/judge-demo.sh` there, and records the seconds to the first figure row, to the "Sealed blind result" line and to the end. It writes each run and the median to benchmarks/time-to-first-answer.json, keyed by cache mode. Cold runs give uv a new empty package cache.
+- Why: D11 asks for a measured time to first answer on a fresh clone. This is the tool that measures it. The record and the FACTS row follow in their own commit.
+- Guards: it refuses, and writes nothing, when the repo has uncommitted changes, the clone's HEAD isn't the repo's, the quick start exits non-zero, or either line never appears. The clock starts after the clone. Temp folders are removed.
+- Checked: built by Codex from a brief, reviewed here. With the script moved away, tests/test_time_first_answer.py failed to load. With it, 11 pass, including the line matching on the real `check-opinions` output.
+
+### Record how busy the machine was during each first-answer timing
+
+- What: each run in benchmarks/time-to-first-answer.json now carries `load_1m_at_start`, the machine's 1-minute load average when the run started. The medians stay over the three timings only.
+- Why: other work on the same machine slows a run. The first real timing ran while other builds were running, so the record says so instead of hiding it.
+- Checked: the record test sets a fixed load and asserts it on every run. Against the previous script it failed (2 failed). With the change, 11 pass.
+
+### List every command with its exit codes and real output on docs/commands.md
+
+- What: docs/commands.md, written by `scripts/write_commands_md.py`, has a section for each of the 44 commands: the three `everyheir` subcommands and the `model-test` modes, every file in scripts/ and every file in web/scripts/. Each gives the command line, what it does, what it reads or writes, and what each exit code means. 30 commands that are keyless, offline and read-only (or have a `--check` mode) are run for the page, which shows the exit code and stdout exactly. The rest show their `--help` text where safe and say why they weren't run (an API key, the network, Node, a live deployment, or they write tracked files).
+- Why: D8. A judge or a new reader can see what every script does and what a non-zero exit means without opening the code.
+- Guards: `--check` reruns every example and fails when any output changes. A test fails when a script or subcommand has no section, or when a listed exit code isn't in that script's source. The leak guard's file count, which differs per checkout, is shown as `<count>` and the page says so.
+- Checked: built by Codex from a brief, reviewed here, plus sections for the two scripts that landed after its base (write_model_test_md.py, time_first_answer.py) and a fix to the results writer's summary. With the writer moved away, tests/test_commands_doc.py failed (5 failed). With it, all 8 pass, and the full suite passes (1053).
+
+### Put the measured time to first answer in FACTS, the README and docs/benchmarks.md
+
+- What: benchmarks/time-to-first-answer.json holds the first real timings, taken by `scripts/time_first_answer.py` on fresh clones of `de3ccee`: 3 runs with a warm uv cache (median 1.1 s to the first answer, 1.2 s to the end) and 3 with an empty one (2.6 s, 2.7 s). `scripts/make_facts.py` reads the record into 11 MEASURED rows (`quickstart.*`). `scripts/write_benchmarks_md.py` writes docs/benchmarks.md (each run, its load average, the medians, the model test's median seconds, and how to time it yourself) and a sentence under the README's expected output, both from FACTS, with `--check`. The timer's clean check now lets through exactly its own `--out` file, so a cold run can follow a warm one.
+- Why: D11. The quick start's speed is a claim, so it is a measured number with its record in the repo.
+- Caveats on the page: one machine (Apple M5 Pro, 48 GB, macOS 27.0), other builds were running (load 14.7 to 18.2 on 15 cores), and the first answer arrives with the whole report because `check-opinions` prints when it finishes. A quiet re-run before submission is an open item.
+- Checked: built by Codex from a brief, reviewed here. Without the facts code and the page writer, the new tests failed (8 failed). With them, `make_facts.py --check`, `write_benchmarks_md.py --check` and `write_commands_md.py --check` pass, and the full suite passes (1066).
+
+### Key the first-answer timings by machine, round the README line, and add a GitHub runner timing workflow
+
+- What: every `quickstart` fact is now keyed by machine (`quickstart.mac.*`) and carries the date and the load range of its runs. The README sentence rounds to whole seconds from FACTS ("about 1 s with a warm uv cache and about 3 s with an empty one, measured on an Apple M5 Pro on 2026-12-02") and says "busy" only when every run's load was at least half the machine's CPU count. `scripts/time_first_answer.py` records the CPU count, reads the chip on Linux from /proc/cpuinfo, and takes `--machine NAME`, writing benchmarks/time-to-first-answer-NAME.json for a machine other than the Mac. `.github/workflows/time-first-answer.yml` times 3 cold and 3 warm runs on an ubuntu-24.04 runner and uploads the record as an artifact. It runs only on a push to bench/** or by hand, with `contents: read`, actions pinned by SHA and no secrets.
+- Why: the first timings ran on a busy machine. The page and README now say how busy and when, and a second, neutral machine is one push away.
+- Checked: built by Codex from a brief, reviewed here (the upload-artifact SHA matches its v4.6.2 tag). With the previous facts builder, page writer and timer and without the workflow, the new tests failed (18 failed). With them, the three writer checks pass and the full suite passes (1080).
+
+### Time the first answer again with the CPU count recorded
+
+- What: benchmarks/time-to-first-answer.json now holds new runs on fresh clones of `4c0df86` (2026-12-03): warm median 1.0 s to the first answer, cold 2.4 s, 3 runs each, with the CPU count (15) and the load at each start (10.4 warm, 11.0 cold). FACTS, docs/benchmarks.md and the README sentence are rebuilt from it. The README now says "about 1 s with a warm uv cache and about 2 s with an empty one, measured on a busy Apple M5 Pro on 2026-12-03".
+- Why: the first record had no CPU count, so the writer could not say the machine was busy. Every run's load was at least half the CPU count, so it now says so.
+- Note: the cold run had to write to a copy of the record. The timer's clean check lets its own record through only while it is untracked, and the record is now committed. That fix follows in its own commit.
+- Checked: `make_facts.py --check`, `write_benchmarks_md.py --check` and `write_commands_md.py --check` pass. The timing, facts, README and commands tests pass.
+
+### Add the GitHub Actions runner's first-answer timing
+
+- What: benchmarks/time-to-first-answer-github-ubuntu-24.04.json is the record the time-first-answer workflow uploaded (run 47044551410, at `081a52f`, 2026-12-03): an ubuntu-24.04 runner with 2 CPUs (AMD EPYC 9V45) and 8 GB, median 2.2 s to the first answer with an empty uv cache and 1.0 s warm, 3 runs each. FACTS gains its `quickstart.github-ubuntu-24.04.*` rows, docs/benchmarks.md its tables, and the README one sentence ("about 2 s cold and about 1 s warm"). docs/commands.md is rebuilt because `relate_footprint.py` prints README line numbers, which moved by one.
+- Why: a neutral second machine for the quick start's speed, next to the busy Mac.
+- Checked: the three writer checks pass, and the timing, facts, README and commands tests pass. The bench/time-first-answer branch is deleted after this commit.
+
+### Merge main (3d98909) into lane/docs: name the test behind main's new claims, and list explain and mcp
+
+- What: main's 30 new claims rows (the holdings date floor, the source pages, the PROFILE plan, the README troubleshooting and AI-use sections) each now name the existing test that checks them, as the ledger requires since D13. None needed an untested reason. docs/commands.md gains `everyheir explain` and `everyheir mcp`, each with its help text and why it isn't run for the page (explain's timings change every run, mcp waits on stdin). The command guide's two "calls the Anthropic API" lines now say "calls the model's API with a key", since main's AI-use test keeps that name out of scripts/. FACTS is rebuilt by its generator, not merged by hand.
+- Checked: claims_grep reports 104 tested rows and 8 untested. Every writer check passes, and the full suite passes (1126).
+
+### Let the first-answer timer run when its own committed record is modified
+
+- What: `scripts/time_first_answer.py` reads `git status -z` entry by entry and lets through the entry for its `--out` file whatever its status, untracked or modified. Any other changed or untracked path still refuses, and both paths of a rename count.
+- Why: since the record was committed, a warm run rewrote it, git showed it as modified, and the cold run that followed refused with "source repo has uncommitted changes". The 2026-12-03 cold timing had to write to a copy.
+- Checked: built by Codex from a brief, reviewed here. With the previous timer, the new tracked-record test failed (1 failed). With the fix, the timer's 23 tests pass, and so do the commands and benchmarks page tests.

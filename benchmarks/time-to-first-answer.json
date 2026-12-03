@@ -1,0 +1,85 @@
+{
+  "note": "Timing record written by scripts/time_first_answer.py, don't edit by hand",
+  "cache": {
+    "warm": {
+      "commit": "4c0df86bd30dbb5dbe1ab8f1d89935968900b1d7",
+      "measured_on": "2026-12-03",
+      "machine": {
+        "chip": "Apple M5 Pro",
+        "cpus": 15,
+        "memory_gb": 48,
+        "os": "macOS 27.0",
+        "arch": "arm64"
+      },
+      "uv": "uv 0.11.17 (a33a629d6 2026-05-28 aarch64-apple-darwin)",
+      "python": "3.13.13",
+      "command": "bash scripts/judge-demo.sh",
+      "runs": [
+        {
+          "first_answer_seconds": 1.5,
+          "sealed_line_seconds": 1.5,
+          "total_seconds": 1.5,
+          "load_1m_at_start": 10.4
+        },
+        {
+          "first_answer_seconds": 1.0,
+          "sealed_line_seconds": 1.0,
+          "total_seconds": 1.1,
+          "load_1m_at_start": 10.4
+        },
+        {
+          "first_answer_seconds": 1.0,
+          "sealed_line_seconds": 1.0,
+          "total_seconds": 1.0,
+          "load_1m_at_start": 10.4
+        }
+      ],
+      "median": {
+        "first_answer_seconds": 1.0,
+        "sealed_line_seconds": 1.0,
+        "total_seconds": 1.1
+      },
+      "first_answer_line": "    1911-09-07 laura-e-carter                    1/6       -   refused         - refused   [the court's own figure] (survivorship_unclear)"
+    },
+    "cold": {
+      "commit": "4c0df86bd30dbb5dbe1ab8f1d89935968900b1d7",
+      "measured_on": "2026-12-03",
+      "machine": {
+        "chip": "Apple M5 Pro",
+        "cpus": 15,
+        "memory_gb": 48,
+        "os": "macOS 27.0",
+        "arch": "arm64"
+      },
+      "uv": "uv 0.11.17 (a33a629d6 2026-05-28 aarch64-apple-darwin)",
+      "python": "3.13.13",
+      "command": "bash scripts/judge-demo.sh",
+      "runs": [
+        {
+          "first_answer_seconds": 2.4,
+          "sealed_line_seconds": 2.4,
+          "total_seconds": 2.5,
+          "load_1m_at_start": 11.0
+        },
+        {
+          "first_answer_seconds": 2.3,
+          "sealed_line_seconds": 2.3,
+          "total_seconds": 2.3,
+          "load_1m_at_start": 11.0
+        },
+        {
+          "first_answer_seconds": 2.4,
+          "sealed_line_seconds": 2.4,
+          "total_seconds": 2.5,
+          "load_1m_at_start": 11.0
+        }
+      ],
+      "median": {
+        "first_answer_seconds": 2.4,
+        "sealed_line_seconds": 2.4,
+        "total_seconds": 2.5
+      },
+      "first_answer_line": "    1911-09-07 laura-e-carter                    1/6       -   refused         - refused   [the court's own figure] (survivorship_unclear)"
+    }
+  }
+}
