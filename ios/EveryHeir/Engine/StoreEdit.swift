@@ -85,7 +85,11 @@ enum StoreEdit {
         case .addChild(let child, let parent):
             let link: [String: CypherValue] = ["child": .string(child), "parent": .string(parent)]
             let row = try tx.run(statement("guard_add_child", link)).decode(ChildGuardRow.self).first
-            if let reason = Edit.checkChild(child: child, parent: parent, guard: row?.check) { return reason }
+            let reason = try Edit.checkChild(
+                child: child, parent: parent, guard: row?.check,
+                cyclePath: { try loopPath(tx, pairs: [[parent, child]]) },
+                marriedLinkPath: { try path(tx, "married_link_path", link) })
+            if let reason { return reason }
             try tx.run(statement("add_child", link))
             return nil
 
@@ -103,7 +107,8 @@ enum StoreEdit {
                     guard let row = try tx.run(statement("guard_add_marriage", pair)).decode(MarriageGuardRow.self).first
                     else { throw StoreSettle.Failure.noRow("guard_add_marriage") }
                     return row.married_in_line
-                })
+                },
+                path: { try loopPath(tx, pairs: [[a, b], [b, a]]) })
             if let reason { return reason }
             try tx.run(statement("add_marriage", ["a": .string(a), "b": .string(b)]))
             return nil
@@ -153,6 +158,20 @@ enum StoreEdit {
 
     private static func deaths(_ tx: Relate.Transaction) throws -> [Edit.DeathRow] {
         try tx.run(statement("deaths")).decode(DeathListRow.self).map(\.row)
+    }
+
+    private static func loopPath(_ tx: Relate.Transaction, pairs: [[String]]) throws -> [String] {
+        let values = pairs.map { CypherValue.list($0.map(CypherValue.string)) }
+        return try path(tx, "loop_path", ["pairs": .list(values)])
+    }
+
+    private static func path(
+        _ tx: Relate.Transaction, _ name: String, _ parameters: [String: CypherValue]
+    ) throws -> [String] {
+        struct PathRow: Decodable { let ids: [String] }
+        guard let row = try tx.run(statement(name, parameters)).decode(PathRow.self).first
+        else { throw StoreSettle.Failure.noRow(name) }
+        return row.ids
     }
 
     private static func statement(_ name: String, _ parameters: [String: CypherValue] = [:]) throws -> Statement {

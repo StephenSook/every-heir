@@ -49,6 +49,8 @@ EDIT_READS = (
     "guard_add_child",
     "count_people",
     "guard_add_marriage",
+    "loop_path",
+    "married_link_path",
 )
 HOLDING_READS = ("settled_count", "count_people", "tract_holders")
 

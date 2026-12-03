@@ -41,6 +41,7 @@ class EditVectorTest {
         }
 
         fun read(name: String): JsonNode = next("read", name)
+        fun path(name: String): List<String> = read(name).fieldsOf("rows").single().strings("ids")
         fun marriedInLine(a: String, b: String): Boolean {
             val guard = read("guard_add_marriage")
             val params = guard.required("params")
@@ -71,11 +72,12 @@ class EditVectorTest {
                     it.flag("married_in_line"),
                 )
             }
-            Edit.checkChild(change.child, change.parent, guard)
+            Edit.checkChild(change.child, change.parent, guard, cyclePath = { reads.path("loop_path") },
+                marriedLinkPath = { reads.path("married_link_path") })
         }
         is Edit.Change.AddMarriage -> Edit.checkMarriage(change.a, change.b, countPeople = {
             reads.read("count_people").fieldsOf("rows").single().integer("n").toInt()
-        }, marriedInLine = { reads.marriedInLine(change.a, change.b) })
+        }, marriedInLine = { reads.marriedInLine(change.a, change.b) }, path = { reads.path("loop_path") })
         is Edit.Change.Move -> {
             val got = Edit.moveDates(change.dates, read = {
                 reads.read("person_dates").fieldsOf("rows").firstOrNull()?.let {

@@ -124,6 +124,16 @@ final class EditVectorTests: XCTestCase {
             return first
         }
 
+        func path(_ name: String) throws -> [String] {
+            guard let ids = try next(name)["rows"]?.array?.first?["ids"]?.array else {
+                throw Bad(description: "missing path in \(name)")
+            }
+            return try ids.map {
+                guard let id = $0.string else { throw Bad(description: "invalid id in \(name)") }
+                return id
+            }
+        }
+
         func nextSettle(_ id: String) throws -> [Reason]? {
             guard let first = entries.first, first["settle"]?.string == id else {
                 throw Bad(description: "\(label): the core settled \(id), the engine's next was \(entries.first.map { "\($0)" } ?? "nothing")")
@@ -161,7 +171,10 @@ final class EditVectorTests: XCTestCase {
                 else { throw Bad(description: "bad guard_add_child row \(row)") }
                 return Edit.ChildGuard(cycle: cycle, bornBeforeParent: born, alreadyLinked: linked, marriedInLine: inLine)
             }
-            return Edit.checkChild(child: child, parent: parent, guard: guardRow)
+            return try Edit.checkChild(
+                child: child, parent: parent, guard: guardRow,
+                cyclePath: { try reads.path("loop_path") },
+                marriedLinkPath: { try reads.path("married_link_path") })
         case .addMarriage(let a, let b):
             return try Edit.checkMarriage(
                 a: a, b: b,
@@ -178,7 +191,7 @@ final class EditVectorTests: XCTestCase {
                         throw Bad(description: "bad guard_add_marriage \(entry)")
                     }
                     return inLine
-                })
+                }, path: { try reads.path("loop_path") })
         case .moveDates(let m):
             let outcome = try Edit.moveDates(
                 m,

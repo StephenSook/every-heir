@@ -16,6 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date
 from fractions import Fraction
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -91,6 +92,14 @@ class Refused(Exception):
         super().__init__(f"{code}: {message}")
         self.code = code
         self.message = message
+
+
+def _descent_line(ids: list[str], proposed: tuple[str, str] | None = None) -> str:
+    steps = []
+    for child, parent in pairwise(ids):
+        verb = "would be" if (child, parent) == proposed else "is"
+        steps.append(f"{child!r} {verb} a child of {parent!r}")
+    return ", and ".join(steps)
 
 
 @dataclass(frozen=True)
@@ -494,15 +503,22 @@ class Graph:
             raise Refused("unknown_person", f"{child!r} or {parent!r} has not been entered")
         guard = rows[0]
         if guard["cycle"]:
-            raise Refused("cycle", f"{child!r} would become their own ancestor")
+            if child == parent:
+                line = _descent_line([child, parent], (child, parent))
+            else:
+                ids = self.query(query("loop_path"), pairs=[[parent, child]])[0]["ids"]
+                line = _descent_line(ids)
+            raise Refused("cycle", f"{child!r} would become their own ancestor: {line}")
         if guard["born_before_parent"]:
             raise Refused("child_born_before_parent", f"{child!r} is born before {parent!r}")
         if guard["already_linked"]:
             raise Refused("already_linked", f"{child!r} is already a child of {parent!r}")
         if guard["married_in_line"]:
+            ids = self.query(query("married_link_path"), child=child, parent=parent)[0]["ids"]
+            line = _descent_line(ids, (child, parent))
             raise Refused(
                 "married_in_line",
-                f"linking {child!r} to {parent!r} would put a married couple in one line",
+                f"linking {child!r} to {parent!r} would put a married couple in one line: {line}",
             )
         self.query(query("add_child"), child=child, parent=parent)
 
@@ -514,7 +530,11 @@ class Graph:
         if found[0]["n"] != 2:
             raise Refused("unknown_person", f"{a!r} or {b!r} has not been entered")
         if self.query(query("guard_add_marriage"), a=a, b=b)[0]["married_in_line"]:
-            raise Refused("married_in_line", f"{a!r} and {b!r} are in one line of descent")
+            ids = self.query(query("loop_path"), pairs=[[a, b], [b, a]])[0]["ids"]
+            raise Refused(
+                "married_in_line",
+                f"{a!r} and {b!r} are in one line of descent: {_descent_line(ids)}",
+            )
         self.query(query("add_marriage"), a=a, b=b)
 
     def add_simultaneous_death(self, a: str, b: str) -> None:

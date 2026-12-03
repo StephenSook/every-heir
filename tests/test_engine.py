@@ -371,9 +371,82 @@ def test_a_person_cannot_be_their_own_ancestor() -> None:
     g = family(spouse=False, children=1)
     g.add_person("g1", "grandchild 1", alive_on=ALIVE_LATER)
     g.add_child("g1", "c1")
+    before = snapshot(g, FACT_NODES), snapshot(g, FACT_EDGES)
     with pytest.raises(Refused) as caught:
         g.add_child("x", "g1")
     assert caught.value.code == "cycle"
+    assert (snapshot(g, FACT_NODES), snapshot(g, FACT_EDGES)) == before
+    assert caught.value.message == (
+        "'x' would become their own ancestor: 'g1' is a child of 'c1', and 'c1' is a child of 'x'"
+    )
+
+
+@pytest.mark.parametrize(("a", "b"), [("x", "g1"), ("g1", "x")])
+def test_marriage_to_a_grandparent_names_the_same_line(a: str, b: str) -> None:
+    g = family(spouse=False, children=1)
+    g.add_person("g1", "grandchild 1", alive_on=ALIVE_LATER)
+    g.add_child("g1", "c1")
+    before = snapshot(g, FACT_NODES), snapshot(g, FACT_EDGES)
+    with pytest.raises(Refused) as caught:
+        g.add_marriage(a, b)
+    assert caught.value.code == "married_in_line"
+    assert (snapshot(g, FACT_NODES), snapshot(g, FACT_EDGES)) == before
+    assert caught.value.message == (
+        f"{a!r} and {b!r} are in one line of descent: "
+        "'g1' is a child of 'c1', and 'c1' is a child of 'x'"
+    )
+
+
+def test_parent_link_names_both_spouses_and_marks_the_proposed_step() -> None:
+    g = Graph.new()
+    for person in ("a", "b", "c", "d"):
+        g.add_person(person, person)
+    g.add_child("d", "c")
+    g.add_child("b", "a")
+    g.add_marriage("d", "a")
+    before = snapshot(g, FACT_NODES), snapshot(g, FACT_EDGES)
+    with pytest.raises(Refused) as caught:
+        g.add_child("c", "b")
+    assert caught.value.code == "married_in_line"
+    assert (snapshot(g, FACT_NODES), snapshot(g, FACT_EDGES)) == before
+    assert caught.value.message == (
+        "linking 'c' to 'b' would put a married couple in one line: "
+        "'d' is a child of 'c', and 'c' would be a child of 'b', and 'b' is a child of 'a'"
+    )
+
+
+@pytest.mark.parametrize(
+    ("links", "marriage", "child", "parent", "line"),
+    [
+        # The spouse is the proposed child, and the other spouse the proposed parent.
+        ([], ("a", "b"), "a", "b", "'a' would be a child of 'b'"),
+        # The spouse is the proposed child, and the other spouse an ancestor of the parent.
+        (
+            [("b", "a")],
+            ("c", "a"),
+            "c",
+            "b",
+            "'c' would be a child of 'b', and 'b' is a child of 'a'",
+        ),
+    ],
+)
+def test_a_spouse_at_either_end_of_the_proposed_link_is_named(
+    links: list[tuple[str, str]], marriage: tuple[str, str], child: str, parent: str, line: str
+) -> None:
+    g = Graph.new()
+    for person in ("a", "b", "c"):
+        g.add_person(person, person)
+    for c, p in links:
+        g.add_child(c, p)
+    g.add_marriage(*marriage)
+    before = snapshot(g, FACT_NODES), snapshot(g, FACT_EDGES)
+    with pytest.raises(Refused) as caught:
+        g.add_child(child, parent)
+    assert caught.value.code == "married_in_line"
+    assert (snapshot(g, FACT_NODES), snapshot(g, FACT_EDGES)) == before
+    assert caught.value.message == (
+        f"linking {child!r} to {parent!r} would put a married couple in one line: {line}"
+    )
 
 
 def test_a_child_born_before_a_parent_is_refused() -> None:

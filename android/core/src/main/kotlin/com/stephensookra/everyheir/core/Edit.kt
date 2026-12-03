@@ -70,19 +70,36 @@ object Edit {
         val marriedInLine: Boolean,
     )
 
-    fun checkChild(child: String, parent: String, row: ChildGuard?): Reason? = when {
+    private fun descentLine(ids: List<String>, proposed: Pair<String, String>? = null): String =
+        ids.zipWithNext().joinToString(", and ") { step ->
+            val verb = if (step == proposed) "would be" else "is"
+            "${repr(step.first)} $verb a child of ${repr(step.second)}"
+        }
+
+    fun checkChild(
+        child: String, parent: String, row: ChildGuard?,
+        cyclePath: () -> List<String>, marriedLinkPath: () -> List<String>,
+    ): Reason? = when {
         row == null -> Reason("unknown_person", "${repr(child)} or ${repr(parent)} has not been entered")
-        row.cycle -> Reason("cycle", "${repr(child)} would become their own ancestor")
+        row.cycle -> {
+            val ids = if (child == parent) listOf(child, parent) else cyclePath()
+            Reason("cycle", "${repr(child)} would become their own ancestor: ${descentLine(ids, child to parent)}")
+        }
         row.bornBeforeParent -> Reason("child_born_before_parent", "${repr(child)} is born before ${repr(parent)}")
         row.alreadyLinked -> Reason("already_linked", "${repr(child)} is already a child of ${repr(parent)}")
-        row.marriedInLine -> Reason("married_in_line", "linking ${repr(child)} to ${repr(parent)} would put a married couple in one line")
+        row.marriedInLine -> {
+            val line = descentLine(marriedLinkPath(), child to parent)
+            Reason("married_in_line", "linking ${repr(child)} to ${repr(parent)} would put a married couple in one line: $line")
+        }
         else -> null
     }
 
-    fun checkMarriage(a: String, b: String, countPeople: () -> Int, marriedInLine: () -> Boolean): Reason? = when {
+    fun checkMarriage(
+        a: String, b: String, countPeople: () -> Int, marriedInLine: () -> Boolean, path: () -> List<String>,
+    ): Reason? = when {
         a == b -> Reason("bad_value", "a person cannot marry themselves")
         countPeople() != 2 -> Reason("unknown_person", "${repr(a)} or ${repr(b)} has not been entered")
-        marriedInLine() -> Reason("married_in_line", "${repr(a)} and ${repr(b)} are in one line of descent")
+        marriedInLine() -> Reason("married_in_line", "${repr(a)} and ${repr(b)} are in one line of descent: ${descentLine(path())}")
         else -> null
     }
 
