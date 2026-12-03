@@ -3904,3 +3904,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `bad_arguments` now says the arguments aren't a JSON object, a field is missing or extra, or a value doesn't fit. `tool_error` says the tool raised an error it didn't expect.
 - Why: review round 1 on #32 (Astra) found the old reason left out a value that doesn't fit, and the test compared only the fix.
 - Checked: the new test probes all four argument problems, and each gets bad_arguments with the listed fix. It failed first.
+
+### The web court page is regenerated, and a Python test keeps it current
+
+- What: web/src/evidence/court.json is regenerated. Gigger v. White's four figures now show 1/4 matched under today's engine instead of `unverified_era`. A new Python test runs web/scripts/court-evidence.py and compares its output with the committed file.
+- Why: review round 1 on #32 (Astra) found the page still showed the result from before #25. Only a browser test compared the file.
+- Checked: the new test failed first.
