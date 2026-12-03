@@ -3966,3 +3966,40 @@ One entry per change: what changed, why, and how it was checked.
   - the test bypassed curl;
   - through a shared virtual environment, the test could read a sibling checkout's README.
 - Checked: the missing-file case failed first (exit 0). It now exits non-zero with no output. The success case still prints the README's eight owners byte for byte.
+
+### The court table's closing line compares the holdings themselves
+
+- What: a case is named as differing from the seal only when its deaths' eras differ, or its holdings after each death or after the last differ, with each owner list compared in any order. The provisional flag and the equal-split baseline don't count.
+- Why: review round 3 on #32 (Astra) found that a reordered owner list, or only the provisional flag flipping, read as "the same rule eras, different shares", because the line read the replay's reasons rather than the shares.
+- Checked: the new test plants both, with the reasons the replay would give, and failed first. A real share change (Roach v. Roach) is still named. The README line didn't change.
+
+### The court evidence script imports this checkout's engine
+
+- What: web/scripts/court-evidence.py puts its own checkout's `src` first on the import path, so its engine and Cypher come from the code beside it.
+- Why: review round 3 on #32 (Astra) found that a virtual environment shared with another checkout loaded that checkout's Cypher and engine digest.
+- Checked: a new test runs the script's imports and checks that the engine comes from this checkout's src.
+
+### The agent and MCP refusal tests pin the order and the server's own tool_error reply
+
+- What: the AGENTS test requires the eligibility question's step to come before settle_all's step, and "On a yes, call **add_child_link**." The MCP refusal test makes a valid settle_all call raise and checks the whole reply, reason "The tool raised RuntimeError." included.
+- Why: review round 3 on #32 (Astra) found both tests passed with the question moved after settling, with "On a yes, skip", and with a wrong tool_error reason.
+- Checked: each of those three plants now fails its test.
+
+### The court closing line compares deaths person by person and holdings without dates
+
+- What: the closing line now:
+  - compares each death's outcome by the person who died, with refusal codes as a set;
+  - compares the holdings after each death and after the last without their dates.
+  A changed tract reads "the same deaths, different holdings", which also covers a refusal that became shares. Eras that move between deaths with the same counts read "the same rule eras, applied to different deaths".
+- Why: review round 1 on #36 (Astra) found:
+  - a one-day date correction read as a share change;
+  - eras swapped between two deaths were hidden by the per-era counts;
+  - refusal codes in another order read as a change;
+  - a refusal that became a share was called a changed fraction.
+- Checked: a new test plants all four and failed first. The Payton plant now changes a real baseline row, and a comparator that counts baseline changes fails it. The README line didn't change.
+
+### The AGENTS test reads where the steps sit, not their numbers
+
+- What: the eligibility test compares the positions of the question, "On a yes, call **add_child_link**." and "Call **settle_all**" in the text.
+- Why: review round 1 on #36 (Astra) found the test passed with settle_all moved above the question when the typed step numbers were kept.
+- Checked: that plant now fails the test.
