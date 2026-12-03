@@ -178,13 +178,20 @@ def _death_ranges(raw: dict[str, Any]) -> dict[str, tuple[date, date]]:
     }
 
 
+def first_holders(raw: dict[str, Any]) -> set[str]:
+    """Everyone the family file names as holding a share before any death settles."""
+    return {h["person"] for h in raw["holdings"]}
+
+
 def replay(
     raw: dict[str, Any], book: RuleBook, development: bool, baseline: bool = False
 ) -> tuple[Graph, tuple[DeathOutcome, ...]]:
-    """Settle the family's deaths in order; the first refusal stops every later death."""
+    """Settle the family's deaths in order; the first refusal stops every later death. A death
+    of someone who held no share then is skipped, as the web and phone apps skip it."""
     graph = build_graph(raw, BASELINE_BOOK if baseline else book, development)
     outcomes: list[DeathOutcome] = []
     blocked: str | None = None
+    holders = first_holders(raw)
     for person in raw["deaths"]:
         if blocked is not None:
             outcomes.append(
@@ -197,6 +204,10 @@ def replay(
                     (f"not replayed: the death of {blocked} was refused first",),
                 )
             )
+            continue
+        # Only a first holder, or an heir an earlier death passed a share to, holds a share at
+        # their own death. Anyone else died holding nothing, so there is nothing to settle.
+        if person not in holders:
             continue
         result = graph.settle_baseline(person) if baseline else graph.settle(person)
         if isinstance(result, Refusal):
@@ -212,6 +223,7 @@ def replay(
             )
             blocked = person
         else:
+            holders.update(share.heir for share in result.shares)
             outcomes.append(
                 DeathOutcome(person, True, result.era_id, result.person_checked, (), ())
             )

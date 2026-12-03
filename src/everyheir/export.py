@@ -42,16 +42,22 @@ def settle_in_order(
     graph: Graph, raw: dict[str, Any]
 ) -> list[tuple[str, Settlement | Refusal | None]]:
     """Settle the family's deaths in the file's order, as the court check does: the first
-    refusal stops every later death, which gets None (not replayed)."""
+    refusal stops every later death, which gets None (not replayed). A death of someone who
+    held no share then is skipped and left out, as cc.replay skips it."""
     out: list[tuple[str, Settlement | Refusal | None]] = []
     blocked = False
+    holders = cc.first_holders(raw)
     for person in raw["deaths"]:
         if blocked:
             out.append((person, None))
             continue
+        if person not in holders:
+            continue
         result = graph.settle(person)
         out.append((person, result))
         blocked = isinstance(result, Refusal)
+        if isinstance(result, Settlement):
+            holders.update(share.heir for share in result.shares)
     return out
 
 
