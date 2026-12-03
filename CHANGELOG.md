@@ -3678,3 +3678,19 @@ One entry per change: what changed, why, and how it was checked.
 - What: the README's limits say the engine assumes no heir renounced their share, though Georgia lets an heir renounce within nine months in most cases (O.C.G.A. 53-1-20, and Act 685 for a spouse from 1985 to 1997). They also say that at the exact count where a spouse's floor might apply (five child lines from 1982 to 1985, four from 1985 to 1997), the engine refuses with `shares_count_unsettled`. Tolbert v. Murrell (1984) and the General Assembly's summary of the 1985 act are named as leads to settle it. The 1985 era's note says the same about renunciation. A test checks both lines and the note.
 - Why: review round 1 on the eras (Astra) found the engine settles a spouse's share with no word about renunciation, which Act 685 itself names. The floor refusal stays by decision, because resolving it would void two person checks for a rare case.
 - Checked: the limits test passes, and both eras stay verified and person-checked, because only the 1985 note changed. 53-1-20's nine months is read from Code release 86.
+
+### Check the 2022 era's coverage reports at load, and read their tables strictly
+
+- What: `rules.py` checks each file of an era's `coverage_sources` against its manifest pin when the rules load. A missing or edited report unverifies the era, so release mode refuses it. The table test now:
+  - joins a section number broken by a space ("48 -7-40.25");
+  - reads section numbers with a trailing letter;
+  - fails on any word in a row it doesn't read;
+  - reads "Code Title N, Chapter M" rows and asserts none covers Title 53 or its Chapter 2.
+
+  The supplement test requires 53-2-1's full heading to lead straight into JUDICIAL DECISIONS. The HB 327 effective-date test reads only the "Act 310; HB 327" entry. A CHANGES row records the engine change.
+- Why: review round 2 on the eras (Astra) found:
+  - release settled a 2026 death with a coverage report's file missing;
+  - the parser dropped a spaced range endpoint and ignored chapter rows;
+  - statute text planted under 53-2-1 passed the supplement test;
+  - the date test could pass on another act's date.
+- Checked: a missing or edited 2026 summary unverifies the era. Planted statute text fails the supplement test. A spaced "53 -2-1 through 53-2-5" covers 53-2-1, and "Code Title 53, Chapter 2" is caught. 48-7-40.27 now reads as covered in 2024.

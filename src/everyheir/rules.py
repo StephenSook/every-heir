@@ -274,6 +274,16 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
                 problems.append(
                     f"coverage_sources: {source_id} is not a source in sources/manifest.json"
                 )
+                continue
+            # The dates rest on these files, so each must be present and match its pin.
+            for entry in (f for f in files.values() if f.source_id == source_id):
+                path = root / entry.path
+                if not path.is_file():
+                    problems.append(f"coverage_sources: {source_id} file {entry.path} is missing")
+                elif hashlib.sha256(path.read_bytes()).hexdigest() != entry.sha256:
+                    problems.append(
+                        f"coverage_sources: {source_id} file {entry.path} does not match its pin"
+                    )
         if coverage is None:
             problems.append("coverage: no evidence quote")
         quote_sources = {q["id"]: q.get("source") for q in quotes}

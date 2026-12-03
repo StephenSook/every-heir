@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 from datetime import date
 from fractions import Fraction
+from pathlib import Path
 
 import pytest
 
@@ -24,7 +26,13 @@ SUMMARIES = {year: f"sources/legis/summary-{year}.txt" for year in (2023, 2024, 
 # A row of a table of Code sections amended: "Code Section(s)", then sections joined by commas,
 # "and" or "through", then a semicolon and what happened to them.
 ROW = re.compile(r"^\s*Code Sections? (.+?)\s*;", re.MULTILINE)
-CODE_SECTION = re.compile(r"\d+-\d+[A-Z]?-\d+(?:\.\d+)?")
+CODE_SECTION = re.compile(r"\d+-\d+[A-Z]*-\d+(?:\.\d+)?[A-Z]*")
+# Words a row may hold besides section numbers. Anything else in a row fails the parse.
+ROW_WORDS = re.compile(
+    r"\bthrough\b|\band\b|,|\(formerly\b|\(redesignated to\b|\bCode Sections?\b|\)|\s"
+)
+# A row for a whole chapter or more: "Code Title 53, Chapter 2[, Article 1]; amended".
+CHAPTER_ROW = re.compile(r"^\s*Code Titles? (\d+)(?:, Chapter (\d+))?", re.MULTILINE)
 LATER = date(2030, 1, 1)
 
 
@@ -53,14 +61,14 @@ def test_release_86_prints_release_85s_text(name: str) -> None:
 def position(section: str) -> tuple[int, ...]:
     """53-2-1 as (53, 2, 1, 0) and 53-2-1.1 as (53, 2, 1, 1), so ranges compare in Code order."""
     title, chapter, rest = section.split("-", 2)
-    numbers = [int(part) for part in rest.split(".")]
+    numbers = [int(part) for part in re.findall(r"\d+", rest)]
     return (int(title), int(re.sub(r"\D", "", chapter)), numbers[0], *(numbers[1:] or [0]))
 
 
-def rows(year: int) -> list[tuple[str, str]]:
-    """Every section and range in a year's table. Each row must name at least one section, so a
-    row in a shape this doesn't read fails instead of being skipped."""
-    lines = text(SUMMARIES[year]).splitlines()
+def rows_in(body: str) -> list[tuple[str, str]]:
+    """Every section and range in a table. A row in a shape this doesn't read fully fails
+    instead of being skipped."""
+    lines = [re.sub(r"(\d) -(\d)", r"\1-\2", line) for line in body.splitlines()]
     starts = [n for n, line in enumerate(lines) if re.match(r"^\s*Code Sections? \d", line)]
     # A row that wraps before its semicolon continues on the next line.
     joined = "\n".join(
@@ -70,15 +78,23 @@ def rows(year: int) -> list[tuple[str, str]]:
     assert len(listed_rows) == len(starts)
     found: list[tuple[str, str]] = []
     for listed in listed_rows:
-        before = len(found)
+        unread = ROW_WORDS.sub("", CODE_SECTION.sub("", listed))
+        assert not unread, (listed, unread)
         for part in re.split(r",|\band\b", listed):
             ends = CODE_SECTION.findall(part)
             if " through " in part and len(ends) == 2:
                 found.append((ends[0], ends[1]))
             else:
                 found.extend((one, one) for one in ends)
-        assert len(found) > before, listed
     return found
+
+
+def rows(year: int) -> list[tuple[str, str]]:
+    return rows_in(text(SUMMARIES[year]))
+
+
+def chapters_in(body: str) -> list[tuple[int, int | None]]:
+    return [(int(t), int(c) if c else None) for t, c in CHAPTER_ROW.findall(body)]
 
 
 def covers(found: list[tuple[str, str]], section: str) -> bool:
@@ -91,6 +107,10 @@ def test_no_row_of_the_table_of_amended_sections_covers_53_2_1(year: int) -> Non
     # Only table rows match ROW, so a table cut short or missing fails here.
     assert len(found) > 100, len(found)
     assert not covers(found, "53-2-1")
+    # A row for all of Title 53, or for its Chapter 2, would cover 53-2-1 without naming it.
+    chapters = chapters_in(text(SUMMARIES[year]))
+    assert chapters, "no chapter rows read"
+    assert not [c for c in chapters if c[0] == 53 and c[1] in (None, 2)]
 
 
 def test_the_table_rows_parse_ranges_in_code_order() -> None:
@@ -102,10 +122,24 @@ def test_the_table_rows_parse_ranges_in_code_order() -> None:
     assert covers(rows(2025), "53-2-3") and covers(rows(2025), "53-2-9")
     assert covers(rows(2026), "53-2-27")
     assert covers(rows(2023), "53-5-61")
+    assert (53, 12) in chapters_in(text(SUMMARIES[2025]))
+    assert covers(rows(2024), "48-7-40.27")
+
+
+def test_the_parser_reads_a_spaced_number_a_chapter_row_and_refuses_unread_text() -> None:
+    assert covers(rows_in("Code Sections 53 -2-1 through 53-2-5; amended."), "53-2-1")
+    assert chapters_in("Code Title 53, Chapter 2; amended.") == [(53, 2)]
+    with pytest.raises(AssertionError):
+        rows_in("Code Section 53-2-1 except subsection (c); amended.")
 
 
 def test_the_2025_summary_says_hb_327_took_effect_july_1_2025() -> None:
-    assert "Effective July 1, 2025." in text(SUMMARIES[2025])
+    """Read only HB 327's own entry, from its "Act 310; HB 327" heading to the next act's."""
+    found = text(SUMMARIES[2025])
+    start = found.index("Act 310; HB 327")
+    following = re.search(r"\n\s*Act \d+; [HS]B \d+", found[start + 1 :])
+    entry = found[start : start + 1 + following.start()] if following else found[start:]
+    assert "53-2-3" in entry and "Effective July 1, 2025." in entry
 
 
 SUPPLEMENT = "sources/legis/ocga-supplement-2025-v40.txt"
@@ -123,7 +157,11 @@ def test_the_2025_supplement_prints_53_2_1_with_annotations_only() -> None:
     found = text(SUPPLEMENT)
     assert "Including Acts of the 2025 Regular Session" in " ".join(found.split())
     rule = section(found, "53-2-1. Rules of inheritance", "53-2-2. Construction.")
-    assert "JUDICIAL DECISIONS" in rule
+    # The heading leads straight into the annotations, with no statute text between them.
+    assert rule.startswith(
+        "53-2-1. Rules of inheritance when decedent dies without will; effect of abandonment of"
+        " child. JUDICIAL DECISIONS "
+    ), rule[:200]
     for statute in ("History.", "survived by a spouse", "one-third share", "Except as provided"):
         assert statute not in rule, statute
     # Positive controls: a section HB 327 rewrote prints its text and history in the same book.
@@ -266,3 +304,25 @@ def test_a_changed_coverage_source_changes_the_rule_digest() -> None:
     path = next(p for p, f in files.items() if f.source_id == "ga-lc-summary-2024")
     moved = {**files, path: files[path].__class__(**{**vars(files[path]), "sha256": "0" * 64})}
     assert rule_digest(era, moved) != before
+
+
+def copied_root(tmp_path: Path) -> Path:
+    for folder in ("rules", "sources"):
+        shutil.copytree(REPO_ROOT / folder, tmp_path / folder)
+    return tmp_path
+
+
+@pytest.mark.parametrize("damage", ["missing", "edited"])
+def test_a_missing_or_edited_coverage_source_unverifies_the_era(
+    tmp_path: Path, damage: str
+) -> None:
+    """The era's dates rest on its coverage sources, so their files are checked like quotes."""
+    root = copied_root(tmp_path)
+    path = root / "sources/legis/summary-2026.txt"
+    if damage == "missing":
+        path.unlink()
+    else:
+        path.write_text(path.read_text(encoding="utf-8") + "\nCode Section 53-2-1; amended.\n")
+    verified, problems = verify_era(raw_era(ERA), root)
+    assert not verified
+    assert any(p.startswith("coverage_sources: ga-lc-summary-2026") for p in problems), problems
