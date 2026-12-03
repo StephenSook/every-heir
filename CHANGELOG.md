@@ -4109,3 +4109,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `store.relate_cli` compares the first line of `relate --version` with "Relate v1.5.0" whole, not as a prefix.
 - Why: from the cross-lane audit (L11). "Relate v1.5.0rc1" or "Relate v1.5.01" passed the store writer while the CI guard refused them.
 - Checked: the new test (three near-miss versions refused, 1.5.0 accepted) failed without the fix, then passed. The store and AGENTS tests pass.
+
+### An unclear tract prints no owners for any tract
+
+- What: `everyheir holdings` returns no owner lines when any tract's date is unclear. Before, it had already printed the earlier tracts' owners before the as_of_unclear exit 1.
+- Why: from the cross-lane audit (L2). AGENTS.md says exit 1 prints no owners. No committed family has two tracts, so only a user's own family file could hit this.
+- Checked: the new test (two tracts, the second unclear) failed first, then passed. The holdings command, AGENTS and commands tests pass.
