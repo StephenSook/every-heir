@@ -207,3 +207,39 @@ def test_the_readme_says_the_mcp_entry_tools_skip_the_eligibility_question() -> 
     assert (
         "a family you enter yourself in the web app or a phone app answers [one question]" in text
     )
+
+
+def test_the_dies_tomorrow_block_is_what_the_command_prints_on_its_run_date(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The block's output is pinned to the date it was run, and the cutoff it names is the end
+    of the newest rule era in rules/georgia.json."""
+    import shlex
+    from datetime import date
+
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("\n### If an owner died tomorrow\n", 1)[1].split("\n### ", 1)[0]
+    blocks = re.findall(r"```(\w+)\n(.*?)```", section, flags=re.DOTALL)
+    (command,) = [body.strip() for kind, body in blocks if kind == "bash"]
+    (printed,) = [body for kind, body in blocks if kind == "text"]
+    ran = re.search(r"On (\d{4}-\d{2}-\d{2}) it printed:", section)
+    assert ran, "the block needs the date it was run"
+    run_day = date.fromisoformat(ran[1])
+
+    class RunDay(date):
+        @classmethod
+        def today(cls) -> RunDay:
+            return cls(run_day.year, run_day.month, run_day.day)
+
+    monkeypatch.setattr(cli, "date", RunDay)
+    words = shlex.split(command)
+    assert words[:3] == ["uv", "run", "everyheir"]
+    assert cli.main(words[3:]) == 1
+    assert capsys.readouterr().out == printed
+    from everyheir.rules import load_rules
+
+    newest = max(load_rules(REPO_ROOT).eras, key=lambda era: era.start)
+    assert newest.end is not None
+    flat = " ".join(section.split())
+    assert f"A death dated on or after {newest.end.isoformat()}" in flat
+    assert run_day < newest.end

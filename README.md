@@ -402,6 +402,28 @@ J. J. Reed -> Rachel Norman Reed -> J. C. Reed
 
 Writes fail because the store is loaded read-only, and Ctrl-C stops the server.
 
+### If an owner died tomorrow
+
+`everyheir what-if --dies-tomorrow` asks what would change if a living owner died tomorrow.
+It adds that death inside a transaction, asks the engine to settle it, and always rolls the transaction back, so the graph ends as it began.
+It runs on a graph built in memory from the family file, and `data/every-heir.rl` isn't opened.
+Every line starts with `hypothetical:`.
+A death dated on or after 2027-01-01, where the newest rule era in `rules/georgia.json` ends, is refused with `no_era`.
+
+```bash
+uv run everyheir what-if --family reed-v-norman --dies-tomorrow jc-reed --tract reed-premises
+```
+
+On 2026-12-03 it printed:
+
+```text
+hypothetical: jc-reed: no_heirs_in_scope: no spouse or descendant survived J. C. Reed. other relatives are not covered
+hypothetical: graph before 76 nodes 67 relationships, during 76 nodes 79 relationships, after 76 nodes 67 relationships
+hypothetical: the store was not changed.
+```
+
+The record names no spouse or child for J. C. Reed, so it refuses instead of guessing. The counts show the rollback: 67 relationships before, 79 while the death was in, and 67 after.
+
 ### Enter a family with MCP
 
 `uv run everyheir mcp` serves the seven model test tools over stdio.

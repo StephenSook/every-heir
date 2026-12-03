@@ -3856,3 +3856,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: a README limit line says that when the 1982 to 1985 widow's floor of one-fifth applies, the share cites the child's-part sentence, not the one-fifth clause.
 - Why: from the eras' review. The 1985 era's quote already holds its one-fourth clause, but the 1982 era's child's-part quote stops before the one-fifth clause. Changing the citation needs all four engines and their parity vectors at once, so it waits until after build 8.
 - Checked: the new test settles six child lines in 1983 to a widow's 1/5 citing spouse-and-descendants without "fifth". It failed first on the missing line, and it fails again once the citation is fixed, so the line comes out with the fix.
+
+### The README shows what-if --dies-tomorrow
+
+- What: a new README section, "If an owner died tomorrow", shows `everyheir what-if --dies-tomorrow` on J. C. Reed with its real output from 2026-12-03. The death goes in inside a transaction that's always rolled back, and the graph counts show it: 67 relationships before, 79 during, 67 after. The record names no heir for him, so it refuses with `no_heirs_in_scope`. A death on or after 2027-01-01, where the newest rule era ends, is refused with `no_era`.
+- Why: the orchestrator lifted the hold on describing this once #25 was merged and green.
+- Checked: the new test failed first. It runs the command with the CLI's today() frozen to the run date, compares the block byte for byte, and checks the cutoff against the newest era's end in rules/georgia.json. The commands page already reads its cutoff from the rules.
