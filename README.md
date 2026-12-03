@@ -71,6 +71,22 @@ flowchart LR
   R -- "PASSED_TO 1/4" --> C
 ```
 
+### Questions the graph answers
+
+Each row is a question the CLI, the page or the apps ask the store, the pattern at its heart, and the file it lives in. Every file only reads. A test runs each one read-only on `data/every-heir.rl` and checks its answer for Reed v. Norman.
+
+| Question | Pattern | File |
+| --- | --- | --- |
+| Who owns what share of a tract on a date, and by how many paths? | `(g)-[:PASSED_TO]->{0,30}(o:Person)` | [holdings.cypher](cypher/holdings.cypher) |
+| Whose death may or may not have happened by that date, so their share can't be placed? | `date($as_of) < o.died_to` | [holdings_unclear.cypher](cypher/holdings_unclear.cypher) |
+| Which descendants could take a share of a death, and did each one survive? | `(x)<-[:CHILD_OF]-{1,30}(d:Person)` | [descendants.cypher](cypher/descendants.cypher) |
+| Was the person who died married, and did the spouse survive? | `(x:Person {id: $x})-[:MARRIED]-(s:Person)` | [spouses.cypher](cypher/spouses.cypher) |
+| Do the shares from one death add up to exactly 1? | `(:Person {id: $x})-[e:PASSED_TO]->()` | [sum_shares.cypher](cypher/sum_shares.cypher) |
+| Which deaths are on record, in date order, and which are settled? | `EXISTS { MATCH (p)-[:SETTLED_UNDER]->() }` | [deaths.cypher](cypher/deaths.cypher) |
+| Which Georgia rule eras wait on a widow's election? | `(r:Rule {requires_election: true})` | [election_eras.cypher](cypher/election_eras.cypher) |
+| Who first held the tract, and what share? | `(:Tract {id: $tract})<-[h:HELD]-(p:Person)` | [tract_holders.cypher](cypher/tract_holders.cypher) |
+| Which Relate version is the store running on? | `CALL dbms.components()` | [engine_version.cypher](cypher/engine_version.cypher) |
+
 ### Relate primitives
 
 | Primitive | Where | What it does |
