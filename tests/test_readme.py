@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -260,3 +261,54 @@ def test_the_what_if_blocks_are_what_the_commands_print(
     assert newest.end is not None
     assert f"A death dated on or after {newest.end.isoformat()}" in flat
     assert run_day < newest.end
+
+
+RAW = "https://raw.githubusercontent.com/StephenSook/every-heir/main"
+# This checkout, from the test's own path, so a shared virtual environment can't point the
+# README, the store or the working folder at a sibling checkout.
+HERE = Path(__file__).resolve().parents[1]
+
+
+def run_zero_clone(query_url: str) -> subprocess.CompletedProcess[str]:
+    """The README's zero-clone line with the store URL swapped for this checkout's store and
+    the query URL for query_url. curl still fetches the query, so its failures still count."""
+    readme = (HERE / "README.md").read_text(encoding="utf-8")
+    section = readme.split("\n### Ask the store yourself\n", 1)[1].split("\n### ", 1)[0]
+    blocks = re.findall(r"```(\w+)\n(.*?)```", section, flags=re.DOTALL)
+    (command,) = [body.strip() for kind, body in blocks if kind == "bash" and RAW in body]
+    store_url = f"{RAW}/data/every-heir.rl"
+    query = f"{RAW}/cypher/holdings.cypher"
+    assert command.count(store_url) == 1 and command.count(query) == 1
+    local = command.replace(store_url, "data/every-heir.rl").replace(query, query_url)
+    env = {k: v for k, v in os.environ.items() if k != "RELATE_PREVIEW"}
+    return subprocess.run(
+        ["bash", "-c", local], cwd=HERE, capture_output=True, text=True, env=env, timeout=300
+    )
+
+
+def test_the_zero_clone_line_prints_the_readme_block_from_a_local_copy() -> None:
+    """With the two raw URLs swapped for this checkout's files, the zero-clone line prints the
+    README's block byte for byte and leaves the store as it was. The raw URLs are checked live
+    once the repo is public."""
+    readme = (HERE / "README.md").read_text(encoding="utf-8")
+    section = readme.split("\n### Ask the store yourself\n", 1)[1].split("\n### ", 1)[0]
+    blocks = re.findall(r"```(\w+)\n(.*?)```", section, flags=re.DOTALL)
+    at = next(i for i, (kind, body) in enumerate(blocks) if kind == "bash" and RAW in body)
+    assert blocks[at + 1][0] == "text"
+    printed = blocks[at + 1][1]
+    store_file = HERE / "data/every-heir.rl"
+    before = hashlib.sha256(store_file.read_bytes()).hexdigest()
+    run = run_zero_clone((HERE / "cypher/holdings.cypher").as_uri())
+    assert run.returncode == 0, run.stderr
+    assert run.stdout == printed
+    assert len(printed.splitlines()) == 8
+    assert '{"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,' in printed
+    assert hashlib.sha256(store_file.read_bytes()).hexdigest() == before
+
+
+def test_the_zero_clone_line_fails_when_the_query_cant_be_fetched() -> None:
+    """A failed download must fail the line, not run relate on an empty query and exit 0 with
+    no rows, which reads as no owners."""
+    run = run_zero_clone((HERE / "cypher/no-such-query.cypher").as_uri())
+    assert run.returncode != 0
+    assert run.stdout == ""
