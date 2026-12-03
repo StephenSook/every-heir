@@ -568,3 +568,101 @@
   proof: "def test_check_fails_on_a_changed_file"
   in: ["tests/test_csv_import.py"]
   status: WIRED
+- id: troubleshooting-relate-missing
+  surface: "README.md"
+  says: "The shell says `relate: command not found`, or the demo ends with `relate CLI is not on PATH. Run bash scripts/install-relate.sh (see README section 'Install the relate CLI').`"
+  technology: "relate CLI PATH check"
+  proof: "relate CLI is not on PATH. Run bash scripts/install-relate.sh (see README section 'Install the relate CLI')."
+  in: ["scripts/judge-demo.sh"]
+  status: WIRED
+- id: troubleshooting-install-command
+  surface: "README.md"
+  says: "Run `bash scripts/install-relate.sh`."
+  technology: "relate CLI installer"
+  proof: "install -m 0755 \"$work/relate\" \"$dir/relate\""
+  in: ["scripts/install-relate.sh"]
+  status: WIRED
+- id: troubleshooting-install-folder
+  surface: "README.md"
+  says: "The script installs into `~/.local/bin` unless you give it another folder as its argument."
+  technology: "relate CLI installer"
+  proof: "dir=${1:-$HOME/.local/bin}"
+  in: ["scripts/install-relate.sh"]
+  status: WIRED
+- id: troubleshooting-refused-write
+  surface: "README.md"
+  says: "Relate refuses the write on the committed store with exit code 6."
+  technology: "relate CLI read-only open"
+  proof: "assert result.returncode == 6"
+  in: ["tests/test_relate_cli_block.py"]
+  status: WIRED
+- id: troubleshooting-read-only-example
+  surface: "README.md"
+  says: "The [CLI example](#check-it-yourself-with-the-relate-cli) opens the store read-only."
+  technology: "relate CLI read-only open"
+  proof: "assert len(lines) == 3 and all(\"--read-only\" in line for line in lines)"
+  in: ["tests/test_relate_cli_block.py"]
+  status: WIRED
+- id: troubleshooting-unchanged-store
+  surface: "README.md"
+  says: "The file stays byte for byte the same."
+  technology: "relate CLI read-only open"
+  proof: "assert hashlib.sha256(store.STORE.read_bytes()).hexdigest() == before"
+  in: ["tests/test_relate_cli_block.py"]
+  status: WIRED
+- id: troubleshooting-write-on-copy
+  surface: "README.md"
+  says: "To try the write on a copy, run `dir=\"$(mktemp -d \"${TMPDIR:-/tmp}/every-heir.XXXXXX\")\" && cp data/every-heir.rl \"$dir/every-heir.rl\" && DO_NOT_TRACK=1 relate --database \"$dir/every-heir.rl\" \"MATCH (p:Person {id: 'jc-reed'}) SET p.name = 'Someone else'\"`."
+  technology: "relate CLI writable copy"
+  proof: "def test_read_only_write_and_writable_copy"
+  in: ["tests/test_readme_troubleshooting.py"]
+  status: WIRED
+- id: troubleshooting-shallow-clone
+  surface: "README.md"
+  says: "In a shallow clone, `uv run everyheir model-test --check` stops with `PROBLEM: --check needs the full git history, and this clone is shallow: run git fetch --unshallow`."
+  technology: "model-test history check"
+  proof: "--check needs the full git history, and this clone is shallow: run"
+  in: ["src/everyheir/modeltest/records.py"]
+  status: WIRED
+- id: troubleshooting-unshallow-fix
+  surface: "README.md"
+  says: "Run `git fetch --unshallow`, then run the check again."
+  technology: "Git shallow clone"
+  proof: "git fetch --unshallow"
+  in: ["src/everyheir/modeltest/records.py"]
+  status: WIRED
+- id: troubleshooting-compose-missing-sha
+  surface: "README.md"
+  says: "If you run `docker compose up --build` without `EVERY_HEIR_BUILD_SHA`, Compose stops with `Set EVERY_HEIR_BUILD_SHA to the full Git commit SHA as shown in the README`."
+  technology: "Docker Compose build argument"
+  proof: "${EVERY_HEIR_BUILD_SHA:?Set EVERY_HEIR_BUILD_SHA to the full Git commit SHA as shown in the README}"
+  in: ["compose.yaml"]
+  status: WIRED
+- id: troubleshooting-compose-sha-fix
+  surface: "README.md"
+  says: "Run `EVERY_HEIR_BUILD_SHA=\"$(git rev-parse HEAD)\" docker compose up --build`."
+  technology: "Docker Compose build argument"
+  proof: "EVERY_HEIR_BUILD_SHA=\"$(git rev-parse HEAD)\" docker compose up --build"
+  in: ["tests/test_readme_troubleshooting.py"]
+  status: WIRED
+- id: troubleshooting-without-docker
+  surface: "README.md"
+  says: "The [keyless quick start](#keyless-quick-start-without-docker) runs without Docker."
+  technology: "judge quick start"
+  proof: "uv run --frozen everyheir check-opinions"
+  in: ["scripts/judge-demo.sh"]
+  status: WIRED
+- id: troubleshooting-python-version
+  surface: "README.md"
+  says: "If you use python3 older than 3.12 without uv, `bash scripts/judge-demo.sh` exits 2 with `judge-demo: needs uv, or Python 3.12 or later as python3`."
+  technology: "judge quick start Python version check"
+  proof: "judge-demo: needs uv, or Python 3.12 or later as $python"
+  in: ["scripts/judge-demo.sh"]
+  status: WIRED
+- id: troubleshooting-python-override
+  surface: "README.md"
+  says: "Install uv or set `PYTHON` to Python 3.12 or later. For example, run `PYTHON=python3.12 bash scripts/judge-demo.sh`."
+  technology: "judge quick start Python override"
+  proof: "python=${PYTHON:-python3}"
+  in: ["scripts/judge-demo.sh"]
+  status: WIRED
