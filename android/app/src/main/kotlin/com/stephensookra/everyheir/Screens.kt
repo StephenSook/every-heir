@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -17,6 +19,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -51,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import com.stephensookra.everyheir.core.LandLayout
 import com.stephensookra.everyheir.core.PathArithmetic
 import com.stephensookra.everyheir.engine.AsOfRefusal
+import com.stephensookra.everyheir.engine.ChildEligibility
 import com.stephensookra.everyheir.engine.FamilySnapshot
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.Holding
@@ -337,7 +341,12 @@ private fun AddRelativeSheet(snapshot: FamilySnapshot, model: FamilyViewModel, c
     var born by rememberSaveable { mutableStateOf("") }
     var alive by rememberSaveable { mutableStateOf(snapshot.recordDate?.toString().orEmpty()) }
     var parent by rememberSaveable { mutableStateOf(latest?.id ?: snapshot.people.firstOrNull()?.id.orEmpty()) }
+    var eligibility by rememberSaveable { mutableStateOf<ChildEligibility?>(null) }
+    // True once a child was added while this sheet is open: the button is then Close, through Undo too.
+    var changed by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(model.before) { if (model.before != null) changed = true }
     var picking by remember { mutableStateOf(false) }
+    val parentName = snapshot.people.firstOrNull { it.id == parent }?.name
     val canEdit = model.canEdit
     val scroll = rememberScrollState()
     val report = remember { BringIntoViewRequester() }
@@ -354,7 +363,12 @@ private fun AddRelativeSheet(snapshot: FamilySnapshot, model: FamilyViewModel, c
     ) {
         val focus = LocalFocusManager.current
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f)) {
-            Action("Close", close, Modifier.padding(horizontal = 16.dp, vertical = 6.dp).testTag("close-sheet"))
+            // Cancel until a child is added: closing then saves nothing. After an add, the change is
+            // already applied and has its own Undo, so the button only closes.
+            Action(
+                if (changed) "Close" else "Cancel", close,
+                Modifier.padding(horizontal = 16.dp, vertical = 6.dp).testTag("close-sheet"),
+            )
             Column(
                 Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -367,6 +381,7 @@ private fun AddRelativeSheet(snapshot: FamilySnapshot, model: FamilyViewModel, c
                         focus.clearFocus()
                         name = "a child nobody listed"
                         parent = latest?.id ?: parent
+                        eligibility = null
                         born = ""
                         alive = snapshot.recordDate?.toString().orEmpty()
                     },
@@ -377,16 +392,43 @@ private fun AddRelativeSheet(snapshot: FamilySnapshot, model: FamilyViewModel, c
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         MicroLabel("Child of")
                         Box {
-                            val label = snapshot.people.firstOrNull { it.id == parent }?.name ?: "Child of"
+                            val label = parentName ?: "Child of"
                             Action(label, { picking = true }, Modifier.fillMaxWidth().testTag("picker-parent")
                                 .semantics { contentDescription = "Child of $label" }, enabled = canEdit)
                             DropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
                                 for (person in snapshot.people.sortedBy { it.name }) {
                                     DropdownMenuItem(
                                         text = { Text(person.name) },
-                                        onClick = { parent = person.id; picking = false },
+                                        onClick = {
+                                            if (parent != person.id) eligibility = null
+                                            parent = person.id
+                                            picking = false
+                                        },
                                         modifier = Modifier.heightIn(min = 48.dp),
                                     )
+                                }
+                            }
+                        }
+                    }
+                    if (parentName != null) {
+                        Text(
+                            OwnFamilyEntry.eligibilityQuestion(name.trim().ifEmpty { "this person" }, parentName),
+                            Modifier.testTag("eligibility-question"),
+                        )
+                        Row(Modifier.fillMaxWidth().selectableGroup()) {
+                            for (answer in ChildEligibility.entries) {
+                                val selected = eligibility == answer
+                                Row(
+                                    Modifier.weight(1f).heightIn(min = 48.dp)
+                                        .testTag("eligible-${answer.name.lowercase()}")
+                                        .selectable(selected = selected, enabled = canEdit, role = Role.RadioButton) {
+                                            focus.clearFocus()
+                                            eligibility = answer
+                                        },
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    RadioButton(selected = selected, onClick = null, enabled = canEdit)
+                                    Text(answer.name)
                                 }
                             }
                         }
@@ -398,7 +440,7 @@ private fun AddRelativeSheet(snapshot: FamilySnapshot, model: FamilyViewModel, c
                     if (model.busy) "Settling" else "Add",
                     {
                         focus.clearFocus()
-                        model.add(name, parent, born, alive)
+                        model.add(name, parent, born, alive, eligibility)
                     },
                     Modifier.fillMaxWidth().testTag("add-button"), Palette.green, canEdit,
                 )
