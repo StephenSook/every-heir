@@ -13,6 +13,48 @@ function shareButton(page: Page, owner: string) {
   return page.locator(`[data-owner="${owner}"]`).getByRole('button');
 }
 
+test('every Reed owner path shows the same lines as the holdings CLI', async ({ page }) => {
+  const date = '1920-12-31';
+  const output = execFileSync('uv', ['run', '--frozen', 'everyheir', 'holdings', '--family', 'reed-v-norman', '--asof', date], {
+    cwd: new URL('../../../', import.meta.url), encoding: 'utf8',
+  });
+  const owners = new Map<string, { name: string; paths: string[][] }>();
+  let current: { name: string; paths: string[][] } | undefined;
+  for (const line of output.split('\n')) {
+    const header = /^ {2}(\S+) +\d+\/\d+ +(.+)$/.exec(line);
+    if (header) {
+      current = { name: header[2], paths: [] };
+      owners.set(header[1], current);
+    } else if (line === '  original holder' || line.startsWith('  via ')) {
+      if (!current) throw new Error(`CLI path has no owner: ${line}`);
+      const ancestors = line.startsWith('  via ') ? line.slice('  via '.length).split(', then ') : [];
+      current.paths.push([...ancestors, current.name]);
+    }
+  }
+  expect(owners.size).toBeGreaterThan(0);
+
+  await page.goto(`./#/?asof=${date}`);
+  await expectReady(page);
+  await expect(page.locator(`[data-holdings-asof="${date}"]`)).toBeVisible();
+  const ownerRows = page.locator('.land-owners [data-owner]');
+  await expect(ownerRows).toHaveCount(owners.size);
+  const panel = page.locator('[data-share-path]');
+  for (const [id, { name, paths }] of owners) {
+    expect(paths.length, id).toBeGreaterThan(0);
+    await page.locator(`.land-owners [data-owner="${id}"]`).getByRole('button').click();
+    await expect(panel.getByRole('heading', { name, exact: true })).toBeVisible();
+    const lines = panel.locator('.path-line');
+    await expect(lines).toHaveCount(paths.length);
+    const actual = await lines.evaluateAll((sections) => sections.map((section) => [
+      section.querySelector('.path-origin')?.firstChild?.textContent?.trim(),
+      ...Array.from(section.querySelectorAll('.path-step'), (step) => step.textContent?.trim()),
+    ]));
+    expect(actual, id).toEqual(paths);
+    await panel.getByRole('button', { name: 'Close path' }).click();
+    await expect(panel).toHaveCount(0);
+  }
+});
+
 test('each_step_names_the_death_and_the_era', async ({ page }) => {
   const death = reed.deaths.find(({ person }) => person === 'jj-reed')!;
   const rules = parseExport(readFileSync(new URL('../../../data/export/rules-only.json', import.meta.url), 'utf8'));

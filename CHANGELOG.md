@@ -3559,3 +3559,27 @@ One entry per change: what changed, why, and how it was checked.
 - What: `what-if --both-orders` refuses a pair when one of its members also died with someone outside any inheritance link, and the refusal names that person, rather than ordering that other death as well. FACTS compares the record files it read before and after `model-test --check`, so it could publish a number the check never saw only if a file changed twice while the check ran.
 - Why: review round 3 (Astra) found both. Refusing beats silently ordering an unrelated death, and the second needs a writer racing the check twice. Both are written into docs/CHANGES-AFTER-SEAL.md, whose round-3 row now names its commit, 65f5cff.
 - Checked: docs only. The CHANGES test passes with the row resolved.
+
+### Give each Relate issue's state and its fixing PR
+
+- What: docs/relate-notes.md's issue table gains a Status column, and the README's sentence about the seven issues now names the five that are merged upstream with the PR that fixed each (#1131 by PR #1147, #1132 by PR #1149, #1194 by PR #1225, #1195 by PR #1231, #1196 by PR #1224) and the two still open (#1133, #1134). Both say none of the fixes is in a Relate release yet. tests/test_relate_notes.py reads each issue's state from both files and requires them to agree with the states read on 2026-12-03, and a drift test plants a wrong PR number.
+- Why: the notes listed only two fixes, the README listed none, and three more were merged upstream this morning. The latest Relate release is v1.5.0, so the pages say "merged upstream", not "in the next release".
+- Checked: GitHub's API on 2026-12-03: all five PRs merged by the upstream maintainer, each issue closed two seconds after its PR, #1133 and #1134 open, and every fix's merge commit after both v1.5.0 and 567c793 (the commit the Android library is built from). The new tests pass, and they fail on main's README and notes, which give no states.
+
+### A real agent session over Relate's MCP server
+
+- What: docs/mcp-session-real.md, one unedited session in which Claude Code, run headless with every built-in tool off, answers "Who owns the Reed premises on 1920-12-31 and why? Use only the tools." through the `every-heir` server that `scripts/mcp_config.py` prints (Relate's own `relate serve --mcp`). It calls `get_schema` once and `read_cypher` three times, then gives the eight owners with the statute behind each step. The page carries the date, the CLI version, the model, the prompt, the config, the command, the final answer and the raw stream, with only local home paths shown as `~`, Claude Code's local memory folder among them. tests/test_mcp_session_real.py checks the header (the model, `apiKeySource` none, only the two Relate tools), the tools the page names, that the answer shown is the stream's own final message, that every share in it is the store's holdings on 1920-12-31 and agrees with FACTS, and that no home path is left.
+- Why: docs/mcp-session.md is a scripted client with no model. This page shows a model using Relate's MCP server on its own.
+- Checked: the first and only run, on my Claude plan with no API key. The new tests pass. They fail on a copy with J. C. Reed's share changed to 3/8, and on a copy with a home path put back.
+
+### Name the hackathon under the README pitch
+
+- What: one line under the pitch, "Built for the Relate by Neo4j Hackathon (Devpost), December 2026."
+- Why: the README never named the hackathon it was built for.
+- Checked: the README tests pass.
+
+### Say in the README limits which date a fact carries
+
+- What: a Limits bullet. A fact carries the date something was true (a birth or death range, or a day someone was alive), not the date a court, a record or a relative reported it, so the engine answers who held a share on a date, not what anyone knew on that date.
+- Why: a reader could take the date you ask about for the date a record learned something. The store has no second date to answer that.
+- Checked: data/export/schema.json gives people exactly five date fields, `born_from`, `born_to`, `died_from`, `died_to` and `alive_on`, and nothing records when a fact was reported. The README tests pass.

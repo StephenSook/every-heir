@@ -1,9 +1,15 @@
+import type { Person } from '../engine/export-types';
 import type { PathLine, PathStep } from '../engine/paths';
 import { reducedShare, type Share } from '../engine/rational';
 import { dateText } from './answer';
 
 export function fraction({ num, den }: Share) {
   return `${num}/${den}`;
+}
+
+export function opinionSentences({ quote, evidence }: Pick<Person, 'quote' | 'evidence'>) {
+  const sentences = [quote ?? '', ...Object.values(evidence ?? {}).flat()].filter(Boolean);
+  return [...new Set(sentences)];
 }
 
 export function pathDeathText({ from, death, era }: PathStep, names: ReadonlyMap<string, string>) {

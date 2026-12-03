@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { buildJson, buildSha } from './plugins/build-json.ts';
 import { prerender } from './plugins/prerender.ts';
 import { readmeFacts } from './plugins/readme-facts.ts';
+import { sourcePages } from './plugins/source-pages.ts';
 import vercel from '../vercel.json' with { type: 'json' };
 // Load the catalogue here so invalid groups stop the build.
 import './src/ui/refusal-catalog.ts';
@@ -36,6 +37,7 @@ export default defineConfig(({ command }) => ({
     prerender(sha),
     buildJson(sha),
     readmeFacts(),
+    sourcePages(),
     {
       name: 'preview-static-headers',
       configurePreviewServer(server) {
@@ -65,7 +67,12 @@ export default defineConfig(({ command }) => ({
         skipWaiting: false,
         inlineWorkboxRuntime: true,
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
-        globPatterns: ['**/*.{js,css,html,wasm,woff,woff2,json,png,rl,svg,webmanifest}'],
+        // Fonts precache as woff2 only: every browser the page supports reads woff2, and the woff
+        // copies stay deployed for any browser that asks for them.
+        globPatterns: ['**/*.{js,css,html,wasm,woff2,json,png,rl,svg,webmanifest}'],
+        // On demand, never precached: source-pages.json is read when a quote is shown, and og.png
+        // is for link-preview crawlers, which fetch it from the server; the page never does.
+        globIgnores: ['**/node_modules/**/*', 'source-pages.json', 'og.png'],
         // Serve the shell from the same precache as its receipt and assets.
         // Navigation misses, including bare queries, use that cached shell too.
         navigateFallback: 'index.html',

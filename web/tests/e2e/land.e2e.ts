@@ -299,7 +299,10 @@ finally:
   const citations = page.locator('[data-share-path]').getByRole('link', { name: /§ 2452\(4\)/ });
   await expect(citations).toHaveCount(2);
   for (const citation of await citations.all()) await expect(citation).toBeVisible();
-  expect(requests.slice(before)).toEqual([]);
+  // Opening a court family's path may read the public statute source-page list, once per tab and
+  // from this origin (source-pages.e2e covers it). Nothing else may be requested after ready.
+  const sourcePages = await page.evaluate(() => new URL('source-pages.json', document.baseURI).href);
+  expect(requests.slice(before).filter((url) => url !== sourcePages)).toEqual([]);
   await expectAccessible(page, testInfo);
 });
 

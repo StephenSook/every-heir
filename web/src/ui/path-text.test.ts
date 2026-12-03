@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { parseExport } from '../engine/verify';
-import { formatPathLine } from './path-text';
+import { formatPathLine, opinionSentences } from './path-text';
 
 test('shows the running share on J. C. Reed\'s second line in 1920', async () => {
   const source = readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8');
@@ -23,3 +23,18 @@ test('shows the running share on J. C. Reed\'s second line in 1920', async () =>
     expect(`${factors} = ${product}`).toBe('1/1 × 1/2 × 1/4 = 1/8');
   });
 }, 15000);
+
+test('keeps opinion sentences in source order and drops exact repeats', () => {
+  const quote = 'The record names the heir.';
+  const born = 'The heir was born before 1900.';
+  const alive = 'She was alive in 1920.';
+  expect(opinionSentences({ quote, evidence: { born_by: [quote, born], alive_on: [alive, born] } }))
+    .toEqual([quote, born, alive]);
+});
+
+test('reads opinion sentences when either source is absent', () => {
+  const sentence = 'The heir was alive in 1920.';
+  expect(opinionSentences({ quote: sentence })).toEqual([sentence]);
+  expect(opinionSentences({ evidence: { alive_on: [sentence] } })).toEqual([sentence]);
+  expect(opinionSentences({})).toEqual([]);
+});

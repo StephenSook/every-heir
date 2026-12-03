@@ -24,17 +24,17 @@ Safe mode refuses the holdings query. With `--safe`, the CLI exits 6 with `SafeM
 
 ## Issues I filed on Relate
 
-| Issue | What happens |
-| --- | --- |
-| [#1131](https://github.com/relatedb/relate/issues/1131) | Pulling from Neo4j 5.x skips its uniqueness constraints. Fixed upstream in relatedb/relate#1147, after 1.5.0. |
-| [#1132](https://github.com/relatedb/relate/issues/1132) | A multi-statement run reports 0 committed when statements before an open `.begin` were already committed. Fixed upstream in relatedb/relate#1149, after 1.5.0. |
-| [#1133](https://github.com/relatedb/relate/issues/1133) | For a traversal bound above 2000, `TraversalDepthExceeded` suggests `--max-traversal-depth`, which can't admit it. |
-| [#1134](https://github.com/relatedb/relate/issues/1134) | Over MCP, `write_cypher` with `CREATE ... RETURN` gives column names and no rows. |
-| [#1194](https://github.com/relatedb/relate/issues/1194) | `CALL db.labels()` on its own, on an empty store, returns no column names. |
-| [#1195](https://github.com/relatedb/relate/issues/1195) | `relate skill list --force` rejects `--force`, then suggests `--force`. |
-| [#1196](https://github.com/relatedb/relate/issues/1196) | MCP `read_cypher` syntax errors quote `EXPLAIN <statement>` instead of the statement sent. |
+| Issue | What happens | Status |
+| --- | --- | --- |
+| [#1131](https://github.com/relatedb/relate/issues/1131) | Pulling from Neo4j 5.x skips its uniqueness constraints. | Merged upstream in [PR #1147](https://github.com/relatedb/relate/pull/1147), 2026-12-02 |
+| [#1132](https://github.com/relatedb/relate/issues/1132) | A multi-statement run reports 0 committed when statements before an open `.begin` were already committed. | Merged upstream in [PR #1149](https://github.com/relatedb/relate/pull/1149), 2026-12-02 |
+| [#1133](https://github.com/relatedb/relate/issues/1133) | For a traversal bound above 2000, `TraversalDepthExceeded` suggests `--max-traversal-depth`, which can't admit it. | Open |
+| [#1134](https://github.com/relatedb/relate/issues/1134) | Over MCP, `write_cypher` with `CREATE ... RETURN` gives column names and no rows. | Open |
+| [#1194](https://github.com/relatedb/relate/issues/1194) | `CALL db.labels()` on its own, on an empty store, returns no column names. | Merged upstream in [PR #1225](https://github.com/relatedb/relate/pull/1225), 2026-12-03 |
+| [#1195](https://github.com/relatedb/relate/issues/1195) | `relate skill list --force` rejects `--force`, then suggests `--force`. | Merged upstream in [PR #1231](https://github.com/relatedb/relate/pull/1231), 2026-12-03 |
+| [#1196](https://github.com/relatedb/relate/issues/1196) | MCP `read_cypher` syntax errors quote `EXPLAIN <statement>` instead of the statement sent. | Merged upstream in [PR #1224](https://github.com/relatedb/relate/pull/1224), 2026-12-03 |
 
-States as of 2026-12-03.
+States as of 2026-12-03. Five of the seven are merged upstream. All five merged after Relate's latest release, v1.5.0, so none is in a release yet. The builds Every Heir uses came before all five: Relate 1.5.0, and the Android library built from relatedb/relate at 567c793.
 
 ## What Every Heir uses
 
