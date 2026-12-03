@@ -61,9 +61,11 @@ export function OwnFamilyForm({ send, show, cancel, replacing }: {
 
   const people = [{ id: holderId, name: holder.trim() }, ...heirs];
   const dates = deathSpan(death);
-  const selectedSpouses = marriages.map(({ spouse }) => spouse).filter(Boolean);
+  const selectedSpouses = marriages.filter(({ spouse }) => spouse).map(({ spouse, sex }) => ({
+    spouse, sex, surviving: !!dates && heirs.some((heir) => heir.id === spouse && survives(heir, dates[1])),
+  }));
   const electionNeeded = !!dates && electionEras?.some(({ start, end }) => start <= dates[0] && (!end || dates[1] < end))
-    && marriages.some(({ spouse, sex }) => sex === 'F' && heirs.some((heir) => heir.id === spouse && survives(heir, dates[1])))
+    && selectedSpouses.some(({ sex, surviving }) => sex === 'F' && surviving)
     && survivesInChildLine(heirs, children, dates[1]);
 
   const options = (includeHolder: boolean) => people.slice(includeHolder ? 0 : 1).filter(({ name }) => name.trim())
