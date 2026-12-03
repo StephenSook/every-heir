@@ -9,6 +9,35 @@ const dates = Object.keys(reed.expected).sort();
 const first = Number(dates[0].slice(0, 4));
 const last = Number(dates.at(-1)!.slice(0, 4));
 
+test('land_labels_and_share_swatches_match_the_bar', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', dates.at(-1)!);
+  const rail = page.locator('.land-labels');
+  await expect(rail).toHaveAttribute('aria-hidden', 'true');
+  await expect(rail.getByText('J. C. Reed 5/8', { exact: true })).toBeVisible();
+  await expect(rail.getByText('5 × 1/40', { exact: true })).toBeVisible();
+
+  const expected = reed.expected[dates.at(-1)!];
+  const segments = await page.locator('.land-stage .land-strip > span').evaluateAll((pieces) => pieces.map((piece) => ({
+    owners: JSON.parse(piece.getAttribute('data-segment-owners') ?? '[]') as string[],
+    pattern: piece.getAttribute('data-pattern'),
+  })));
+  expect(segments.flatMap(({ owners }) => owners).sort()).toEqual(expected.map(({ owner }) => owner).sort());
+  for (const { owner } of expected) {
+    const pattern = segments.find(({ owners }) => owners.includes(owner))?.pattern;
+    expect(pattern).toMatch(/^(0|1|2|tail)$/);
+    const row = page.locator(`.land-owners [data-owner="${owner}"] button`);
+    const card = page.locator(`.family button[data-person="${owner}"]`);
+    for (const button of [row, card]) {
+      const swatch = button.locator('.land-swatch');
+      await expect(swatch).toBeVisible();
+      await expect(swatch).toHaveAttribute('aria-hidden', 'true');
+      await expect(swatch).toHaveAttribute('data-pattern', pattern!);
+    }
+  }
+});
+
 test('slider_keys_step_and_jump', async ({ page }, testInfo) => {
   await page.goto('./');
   await expectReady(page);

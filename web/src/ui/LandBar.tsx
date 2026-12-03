@@ -4,7 +4,7 @@ import type { Holding } from '../engine/verify';
 import type { FamilyExport } from '../engine/export-types';
 import { playLandCrossing, type LandCrossing } from '../motion/land-motion';
 import { dateText } from './answer';
-import { layoutLandBar, orderLandRows } from './land-layout';
+import { landPattern, layoutLandBar, orderLandRows, planLandLabels, segmentRows, type LandPattern } from './land-layout';
 
 export function LandBar({ rows, asof, names, selected, select, family, path, signatures, children, newHeir,
   crossing, childLinks, lightLines, finishCrossing }: {
@@ -14,7 +14,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   selected?: string;
   newHeir?: string;
   select: (owner: string, button: HTMLButtonElement) => void;
-  family: ComponentChildren;
+  family: (patterns: ReadonlyMap<string, LandPattern>) => ComponentChildren;
   path: ComponentChildren;
   signatures: ComponentChildren;
   children: ComponentChildren;
@@ -24,12 +24,20 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   finishCrossing: (crossing: LandCrossing) => void;
 }) {
   const strip = useRef<HTMLDivElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const detailStrip = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  const [measureLabel, setMeasureLabel] = useState<(text: string) => number>();
   const [openTail, setOpenTail] = useState(false);
   const ordered = orderLandRows(rows);
-  const { segments } = layoutLandBar(ordered, width);
+  const layout = layoutLandBar(ordered, width);
+  const { segments } = layout;
+  const labels = measureLabel ? planLandLabels(layout, names, width, measureLabel) : [];
+  const pieces = segments.map((segment, index) => ({
+    segment, pattern: landPattern(segment, index), owners: segmentRows(segment).map(({ owner }) => owner),
+  }));
+  const patterns = new Map(pieces.flatMap(({ pattern, owners }) => owners.map((owner) => [owner, pattern] as const)));
   const tail = segments.find((segment) => segment.kind === 'tail');
   const small = new Set(tail?.members.map(({ row }) => row.owner));
   const columns = segments.map(({ weight }) => `minmax(0, ${weight}fr)`).join(' ');
@@ -40,6 +48,21 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     observer.observe(element);
     return () => observer.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const { fontFamily, fontSize, fontWeight } = getComputedStyle(rail.current!);
+    const context = document.createElement('canvas').getContext('2d');
+    if (!context) return;
+    const font = `${fontWeight} ${fontSize} ${fontFamily}`;
+    let active = true;
+    const measure = () => {
+      if (!active) return;
+      context.font = font;
+      setMeasureLabel(() => (text: string) => context.measureText(text).width);
+    };
+    measure();
+    void document.fonts.load(font).then(measure, measure);
+    return () => { active = false; };
   }, []);
   useLayoutEffect(() => { strip.current!.style.gridTemplateColumns = columns; }, [columns]);
   useLayoutEffect(() => {
@@ -57,20 +80,28 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   return <>
     <div class="land-stage" aria-hidden="true">
       <div class="land-strip" ref={strip}>
-        {segments.map((segment) => {
+        {pieces.map(({ segment, pattern, owners }) => {
           const owner = segment.kind === 'owner' ? segment.row.owner : undefined;
           return <span key={owner ?? segment.kind} data-segment={segment.kind}
+            data-pattern={pattern} data-segment-owners={JSON.stringify(owners)}
             data-new-heir={owner !== undefined && owner === newHeir || undefined}
             class={owner && owner === selected ? 'land-selected' : ''} />;
         })}
       </div>
       <div class="land-motion" ref={overlay} />
+      <div class="land-labels" aria-hidden="true" data-labels-asof={asof} ref={rail}>
+        {labels.map(({ start, end, left, right, text, folded, owners }) => <div key={owners[0]}>
+          {folded && <span class="land-label-range" style={{ insetInlineStart: start, inlineSize: end - start }} />}
+          <span class="land-label" data-label-owners={JSON.stringify(owners)}
+            style={{ insetInlineStart: left, inlineSize: right - left }}>{text}</span>
+        </div>)}
+      </div>
     </div>
     {children}
     {tail && <button type="button" class="tail-toggle" aria-expanded={openTail}
       onClick={() => setOpenTail(!openTail)}>{tail.members.length} small {tail.members.length === 1 ? 'share' : 'shares'}</button>}
     {tail && openTail && <div class="land-strip land-strip-detail" ref={detailStrip} aria-hidden="true">
-      {tail.members.map(({ row }) => <span key={row.owner} data-segment="owner" />)}
+      {tail.members.map(({ row }) => <span key={row.owner} data-segment="owner" data-pattern={patterns.get(row.owner)} />)}
     </div>}
     <div class="land-details">
       <div class="land-rail">
@@ -92,13 +123,14 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
               <button type="button" aria-expanded={selected === owner}
                 aria-label={`${name}, ${num} over ${den}, ${paths} ${paths === 1n ? 'line' : 'lines'} of descent`}
                 onClick={(event) => select(owner, event.currentTarget)}>
-                <span>{name}</span><strong>{num.toString()}/{den.toString()}</strong>
+                <span class="land-owner-name"><span class="land-swatch" data-pattern={patterns.get(owner)} aria-hidden="true" />{name}</span>
+                <strong>{num.toString()}/{den.toString()}</strong>
               </button>
             </li>;
           })}
         </ol>
       </div>
-      {family}
+      {family(patterns)}
     </div>
   </>;
 }

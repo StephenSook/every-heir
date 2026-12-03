@@ -29,9 +29,30 @@
   background: var(--paper);
 }
 
+:root { --land-label-height: 24px; }
+
 .land-stage { position: relative; margin-block-start: var(--s-7); }
 .land-stage > .land-strip { margin-block-start: 0; }
-.land-motion { position: absolute; inset: 1px; overflow: hidden; pointer-events: none; }
+.land-labels {
+  position: relative;
+  height: var(--land-label-height);
+  margin-inline: 1px;
+  font: 500 var(--fs-micro) / 18px var(--mono);
+}
+.land-label { position: absolute; inset-block-start: 6px; text-align: center; white-space: nowrap; }
+.land-label-range {
+  position: absolute;
+  inset-block-start: 2px;
+  height: 4px;
+  border: 1px solid var(--rule);
+  border-block-start: 0;
+}
+.land-motion {
+  position: absolute;
+  inset: 1px 1px calc(var(--land-label-height) + 1px);
+  overflow: hidden;
+  pointer-events: none;
+}
 .land-motion:not([data-phase]) { display: none; }
 /* Keep the current proportions visible below the transition. */
 .land-motion[data-phase="crack"], .land-motion[data-phase="slide"] {
@@ -44,20 +65,18 @@
 
 .land-strip > span, .land-motion [data-piece] {
   min-width: 0;
-  background: repeating-linear-gradient(45deg, var(--forest) 0 3px, var(--green) 3px 4px);
   box-shadow: inset -1px 0 var(--ink);
 }
 
-.land-strip > span:nth-child(3n + 2), .land-motion [data-pattern="1"] {
+[data-pattern="0"] { background: repeating-linear-gradient(45deg, var(--forest) 0 3px, var(--green) 3px 4px); }
+[data-pattern="1"] {
   background: radial-gradient(var(--ink) 1px, transparent 1.5px) 0 0 / 6px 6px var(--soft);
 }
-
-.land-strip > span:nth-child(3n), .land-motion [data-pattern="2"] {
+[data-pattern="2"] {
   background: repeating-linear-gradient(0deg, var(--green) 0 3px, var(--paper) 3px 4px);
 }
-
-.land-strip > span[data-segment="unrecorded"] { background: var(--paper); }
-.land-strip > span[data-segment="tail"], .land-motion [data-pattern="tail"] { background: var(--slate); }
+[data-pattern="unrecorded"] { background: var(--paper); }
+[data-pattern="tail"] { background: var(--slate); }
 .land-strip > span.land-selected { background: var(--lime); box-shadow: inset 0 0 0 2px var(--ink); }
 .land-motion[data-phase="crack"] [data-piece] { box-shadow: none; }
 
@@ -149,6 +168,9 @@
 
 .land-owners button strong { font: 500 var(--fs-label) / 1.3 var(--mono); }
 .land-owners button[aria-expanded="true"] { background: var(--lime); border-color: var(--ink); }
+.land-owner-name, .family-share { display: flex; align-items: center; gap: var(--s-2); }
+.land-owner-name { min-width: 0; overflow-wrap: anywhere; }
+.land-swatch { flex: 0 0 12px; width: 12px; height: 12px; border: 1px solid var(--rule); }
 
 .family { grid-area: family; min-width: 0; }
 .panel-heading {
@@ -252,7 +274,7 @@
 
 @media (max-width: 899px) {
   :root { --phone-strip: 56px; }
-  html:has(.land-stage) { scroll-padding-top: calc(var(--bar) + var(--phone-strip) + var(--s-2)); }
+  html:has(.land-stage) { scroll-padding-top: calc(var(--bar) + var(--phone-strip) + var(--land-label-height) + var(--s-2)); }
   .land-strip { height: var(--phone-strip); margin-block-start: var(--s-5); }
   .land-stage {
     position: sticky;
@@ -277,6 +299,8 @@
 }
 
 @media (forced-colors: active) {
+  .land-strip > [data-pattern], .land-motion [data-pattern], .land-swatch { forced-color-adjust: none; }
+  .land-swatch { border-color: ButtonText; }
   .family button[data-line] { border: 2px solid Highlight; }
   .family-edges polyline { stroke: CanvasText; }
   .family-edges .line-active { stroke: Highlight; }

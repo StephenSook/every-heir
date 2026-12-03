@@ -335,7 +335,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       selected={selected} select={selectOwner} crossing={crossing} childLinks={facts.child_of} lightLines={setJoining}
       finishCrossing={finishCrossing}
       signatures={<SignatureList snapshot={snapshot} people={people} />}
-      family={<FamilyCards facts={facts} asof={snapshot.asof} rows={snapshot.rows} newHeir={comparison?.newHeir}
+      family={(patterns) => <FamilyCards facts={facts} asof={snapshot.asof} rows={snapshot.rows} patterns={patterns} newHeir={comparison?.newHeir}
         selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} choose={selectOwner} />}
       path={selected && <PathView key={selected} owner={selected} snapshot={snapshot} version={family.relate_version}
         tracts={facts.tracts} names={names} childLinks={privateFamily ? facts.child_of : undefined}

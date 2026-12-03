@@ -7,6 +7,22 @@ export type LandSegment =
   | { kind: 'tail'; weight: bigint; members: Slice[] }
   | { kind: 'unrecorded'; weight: bigint };
 
+const ownerPatterns = ['0', '1', '2'] as const;
+export type LandPattern = typeof ownerPatterns[number] | 'tail' | 'unrecorded';
+
+export function landPattern(segment: LandSegment, index: number): LandPattern {
+  return segment.kind === 'owner' ? ownerPatterns[index % ownerPatterns.length] : segment.kind;
+}
+
+export function segmentRows(segment: LandSegment): Holding[] {
+  if (segment.kind === 'owner') return [segment.row];
+  return segment.kind === 'tail' ? segment.members.map(({ row }) => row) : [];
+}
+
+export function scaleLandWeight(weight: bigint, denominator: bigint, width: number) {
+  return Number(weight * 1_000_000_000n / denominator) * width / 1_000_000_000;
+}
+
 export function orderLandRows(rows: Holding[]) {
   return [...rows].sort((a, b) => {
     const delta = b.num * a.den - a.num * b.den;
@@ -36,4 +52,71 @@ export function layoutLandBar(rows: Holding[], width: number) {
   if (unrecorded > 0n) segments.push({ kind: 'unrecorded', weight: unrecorded });
   if (unrecorded < 0n) throw new Error('Holdings cover more than the tract.');
   return { denominator, segments };
+}
+
+type LabelRun = { start: number; end: number; rows: Holding[] };
+type LabelDraft = LabelRun & { text: string; size: number; folded: boolean };
+
+export function planLandLabels({ denominator, segments }: ReturnType<typeof layoutLandBar>,
+  names: ReadonlyMap<string, string>, width: number, measure: (text: string) => number) {
+  if (width <= 0) return [];
+  const sizeOf = (text: string) => Math.ceil(measure(text)) + 8;
+  const fraction = ({ num, den }: Holding) => `${num}/${den}`;
+  const drafts: LabelDraft[] = [];
+  let narrow: LabelRun | undefined;
+  let offset = 0n;
+
+  function fold(run: LabelRun): LabelDraft {
+    const [first] = run.rows;
+    const count = run.rows.length;
+    const countText = `${count} small ${count === 1 ? 'share' : 'shares'}`;
+    const equal = run.rows.every(({ num, den }) => num * first.den === first.num * den);
+    let text = equal ? (count === 1 ? fraction(first) : `${count} × ${fraction(first)}`) : countText;
+    if (sizeOf(text) > width) text = countText;
+    return { ...run, text, size: sizeOf(text), folded: true };
+  }
+
+  for (const segment of segments) {
+    const start = scaleLandWeight(offset, denominator, width);
+    offset += segment.weight;
+    const end = scaleLandWeight(offset, denominator, width);
+    if (segment.kind === 'unrecorded') continue;
+    const rows = segmentRows(segment);
+    if (segment.kind === 'owner') {
+      const { row } = segment;
+      const share = fraction(row);
+      const full = `${names.get(row.owner) ?? row.owner} ${share}`;
+      const text = sizeOf(full) <= end - start ? full : share;
+      const size = sizeOf(text);
+      if (size <= end - start) {
+        if (narrow) drafts.push(fold(narrow));
+        narrow = undefined;
+        drafts.push({ start, end, rows, text, size, folded: false });
+        continue;
+      }
+    }
+    narrow ??= { start, end, rows: [] };
+    narrow.end = end;
+    for (const row of rows) narrow.rows.push(row);
+  }
+  if (narrow) drafts.push(fold(narrow));
+
+  let remaining = drafts.reduce((sum, { size }) => sum + size, 0);
+  // A crowded rail can borrow room from the next segment or fold more neighbours.
+  while (remaining > width && drafts.length > 1) {
+    const last = drafts.pop()!;
+    const before = drafts.pop()!;
+    const merged = fold({ start: before.start, end: last.end, rows: [...before.rows, ...last.rows] });
+    drafts.push(merged);
+    remaining += merged.size - last.size - before.size;
+  }
+  if (remaining > width) return [];
+
+  let right = 0;
+  return drafts.map(({ start, end, rows, text, size, folded }) => {
+    const left = Math.max(right, Math.min((start + end - size) / 2, width - remaining));
+    right = left + size;
+    remaining -= size;
+    return { start, end, left, right, text, folded, owners: rows.map(({ owner }) => owner) };
+  });
 }

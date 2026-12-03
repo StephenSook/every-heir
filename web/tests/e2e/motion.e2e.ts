@@ -101,7 +101,9 @@ test('every_land_answer_agrees_through_the_1920_crossing', async ({ page }) => {
 
   const samples = await page.evaluate(async () => {
     const frames: { phase: string; date: string; answer: string; year: string; thumb: string; barDate: string;
-      bar: string[]; cards: string[]; signatures: string[]; signatureDate: string }[] = [];
+      bar: string[]; cards: string[]; signatures: string[]; signatureDate: string;
+      railDate: string; labels: { text: string; owners: string[] }[];
+      owners: { id: string; name: string; fraction: string }[] }[] = [];
     const sample = () => {
       const input = document.querySelector<HTMLInputElement>('.date-slider input')!;
       const text = (selector: string) => document.querySelector(selector)?.textContent?.trim() ?? '';
@@ -114,6 +116,14 @@ test('every_land_answer_agrees_through_the_1920_crossing', async ({ page }) => {
         barDate: document.querySelector('[data-holdings-asof]')!.getAttribute('data-holdings-asof')!,
         bar: shares('.land-owners li', (item) =>
           `${item.querySelector('span')!.textContent} ${item.querySelector('strong')!.textContent}`),
+        railDate: document.querySelector('.land-labels')?.getAttribute('data-labels-asof') ?? '',
+        labels: [...document.querySelectorAll('.land-labels [data-label-owners]')].map((label) => ({
+          text: label.textContent!.trim(), owners: JSON.parse(label.getAttribute('data-label-owners')!) as string[],
+        })),
+        owners: [...document.querySelectorAll('.land-owners li')].map((item) => ({
+          id: item.getAttribute('data-owner')!, name: item.querySelector('span')!.textContent!,
+          fraction: item.querySelector('strong')!.textContent!,
+        })),
         cards: shares('.family [data-person]:has(strong)', (item) =>
           `${item.querySelector('span')!.textContent} ${item.querySelector('strong')!.textContent}`),
         signatures: shares('.signature-table tbody tr', (item) =>
@@ -147,6 +157,16 @@ test('every_land_answer_agrees_through_the_1920_crossing', async ({ page }) => {
     expect(frame.answer).toBe(frame.date === end.date ? end.answer : original.answer);
     expect(frame.bar).toEqual(frame.date === end.date ? end.bar : original.bar);
     expect(frame.barDate).toBe(frame.date);
+    expect(frame.railDate).toBe(frame.date);
+    expect(frame.labels.flatMap(({ owners }) => owners).sort()).toEqual(frame.owners.map(({ id }) => id).sort());
+    const byId = new Map(frame.owners.map((row) => [row.id, row]));
+    for (const { text, owners } of frame.labels) {
+      const rows = owners.map((owner) => byId.get(owner)!);
+      const { name, fraction } = rows[0];
+      if (rows.length === 1) expect([`${name} ${fraction}`, fraction]).toContain(text);
+      else if (rows.every((row) => row.fraction === fraction)) expect(text).toBe(`${rows.length} × ${fraction}`);
+      else expect(text).toBe(`${rows.length} small shares`);
+    }
     expect(frame.year).toBe(frame.date.slice(0, 4));
     expect(frame.thumb).toBe(frame.year);
     expect(frame.cards).toEqual(frame.bar);

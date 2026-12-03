@@ -2,11 +2,13 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { FamilyExport } from '../engine/export-types';
 import type { Holding } from '../engine/verify';
 import { layoutFamily } from './family-layout';
+import type { LandPattern } from './land-layout';
 
-export function FamilyCards({ facts, asof, rows, selected, highlighted, replayHighlighted, choose, newHeir }: {
+export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted, replayHighlighted, choose, newHeir }: {
   facts: FamilyExport['facts'];
   asof: string;
   rows: Holding[];
+  patterns: ReadonlyMap<string, LandPattern>;
   selected?: string;
   newHeir?: string;
   highlighted: ReadonlySet<string>;
@@ -64,7 +66,10 @@ export function FamilyCards({ facts, asof, rows, selected, highlighted, replayHi
                     <span>{person.name}</span>
                     {years.length > 0 && <small>{years.join(' · ')}</small>}
                     {(holding || highlighted.has(id)) && <div class="family-card-value">
-                      {holding && <strong>{`${holding.num}/${holding.den}`}</strong>}
+                      {holding && <span class="family-share">
+                        <span class="land-swatch" data-pattern={patterns.get(id)} aria-hidden="true" />
+                        <strong>{`${holding.num}/${holding.den}`}</strong>
+                      </span>}
                       {highlighted.has(id) && <small>Line</small>}
                     </div>}
                   </button>
