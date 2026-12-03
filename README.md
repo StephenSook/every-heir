@@ -201,8 +201,7 @@ Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figu
 ```
 <!-- JUDGE-EXPECTED:END -->
 <!-- TIMING:START -->
-In a fresh clone with uv's cache warm, the first answer printed after 1.1 s and the whole run took 1.2 s, and an empty uv cache took 2.6 s to the first answer.
-The full report followed almost at once on Apple M5 Pro, 48 GB, macOS 27.0 (3 runs per cache mode at commit `de3ccee`, see [the timing runs](docs/benchmarks.md)).
+On a fresh clone the first answer prints in about 1 s with a warm uv cache and about 3 s with an empty one, measured on an Apple M5 Pro on 2026-12-02: [docs/benchmarks.md](docs/benchmarks.md).
 <!-- TIMING:END -->
 
 The last lines it prints:

@@ -1,15 +1,14 @@
 """Measure how long a fresh clone takes to print its first answer with the README's quick start.
 
-Each run clones the committed HEAD into a temp folder, then starts the clock and runs
-`bash scripts/judge-demo.sh` there. It records the seconds to the first figure row (the first
-answer), to the "Sealed blind result" line and to the end, and writes the runs and their median
-to benchmarks/time-to-first-answer.json. The clone itself is not timed. Warm runs use your uv
-cache. Cold runs give uv a new empty package cache, so it downloads and installs every
-dependency. A Python that uv has already installed stays installed in both. Each run also
-records the machine's 1-minute load average when it starts, since other work slows a run.
+The timer clones the committed HEAD into a temp folder before each run.
+It starts the clock when it launches `bash scripts/judge-demo.sh`.
+It saves the time to the first figure row, the sealed line and the end.
+The record gives the median for each time and the one-minute load at each start.
+Warm runs use your uv cache. Cold runs give uv an empty package cache each time.
+Both can use a Python that uv already installed.
 
-    uv run python scripts/time_first_answer.py --cache warm|cold
-        [--runs N] [--repo PATH] [--out FILE]
+    uv run --frozen python scripts/time_first_answer.py --cache warm|cold
+        [--runs N] [--repo PATH] [--machine NAME] [--out FILE]
 """
 
 from __future__ import annotations
@@ -112,18 +111,32 @@ def git_output(args: list[str], cwd: Path) -> str:
     return command_output(["git", "--no-optional-locks", *args], cwd)
 
 
-def machine_info() -> dict[str, str | int]:
+def linux_chip() -> str:
+    try:
+        lines = Path("/proc/cpuinfo").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return ""
+    for line in lines:
+        field, _, value = line.partition(":")
+        if field.strip() == "model name" and value.strip():
+            return value.strip()
+    return ""
+
+
+def machine_info() -> dict[str, str | int | None]:
     system = platform.system()
     if system == "Darwin":
         chip = command_output(["sysctl", "-n", "machdep.cpu.brand_string"], ROOT)
         memory = int(command_output(["sysctl", "-n", "hw.memsize"], ROOT))
         os_name = f"macOS {platform.mac_ver()[0]}"
     else:
-        chip = platform.processor()
+        chip = linux_chip() if system == "Linux" else ""
+        chip = chip or platform.processor() or platform.machine()
         memory = os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")
         os_name = f"{system} {platform.release()}"
     return {
         "chip": chip,
+        "cpus": os.cpu_count(),
         "memory_gb": round(memory / 1024**3),
         "os": os_name,
         "arch": platform.machine(),
@@ -237,16 +250,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--cache", choices=("warm", "cold"), required=True)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--repo", type=Path, default=ROOT)
-    parser.add_argument(
-        "--out", type=Path, default=ROOT / "benchmarks" / "time-to-first-answer.json"
-    )
+    parser.add_argument("--machine", metavar="NAME", help="record name (default: mac or linux)")
+    parser.add_argument("--out", type=Path, help="write the record to this path")
     args = parser.parse_args(argv)
     if args.runs < 1:
         parser.error("--runs must be a positive integer")
+    machine = args.machine
+    if machine is None:
+        machine = "mac" if platform.system() == "Darwin" else "linux"
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", machine):
+        parser.error(
+            "--machine must start with a letter or digit and use only letters, digits,"
+            " dots, hyphens and underscores"
+        )
+    suffix = "" if machine == "mac" else f"-{machine}"
+    out = args.out or ROOT / "benchmarks" / f"time-to-first-answer{suffix}.json"
 
     try:
-        entry = measure(args.repo.resolve(), args.cache, args.runs, args.out)
-        write_record(args.out, args.cache, entry)
+        entry = measure(args.repo.resolve(), args.cache, args.runs, out)
+        write_record(out, args.cache, entry)
     except (MeasurementError, OSError, ValueError) as error:
         print(f"time_first_answer.py: {error}", file=sys.stderr)
         return 1

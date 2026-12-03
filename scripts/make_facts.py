@@ -418,9 +418,11 @@ def _rules(root: Path) -> list[Fact]:
     ]
 
 
-def _timing(root: Path) -> list[Fact]:
+def _timing_record(root: Path, record: Path) -> list[Fact]:
+    name = record.stem.removeprefix(TIMING_RECORD.stem).removeprefix("-") or "mac"
+    machine_key = f"quickstart.{name}"
     source = (
-        f"{TIMING_RECORD}, written by scripts/time_first_answer.py. Timing on one machine."
+        f"{record.as_posix()}, written by scripts/time_first_answer.py."
         " --check reads the record without running the timer again."
     )
     events = {
@@ -429,14 +431,29 @@ def _timing(root: Path) -> list[Fact]:
         "total_seconds": "the end of the run",
     }
     try:
-        modes = json.loads((root / TIMING_RECORD).read_text(encoding="utf-8"))["cache"]
-        machine = modes["warm"]["machine"]
-        label = f"{machine['chip']}, {machine['memory_gb']} GB, {machine['os']}"
-        facts = [Fact("quickstart.machine", label, "chip, memory and OS for the timings", source)]
-        for mode, entry in modes.items():
-            if entry["machine"] != machine:
+        modes = json.loads((root / record).read_text(encoding="utf-8"))["cache"]
+        if not isinstance(modes, dict) or not modes:
+            raise ValueError("the cache object has no mode entries")
+        machine = next(iter(modes.values()))["machine"]
+        for entry in modes.values():
+            other = entry["machine"]
+            cpus, other_cpus = machine.get("cpus"), other.get("cpus")
+            if (machine | {"cpus": None}) != (other | {"cpus": None}) or (
+                cpus is not None and other_cpus is not None and cpus != other_cpus
+            ):
                 raise ValueError("the warm and cold entries name different machines")
-            key = f"quickstart.{mode}"
+            if cpus is None:
+                machine = other
+        label = [machine["chip"]]
+        cpus = machine.get("cpus")
+        if cpus is not None:
+            label.append(f"{cpus} {'CPU' if cpus == 1 else 'CPUs'}")
+        label += [f"{machine['memory_gb']} GB", machine["os"]]
+        facts = [
+            Fact(f"{machine_key}.machine", ", ".join(label), "machine for the timings", source)
+        ]
+        for mode, entry in modes.items():
+            key = f"{machine_key}.{mode}"
             for field, event in events.items():
                 facts.append(
                     Fact(
@@ -447,17 +464,33 @@ def _timing(root: Path) -> list[Fact]:
                         source,
                     )
                 )
+            loads = [run["load_1m_at_start"] for run in entry["runs"]]
             facts += [
                 Fact(f"{key}.runs", len(entry["runs"]), f"timed runs, uv cache {mode}", source),
                 Fact(
                     f"{key}.commit", entry["commit"][:7], f"timed commit, uv cache {mode}", source
                 ),
+                Fact(f"{key}.measured_on", entry["measured_on"], f"date, uv cache {mode}", source),
+                Fact(
+                    f"{key}.load_1m",
+                    f"{min(loads):.1f} to {max(loads):.1f}",
+                    f"lowest to highest one-minute load at the start, uv cache {mode}",
+                    source,
+                ),
             ]
     except (KeyError, OSError, TypeError, ValueError) as error:
         raise FactsError(
-            f"{TIMING_RECORD}: {error}. To make the record, run scripts/time_first_answer.py."
+            f"{record}: {error}. To make the record, run scripts/time_first_answer.py."
         ) from error
     return facts
+
+
+def _timing(root: Path) -> list[Fact]:
+    pattern = TIMING_RECORD.with_name(f"{TIMING_RECORD.stem}*.json")
+    records = sorted(root.glob(pattern.as_posix()))
+    if not records:
+        raise FactsError(f"{TIMING_RECORD} is missing. Run scripts/time_first_answer.py.")
+    return [fact for path in records for fact in _timing_record(root, path.relative_to(root))]
 
 
 def collect(root: Path = ROOT) -> dict[str, Fact]:

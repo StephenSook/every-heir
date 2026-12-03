@@ -2,29 +2,29 @@
 
 # Time to the first answer
 
-We timed `bash scripts/judge-demo.sh` on one machine, Apple M5 Pro, 48 GB, macOS 27.0.
-Your time will differ.
-
 The timer makes a fresh clone of the current commit for each run.
-It starts the clock when it launches the script.
+It starts the clock when it launches `bash scripts/judge-demo.sh`.
 The first answer is the first figure row.
-The first answer, sealed line and end came within about 0.1 s of each other because `everyheir check-opinions` prints its report when it finishes.
+It arrives with the court report because `everyheir check-opinions` prints when it finishes.
 
 Warm runs use the existing uv package cache.
 Cold runs start with an empty uv package cache.
 uv downloads and installs the packages on each cold run.
 Both can use a Python that uv already installed.
 
-Other work was running on the machine.
-The one-minute load at the start ranged from 14.7 to 18.2 on 15 cores.
-A quiet machine may be faster.
+The machine counts as busy when the load is at least half its CPU count at every start.
+[Timer source](../scripts/time_first_answer.py).
 
-Sources [timing record](../benchmarks/time-to-first-answer.json) and [timer](../scripts/time_first_answer.py).
+## mac
 
-## Warm uv cache
+Apple M5 Pro, 48 GB, macOS 27.0. [Timing record](../benchmarks/time-to-first-answer.json).
+
+### Warm uv cache
 
 Timed on 2026-12-02 at commit `de3ccee` with 3 runs.
 Used `uv 0.11.17 (a33a629d6 2026-05-28 aarch64-apple-darwin)` and Python `3.13.13`.
+The one-minute load at the start ranged from 18.2 to 18.2.
+The CPU count is unknown for these runs.
 
 | Run | First answer (s) | Sealed line (s) | Total (s) | Load at start |
 | --- | ---: | ---: | ---: | ---: |
@@ -33,10 +33,12 @@ Used `uv 0.11.17 (a33a629d6 2026-05-28 aarch64-apple-darwin)` and Python `3.13.1
 | 3 | 1.3 | 1.3 | 1.4 | 18.2 |
 | Median | 1.1 | 1.1 | 1.2 | - |
 
-## Cold uv cache
+### Cold uv cache
 
 Timed on 2026-12-02 at commit `de3ccee` with 3 runs.
 Used `uv 0.11.17 (a33a629d6 2026-05-28 aarch64-apple-darwin)` and Python `3.13.13`.
+The one-minute load at the start ranged from 14.7 to 15.7.
+The CPU count is unknown for these runs.
 
 | Run | First answer (s) | Sealed line (s) | Total (s) | Load at start |
 | --- | ---: | ---: | ---: | ---: |

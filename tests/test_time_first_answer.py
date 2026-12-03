@@ -158,6 +158,59 @@ def test_run_count_must_be_positive(capsys: pytest.CaptureFixture[str]) -> None:
     assert "--runs must be a positive integer" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    ("cpuinfo", "expected"),
+    [("processor\t: 0\nmodel name\t: Test CPU\n", "Test CPU"), ("processor: 0\n", "test arch")],
+)
+def test_linux_machine_reads_the_cpu_model_and_count(
+    monkeypatch: pytest.MonkeyPatch, cpuinfo: str, expected: str
+) -> None:
+    def read_text(path: Path, *, encoding: str) -> str:
+        assert path == Path("/proc/cpuinfo")
+        assert encoding == "utf-8"
+        return cpuinfo
+
+    monkeypatch.setattr(timer.Path, "read_text", read_text)
+    monkeypatch.setattr(timer.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(timer.platform, "processor", lambda: "")
+    monkeypatch.setattr(timer.platform, "machine", lambda: "test arch")
+    monkeypatch.setattr(timer.os, "cpu_count", lambda: 8)
+    machine = timer.machine_info()
+    assert machine["chip"] == expected
+    assert machine["cpus"] == 8
+
+
+@pytest.mark.parametrize(
+    ("system", "options", "file"),
+    [
+        ("Darwin", [], "benchmarks/time-to-first-answer.json"),
+        ("Linux", [], "benchmarks/time-to-first-answer-linux.json"),
+        ("Linux", ["--machine", "mac"], "benchmarks/time-to-first-answer.json"),
+        (
+            "Linux",
+            ["--machine", "github-ubuntu-24.04"],
+            "benchmarks/time-to-first-answer-github-ubuntu-24.04.json",
+        ),
+        ("Darwin", ["--machine", "other", "--out", "custom.json"], "custom.json"),
+    ],
+)
+def test_machine_selects_the_record_path(
+    system: str, options: list[str], file: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def measure(repo: Path, cache: str, count: int, out: Path) -> dict[str, Any]:
+        assert repo == tmp_path and cache == "cold" and count == 3
+        assert out.resolve() == tmp_path / file
+        return {"commit": SHA}
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(timer, "ROOT", tmp_path)
+    monkeypatch.setattr(timer.platform, "system", lambda: system)
+    monkeypatch.setattr(timer, "measure", measure)
+    assert timer.main(["--cache", "cold", *options]) == 0
+    record = json.loads((tmp_path / file).read_text(encoding="utf-8"))
+    assert record["cache"] == {"cold": {"commit": SHA}}
+
+
 @pytest.mark.parametrize(("mode", "other"), [("warm", "cold"), ("cold", "warm")])
 def test_record_and_medians(
     mode: str,

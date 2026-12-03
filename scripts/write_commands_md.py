@@ -342,10 +342,12 @@ COMMANDS = (
     ),
     python_script(
         "scripts/time_first_answer.py",
-        "--cache warm|cold [--runs N] [--repo PATH] [--out FILE]",
+        "--cache warm|cold [--runs N] [--repo PATH] [--machine NAME] [--out FILE]",
         "Time how long a fresh clone takes to print its first answer with the quick start.",
-        "Clones the committed HEAD into a temp folder and writes "
-        "`benchmarks/time-to-first-answer.json` or `FILE`.",
+        "Clones the committed HEAD into a temp folder. "
+        "With `--machine mac`, it writes `benchmarks/time-to-first-answer.json`. "
+        "Other names write `benchmarks/time-to-first-answer-NAME.json`. "
+        "The name defaults to `mac` on macOS and `linux` elsewhere. `--out FILE` sets the path.",
         (
             (0, "The runs were timed and the record was written."),
             (1, "The repo had uncommitted changes, or a run failed, so nothing was written."),

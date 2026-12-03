@@ -1,0 +1,41 @@
+name: Time to first answer
+
+on:
+  push:
+    branches:
+      - "bench/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  timing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          version: "0.11.17"
+          enable-cache: false
+          python-version: "3.13"
+
+      - name: Time cold runs
+        run: python scripts/time_first_answer.py --cache cold --runs 3 --machine github-ubuntu-24.04 --out "$RUNNER_TEMP/record.json"
+
+      - name: Fill the uv cache
+        run: uv sync --frozen
+
+      - name: Time warm runs
+        run: python scripts/time_first_answer.py --cache warm --runs 3 --machine github-ubuntu-24.04 --out "$RUNNER_TEMP/record.json"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: time-first-answer
+          path: ${{ runner.temp }}/record.json
+          if-no-files-found: error

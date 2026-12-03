@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -14,8 +16,15 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = Path("scripts/write_benchmarks_md.py")
 PAGE = ROOT / "docs/benchmarks.md"
 README = ROOT / "README.md"
+MAC_RECORD = Path("benchmarks/time-to-first-answer.json")
+GITHUB_RECORD = Path("benchmarks/time-to-first-answer-github-ubuntu-24.04.json")
 START, END = "<!-- TIMING:START -->", "<!-- TIMING:END -->"
 TIMES = ("first_answer_seconds", "sealed_line_seconds", "total_seconds")
+
+spec = importlib.util.spec_from_file_location("write_benchmarks_md", ROOT / SCRIPT)
+assert spec and spec.loader
+writer = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(writer)
 
 
 def run_writer(*args: str) -> subprocess.CompletedProcess[str]:
@@ -73,16 +82,17 @@ def test_timing_numbers_match_facts_and_the_record() -> None:
     page = PAGE.read_text(encoding="utf-8")
     readme = timing_block(README.read_text(encoding="utf-8"))
     facts = json.loads((ROOT / "facts/FACTS.json").read_text(encoding="utf-8"))["facts"]
-    record = json.loads((ROOT / "benchmarks/time-to-first-answer.json").read_text(encoding="utf-8"))
-    machine = facts["quickstart.machine"]["value"]
-    assert machine in page and machine in readme
+    record = json.loads((ROOT / MAC_RECORD).read_text(encoding="utf-8"))
+    machine = facts["quickstart.mac.machine"]["value"]
+    assert machine in page and record["cache"]["warm"]["machine"]["chip"] in readme
     for mode, entry in record["cache"].items():
-        prefix = f"quickstart.{mode}."
-        section = page.split(f"## {mode.title()} uv cache\n", 1)[1].split("\n## ", 1)[0]
+        prefix = f"quickstart.mac.{mode}."
+        section = page.split(f"### {mode.title()} uv cache\n", 1)[1].split("\n##", 1)[0]
         commit, count = (facts[prefix + key]["value"] for key in ("commit", "runs"))
-        assert f"`{commit}`" in section and f"`{commit}`" in readme
-        assert f"{count} runs" in section and f"{count} runs" in readme
-        assert entry["measured_on"] in section and entry["uv"] in section
+        assert f"`{commit}`" in section and f"{count} runs" in section
+        assert entry["measured_on"] in section and entry["measured_on"] in readme
+        assert facts[prefix + "load_1m"]["value"] in section
+        assert entry["uv"] in section
         assert entry["python"] in section
 
         rows = [
@@ -96,17 +106,106 @@ def test_timing_numbers_match_facts_and_the_record() -> None:
         ]
         assert rows[-1] == ["Median", *(facts[prefix + key]["value"] for key in TIMES), "-"]
 
-    readme_seconds = re.findall(r"\b(\d+\.\d+) s\b", readme)
-    assert readme_seconds == [
-        facts[f"quickstart.{key}"]["value"]
-        for key in ("warm.first_answer_seconds", "warm.total_seconds", "cold.first_answer_seconds")
-    ]
+    assert re.search(r"about \d+ s with a warm uv cache and about \d+ s with an empty one", readme)
+    assert "[docs/benchmarks.md](docs/benchmarks.md)" in readme
+    assert "`everyheir check-opinions` prints when it finishes" in page
     for key, label in (("held_out", "Held-out"), ("development", "Development")):
         alone, graph = (facts[f"model_test.full.{key}.{arm}.p50_seconds"]["value"] for arm in "AB")
         assert f"| {label} | {alone} | {graph} |" in page
 
 
+@pytest.mark.parametrize(
+    ("cpus", "warm_load", "cold_load", "busy"),
+    [(None, 4.0, 4.0, False), (8, 4.0, 4.0, True), (8, 4.0, 3.9, False)],
+)
+def test_readme_rounds_fact_values_and_checks_every_run(
+    cpus: int | None, warm_load: float, cold_load: float, busy: bool
+) -> None:
+    modes = json.loads((ROOT / MAC_RECORD).read_text(encoding="utf-8"))["cache"]
+    facts = {}
+    for mode, load, seconds in (("warm", warm_load, "0.4"), ("cold", cold_load, "2.5")):
+        entry = modes[mode]
+        entry["machine"].pop("cpus", None)
+        if cpus is not None:
+            entry["machine"]["cpus"] = cpus
+        for run in entry["runs"]:
+            run["load_1m_at_start"] = 4.0
+        entry["runs"][0]["load_1m_at_start"] = load
+        facts[f"quickstart.mac.{mode}.first_answer_seconds"] = {"value": seconds}
+        facts[f"quickstart.mac.{mode}.measured_on"] = {"value": entry["measured_on"]}
+
+    block = writer.render_block(facts, {MAC_RECORD: modes})
+    machine = modes["warm"]["machine"]["chip"]
+    date = modes["warm"]["measured_on"]
+    assert "about 1 s with a warm uv cache and about 3 s with an empty one" in block
+    qualifier = "a busy" if busy else "an"
+    assert f"measured on {qualifier} {machine} on {date}" in block
+
+
+def test_github_runner_timing_is_added_to_both_outputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mac = json.loads((ROOT / MAC_RECORD).read_text(encoding="utf-8"))
+    runner = json.loads((ROOT / MAC_RECORD).read_text(encoding="utf-8"))
+    facts_doc = json.loads((ROOT / "facts/FACTS.json").read_text(encoding="utf-8"))
+    facts = facts_doc["facts"]
+    runner_machine = {"chip": "Test CPU", "cpus": 8, "memory_gb": 16, "os": "Linux"}
+    for entry in mac["cache"].values():
+        entry["machine"].pop("cpus", None)
+    for mode, seconds in (("warm", 3.5), ("cold", 5.5)):
+        entry = runner["cache"][mode]
+        entry["machine"] = runner_machine
+        entry["median"] = dict.fromkeys(TIMES, seconds)
+        load_samples = (3.9, 4.0) if mode == "warm" else (4.0, 4.0)
+        entry["runs"] = [dict(entry["median"], load_1m_at_start=load) for load in load_samples]
+
+    for name, label, record, path in (
+        ("mac", "Test Mac", mac, MAC_RECORD),
+        ("github-ubuntu-24.04", "Test CPU, 8 CPUs, 16 GB, Linux", runner, GITHUB_RECORD),
+    ):
+        (tmp_path / path).parent.mkdir(exist_ok=True)
+        (tmp_path / path).write_text(json.dumps(record), encoding="utf-8")
+        facts[f"quickstart.{name}.machine"] = {"value": label}
+        for mode, entry in record["cache"].items():
+            loads = [run["load_1m_at_start"] for run in entry["runs"]]
+            values: dict[str, Any] = {
+                **{key: f"{entry['median'][key]:.1f}" for key in TIMES},
+                "commit": entry["commit"][:7],
+                "runs": len(entry["runs"]),
+                "measured_on": entry["measured_on"],
+                "load_1m": f"{min(loads):.1f} to {max(loads):.1f}",
+            }
+            for key, value in values.items():
+                facts[f"quickstart.{name}.{mode}.{key}"] = {"value": value}
+    (tmp_path / "facts").mkdir()
+    (tmp_path / "facts/FACTS.json").write_text(json.dumps(facts_doc), encoding="utf-8")
+    (tmp_path / "docs").mkdir()
+    readme = tmp_path / "README.md"
+    readme.write_text(f"{START}\nold text\n{END}\n", encoding="utf-8")
+
+    monkeypatch.setattr(writer, "ROOT", tmp_path)
+    assert writer.main([]) == 0
+    assert writer.main(["--check"]) == 0
+    block = timing_block(readme.read_text(encoding="utf-8"))
+    assert (
+        "On a GitHub Actions ubuntu-24.04 runner it took about 6 s cold and about 4 s warm."
+        in block
+    )
+    page = (tmp_path / "docs/benchmarks.md").read_text(encoding="utf-8")
+    assert "The CPU count is unknown" in page.split("## github-ubuntu-24.04", 1)[0]
+    runner_page = page.split("## github-ubuntu-24.04", 1)[1].split("## Model test", 1)[0]
+    assert "Test CPU, 8 CPUs, 16 GB, Linux" in runner_page
+    assert f"(../{GITHUB_RECORD})" in runner_page
+    warm, cold = runner_page.split("### Cold uv cache", 1)
+    assert "3.9 to 4.0" in warm and "was busy" not in warm
+    assert "| Median | 3.5 | 3.5 | 3.5 | - |" in warm
+    assert "4.0 to 4.0" in cold and "was busy" in cold
+    assert "| Median | 5.5 | 5.5 | 5.5 | - |" in cold
+
+
 def test_page_prose_uses_plain_punctuation() -> None:
     page = PAGE.read_text(encoding="utf-8")
     prose = re.sub(r"^```[^\n]*\n.*?^```$", "", page, flags=re.M | re.S)
-    assert not set("\u2014\u2013;") & set(prose)
+    prose += timing_block(README.read_text(encoding="utf-8"))
+    assert not set("\u2014\u2013;\u2018\u2019\u201c\u201d") & set(prose)
+    assert re.search(r"\b(?:we|leverage|robust|seamless|comprehensive)\b", prose, re.I) is None
