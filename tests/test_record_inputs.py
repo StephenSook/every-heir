@@ -147,12 +147,12 @@ def test_a_failed_git_read_of_the_working_tree_is_a_problem_not_a_pass(
 ) -> None:
     root, registered = repo(tmp_path)
     record(root)
-    real = records._git
+    real = records._git_paths
 
-    def failing_ls_files(where: Path, *args: str) -> tuple[int, str]:
-        return (128, "") if args[:2] == ("ls-files", "--others") else real(where, *args)
+    def failing_ls_files(where: Path, *args: str) -> list[str] | None:
+        return None if args[:2] == ("ls-files", "--others") else real(where, *args)
 
-    monkeypatch.setattr(records, "_git", failing_ls_files)
+    monkeypatch.setattr(records, "_git_paths", failing_ls_files)
     assert records.input_problems(root, registered) == [
         f"{records.RECORDS}/x: could not compare its files with the last commit"
     ]
@@ -223,3 +223,23 @@ def test_record_folders_come_from_git_and_the_working_tree(tmp_path: Path) -> No
     write_record(root / records.RECORDS / "new")
     found = records.record_folders(root)
     assert found == [root / records.RECORDS / "new", root / records.RECORDS / "x"]
+
+
+def test_a_non_ascii_record_folder_is_followed_and_named_plainly(tmp_path: Path) -> None:
+    """git quotes non-ASCII paths unless told not to, and a quoted path finds no history."""
+    root, registered = repo(tmp_path)
+    change_the_code(root)
+    write_record(root / records.RECORDS / "old")
+    git(root, "add", ".")
+    git(root, "commit", "-q", "-m", "record under another name")
+    recorded = git(root, "rev-parse", "HEAD")
+    change_the_code(root, "1")
+    git(root, "mv", f"{records.RECORDS}/old", f"{records.RECORDS}/rés")
+    git(root, "commit", "-q", "-m", "move the record")
+    (root / records.RECORDS / "rés" / "é.json").write_text("{}\n", encoding="utf-8")
+    assert records.input_problems(root, registered) == [
+        f"{records.RECORDS}/rés: its run inputs at {recorded[:12]}, a commit that changed its"
+        " files, differ from the registration commit's (src)",
+        f"{records.RECORDS}/rés: its files differ from the last commit (é.json), so what"
+        " --check reads isn't what git recorded",
+    ]

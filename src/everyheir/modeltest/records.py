@@ -451,11 +451,11 @@ def _record_commits(root: Path, folder: Path) -> list[str] | None:
     """Every commit that changed a file in a record folder, oldest first, following each
     committed file back through renames to the paths it had before. None if git fails."""
     rc, out = _git(root, "log", "--format=%H", "--", str(folder))
-    rc2, tracked = _git(root, "ls-files", "--", str(folder))
-    if rc or rc2:
+    tracked = _git_paths(root, "ls-files", "--", str(folder))
+    if rc or tracked is None:
         return None
     found = set(out.splitlines())
-    for path in tracked.splitlines():
+    for path in tracked:
         rc, followed = _git(root, "log", "--follow", "--format=%H", "--", path)
         if rc:
             return None
@@ -469,13 +469,12 @@ def _record_commits(root: Path, folder: Path) -> list[str] | None:
 def _uncommitted(root: Path, folder: Path) -> list[str] | None:
     """Files in a record folder that differ from HEAD: edited, staged, deleted or untracked.
     None if git fails."""
-    rc, changed = _git(root, "diff", "--name-only", "HEAD", "--", str(folder))
-    rc2, untracked = _git(root, "ls-files", "--others", "--exclude-standard", "--", str(folder))
-    if rc or rc2:
+    changed = _git_paths(root, "diff", "--name-only", "HEAD", "--", str(folder))
+    untracked = _git_paths(root, "ls-files", "--others", "--exclude-standard", "--", str(folder))
+    if changed is None or untracked is None:
         return None
-    prefix = f"{RECORDS}/{folder.name}/"
-    paths = {*changed.splitlines(), *untracked.splitlines()}
-    return sorted(p.removeprefix(prefix) for p in paths if p)
+    prefix = f"{_in_repo(root, folder)}/"
+    return sorted(p.removeprefix(prefix) for p in {*changed, *untracked})
 
 
 def input_problems(root: Path, commit: str) -> list[str]:

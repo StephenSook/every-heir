@@ -3223,3 +3223,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `model-test --check` takes its record sets from every folder under eval/records that the last commit holds a file in, plus any working-tree folder with a runs.json. A folder whose runs.json is gone is still checked. Its uncommitted deletion is named, a committed one reads "the last commit holds no runs.json", and the re-scoring step reports the missing file instead of skipping the folder. Git lists names with `-z` and `core.quotepath=false`.
 - Why: review round 3 found that both loops asked the working tree for runs.json. Deleting it and keeping summary.json made the record set silently disappear from the check.
 - Checked: two new tests in tests/test_record_inputs.py failed first: an uncommitted then a committed delete of runs.json, and the folder listing. The test helper now writes summary.json too, as real record sets do. Both committed record sets still pass.
+
+### Read record paths unquoted, so a non-ASCII folder keeps its history
+
+- What: the record-set checks list files with `-z` and `core.quotepath=false`, through one helper. A record folder whose name holds non-ASCII letters is followed back through renames like any other, and its changed files are named as written.
+- Why: review round 3 found that `git ls-files` quotes non-ASCII paths by default. `git log --follow` then got an escaped string and returned no history, so a commit that recorded the set under its old name went unchecked.
+- Checked: the new test in tests/test_record_inputs.py records from changed code, reverts, moves the set to `rés` and adds `é.json`. It failed first, with the history lost and the name quoted. The working-tree git-failure test now fails the new listing helper.
