@@ -29,7 +29,9 @@ the response header for the same protection. After an offline reload the
 checks open Land, Path, Edit, Check, Worksheet, and Judge, with local fonts.
 In each browser the privacy check plants a control in browser storage, then
 checks that entering, refusing, navigating, and printing a private family
-sends no requests and leaves no new browser storage.
+makes the page send no requests and write no browser storage. The check stands
+in for the print dialog, so it doesn't see what the dialog does. A printed page
+or a saved PDF is a file you control.
 
 The browser checks edit guards and replays the previously settled deaths in a
 separate Relate graph. It keeps its current graph until the edit succeeds.
