@@ -1,11 +1,14 @@
 package com.stephensookra.everyheir
 
 import android.graphics.Bitmap
+import android.os.SystemClock
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.stephensookra.everyheir.core.Rational
@@ -250,10 +253,49 @@ class OwnFamilyScreenTest {
         .any { arrow -> generateSequence(arrow.parent) { it.parent }.any { it.config.getOrElse(SemanticsProperties.TestTag) { "" } == tag } }
     private fun focused(tag: String) = tag(tag).fetchSemanticsNode().config.getOrElse(SemanticsProperties.Focused) { false }
     private fun reveal(node: SemanticsNodeInteraction) = if (node.isDisplayed()) node else node.performScrollTo()
-    private fun click(tag: String) = reveal(this.tag(tag)).assertIsEnabled().performClick()
+    private fun click(tag: String) = aim(this.tag(tag)).assertIsEnabled().performClick()
 
+    /**
+     * Types into a field, then puts the keyboard down as a person taps Done. While the keyboard
+     * moves, the form changes size under the next tap: a tap aimed at the old place can land
+     * outside the sheet and close it (seen on the emulator, a button clipped to nothing by the
+     * rising keyboard as it was tapped).
+     */
     private fun type(tag: String, text: String) {
         reveal(this.tag(tag)).performTextInput(text)
+        Espresso.closeSoftKeyboard()
+        still(this.tag("own-form"))
+    }
+
+    /** Brings the node wholly into view and waits until it stops moving, so a tap lands on it. */
+    private fun aim(node: SemanticsNodeInteraction): SemanticsNodeInteraction {
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        while (true) {
+            ui.waitForIdle()
+            val n = node.fetchSemanticsNode()
+            val seen = n.boundsInWindow
+            if (n.size.height > 0 && seen.width >= n.size.width - 1 && seen.height >= n.size.height - 1) {
+                still(node)
+                if (node.fetchSemanticsNode().boundsInWindow == seen) return node
+            } else {
+                node.performScrollTo()
+            }
+            check(SystemClock.uptimeMillis() < deadline) { "never wholly in view and still: $seen of ${n.size}" }
+        }
+    }
+
+    /** Waits until the node is drawn in the same place twice, 150 ms apart. */
+    private fun still(node: SemanticsNodeInteraction) {
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        var last: Rect? = null
+        while (true) {
+            ui.waitForIdle()
+            val seen = node.fetchSemanticsNode().boundsInWindow
+            if (seen == last) return
+            check(SystemClock.uptimeMillis() < deadline) { "never still: $seen" }
+            last = seen
+            Thread.sleep(150)
+        }
     }
 
     /** Opens a menu and taps the choice with this value. */
