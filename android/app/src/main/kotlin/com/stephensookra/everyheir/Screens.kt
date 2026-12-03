@@ -1,7 +1,6 @@
 package com.stephensookra.everyheir
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,10 +24,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -45,10 +43,12 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stephensookra.everyheir.core.LandLayout
 import com.stephensookra.everyheir.engine.FamilySnapshot
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.Holding
@@ -57,8 +57,6 @@ import com.stephensookra.everyheir.engine.OwnFamilyEntry
 import com.stephensookra.everyheir.engine.OwnerReadFailure
 import com.stephensookra.everyheir.engine.StatuteQuote
 import com.stephensookra.everyheir.engine.Transfer
-import java.math.BigDecimal
-import java.math.MathContext
 
 internal const val legalFooter = "A worksheet to bring to a lawyer. Not legal advice."
 internal const val limitLine = "Owners under the facts entered here. A lawyer confirms who must sign."
@@ -251,7 +249,18 @@ private fun OwnersPanel(land: Land, sharePaths: (String) -> Unit) {
         return
     }
 
-    val owners = land.holdings.sortedWith(compareByDescending<Holding> { it.share }.thenBy { it.owner.name })
+    // Largest share first. The sort is stable, so equal shares keep the `holdings` statement's
+    // order (by owner id), as the land bar and the web page do: each row sits where its pattern
+    // sits on the bar.
+    val owners = land.holdings.sortedWith(compareByDescending<Holding> { it.share })
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    var barWidth by remember { mutableStateOf(0.0) }
+    val plan = remember(land.holdings, barWidth, density) {
+        LandBarPlan.of(land.holdings, barWidth) { text ->
+            with(density) { measurer.measure(text, mono).size.width.toDp().value.toDouble() }
+        }
+    }
     val smallest = owners.last().share
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val count = owners.size
@@ -268,33 +277,14 @@ private fun OwnersPanel(land: Land, sharePaths: (String) -> Unit) {
             Label("$smallest", color = Palette.ink, size = 24)
         }
     }
-    LandBar(owners)
+    LandBar(plan, owners.size, measurer) { barWidth = it }
     Column(Modifier.testTag("owner-list")) {
-        for (holding in owners) OwnerRow(holding) { sharePaths(holding.owner.id) }
+        for (holding in owners) OwnerRow(holding, plan.patterns[holding.owner.id]) { sharePaths(holding.owner.id) }
     }
 }
 
 @Composable
-private fun LandBar(owners: List<Holding>) {
-    val segments = owners.map {
-        BigDecimal(it.share.num).divide(BigDecimal(it.share.den), MathContext.DECIMAL64).toFloat()
-    }
-    Canvas(
-        Modifier.fillMaxWidth().height(48.dp).background(Palette.soft).border(1.dp, Palette.ink)
-            .semantics { contentDescription = "Land bar, ${owners.size} owners" }.testTag("land-bar"),
-    ) {
-        var left = 0f
-        for ((index, part) in segments.withIndex()) {
-            val end = (left + size.width * part).coerceAtMost(size.width)
-            drawRect(Palette.lime, Offset(left, 0f), Size(end - left, size.height))
-            if (index > 0) drawLine(Palette.ink, Offset(left, 0f), Offset(left, size.height), 1.5.dp.toPx())
-            left = end
-        }
-    }
-}
-
-@Composable
-private fun OwnerRow(holding: Holding, sharePaths: () -> Unit) {
+private fun OwnerRow(holding: Holding, pattern: LandLayout.Pattern?, sharePaths: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("owner-${holding.owner.id}")
             .clickable(role = Role.Button, onClickLabel = "Show share paths", onClick = sharePaths)
@@ -307,6 +297,7 @@ private fun OwnerRow(holding: Holding, sharePaths: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
+        if (pattern != null) PatternSwatch(pattern, Modifier.padding(top = 5.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(holding.owner.name)
             if (holding.owner.diedUnsettled) Text(diedStatus, color = Palette.stop, fontSize = 13.sp)

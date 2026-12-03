@@ -35,6 +35,8 @@ internal object Palette {
     val ink = Color(0xff0f1513)
     val lime = Color(0xff68f12b)
     val green = Color(0xff245535)
+    /** Big blocks, and the land bar's first pattern; paper text on it is 5.75:1. */
+    val forest = Color(0xff236c3c)
     val slate = Color(0xff2c3a38)
     val panel = Color(0xff1b2625)
     val soft = Color(0xffe7e9db)
