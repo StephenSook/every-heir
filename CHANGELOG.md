@@ -4329,3 +4329,9 @@ One entry per change: what changed, why, and how it was checked.
   The codes live in one table in `cli.py` (`HOLDINGS_EXITS`). docs/refusals.md lists them in a new section, and docs/commands.md and the AGENTS.md exit table follow.
 - Why: from the rival audit. Exit 2 covered an unknown family, a refused file and a too-early date, and exit 1 covered both a refused death and an unclear date, so a script couldn't tell "the record can't settle this death" from other stops.
 - Checked: one test per code. The AGENTS exit probes add 3 and 5, a new test makes the loader refuse and gets 4, and the holdings tests pin 1, 3 and 5. They failed first, then passed. A test checks docs/refusals.md lists every code. The AGENTS, commands, refusals, holdings, README and CLI tests pass (102).
+
+### A test proves the read paths leave the committed stores unchanged
+
+- What: `tests/test_store_untouched.py` hashes `data/every-heir.rl` and `data/rules-only.rl` and lists `data/` before and after each read path: `everyheir holdings`, `everyheir explain`, all three what-if questions and an entry-tool session. A control appends a byte to a copy and the same check catches it.
+- Why: from the rival audit's checks. Every preview, what-if and explain path should leave the committed store byte-identical, and nothing had proved it.
+- Checked: all seven pass. This was a check, and no path changed a store.
