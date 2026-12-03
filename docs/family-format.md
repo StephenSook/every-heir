@@ -271,3 +271,29 @@ A settled death then says what it assumed: one line for each child link a share 
 through, "<child> is treated as a birth child able to inherit from <parent>: not adopted out,
 not born outside the marriage without proof, not the parent's killer, as entered." Every
 holdings read says "no sale or gift by an heir is recorded, and deeds are not read".
+
+## The page's saved family file
+
+Start your own family on the web page can save the typed family as `every-heir-family.json` and
+open it again. It's a different file from the family files above. It holds one person's form,
+not an opinion's record, and no Python code reads it. `web/src/ui/family-file.ts` reads and
+writes it, and refuses any field this table doesn't name.
+
+| Field | What it holds |
+|---|---|
+| `format`, `version` | `"every-heir-family"` and `1`. |
+| `holder`, `tract`, `share` | The first holder's name, the tract's name, and the share as a fraction such as `1/1`. |
+| `death` | The first holder's death: one date, or two dates joined with ` to `. |
+| `heirs` | One row per heir: `name`, `evidence` (`alive` or `died`), `day` and, for `died` only, an optional `died_to`. |
+| `marriages` | `spouse`, the heir's row number counting from 1, and `sex`, `F` or `M`. |
+| `children` | `child`, a row number, `parent`, a row number or `"first-holder"`, and `eligible`: `""`, `"yes"` or `"no"`. |
+| `electionAnswer` | The widow's election: `""`, `child_part`, `dower` or `none`. |
+
+`day` is a `YYYY-MM-DD` date: the day the heir was known to be alive, or the day they died. When
+the record gives only a range for a death, `day` is its first day and `died_to` its last, so the
+range survives a save and an open. `died_to` is a `YYYY-MM-DD` date on or after `day`. Without
+it the death was on `day` exactly, so a file saved before `died_to` existed opens the same. A
+`died_to` before `day` refuses the file with "Heir N's death range must start with the earlier
+date." `web/tests/fixtures/family-file-roundtrip.json` is the court example saved this way,
+written from the Reed export by `web/tests/fixtures/family-file-roundtrip.py`: Rachel Norman Reed
+died in 1920 with the day unknown.
