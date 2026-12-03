@@ -8,6 +8,8 @@ import hashlib
 import importlib.util
 import json
 import os
+import struct
+import subprocess
 import zlib
 from pathlib import Path
 from statistics import median
@@ -306,8 +308,21 @@ def clean_repo(tmp_path: Path) -> Path:
         path.write_bytes(zlib.compress(raw))
         return sha
 
+    content = b'{"cache": {}}\n'
+    blob = bytes.fromhex(write_object("blob", content))
+    names = (b"other.json", b"time.json")
+    tree = write_object("tree", b"".join(b"100644 " + name + b"\0" + blob for name in names))
+
+    # Leave the index timestamps unset so Git checks the file contents.
+    index = struct.pack(">4sII", b"DIRC", 2, len(names))
+    metadata = struct.pack(">10I", 0, 0, 0, 0, 0, 0, 0o100644, 0, 0, len(content))
+    for name in names:
+        (repo / name.decode()).write_bytes(content)
+        entry = metadata + blob + struct.pack(">H", len(name)) + name
+        index += entry + b"\0" * (8 - len(entry) % 8)
+    (git / "index").write_bytes(index + hashlib.sha1(index, usedforsecurity=False).digest())
+
     identity = "Test <test@example.invalid> 1700000000 +0000"
-    tree = write_object("tree", b"")
     commit = write_object(
         "commit", f"tree {tree}\nauthor {identity}\ncommitter {identity}\n\nTest\n".encode()
     )
@@ -329,14 +344,24 @@ def test_dirty_repo_is_refused(
     assert not out.exists()
 
 
-def test_only_the_untracked_output_file_is_ignored(
-    clean_repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize("tracked", [False, True], ids=["untracked", "tracked"])
+def test_only_the_output_file_is_ignored(
+    tracked: bool,
+    clean_repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     repo = clean_repo
-    out = repo / "bench marks" / "time.json"
-    out.parent.mkdir()
+    out = repo / "time.json" if tracked else repo / "bench marks" / "time.json"
+    out.parent.mkdir(exist_ok=True)
     warm = {"commit": "warm"}
     out.write_text(json.dumps({"cache": {"warm": warm}}), encoding="utf-8")
+    status = subprocess.check_output(
+        ["git", "--no-optional-locks", "status", "--porcelain", "--untracked-files=all", "-z"],
+        cwd=repo,
+    )
+    assert status == (b" M time.json\0" if tracked else b"?? bench marks/time.json\0")
+
     old_git = timer.git_output
     old_command = timer.command_output
 
@@ -371,15 +396,25 @@ def test_only_the_untracked_output_file_is_ignored(
     assert json.loads(saved)["cache"]["warm"] == warm
     assert json.loads(saved)["cache"]["cold"]["commit"] == SHA
 
-    out.with_suffix(".bak").touch()
+    if tracked:
+        (repo / "other.json").write_text("changed", encoding="utf-8")
+    else:
+        out.with_suffix(".bak").touch()
     assert timer.main(args) == 1
     assert "uncommitted changes" in capsys.readouterr().err
     assert out.read_bytes() == saved
 
 
-@pytest.mark.parametrize("tracked", [" M time.json", "M  other.json"])
-def test_tracked_changes_are_refused_even_for_the_output(
-    tracked: str,
+@pytest.mark.parametrize(
+    "status",
+    [
+        pytest.param("M  other.json\0", id="modified"),
+        pytest.param("R  time.json\0?? time.json\0", id="rename-to-output"),
+        pytest.param(" R other.json\0time.json\0", id="rename-from-output"),
+    ],
+)
+def test_other_changed_paths_are_refused(
+    status: str,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -388,7 +423,7 @@ def test_tracked_changes_are_refused_even_for_the_output(
         if args == ["rev-parse", "HEAD"]:
             return SHA
         assert args[0] == "status"
-        return tracked + "\0"
+        return status
 
     monkeypatch.setattr(timer, "git_output", git_output)
     out = tmp_path / "time.json"

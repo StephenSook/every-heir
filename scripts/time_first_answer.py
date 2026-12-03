@@ -22,7 +22,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from datetime import date
 from pathlib import Path
 from statistics import median
@@ -100,15 +100,31 @@ def time_lines(argv: list[str], cwd: Path, env: dict[str, str]) -> TimedRun:
 
 
 def command_output(argv: list[str], cwd: Path, env: dict[str, str] | None = None) -> str:
-    run = subprocess.run(argv, cwd=cwd, env=env, capture_output=True, text=True, check=False)
+    run = subprocess.run(argv, cwd=cwd, env=env, capture_output=True, check=False)
     if run.returncode != 0:
-        detail = f": {run.stderr.strip()}" if run.stderr.strip() else ""
+        stderr = os.fsdecode(run.stderr).strip()
+        detail = f": {stderr}" if stderr else ""
         raise MeasurementError(f"{' '.join(argv)} exited {run.returncode}{detail}")
-    return run.stdout.strip()
+    stdout = os.fsdecode(run.stdout)
+    return stdout if stdout.endswith("\0") else stdout.strip()
 
 
 def git_output(args: list[str], cwd: Path) -> str:
     return command_output(["git", "--no-optional-locks", *args], cwd)
+
+
+def changed_paths(status: str) -> Iterator[str]:
+    entries = iter(status.split("\0"))
+    for entry in entries:
+        if not entry:
+            break
+        code, path = entry[:2], entry[3:]
+        yield path
+        # The second path is the source. A rename also removes that path.
+        if "R" in code:
+            yield next(entries)
+        elif "C" in code:
+            next(entries)
 
 
 def linux_chip() -> str:
@@ -167,13 +183,13 @@ def python_version(clone: Path, env: dict[str, str]) -> str:
 def measure(repo: Path, cache: str, count: int, out: Path) -> dict[str, Any]:
     commit = git_output(["rev-parse", "HEAD"], repo)
     target = out.parent.resolve() / out.name
-    ignored = f"?? {target.relative_to(repo).as_posix()}\0" if target.is_relative_to(repo) else ""
+    relative_out = target.relative_to(repo).as_posix() if target.is_relative_to(repo) else None
     runs: list[dict[str, float]] = []
     first_line = ""
     python = "unknown"
     for index in range(count):
         status = git_output(["status", "--porcelain", "--untracked-files=all", "-z"], repo)
-        if status and status != ignored:
+        if any(path != relative_out for path in changed_paths(status)):
             raise MeasurementError("source repo has uncommitted changes")
         with tempfile.TemporaryDirectory(prefix="every-heir-time-") as tmp:
             clone = Path(tmp) / "every-heir"

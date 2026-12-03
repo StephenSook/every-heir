@@ -3373,3 +3373,9 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: main's 30 new claims rows (the holdings date floor, the source pages, the PROFILE plan, the README troubleshooting and AI-use sections) each now name the existing test that checks them, as the ledger requires since D13. None needed an untested reason. docs/commands.md gains `everyheir explain` and `everyheir mcp`, each with its help text and why it isn't run for the page (explain's timings change every run, mcp waits on stdin). The command guide's two "calls the Anthropic API" lines now say "calls the model's API with a key", since main's AI-use test keeps that name out of scripts/. FACTS is rebuilt by its generator, not merged by hand.
 - Checked: claims_grep reports 104 tested rows and 8 untested. Every writer check passes, and the full suite passes (1126).
+
+### Let the first-answer timer run when its own committed record is modified
+
+- What: `scripts/time_first_answer.py` reads `git status -z` entry by entry and lets through the entry for its `--out` file whatever its status, untracked or modified. Any other changed or untracked path still refuses, and both paths of a rename count.
+- Why: since the record was committed, a warm run rewrote it, git showed it as modified, and the cold run that followed refused with "source repo has uncommitted changes". The 2026-12-03 cold timing had to write to a copy.
+- Checked: built by Codex from a brief, reviewed here. With the previous timer, the new tracked-record test failed (1 failed). With the fix, the timer's 23 tests pass, and so do the commands and benchmarks page tests.
