@@ -4025,3 +4025,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `settle.ts` reads each era's `floor_quote` from the shared death context. When the floor beats a child's part, the spouse's share cites it, else `spouse-and-descendants`, as `engine.py` does.
 - Why: the web had to cite the same line as the Python engine for the 1983 widow.
 - Checked: CI's web job runs `own-family-generations.test.ts` on the shared vectors, which failed on the previous commit.
+
+### The iPhone engine cites the floor clause
+
+- What: `SpouseRule` carries `floorQuote`, `StoreRows.swift` reads it from the shared death context, and `Settle.swift` cites it when the floor beats a child's part, else `spouse-and-descendants`. `CoreVectorTests` reads each era row's `floor_quote`.
+- Why: the iPhone had to cite the same line as the Python engine for the 1983 widow.
+- Checked: `swift test` in `ios/EveryHeirCore` failed first on the 1983 widow's core vector, then passed (38 tests). The app's `OwnFamilyGenerationTests` and ci-local run on the simulator.

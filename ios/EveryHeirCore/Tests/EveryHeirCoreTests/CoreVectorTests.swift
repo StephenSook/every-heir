@@ -69,6 +69,7 @@ final class CoreVectorTests: XCTestCase {
         let appliesTo: String?
         let unsettledLineCounts: [Int]?
         let quoteIds: [String]
+        let floorQuote: String?
     }
 
     struct QuoteRow: Decodable {
@@ -198,7 +199,7 @@ final class CoreVectorTests: XCTestCase {
                 mode: mode, floorNum: try XCTUnwrap(row.floorNum), floorDen: try XCTUnwrap(row.floorDen),
                 requiresElection: try XCTUnwrap(row.requiresElection),
                 appliesTo: try XCTUnwrap(row.appliesTo),
-                unsettledLineCounts: row.unsettledLineCounts ?? [])
+                unsettledLineCounts: row.unsettledLineCounts ?? [], floorQuote: row.floorQuote)
         }
         return Era(
             id: row.id, title: row.title, start: try XCTUnwrap(date(row.start)),
