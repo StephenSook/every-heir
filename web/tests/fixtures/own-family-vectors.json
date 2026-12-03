@@ -130,6 +130,20 @@
           "b1": "children-first-degree",
           "b2": "children-first-degree"
         }
+      },
+      "assumptions": {
+        "x": [
+          "child a's birth date is not recorded; treated as born before first holder died",
+          "child b's birth date is not recorded; treated as born before first holder died",
+          "child a is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+          "child b is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ],
+        "b": [
+          "grandchild b1's birth date is not recorded; treated as born before child b died",
+          "grandchild b2's birth date is not recorded; treated as born before child b died",
+          "grandchild b1 is treated as a birth child able to inherit from child b: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+          "grandchild b2 is treated as a birth child able to inherit from child b: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ]
       }
     },
     "heir_died_first": {
@@ -208,6 +222,12 @@
         "x": {
           "a": "children-first-degree"
         }
+      },
+      "assumptions": {
+        "x": [
+          "child a's birth date is not recorded; treated as born before first holder died",
+          "child a is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ]
       }
     },
     "same_day_heirs": {
@@ -317,6 +337,14 @@
           "a": "children-first-degree",
           "b": "children-first-degree"
         }
+      },
+      "assumptions": {
+        "x": [
+          "child a's birth date is not recorded; treated as born before first holder died",
+          "child b's birth date is not recorded; treated as born before first holder died",
+          "child a is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+          "child b is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ]
       }
     },
     "death_in_2026": {
@@ -395,6 +423,14 @@
           "a": "children-first-degree",
           "b": "children-first-degree"
         }
+      },
+      "assumptions": {
+        "x": [
+          "child a's birth date is not recorded; treated as born before first holder died",
+          "child b's birth date is not recorded; treated as born before first holder died",
+          "child a is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+          "child b is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ]
       }
     },
     "death_on_2027_01_01": {
@@ -501,6 +537,14 @@
           "a": "children-first-degree",
           "b": "children-first-degree"
         }
+      },
+      "assumptions": {
+        "x": [
+          "child a's birth date is not recorded; treated as born before first holder died",
+          "child b's birth date is not recorded; treated as born before first holder died",
+          "child a is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+          "child b is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ]
       }
     },
     "widows_floor_1983": {
@@ -670,6 +714,23 @@
           "c6": "children-first-degree",
           "w": "one-fifth"
         }
+      },
+      "assumptions": {
+        "x": [
+          "widow is treated as married to first holder at the death, as entered",
+          "child 1's birth date is not recorded; treated as born before first holder died",
+          "child 2's birth date is not recorded; treated as born before first holder died",
+          "child 3's birth date is not recorded; treated as born before first holder died",
+          "child 4's birth date is not recorded; treated as born before first holder died",
+          "child 5's birth date is not recorded; treated as born before first holder died",
+          "child 6's birth date is not recorded; treated as born before first holder died",
+          "child 1 is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+          "child 2 is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+          "child 3 is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+          "child 4 is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+          "child 5 is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+          "child 6 is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ]
       }
     },
     "spouses_floor_1990": {
@@ -821,6 +882,106 @@
           "c5": "children-first-degree",
           "w": "spouse-and-descendants"
         }
+      },
+      "assumptions": {
+        "x": [
+          "spouse is treated as married to first holder at the death, as entered",
+          "child 1's birth date is not recorded; treated as born before first holder died",
+          "child 2's birth date is not recorded; treated as born before first holder died",
+          "child 3's birth date is not recorded; treated as born before first holder died",
+          "child 4's birth date is not recorded; treated as born before first holder died",
+          "child 5's birth date is not recorded; treated as born before first holder died",
+          "child 1 is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+          "child 2 is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+          "child 3 is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+          "child 4 is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+          "child 5 is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ]
+      }
+    },
+    "widows_dower_1950": {
+      "entries": [
+        {
+          "call": "add_person",
+          "args": {
+            "id": "x",
+            "name": "first holder",
+            "died": [
+              "1950-06-01",
+              "1950-06-01"
+            ],
+            "sex": "M",
+            "spouse_election": "dower"
+          }
+        },
+        {
+          "call": "add_holding",
+          "args": {
+            "person": "x",
+            "tract": "tract",
+            "tract_name": "the home place",
+            "num": 1,
+            "den": 1
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "w",
+            "name": "widow",
+            "alive_on": "1955-01-01",
+            "sex": "F"
+          }
+        },
+        {
+          "call": "add_marriage",
+          "args": {
+            "a": "x",
+            "b": "w"
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "c",
+            "name": "child",
+            "alive_on": "1955-01-01"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "c",
+            "parent": "x"
+          }
+        }
+      ],
+      "settled": [
+        {
+          "person": "x",
+          "era": "ga-1863-widow-elects",
+          "shares": {
+            "c": "1/1"
+          }
+        }
+      ],
+      "owners": {
+        "1950-06-01": {
+          "c": "1/1"
+        }
+      },
+      "quotes": {
+        "x": {
+          "c": "children-first-degree"
+        }
+      },
+      "assumptions": {
+        "x": [
+          "widow is treated as married to first holder at the death, as entered",
+          "child's birth date is not recorded; treated as born before first holder died",
+          "child is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+          "widow took dower, so she has no share of the fee; the land is subject to her dower"
+        ]
       }
     }
   }

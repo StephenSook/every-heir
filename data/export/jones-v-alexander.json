@@ -287,6 +287,14 @@
           "den": "3",
           "quote_id": "children-first-degree"
         }
+      ],
+      "assumptions": [
+        "another child of Mollie Nunnally (not named)'s birth date is not recorded; treated as born before Mollie Nunnally died",
+        "another child of Mollie Nunnally (not named)'s birth date is not recorded; treated as born before Mollie Nunnally died",
+        "a daughter of Mollie Nunnally (the wife who died in 1950)'s birth date is not recorded; treated as born before Mollie Nunnally died",
+        "another child of Mollie Nunnally (not named) is treated as a birth child able to inherit from Mollie Nunnally: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "another child of Mollie Nunnally (not named) is treated as a birth child able to inherit from Mollie Nunnally: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "a daughter of Mollie Nunnally (the wife who died in 1950) is treated as a birth child able to inherit from Mollie Nunnally: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
       ]
     },
     {

@@ -248,6 +248,20 @@
           "den": "6",
           "quote_id": "children-first-degree"
         }
+      ],
+      "assumptions": [
+        "his son who signed the December 1993 deed's birth date is not recorded; treated as born before a son of Joseph S. Roach, Sr. (the 1998 decedent) died",
+        "a child of the 1998 decedent (not named, 2 of 6)'s birth date is not recorded; treated as born before a son of Joseph S. Roach, Sr. (the 1998 decedent) died",
+        "a child of the 1998 decedent (not named, 3 of 6)'s birth date is not recorded; treated as born before a son of Joseph S. Roach, Sr. (the 1998 decedent) died",
+        "a child of the 1998 decedent (not named, 4 of 6)'s birth date is not recorded; treated as born before a son of Joseph S. Roach, Sr. (the 1998 decedent) died",
+        "a child of the 1998 decedent (not named, 5 of 6)'s birth date is not recorded; treated as born before a son of Joseph S. Roach, Sr. (the 1998 decedent) died",
+        "a child of the 1998 decedent (not named, 6 of 6)'s birth date is not recorded; treated as born before a son of Joseph S. Roach, Sr. (the 1998 decedent) died",
+        "his son who signed the December 1993 deed is treated as a birth child able to inherit from a son of Joseph S. Roach, Sr. (the 1998 decedent): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "a child of the 1998 decedent (not named, 2 of 6) is treated as a birth child able to inherit from a son of Joseph S. Roach, Sr. (the 1998 decedent): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "a child of the 1998 decedent (not named, 3 of 6) is treated as a birth child able to inherit from a son of Joseph S. Roach, Sr. (the 1998 decedent): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "a child of the 1998 decedent (not named, 4 of 6) is treated as a birth child able to inherit from a son of Joseph S. Roach, Sr. (the 1998 decedent): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "a child of the 1998 decedent (not named, 5 of 6) is treated as a birth child able to inherit from a son of Joseph S. Roach, Sr. (the 1998 decedent): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "a child of the 1998 decedent (not named, 6 of 6) is treated as a birth child able to inherit from a son of Joseph S. Roach, Sr. (the 1998 decedent): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
       ]
     }
   ],

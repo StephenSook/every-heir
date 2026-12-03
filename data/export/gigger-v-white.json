@@ -195,6 +195,15 @@
           "den": "4",
           "quote_id": "children-first-degree"
         }
+      ],
+      "assumptions": [
+        "her husband (stepfather of her children) is treated as married to the decedent (mother of the appellants) at the death, as entered",
+        "a daughter of the decedent (appellant, 1 of 2)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+        "a daughter of the decedent (appellant, 2 of 2)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+        "a son of the decedent (appellant)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+        "a daughter of the decedent (appellant, 1 of 2) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "a daughter of the decedent (appellant, 2 of 2) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "a son of the decedent (appellant) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
       ]
     }
   ],

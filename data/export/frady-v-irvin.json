@@ -172,6 +172,13 @@
           "den": "3",
           "quote_id": "children-first-degree"
         }
+      ],
+      "assumptions": [
+        "his widow is treated as married to the decedent (co-owner of the Bertie Green Place) at the death, as entered",
+        "his daughter (the appellee)'s birth date is not recorded; treated as born before the decedent (co-owner of the Bertie Green Place) died",
+        "his son (the appellant who claimed by inheritance)'s birth date is not recorded; treated as born before the decedent (co-owner of the Bertie Green Place) died",
+        "his daughter (the appellee) is treated as a birth child able to inherit from the decedent (co-owner of the Bertie Green Place): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "his son (the appellant who claimed by inheritance) is treated as a birth child able to inherit from the decedent (co-owner of the Bertie Green Place): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
       ]
     }
   ],

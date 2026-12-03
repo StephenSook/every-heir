@@ -78,6 +78,8 @@ def replay(graph: Graph, raw: dict[str, Any]) -> list[dict[str, Any]]:
             {"heir": s.heir, "num": str(s.num), "den": str(s.den), "quote_id": s.quote_id}
             for s in result.shares
         ]
+        # What the engine assumed to reach these shares, for the worksheets to print.
+        death["assumptions"] = list(result.assumptions)
         deaths.append(death)
     return deaths
 

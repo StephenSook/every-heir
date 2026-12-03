@@ -33,7 +33,13 @@ ALIVE = "2012-01-01"
 
 
 def person(
-    id: str, name: str, *, died: str | None = None, alive: str | None = None, sex: str | None = None
+    id: str,
+    name: str,
+    *,
+    died: str | None = None,
+    alive: str | None = None,
+    sex: str | None = None,
+    election: str | None = None,
 ):
     args: dict[str, Any] = {"id": id, "name": name}
     if died:
@@ -42,6 +48,8 @@ def person(
         args["alive_on"] = alive
     if sex:
         args["sex"] = sex
+    if election:
+        args["spouse_election"] = election
     return {"call": "add_person", "args": args}
 
 
@@ -163,14 +171,31 @@ CASES: dict[str, dict[str, Any]] = {
         ],
         "dates": ["1990-06-01"],
     },
+    # A 1950 widow who took dower: she has no share of the fee, and the settled death says the
+    # land is subject to her dower.
+    "widows_dower_1950": {
+        "entries": [
+            person("x", "first holder", died="1950-06-01", sex="M", election="dower"),
+            HOLDING,
+            person("w", "widow", alive="1955-01-01", sex="F"),
+            {"call": "add_marriage", "args": {"a": "x", "b": "w"}},
+            person("c", "child", alive="1955-01-01"),
+            child("c", "x"),
+        ],
+        "dates": ["1950-06-01"],
+    },
 }
 
 
 def settle_in_order(
-    graph: Graph, entries: list[dict[str, Any]], quotes: dict[str, dict[str, str]]
+    graph: Graph,
+    entries: list[dict[str, Any]],
+    quotes: dict[str, dict[str, str]],
+    assumptions: dict[str, list[str]],
 ) -> list[dict[str, Any]]:
     """Settle each death that holds a share when it happens, in date order; stop at a refusal.
-    Each settled share's quote id goes into quotes, keyed by the death and then the heir."""
+    Each settled share's quote id goes into quotes, keyed by the death and then the heir, and
+    each settled death's assumption lines go into assumptions, in the engine's order."""
     holders = {e["args"]["person"] for e in entries if e["call"] == "add_holding"}
     deaths = sorted(
         (e["args"]["died"][0], e["args"]["died"][1], e["args"]["id"])
@@ -190,6 +215,7 @@ def settle_in_order(
         received.update(shares)
         settled.append({"person": x, "era": got.era_id, "shares": dict(sorted(shares.items()))})
         quotes[x] = {s.heir: s.quote_id for s in sorted(got.shares, key=lambda s: s.heir)}
+        assumptions[x] = list(got.assumptions)
     return settled
 
 
@@ -203,7 +229,8 @@ def document() -> dict[str, Any]:
             if any(result != {"ok": True} for result in entered):
                 raise SystemExit(f"{name}: an entry call was refused: {entered}")
             quotes: dict[str, dict[str, str]] = {}
-            settled = settle_in_order(graph, case["entries"], quotes)
+            assumptions: dict[str, list[str]] = {}
+            settled = settle_in_order(graph, case["entries"], quotes, assumptions)
             owners = {}
             for as_of in case["dates"]:
                 held = graph.holdings("tract", date.fromisoformat(as_of))
@@ -217,6 +244,7 @@ def document() -> dict[str, Any]:
             "settled": settled,
             "owners": owners,
             "quotes": quotes,
+            "assumptions": assumptions,
         }
     return {
         "note": NOTE,

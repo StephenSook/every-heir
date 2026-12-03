@@ -24,3 +24,21 @@ def test_the_own_family_vectors_match_the_rule_book_and_the_engine() -> None:
         check=False,
     )
     assert result.returncode == 0, result.stderr or result.stdout
+
+
+def test_the_vectors_carry_each_settled_deaths_assumptions_and_a_dower_case() -> None:
+    """The worksheets print the engine's assumption lines, so the vectors hold them for every
+    settled death, including a widow who took dower."""
+    import json
+
+    doc = json.loads((SCRIPT.parent / "own-family-vectors.json").read_text(encoding="utf-8"))
+    for name, case in doc["cases"].items():
+        settled = [s["person"] for s in case["settled"] if "shares" in s]
+        assert sorted(case["assumptions"]) == sorted(settled), name
+    dower = doc["cases"]["widows_dower_1950"]
+    assert dower["settled"][0]["shares"] == {"c": "1/1"}
+    assert (
+        "widow took dower, so she has no share of the fee; the land is subject to her dower"
+        in dower["assumptions"]["x"]
+    )
+
