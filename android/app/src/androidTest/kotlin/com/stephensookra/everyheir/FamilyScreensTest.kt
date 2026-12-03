@@ -9,6 +9,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -89,7 +90,7 @@ class FamilyScreensTest {
             "It opens on a real family from a 1924 Georgia court case. You can add a relative the record left out and see every share change.",
         )
         tag("about-cleared").assertTextEquals(
-            "What you add stays on this phone and is cleared the next time the app opens. It leaves the phone only if you share or print the worksheet.",
+            "What you add stays only on this phone. It's cleared the next time the app starts after being closed.",
         )
         tag("about-no-data").assertTextEquals("The app collects no data. It has no account and sends nothing anywhere.")
         tag("about-legal").assertTextEquals("A worksheet to bring to a lawyer. Not legal advice.")
@@ -104,6 +105,24 @@ class FamilyScreensTest {
         click("close-about")
         ui.onNodeWithText("About Every Heir").assertDoesNotExist()
         tag("open-about").assertIsDisplayed()
+    }
+
+    @Test
+    fun unsubmittedRelativeFieldsAreNotRestoredWhenTheActivityIsRecreated() {
+        click("add-relative")
+        fun valueOf(field: String) = tag(field).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+        val defaultAlive = valueOf("field-alive")
+        val draft = mapOf("field-name" to "Test draft name", "field-born" to "1910", "field-alive" to "1920-01-01")
+        for ((field, value) in draft) {
+            reveal(tag(field)).performTextReplacement(value)
+            assertEquals(value, valueOf(field))
+        }
+
+        ui.activityRule.scenario.recreate()
+        tag("close-sheet").assertExists()
+        for ((field, value) in mapOf("field-name" to "", "field-born" to "", "field-alive" to defaultAlive)) {
+            tag(field).assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(value)))
+        }
     }
 
     @Test
@@ -342,6 +361,7 @@ class FamilyScreensTest {
     @Test
     fun worksheetHoldsTheLegalLineAndEveryHoldingsPath() {
         openWorksheet()
+        tag("worksheet-privacy").assertDoesNotExist()
         waitForTag("legal-line")
         tag("legal-line").assertTextEquals(legalLine)
         tag("store-hash").assertExists()

@@ -4292,3 +4292,17 @@ One entry per change: what changed, why, and how it was checked.
 - What: both phones' every-vector worksheet tests now skip any shared case where one person has both a death range and an alive date, and assert that the skipped list is exactly `child_range_starts_first`.
 - Why: that case arrived with the waiting-death fix. The own-family form takes one date per heir, so it refused the case with `all_children_predeceased`, and both phones' ci-local failed on it. It is checked below the form in the FromEmpty tests instead. Naming it means a new case can't drop out unnoticed.
 - Checked: Android `OwnFamilyGenerationsTest` and `OwnFamilyScreenTest` pass 18 of 18, and iPhone `OwnFamilyGenerationTests` 12 of 12.
+
+### The phones say plainly that a family stays on the device, and guard what leaves it
+
+- What, from a heirs' property clinic director's warning about buyers who look for unaware heirs, and d3's privacy audit, on both phones:
+  - The "Start your own family" form opens with "Your family stays on this device": "Nothing you type is sent anywhere. Every Heir has no account and stores nothing on a server. What you add stays only on this phone. It's cleared the next time the app starts after being closed." A collapsed "Why this matters" explains the risk and ends "Keep your worksheet private, and share it only with your lawyer."
+  - An entered family's worksheet and PDF begin "Private. This lists your family's owners. Share it only with your lawyer." The court family's worksheet, a public 1924 court record, does not.
+  - Every phone sentence about clearing now says "It's cleared the next time the app starts after being closed": About, the store description, the review notes and the privacy answers. Cleanup runs only on a cold start.
+  - The app-switcher snapshot shows a plain cover, not names and shares: a window cover when the iPhone scene leaves active, and `setRecentsScreenshotEnabled(false)` on Android 13 and later. `FLAG_SECURE` is not used, so screenshots and screen recording still work.
+  - Android name and place fields ask the keyboard not to learn (`IME_FLAG_NO_PERSONALIZED_LEARNING`). The docs say an iPhone third-party keyboard with Full Access can see typing.
+  - The worksheet PDF is written only when Share or Print is tapped, and deleted when the share sheet finishes or is cancelled.
+  - Android's Add a relative sheet no longer restores an unsubmitted relative after process death.
+  - A refused or replaced own family's store that can't be deleted is retried once and reported with the launch-cleanup notice.
+  - The privacy answers and docs name the iPhone fallback working folder.
+- Checked: 15 new tests on the two phones, each written to fail first. Android passes 119 device tests, the iPhone 134 unit and UI tests in the privacy worktree. The preset's "Filled from the 1899 court record" line has its own test tag on Android, and its test reads it there. `check_listing.py` passes with 90 sentences.

@@ -4,16 +4,16 @@ import UIKit
 /// The sheet for a lawyer, on screen, with Share and Print as a PDF.
 struct WorksheetView: View {
     @EnvironmentObject private var session: FamilySession
-    @State private var sheet: Worksheet?
-    @State private var pdf: URL?
-    @State private var problem: String?
+    @StateObject private var presentation = WorksheetPresentation()
+    @State private var sharing = false
+    @State private var shareURL: URL?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.s4) {
-                if let sheet {
+                if let sheet = presentation.sheet {
                     content(sheet)
-                } else if let problem {
+                } else if let problem = presentation.problem {
                     Text(problem).font(Typeface.body()).foregroundStyle(Palette.stop)
                 } else {
                     Text("Reading the store").font(Typeface.body()).foregroundStyle(Palette.quiet)
@@ -26,11 +26,29 @@ struct WorksheetView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .safeAreaInset(edge: .bottom) { actions }
-        .task { await load() }
+        .task { await presentation.load(from: session) }
+        .sheet(isPresented: $sharing, onDismiss: {
+            if let shareURL { presentation.finishExport(in: session, at: shareURL) }
+            shareURL = nil
+        }) {
+            if let url = shareURL {
+                WorksheetShareSheet(url: url) { failed in
+                    presentation.finishExport(in: session, at: url, failed: failed)
+                    sharing = false
+                }
+            }
+        }
     }
 
     private func content(_ sheet: Worksheet) -> some View {
         VStack(alignment: .leading, spacing: Space.s4) {
+            if let privacy = sheet.privacyNotice {
+                Text(privacy)
+                    .font(Typeface.body())
+                    .bold()
+                    .foregroundStyle(Palette.ink)
+                    .accessibilityIdentifier("worksheet-privacy")
+            }
             VStack(alignment: .leading, spacing: Space.s1) {
                 Text(sheet.place)
                     .font(Typeface.display(TypeSize.d3, relativeTo: .title2))
@@ -170,18 +188,24 @@ struct WorksheetView: View {
     }
 
     private var actions: some View {
-        HStack(spacing: Space.s3) {
-            if let pdf {
-                ShareLink(item: pdf, preview: SharePreview("Every Heir worksheet")) {
-                    Text("Share")
+        VStack(alignment: .leading, spacing: Space.s2) {
+            if presentation.exportFailed {
+                Text("The worksheet could not be exported.")
+                    .font(Typeface.body())
+                    .foregroundStyle(Palette.stop)
+            }
+            HStack(spacing: Space.s3) {
+                Button("Share") {
+                    shareURL = presentation.beginExport(in: session)
+                    sharing = shareURL != nil
                 }
                 .buttonStyle(BlockButtonStyle(fill: Palette.ink))
                 .accessibilityIdentifier("share-pdf")
+                Button("Print") { printSheet() }
+                    .buttonStyle(BlockButtonStyle())
+                    .accessibilityIdentifier("print-pdf")
             }
-            Button("Print") { printSheet() }
-                .buttonStyle(BlockButtonStyle())
-                .disabled(sheet == nil)
-                .accessibilityIdentifier("print-pdf")
+            .disabled(presentation.sheet == nil || presentation.exportURL != nil || shareURL != nil)
         }
         .padding(.horizontal, Space.gutter)
         .padding(.vertical, Space.s3)
@@ -189,11 +213,35 @@ struct WorksheetView: View {
         .overlay(alignment: .top) { Rectangle().fill(Palette.ink).frame(height: 1) }
     }
 
-    private func load() async {
+    private func printSheet() {
+        guard let sheet = presentation.sheet, let url = presentation.beginExport(in: session) else { return }
+        let info = UIPrintInfo.printInfo()
+        info.outputType = .grayscale
+        info.jobName = "Every Heir worksheet \(sheet.asOf)"
+        let controller = UIPrintInteractionController.shared
+        controller.printInfo = info
+        controller.printingItem = url
+        let presented = controller.present(animated: true) { controller, _, error in
+            controller.printingItem = nil
+            presentation.finishExport(in: session, at: url, failed: error != nil)
+        }
+        if !presented {
+            controller.printingItem = nil
+            presentation.finishExport(in: session, at: url, failed: true)
+        }
+    }
+}
+
+@MainActor
+final class WorksheetPresentation: ObservableObject {
+    @Published private(set) var sheet: Worksheet?
+    @Published private(set) var problem: String?
+    @Published private(set) var exportURL: URL?
+    @Published private(set) var exportFailed = false
+
+    func load(from session: FamilySession) async {
         do {
-            guard let made = try await session.worksheet() else { return }
-            sheet = made
-            pdf = try session.writePDF(made)
+            sheet = try await session.worksheet()
         } catch FamilySession.Failure.settling {
             problem = "An edit was still settling. Go back and open the worksheet again."
         } catch {
@@ -201,14 +249,37 @@ struct WorksheetView: View {
         }
     }
 
-    private func printSheet() {
-        guard let sheet else { return }
-        let info = UIPrintInfo.printInfo()
-        info.outputType = .grayscale
-        info.jobName = "Every Heir worksheet \(sheet.asOf)"
-        let controller = UIPrintInteractionController.shared
-        controller.printInfo = info
-        controller.printingItem = sheet.pdf()
-        controller.present(animated: true)
+    func beginExport(in session: FamilySession) -> URL? {
+        guard let sheet, exportURL == nil else { return nil }
+        exportFailed = false
+        do {
+            let url = try session.writePDF(sheet)
+            exportURL = url
+            return url
+        } catch {
+            exportFailed = true
+            return nil
+        }
+    }
+
+    func finishExport(in session: FamilySession, at url: URL, failed: Bool = false) {
+        guard exportURL == url else { return }
+        exportFailed = !session.removePDF(url) || failed
+        exportURL = nil
+    }
+}
+
+struct WorksheetShareSheet: UIViewControllerRepresentable {
+    let url: URL
+    let finish: (Bool) -> Void
+
+    func makeUIViewController(context: Context) -> UIActivityViewController { makeController() }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+
+    func makeController() -> UIActivityViewController {
+        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        controller.completionWithItemsHandler = { _, _, _, error in finish(error != nil) }
+        return controller
     }
 }

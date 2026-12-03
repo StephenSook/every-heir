@@ -281,9 +281,8 @@ internal data class OwnFamilyEntry(
         /** The phone's evidence date is typed, where the web's is a date input that only takes a date. */
         const val dayMessage = "Enter each evidence date as YYYY-MM-DD."
         const val failedMessage = "The family could not be worked out. Your entered facts are still here."
-        const val privacy = "Your facts stay on this phone unless you print, save or share the worksheet."
         const val courtExample = "Try the 1899 court death"
-        /** The line that replaces [privacy] once the court example is loaded, in the web's words. */
+        /** The line shown once the court example is loaded, in the web's words. */
         const val courtExampleLine = "Filled from the 1899 court record. Answer the widow's election, then work out shares."
 
         fun duplicateMarriageMessage(name: String) = "$name is in more than one marriage. Enter each marriage once."

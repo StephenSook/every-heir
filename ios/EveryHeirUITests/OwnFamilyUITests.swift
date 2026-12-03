@@ -17,6 +17,37 @@ final class OwnFamilyUITests: XCTestCase {
         app.terminate()
     }
 
+    func testOwnFamilyPrivacyNoticeStartsCollapsedAndExplainsRisk() {
+        let engine = app.staticTexts["engine-cell"]
+        XCTAssertTrue(engine.waitForExistence(timeout: 30))
+        wait(for: engine, "label CONTAINS[c] %@", "verified on this phone")
+        let start = app.buttons["start-own-family"]
+        start.tap()
+
+        let title = app.staticTexts["own-privacy-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        XCTAssertEqual(title.label, "Your family stays on this device")
+        XCTAssertEqual(app.staticTexts["own-privacy"].label,
+            "Nothing you type is sent anywhere. Every Heir has no account and stores nothing on a server. "
+                + "What you add stays only on this phone. It's cleared the next time the app starts after being closed.")
+        XCTAssertLessThan(title.frame.minY, app.buttons["court-example"].frame.minY)
+
+        let why = app.buttons["own-privacy-why"]
+        let details = app.staticTexts["own-privacy-details"]
+        XCTAssertEqual(why.label, "Why this matters")
+        XCTAssertEqual(why.value as? String, "Collapsed")
+        XCTAssertFalse(details.exists)
+        why.tap()
+        XCTAssertTrue(details.waitForExistence(timeout: 10))
+        XCTAssertEqual(why.value as? String, "Expanded")
+        XCTAssertEqual(details.label,
+            "Some buyers look for heirs who don't know they own a share, buy it cheaply, and then ask a court to divide or sell the whole property. "
+                + "A list of your family's owners can help them. Keep your worksheet private, and share it only with your lawyer.")
+        why.tap()
+        XCTAssertEqual(why.value as? String, "Collapsed")
+        XCTAssertFalse(details.exists)
+    }
+
     func testAnEnteredFamilyGetsSharesAndTheWorksheetSaysWhatItAssumes() throws {
         let court = try ThreeScreensUITests.courtHeadline()
         let cell = app.staticTexts["engine-cell"]
@@ -25,8 +56,6 @@ final class OwnFamilyUITests: XCTestCase {
 
         app.buttons["start-own-family"].tap()
         XCTAssertTrue(app.staticTexts["Start your own family"].waitForExistence(timeout: 10))
-        XCTAssertTrue(
-            app.staticTexts["Your facts stay on this phone unless you print, save or share the worksheet."].exists)
         XCTAssertFalse(app.buttons["work-out-shares"].isEnabled, "an empty form can be sent")
         type("own-holder", "a first holder")
         type("own-tract", "the home place")
@@ -85,6 +114,9 @@ final class OwnFamilyUITests: XCTestCase {
             + " outside the marriage without proof, not the parent's killer, as entered."
         let link = app.staticTexts.matching(NSPredicate(format: "label == %@", assumption)).firstMatch
         XCTAssertTrue(link.waitForExistence(timeout: 30))
+        let privacy = app.staticTexts["worksheet-privacy"]
+        XCTAssertEqual(privacy.label, "Private. This lists your family's owners. Share it only with your lawyer.")
+        XCTAssertLessThan(privacy.frame.minY, app.staticTexts["the home place"].frame.minY)
         XCTAssertTrue(element("deeds-line").exists)
         XCTAssertTrue(app.staticTexts["legal-line"].exists)
         snap("own-worksheet")

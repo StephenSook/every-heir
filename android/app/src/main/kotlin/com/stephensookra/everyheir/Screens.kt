@@ -1,6 +1,10 @@
 package com.stephensookra.everyheir
 
+import android.content.Intent
+import android.view.inputmethod.EditorInfo
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,11 +30,15 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.PlatformTextInputInterceptor
+import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -69,6 +77,7 @@ private const val disclaimer = "A worksheet to bring to a lawyer. Not legal advi
 internal const val legalFooter = "Georgia only. " + disclaimer
 internal const val landLegal = "Georgia only. Not legal advice."
 internal const val limitLine = "Owners under the facts entered here. A lawyer confirms who must sign."
+internal const val retentionLine = "What you add stays only on this phone. It's cleared the next time the app starts after being closed."
 
 @Composable
 internal fun EveryHeir(model: FamilyViewModel) {
@@ -80,13 +89,15 @@ internal fun EveryHeir(model: FamilyViewModel) {
     val land = snapshot?.days?.getOrNull(model.selected)
     val holding = land?.holdings?.firstOrNull { it.owner.id == pathOwner }
     val worksheet = model.worksheet
+    val shareContract = remember { ActivityResultContracts.StartActivityForResult() }
+    val shareLauncher = rememberLauncherForActivityResult(shareContract) { model.worksheetShare.finish() }
     BackHandler(worksheet != null || holding != null) {
         model.closeWorksheet()
         pathOwner = null
     }
     Column(Modifier.fillMaxSize().background(Palette.paper).safeDrawingPadding()) {
         if (worksheet != null) {
-            WorksheetScreen(worksheet, model::closeWorksheet)
+            WorksheetScreen(worksheet, model.worksheetShare, { shareLauncher.launch(it) }, model::closeWorksheet)
         } else if (holding != null) {
             SharePathsScreen(holding, snapshot::assumptions) { pathOwner = null }
         } else {
@@ -218,10 +229,8 @@ private fun AboutSheet(close: () -> Unit) {
                 "It opens on a real family from a 1924 Georgia court case. You can add a relative the record left out and see every share change.",
                 Modifier.testTag("about-court"),
             )
-            Text(
-                "What you add stays on this phone and is cleared the next time the app opens. It leaves the phone only if you share or print the worksheet.",
-                Modifier.testTag("about-cleared"),
-            )
+            Text(retentionLine, Modifier.testTag("about-cleared"))
+            Text("It leaves the phone only if you share or print the worksheet.", Modifier.testTag("about-export"))
             Text("The app collects no data. It has no account and sends nothing anywhere.", Modifier.testTag("about-no-data"))
             Text(disclaimer, Modifier.testTag("about-legal"), fontWeight = FontWeight.Bold)
             val underlined = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
@@ -345,11 +354,11 @@ private fun OwnerRow(holding: Holding, pattern: LandLayout.Pattern?, sharePaths:
 @Composable
 private fun AddRelativeSheet(snapshot: FamilySnapshot, model: FamilyViewModel, close: () -> Unit) {
     val latest = snapshot.days.lastOrNull()?.moment
-    var name by rememberSaveable { mutableStateOf("") }
-    var born by rememberSaveable { mutableStateOf("") }
-    var alive by rememberSaveable { mutableStateOf(snapshot.recordDate?.toString().orEmpty()) }
-    var parent by rememberSaveable { mutableStateOf(latest?.id ?: snapshot.people.firstOrNull()?.id.orEmpty()) }
-    var eligibility by rememberSaveable { mutableStateOf<ChildEligibility?>(null) }
+    var name by remember { mutableStateOf("") }
+    var born by remember { mutableStateOf("") }
+    var alive by remember { mutableStateOf(snapshot.recordDate?.toString().orEmpty()) }
+    var parent by remember { mutableStateOf(latest?.id ?: snapshot.people.firstOrNull()?.id.orEmpty()) }
+    var eligibility by remember { mutableStateOf<ChildEligibility?>(null) }
     // True once a child was added while this sheet is open: the button is then Close, through Undo too.
     var changed by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(model.before) { if (model.before != null) changed = true }
@@ -396,7 +405,8 @@ private fun AddRelativeSheet(snapshot: FamilySnapshot, model: FamilyViewModel, c
                     Modifier.fillMaxWidth().testTag("preset-child"), enabled = canEdit,
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    EditField(name, { name = it }, "Name or role", "a child nobody listed", "field-name", canEdit)
+                    EditField(name, { name = it }, "Name or role", "a child nobody listed", "field-name", canEdit,
+                        privateInput = true)
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         MicroLabel("Child of")
                         Box {
@@ -465,19 +475,32 @@ private fun AddRelativeSheet(snapshot: FamilySnapshot, model: FamilyViewModel, c
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
+private val noKeyboardLearning = PlatformTextInputInterceptor { request, next ->
+    next.startInputMethod(PlatformTextInputMethodRequest { info ->
+        request.createInputConnection(info).also {
+            info.imeOptions = info.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+        }
+    })
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun EditField(
     value: String, change: (String) -> Unit, label: String, placeholder: String, tag: String, enabled: Boolean,
-    keyboard: KeyboardType = KeyboardType.Text,
+    keyboard: KeyboardType = KeyboardType.Text, privateInput: Boolean = false,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         MicroLabel(label)
-        OutlinedTextField(
-            value, change,
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag).semantics { contentDescription = label },
-            enabled = enabled, placeholder = { Text(placeholder) }, singleLine = true,
-            shape = RectangleShape, keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-        )
+        val field: @Composable () -> Unit = {
+            OutlinedTextField(
+                value, change,
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag).semantics { contentDescription = label },
+                enabled = enabled, placeholder = { Text(placeholder) }, singleLine = true,
+                shape = RectangleShape, keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+            )
+        }
+        if (privateInput) InterceptPlatformTextInput(noKeyboardLearning, field) else field()
     }
 }
 
@@ -552,17 +575,17 @@ private fun AsOfRefusalCard(refusal: AsOfRefusal) {
 }
 
 @Composable
-private fun WorksheetScreen(worksheet: OpenWorksheet, back: () -> Unit) {
+private fun WorksheetScreen(worksheet: OpenWorksheet, share: WorksheetShare, launchShare: (Intent) -> Unit, back: () -> Unit) {
     val context = LocalContext.current
     val (snapshot, land, made, text) = worksheet
     var exportError by rememberSaveable { mutableStateOf(false) }
-    val pdf = remember(context, worksheet) { WorksheetPdf(context, text) }
     Column {
         DocumentHeader("Worksheet", back)
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
+            if (snapshot.own) Text(worksheetPrivacyLine, Modifier.testTag("worksheet-privacy"), fontWeight = FontWeight.Bold)
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Title(snapshot.tract, 24)
                 Text("As of ${land.day}")
@@ -584,11 +607,16 @@ private fun WorksheetScreen(worksheet: OpenWorksheet, back: () -> Unit) {
             }
             Text(legalFooter, Modifier.testTag("legal-line"), fontWeight = FontWeight.Bold)
         }
-        if (exportError) Text("The worksheet could not be made.", Modifier.padding(horizontal = 16.dp), color = Palette.stop)
+        val problem = when {
+            share.cleanupFailed -> "The worksheet PDF could not be cleared from this phone."
+            exportError -> "The worksheet could not be made."
+            else -> null
+        }
+        if (problem != null) Text(problem, Modifier.padding(horizontal = 16.dp), color = Palette.stop)
         BottomActions {
-            Action("Share", { exportError = !shareWorksheet(context, pdf) },
-                Modifier.weight(1f).testTag("share-pdf"), Palette.ink)
-            Action("Print", { exportError = !printWorksheet(context, pdf) },
+            Action("Share", { exportError = !share.start(WorksheetPdf(context, text), launchShare) },
+                Modifier.weight(1f).testTag("share-pdf"), Palette.ink, enabled = !share.active)
+            Action("Print", { exportError = !printWorksheet(context, WorksheetPdf(context, text)) },
                 Modifier.weight(1f).testTag("print-pdf"), Palette.slate)
         }
     }

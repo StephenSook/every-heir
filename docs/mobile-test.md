@@ -7,9 +7,9 @@ app to 1.0.0 (1). The run records below apply to the builds and commits named in
 
 | Source directory | Test functions defined |
 |---|---:|
-| `ios/EveryHeirTests` | 110 |
-| `ios/EveryHeirUITests` | 13 |
-| `android/app/src/androidTest` | 111 |
+| `ios/EveryHeirTests` | 116 |
+| `ios/EveryHeirUITests` | 14 |
+| `android/app/src/androidTest` | 119 |
 | `android/core/src/test` | 27 |
 
 From the repo root, count Swift `func test...` declarations and Kotlin functions marked `@Test`.
@@ -19,7 +19,7 @@ Sum the file counts for each directory from these searches.
     rg --count-matches -g '*.kt' '^[[:space:]]*@Test\b' android/app/src/androidTest android/core/src/test
 
 These are source counts. XCTest can run inherited contract tests in both test classes.
-One of the 13 iPhone UI functions captures store screenshots and requires a capture path.
+One of the 14 iPhone UI functions captures store screenshots and requires a capture path.
 Each device record below lists the tests run on that build.
 
 ## iPhone submit gate (NG2)

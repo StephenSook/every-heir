@@ -126,6 +126,7 @@ internal enum class ChildEligibility { Yes, No, Unknown }
 
 internal interface FamilySession : AutoCloseable {
     val factsClearedOnOpen: Boolean get() = true
+    val factsCleanupFailed: Boolean get() = false
     fun open(): FamilySnapshot
     fun addChild(
         name: String, parent: String, bornYear: String, aliveOn: String, eligibility: ChildEligibility?,
@@ -151,7 +152,7 @@ internal interface FamilySession : AutoCloseable {
 internal class FamilyStore(
     private val assets: AssetManager,
     private val cache: File,
-    private val removeStaleStore: (File) -> Boolean = { directory ->
+    private val removeWorkingStore: (File) -> Boolean = { directory ->
         directory.toPath().deleteRecursively()
         true
     },
@@ -166,6 +167,8 @@ internal class FamilyStore(
     private var added = 0
     private var opened: Opened? = null
     override var factsClearedOnOpen = true
+        private set
+    override var factsCleanupFailed = false
         private set
 
     data class Stop(val code: String, val reason: String, val fix: String, val detail: String)
@@ -205,7 +208,7 @@ internal class FamilyStore(
         } ?: return false
         var cleared = true
         for (directory in directories) {
-            if (!clearLaunchItem(directory, removeStaleStore)) cleared = false
+            if (!clearLaunchItem(directory, removeWorkingStore)) cleared = false
         }
         return cleared
     }
@@ -253,6 +256,7 @@ internal class FamilyStore(
             is OwnFamilyEntry.Checked.Ready -> checked.calls
         }
         val dir = Files.createTempDirectory(cache.toPath(), "every-heir-own-").toFile()
+        var adopted = false
         try {
             val working = dir.resolve("own-family.rl")
             val manifest = assets.open("data/MANIFEST.sha256").bufferedReader().use { it.readText() }
@@ -260,18 +264,15 @@ internal class FamilyStore(
             val attempt = BundledStore.openVerified(assets, working, store = BundledStore.Store.RulesOnly).use { db ->
                 enterOwn(db, calls, digest)
             }
-            if (attempt !is OwnAttempt.Shown) {
-                dir.deleteRecursively()
-                return attempt
-            }
+            if (attempt !is OwnAttempt.Shown) return attempt
             close()
             opened = Opened(dir, attempt.snapshot, working)
+            adopted = true
             edits.clear()
             added = 0
             return attempt
-        } catch (error: Exception) {
-            dir.deleteRecursively()
-            throw error
+        } finally {
+            if (!adopted) discardWorkingStore(dir)
         }
     }
 
@@ -334,8 +335,13 @@ internal class FamilyStore(
     }
 
     override fun close() {
-        opened?.directory?.deleteRecursively()
+        val old = opened
         opened = null
+        old?.let { discardWorkingStore(it.directory) }
+    }
+
+    private fun discardWorkingStore(directory: File) {
+        if (!clearLaunchItem(directory, removeWorkingStore)) factsCleanupFailed = true
     }
 
     private fun apply(changes: List<Edit.Change>): Attempt {
@@ -433,7 +439,7 @@ internal class FamilyStore(
             }
             return Opened(dir, snapshot)
         } catch (error: Exception) {
-            dir.deleteRecursively()
+            discardWorkingStore(dir)
             throw error
         }
     }

@@ -2,17 +2,25 @@ package com.stephensookra.everyheir
 
 import android.graphics.Bitmap
 import android.os.SystemClock
+import android.view.inputmethod.EditorInfo
+import androidx.activity.compose.setContent
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.InterceptPlatformTextInput
+import androidx.compose.ui.platform.PlatformTextInputInterceptor
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.stephensookra.everyheir.core.Rational
 import com.stephensookra.everyheir.engine.RefusalCopy
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.awaitCancellation
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -42,6 +50,71 @@ class OwnFamilyScreenTest {
     }
 
     @Test
+    fun ownFamilyPrivacyNoticeStartsCollapsedAndExplainsRisk() {
+        click("start-own-family")
+        waitForTag("own-form")
+        val title = tag("own-privacy-title").assertTextEquals("Your family stays on this device")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        tag("own-privacy").assertTextEquals(
+            "Nothing you type is sent anywhere. Every Heir has no account and stores nothing on a server. " +
+                "What you add stays only on this phone. It's cleared the next time the app starts after being closed.",
+        )
+        assertTrue(title.fetchSemanticsNode().boundsInRoot.top < tag("court-example").fetchSemanticsNode().boundsInRoot.top)
+
+        val why = tag("own-privacy-why").assertTextEquals("Why this matters").assertHasClickAction()
+        why.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
+        tag("own-privacy-details").assertDoesNotExist()
+        click("own-privacy-why")
+        why.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
+        tag("own-privacy-details").assertTextEquals(
+            "Some buyers look for heirs who don't know they own a share, buy it cheaply, and then ask a court to divide or sell the whole property. " +
+                "A list of your family's owners can help them. Keep your worksheet private, and share it only with your lawyer.",
+        )
+        click("own-privacy-why")
+        why.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
+        tag("own-privacy-details").assertDoesNotExist()
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun nameAndPlaceFieldsAskTheKeyboardNotToLearn() {
+        val flags = AtomicReference<Int?>()
+        val capture = PlatformTextInputInterceptor { request, _ ->
+            val info = EditorInfo()
+            val connection = request.createInputConnection(info)
+            flags.set(info.imeOptions)
+            try {
+                awaitCancellation()
+            } finally {
+                connection.closeConnection()
+            }
+        }
+        ui.runOnUiThread {
+            val model = ViewModelProvider(ui.activity)[FamilyViewModel::class.java]
+            ui.activity.setContent { EveryHeirTheme { InterceptPlatformTextInput(capture) { EveryHeir(model) } } }
+        }
+        fun check(field: String, privateInput: Boolean) {
+            flags.set(null)
+            aim(tag(field)).performTouchInput { click() }
+            tag(field).assertIsFocused()
+            ui.waitUntil(timeoutMillis = 5_000) { flags.get() != null }
+            val noLearning = (flags.get()!! and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0
+            assertEquals(field, privateInput, noLearning)
+        }
+
+        click("add-relative")
+        check("field-name", true)
+        click("close-sheet")
+        click("start-own-family")
+        waitForTag("own-form")
+        check("own-holder", true)
+        check("own-tract", true)
+        check("own-share", false)
+        click("add-heir")
+        check("heir-1-name", true)
+    }
+
+    @Test
     fun anEnteredFamilyGetsSharesAndTheWorksheetSaysWhatItAssumes() {
         val court = instrumentation.context.assets.open("export/reed-v-norman.json").bufferedReader()
             .use { JSONObject(it.readText()) }.getJSONObject("expected")
@@ -50,7 +123,6 @@ class OwnFamilyScreenTest {
         click("start-own-family")
         waitForTag("own-form")
         ui.onNode(hasText("Start your own family") and hasAnyAncestor(hasTestTag("own-form"))).assertExists()
-        tag("own-privacy").assertTextEquals("Your facts stay on this phone unless you print, save or share the worksheet.")
         reveal(tag("work-out-shares")).assertIsNotEnabled()
         type("own-holder", "a first holder")
         type("own-tract", "the home place")
@@ -107,6 +179,10 @@ class OwnFamilyScreenTest {
 
         click("open-worksheet")
         waitForTag("share-pdf")
+        val privacy = tag("worksheet-privacy").assertTextEquals(
+            "Private. This lists your family's owners. Share it only with your lawyer.",
+        )
+        assertTrue(privacy.fetchSemanticsNode().boundsInRoot.top < ui.onNodeWithText("the home place").fetchSemanticsNode().boundsInRoot.top)
         val assumption = "a child is treated as a birth child able to inherit from a first holder: not adopted out, not born" +
             " outside the marriage without proof, not the parent's killer, as entered."
         reveal(ui.onNode(hasTestTag("link-assumption") and hasText(assumption))).assertTextEquals(assumption)
@@ -235,7 +311,7 @@ class OwnFamilyScreenTest {
         waitForTag("own-form")
         type("own-share", "1/3")
         click("court-example")
-        tag("own-privacy").assertTextEquals("Filled from the 1899 court record. Answer the widow's election, then work out shares.")
+        tag("own-court-example-line").assertTextEquals("Filled from the 1899 court record. Answer the widow's election, then work out shares.")
         tag("own-holder").assert(hasText("J. J. Reed"))
         tag("own-tract").assert(hasText("the premises in dispute, Catoosa County"))
         tag("own-share").assert(hasText("1/1"))

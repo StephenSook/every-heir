@@ -14,6 +14,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.stephensookra.everyheir.engine.FamilyStore
+import com.stephensookra.everyheir.engine.OwnFamilyEntry
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -169,7 +170,67 @@ class LaunchCleanupTest {
         notice().assertDoesNotExist()
     }
 
-    private fun launch(removeFacts: ((File) -> Boolean)? = null, removePdf: ((File) -> Boolean)? = null) {
+    @Test
+    fun refusedOwnStoreRetriesAndShowsNoticeIfTheFactsRemain() {
+        val removals = mutableListOf<File>()
+        val model = launch(removeFacts = { file ->
+            if (file == staleStore || !file.resolve("own-family.rl").isFile) {
+                file.deleteRecursively()
+            } else {
+                removals.add(file)
+                throw IOException("Test fixture deletion failed")
+            }
+        })
+        val entry = OwnFamilyEntry(holder = "Test holder", tract = "Test tract", share = "1/1", death = "2010-05-01")
+        val refusal = enter(model, entry) as FamilyStore.OwnAttempt.Refused
+
+        assertEquals("no_heirs_in_scope", refusal.stop.code)
+        val directory = removals.first()
+        assertEquals(listOf(directory, directory), removals)
+        assertTrue(directory.resolve("own-family.rl").isFile)
+        notice().assertTextEquals("Facts entered last time could not be cleared from this phone.")
+        ui.onNodeWithTag("as-of").assertTextContains("Rachel Norman Reed", substring = true)
+    }
+
+    @Test
+    fun replacedOwnStoreRetriesAndShowsNoticeIfTheFactsRemain() {
+        val removals = mutableListOf<File>()
+        val model = launch(removeFacts = { file ->
+            if (file == staleStore || !file.resolve("own-family.rl").isFile) {
+                file.deleteRecursively()
+            } else {
+                removals.add(file)
+                false
+            }
+        })
+        var entry = OwnFamilyEntry(holder = "Test holder", tract = "Test tract", share = "1/1", death = "2010-05-01")
+            .addHeir()
+        val heir = entry.heirs.single().id
+        entry = entry.rename(heir, "Test child").heir(heir) { it.copy(evidence = OwnFamilyEntry.Evidence.Alive, day = "2015-01-01") }
+            .addChildLink()
+        val link = entry.children.single().id
+        entry = entry.relink(link, child = heir, parent = OwnFamilyEntry.holderId).answer(link, true)
+        assertTrue(enter(model, entry) is FamilyStore.OwnAttempt.Shown)
+        val directory = cache.listFiles().orEmpty().single { it.resolve("own-family.rl").isFile }
+
+        ui.runOnUiThread { model.backToCourt() }
+        worker.submit(Runnable {}).get(30, TimeUnit.SECONDS)
+        notice().assertTextEquals("Facts entered last time could not be cleared from this phone.")
+        ui.onNodeWithTag("as-of").assertTextContains("Rachel Norman Reed", substring = true)
+        assertEquals(listOf(directory, directory), removals)
+        assertTrue(directory.resolve("own-family.rl").isFile)
+    }
+
+    private fun enter(model: FamilyViewModel, entry: OwnFamilyEntry): FamilyStore.OwnAttempt {
+        ui.runOnUiThread { model.readElectionEras() }
+        worker.submit(Runnable {}).get(30, TimeUnit.SECONDS)
+        var attempt: FamilyStore.OwnAttempt? = null
+        ui.runOnIdle { model.startOwn(entry) { attempt = it } }
+        worker.submit(Runnable {}).get(30, TimeUnit.SECONDS)
+        return ui.runOnIdle { checkNotNull(attempt) }
+    }
+
+    private fun launch(removeFacts: ((File) -> Boolean)? = null, removePdf: ((File) -> Boolean)? = null): FamilyViewModel {
         val app = ui.activity.application
         val context = object : ContextWrapper(app) {
             override fun getCacheDir(): File = cache
@@ -186,13 +247,15 @@ class LaunchCleanupTest {
                 }
             }
         }
-        ui.runOnUiThread {
+        val model = ui.runOnUiThread {
             val model = ViewModelProvider(models, factory)[FamilyViewModel::class.java]
             ui.activity.setContent { EveryHeirTheme { EveryHeir(model) } }
+            model
         }
         worker.submit(Runnable {}).get(30, TimeUnit.SECONDS)
         ui.onNodeWithTag("as-of").assertTextContains("Rachel Norman Reed", substring = true)
         ui.onNodeWithTag("add-relative").assertIsEnabled()
+        return model
     }
 
     private fun notice() = ui.onNodeWithTag("cleanup-notice")

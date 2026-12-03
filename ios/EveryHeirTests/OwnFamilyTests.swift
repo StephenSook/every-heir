@@ -1,5 +1,6 @@
 import EveryHeirCore
 import Foundation
+import PDFKit
 import XCTest
 
 @testable import EveryHeir
@@ -547,6 +548,47 @@ final class OwnFamilyTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path), [])
     }
 
+    func testRefusedOwnStoreRetriesAndReportsIfItRemains() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("own-refused-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        var removals: [URL] = []
+        let session = FamilySession(workRoot: root) { url in
+            removals.append(url)
+            throw CocoaError(.fileWriteNoPermission)
+        }
+        var entry = fromEmpty()
+        entry.heirs = []
+        entry.marriages = []
+        entry.children = []
+
+        guard case .refused(let card)? = await session.startOwn(entry, eras: []) else { return XCTFail("not refused") }
+        XCTAssertEqual(card.code, "no_heirs_in_scope")
+        let directory = try XCTUnwrap(removals.first)
+        XCTAssertEqual(removals, [directory, directory])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appendingPathComponent("own-family.rl").path))
+        XCTAssertEqual(session.cleanupNotice, "Facts entered last time could not be cleared from this phone.")
+    }
+
+    func testReplacingAnOwnStoreRetriesAndReportsIfItRemains() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("own-replaced-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        var removals: [URL] = []
+        let session = FamilySession(workRoot: root) { url in
+            removals.append(url)
+            throw CocoaError(.fileWriteNoPermission)
+        }
+        let shown = await session.startOwn(fromEmpty(), eras: [])
+        XCTAssertEqual(shown, .shown)
+        let directory = try XCTUnwrap(FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil).first)
+
+        await session.backToCourt()
+        XCTAssertFalse(session.isOwn)
+        XCTAssertEqual(session.stage, .ready(.verified))
+        XCTAssertEqual(removals, [directory, directory])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appendingPathComponent("own-family.rl").path))
+        XCTAssertEqual(session.cleanupNotice, "Facts entered last time could not be cleared from this phone.")
+    }
+
     /// The from-empty family, worked out on the phone, gets the engine's era and owners, read by
     /// name, and its worksheet prints the engine's assumptions for each death.
     func testAnEnteredFamilyGetsTheEnginesShares() async throws {
@@ -577,7 +619,12 @@ final class OwnFamilyTests: XCTestCase {
 
         let read = try await session.worksheet()
         let sheet = try XCTUnwrap(read)
+        let privacy = "Private. This lists your family's owners. Share it only with your lawyer."
         XCTAssertTrue(sheet.own)
+        XCTAssertEqual(sheet.text.components(separatedBy: "\n").first, privacy)
+        let ownPDF = try XCTUnwrap(PDFDocument(data: sheet.pdf()))
+        let firstPage = try XCTUnwrap(ownPDF.page(at: 0)?.string)
+        XCTAssertTrue(firstPage.split(whereSeparator: \.isWhitespace).joined(separator: " ").hasPrefix(privacy))
         XCTAssertTrue(sheet.text.contains(Worksheet.deeds))
         let plan = try XCTUnwrap(snapshot.plans.first)
         for step in sheet.owners.flatMap(\.lines).flatMap(\.steps) {
@@ -593,6 +640,9 @@ final class OwnFamilyTests: XCTestCase {
         let readCourt = try await session.worksheet()
         let court = try XCTUnwrap(readCourt)
         XCTAssertFalse(court.own)
+        XCTAssertFalse(court.text.contains(privacy))
+        let courtPDF = try XCTUnwrap(PDFDocument(data: court.pdf()))
+        XCTAssertFalse(try XCTUnwrap(courtPDF.string).contains(privacy))
         XCTAssertFalse(court.text.contains(Worksheet.deeds))
     }
 

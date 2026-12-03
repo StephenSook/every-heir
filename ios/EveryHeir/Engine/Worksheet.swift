@@ -138,6 +138,9 @@ struct Worksheet: Equatable, Sendable {
     static let limit = "Owners under the facts entered here. A lawyer confirms who must sign."
     /// The web's line for a family a person entered.
     static let deeds = "No sale or gift by an heir is recorded, and deeds are not read."
+    var privacyNotice: String? {
+        own ? "Private. This lists your family's owners. Share it only with your lawyer." : nil
+    }
 
     static func build(
         snapshot: Snapshot, owners: [OwnerRow], unclearRanges: [String], asOf: CivilDate, made: Date,
@@ -229,7 +232,9 @@ struct Worksheet: Equatable, Sendable {
 
     /// The sheet as plain text, in reading order: the PDF, the print and the tests read this.
     var text: String {
-        var out = ["EVERY HEIR WORKSHEET", place, "As of \(asOf)", ""]
+        var out: [String] = []
+        if let privacyNotice { out += [privacyNotice, ""] }
+        out += ["EVERY HEIR WORKSHEET", place, "As of \(asOf)", ""]
         if let refusal = asOfRefusal {
             out += refusal.ranges + [refusal.card.code, refusal.card.reason, refusal.card.fix, ""]
         } else {
@@ -278,7 +283,7 @@ struct Worksheet: Equatable, Sendable {
         for (i, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
             let s = String(line)
             let font: UIFont =
-                i == 0 ? head
+                i == (own ? 2 : 0) ? head
                 : (s == s.uppercased() && !s.isEmpty && s.first?.isLetter == true) ? mono
                 : (s.contains("Source:") || s.hasPrefix("Store SHA-256")) ? mono : body
             out.append(NSAttributedString(string: s + "\n", attributes: [.font: font, .foregroundColor: UIColor.black]))

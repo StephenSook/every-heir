@@ -464,6 +464,8 @@ class OwnFamilyTest {
         assertEquals(owners, land.holdings.associate { it.owner.name to "${it.owner.num}/${it.owner.den}" })
 
         val text = worksheetText(snapshot, land, "2026-12-02")
+        val privacy = "Private. This lists your family's owners. Share it only with your lawyer."
+        assertEquals(privacy, text.lineSequence().first())
         assertTrue(text.contains(deedsLine))
         val plan = (shown.deaths.single().outcome as Outcome.Ok).value
         for (transfer in land.holdings.flatMap { it.paths }.flatMap { it.transfers }) {
@@ -475,6 +477,7 @@ class OwnFamilyTest {
         assertFalse(court.own)
         assertNull(court.verificationFailure)
         val courtText = worksheetText(court, court.days.last(), "2026-12-02")
+        assertFalse(courtText.contains(privacy))
         assertFalse(courtText.contains(deedsLine))
     }
 

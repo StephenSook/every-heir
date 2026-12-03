@@ -97,8 +97,12 @@
         ]
       },
       {
-        "text": "Your facts stay on this phone unless you print, save or share the worksheet.",
-        "evidence": [{"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "static let privacy = \"Your facts stay on this phone unless you print, save or share the worksheet.\""}]
+        "text": "The app writes a worksheet PDF only when you tap Share or Print.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Button(\"Share\")"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Button(\"Print\")"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "let url = try session.writePDF(sheet)"}
+        ]
       }
     ],
     [
@@ -137,10 +141,11 @@
         ]
       },
       {
-        "text": "What you add is cleared the next time the app opens.",
+        "text": "What you add stays only on this phone. It's cleared the next time the app starts after being closed.",
         "evidence": [
           {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "let factsCleared = clearAtLaunch(workRoot)"},
-          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "is cleared the next time the app opens"}
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "let fallbackFactsCleared = clearAtLaunch(fallbackWorkRoot)"},
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "What you add stays only on this phone. It's cleared the next time the app starts after being closed."}
         ]
       }
     ],
@@ -233,20 +238,21 @@
         "evidence": [{"court_people_by": "1923-01-27"}]
       },
       {
-        "text": "Your facts stay on this phone unless you print, save or share the worksheet.",
+        "text": "The app writes a worksheet PDF only when you tap Share or Print.",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "static let privacy = \"Your facts stay on this phone unless you print, save or share the worksheet.\""},
-          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It leaves the phone only if you share or print the worksheet."},
-          {"file": "ios/scripts/guards.py", "has": "\"ios/EveryHeir\","}
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Button(\"Share\")"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Button(\"Print\")"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "let url = try session.writePDF(sheet)"}
         ]
       },
       {
-        "text": "By design, the app clears the relatives and families you enter the next time it opens.",
+        "text": "What you add stays only on this phone. It's cleared the next time the app starts after being closed.",
         "evidence": [
           {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "let directory = workRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)"},
           {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "let factsCleared = clearAtLaunch(workRoot)"},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "let fallbackFactsCleared = clearAtLaunch(fallbackWorkRoot)"},
           {"file": "ios/EveryHeir/App/EveryHeirApp.swift", "has": ".task { await session.open() }"},
-          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "is cleared the next time the app opens"}
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "What you add stays only on this phone. It's cleared the next time the app starts after being closed."}
         ]
       }
     ],
@@ -581,7 +587,7 @@
         "text": "Return to \"Worksheet\" and tap \"Share\" or \"Print\" for the PDF.",
         "evidence": [
           {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": ".navigationTitle(\"Worksheet\")"},
-          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Text(\"Share\")"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Button(\"Share\")"},
           {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Button(\"Print\")"},
           {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "accessibilityIdentifier(\"share-pdf\")"},
           {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "accessibilityIdentifier(\"print-pdf\")"},
@@ -643,8 +649,12 @@
         ]
       },
       {
-        "text": "Your facts stay on this phone unless you print, save or share the worksheet.",
-        "evidence": [{"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "static let privacy = \"Your facts stay on this phone unless you print, save or share the worksheet.\""}]
+        "text": "The app writes a worksheet PDF only when you tap Share or Print.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Button(\"Share\")"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Button(\"Print\")"},
+          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "let url = try session.writePDF(sheet)"}
+        ]
       }
     ],
     [

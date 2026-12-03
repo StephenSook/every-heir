@@ -216,8 +216,10 @@ list uses the same patterns. **Previous death** and **Next death** move through 
 A lawyer confirms who must sign."
 
 **About** says the app covers Georgia law, opens on a family from a 1924 Georgia court case,
-clears what you add at the next launch and collects no data. It shows "A worksheet to bring to
-a lawyer. Not legal advice." and a **Privacy policy** link. `check_listing.py` checks the URL.
+and collects no data. It says "What you add stays only on this phone. It's cleared the next time the app starts after being closed."
+It shows "A worksheet to bring to a lawyer. Not legal advice." and a **Privacy policy** link.
+`check_listing.py` checks the URL. A third-party keyboard with Full Access on iPhone can see
+what you type, and the app cannot prevent that.
 The headline, bar and list use `@LiveQuery` over `holdings` in `OwnersPanel`. A committed edit
 redraws them. The panel shows "Reading the store" while it loads another date or family. A share
 too large for the store shows the `share_arithmetic_out_of_range` stop card.
@@ -238,10 +240,11 @@ The lines follow settled deaths from the first holder, as `holdings` follows `PA
 A test compares their count with `paths` for every court owner and date. Removing the plans
 makes that check fail.
 
-**Share** opens the system share sheet for a US Letter PDF. **Print** opens the print controller
-with the same PDF. Launch clears the working copy and the `worksheets` folder in the app's
-temporary directory. It also clears `Every Heir worksheet *.pdf` files that builds 1 to 4 wrote
-directly in the temporary directory. Other files there stay in place.
+**Share** and **Print** each create a US Letter PDF when tapped. The app removes it when the
+share sheet or print dialog ends, including on cancel. Launch clears the app's
+`Library/Caches/working` folder, its fallback `tmp/every-heir-working` folder, and the
+`tmp/worksheets` folder. It also clears `Every Heir worksheet *.pdf` files that builds 1 to 4
+wrote directly in the temporary directory. Other files there stay in place.
 
 Each step quotes the law the way the engine's export does. `quotes_cited` reads, for every
 (era, quote id) a planned share cites, the store's `cite`, `text`, `reading_text` and `url`.
@@ -539,9 +542,9 @@ From `ios/scripts/scan-binary.sh` on the build 2 archive:
 - A failed read shows a message and no retry button. The iPhone's land screen shows "The owners
   could not be read" with the error, the own-family form shows "The family could not be worked
   out. Your entered facts are still here." when the rule eras can't be read, and the worksheet
-  shows "The worksheet could not be made" with the error, which also covers a PDF that can't be
-  written. Each reads the store bundled with the app and checked by its SHA-256 at launch, so a
-  retry would read the same bytes. Reopening the app opens the store again.
+  shows "The worksheet could not be made" with the error. A failed PDF export shows
+  "The worksheet could not be exported." These screens read the store bundled with the app,
+  whose SHA-256 the app checks at launch. Quit the app and open it again to retry the store.
 - A launch failure ("The store did not open" or "This copy did not verify") has no retry for the
   same reason: the bundled store either fails its SHA-256 check or will not open, and reading it
   again cannot change that.

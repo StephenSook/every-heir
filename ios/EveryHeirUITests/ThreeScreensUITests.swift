@@ -138,6 +138,7 @@ final class ThreeScreensUITests: XCTestCase {
         let legal = app.staticTexts["legal-line"]
         XCTAssertTrue(legal.waitForExistence(timeout: 30))
         XCTAssertEqual(legal.label, legalLine)
+        XCTAssertFalse(app.staticTexts["worksheet-privacy"].exists)
         XCTAssertTrue(app.buttons["print-pdf"].exists)
         // Each step's section is a link to its source, labelled with the cite.
         XCTAssertTrue(element("cite-link").waitForExistence(timeout: 10))
@@ -172,7 +173,8 @@ final class ThreeScreensUITests: XCTestCase {
         let georgia = element("about-georgia")
         XCTAssertTrue(georgia.waitForExistence(timeout: 10))
         XCTAssertTrue(georgia.label.contains("Georgia law only"), georgia.label)
-        XCTAssertTrue(element("about-cleared").label.contains("cleared the next time the app opens"))
+        XCTAssertEqual(element("about-cleared").label,
+            "What you add stays only on this phone. It's cleared the next time the app starts after being closed.")
         XCTAssertTrue(element("about-legal").label.contains("Not legal advice"))
         XCTAssertTrue(element("privacy-link").exists)
         app.buttons["close-about"].tap()
