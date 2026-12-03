@@ -126,9 +126,27 @@ Each row is a question the CLI, the page or the apps ask the store, the pattern 
 - `[cli, "clone", str(folder), str(dest)]`
 <!-- CLAIMS:END -->
 
+`scripts/rollback_check.py` copies the committed store, writes one node in a transaction, rolls it back, and shows that the counts and the file's SHA-256 are unchanged.
+
+```bash
+uv run python scripts/rollback_check.py
+```
+
+It prints:
+
+```text
+committed store data/every-heir.rl: 44 nodes, 49 relationships
+copy opened for writing: 44 nodes, 49 relationships
+after one CREATE inside the transaction: 45 nodes, 49 relationships
+after rollback_transaction: 44 nodes, 49 relationships, no rollback-probe node
+data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
+```
+
 ## Setup and run
 
 You need bash and Python 3.12 or later. [uv](https://docs.astral.sh/uv/getting-started/installation/) is the fast path, but you don't need it. There's no key, no account and no Docker.
+
+`bash scripts/ci_local.sh` runs every check CI runs, in the same order, and reports each check's own exit code. If Node can't run, set `CI_LOCAL_SKIP_WEB=1` and the web steps print `NOT RUN`.
 
 ### Docker Compose
 
