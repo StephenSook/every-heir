@@ -387,31 +387,37 @@ def command_problems(
 RUN_INPUTS = ("src", "cypher", "rules", "families", "pyproject.toml", "uv.lock")
 
 
+def _record_commits(root: Path, folder: Path) -> list[str] | None:
+    """Every commit that changed a file in a record folder, oldest first. None if git fails."""
+    rc, out = _git(root, "log", "--format=%H", "--reverse", "--", str(folder))
+    return out.splitlines() if rc == 0 else None
+
+
 def input_problems(root: Path, commit: str) -> list[str]:
-    """Each record set must sit in a commit whose run inputs are the registration commit's. Git
-    can't show a file edited but never committed while a run was going, so this binds the
-    committed inputs only."""
+    """Every commit that added, rewrote, deleted or re-added a file in a record set's folder must
+    have the registration commit's run inputs. Git can't show a file edited but never committed
+    while a run was going, so this binds the committed inputs only."""
     found: list[str] = []
     for folder in sorted(p for p in (root / RECORDS).glob("*") if (p / "runs.json").is_file()):
         name = f"{RECORDS}/{folder.name}"
-        rc, added = _git(root, "log", "--diff-filter=A", "--format=%H", "--reverse", "--",
-                         str(folder / "runs.json"))  # fmt: skip
-        first = added.splitlines()[0] if rc == 0 and added else ""
-        if rc != 0 or not first:
+        commits = _record_commits(root, folder)
+        if not commits:
             found.append(f"{name}: no commit records it yet, so its run inputs can't be compared")
             continue
-        rc, changed = _git(root, "diff", "--name-only", commit, first, "--", *RUN_INPUTS)
-        if rc != 0:
-            found.append(
-                f"{name}: could not compare its run inputs with the registration commit"
-                f" {commit[:12]}"
-            )
-        elif changed:
-            tops = sorted({line.split("/", 1)[0] for line in changed.splitlines()})
-            found.append(
-                f"{name}: its run inputs changed between the registration commit and the commit"
-                f" that recorded it ({', '.join(tops)})"
-            )
+        for sha in commits:
+            rc, changed = _git(root, "diff", "--name-only", commit, sha, "--", *RUN_INPUTS)
+            if rc != 0:
+                found.append(
+                    f"{name}: could not compare its run inputs with the registration commit"
+                    f" {commit[:12]}"
+                )
+                break
+            if changed:
+                tops = sorted({line.split("/", 1)[0] for line in changed.splitlines()})
+                found.append(
+                    f"{name}: its run inputs at {sha[:12]}, a commit that changed its files,"
+                    f" differ from the registration commit's ({', '.join(tops)})"
+                )
     return found
 
 

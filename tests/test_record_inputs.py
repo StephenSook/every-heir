@@ -1,7 +1,7 @@
-"""`model-test --check` binds each record set to the code and data its runs read. Git names the
-commit that added the set's runs.json, and every run input there (the package, the Cypher, the
-rules, the family files and the lockfiles) must match the registration commit. A run input that
-changed in between is a problem."""
+"""`model-test --check` binds each record set to the code and data its runs read. Every commit
+that changed a file in the set's folder must have the registration commit's run inputs (the
+package, the Cypher, the rules, the family files and the lockfiles). A commit that adds, rewrites
+or re-adds a record from other inputs is a problem."""
 
 from __future__ import annotations
 
@@ -44,15 +44,53 @@ def test_the_committed_record_sets_ran_on_the_registered_inputs() -> None:
     assert records.input_problems(REPO_ROOT, commit) == []
 
 
+def changed_at(root: Path, what: str = "src") -> str:
+    sha = git(root, "rev-parse", "HEAD")
+    return (
+        f"{records.RECORDS}/x: its run inputs at {sha[:12]}, a commit that changed its files,"
+        f" differ from the registration commit's ({what})"
+    )
+
+
+def change_the_code(root: Path, value: str = "2") -> None:
+    (root / "src" / "a.py").write_text(f"x = {value}\n", encoding="utf-8")
+    git(root, "commit", "-q", "-am", "change the code")
+
+
 def test_a_record_set_added_after_an_input_changed_is_a_problem(tmp_path: Path) -> None:
     root, registered = repo(tmp_path)
-    (root / "src" / "a.py").write_text("x = 2\n", encoding="utf-8")
-    git(root, "commit", "-q", "-am", "change the code")
+    change_the_code(root)
     record(root)
-    assert records.input_problems(root, registered) == [
-        f"{records.RECORDS}/x: its run inputs changed between the registration commit and the"
-        " commit that recorded it (src)"
-    ]
+    assert records.input_problems(root, registered) == [changed_at(root)]
+
+
+def test_a_rewrite_after_the_add_from_changed_inputs_is_a_problem(tmp_path: Path) -> None:
+    root, registered = repo(tmp_path)
+    record(root)
+    change_the_code(root)
+    (root / records.RECORDS / "x" / "runs.json").write_text("[1]\n", encoding="utf-8")
+    git(root, "commit", "-q", "-am", "rewrite the record")
+    assert records.input_problems(root, registered) == [changed_at(root)]
+
+
+def test_a_summary_rewrite_from_changed_inputs_is_a_problem(tmp_path: Path) -> None:
+    root, registered = repo(tmp_path)
+    record(root)
+    change_the_code(root)
+    (root / records.RECORDS / "x" / "summary.json").write_text("{}\n", encoding="utf-8")
+    git(root, "add", ".")
+    git(root, "commit", "-q", "-m", "add a summary")
+    assert records.input_problems(root, registered) == [changed_at(root)]
+
+
+def test_a_delete_and_re_add_from_changed_inputs_is_a_problem(tmp_path: Path) -> None:
+    root, registered = repo(tmp_path)
+    record(root)
+    git(root, "rm", "-q", "-r", records.RECORDS)
+    git(root, "commit", "-q", "-m", "delete the record")
+    change_the_code(root)
+    record(root)
+    assert records.input_problems(root, registered) == [changed_at(root)]
 
 
 def test_an_unchanged_input_passes(tmp_path: Path) -> None:

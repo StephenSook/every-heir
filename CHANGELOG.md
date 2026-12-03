@@ -3187,3 +3187,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `model-test --check` and the FACTS writer now read the rules, the family files and the sealed record from the registration commit's own tree (`git archive` into a temporary folder), and build the case list and the expected prompts from that. eval/PREREG.md and eval/scoring.json are unchanged.
 - Why: the check built its case list from the live rules. Once the 1982 to 1997 eras are encoded, gigger-v-white would stop being a family the runs left out, and both committed record sets would fail a check they passed when they were made.
 - Checked: tests/test_check_registered.py failed first. In a local clone it breaks one quote in every era, so no era verifies under the live rules. The old check then reports problems and the new one reports none. The tree it reads holds the registration commit's rules byte for byte, and an unknown commit stops the check. `everyheir model-test --check` and `make_facts.py --check` pass on the committed records.
+
+### Check the run inputs at every commit that changed a record set, not only the one that added it
+
+- What: `model-test --check` now walks every commit that changed a file in a record set's folder (adds, rewrites, deletes, re-adds) and compares each one's run inputs with the registration commit's. Each commit whose inputs differ is its own problem, naming the commit.
+- Why: review round 2 found the check read only the first commit that added runs.json. A later rewrite from changed code, a summary.json rewrite, or a delete and re-add all passed.
+- Checked: three new tests in tests/test_record_inputs.py build each case in a temporary repo and failed first, returning no problem. Both committed record sets still pass, since each folder was changed by one commit only (fdbbbc7, 6f54332).
