@@ -243,3 +243,82 @@ def test_a_non_ascii_record_folder_is_followed_and_named_plainly(tmp_path: Path)
         f"{records.RECORDS}/rés: its files differ from the last commit (é.json), so what"
         " --check reads isn't what git recorded",
     ]
+
+
+def side_branch(root: Path, registered: str) -> str:
+    """Start a branch at the registration commit and return the branch to merge back into."""
+    home = git(root, "rev-parse", "--abbrev-ref", "HEAD")
+    git(root, "checkout", "-q", "-b", "side", registered)
+    return home
+
+
+def merge_side(root: Path, home: str) -> None:
+    git(root, "checkout", "-q", home)
+    git(root, "merge", "-q", "--no-ff", "-m", "merge side", "side")
+
+
+def test_a_record_hidden_behind_a_merge_is_still_checked(tmp_path: Path) -> None:
+    """The same record written on a side branch from other code: the merge's record files
+    equal its first parent's, and git's default history drops the side branch."""
+    root, registered = repo(tmp_path)
+    record(root)
+    home = side_branch(root, registered)
+    change_the_code(root)
+    record(root)
+    hidden = git(root, "rev-parse", "HEAD")
+    change_the_code(root, "1")
+    merge_side(root, home)
+    assert records.input_problems(root, registered) == [
+        f"{records.RECORDS}/x: its run inputs at {hidden[:12]}, a commit that changed its"
+        " files, differ from the registration commit's (src)"
+    ]
+
+
+def test_a_merge_that_leaves_the_records_as_the_first_parent_had_them_passes(
+    tmp_path: Path,
+) -> None:
+    """Like merging main into a branch that holds the records: the code moves, the records
+    don't."""
+    root, registered = repo(tmp_path)
+    record(root)
+    home = side_branch(root, registered)
+    change_the_code(root)
+    merge_side(root, home)
+    assert records.input_problems(root, registered) == []
+
+
+def test_a_merge_that_brings_the_records_from_the_side_passes(tmp_path: Path) -> None:
+    """Recorded on a side branch from the registered code, merged after the code moved on: the
+    side's own commit is checked, and the merge only carries its records."""
+    root, registered = repo(tmp_path)
+    home = side_branch(root, registered)
+    record(root)
+    git(root, "checkout", "-q", home)
+    change_the_code(root)
+    git(root, "merge", "-q", "--no-ff", "-m", "merge side", "side")
+    assert records.input_problems(root, registered) == []
+
+
+def test_a_side_branch_change_to_a_file_gone_by_the_merge_is_still_checked(
+    tmp_path: Path,
+) -> None:
+    """A file written into the record folder from other code and deleted before the merge has
+    no path at HEAD to follow, so only a walk of every parent finds it."""
+    root, registered = repo(tmp_path)
+    record(root)
+    home = side_branch(root, registered)
+    change_the_code(root)
+    notes = root / records.RECORDS / "x" / "notes.json"
+    notes.parent.mkdir(parents=True)
+    notes.write_text("{}\n", encoding="utf-8")
+    git(root, "add", ".")
+    git(root, "commit", "-q", "-m", "a note in the record folder")
+    hidden = git(root, "rev-parse", "HEAD")
+    change_the_code(root, "1")
+    git(root, "rm", "-q", f"{records.RECORDS}/x/notes.json")
+    git(root, "commit", "-q", "-m", "drop the note")
+    merge_side(root, home)
+    assert records.input_problems(root, registered) == [
+        f"{records.RECORDS}/x: its run inputs at {hidden[:12]}, a commit that changed its"
+        " files, differ from the registration commit's (src)"
+    ]

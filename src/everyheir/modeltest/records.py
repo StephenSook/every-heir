@@ -447,19 +447,46 @@ def record_folders(root: Path) -> list[Path]:
     return [root / RECORDS / name for name in sorted(names)]
 
 
+def _carried(root: Path, sha: str, folder: Path) -> bool | None:
+    """True when a merge leaves the record folder exactly as one of its parents had it: the
+    merge only carries that parent's records, and that parent's own commits are walked. None if
+    git fails."""
+    rc, line = _git(root, "rev-list", "--parents", "-n", "1", sha)
+    if rc:
+        return None
+    for parent in line.split()[1:]:
+        same = _git(root, "diff", "--quiet", parent, sha, "--", str(folder))[0]
+        if same not in (0, 1):
+            return None
+        if same == 0:
+            return True
+    return False
+
+
 def _record_commits(root: Path, folder: Path) -> list[str] | None:
-    """Every commit that changed a file in a record folder, oldest first, following each
-    committed file back through renames to the paths it had before. None if git fails."""
-    rc, out = _git(root, "log", "--format=%H", "--", str(folder))
+    """Every commit that changed a file in a record folder, oldest first, on every branch git
+    merged in (`--full-history`, so no side branch is dropped), following each committed file
+    back through renames. A merge that only carries one parent's records is left out. None if
+    git fails."""
+    rc, out = _git(root, "log", "--full-history", "--format=%H", "--", str(folder))
     tracked = _git_paths(root, "ls-files", "--", str(folder))
     if rc or tracked is None:
         return None
     found = set(out.splitlines())
     for path in tracked:
-        rc, followed = _git(root, "log", "--follow", "--format=%H", "--", path)
+        rc, followed = _git(root, "log", "--follow", "--full-history", "--format=%H", "--", path)
         if rc:
             return None
         found.update(followed.splitlines())
+    rc, merges = _git(root, "rev-list", "--merges", "HEAD")
+    if rc:
+        return None
+    for sha in found & set(merges.splitlines()):
+        carried = _carried(root, sha, folder)
+        if carried is None:
+            return None
+        if carried:
+            found.discard(sha)
     rc, order = _git(root, "rev-list", "--reverse", "--topo-order", "HEAD")
     if rc:
         return None
