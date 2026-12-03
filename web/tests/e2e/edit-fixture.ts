@@ -11,5 +11,6 @@ export async function addChild(page: Page, name: string) {
   await sheet.getByLabel('Parent', { exact: true }).selectOption('rachel-norman-reed');
   await sheet.getByLabel('Birth date').fill('1890-01-01');
   await sheet.getByLabel('Last known alive').fill('1923-01-27');
+  await sheet.getByRole('combobox', { name: new RegExp(`^Is ${name} a birth child able to inherit`) }).selectOption('yes');
   await sheet.getByRole('button', { name: 'Save and replay' }).click();
 }

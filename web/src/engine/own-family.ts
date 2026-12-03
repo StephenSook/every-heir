@@ -57,7 +57,8 @@ export class OwnFamily {
   private enter(db: RelateDb, facts: FamilyExport['facts'], step: EntryStep) {
     if (query<{ n: bigint }>(db, 'settled_count')[0].n) refuse('facts_frozen');
     if (step.call !== 'add_holding') {
-      applyChange(db, facts, { kind: step.call, ...step.args } as EditChange);
+      // call() has already refused an add_child without a yes to the eligibility question.
+      applyChange(db, facts, { kind: step.call, ...step.args, ...(step.call === 'add_child' ? { eligible: 'yes' } : {}) } as EditChange);
       return;
     }
     const { person, tract, tract_name, num, den } = step.args;

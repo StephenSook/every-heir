@@ -1,12 +1,14 @@
 import type { RelateDb } from '@relate/relate-wasm';
 import type { FamilyExport, Person } from './export-types';
+import { childEligibility } from './child-eligibility';
 import { query, ReplayRefusal } from './graph';
 
 type Span = [string, string] | null;
 type Dates = { born?: Span; died?: Span; alive_on?: string | null };
 export type EditChange =
   | ({ kind: 'add_person'; id: string; name: string; sex?: Person['sex']; spouse_election?: string | null } & Dates)
-  | { kind: 'add_child'; child: string; parent: string }
+  // eligible is the answer to the child-eligibility question: only 'yes' adds a line that can inherit.
+  | { kind: 'add_child'; child: string; parent: string; eligible?: '' | 'yes' | 'no' }
   | { kind: 'add_marriage'; a: string; b: string }
   | ({ kind: 'move_dates'; id: string } & Dates)
   | { kind: 'forget_election'; id: string };
@@ -70,6 +72,9 @@ export function applyChange(db: RelateDb, facts: Facts, change: EditChange) {
       if (guard.born_before_parent) refuse('child_born_before_parent');
       if (guard.already_linked) refuse('already_linked');
       if (guard.married_in_line) refuse('married_in_line');
+      // As in the new-family form and the phones: without a yes to the eligibility question the
+      // link would carry a share nobody confirmed, so the change is refused.
+      if (change.eligible !== 'yes') refuse(childEligibility.code);
       query(db, 'add_child', { child, parent });
       facts.child_of.push({ child, parent });
       return;

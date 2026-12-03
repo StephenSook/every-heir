@@ -28,7 +28,7 @@ test('hood reads the current court graph, its edit, and the committed private gr
 
     expect(await send({ kind: 'edit', changes: [
       { kind: 'add_person', id: 'reed-late-heir', name: 'Late heir (example)', born: ['1890-01-01', '1890-01-01'], alive_on: '1923-01-27' },
-      { kind: 'add_child', child: 'reed-late-heir', parent: 'rachel-norman-reed' },
+      { kind: 'add_child', child: 'reed-late-heir', parent: 'rachel-norman-reed', eligible: 'yes' },
     ] })).toMatchObject({ kind: 'edited' });
     expect(await send(hood)).toMatchObject({ kind: 'hood', nodes: rules.nodes.length + 13, constraints: store.constraints });
     expect(await send({ kind: 'undo', asof })).toMatchObject({ kind: 'undone' });

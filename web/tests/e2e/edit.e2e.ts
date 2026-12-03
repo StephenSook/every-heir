@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { addChild, landRows } from './edit-fixture';
 import { expectAccessible, expectReady } from './privacy';
@@ -5,6 +6,82 @@ import { expectAccessible, expectReady } from './privacy';
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
   await expectReady(page);
+});
+
+test('adding_a_child_in_the_edit_sheet_asks_the_eligibility_question', async ({ page }) => {
+  const catalogue = JSON.parse(readFileSync(new URL('../../../docs/refusals.json', import.meta.url), 'utf8')) as {
+    refusals: { code: string; reason: string; fix: string }[];
+  };
+  const refusal = catalogue.refusals.find(({ code }) => code === 'inheritance_unconfirmed')!;
+  const owners = landRows(page).locator('[data-owner]');
+  const before = await owners.count();
+  const child = 'Asked child';
+  await page.getByRole('button', { name: 'Edit family' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Edit family' });
+  await sheet.getByLabel('Name or role').fill(child);
+  await sheet.getByLabel('Parent', { exact: true }).selectOption('rachel-norman-reed');
+  await sheet.getByLabel('Birth date').fill('1890-01-01');
+  await sheet.getByLabel('Last known alive').fill('1923-01-27');
+  // The same question the new-family form asks, with no answer chosen.
+  const question = sheet.getByRole('combobox', {
+    name: `Is ${child} a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer?`,
+  });
+  await expect(question).toHaveValue('');
+  for (const answer of ['', 'no']) {
+    await question.selectOption(answer);
+    await sheet.getByRole('button', { name: 'Save and replay' }).click();
+    const stop = sheet.getByRole('alert').filter({ hasText: 'inheritance_unconfirmed' });
+    await expect(stop).toContainText(refusal.fix);
+    await expect(owners).toHaveCount(before);
+    await expect(landRows(page).getByText(child)).toHaveCount(0);
+  }
+  await question.selectOption('yes');
+  await sheet.getByRole('button', { name: 'Save and replay' }).click();
+  await expect(landRows(page).getByText(child)).toBeVisible();
+});
+
+test('the late heir button asks the eligibility question first', async ({ page, browserName }, testInfo) => {
+  const catalogue = JSON.parse(readFileSync(new URL('../../../docs/refusals.json', import.meta.url), 'utf8')) as {
+    refusals: { code: string; reason: string; fix: string }[];
+  };
+  const refusal = catalogue.refusals.find(({ code }) => code === 'inheritance_unconfirmed')!;
+  const owners = landRows(page).locator('[data-owner]');
+  const before = await owners.count();
+  const button = page.getByRole('button', { name: 'Add a late heir', exact: true });
+  const question = 'Is Late heir (example) a birth child able to inherit from Rachel Norman Reed: not adopted out, '
+    + "not born outside the marriage without proof, not the parent's killer?";
+  const dialog = page.getByRole('dialog', { name: question });
+
+  // Escape closes the question with nothing sent, and focus returns to the button.
+  await button.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText(question, { exact: true })).toBeFocused();
+  await expect(dialog.getByRole('button')).toHaveText(['Yes', 'No', 'Unknown']);
+  await expectAccessible(page, testInfo);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(button).toBeFocused();
+  await expect(owners).toHaveCount(before);
+
+  // No and Unknown are refused with the catalogue's reason and fix; the land stays as it was.
+  for (const answer of ['No', 'Unknown']) {
+    await button.click();
+    await dialog.getByRole('button', { name: answer, exact: true }).click();
+    const stop = page.getByRole('alert').filter({ hasText: 'inheritance_unconfirmed' });
+    await expect(stop).toContainText(refusal.reason);
+    await expect(stop).toContainText(refusal.fix);
+    await expect(owners).toHaveCount(before);
+    await stop.getByRole('button', { name: 'Dismiss' }).click();
+  }
+
+  // Yes, chosen from the keyboard, adds the child.
+  await button.click();
+  // Safari moves Tab focus to buttons with Option+Tab unless the user changed that setting.
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(dialog.getByRole('button', { name: 'Yes', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Late heir added', exact: true })).toBeVisible();
+  await expect(owners).toHaveCount(before + 1);
 });
 
 test('action_row_has_one_primary_and_no_lime_button', async ({ page }) => {
@@ -64,6 +141,7 @@ test('action_row_has_one_primary_and_no_lime_button', async ({ page }) => {
 test('add_child_shrinks_later_shares', async ({ page }, testInfo) => {
   await expect(landRows(page).locator('[data-owner="jc-reed"]')).toHaveAttribute('data-num', '5');
   await page.getByRole('button', { name: 'Add a late heir' }).click();
+  await page.getByRole('dialog', { name: /^Is Late heir \(example\) a birth child/ }).getByRole('button', { name: 'Yes', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('9 owners. Smallest share 1/50.');
   const change = page.getByRole('region', { name: 'Shares after replay' });
   await expect(change.getByText('8 owners got smaller')).toBeVisible();
@@ -78,6 +156,7 @@ test('add_child_shrinks_later_shares', async ({ page }, testInfo) => {
 
 test('the replay banner uses the new heir card name and owner share', async ({ page }) => {
   await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
+  await page.getByRole('dialog', { name: /^Is Late heir \(example\) a birth child/ }).getByRole('button', { name: 'Yes', exact: true }).click();
   const heir = page.getByRole('region', { name: 'Family', exact: true }).locator('button[data-new-heir="true"]');
   await expect(heir).toBeVisible();
   const name = await heir.locator(':scope > span').innerText();
@@ -94,6 +173,7 @@ test('tree_stays_after_an_edit_on_desktop', async ({ page }) => {
       await page.goto('./');
       await expectReady(page);
       await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
+      await page.getByRole('dialog', { name: /^Is Late heir \(example\) a birth child/ }).getByRole('button', { name: 'Yes', exact: true }).click();
 
       const family = page.getByRole('region', { name: 'Family', exact: true });
       const lateHeir = family.getByRole('button', { name: /Late heir \(example\)/ });
@@ -127,6 +207,7 @@ test('tree_stays_after_an_edit_on_desktop', async ({ page }) => {
 test('undo_restores', async ({ page }) => {
   const before = await landRows(page).innerText();
   await page.getByRole('button', { name: 'Add a late heir' }).click();
+  await page.getByRole('dialog', { name: /^Is Late heir \(example\) a birth child/ }).getByRole('button', { name: 'Yes', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('9 owners');
   await page.getByRole('button', { name: 'Undo edit' }).click();
   await expect.poll(() => landRows(page).innerText()).toBe(before);

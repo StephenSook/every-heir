@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- Adding a child through the Edit sheet or the late-heir button now asks whether the child is a birth child able to inherit; without a yes the page refuses with inheritance_unconfirmed, as the new-family form and the phones do.
 - Each death's tick under the year slider now stands clear of its label, so "1899 J. J. Reed" reads cleanly.
 - A dot now separates a statute's citation from its "See it on page N" link, so the two links no longer read as one.
 - The Check page shows the command everyheir check-opinions in the code font, so it reads in lowercase as typed.
