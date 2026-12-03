@@ -3577,3 +3577,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: one line under the pitch, "Built for the Relate by Neo4j Hackathon (Devpost), December 2026."
 - Why: the README never named the hackathon it was built for.
 - Checked: the README tests pass.
+
+### Say in the README limits which date a fact carries
+
+- What: a Limits bullet. A fact carries the date something was true (a birth or death range, or a day someone was alive), not the date a court, a record or a relative reported it, so the engine answers who held a share on a date, not what anyone knew on that date.
+- Why: a reader could take the date you ask about for the date a record learned something. The store has no second date to answer that.
+- Checked: data/export/schema.json gives people exactly five date fields, `born_from`, `born_to`, `died_from`, `died_to` and `alive_on`, and nothing records when a fact was reported. The README tests pass.
