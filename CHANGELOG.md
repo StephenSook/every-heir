@@ -3939,3 +3939,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: each bad-arguments probe also checks the start of the server's own reason, for example "The tool needs these fields (parent)".
 - Why: review round 2 on #32 (Astra) found the test passed with the server's reason swapped.
 - Checked: with the missing-field reason swapped for the extra-field one in mcp_server.py, the test fails.
+
+### The court evidence script reads its own checkout
+
+- What: web/scripts/court-evidence.py finds its data from its own path instead of the installed package's.
+- Why: review round 2 on #32 (Astra) found its test could read a sibling checkout through a shared virtual environment.
+- Checked: the regenerated court.json is byte for byte the committed one, and its test passes.
