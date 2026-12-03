@@ -116,7 +116,8 @@ def test_a_definite_no_has_its_own_entry_card_apart_from_unknown() -> None:
 def test_the_format_page_gives_no_and_unknown_their_own_outcomes() -> None:
     page = (REPO_ROOT / "docs" / "family-format.md").read_text(encoding="utf-8")
     section = page.split("## Start your own family from the rules-only store", 1)[1]
-    step = " ".join(section.split("### Before each child link (required)", 1)[1].split("\n### ", 1)[0].split())
+    step = section.split("### Before each child link (required)", 1)[1].split("\n### ", 1)[0]
+    step = " ".join(step.split())
     assert (
         "If the answer is no, the client doesn't call `add_child`. The child isn't counted, and"
         " the shares leave them out." in step
