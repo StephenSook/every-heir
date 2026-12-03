@@ -4190,3 +4190,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `court_check.settle_listed`, used by both Python replays, holds a listed death of someone with no share yet and settles it as soon as a settlement gives them one, in the file's order. A death that never holds a share is still left out, and the first refusal still stops every death after it. CHANGES-AFTER-SEAL resolves the previous row to 3e6b9a0 and adds the new engine digest.
 - Why: review round 1 on #43 (Astra), high. With 73175f9's skip, a child whose death range starts before the parent's death but who is shown alive after it came first in the file, was skipped for good, and kept the share with an unsettled estate. Main gave it to the grandchild.
 - Checked: the new test (parent dies 2010-06-01, child dies 2010 to 2012 and is alive 2011-01-01, grandchild alive 2013) failed first, then passed: the grandchild holds 1/1, through both the entry tools and the export replay. No committed family or random vector changes. The replay, court check, export, vector, model-tool, MCP and CLI tests pass (260).
+
+### A left_open figure on a death left out of the replay records no outcome
+
+- What: `court_check.check_figures` gives a `left_open` figure no codes and no settlement when the death it names was left out of the replay, where it used to stop the check with StopIteration. CHANGES-AFTER-SEAL resolves the previous row to 0042741 and adds the new engine digest.
+- Why: review round 1 on #43 (Astra). A family could list a death of someone who never held a share and name it in a left_open figure, and the check failed instead of reporting it.
+- Checked: the new test (Reed with Elizabeth Norman Reed listed and named in a left_open figure) failed first with StopIteration, then passed. No committed family has such a figure, and the rebuilt outputs changed only the engine digest and build commit.

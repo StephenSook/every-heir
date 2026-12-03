@@ -308,7 +308,9 @@ def check_figures(
     checks: list[FigureCheck] = []
     for figure in figures:
         if figure.figure_kind == "left_open":
-            outcome = next(o for o in deaths if o.person == figure.death)
+            # A death of someone who never held a share is left out of the replay: nothing
+            # was settled or refused there.
+            outcome = next((o for o in deaths if o.person == figure.death), None)
             checks.append(
                 FigureCheck(
                     "left_open",
@@ -319,10 +321,10 @@ def check_figures(
                     None,
                     None,
                     "left_open",
-                    outcome.codes,
+                    outcome.codes if outcome else (),
                     None,
                     "not compared",
-                    outcome.settled,
+                    outcome.settled if outcome else False,
                     figure.quote,
                 )
             )
