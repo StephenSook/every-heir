@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- The land bar and everything below it hold still during Replay. "Death date uncertain for J. J. Reed." now sits in a one-line slot under the year slider that is present at every year, instead of a paragraph above the bar that appeared only at 1898 and pushed the bar down 47 px. Playwright samples the bar and the panel below it on every Replay frame and every slider step in all three browsers at both sizes.
 - The family tree no longer suggests J. J. Reed fathered all four children. A child of both spouses hangs from the middle of the marriage line; a child the record names under one spouse only hangs from that spouse on its own dashed bus, with a one-line key. Families where no couple shares a recorded child keep solid lines. The layout test checks the Reed edges and that no two lines from different parents share a segment in all nine court families.
 - The widow's election on Start your own family resets to Unknown whenever a surviving spouse changes or a marriage is removed, so an answer given for one spouse never carries over to another. Playwright checks the reset and the election_unknown refusal in all three browsers.
 - Item 22 runs spouse-election removal, election-era lookup, and rules-store loading from the shared Cypher files. The source guard rejects inline query literals, and the worker matches all 16 from-empty steps, including both refused holdings and the exact 2^63 denominator.

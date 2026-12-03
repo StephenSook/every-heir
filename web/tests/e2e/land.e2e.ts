@@ -86,7 +86,7 @@ finally:
     }
     if (expected[date].unclear.length) {
       await expect(page.locator('.asof-note')).toContainText(expected[date].unclear.join(', '));
-    } else await expect(page.locator('.asof-note')).toHaveCount(0);
+    } else await expect(page.locator('.asof-note')).toHaveText('');
   }
   const share = page.locator('[data-owner="jc-reed"] button');
   await share.click();

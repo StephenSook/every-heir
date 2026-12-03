@@ -328,7 +328,6 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       cancel={() => newestNotice === undefined ? closeEdit() : dismissNotice(newestNotice)}
       feedback={feedback} hasFeedback={editFailed || notices.length > 0}
       apply={(changes) => { void change({ kind: 'edit', changes }); }} /> : feedback}
-    {snapshot.unclear.length > 0 && <p class="asof-note">Death date uncertain for {snapshot.unclear.map((id) => names.get(id) ?? id).join(', ')}.</p>}
     {failed && <p role="alert">The date did not update.</p>}
     {comparison && <LateHeirReplay before={comparison.before.rows} after={snapshot.rows} names={names}
       newHeir={comparison.newHeir} dismiss={() => setComparison(undefined)} />}
@@ -345,6 +344,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         setReplayMode(undefined);
         void choose(year);
       }} />
+      <p class="asof-note asof-note-slot">{snapshot.unclear.length > 0
+        ? `Death date uncertain for ${snapshot.unclear.map((id) => names.get(id) ?? id).join(', ')}.`
+        : null}</p>
     </LandBar>
     {privateFamily && <p class="asof-note">No sale or gift by an heir is recorded, and deeds are not read.</p>}
     {refusedLog.length > 0 && <details class="refused-log">

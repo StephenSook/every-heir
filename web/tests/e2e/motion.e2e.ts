@@ -157,3 +157,78 @@ test('every_land_answer_agrees_through_the_1920_crossing', async ({ page }) => {
   await slider.press('ArrowLeft');
   await expect(page.locator('[data-holdings-asof="1919-12-31"]')).toBeVisible();
 });
+
+test('land_bar_holds_still_across_the_replay', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./');
+  await expectReady(page);
+
+  const slider = page.getByRole('slider', { name: 'Year' });
+  const firstYear = await slider.evaluate((input: HTMLInputElement) => Number(input.min));
+  const lastYear = Number(await page.locator('.date-slider datalist option').last().getAttribute('value'));
+  const replayLabel = `Replay from ${firstYear}`;
+  await expect(page.getByRole('button', { name: replayLabel, exact: true })).toBeVisible();
+
+  const replay = await page.evaluate(async ({ replayLabel, lastYear }) => {
+    await document.fonts.ready;
+    window.scrollTo(0, 0);
+    const button = [...document.querySelectorAll<HTMLButtonElement>('.edit-actions button')]
+      .find((button) => button.firstElementChild?.textContent === replayLabel)!;
+    const label = button.firstElementChild!;
+    const stage = document.querySelector('.land-stage')!;
+    const details = document.querySelector('.land-details')!;
+    const yearLabel = document.querySelector('.date-slider label strong')!;
+    const frames: { year: number; top: number; detailsTop: number }[] = [];
+    let finished: boolean;
+
+    button.click();
+    do {
+      await new Promise(requestAnimationFrame);
+      const year = Number(yearLabel.textContent);
+      frames.push({
+        year,
+        top: stage.getBoundingClientRect().top + window.scrollY,
+        detailsTop: details.getBoundingClientRect().top + window.scrollY,
+      });
+      finished = year === lastYear && label.textContent === replayLabel;
+    } while (!finished && frames.length < 2000);
+    return { frames, finished };
+  }, { replayLabel, lastYear });
+
+  expect(replay.finished).toBe(true);
+  expect(replay.frames.map(({ year }) => year)).toEqual(expect.arrayContaining([firstYear, firstYear + 1, lastYear]));
+  const replayTops = replay.frames.map(({ top }) => top);
+  expect(Math.max(...replayTops) - Math.min(...replayTops), 'Replay bar drift').toBeLessThanOrEqual(0.5);
+  const replayDetailsTops = replay.frames.map(({ detailsTop }) => detailsTop);
+  expect(Math.max(...replayDetailsTops) - Math.min(...replayDetailsTops), 'Replay land details drift').toBeLessThanOrEqual(0.5);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await slider.focus();
+  const holdings = page.locator('[data-holdings-asof]');
+  const stage = page.locator('.land-stage');
+  const note = page.locator('.asof-note');
+  const stepTops: number[] = [];
+  const stepDetailsTops: number[] = [];
+  for (let year = firstYear; year <= lastYear; year++) {
+    await slider.press(year === firstYear ? 'Home' : 'ArrowRight');
+    await expect(holdings).toHaveAttribute('data-holdings-asof', new RegExp(`^${year}-`));
+    const { top, detailsTop } = await stage.evaluate((element) => {
+      window.scrollTo(0, 0);
+      return {
+        top: element.getBoundingClientRect().top + window.scrollY,
+        detailsTop: document.querySelector('.land-details')!.getBoundingClientRect().top + window.scrollY,
+      };
+    });
+    stepTops.push(top);
+    stepDetailsTops.push(detailsTop);
+    if (year === firstYear) {
+      await expect(note).toHaveText('Death date uncertain for J. J. Reed.');
+      await expect(note).toBeVisible();
+    } else if (year === firstYear + 1) {
+      await expect(note).toHaveText('');
+    }
+  }
+  expect(Math.max(...stepTops) - Math.min(...stepTops), 'Slider bar drift').toBeLessThanOrEqual(0.5);
+  expect(Math.max(...stepDetailsTops) - Math.min(...stepDetailsTops), 'Slider land details drift').toBeLessThanOrEqual(0.5);
+});
