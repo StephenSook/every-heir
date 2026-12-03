@@ -89,7 +89,6 @@ final class OwnFamilyTests: XCTestCase {
         e.tract = "the home place"
         e.share = "1/1"
         e.death = "1950-05-01"
-        e.election = election
         for name in ["a widow", "a child"] {
             e.addHeir()
             e.rename(e.heirs.last!.id, to: name)
@@ -99,6 +98,7 @@ final class OwnFamilyTests: XCTestCase {
         e.addMarriage()
         e.marry(e.marriages[0].id, spouse: e.heirs[0].id)
         e.marriages[0].sex = "F"
+        e.election = election
         e.addChildLink()
         e.relink(e.children[0].id, child: e.heirs[1].id, parent: OwnFamilyEntry.holderID)
         e.answer(e.children[0].id, eligible: true)
@@ -249,6 +249,22 @@ final class OwnFamilyTests: XCTestCase {
             return XCTFail("did not check")
         }
         XCTAssertNil(unasked.spouseElection, "an election the form does not ask is not sent")
+    }
+
+    /// A changed spouse clears the widow's election, as it clears the spouse's sex: the election
+    /// was the earlier wife's, so the new one has to be asked.
+    func testAChangedSpouseNeedsTheWidowsElectionAgain() {
+        let era = [OwnFamilyEntry.ElectionEra(start: "1900-01-01", end: "2010-06-01")]
+        var e = fromEmpty()
+        e.election = "dower"
+        e.marry(e.marriages[0].id, spouse: e.heirs[1].id)
+        e.marriages[0].sex = "F"
+        XCTAssertEqual(e.election, "", "a changed spouse needs the widow's election again")
+        XCTAssertTrue(e.electionNeeded(eras: era), "the new wife survives with a child line")
+        guard case .ready(let calls) = e.check(electionEras: era), case .person(let holder) = calls.entries[0] else {
+            return XCTFail("did not check")
+        }
+        XCTAssertNil(holder.spouseElection, "the earlier wife's election does not reach the engine")
     }
 
     /// The eras the app reads with election_eras are the shipped rules-only store's Rule nodes that

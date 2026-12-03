@@ -112,11 +112,13 @@ struct OwnFamilyEntry: Equatable, Sendable {
         children[i].eligible = eligible
     }
 
-    /// A changed spouse clears the spouse's sex, as the web does.
+    /// A changed spouse clears the spouse's sex, as the web does, and the widow's election, which
+    /// was the earlier spouse's to make.
     mutating func marry(_ id: String, spouse: String) {
         guard let i = marriages.firstIndex(where: { $0.id == id }) else { return }
         marriages[i].spouse = spouse
         marriages[i].sex = ""
+        election = ""
     }
 
     mutating func removeMarriage(_ id: String) { marriages.removeAll { $0.id == id } }
