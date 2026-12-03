@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- The late-heir question has a title and a Cancel button.
 - The Land screen says "Georgia only. Not legal advice." once, in the footer.
 - Headings the page focuses for screen readers no longer show a focus box.
 - Adding a child through the Edit sheet or the late-heir button now asks whether the child is a birth child able to inherit; without a yes the page refuses with inheritance_unconfirmed, as the new-family form and the phones do.

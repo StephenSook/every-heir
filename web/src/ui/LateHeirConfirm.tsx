@@ -5,7 +5,7 @@ export type Eligibility = '' | 'yes' | 'no';
 
 // Every way the page adds a child link asks the same question first. The late-heir example asks it
 // here: Yes adds the child; No and Unknown send the edit anyway, and the engine refuses it with
-// inheritance_unconfirmed and the catalogue's fix. Escape closes the question with nothing sent.
+// inheritance_unconfirmed and the catalogue's fix. Cancel, or Escape, closes it with nothing sent.
 export function LateHeirConfirm({ child, parent, answer, cancel }: {
   child: string;
   parent: string;
@@ -21,8 +21,12 @@ export function LateHeirConfirm({ child, parent, answer, cancel }: {
     question.current?.focus();
     return () => panel.close();
   }, []);
-  return <dialog ref={dialog} class="edit-sheet late-heir-confirm" aria-labelledby={`${id}-question`}
-    onCancel={(event) => { event.preventDefault(); cancel(); }}>
+  return <dialog ref={dialog} class="edit-sheet late-heir-confirm" aria-labelledby={`${id}-title`}
+    aria-describedby={`${id}-question`} onCancel={(event) => { event.preventDefault(); cancel(); }}>
+    <header class="edit-sheet-header">
+      <h2 id={`${id}-title`} class="panel-heading">Add a late heir</h2>
+      <button type="button" onClick={cancel}>Cancel</button>
+    </header>
     <p id={`${id}-question`} class="late-heir-question" tabIndex={-1} ref={question}>
       {childEligibility.question(child, parent)}
     </p>
