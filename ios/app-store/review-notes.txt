@@ -1,4 +1,4 @@
-The app is free. No account, no purchases. Every Heir helps families who inherited land without a will see who owns a share. The app has no network code. The main flow works in airplane mode.
+The app is free. No account, no purchases. Every Heir helps families who inherited land without a will see who owns a share. The app has no network code. The main flow works in airplane mode. Tested on an iPhone 17 Pro with iOS 27.2.1.
 
 The family the app opens on comes from a published 1924 Georgia court opinion, Reed v. Norman, 157 Ga. 183. The people in it are named in that opinion, and every one of them was born by 1923. Your facts stay on this phone unless you print, save or share the worksheet. By design, the app clears the relatives and families you enter the next time it opens.
 

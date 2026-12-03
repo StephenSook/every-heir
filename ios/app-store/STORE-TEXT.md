@@ -65,7 +65,7 @@ New: start your own family. Enter who first held the land, the heirs, their marr
 
 Buttons you can't press yet now look dimmed.
 
-## Review notes (2729 characters)
+## Review notes (2773 characters)
 
 The same text is in `review-notes.txt`.
 
