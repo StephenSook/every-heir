@@ -308,6 +308,23 @@ finally:
   await expectAccessible(page, testInfo);
 });
 
+test('death_tick_marks_stand_clear_of_their_labels', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const gaps = await page.locator('.date-ticks').evaluate((track) =>
+    [...track.querySelectorAll('.date-tick')].map((tick) => {
+      const anchor = tick.querySelector('.date-tick-anchor')!.getBoundingClientRect();
+      const label = tick.querySelector('.date-tick-label')!;
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      // The text's own box, not the line box, so leading cannot hide a mark touching the letters.
+      return { label: label.textContent, gap: range.getBoundingClientRect().top - anchor.bottom };
+    }));
+  expect(gaps.length).toBeGreaterThan(0);
+  for (const { label, gap } of gaps) expect(gap, `${label}`).toBeGreaterThanOrEqual(3);
+});
+
 test('owners_read_in_one_order_everywhere', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('./');

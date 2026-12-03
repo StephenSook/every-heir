@@ -180,7 +180,8 @@ main p.land-stopped-band {
 }
 
 .date-ticks {
-  --date-tick-row: 20px;
+  /* A 4px mark, a 4px gap, then a 16px label line. */
+  --date-tick-row: 24px;
   position: relative;
   block-size: calc(2 * var(--date-tick-row));
   margin-block-start: var(--s-2);
@@ -198,7 +199,7 @@ main p.land-stopped-band {
   transform: translateX(-50%);
   border-inline-start: 2px solid var(--rule);
 }
-.date-tick-label { top: 4px; width: max-content; white-space: nowrap; }
+.date-tick-label { top: 8px; width: max-content; white-space: nowrap; }
 
 .date-slider button,
 .tail-toggle,
