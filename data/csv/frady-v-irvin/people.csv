@@ -1,0 +1,5 @@
+id:ID,name:string,sex:string,born_from:date,born_to:date,died_from:date,died_to:date,alive_on:date,spouse_election:string
+frady-daughter,his daughter (the appellee),F,,,,,1978-08-28,
+frady-decedent,the decedent (co-owner of the Bertie Green Place),M,,,1971-04-28,1971-04-28,,
+frady-son,his son (the appellant who claimed by inheritance),M,,,,,1979-05-19,
+frady-widow,his widow,F,,,,,1979-08-24,

@@ -1,0 +1,6 @@
+id:ID,name:string,sex:string,born_from:date,born_to:date,died_from:date,died_to:date,alive_on:date,spouse_election:string
+gigger-daughter-1,"a daughter of the decedent (appellant, 1 of 2)",F,,,,,2001-01-01,
+gigger-daughter-2,"a daughter of the decedent (appellant, 2 of 2)",F,,,,,2001-01-01,
+gigger-decedent,the decedent (mother of the appellants),F,,,1988-01-01,1988-12-31,,
+gigger-husband,her husband (stepfather of her children),M,,,1994-01-01,1994-12-31,,
+gigger-son,a son of the decedent (appellant),,,,,,2001-01-01,

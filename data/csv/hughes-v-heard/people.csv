@@ -1,0 +1,11 @@
+id:ID,name:string,sex:string,born_from:date,born_to:date,died_from:date,died_to:date,alive_on:date,spouse_election:string
+heard-defendant,a daughter of Tiskie Lindsey (the defendant),,,,,,1938-05-05,
+hughes-plaintiff-1,a daughter of Tiskie Lindsey (the first-named plaintiff),,,,,,1955-02-01,
+hughes-plaintiff-2,"a child of Tiskie Lindsey (plaintiff, not named, 2 of 5)",,,,,,1955-02-01,
+hughes-plaintiff-3,"a child of Tiskie Lindsey (plaintiff, not named, 3 of 5)",,,,,,1955-02-01,
+hughes-plaintiff-4,"a child of Tiskie Lindsey (plaintiff, not named, 4 of 5)",,,,,,1955-02-01,
+hughes-plaintiff-5,"a child of Tiskie Lindsey (plaintiff, not named, 5 of 5)",,,,,,1955-02-01,
+lindsey-child-7,"a child of Tiskie Lindsey who is not a party (not named, 7 of 9)",,,,,,,
+lindsey-child-8,"a child of Tiskie Lindsey who is not a party (not named, 8 of 9)",,,,,,,
+lindsey-child-9,"a child of Tiskie Lindsey who is not a party (not named, 9 of 9)",,,,,,,
+tiskie-lindsey,Tiskie Lindsey,F,,,1936-10-25,1936-10-25,,

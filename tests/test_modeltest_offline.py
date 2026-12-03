@@ -936,8 +936,9 @@ def test_a_smoke_with_any_failed_run_exits_non_zero(
 
 
 def test_check_needs_no_key(
-    keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
+    keyless.setattr(records, "RECORDS", str(tmp_path / "records"))
     code, out = model_test(capsys, "--check")
     assert code == 0, out
     assert "No model-test run is recorded yet." in out
@@ -974,12 +975,26 @@ def test_a_full_run_writes_records_and_prints_the_headline(
 
 
 def test_the_cli_routes_model_test(
-    keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     from everyheir import cli
 
+    keyless.setattr(records, "RECORDS", str(tmp_path / "records"))
     assert cli.main(["model-test", "--check"]) == 0
     assert "No model-test run is recorded yet." in capsys.readouterr().out
+
+
+def test_check_passes_on_the_committed_records(
+    keyless: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Every committed record set rebuilds from its own replies and tool logs, with no key."""
+    folder = REPO_ROOT / records.RECORDS
+    recorded = sorted(p.name for p in folder.iterdir() if p.is_dir()) if folder.is_dir() else []
+    assert recorded
+    code, out = model_test(capsys, "--check")
+    assert code == 0, out
+    for name in recorded:
+        assert f"{records.RECORDS}/{name} (" in out, name
 
 
 def test_a_prompt_changed_after_registration_is_caught(
@@ -1427,7 +1442,10 @@ def test_each_record_names_the_registration_it_ran_under(tmp_path: Path) -> None
     assert records.registered_record_problems("x", runs, doc, "c" * 40, hashes)
 
 
-def test_check_validates_the_hash_table_with_no_records(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_check_validates_the_hash_table_with_no_records(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(records, "RECORDS", str(tmp_path / "records"))
     monkeypatch.setattr(records, "table_problems", lambda root: ["the table is stale"])
     problems, lines = records.check(REPO_ROOT, cases.case_list(REPO_ROOT), load_rules())
     assert "No model-test run is recorded yet." in lines
@@ -1648,8 +1666,20 @@ def rewrite(out: Path, runs: list[dict[str, Any]]) -> None:
 
 
 def problems_for(out: Path) -> list[str]:
+    """The problems --check finds in one fake record set, leaving out the ones about which run
+    command it ran and which commit holds it: these fake sets run one arm and are never
+    committed, on purpose. tests/test_record_schedule.py and tests/test_record_inputs.py test
+    those two checks."""
     found, _ = records.check(REPO_ROOT, cases.case_list(REPO_ROOT), load_rules())
-    return [p for p in found if str(out) in p]
+    left_out = records.command_problems(
+        {f"{records.RECORDS}/{out.name}": _doc(out)}, records.registered_commands(REPO_ROOT)
+    ) + records.input_problems(REPO_ROOT, records.registered_commit(REPO_ROOT))
+    return [p for p in found if str(out) in p and p not in left_out]
+
+
+def _doc(out: Path) -> dict[str, Any]:
+    found: dict[str, Any] = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+    return found
 
 
 def test_check_rebuilds_arm_a_answers_from_the_raw_reply(

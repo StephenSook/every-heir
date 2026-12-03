@@ -1,0 +1,8 @@
+id:ID,name:string,sex:string,born_from:date,born_to:date,died_from:date,died_to:date,alive_on:date,spouse_election:string
+carter-child-3,"one of the six children of Mary A. Carter (not named, 3 of 6)",,,,,,,
+carter-child-4,"one of the six children of Mary A. Carter (not named, 4 of 6)",,,,,,,
+carter-child-5,"one of the six children of Mary A. Carter (not named, 5 of 6)",,,,,,,
+carter-child-6,"one of the six children of Mary A. Carter (not named, 6 of 6)",,,,,,,
+james-t-carter,James T. Carter,,,,,,,
+laura-e-carter,Laura E. Carter,F,,,,,1911-09-07,
+mary-a-carter,Mary A. Carter,F,,,1909-01-01,1909-12-31,,

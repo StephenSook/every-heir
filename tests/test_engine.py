@@ -22,11 +22,14 @@ import pytest
 from everyheir.cypher import query
 from everyheir.engine import (
     CHAIN_BOUND,
+    DESCENDANTS,
     DateRange,
     Graph,
+    PlannedShare,
     Refusal,
     Refused,
     Settlement,
+    sums_to_one,
     wire_int,
 )
 from everyheir.rules import RuleBook, load_rules
@@ -390,6 +393,21 @@ def test_a_death_range_written_backwards_is_refused() -> None:
     with pytest.raises(Refused) as caught:
         g.add_person("x", "decedent", died=(date(2010, 5, 2), date(2010, 5, 1)))
     assert caught.value.code == "bad_date_range"
+
+
+@pytest.mark.parametrize(
+    ("parts", "whole"),
+    [
+        ((Fraction(1, 2), Fraction(1, 2)), True),
+        ((Fraction(1, 2),), False),
+        ((Fraction(2, 3), Fraction(1, 2)), False),
+    ],
+)
+def test_a_plan_counts_as_whole_only_at_exactly_one(
+    parts: tuple[Fraction, ...], whole: bool
+) -> None:
+    plan = [PlannedShare(f"h{i}", part, DESCENDANTS) for i, part in enumerate(parts)]
+    assert sums_to_one(plan) is whole
 
 
 def test_a_bad_sum_found_after_the_write_rolls_the_write_back(

@@ -15,19 +15,26 @@ first record was committed. Every record names the commit and the hashes it ran 
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import re
 import statistics
 import subprocess
+import sys
+import tarfile
+import tempfile
 from collections import Counter
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict
+from datetime import date
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
 from everyheir.modeltest import facts, runner, scoring, tools
-from everyheir.modeltest.cases import SCORING, Case, CaseList
+from everyheir.modeltest.cases import SCORING, Case, CaseList, Target
 from everyheir.rules import RuleBook
 
 PROMPTS = "eval/prompts"
@@ -45,12 +52,12 @@ def prompt_text(case: Case, arm: str, book: RuleBook) -> str:
     return text
 
 
-def prompt_files(root: Path, book: RuleBook) -> dict[str, str]:
+def prompt_files(root: Path, book: RuleBook, cases_root: Path | None = None) -> dict[str, str]:
     """Every file under eval/prompts: each case's prompt per arm, arm A's answer schema per
-    case, and arm B's tools."""
+    case, and arm B's tools. The cases come from cases_root when given (a registration tree)."""
     from everyheir.modeltest.cases import case_list
 
-    listed = case_list(root, book)
+    listed = case_list(cases_root or root, book)
     found: dict[str, str] = {}
     for case in [*listed.held_out, *listed.development]:
         for arm in ("A", "B"):
@@ -121,10 +128,10 @@ def _on_disk(root: Path) -> list[Path]:
     return sorted(folder.iterdir()) if folder.is_dir() else []
 
 
-def prompt_problems(root: Path, book: RuleBook) -> list[str]:
+def prompt_problems(root: Path, book: RuleBook, cases_root: Path | None = None) -> list[str]:
     """Each prompt file that is missing, differs from what the code sends now, or is not one
     the code sends at all. Empty means the committed prompts are the ones a run sends."""
-    expected = prompt_files(root, book)
+    expected = prompt_files(root, book, cases_root)
     found = [
         f"{name} is not the prompt the code sends"
         for name, text in expected.items()
@@ -194,6 +201,20 @@ def table_problems(root: Path) -> list[str]:
 def registered_commit(root: Path) -> str:
     """The last commit that changed a registered file or PREREG ("" if none did)."""
     return _git(root, "log", "-1", "--format=%H", "--", *WATCHED)[1]
+
+
+def history_problems(root: Path) -> list[str]:
+    """Empty when git holds the full history. In a shallow clone the registration commit can be
+    the graft root and the commits that changed a record set can be cut off."""
+    rc, shallow = _git(root, "rev-parse", "--is-shallow-repository")
+    if rc != 0 or shallow not in ("true", "false"):
+        return ["--check could not ask git whether this clone has its full history"]
+    if shallow == "true":
+        return [
+            "--check needs the full git history, and this clone is shallow: run"
+            " git fetch --unshallow"
+        ]
+    return []
 
 
 def registration(root: Path) -> tuple[list[str], str, dict[str, str]]:
@@ -334,6 +355,220 @@ def schedule_problems(name: str, runs: list[dict[str, Any]], doc: dict[str, Any]
     return found
 
 
+# The two run commands eval/PREREG.md registers, each written out in backticks.
+RUN_COMMAND = re.compile(
+    r"`uv run --extra model-test everyheir model-test --runs (\d+) --max-usd (\d+(?:\.\d+)?)`"
+)
+
+
+def registered_commands(root: Path) -> tuple[tuple[int, float], ...]:
+    """(runs per case, dollar cap) of each run command eval/PREREG.md registers, in order."""
+    path = root / PREREG
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    return tuple(dict.fromkeys((int(n), float(usd)) for n, usd in RUN_COMMAND.findall(text)))
+
+
+def _command(per: object, usd: object) -> str:
+    cap = f"{usd:g}" if isinstance(usd, float | int) else str(usd)
+    return f"--runs {per} --max-usd {cap}"
+
+
+def command_problems(
+    docs: dict[str, dict[str, Any]], commands: tuple[tuple[int, float], ...]
+) -> list[str]:
+    """Each record set must have run both arms under one of the registered run commands, and
+    no command may have two record sets."""
+    found: list[str] = []
+    used: set[tuple[int, float]] = set()
+    for name, doc in docs.items():
+        arms = doc.get("arms")
+        if arms != ["A", "B"]:
+            found.append(f"{name}: ran arms {arms}, not ['A', 'B']")
+            continue
+        per, usd = doc.get("runs_per_case"), doc.get("max_usd")
+        ran = _command(per, usd)
+        matched = next((c for c in commands if (per, usd) == c), None)
+        if matched is None:
+            found.append(
+                f"{name}: ran {ran}, which is not one of the run commands {PREREG} registers"
+            )
+        elif matched in used:
+            found.append(f"{name}: a second record set for {ran}")
+        else:
+            used.add(matched)
+    return found
+
+
+# Everything a run reads besides the registered files, found by tracing a run
+# (tests/trace/run_reads.py): the package, the Cypher, the ontology, the rules and the sources
+# their quotes are checked against, the family files, the sealed held-out record, and the
+# lockfiles uv installs the packages from.
+RUN_INPUTS = (
+    "src",
+    "cypher",
+    "ontology",
+    "rules",
+    "sources",
+    "families",
+    "results/held-out-sealed.json",
+    "pyproject.toml",
+    "uv.lock",
+)
+# The files every record set holds.
+RECORD_FILES = ("runs.json", "summary.json")
+
+
+class RecordsGitError(RuntimeError):
+    """Git could not list the record sets."""
+
+
+def _git_paths(root: Path, *args: str) -> list[str] | None:
+    """The paths a git listing prints, read NUL-separated and unquoted. None if git fails."""
+    command, *rest = args
+    run = subprocess.run(
+        ["git", "-c", "core.quotepath=false", command, "-z", *rest], cwd=root,
+        capture_output=True, text=True, timeout=60,
+    )  # fmt: skip
+    return [p for p in run.stdout.split("\0") if p] if run.returncode == 0 else None
+
+
+def _in_repo(root: Path, path: Path | str) -> str | None:
+    """A path relative to the repository, or None when it lies outside it."""
+    try:
+        return (root / path).resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return None
+
+
+def _head_files(root: Path, under: Path | str) -> list[str] | None:
+    """The files HEAD holds under a path, relative to the repository: [] when there is no commit
+    yet or the path lies outside the repository. None if git fails."""
+    inside = _in_repo(root, under)
+    if inside is None or _git(root, "rev-parse", "--verify", "-q", "HEAD")[0] != 0:
+        return []
+    return _git_paths(root, "ls-tree", "-r", "--name-only", "HEAD", "--", inside)
+
+
+def record_folders(root: Path) -> list[Path]:
+    """Every record set: each folder under eval/records that HEAD holds a file in, and each one in
+    the working tree with a runs.json. A folder whose runs.json was deleted is still listed."""
+    tracked = _head_files(root, RECORDS)
+    if tracked is None:
+        raise RecordsGitError(f"could not list {RECORDS} in the last commit")
+    base = f"{_in_repo(root, RECORDS)}/"
+    inner = (p.removeprefix(base) for p in tracked if p.startswith(base))
+    names = {p.split("/", 1)[0] for p in inner if "/" in p}
+    names |= {p.name for p in (root / RECORDS).glob("*") if (p / "runs.json").is_file()}
+    return [root / RECORDS / name for name in sorted(names)]
+
+
+def _carried(root: Path, sha: str, folder: Path) -> bool | None:
+    """True when a merge leaves the record folder exactly as one of its parents had it: the
+    merge only carries that parent's records, and that parent's own commits are walked. None if
+    git fails."""
+    rc, line = _git(root, "rev-list", "--parents", "-n", "1", sha)
+    if rc:
+        return None
+    for parent in line.split()[1:]:
+        same = _git(root, "diff", "--quiet", parent, sha, "--", str(folder))[0]
+        if same not in (0, 1):
+            return None
+        if same == 0:
+            return True
+    return False
+
+
+def _record_commits(root: Path, folder: Path) -> list[str] | None:
+    """Every commit that changed a file in a record folder, oldest first, on every branch git
+    merged in (`--full-history`, so no side branch is dropped), following each committed file
+    back through renames. A merge that only carries one parent's records is left out. None if
+    git fails."""
+    rc, out = _git(root, "log", "--full-history", "--format=%H", "--", str(folder))
+    tracked = _git_paths(root, "ls-files", "--", str(folder))
+    if rc or tracked is None:
+        return None
+    found = set(out.splitlines())
+    for path in tracked:
+        rc, followed = _git(root, "log", "--follow", "--full-history", "--format=%H", "--", path)
+        if rc:
+            return None
+        found.update(followed.splitlines())
+    rc, merges = _git(root, "rev-list", "--merges", "HEAD")
+    if rc:
+        return None
+    for sha in found & set(merges.splitlines()):
+        carried = _carried(root, sha, folder)
+        if carried is None:
+            return None
+        if carried:
+            found.discard(sha)
+    rc, order = _git(root, "rev-list", "--reverse", "--topo-order", "HEAD")
+    if rc:
+        return None
+    return [sha for sha in order.splitlines() if sha in found]
+
+
+def _uncommitted(root: Path, folder: Path) -> list[str] | None:
+    """Files in a record folder that differ from HEAD: edited, staged, deleted or untracked.
+    None if git fails."""
+    changed = _git_paths(root, "diff", "--name-only", "HEAD", "--", str(folder))
+    untracked = _git_paths(root, "ls-files", "--others", "--exclude-standard", "--", str(folder))
+    if changed is None or untracked is None:
+        return None
+    prefix = f"{_in_repo(root, folder)}/"
+    return sorted(p.removeprefix(prefix) for p in {*changed, *untracked})
+
+
+def input_problems(root: Path, commit: str) -> list[str]:
+    """Every commit that added, rewrote, deleted, re-added or moved a file in a record set's
+    folder must have the registration commit's run inputs, and the folder must match HEAD.
+
+    This binds the inputs git holds at those commits, not what ran in memory. A run made on code
+    that was edited and reverted before the commit, or never committed, leaves nothing in git."""
+    found: list[str] = []
+    for folder in record_folders(root):
+        name = f"{RECORDS}/{folder.name}"
+        commits = _record_commits(root, folder)
+        if commits is None:
+            found.append(f"{name}: could not read the commits that changed it from git")
+            continue
+        if not commits:
+            found.append(f"{name}: no commit records it yet, so its run inputs can't be compared")
+            continue
+        for sha in commits:
+            rc, changed = _git(root, "diff", "--name-only", commit, sha, "--", *RUN_INPUTS)
+            if rc != 0:
+                found.append(
+                    f"{name}: could not compare its run inputs with the registration commit"
+                    f" {commit[:12]}"
+                )
+                break
+            if changed:
+                tops = sorted({line.split("/", 1)[0] for line in changed.splitlines()})
+                found.append(
+                    f"{name}: its run inputs at {sha[:12]}, a commit that changed its files,"
+                    f" differ from the registration commit's ({', '.join(tops)})"
+                )
+        dirty = _uncommitted(root, folder)
+        if dirty is None:
+            found.append(f"{name}: could not compare its files with the last commit")
+        elif dirty:
+            found.append(
+                f"{name}: its files differ from the last commit ({', '.join(dirty)}), so what"
+                " --check reads isn't what git recorded"
+            )
+        held, inside = _head_files(root, folder), _in_repo(root, folder)
+        if held is None:
+            found.append(f"{name}: could not list its files in the last commit")
+        elif inside is not None:
+            found += [
+                f"{name}: the last commit holds no {file}"
+                for file in RECORD_FILES
+                if f"{inside}/{file}" not in held
+            ]
+    return found
+
+
 def run_json(record: runner.Run) -> dict[str, Any]:
     found = asdict(record)
     found["usd"] = round(found["usd"], 6)
@@ -342,6 +577,37 @@ def run_json(record: runner.Run) -> dict[str, Any]:
 
 def _fraction(text: str | None) -> Fraction | None:
     return None if text is None else Fraction(text)
+
+
+def _score_answer(
+    run: dict[str, Any], answer: dict[str, Any], targets: dict[str, Any]
+) -> scoring.Scored:
+    return scoring.score(
+        targets[answer["target"]],
+        _fraction(answer["share"]),
+        tuple(answer["codes"]),
+        not run.get("fact_differences"),
+        tuple(Fraction(s) for s in answer.get("stated") or []),
+    )
+
+
+def outcomes(runs: list[dict[str, Any]], listed: CaseList) -> dict[str, dict[str, Counter[str]]]:
+    """Per block and arm, how many scored answers ended in each scoring outcome, with the same
+    scorer as the summaries. It isn't part of summary.json: FACTS reads it to say how many
+    answers gave a share where the recorded facts don't decide one."""
+    out: dict[str, dict[str, Counter[str]]] = {}
+    for block, found in (("held_out", listed.held_out), ("development", listed.development)):
+        targets = {t.id: t for case in found for t in case.targets}
+        families = {case.family for case in found}
+        arms: dict[str, Counter[str]] = {}
+        for r in runs:
+            if r["family"] in families and r["status"] == "scored":
+                for answer in r["answers"]:
+                    arms.setdefault(r["arm"], Counter())[
+                        _score_answer(r, answer, targets).outcome
+                    ] += 1
+        out[block] = arms
+    return out
 
 
 def _block(
@@ -366,13 +632,7 @@ def _block(
                     errors.append(r["family"])
                     continue
                 for answer in r["answers"]:
-                    result = scoring.score(
-                        targets[answer["target"]],
-                        _fraction(answer["share"]),
-                        tuple(answer["codes"]),
-                        not r.get("fact_differences"),
-                        tuple(Fraction(s) for s in answer.get("stated") or []),
-                    )
+                    result = _score_answer(r, answer, targets)
                     scored.append(result)
                     right[result.target] += result.right
                     group = targets[answer["target"]].court_check
@@ -526,10 +786,17 @@ def write(
     return out
 
 
-def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list[str]]:
+def check(
+    root: Path, listed: CaseList, book: RuleBook, cases_root: Path | None = None
+) -> tuple[list[str], list[str]]:
     """(problems, lines): re-score every record and compare with its summary, compare every
     prompt hash with the committed prompt files, and check the commit order. No key."""
-    problems = order_problems(root) + prompt_problems(root, book) + config_problems(root)
+    history = history_problems(root)
+    if history:
+        return history, []
+    problems = (
+        order_problems(root) + prompt_problems(root, book, cases_root) + config_problems(root)
+    )
     problems += table_problems(root)
     commit = registered_commit(root)
     pinned = (
@@ -540,17 +807,26 @@ def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list
     lines: list[str] = []
     committed = {
         name: hashlib.sha256(text.encode("utf-8")).hexdigest()
-        for name, text in prompt_files(root, book).items()
+        for name, text in prompt_files(root, book, cases_root).items()
     }
     by_family = {c.family: c for c in (*listed.held_out, *listed.development)}
     specs = {(f, arm): _spec(c, arm, book) for f, c in by_family.items() for arm in ("A", "B")}
-    folders = sorted(p for p in (root / RECORDS).glob("*") if (p / "runs.json").is_file())
+    try:
+        folders = record_folders(root)
+    except RecordsGitError as error:
+        return [*problems, str(error)], lines
     if not folders:
         lines.append("No model-test run is recorded yet.")
+    docs: dict[str, dict[str, Any]] = {}
     for folder in folders:
+        name = f"{RECORDS}/{folder.name}"
+        absent = [f for f in RECORD_FILES if not (folder / f).is_file()]
+        if absent:
+            problems.append(f"{name}: has no {' or '.join(absent)} to check")
+            continue
         runs = json.loads((folder / "runs.json").read_text(encoding="utf-8"))
         doc = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
-        name = f"{RECORDS}/{folder.name}"
+        docs[name] = doc
         problems += registered_record_problems(name, runs, doc, commit, pinned)
         problems += schedule_problems(name, runs, doc, listed)
         for r in runs:
@@ -579,7 +855,117 @@ def check(root: Path, listed: CaseList, book: RuleBook) -> tuple[list[str], list
                 for row, text in zip(found["per_run"], found["headline"], strict=True):
                     lines.append(f"  {block} arm {arm} run {row['run']}: {text}")
             lines += [f"    {line}" for line in target_lines(found_cases, again[block])]
+    problems += command_problems(docs, registered_commands(root))
+    if folders:
+        problems += input_problems(root, commit)
     return problems, lines
+
+
+class RegistrationTreeError(RuntimeError):
+    """The registration commit's tree could not be read."""
+
+
+@contextmanager
+def registered_tree(root: Path, commit: str) -> Iterator[Path]:
+    """The whole tree of the registration commit, unpacked into a temporary folder."""
+    run = subprocess.run(
+        ["git", "archive", "--format=tar", commit], cwd=root, capture_output=True, timeout=120
+    )
+    if run.returncode != 0 or not run.stdout:
+        raise RegistrationTreeError(
+            f"could not read the registration commit {commit[:12]}: "
+            + run.stderr.decode("utf-8", "replace").strip()
+        )
+    with tempfile.TemporaryDirectory(prefix="every-heir-registered-") as folder:
+        with tarfile.open(fileobj=io.BytesIO(run.stdout)) as archive:
+            archive.extractall(folder, filter="data")
+        yield Path(folder)
+
+
+# Run in a fresh interpreter with the registration tree's own src first on the path, so the case
+# list is built by the code, Cypher, ontology, rules and families the runs were registered
+# under, not this checkout's. It prints the list as JSON, tagging fractions and dates.
+_CASE_LIST_SCRIPT = """
+import dataclasses, datetime, fractions, json, sys
+from pathlib import Path
+tree = Path(sys.argv[1]).resolve()
+sys.path.insert(0, str(tree / "src"))
+import everyheir
+if not Path(everyheir.__file__).resolve().is_relative_to(tree):
+    raise SystemExit(f"imported everyheir from {everyheir.__file__}, not the registration tree")
+from everyheir.modeltest.cases import case_list
+from everyheir.rules import load_rules
+def plain(value):
+    if dataclasses.is_dataclass(value):
+        return {f.name: plain(getattr(value, f.name)) for f in dataclasses.fields(value)}
+    if isinstance(value, fractions.Fraction):
+        return {"fraction": [value.numerator, value.denominator]}
+    if isinstance(value, datetime.date):
+        return {"date": value.isoformat()}
+    if isinstance(value, (tuple, list)):
+        return [plain(item) for item in value]
+    return value
+print(json.dumps(plain(case_list(tree, load_rules(tree)))))
+"""
+
+
+def _unplain(value: Any) -> Any:
+    if isinstance(value, dict):
+        if set(value) == {"fraction"}:
+            return Fraction(*value["fraction"])
+        if set(value) == {"date"}:
+            return date.fromisoformat(value["date"])
+        return {key: _unplain(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return tuple(_unplain(item) for item in value)
+    return value
+
+
+def registered_case_list(tree: Path) -> CaseList:
+    """The case list the registration commit's own code builds from its own files."""
+    run = subprocess.run(
+        [sys.executable, "-I", "-c", _CASE_LIST_SCRIPT, str(tree)],
+        cwd=tree, capture_output=True, text=True, timeout=600,
+    )  # fmt: skip
+    if run.returncode != 0:
+        tail = (run.stderr.strip().splitlines() or ["no output"])[-1]
+        raise RegistrationTreeError(
+            f"the registration commit's code could not list its cases: {tail}"
+        )
+    doc = _unplain(json.loads(run.stdout))
+
+    def case(raw: dict[str, Any]) -> Case:
+        return Case(**{**raw, "targets": tuple(Target(**t) for t in raw["targets"])})
+
+    try:
+        return CaseList(
+            tuple(case(c) for c in doc["held_out"]),
+            tuple(case(c) for c in doc["development"]),
+            doc["left_out"],
+        )
+    except (KeyError, TypeError) as error:
+        raise RegistrationTreeError(
+            f"this code can't read the registration commit's case list: {error}"
+        ) from error
+
+
+def check_at_registration(root: Path) -> tuple[list[str], list[str]]:
+    """`check`, with the rules, the family files and the sealed record the record sets were
+    registered under, read from the registration commit's tree, and the case list built by that
+    tree's own code and Cypher. A rule era encoded later, or a Cypher file removed later, then
+    can't change which families the registered runs were meant to cover."""
+    from everyheir.modeltest.cases import case_list
+    from everyheir.rules import load_rules
+
+    history = history_problems(root)
+    if history:
+        return history, []
+    commit = registered_commit(root)
+    if not commit:
+        book = load_rules(root)
+        return check(root, case_list(root, book), book)
+    with registered_tree(root, commit) as tree:
+        return check(root, registered_case_list(tree), load_rules(tree), cases_root=tree)
 
 
 def write_registered(root: Path, book: RuleBook) -> None:

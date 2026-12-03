@@ -1,0 +1,19 @@
+{
+  "note": "Published figures the README cites, outside the legal sources in sources/manifest.json. Each quote is word for word from the paper. scripts/check_cited.py checks this file against the README, and with --fetch downloads pdf_url again and checks its SHA-256 and that the quote is in its text.",
+  "cited": [
+    {
+      "id": "dobbs-johnson-gaither-2023",
+      "authors": "G. Rebecca Dobbs and Cassandra Johnson Gaither",
+      "title": "How Much Heirs' Property Is There? Using LightBox Data to Estimate Heirs' Property Extent in the U.S.",
+      "published": "Journal of Rural Social Sciences 38(1), 2023",
+      "publisher": "USDA Forest Service, Southern Research Station (Treesearch 66881)",
+      "url": "https://research.fs.usda.gov/treesearch/66881",
+      "pdf_url": "https://research.fs.usda.gov/download/treesearch/66881.pdf",
+      "pdf_sha256": "87786bd9843ba97a18206086bd0d19396c1f608a13f5bf9bd5be4ce39ac46e86",
+      "pdf_bytes": 1633017,
+      "quote": "The method estimated 444,172 heirs’ parcels for the U.S., not including territories.",
+      "where": "abstract, page 1",
+      "checked": "2026-12-02"
+    }
+  ]
+}

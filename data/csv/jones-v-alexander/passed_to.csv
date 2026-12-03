@@ -1,0 +1,4 @@
+:START_ID,:END_ID,num:int,den:int,died_from:date,died_to:date,rule:string,quote:string
+mollie-nunnally,nunnally-child-2,1,3,1924-01-01,1924-12-31,ga-1863-widow-elects,children-first-degree
+mollie-nunnally,nunnally-child-3,1,3,1924-01-01,1924-12-31,ga-1863-widow-elects,children-first-degree
+mollie-nunnally,nunnally-daughter,1,3,1924-01-01,1924-12-31,ga-1863-widow-elects,children-first-degree

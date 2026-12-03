@@ -6,12 +6,14 @@ RUN npm ci
 
 COPY cypher/ /app/cypher/
 COPY data/export/ /app/data/export/
+COPY data/MANIFEST.sha256 data/every-heir.rl /app/data/
 COPY docs/refusals.json /app/docs/
 COPY rules/georgia.json /app/rules/
 COPY sources/manifest.json /app/sources/
 COPY vercel.json /app/
 COPY web/index.html web/tsconfig.json web/vite.config.ts ./
 COPY web/plugins/ ./plugins/
+COPY web/scripts/ ./scripts/
 COPY web/public/ ./public/
 COPY web/src/ ./src/
 ARG EVERY_HEIR_BUILD_SHA

@@ -94,9 +94,9 @@ All of these are in `eval/config.json`, which the runner is checked against.
   $0.25. Every arm B run's entered facts matched the facts it was given. Arm A runs took 3 to
   5 s and 3,134 to 3,320 input tokens. Arm B runs took 17 to 19 s and 4 tool turns each. The
   slowest run took 19 s and the costliest cost $0.069, inside every ceiling.
-- Pilot: R = 1 per case per arm, Thu Dec 3, after this file is committed and pushed:
-  `uv run --extra model-test everyheir model-test --runs 1 --max-usd 10`.
-- Full run: R = 5 per case per arm, Fri Dec 4:
+- Pilot: R = 1 per case per arm, Wed Dec 2, right after the schedule change below is committed
+  and pushed: `uv run --extra model-test everyheir model-test --runs 1 --max-usd 10`.
+- Full run: R = 5 per case per arm, right after the pilot's summary is read:
   `uv run --extra model-test everyheir model-test --runs 5 --max-usd 40`.
 - Both run sets are published. Concurrency: 1, the default. A 429 reply isn't retried, so one run
   at a time keeps a rate limit from turning runs into infrastructure errors. At the smoke's pace
@@ -193,6 +193,14 @@ and why:
 The prompts changed with item 3 and the scoring with item 9, so the hash table below is
 regenerated. No ceiling's number changed. The smoke ran again on the changed runner before the
 pilot (see Runs).
+
+Later on Dec 2, still before any held-out case was sent to a model, I moved the pilot and the full
+run earlier. They were set for Dec 3 and Dec 4. Now each step starts when the one before it
+finishes, not on a calendar date. The pilot runs once this change is pushed, and the full run once
+the pilot's summary is read. Nothing else changed. The cases, the arms, the prompts, the scoring,
+the model, its settings and the ceilings ($10 for the pilot, $40 for the full run, $75 at most for
+any command) are the same, and so is the hash table below. A schedule change made before any
+held-out call is still a pre-registration, and this commit is the registration the runs name.
 
 ## Hashes
 

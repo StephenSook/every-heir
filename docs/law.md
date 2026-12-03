@@ -1,0 +1,177 @@
+<!-- Written by scripts/write_law.py from rules/georgia.json. Don't edit it by hand: run `uv run python scripts/write_law.py`. -->
+
+# The Georgia law Every Heir applies
+
+Georgia only. This is information, not legal advice.
+
+Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b`.
+
+Under every era the engine works the same way:
+
+- With no descendants, a surviving spouse takes the whole estate.
+- What's left after the spouse's share splits equally among the child lines. A child who died first but left descendants is still a line, and that line's share passes down to them the same way.
+- When every child died first and no spouse survived, the death is refused (`all_children_predeceased`), because the statute's nearest-degree rule for that case isn't modeled.
+- The shares of each death must add up to exactly 1, or the death rolls back.
+
+Every refusal code, with a plain reason and a fix, is in [refusals.json](refusals.json).
+
+| Era | From | Before | What the engine does | Status |
+| --- | --- | --- | --- | --- |
+| `ga-before-1863` | 1700-01-01 | 1863-01-01 | Refuses every death in these dates (`unverified_era`). | Not verified: no quote from a primary source. |
+| `ga-1863-widow-elects` | 1863-01-01 | 1968-04-08 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. A widow takes it only when the record shows she elected a child's part. After dower, or with no election, the land goes to the descendants. An unknown election is refused (`election_unknown`). The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
+| `ga-1968-gap` | 1968-04-08 | 1969-07-01 | Refuses every death in these dates (`rule_date_disputed`). | Refused: the 1968 act ending the widow's election was approved April 8, 1968 and has no effective-date section, while Seymour v. Presley (1977) applies the old rule to every widow whose husband died before July 1, 1969. |
+| `ga-1969-widow-takes` | 1969-07-01 | 1982-11-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
+| `ga-1982-unread` | 1982-11-01 | 1998-01-01 | Refuses every death in these dates (`unverified_era`). | Not verified: the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read. |
+| `ga-ocga-53-2-1` | 1998-01-01 | 2022-07-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3. | Verified, with a recorded check. |
+
+## Georgia law before the Code of 1863 (not verified)
+
+`ga-before-1863`, from 1700-01-01 until 1863-01-01. Not verified: no quote from a primary source.
+
+The verified sources begin with the Code of 1863, in force January 1, 1863.
+
+Refuses every death in these dates (`unverified_era`).
+
+## Code of 1863 through the Code of 1933: the widow elects a child's part or dower
+
+`ga-1863-widow-elects`, from 1863-01-01 until 1968-04-08. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-02.
+
+The same rule is quoted from the first and last Codes of the era, 1863 and 1933. The Revised Code of 1868, the Codes of 1873 and 1882, and the Civil Codes of 1895 and 1910 carry it too; their page images are for the person check. A widow takes a child's part only where the record shows she elected it (Reed v. Norman, 1924; Jones v. Federal Land Bank, 1939); after dower, or no election, the fee is the children's.
+
+With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. A widow takes it only when the record shows she elected a child's part. After dower, or with no election, the land goes to the descendants. An unknown election is refused (`election_unknown`). The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares.
+
+> If there are children, or those representing deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty.
+
+[Code of 1863 § 2452(3)](https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt), source file `sources/ia/code-1861/2452-3.txt`, SHA-256 `457e473d5cca48d7ff42101019b08a966db597bd0016cbef9385a929b99f8c84`.
+
+> If the intestate dies without children, or the descendants of children, leaving a wife, the wife is his sole heir.
+
+[Code of 1863 § 2452(2)](https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt), source file `sources/ia/code-1861/2452-2.txt`, SHA-256 `c2e401e8e5f8862bd16e7630523c359ff36b61e7db8e20d8f08674bfa5528708`.
+
+> Children stand in the first degree from the intestate, and inherit equally all property of every description, accounting for advancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita.
+
+[Code of 1863 § 2452(4)](https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt), source file `sources/ia/code-1861/2452-4.txt`, SHA-256 `8be9d249ad233c26ed14413c0e7c3a91eed72dee584432f93eb91867b6f2787c`.
+
+> If, upon death of the husband, there are children, or representatives of deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife shall elect to take her dower she shall have no further interest in the realty.
+
+[Code of 1933 § 113-903(3)](https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt), source file `sources/ia/code-1933/113-903-3.txt`, SHA-256 `d321a2f5ebb4b7c9c8718a1d02f1d774ca984b9ec31496f2eec06448ed161d0e`.
+
+> Upon the death of the husband without lineal descendants, the wife is his sole heir, and upon the payment of his debts, if any, may take possession of his estate without administration.
+
+[Code of 1933 § 113-903(1)](https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt), source file `sources/ia/code-1933/113-903-1.txt`, SHA-256 `fb9938054d76e9fd6d984d342d86f24d271d78e72f1fa2144629109d66952811`.
+
+> Children shall stand in the. first degree from the intestate and inherit equally all property of every description, accounting for advancements as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their deceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita.
+
+[Code of 1933 § 113-903(4)](https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt), source file `sources/ia/code-1933/113-903-4.txt`, SHA-256 `2045a925ae944b2d810bffa3b6e2b1e51965d8421316da4df7195d00a688e3f3`.
+
+> This Code shall take effect on the first day of January,
+
+[Revised Code of 1867 § 2](https://archive.org/download/codeofstateofgeo1867clar/codeofstateofgeo1867clar_djvu.txt), source file `sources/ia/code-1867-copy2/section-2.txt`, SHA-256 `059f69947be4a425ef281ac51256cd003d4222e32d8c2e6d8bc6ee01ed5bbd73`.
+
+> day of January, 1863.
+
+[Code of 1873 § 2](https://archive.org/download/codeofstateofgeo00prep/codeofstateofgeo00prep_djvu.txt), source file `sources/ia/code-1873/section-2.txt`, SHA-256 `c83b52283d156500ae35df6e4e5dd5fc06e47fadf07d24751e2a8fb7c98b995f`.
+
+## April 8, 1968 to June 30, 1969: the start of the 1968 change is disputed
+
+`ga-1968-gap`, from 1968-04-08 until 1969-07-01. Refused: the 1968 act ending the widow's election was approved April 8, 1968 and has no effective-date section, while Seymour v. Presley (1977) applies the old rule to every widow whose husband died before July 1, 1969.
+
+Refuses every death in these dates (`rule_date_disputed`).
+
+> Approved April 8, 1968.
+
+[Ga. L. 1968, p. 1094](https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text), source file `sources/dlg/ga-laws-1968/act-1048-approved.txt`, SHA-256 `9b1af6d9dbfc045a8633011a2e3b527a9a4242b31e932a6bb7875ac038f9c412`.
+
+> The above quoted section relates to all elections of widows whose husbands died intestate prior to July 1, 1969.
+
+[Seymour v. Presley, 239 Ga. 572 (1977)](https://static.case.law/ga/239/cases/0572-01.json), source file `sources/cap/ga-239-572-seymour-v-presley.json`, SHA-256 `0b2d3616dacc011e5c344d8e5793b8107a62544f3ef2e68d6313552493d38059`.
+
+## 1969 to 1982: the widow takes a child's part with no election
+
+`ga-1969-widow-takes`, from 1969-07-01 until 1982-11-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-02.
+
+Rules 1 and 4 of Code of 1933 § 113-903 stayed in force; the 1968 act replaced rule 3. Dower was abolished by Ga. L. 1969, p. 123, approved March 26, 1969, so no widow in this era could elect it. Amendment search completed 2026-12-02: no act 1969-07-01 to 1982-10-31 changes the spouse share.
+
+With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares.
+
+> (3) If, upon the death of the husband, there are children, or representatives of deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. No election by the wife shall be necessary to entitle her to such portion of the husband's estate, but she shall be entitled thereto as a matter of law, unless she shall, within twelve months from the death of the husband, notify the administrator that she elects to take her dower, or, if there be no administrator, file such notice in the office of the ordinary of the county. If such notice is given, the wife shall have no interest in the realty beyond her dower rights, but such election shall not affect her rights under this section with respect to the personal property of the decedent.
+
+[Code of 1933 § 113-903(3), as enacted by Ga. L. 1968, p. 1093](https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text), source file `sources/dlg/ga-laws-1968/act-1048.txt`, SHA-256 `1aa2cdd9f1a9b47738ab6dc5e2028c896d7551bf7036de8c69eaaa76072c0835`.
+
+> Upon the death of the husband without lineal descendants, the wife is his sole heir, and upon the payment of his debts, if any, may take possession of his estate without administration.
+
+[Code of 1933 § 113-903(1)](https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt), source file `sources/ia/code-1933/113-903-1.txt`, SHA-256 `fb9938054d76e9fd6d984d342d86f24d271d78e72f1fa2144629109d66952811`.
+
+> Children shall stand in the. first degree from the intestate and inherit equally all property of every description, accounting for advancements as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their deceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita.
+
+[Code of 1933 § 113-903(4)](https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt), source file `sources/ia/code-1933/113-903-4.txt`, SHA-256 `2045a925ae944b2d810bffa3b6e2b1e51965d8421316da4df7195d00a688e3f3`.
+
+> Section 1. The right of dower is hereby abolished.
+
+[Ga. L. 1969, p. 123, § 1](https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text), source file `sources/dlg/ga-laws-1969/act-139.txt`, SHA-256 `90bf96cc3f3e8139a7d7fa4d4d63490c9a2b716434f2f51ce4e177a02837d660`.
+
+> The above quoted section relates to all elections of widows whose husbands died intestate prior to July 1, 1969.
+
+[Seymour v. Presley, 239 Ga. 572 (1977)](https://static.case.law/ga/239/cases/0572-01.json), source file `sources/cap/ga-239-572-seymour-v-presley.json`, SHA-256 `0b2d3616dacc011e5c344d8e5793b8107a62544f3ef2e68d6313552493d38059`.
+
+> Section 1. Unless a different effective date is specified in an Act, any Act approved by the Governor or becoming law without his approval on or after the first day of January and prior to the first day of July of a calendar year, shall become effective on said first day of July, and any Act approved by the Governor or becoming law without his approval on or after the first day of July and prior to the first day of January of the immediately succeeding calendar year, shall become effective on said first day of January.
+
+[Ga. L. 1968, pp. 1364-1365, Section 1](https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text), source file `sources/dlg/ga-laws-1968/act-1170.txt`, SHA-256 `f54dfa162f2603975d391b50b873ba6f0a5ccc9b42bcb93ee558eb2b8ae5278c`.
+
+> Section 1. Unless a different effective date is specified in an Act, any Act approved by the Governor or becoming law without his approval on or after the first day of January and prior to the first day of July of a calendar year, shall become effective on said first day of July, and any Act approved by the Governor or becoming law without out his approval on or after the first day of July and prior to the first day of January of the immediately succeeding calendar year, shall become effective on said first day of January. The provisions of this section shall not apply to local legislation nor to resolutions intended to have the effect of law.
+
+[Ga. L. 1969, pp. 7-8, Section 1 as restated](https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text), source file `sources/dlg/ga-laws-1969/act-1.txt`, SHA-256 `475720cdd85611e6f58f44fd2c343f5a5e1857311948109eec4debdf4750b35c`.
+
+> Section 3. All laws and parts of laws in conflict with this Act are hereby repealed.
+
+[Ga. L. 1969, p. 124, § 3](https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text), source file `sources/dlg/ga-laws-1969/act-139.txt`, SHA-256 `90bf96cc3f3e8139a7d7fa4d4d63490c9a2b716434f2f51ce4e177a02837d660`.
+
+> Approved March 26, 1969.
+
+[Ga. L. 1969, p. 124](https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text), source file `sources/dlg/ga-laws-1969/act-139-approved.txt`, SHA-256 `93c6b99b19ec662c2d4f1c41281314cdf6d1f64694870062d9a07e64350fdcdb`.
+
+## November 1982 to 1997 (not verified)
+
+`ga-1982-unread`, from 1982-11-01 until 1998-01-01. Not verified: the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read.
+
+The 1982 Official Code wording of the inheritance rules has not been read. The 1985 act (Ga. L. 1985, p. 1257) that gave either spouse a child's part, at least one-fourth, is read, but it only covers deaths that leave a spouse, and the rule for children alone in these years is in the unread 1982 wording. So these deaths are refused until that text is read.
+
+Refuses every death in these dates (`unverified_era`).
+
+## O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)
+
+`ga-ocga-53-2-1`, from 1998-01-01 until 2022-07-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-02. Stephen Sookra also read every quote except the O.C.G.A. 53-1-1(b) one, on 2026-12-02.
+
+The Code text checked here is release 85, dated 2022.07. A death on or after 2022-07-01 may fall under a later amendment that has not been read, so it is refused.
+
+With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3.
+
+> If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child’s share, per stirpes; provided, however, that the spouse’s portion shall not be less than a one-third share;
+
+[O.C.G.A. 53-2-1(c)(1)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir.
+
+[O.C.G.A. 53-2-1(c)(1)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;
+
+[O.C.G.A. 53-2-1(c)(3)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;
+
+[O.C.G.A. 53-2-1(b)(1)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired.
+
+[O.C.G.A. 53-1-1(b)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-1-1.txt`, SHA-256 `8fb93d551cea36289587bed86ea6119eee373bfa95621cffaf49ad07c9eb9bc4`.
+
+## O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)
+
+`ga-ocga-53-10-2`, from 1998-01-01, still in force. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-02.
+
+When the record shows two people died and no evidence shows who died first, each estate is settled as if its owner outlived the other. A death in dates no single read rule covers is refused (`simultaneous_death_rule_unread`). When the record doesn't show whether an heir outlived the person who died, that death is refused (`survivorship_unclear`).
+
+> When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.
+
+[O.C.G.A. 53-10-2](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-10-2.txt`, SHA-256 `a720b3ff94b2c53e7a41e6c1314746038817f04cfc6495276f6eb922eee25757`.

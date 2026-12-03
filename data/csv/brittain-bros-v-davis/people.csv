@@ -1,0 +1,9 @@
+id:ID,name:string,sex:string,born_from:date,born_to:date,died_from:date,died_to:date,alive_on:date,spouse_election:string
+davis-daughter-1,"a daughter of J. W. Davis (not named, 1 of 4)",,,,,,1926-03-23,
+davis-daughter-2,"a daughter of J. W. Davis (not named, 2 of 4)",,,,,,1926-03-23,
+davis-daughter-3,"a daughter of J. W. Davis (not named, 3 of 4)",,,,,,1926-03-23,
+davis-daughter-4,"a daughter of J. W. Davis (not named, 4 of 4)",,,,,,1926-03-23,
+jc-davis,a son of J. W. Davis (grantor to the defendant),,,,,,1926-02-03,
+jw-davis,J. W. Davis,M,,,1920-02-24,1920-02-24,,
+mary-h-davis-widow,the widow of J. W. Davis,F,,,,,1927-03-18,
+wt-davis-petitioner,a son of J. W. Davis (the petitioner),,,,,,1927-03-18,
