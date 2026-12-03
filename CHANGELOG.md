@@ -4139,3 +4139,15 @@ One entry per change: what changed, why, and how it was checked.
   The holdings line now says the engine treats a date inside a death range as unclear even when another fact shows the share hadn't passed. The exit-code line now says relate prints a JSON error with `code` and `retryable` for a query error in `--mode jsonl`, and plain text for a usage error.
 - Why: from the cross-lane audit (H3, M2, M3, M4, M9, L3). The entry tools are fixed for the model test, so their limits are written down, not changed.
 - Checked: a new test pins the four limits and checks two against the real tools: a refused death inside an ok reply, and a holder reported before their birth. It failed without the AGENTS change. I ran relate 1.5.0 by hand: a syntax error with `--mode jsonl` printed `{"error":{"code":"validation_error",...,"retryable":false}}`, and an unknown flag printed plain text with exit 2. The AGENTS tests pass.
+
+### The format guide and law page match what the engine does
+
+- What, in `docs/family-format.md`:
+  - The simultaneous-death line says the other person takes nothing from the estate, and only a decedent's own descendant's line passes on by representation.
+  - A pre-1969 widow needs an election only when a child line survives. With no descendants she takes the whole estate without one.
+  - The call table says each entry call checks settled_count, and that the holdings read can give as_of_unclear.
+  - The loader paragraph says what the loader checks and what the engine refuses at settle, with the spouse-sex and election lines naming who refuses each.
+  - The deaths key says a listed death that held no share is skipped.
+- What, in `docs/law.md` (from `law.py`): a spouse alone takes the whole estate only where the era's rule covers them, and with every child dead first the refusal is all_children_predeceased if a descendant survives and no_heirs_in_scope if none does.
+- Why: from the cross-lane audit (M10, M11, L1, L5, L6). The guides told a reader the wrong outcome in each of these cases.
+- Checked: a new law test settles both every-child-dead cases and finds the two codes the page names. The law, guide and refusal tests pass.
