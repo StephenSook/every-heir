@@ -3,6 +3,7 @@
 import json
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
+from dataclasses import replace
 from datetime import date, timedelta
 from fractions import Fraction
 from typing import Any
@@ -290,3 +291,23 @@ def test_every_eras_floor_quote_is_the_same_in_python_and_the_shared_cypher() ->
     assert set(from_cypher) == {era.id for era in book.eras}
     assert from_cypher == {era.id: floor_quote(era) for era in book.eras}
     assert [k for k, v in from_cypher.items() if v] == ["ga-1982-ocga-53-4-2"]
+
+
+def test_an_unreduced_floor_names_the_same_quote_in_python_and_the_shared_cypher() -> None:
+    """A floor written 2/10 is still one-fifth. Python compares the fraction's value, so the
+    Cypher must too, or Python and the other three clients cite different quotes."""
+    from everyheir.engine import floor_quote
+
+    book = load_rules(REPO_ROOT)
+    code = book.era(CODE)
+    assert code.spouse is not None
+    # Test fixture: the 1982 era's floor written unreduced, in memory only.
+    unreduced = replace(code, spouse=replace(code.spouse, floor_num=2, floor_den=10))
+    book = replace(book, eras=tuple(unreduced if e.id == CODE else e for e in book.eras))
+    g = Graph.new(book=book, development=True)
+    with closing(g):
+        g.add_person("h", "husband", died=(date(1983, 6, 1), date(1983, 6, 1)), sex="M")
+        (row,) = g.query(query("death_context"), x="h")
+    (era,) = row["eras"]
+    assert (era["floor_num"], era["floor_den"]) == (2, 10)
+    assert era["floor_quote"] == floor_quote(unreduced) == "one-fifth"

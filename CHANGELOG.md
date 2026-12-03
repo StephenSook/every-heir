@@ -4043,3 +4043,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `assert_shares` in `tests/test_eras_1982_1997.py` takes a floor share's expected quote from a map in the test (`FLOOR_QUOTE_BY_ERA`), not from the engine's own `floor_quote()`.
 - Why: review round 1 on #40 (Astra) found the June 1985 boundary case still passed with the one-fifth mapping removed, because the expected answer came from the code under test.
 - Checked: with the 1/5 mapping removed from `engine.py`, the 1985-06-30 boundary case now fails. With it restored, the file passes.
+
+### The shared Cypher picks the floor quote by the floor's value
+
+- What: `cypher/death_context.cypher` names an era's `floor_quote` when `floor_num * 4 = floor_den` (one-fourth) or `floor_num * 5 = floor_den` (one-fifth), not only when the floor is written 1/4 or 1/5. CHANGES-AFTER-SEAL resolves the previous row to b60c41b and adds the new engine digest. The generated files are rebuilt.
+- Why: review round 1 on #40 (Astra) found that a floor written 2/10 named `one-fifth` in Python, which compares the fraction's value, and nothing in the Cypher. The web and both phones would then cite `spouse-and-descendants`. Today's floors are already in lowest terms, so no share or quote moves.
+- Checked: a new test loads the 1982 era with its floor written 2/10 and failed first (Cypher `None`, Python `one-fifth`). It now passes. The rebuilt files changed only the engine digest and the build commit. Ruff, mypy and pytest (1413) pass.
