@@ -157,7 +157,7 @@ def test_the_primitives_table_names_exactly_the_claims() -> None:
 
 PITCH = (
     "Families who inherited land with no will add each relative and watch the land split: who"
-    " owns a piece today, how small each piece is, and whose signature it needs."
+    " owns a piece today, how small each piece is, and whose signature it may need."
 )
 
 
@@ -174,7 +174,7 @@ def test_the_pitch_opens_the_readme_and_each_part_is_on_the_page() -> None:
     # piece by its share, and the date slider moves it through the deaths
     assert "<LandBar rows={snapshot.rows}" in land and "<DateSlider" in land
     assert "layoutLandBar(ordered, width)" in (ui / "LandBar.tsx").read_text(encoding="utf-8")
-    # whose signature it needs: the signature list, opened from the land bar
+    # whose signature it may need: the signature list, opened from the land bar
     signatures = (ui / "SignatureList.tsx").read_text(encoding="utf-8")
     assert "export function SignatureList" in signatures and ">Whose signature<" in signatures
     assert "signatures={<SignatureList snapshot={snapshot} people={people} />}" in land

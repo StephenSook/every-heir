@@ -3298,7 +3298,7 @@ One entry per change: what changed, why, and how it was checked.
 
 ### Link the refusals page from the law page
 
-- What: docs/law.md now says every refusal code is on [refusals.md](refusals.md), with [refusals.json](refusals.json) kept as the data link. The sentence is written by `law.render()`, so the page was rebuilt with scripts/write_law.py.
+- What: docs/law.md now says every refusal code is on [refusals.md](docs/refusals.md), with [refusals.json](docs/refusals.json) kept as the data link. The sentence is written by `law.render()`, so the page was rebuilt with scripts/write_law.py.
 - Why: the refusals page (D6) is the readable list, and the law page linked only the JSON.
 - Checked: `write_law.py --check` failed on the old page and passes on the rebuilt one. A new test in tests/test_law.py asserts both links and that both files exist. It failed before the rebuild.
 
@@ -3409,3 +3409,39 @@ One entry per change: what changed, why, and how it was checked.
 - What: the command guide no longer pastes output that counts the repo's own files. The `relate_footprint.py` block shows the first path for each feature, without line numbers, the "(+N more)" counts or the "walked N files" count, and points at the new `relate_footprint.py --list`, which prints every match with its line number (the default output and exit codes are unchanged). The `claims_grep.py` block shows only its summary line, with `<count>` for each total. Each shortened block says what was left out and how to see it in full. The commands still run in tests/test_commands_doc.py, and each script keeps its own floor.
 - Why: D21. Any lane that added a file or a claims row made the page stale, and the web lane hit that twice.
 - Checked: built by Codex from a brief, reviewed here. tests/test_commands_doc_stability.py renders the page with and without an unrelated web/src file, and with and without a new claims row. Against the previous writer it failed (3 failed). With the change it passes, and so do tests/test_commands_doc.py and tests/test_readme.py. `write_commands_md.py --check`, relate_footprint, claims_grep, ruff and mypy pass.
+
+### Fail when a judge-facing page says the Android app is on Google Play
+
+- What: tests/test_no_play_store_claims.py reads the README, AGENTS.md, every docs/*.md, web/index.html, web/src, web/public and the iPhone store text, and fails on "google play", "play store", "play console" or "get it on play", naming each hit as file:line. It also checks that the README's phone-apps paragraph still says the Android app ships as a signed APK on the release, and that the scan read at least 10 files including the README. A planted control in a temp folder proves the scanner reports each form and passes "get it on your phone".
+- Why: D22. Google Play's closed-test rule (12 testers for 14 days) rules out a Play listing before judging, so the Android app ships only as the signed APK on the GitHub release.
+- Checked: built by Codex from a brief, reviewed here (the pattern narrowed from "get it on" to "get it on play", so ordinary prose doesn't trip it). With the scanner disabled, the planted-control test failed. With it, all three tests pass on the current tree (107 files, no hits).
+
+### Count the from-empty vector's refused calls correctly in the README and family-format
+
+- What: the README and docs/family-format.md said `vectors/from-empty.json` has "one call the engine refuses". It has 3. Both now say so, and tests/test_from_empty_docs.py counts the refused steps in the vector and checks each doc states that number.
+- Why: D23 item 4, from the cross-lane audit.
+- Checked: built by Codex from a brief, reviewed here. Against the old docs the new test failed for both files. With the fix it passes, and so do tests/test_readme.py and the commands page check.
+
+### Narrow the FACTS header and the README pitch to what they can promise
+
+- What: docs/FACTS.md's header (written by `scripts/make_facts.py`) now says every test and store number comes from the sheet, instead of every number on the README, the page, the write-up and the film. The README's first sentence now ends "and whose signature it may need", and tests/test_readme.py's PITCH matches. FACTS is rebuilt by its generator.
+- Why: D23 item 5. The sheet doesn't hold every number on every surface, and the signature list shows who may need to sign, which a lawyer confirms.
+- Checked: built by Codex from a brief, reviewed here. With the new pitch and the old PITCH the README test failed, and `make_facts.py --check` failed on the old header. After the change, `make_facts.py --check` passes and so do tests/test_readme.py, tests/test_facts.py and tests/test_readme_results.py. No other judge-facing surface used the old phrase.
+
+### Add SurvivorshipRule and STATED_BY to the AGENTS.md schema
+
+- What: AGENTS.md's schema list now names the `SurvivorshipRule` node and the `STATED_BY` relationship, with their meaning taken from ontology/every-heir.yaml.
+- Why: D23 item 6. An agent reading the store met both with no description.
+- Checked: built by Codex from a brief, reviewed here. tests/test_agents_md.py passes.
+
+### Fix the two broken links in the law-page changelog entry
+
+- What: the "Link the refusals page from the law page" entry linked `refusals.md` and `refusals.json` relative to the repo root, where neither file is. They now point at docs/refusals.md and docs/refusals.json.
+- Why: D23 item 7, from the cross-lane audit.
+- Checked: both targets exist (`docs/refusals.md`, `docs/refusals.json`).
+
+### Note the web-only forget_election edit in docs/family-format.md
+
+- What: docs/family-format.md now says the `forget_election` edit clears the widow's election recorded for a death, and that only the web page sends it.
+- Why: D23 item 9. The edit kind appears in the web code but nowhere in the format docs.
+- Checked: built by Codex from a brief, reviewed here, against its use in web/src.
