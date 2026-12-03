@@ -1,30 +1,55 @@
-# iPhone submit gate (NG2)
+# Mobile test record
+
+`ios/project.yml` sets the iPhone app to 1.1 (7). `android/app/build.gradle.kts` sets the Android
+app to 1.0.0 (1). The run records below apply to the builds and commits named in each record.
+
+## Test functions in the source
+
+| Source directory | Test functions defined |
+|---|---:|
+| `ios/EveryHeirTests` | 88 |
+| `ios/EveryHeirUITests` | 12 |
+| `android/app/src/androidTest` | 87 |
+| `android/core/src/test` | 27 |
+
+From the repo root, count Swift `func test...` declarations and Kotlin functions marked `@Test`.
+Sum the file counts for each directory from these searches.
+
+    rg --count-matches -g '*.swift' '\bfunc[[:space:]]+test[[:alnum:]_]*[[:space:]]*\(' ios/EveryHeirTests ios/EveryHeirUITests
+    rg --count-matches -g '*.kt' '^[[:space:]]*@Test\b' android/app/src/androidTest android/core/src/test
+
+These are source counts. XCTest can run inherited contract tests in both test classes.
+One of the 12 iPhone UI functions captures store screenshots and requires a capture path.
+Each device record below lists the tests run on that build.
+
+## iPhone submit gate (NG2)
 
 The orchestrator checks this list before any App Store or beta submit. Each item says what
 proves it, its state, and where the proof is. States: **PASS** (proved, with the commit or
 build), **PENDING** (not yet run, with who runs it), **FAIL**.
 
+### Build 6 (1.0)
+
 | # | Item | State | Proof |
 |---|---|---|---|
 | 1 | NG1 green: every core and edit vector matches (`num`, `den`, path count, refusal code) | PASS at `85fd9cc` (engine `7b49e1c`) | `ci-local-ios.sh`: core-tests, core-vectors, edit-vectors (55 edits, six `married_in_line`), hash-vectors and the app's parity tests all exit 0 |
 | 2 | The three screens pass their UI tests | PASS (local gate) | `ThreeScreensUITests`: launch headline, preset child, break-it stop card (the keyboard is away), worksheet with "Not legal advice" and a cite link, and the About sheet (Georgia, cleared at launch, privacy link) |
-| 3 | One real edit and one refusal ran on the iPhone 17 Pro | PASS on 2026-12-02 at `7d3a53a`, by XCUITest on the phone, not by hand | 6 of 6 tests passed on Stephen's iPhone 17 Pro (iOS 27.2.1). Airplane mode was not toggled. The record, what the tests did not check, and the no-network evidence are below. Ad Hoc build 6 is installed after the run |
-| 4 | The exported IPA passes its checks: signature, no `get-task-allow`, the icon name, the privacy manifest, the build number | PASS on build 6 (and 2 to 5) | `check-ipa.sh` (run by `archive-ios.sh`, and again by `upload-ios.sh` on the file it sends): `cypher/` 39 files, UIAppFonts as an exact list; `scan-binary.sh` with the dSYM matched by UUID; the Ad Hoc and App Store IPAs carry the archive's executable UUID |
-| 5 | The privacy and support page answers signed out | PASS on 2026-12-02 | Both URLs answered HTTP 200 with no sign-in wall; `check_listing.py --final` passes, and the About sheet links the same privacy URL |
-| 6 | Every sentence of the store text is found in the app | PASS | `check_listing.py --final`: 44 sentences, each with its evidence, 0 problems; `--controls`: 49 planted faults, each caught for its own reason. Evidence is lexical, so each sentence was also read against its evidence |
-| 7 | No open P0 or P1 from one second-model review of the diff | PASS on build 6 | Round 1 (Codex, diff since build 2): 2 P0, 10 P1, 3 P2, each checked against the source and fixed (P1-9 by documenting that evidence is lexical). Round 2 (Codex, the fixes): 1 P0, 9 P1, each fixed in build 5 with a planted control. Round 3 (Codex, the round 2 fixes): 1 P0, 10 P1, 1 P2, each checked and fixed in build 6 with a planted control. Round 4 (Gemini, a different family, only the round 3 P0 fix, allowed because round 3 found a P0): 0 P0, 0 P1, 1 P2 (no test made Undo fail; `testAFailedUndoShowsNothing` now does, in a test-only commit after build 6). The round 3 tooling fixes had no second-model review |
+| 3 | One real edit and one refusal ran on the iPhone 17 Pro | PASS on 2026-12-02 at `7d3a53a` by XCUITest | 6 of 6 tests passed on Stephen's iPhone 17 Pro (iOS 27.2.1). Airplane mode was not toggled. The run ended with a fresh Ad Hoc build 6 install. |
+| 4 | The exported IPA passes its checks | PASS on build 6 (and 2 to 5) | `check-ipa.sh` checked the IPA after export and before upload. Build 6 had 39 Cypher files and the exact `UIAppFonts` list. `scan-binary.sh` found a matching dSYM. The Ad Hoc and App Store IPAs carried the archive's executable UUID. |
+| 5 | The privacy and support pages answer signed out | PASS on 2026-12-02 | Both URLs answered HTTP 200 while signed out. `check_listing.py --final` passed. The About sheet links to the same privacy URL. |
+| 6 | Each checked store sentence has evidence | PASS | `check_listing.py --final` checked 44 sentences and found 0 problems. `--controls` caught each of its 49 planted faults. Each sentence was also read against its evidence. |
+| 7 | No open P0 or P1 from one second-model review of the diff | PASS on build 6 | Round 1 (Codex, diff since build 2): 2 P0, 10 P1, 3 P2, each checked against the source and fixed (P1-9 by documenting that evidence is lexical). Round 2 (Codex, the fixes): 1 P0, 9 P1, each fixed in build 5 with a planted control. Round 3 (Codex, the round 2 fixes): 1 P0, 10 P1, 1 P2, each checked and fixed in build 6 with a planted control. Round 4 (Gemini, the round 3 P0 fix): 0 P0, 0 P1, 1 P2. `testAFailedUndoShowsNothing` was added after build 6 to cover the P2. The round 3 tooling fixes had no second-model review. |
 
 ## Build 7 (1.1): Start your own family
 
-Build 7 is 1.1 (7), from main at `afe5382` (PR #11). It was archived in the lane worktree at
-`a9ed0b9`, whose tree differs from `afe5382` in one file only, `ios/scripts/device-test-ios.sh`,
-which the archive does not use (`git diff --name-only a9ed0b9 afe5382`). Build 6 (1.0) stays in
-review as it was. The rows above are build 6's.
+The 1.1 (7) archive came from `a9ed0b9`. The only file that differs from `afe5382` (PR #11) is
+`ios/scripts/device-test-ios.sh`. That script runs phone tests separately from archiving.
+The [current source](mobile.md#start-your-own-family) also settles later deaths in entered families.
 
-Upload: `upload-ios.sh` sent the checked IPA on 2026-12-02 and altool reported success. App Store
-Connect lists build 7 as `VALID` (uploaded 2026-12-02T14:46:21-08:00, `asc_status.py builds`).
-Its `buildUploads` record still read `PROCESSING` on the last two reads. No 1.1 version was
-created, build 7 is attached to nothing, and nothing was submitted.
+`upload-ios.sh` sent the checked IPA on 2026-12-02. altool reported success. App Store Connect
+listed build 7 as `VALID` with upload time `2026-12-02T14:46:21-08:00`. The two recorded reads of
+`buildUploads` showed `PROCESSING`. Build 7 was unattached. Build 6 was in review at the time.
+See [the status command](mobile.md#iphone-builds-in-app-store-connect).
 
 | # | Item | State | Proof |
 |---|---|---|---|
@@ -33,15 +58,17 @@ created, build 7 is attached to nothing, and nothing was submitted.
 | 3 | The edit, the refusal and the own-family form ran on the iPhone 17 Pro | PASS on 2026-12-02 at `a9ed0b9`, by XCUITest on the phone, not by hand | 6 of 7 in one run, then the seventh alone, 1 of 1: a notification banner covered the About button in the first run. The record is below |
 | 4 | The exported IPA passes its checks | PASS on build 7 | `check-ipa.sh` passes on the archive's export and again on the file `upload-ios.sh` sent: 1.1 (7), both privacy manifests, `cypher/` 43 files, the fonts, Apple Distribution signature, `get-task-allow = false`. `scan-binary.sh`: one Mach-O, 0 network imports, no crypto, TLS or hash library, no CryptoKit. Executable UUID `03925204-8828-328D-9C49-665CF10F5256` in the archive, its dSYM and the uploaded IPA |
 | 5 | The privacy and support page answers signed out | PASS on 2026-12-02 | `/privacy` and `/support` on `every-heir-privacy.vercel.app` answered HTTP 200 with no sign-in text |
-| 6 | Every sentence of the store text is found in the app | PASS at `efd87ca` | `check_listing.py --final`: 58 sentences, each with its evidence, 0 problems, What's New included. `--controls`: 52 planted faults, each caught |
-| 7 | No open P0 or P1 from a second-model review of the diff | One HIGH open, accepted for 1.1 by the orchestrator | Codex on `c95299a..7e97862` (the own-family source): NOT CLEAN, 2 HIGH and 4 MEDIUM. HIGH #1 (the widow's election stays when the spouse changes) is open: the web keeps the election on a spouse change too, so it is an open parity item for all three clients, fixed in none of them yet. The other five were fixed in `7b9456a..2d7ddb3`, each with a test that failed first. Gemini, a different family, on `7e97862..98a6bf3`: CLEAN. The listing commits and the version bump had no second-model review |
+| 6 | Each checked store sentence has evidence | PASS at `efd87ca` | `check_listing.py --final` checked 58 sentences, including What's New, with 0 problems. `--controls` caught all 52 planted faults. |
+| 7 | No open P0 or P1 from a second-model review of the diff | One HIGH open when build 7 was archived | Codex on `c95299a..7e97862` found 2 HIGH and 4 MEDIUM. The orchestrator accepted the stale widow's election finding for that archive. The other five were fixed in `7b9456a..2d7ddb3`, each with a test that failed first. Gemini's review of `7e97862..98a6bf3` was clean. The listing commits and version bump had no second-model review. |
+
+The current phone code clears the previous election answer when a different widow qualifies.
+See `419e216` for iPhone and `3b3dcf3` for Android.
 
 ### Record: 2026-12-02, build 7's source on the phone by XCUITest
 
 - Device: Stephen's iPhone 17 Pro, iOS 27.2.1, paired with this Mac, unlocked (Stephen said so
   through the orchestrator). Each result bundle names that phone, physical, not a Simulator.
-- Build tested: the Debug configuration, signed for development, as for build 6. The App Store
-  binary itself cannot be driven by a UI test.
+- Build tested: the Debug app and UI test runner, signed for development as for build 6.
 - Command: `ios/scripts/device-test-ios.sh <key> <udid> EveryHeirUITests/ThreeScreensUITests
   EveryHeirUITests/OwnFamilyUITests`
 - First run, at `45c38ba`: 7 of 7 passed, but the phone read the app as 1.0 (6). The script used
@@ -57,7 +84,7 @@ created, build 7 is attached to nothing, and nothing was submitted.
 | Test | What it did on the phone | Result |
 |---|---|---|
 | `testLaunchShowsTheCourtFamilysHeadline` | Waited for "verified on this phone", then read the headline and the smallest share against the court family's export | PASS |
-| `testThePresetChildChangesTheOwnerCount` | The real edit: the preset child, "Add", the change list and Undo, then the new owner row | PASS |
+| `testThePresetChildChangesTheOwnerCount` | Added the preset child. Checked the change list and the Undo button, closed the sheet, and checked the new owner row. | PASS |
 | `testABreakItEditShowsTheStopCardAndTheOldResultStays` | The refusal: the preset child born 1920. The stop card, no Undo, every owner row the same after "Close" | PASS |
 | `testTheWorksheetHoldsNotLegalAdvice` | The worksheet: "Not legal advice", print, a cite link | PASS |
 | `testTheAboutSheetSaysGeorgiaAndLinksThePrivacyPolicy` | About: Georgia law only, cleared at next open, "Not legal advice", the privacy link | FAIL (a notification banner), then PASS alone |
@@ -78,13 +105,13 @@ was before the runs.
 The app goes on Stephen's iPhone as an Ad Hoc build. TestFlight external review fails on this
 team, and an Ad Hoc profile includes his registered phone.
 
-    ios/scripts/adhoc-ios.sh <key> ios/build/archives/EveryHeir-1.0-<build>.xcarchive <udid>
+    ios/scripts/adhoc-ios.sh <key> ios/build/archives/EveryHeir-<version>-<build>.xcarchive <udid>
 
 `<key>` must be an App Store Connect key with access to cloud-managed distribution certificates
 (one without it stops the export with "Cloud signing permission error"). With a UDID, the script
-first checks the phone is registered and enabled on the team (`asc_status.py <key> device`),
-exports, checks the version, build and signature, installs over USB or Wi-Fi with
-`devicectl device install app`, then reads the installed version and build back from the phone.
+uses `asc_status.py` to check that the phone is registered and enabled. It exports and checks
+the version, build, signature and executable UUID. It installs over USB or Wi-Fi with
+`devicectl device install app` and reads back the installed version and build.
 
 On the phone:
 
@@ -107,9 +134,7 @@ him, so XCUITest drove the app on the phone in place of the steps above.
   that phone (physical, the UDID passed to `-destination`), not a Simulator.
 - Commit: `7d3a53a`. Its app source (`ios/EveryHeir`) is build 6's (`85fd9cc`) plus one change,
   all inside `#if DEBUG`: the `failNextUndoForTests` switch, which a Release build compiles out.
-- Build tested: the Debug configuration from that commit, signed for development, not build 6's
-  Release binary. A UI test needs a development-signed app and its runner, so the App Store
-  binary itself cannot be driven this way.
+- Build tested: the Debug app and UI test runner from `7d3a53a`, signed for development.
 - Command: `ios/scripts/device-test-ios.sh <key> <udid> EveryHeirUITests/ThreeScreensUITests
   EveryHeirTests/FamilySessionTests/testAFailedUndoShowsNothing`
 - Result bundle: `ios/build/device/device-test-20261202-124218.xcresult` (local, not committed),
@@ -135,9 +160,8 @@ What the tests did not check, against the steps above:
   the Simulator (`testThePresetChildCommitsAndUndoRestoresTheStore`), not on this phone.
 - Airplane mode was not toggled (step 1), because nobody had hands on the phone. Instead, the
   app was checked for network calls three ways, each passing on 2026-12-02:
-  - `python3 -I ios/scripts/guards.py network`: no networking API (URLSession, URLRequest,
-    NWConnection, the Network framework, sockets) in the 28 app source files it walks. Its
-    planted control is a `URLSession.shared` line, which it catches.
+  - `python3 -I ios/scripts/guards.py network` found no hits in that run. The current guard scans
+    [both apps and both cores](mobile.md#the-local-gate) and has a planted control in each root.
   - `scan-binary.sh` on the build 6 archive: 0 network imports (`socket`, `connect`,
     `getaddrinfo`, `nw_*`, `CFStream*`, `SSL*`) in the executable, UUID `EEA533AA`.
   - `nm -u` on the same executable: 0 imports matching URLSession, NSURLConnection,
@@ -164,9 +188,8 @@ advice"), the screenshots' format, and the privacy manifest against "Data Not Co
 `STORE-TEXT.md` and `review-notes.txt` are written from the JSON (`--write`), and the check
 fails when they are not current. The local gate runs the check and its controls.
 
-The sentences that say Georgia ("under Georgia law", "Georgia law only") rest on the About
-sheet, which says "It covers Georgia law only.", and on the engine's export of the family the
-app ships (`rules/georgia.json`).
+The About sheet says "It covers Georgia law only." The app ships the Georgia rules and the
+Reed v. Norman family. See `rules/georgia.json` and `data/export/reed-v-norman.json`.
 
 ## Screenshots
 
@@ -176,7 +199,10 @@ folder under `ios/build/store-shots/`, fails unless all four exist, labels them 
 `label_screenshots.py` into `ios/app-store/screenshots/`, runs the check, and shuts that
 simulator down. The capture test is skipped in every other run.
 
-# Android release on real phones (N9 and NG4)
+## Android release on real phones (N9 and NG4)
+
+These runs record the December 2 release APK and its test APK. See the
+[source counts](#test-functions-in-the-source) for the current suites.
 
 | # | Item | State | Proof |
 |---|---|---|---|
@@ -239,17 +265,17 @@ changed the list, and that reference had become the navigation bar, so the tap p
 The app did not crash (the same process was alive and the crash buffer was empty). It reopened
 on the same sheet and the steps went on.
 
-Airplane mode was not toggled. Instead, `dumpsys package` on each phone shows the app holds no
-`android.permission.INTERNET`, which Android requires for any socket, and
-`guards.py network` finds no networking API in the app's source.
+Airplane mode was not toggled. `dumpsys package` showed that the installed app had no
+`android.permission.INTERNET` on either phone. The current source guard covers the Android app
+and core, as listed in [the local gate](mobile.md#the-local-gate).
 
 Stills, local only (`android/build/phone-stills/`, not committed), 7 per phone plus 2 from the
 16 KB emulator: launch, About, the change list, J. C. Reed and Undo, the stop card, the
 worksheet, and its legal line. The status bar shows the time and notification icons, so crop it
 before a still goes anywhere public.
 
-Left on the phones: Every Heir 1.0.0 (1), the release APK above, on both. No debug or test
-package.
+Both phones ended the run with Every Heir 1.0.0 (1) from the release APK above. The debug and
+test packages were removed.
 
 ## Item A4: 16 KB pages
 
