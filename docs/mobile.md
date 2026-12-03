@@ -558,3 +558,6 @@ From `ios/scripts/scan-binary.sh` on the build 2 archive:
   Only the "Line 1 of 2" and "Line 2 of 2" labels of tied lines can swap.
 - The phones show one tract, the one with the lowest id. Every family the app ships, and every
   family you enter on a phone, has one tract, so no shipped data has a second tract to miss.
+- On Android 12L and earlier, the recent-apps card can show the last screen. Android 13 and later
+  get a blank card (`setRecentsScreenshotEnabled(false)`), and the iPhone a plain cover. The app
+  does not set `FLAG_SECURE`, which would also block screenshots and screen recording.

@@ -19,7 +19,9 @@ rests on. `check_listing.py` fails if the privacy manifest stops matching the fi
   `tmp/every-heir-working` folder, and PDFs left in `tmp/worksheets`. The app writes a worksheet
   PDF when you tap Share or Print and removes it when the share sheet or print dialog ends.
   A third-party keyboard with Full Access on iPhone can see what you type, and the app cannot prevent that.
-  On Android, a worksheet PDF you share stays in the app's private storage until the app next starts.
+  The Android app differs in two ways. On Android, a worksheet PDF you share stays in the app's
+  private storage until the app next starts. On Android 12L and earlier, the recent-apps card can
+  show the last screen.
 - **The one required-reason API:** file timestamps, reason `C617.1` (files inside the app's own
   container). Already declared in the manifest.
 

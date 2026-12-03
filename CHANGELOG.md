@@ -4395,3 +4395,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `tests/test_mobile_privacy_hooks.py` reads the app sources and checks that `EveryHeirApp` attaches `SnapshotPrivacyCover`, that the Android activity calls `setRecentsScreenshotEnabled(false)`, and that no Android source sets `FLAG_SECURE`. A control shows a removed or commented-out hook is caught.
 - Why: the second-model review found the iPhone cover's unit test drives the cover on a window of its own, so it would stay green if the cover were taken out of the app.
 - Checked: 4 of 4 pass. ruff, ruff format and mypy pass.
+
+### The mobile docs list the Android 12L recents card as a known limit
+
+- What: `docs/mobile.md` "Known limits" and the privacy answers say that on Android 12L and earlier the recent-apps card can show the last screen. Android 13 and later get a blank card, and the iPhone a plain cover. The app does not set `FLAG_SECURE`.
+- Why: `setRecentsScreenshotEnabled` exists only from Android 13. `FLAG_SECURE` would also block the screenshots and screen recording the store and the film need, and covering the screen on pause is unreliable on older Android. Accepted by the orchestrator after the second-model review.
+- Checked: `check_listing.py` passes, and the doc-count test passes.
