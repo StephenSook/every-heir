@@ -445,6 +445,20 @@ Every Heir builds on the relate-ideas item [Family Tree, But With the Awkward Pa
 - [Heirmap](https://github.com/lobojoel2003/Heirmap) is an open-source tool that applies the intestacy statute in force on each date of death and shows each heir's share. It models five states, Georgia included.
 - Neo4j's blog described working out heirs and their shares on a graph for Kale Yazılım's citizen records, in [2016](https://neo4j.com/blog/cypher-and-gql/graph-database-specialized-etl/) and [2017](https://neo4j.com/blog/government/graph-specialized-etl-citizens-graph/).
 
+### How I used AI
+
+I built it with AI coding tools, and I'm responsible for the result. Claude Code was my main tool for the engine, the page and the phone apps. Codex built parts of the web page, the Android app and several scripts. Codex, Gemini and Grok reviewed the code and the claims, and each finding was checked against the source before anything changed. No model runs on the core path. The shares come from the engine, and the only model call is the optional model test.
+
+### The model test
+
+The model test calls Anthropic's API with the model `claude-opus-5-5`.
+
+To re-run it, put your own key in `ANTHROPIC_API_KEY`, in `.env` or in your shell, and run a command from [eval/RUN-COMMANDS.md](eval/RUN-COMMANDS.md), such as `uv run --extra model-test everyheir model-test --runs 1 --max-usd 10`. The `model-test` extra installs `anthropic`.
+
+A keyed run needs a clean Git tree, the pinned model and a dollar cap above zero and at most $75.
+
+`uv run everyheir model-test --check` re-scores every published record set without a key.
+
 ### Limits
 
 - A family file's facts aren't machine-bound to their quotes. The court check and the sealed digests catch edits.
