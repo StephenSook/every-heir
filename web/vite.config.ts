@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { buildJson, buildSha } from './plugins/build-json.ts';
 import { prerender } from './plugins/prerender.ts';
+import { readmeFacts } from './plugins/readme-facts.ts';
 import vercel from '../vercel.json' with { type: 'json' };
 
 const [allPaths, hashedAssets, serviceWorker] = vercel.headers;
@@ -32,6 +33,7 @@ export default defineConfig(({ command }) => ({
   plugins: [
     prerender(sha),
     buildJson(sha),
+    readmeFacts(),
     {
       name: 'preview-static-headers',
       configurePreviewServer(server) {

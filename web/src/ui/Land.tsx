@@ -92,7 +92,7 @@ function peopleOnPaths(paths: Snapshot['paths'], owners: string[]) {
 }
 
 export function Land({ family, initial, send, onRead, onError, hidden, startOwn, privateFamily, routeFamilyId }: {
-  family: Pick<FamilyExport, 'title' | 'facts' | 'deaths' | 'relate_version'>;
+  family: Pick<FamilyExport, 'title' | 'facts' | 'deaths' | 'relate_version'> & Partial<Pick<FamilyExport, 'family_id'>>;
   initial: Snapshot;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   onRead: (snapshot: Snapshot) => void;
@@ -409,6 +409,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} choose={selectOwner} />}
       path={selected && <PathView key={selected} owner={selected} snapshot={snapshot} version={family.relate_version}
         tracts={facts.tracts} names={names} childLinks={privateFamily ? facts.child_of : undefined}
+        courtFamilyId={edited || privateFamily ? undefined : family.family_id}
         close={closePath} />}>
       {displayDate && <>
         <DateSlider ticks={ticks} asof={displayDate} choose={(year) => {

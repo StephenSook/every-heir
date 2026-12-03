@@ -334,3 +334,55 @@ test('holdings_query_reports_relate_version_row_count_and_time', async ({ page }
   expect(Number(rows)).toBe(rowCount);
   expect(Number(queryMs)).toBeGreaterThan(0);
 });
+
+test('path_shows_the_readme_cli_line_for_the_date', async ({ page }) => {
+  const readme = readFileSync(new URL('../../../README.md', import.meta.url), 'utf8');
+  const lines: string[] = readme.match(/^DO_NOT_TRACK=1 relate --database data\/every-heir\.rl .*cypher\/holdings\.cypher.*$/gm) ?? [];
+  expect(lines).toHaveLength(1);
+  const [expected] = lines;
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  const owner = shareButton(page, 'jc-reed');
+  const panel = page.getByRole('dialog', { name: 'J. C. Reed', exact: true });
+  const disclosure = panel.getByText('How the graph worked this out', { exact: true });
+  const command = panel.locator('[data-holdings-command]');
+  const close = panel.getByRole('button', { name: 'Close path' });
+
+  await expect(page.locator('[data-holdings-asof="1920-12-31"]')).toBeVisible();
+  await owner.click();
+  await disclosure.click();
+  await expect(panel.getByText('Run the same query yourself', { exact: true })).toBeVisible();
+  await expect(command).toBeVisible();
+  expect(await command.textContent()).toBe(expected);
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { async writeText(text: string) { document.body.dataset.copiedCommand = text; } },
+    });
+  });
+  await panel.getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-copied-command', expected);
+
+  await close.click();
+  await page.getByRole('button', { name: 'Previous death', exact: true }).click();
+  await expect(page.locator('[data-holdings-asof="1899-12-31"]')).toBeVisible();
+  await owner.click();
+  await disclosure.click();
+  await expect(command).toBeVisible();
+  expect(await command.textContent()).toBe(expected.replace('as_of="1920-12-31"', 'as_of="1899-12-31"'));
+
+  await close.click();
+  await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Late heir added', exact: true })).toBeVisible();
+  await owner.click();
+  await disclosure.click();
+  await expect(command).toHaveCount(0);
+
+  // The README line reads data/every-heir.rl, which holds Reed v. Norman only.
+  await page.goto('./#/?family=roach-v-roach');
+  await expectReady(page);
+  await page.locator('.land-owners [data-owner]').first().getByRole('button').click();
+  await page.getByRole('dialog').getByText('How the graph worked this out', { exact: true }).click();
+  await expect(page.getByRole('dialog').getByText('Owner in the result:', { exact: false })).toBeVisible();
+  await expect(page.locator('[data-holdings-command]')).toHaveCount(0);
+});

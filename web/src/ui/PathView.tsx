@@ -1,17 +1,37 @@
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { holdingsCommand } from 'virtual:readme-facts';
 import holdingsCypher from '../../../cypher/holdings.cypher?raw';
 import { childLineAssumptions } from '../engine/child-eligibility';
 import type { FamilyExport } from '../engine/export-types';
 import { holdingsParameters } from '../engine/holdings-parameters';
 import type { Snapshot } from '../engine/protocol';
+import { reedFamilyId } from '../engine/verify';
+import { ActionBlock } from './ActionBlock';
+import { createHoldingsCommandFormatter } from './holdings-command';
 import { formatPathLine, fraction, pathDeathText } from './path-text';
 import { holdingsMatchExcerpt } from './query-excerpt';
 import { RuleBesideShare } from './RuleBesideShare';
 import { StatuteQuote } from './StatuteQuote';
 
 const holdingsMatch = holdingsMatchExcerpt(holdingsCypher);
+const formatHoldingsCommand = createHoldingsCommandFormatter(holdingsCommand);
 
-export function PathView({ owner, snapshot, version, tracts, names, close, childLinks }: {
+function HoldingsCommand({ command }: { command: string }) {
+  const [message, setMessage] = useState('Copy');
+  return <>
+    <pre class="exact-output"><code data-holdings-command="">{command}</code></pre>
+    <ActionBlock onClick={async () => {
+      try {
+        await navigator.clipboard.writeText(command);
+        setMessage('Copied');
+      } catch {
+        setMessage('Copy failed');
+      }
+    }}>{message}</ActionBlock>
+  </>;
+}
+
+export function PathView({ owner, snapshot, version, tracts, names, close, childLinks, courtFamilyId }: {
   owner: string;
   snapshot: Snapshot;
   version: string;
@@ -19,6 +39,7 @@ export function PathView({ owner, snapshot, version, tracts, names, close, child
   names: ReadonlyMap<string, string>;
   close: () => void;
   childLinks?: FamilyExport['facts']['child_of'];
+  courtFamilyId?: string;
 }) {
   const { asof, rows, paths, queryMs } = snapshot;
   const name = names.get(owner) ?? owner;
@@ -93,6 +114,10 @@ export function PathView({ owner, snapshot, version, tracts, names, close, child
       <summary>How the graph worked this out</summary>
       <pre class="exact-output"><code data-holdings-match="">{holdingsMatch}</code></pre>
       {chains.length > 0 && <pre class="exact-output"><code data-holdings-chains="">{chains.join('\n')}</code></pre>}
+      {courtFamilyId === reedFamilyId && <>
+        <p>Run the same query yourself</p>
+        {tracts.map(({ id }) => <HoldingsCommand key={id} command={formatHoldingsCommand(id, asof)} />)}
+      </>}
       <p>Relate {version} ran this query in this tab: {rows.length} rows in {queryMs.toFixed(1)} ms</p>
       <p>Owner in the result: {owner}</p>
       {tracts.map(({ id }) => <pre class="exact-output" key={id}><code data-holdings-params>
