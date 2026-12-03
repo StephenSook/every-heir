@@ -205,7 +205,7 @@ A held-out family is written by someone the builder never talks to about the cas
 and no family. To enter a family that isn't from a court opinion, copy it, open the copy for
 writing, and make the calls below in order. Nothing here is a family file, so no quotes are
 needed. `vectors/from-empty.json` makes these calls for a family with role names only and
-records what each one gives, including one call the engine refuses. It's a test fixture, not
+records what each one gives, including 3 calls the engine refuses. It's a test fixture, not
 evidence.
 
 ### What settle needs
@@ -239,6 +239,9 @@ can't change once a death is settled (`facts_frozen`). After that, a change is a
 | 5 | `add_child`: each child to each parent | `guard_add_child.cypher`, `loop_path.cypher` or `married_link_path.cypher` on refusal, `add_child.cypher` | `already_linked`, `child_born_before_parent`, `cycle`, `facts_frozen`, `married_in_line`, `unknown_person` |
 | 6 | `settle`: each death, earliest first | the settle reads | any code `docs/refusals.json` lists for settle |
 | 7 | `holdings`: the owners of a tract on a date | `holdings.cypher`, `holdings_unclear.cypher`, `held_total.cypher` | none: it reads only |
+
+The `forget_election` edit clears the widow's election recorded for a death. Only the web page
+sends this edit.
 
 ### Before each child link (required)
 

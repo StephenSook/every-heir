@@ -556,7 +556,7 @@ def render_md(doc: dict[str, Any]) -> str:
     lines = [
         "# Facts",
         "",
-        "Every number on the README, the page, the write-up and the film comes from this sheet."
+        "Every test and store number comes from this sheet."
         " It's built by `uv run python scripts/make_facts.py` from the repo's own run, and"
         " `--check` fails when it's stale.",
         "",

@@ -11,12 +11,14 @@ This file is for an agent that reads the committed store and reports a share. To
 - `Person` records a family member and known life dates.
 - `Tract` records a piece of land. Its id identifies it in a query.
 - `Rule` records a period when a Georgia inheritance rule was in force.
+- `SurvivorshipRule` records a rule for deaths whose order cannot be known, from its start date.
 - `Quote` records a statute line and its source.
 - `CHILD_OF` goes from a child to a parent. `MARRIED` links spouses.
 - `DIED_WITH` links people whose death order is unknown.
 - `HELD` goes from an original holder to the land. Its num and den give the original share.
 - `PASSED_TO` goes from the person who died to an heir. Its num and den give the share passed.
 - `SETTLED_UNDER` links a settled death to its rule. `QUOTES` links a rule to its statute lines.
+- `STATED_BY` links a survivorship rule to the statute line that states this survivorship rule.
 - In both share relationships, num is the numerator and den is the denominator. Both are exact integers.
 
 ## Holdings
