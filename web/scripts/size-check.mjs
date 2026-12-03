@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const budget = 300_000;
-const onDemand = ['source-pages.json'];
+const onDemand = ['source-pages.json', 'og.png'];
 const dist = process.argv[2] ?? fileURLToPath(new URL('../dist/', import.meta.url));
 const files = (await readdir(dist, { recursive: true, withFileTypes: true })).filter((file) => file.isFile());
 const paths = files.map((file) => relative(dist, join(file.parentPath, file.name)));

@@ -27,18 +27,28 @@ test('caps the app separately from on-demand files and checks the precache', asy
 
     const onDemand = randomBytes(350_000);
     await writeFile(join(build, 'source-pages.json'), onDemand);
+    const noPreview = check();
+    expect(noPreview.status).toBe(1);
+    expect(noPreview.stderr).toContain('Missing on-demand file: og.png');
+    const preview = randomBytes(40_000);
+    await writeFile(join(build, 'og.png'), preview);
     const passing = check();
     expect(passing.status, passing.stderr).toBe(0);
     expect(passing.stdout).toMatch(/Relate WASM: 350000 raw, \d+ gzip bytes/);
     const appBytes = Buffer.byteLength('<h1>Test fixture</h1>') + gzipSync(shell).length
       + Math.min(Buffer.byteLength(worker), gzipSync(worker).length);
     expect(passing.stdout).toContain(`App: ${appBytes} bytes across 3 files (budget 300000)`);
-    expect(passing.stdout).toContain(`On demand: ${onDemand.length} bytes across 1 files (not precached, not capped)`);
+    expect(passing.stdout).toContain(`On demand: ${onDemand.length + preview.length} bytes across 2 files (not precached, not capped)`);
 
     await writeFile(join(build, 'sw.js'), worker.replace('}])', '},{url:"./source-pages.json",revision:"test"}])'));
     const precached = check();
     expect(precached.status).toBe(1);
     expect(precached.stderr).toContain('On-demand file is precached: source-pages.json');
+
+    await writeFile(join(build, 'sw.js'), worker.replace('}])', '},{url:"og.png",revision:"test"}])'));
+    const previewPrecached = check();
+    expect(previewPrecached.status).toBe(1);
+    expect(previewPrecached.stderr).toContain('On-demand file is precached: og.png');
 
     await writeFile(join(build, 'sw.js'), 'void "index.html";');
     const unreadable = check();

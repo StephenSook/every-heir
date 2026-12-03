@@ -68,7 +68,9 @@ export default defineConfig(({ command }) => ({
         inlineWorkboxRuntime: true,
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,wasm,woff,woff2,json,png,rl,svg,webmanifest}'],
-        globIgnores: ['**/node_modules/**/*', 'source-pages.json'],
+        // On demand, never precached: source-pages.json is read when a quote is shown, and og.png
+        // is for link-preview crawlers, which fetch it from the server; the page never does.
+        globIgnores: ['**/node_modules/**/*', 'source-pages.json', 'og.png'],
         // Serve the shell from the same precache as its receipt and assets.
         // Navigation misses, including bare queries, use that cached shell too.
         navigateFallback: 'index.html',
