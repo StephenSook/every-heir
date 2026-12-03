@@ -265,6 +265,33 @@ body:has(.worksheet) > footer {
   padding-inline: var(--s-2);
 }
 
+.court-case-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  font: 500 var(--fs-micro) / 1.5 var(--mono);
+}
+
+.court-verdict,
+.court-set {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 0 var(--s-2);
+  border: var(--edge);
+  border-radius: var(--radius-pill);
+}
+
+.court-verdict {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.court-verdict svg {
+  inline-size: 1em;
+  block-size: 1em;
+}
+
 .court-figures {
   table-layout: fixed;
 }

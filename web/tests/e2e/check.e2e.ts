@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { expectAccessible, expectReady } from './privacy';
 
@@ -42,4 +42,37 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   await main.getByText('Compare court figures', { exact: true }).click();
   await expect(main.getByRole('table', { name: /Figures from Reed v\. Norman/ })).toBeVisible();
   await expectAccessible(page, testInfo);
+});
+
+test('each court case shows its verdict icon and export set', async ({ page }) => {
+  const exports = new URL('../../../data/export/', import.meta.url);
+  const families = readdirSync(exports)
+    .filter((file) => file.endsWith('.json') && file !== 'schema.json' && file !== 'rules-only.json')
+    .map((file) => JSON.parse(readFileSync(new URL(file, exports), 'utf8')) as { title: string; set: string });
+  const { cases } = JSON.parse(readFileSync(new URL('../../src/evidence/court.json', import.meta.url), 'utf8')) as {
+    cases: { cite: string; verdict: string }[];
+  };
+  expect(families).toHaveLength(9);
+  expect(cases).toHaveLength(families.length);
+
+  await page.goto('./#/check');
+  await expectReady(page);
+  const disclosure = page.locator('details').filter({
+    has: page.getByText('Compare court figures', { exact: true }),
+  });
+  await expect(disclosure).not.toHaveAttribute('open', '');
+  await disclosure.getByText('Compare court figures', { exact: true }).click();
+  const sections = disclosure.locator('.court-case');
+  await expect(sections).toHaveCount(families.length);
+  for (const { title, set } of families) {
+    const name = title.slice(0, title.lastIndexOf(' ('));
+    const courtCase = cases.find(({ cite }) => cite.startsWith(`${name}, `));
+    expect(courtCase, name).toBeDefined();
+    expect(set, name).toBe(name === 'Reed v. Norman' ? 'development' : 'held-out');
+    const section = sections.filter({ has: page.getByRole('heading', { name: courtCase!.cite, exact: true }) });
+    const chip = section.locator('.court-verdict');
+    await expect(chip).toHaveText(courtCase!.verdict === 'mismatched' ? 'differs' : courtCase!.verdict);
+    await expect(chip.locator('[aria-hidden="true"]')).toHaveCount(1);
+    await expect(section.locator('.court-set')).toHaveText(set === 'development' ? 'Development' : 'Held-out');
+  }
 });

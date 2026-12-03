@@ -2,6 +2,13 @@ import type { ComponentChildren } from 'preact';
 import rawEvidence from '../evidence/court.json?raw';
 import { parseExactJson } from '../engine/rational';
 
+const verdictIcons = {
+  matched: 'M3 8l3 3 7-7',
+  refused: 'M4 12l8-8 M13 8a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z',
+  'no decided figures': 'M3 8h10',
+  mismatched: 'M4 4l8 8 M12 4l-8 8',
+};
+const setLabels = { development: 'Development', 'held-out': 'Held-out' };
 type Figure = { label: string; quote: string; court: string | null; graph: string | null;
   verdict: string; codes: string[]; equal_split: string | null; equal_split_verdict: string };
 type Counts = { decided_total: bigint; decided_matched: bigint; decided_mismatched: bigint; decided_refused: bigint };
@@ -10,9 +17,31 @@ type CourtEvidence = {
   development: Counts;
   equal_split: { matched: bigint; total: bigint };
   output: string;
-  cases: { cite: string; url: string; verdict: string; figures: Figure[] }[];
+  cases: { cite: string; url: string; verdict: keyof typeof verdictIcons; figures: Figure[] }[];
 };
 const evidence = parseExactJson(rawEvidence) as CourtEvidence;
+// Vite needs literal glob patterns, so both reads repeat them.
+const exportSets = import.meta.glob<string>([
+  '../../../data/export/*.json',
+  '!../../../data/export/schema.json',
+  '!../../../data/export/rules-only.json',
+], { import: 'set', eager: true });
+const exportTitles = import.meta.glob<string>([
+  '../../../data/export/*.json',
+  '!../../../data/export/schema.json',
+  '!../../../data/export/rules-only.json',
+], { import: 'title', eager: true });
+// An export title is the case name and a parenthesis ("Reed v. Norman (Ga. 1924)"); a citation
+// is the case name and a reporter ("Reed v. Norman, 157 Ga. 183 (1924)").
+const setByCase = new Map(Object.entries(exportTitles)
+  .map(([path, title]) => [title.replace(/ \([^()]*\)$/, ''), exportSets[path]]));
+const cases = evidence.cases.map((courtCase) => {
+  const set = setByCase.get(courtCase.cite.replace(/, \d.*$/, ''));
+  if (set !== 'development' && set !== 'held-out') {
+    throw new Error(`Missing or invalid family export set for ${courtCase.cite}.`);
+  }
+  return { ...courtCase, setLabel: setLabels[set] };
+});
 
 function CourtScore({ heading, counts, children }: { heading: string; counts: Counts; children?: ComponentChildren }) {
   return <section data-court-block>
@@ -38,23 +67,33 @@ export function CourtCheckTable() {
     </details>
     <details class="record-disclosure">
       <summary>Compare court figures</summary>
-      {evidence.cases.map(({ cite, url, verdict, figures }) => <section class="court-case" key={cite}>
-        <h2><a href={url} target="_blank" rel="noreferrer">{cite}</a></h2>
-        <p class="record-label">{verdict === 'mismatched' ? 'Differs' : verdict}</p>
-        {figures.length > 0 && <table class="record-table court-figures">
-          <caption>Figures from {cite}</caption>
-          <thead><tr><th scope="col">Figure</th><th scope="col">Court</th><th scope="col">Engine</th><th scope="col">Equal split</th></tr></thead>
-          <tbody>{figures.map((figure, index) => <tr key={index}>
-            <th scope="row">{figure.label}<blockquote>{figure.quote}</blockquote></th>
-            <td>{figure.court ?? 'Open'}</td>
-            <td>{figure.graph ?? 'No share'}
-              <small>{figure.verdict === 'mismatched' ? 'Differs' : figure.verdict}</small>
-              {figure.codes.length > 0 && <small>{figure.codes.join(', ')}</small>}
-            </td>
-            <td>{figure.equal_split ?? 'No share'}<small>{figure.equal_split_verdict}</small></td>
-          </tr>)}</tbody>
-        </table>}
-      </section>)}
+      {cases.map(({ cite, url, verdict, figures, setLabel }) => (
+        <section class="court-case" key={cite}>
+          <h2><a href={url} target="_blank" rel="noreferrer">{cite}</a></h2>
+          <p class="court-case-labels">
+            <span class="court-verdict">
+              <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d={verdictIcons[verdict]} />
+              </svg>
+              {verdict === 'mismatched' ? 'differs' : verdict}
+            </span>
+            <span class="court-set">{setLabel}</span>
+          </p>
+          {figures.length > 0 && <table class="record-table court-figures">
+            <caption>Figures from {cite}</caption>
+            <thead><tr><th scope="col">Figure</th><th scope="col">Court</th><th scope="col">Engine</th><th scope="col">Equal split</th></tr></thead>
+            <tbody>{figures.map((figure, index) => <tr key={index}>
+              <th scope="row">{figure.label}<blockquote>{figure.quote}</blockquote></th>
+              <td>{figure.court ?? 'Open'}</td>
+              <td>{figure.graph ?? 'No share'}
+                <small>{figure.verdict === 'mismatched' ? 'Differs' : figure.verdict}</small>
+                {figure.codes.length > 0 && <small>{figure.codes.join(', ')}</small>}
+              </td>
+              <td>{figure.equal_split ?? 'No share'}<small>{figure.equal_split_verdict}</small></td>
+            </tr>)}</tbody>
+          </table>}
+        </section>
+      ))}
     </details>
   </>;
 }
