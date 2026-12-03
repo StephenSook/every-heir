@@ -23,6 +23,12 @@
     padding: 0;
   }
 
+  /* The loading strip is fixed on screen while the engine loads and docks into the header.
+     Printed, it would sit over whatever the page holds at that spot. */
+  #loader-root {
+    display: none;
+  }
+
   .worksheet {
     width: auto;
   }

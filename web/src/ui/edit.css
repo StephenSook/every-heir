@@ -13,7 +13,7 @@
   min-height: var(--tap);
   border: 1px solid var(--rule);
   border-radius: var(--radius);
-  background: var(--paper);
+  background-color: var(--paper);
   color: var(--ink);
   padding: var(--s-2) var(--s-3);
   font: inherit;
@@ -26,20 +26,23 @@
   cursor: pointer;
 }
 
-.edit-actions .late-heir-action,
+.edit-actions .replay-action,
 .edit-sheet .edit-primary {
-  border-color: var(--ink);
-  background: var(--lime);
+  border-color: var(--green);
+  background-color: var(--green);
+  color: var(--paper);
   font-weight: 700;
 }
+
+.edit-actions .replay-action { --action-wipe: var(--forest); }
 
 button[aria-disabled="true"] {
   cursor: default;
 }
 
-.edit-actions .late-heir-action[aria-disabled="true"] {
-  border-color: var(--rule);
-  background: var(--soft);
+.edit-actions button[aria-disabled="true"] {
+  background-color: var(--soft);
+  color: var(--quiet);
 }
 
 .edit-sheet {

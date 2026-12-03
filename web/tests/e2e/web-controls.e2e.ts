@@ -3,6 +3,19 @@ import { fillOwnFamily } from './own-family-fixture';
 import { expectAccessible, expectReady } from './privacy';
 import { sizedFacts } from '../fixtures/sized-family';
 
+test('family form buttons use the same type size as Replay', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const fontSize = await page.getByRole('button', { name: 'Replay from 1898' })
+    .evaluate((button) => getComputedStyle(button).fontSize);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  const primary = page.getByRole('button', { name: 'Work out shares', exact: true });
+  const back = page.getByRole('button', { name: 'Back to court family', exact: true });
+  expect(parseFloat(fontSize)).toBeGreaterThanOrEqual(16);
+  await expect(primary).toHaveCSS('font-size', fontSize);
+  await expect(back).toHaveCSS('font-size', fontSize);
+});
+
 test('the engine button name includes its visible verification text', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);
@@ -50,7 +63,7 @@ test('signature status names the facts a family still needs', async ({ page }) =
   const slider = page.getByRole('slider', { name: 'Year' });
   await slider.press('End');
   await expect(slider).toHaveValue('2011');
-  await page.getByText('Whose signature', { exact: true }).click();
+  await page.locator('.signature-opener, .signatures > summary', { hasText: /^Whose signature \(\d+\)$/ }).click();
   const signatures = page.getByRole('table', { name: /Owners on.*2011/ });
   await expect(signatures.getByRole('row', { name: /Child/ })).toContainText('Confirm whether the owner is living.');
 });

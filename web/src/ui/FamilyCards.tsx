@@ -2,44 +2,59 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { FamilyExport } from '../engine/export-types';
 import type { Holding } from '../engine/verify';
 import { layoutFamily } from './family-layout';
+import type { LandPattern } from './land-layout';
 
-export function FamilyCards({ facts, asof, rows, selected, highlighted, replayHighlighted, choose, newHeir }: {
+const minChartScale = 0.75;
+
+export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted, replayHighlighted, choose, newHeir }: {
   facts: FamilyExport['facts'];
   asof: string;
   rows: Holding[];
+  patterns: ReadonlyMap<string, LandPattern>;
   selected?: string;
   newHeir?: string;
   highlighted: ReadonlySet<string>;
   replayHighlighted: ReadonlySet<string>;
-  choose: (owner: string, button: HTMLButtonElement) => void;
+  choose?: (owner: string, button: HTMLButtonElement) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
-  const [fits, setFits] = useState(false);
+  const [desktop, setDesktop] = useState(false);
+  const [panelWidth, setPanelWidth] = useState(0);
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(() => new Set());
   const chart = useMemo(() => layoutFamily(facts), [facts]);
   const people = useMemo(() => new Map(facts.people.map((person) => [person.id, person])), [facts]);
   const shares = new Map(rows.map((holding) => [holding.owner, holding]));
   const folded = facts.people.length > 300;
-  const diagram = fits && !folded;
+  const diagram = desktop && !folded;
+  const scale = chart.width > panelWidth ? Math.max(minChartScale, panelWidth / chart.width) : 1;
   useLayoutEffect(() => {
     const element = container.current!;
-    const measure = (width: number) => setFits(matchMedia('(min-width: 900px)').matches && width >= chart.width);
-    measure(element.getBoundingClientRect().width);
-    const observer = new ResizeObserver(([entry]) => measure(entry.contentRect.width));
+    const media = matchMedia('(min-width: 900px)');
+    const updateDesktop = () => setDesktop(media.matches);
+    updateDesktop();
+    media.addEventListener('change', updateDesktop);
+    setPanelWidth(element.getBoundingClientRect().width);
+    const observer = new ResizeObserver(([entry]) => setPanelWidth(entry.contentRect.width));
     observer.observe(element);
-    return () => observer.disconnect();
-  }, [chart.width]);
+    return () => {
+      media.removeEventListener('change', updateDesktop);
+      observer.disconnect();
+    };
+  }, []);
 
   return <section class="family" aria-label="Family">
     <h2 class="panel-heading">Family</h2>
-    <div ref={container}>
+    <div ref={container} class={diagram ? 'family-chart-scroll' : undefined}>
       <div class={diagram ? 'family-chart' : 'family-list'}
-        style={diagram ? { width: chart.width, height: chart.height } : undefined}>
+        style={diagram ? { width: chart.width, height: chart.height, zoom: scale } : undefined}>
         {diagram && <svg class="family-edges" viewBox={`0 0 ${chart.width} ${chart.height}`} aria-hidden="true">
-          {chart.edges.map(({ from, to, points }, i) =>
-            <polyline key={i} class={(highlighted.has(from) && highlighted.has(to)
-              || replayHighlighted.has(from) && replayHighlighted.has(to)) ? 'line-active' : undefined}
-              points={points.map(({ x, y }) => `${x},${y}`).join(' ')} />)}
+          {chart.edges.map(({ from, to, kind, points }, i) => {
+            const active = highlighted.has(to) && from.some((parent) => highlighted.has(parent))
+              || replayHighlighted.has(to) && from.some((parent) => replayHighlighted.has(parent));
+            const classes = [kind === 'parent-only' && 'line-parent-only', active && 'line-active'];
+            return <polyline key={i} class={classes.filter(Boolean).join(' ')}
+              points={points.map(({ x, y }) => `${x},${y}`).join(' ')} />;
+          })}
         </svg>}
         {chart.generations.map((generation, i) => {
           const label = `Generation ${i + 1}, ${generation.length} ${generation.length === 1 ? 'person' : 'people'}`;
@@ -54,14 +69,17 @@ export function FamilyCards({ facts, asof, rows, selected, highlighted, replayHi
                 return <li key={id} style={diagram
                   ? { left: x - chart.cardWidth / 2, top: y - chart.cardHeight / 2, width: chart.cardWidth, height: chart.cardHeight }
                   : undefined}>
-                  <button type="button" aria-expanded={selected === id} data-line={highlighted.has(id) || undefined}
+                  <button type="button" disabled={!choose} aria-expanded={selected === id} data-line={highlighted.has(id) || undefined}
                     data-replay-line={replayHighlighted.has(id) || undefined}
                     data-dead={dead || undefined} data-new-heir={id === newHeir || undefined}
-                    data-person={id} onClick={(event) => choose(id, event.currentTarget)}>
+                    data-person={id} onClick={(event) => choose?.(id, event.currentTarget)}>
                     <span>{person.name}</span>
                     {years.length > 0 && <small>{years.join(' · ')}</small>}
                     {(holding || highlighted.has(id)) && <div class="family-card-value">
-                      {holding && <strong>{`${holding.num}/${holding.den}`}</strong>}
+                      {holding && <span class="family-share">
+                        <span class="land-swatch" data-pattern={patterns.get(id)} aria-hidden="true" />
+                        <strong>{`${holding.num}/${holding.den}`}</strong>
+                      </span>}
                       {highlighted.has(id) && <small>Line</small>}
                     </div>}
                   </button>
@@ -89,5 +107,7 @@ export function FamilyCards({ facts, asof, rows, selected, highlighted, replayHi
         })}
       </div>
     </div>
+    {diagram && chart.edges.some(({ kind }) => kind === 'parent-only') &&
+      <p class="family-edge-key">Dashed line: the record names only this parent.</p>}
   </section>;
 }

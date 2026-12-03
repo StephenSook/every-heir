@@ -1,13 +1,13 @@
 import type { FamilyExport } from '../engine/export-types';
 import type { Snapshot } from '../engine/protocol';
 import type { Holding } from '../engine/verify';
-import { layoutLandBar, orderLandRows } from '../ui/land-layout';
+import { landPattern, layoutLandBar, orderLandRows, scaleLandWeight as scale, type LandPattern } from '../ui/land-layout';
 import { crackDurationMs, drawCrackFrame } from './dither';
 import { playFlip } from './flip';
 
 export type LandCrossing = { before: Snapshot; after: Snapshot; deaths: string[] };
 
-type Slot = { x: number; width: number; pattern: string };
+type Slot = { x: number; width: number; pattern: LandPattern };
 type Piece = { width: number; source: string; branch: string; target: number };
 
 function landSlots(rows: Holding[], width: number) {
@@ -16,23 +16,20 @@ function landSlots(rows: Holding[], width: number) {
   let x = 0;
   for (const [index, segment] of segments.entries()) {
     const size = scale(segment.weight, denominator, width);
+    const pattern = landPattern(segment, index);
     if (segment.kind === 'owner') {
-      slots.set(segment.row.owner, { x, width: size, pattern: String(index % 3) });
+      slots.set(segment.row.owner, { x, width: size, pattern });
     } else if (segment.kind === 'tail') {
       let at = x;
       for (const { row, weight } of segment.members) {
         const part = scale(weight, denominator, width);
-        slots.set(row.owner, { x: at, width: part, pattern: 'tail' });
+        slots.set(row.owner, { x: at, width: part, pattern });
         at += part;
       }
     }
     x += size;
   }
   return slots;
-}
-
-function scale(num: bigint, den: bigint, width: number) {
-  return Number(num * 1_000_000_000n / den) * width / 1_000_000_000;
 }
 
 function childBranch(source: string, heir: string, links: FamilyExport['facts']['child_of']) {

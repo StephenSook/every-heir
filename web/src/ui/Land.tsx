@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import type { FamilyExport } from '../engine/export-types';
 import type { Refusal, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import type { LandCrossing } from '../motion/land-motion';
 import { ActionBlock } from './ActionBlock';
 import { AnswerHeadline } from './AnswerHeadline';
+import { AsOfRefusal } from './AsOfRefusal';
 import { CommandMenu } from './CommandMenu';
 import { CourtCheckTable } from './CourtCheckTable';
 import { DateSlider, type DateTick } from './DateSlider';
@@ -12,16 +13,43 @@ import { EditSheet } from './EditSheet';
 import { FamilyCards } from './FamilyCards';
 import { JudgePage } from './JudgePage';
 import { LandBar } from './LandBar';
+import { shareLimit } from './limits';
 import { LateHeirReplay, lateHeirId } from './LateHeirReplay';
 import { ModelTestTable } from './ModelTestTable';
 import { PathView } from './PathView';
+import { RefusalCatalog } from './RefusalCatalog';
+import { deathNotWorkedOut } from './refusal-text';
 import { RefusalToast } from './RefusalToast';
-import { SignatureList } from './SignatureList';
+import { SignatureList, WorksheetHref } from './SignatureList';
+import { restoreFocusLater } from './focus';
 import { UnderTheHood } from './UnderTheHood';
-import { goTo, useRoute } from './router';
+import { familyRoute, goTo, useRoute } from './router';
 import { Worksheet } from './Worksheet';
 
 type Notice = { id: number; refusal: Refusal; name?: string };
+type Facts = FamilyExport['facts'];
+type Deaths = FamilyExport['deaths'];
+const phoneLayout = '(width < 900px)';
+
+// A typed-in family also marks the death settle_all stopped at, so its year can be read: the share
+// stays with that person, estate not worked out.
+function deathTimeline(facts: Facts, deaths: Deaths, withStopped = false) {
+  const settled = new Set(deaths.filter((death) => withStopped || death.settled).map(({ person }) => person));
+  const dates = facts.people.filter(({ id, died_to }) => died_to && settled.has(id))
+    .sort((a, b) => a.died_to!.localeCompare(b.died_to!));
+  const ticksByYear = new Map<number, DateTick>();
+  for (const { name, died_to } of dates) {
+    const asof = died_to!;
+    const year = Number(asof.slice(0, 4));
+    const previous = ticksByYear.get(year);
+    ticksByYear.set(year, { year, asof, deaths: [...(previous?.deaths ?? []), name] });
+  }
+  return { dates, ticksByYear, ticks: [...ticksByYear.values()] };
+}
+
+function asofForYear(year: number, ticks: ReadonlyMap<number, DateTick>) {
+  return ticks.get(year)?.asof ?? `${year}-12-31`;
+}
 
 function peopleOnPaths(paths: Snapshot['paths'], owners: string[]) {
   const people = new Set(owners);
@@ -38,8 +66,8 @@ function peopleOnPaths(paths: Snapshot['paths'], owners: string[]) {
   return people;
 }
 
-export function Land({ family, initial, send, onRead, onError, hidden, startOwn, privateFamily }: {
-  family: Pick<FamilyExport, 'title' | 'facts' | 'deaths' | 'relate_version'>;
+export function Land({ family, initial, send, onRead, onError, hidden, startOwn, privateFamily, routeFamilyId }: {
+  family: Pick<FamilyExport, 'title' | 'facts' | 'deaths' | 'relate_version'> & Partial<Pick<FamilyExport, 'family_id'>>;
   initial: Snapshot;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   onRead: (snapshot: Snapshot) => void;
@@ -47,7 +75,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   hidden: boolean;
   startOwn?: () => void;
   privateFamily?: { sha256: string; openCourt?: () => void };
+  routeFamilyId?: string;
 }) {
+  const [phone, setPhone] = useState(() => matchMedia(phoneLayout).matches);
   const [snapshot, setSnapshot] = useState(initial);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<string>();
@@ -81,27 +111,23 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const worksheetToday = routePath === '/worksheet' && params.get('date') === 'today';
   const today = new Date().toLocaleDateString('sv-SE');
   const todayResult = todayRead?.facts === facts ? todayRead : undefined;
-  const settled = new Set(deaths.filter((death) => death.settled).map(({ person }) => person));
-  const dates = facts.people.filter(({ id, died_to }) => died_to && settled.has(id))
-    .sort((a, b) => a.died_to!.localeCompare(b.died_to!));
-  const ticksByYear = new Map<number, DateTick>();
-  for (const { name, died_to } of dates) {
-    const asof = died_to!;
-    const year = Number(asof.slice(0, 4));
-    const previous = ticksByYear.get(year);
-    ticksByYear.set(year, { year, asof, deaths: [...(previous?.deaths ?? []), name] });
-  }
-  const ticks = [...ticksByYear.values()];
+  const { dates, ticksByYear, ticks } = useMemo(() => deathTimeline(facts, deaths, !!privateFamily), [facts, deaths, privateFamily]);
+  const unclear = snapshot.unclear.length > 0;
+  const rows = unclear ? [] : snapshot.rows;
   const year = Number(snapshot.asof.slice(0, 4));
-  const firstYear = ticks[0].year - 1;
-  const lastYear = ticks.at(-1)!.year;
+  const firstYear = ticks.length ? ticks[0].year - 1 : undefined;
+  const lastTick = ticks.at(-1);
+  const displayDate = firstYear === undefined ? undefined : snapshot.asof;
+  const landHref = familyRoute('/', routeFamilyId);
+  const worksheetHref = familyRoute('/worksheet', routeFamilyId);
+  const reedExamples = !privateFamily && !routeFamilyId;
   const highlighted = peopleOnPaths(snapshot.paths, selected ? [selected] : []);
   const replayHighlighted = peopleOnPaths(snapshot.paths, joining);
 
   function closePath() {
     restorePathFocus.current = true;
     setSelected(undefined);
-    if (routePath.startsWith('/owner/')) goTo('#/');
+    if (routePath.startsWith('/owner/')) goTo(landHref);
   }
 
   useLayoutEffect(() => {
@@ -134,7 +160,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
 
   function closeEdit() {
     setEditOpen(false);
-    requestAnimationFrame(() => editOpener.current?.focus({ preventScroll: true }));
+    restoreFocusLater(() => editOpener.current, () => document.querySelector('dialog[aria-label="Edit family"]'));
   }
 
   async function change(request: Extract<WorkerRequest, { kind: 'edit' | 'undo' }>) {
@@ -184,7 +210,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     setCrossing(undefined);
     const activeDate = reading.current ? wanted.current : snapshot.asof;
     const nextYear = typeof year === 'number' ? year : year(Number(activeDate.slice(0, 4)));
-    const asof = linkedDate ?? ticksByYear.get(nextYear)?.asof ?? `${nextYear}-12-31`;
+    const asof = linkedDate ?? asofForYear(nextYear, ticksByYear);
+    if (asof !== activeDate) setNotices([]);
     wanted.current = asof;
     if (reading.current) return;
     reading.current = true;
@@ -196,9 +223,11 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         if (date !== wanted.current) continue;
         if (next.kind !== 'holdings' || next.asof !== date) throw new Error('The date did not update.');
         const crossed = dates.filter(({ died_to }) => died_to! > snapshot.asof && died_to! <= date);
-        if (!linkedDate && crossed.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (!linkedDate && !unclear && !next.unclear.length && crossed.length
+          && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
           setCrossing({ before: snapshot, after: next, deaths: crossed.map(({ id }) => id) });
         }
+        if (next.unclear.length) setSelected(undefined);
         setFailed(false);
         setSnapshot(next);
         if (date !== snapshot.asof) setComparison(undefined);
@@ -215,7 +244,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
 
   useEffect(() => {
     if (!replayMode) return;
-    if (hidden || view !== '/' || failed || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (hidden || view !== '/' || failed || !lastTick || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setReplayMode(undefined);
       return;
     }
@@ -224,13 +253,13 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       return;
     }
     if (crossing) return;
-    if (year >= lastYear) {
+    if (year >= lastTick.year) {
       setReplayMode(undefined);
       return;
     }
     const timer = window.setTimeout(() => { void choose(year + 1); }, 145);
     return () => window.clearTimeout(timer);
-  }, [hidden, replayMode, view, failed, crossing, year, firstYear, lastYear]);
+  }, [hidden, replayMode, view, failed, crossing, year, firstYear, lastTick]);
 
   useEffect(() => {
     setCrossing(undefined);
@@ -240,9 +269,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     setSelected(owner && family.facts.people.some(({ id }) => id === owner) ? owner : undefined);
     const date = params.get('asof');
     const routeYear = Number(date?.slice(0, 4));
-    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)
+    if (firstYear !== undefined && lastTick && date && /^\d{4}-\d{2}-\d{2}$/.test(date)
       && new Date(date).toJSON()?.slice(0, 10) === date
-      && routeYear >= ticks[0].year - 1 && routeYear <= ticks.at(-1)!.year + 1) {
+      && routeYear >= firstYear && routeYear <= lastTick.year + 1) {
       void choose(routeYear, date);
     }
   }, [route]);
@@ -256,36 +285,48 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     return () => { stale = true; };
   }, [hidden, worksheetToday, facts, today, send, todayRead]);
 
+  useLayoutEffect(() => {
+    const media = matchMedia(phoneLayout);
+    const resize = () => setPhone(media.matches);
+    media.addEventListener('change', resize);
+    resize();
+    return () => media.removeEventListener('change', resize);
+  }, []);
+
   if (hidden) return null;
 
-  const menu = createPortal(<CommandMenu family={{ label: family.title, run: () => {
-      goTo('#/');
+  const menu = createPortal(<CommandMenu family={{ label: family.title, arrow: true, run: () => {
+      goTo(landHref);
       setSelected(undefined);
       setReplayMode(undefined);
-      void choose(lastYear, ticks.at(-1)!.asof);
+      if (lastTick) void choose(lastTick.year, lastTick.asof);
     } }} actions={[
-      { label: 'Land', run: () => goTo('#/') },
+      { label: 'Land', arrow: true, run: () => goTo(landHref) },
       ...(!privateFamily ? [{ label: 'Edit family', run: () => {
-        goTo('#/');
+        goTo(landHref);
         setReplayMode(undefined);
         setSelected(undefined);
         setEditOpen(true);
       } }] : []),
-      { label: 'Court check', run: () => goTo('#/check') },
-      { label: 'Print worksheet', run: () => goTo('#/worksheet') },
-      { label: 'Judge path', run: () => goTo('#/judge') },
-      { label: 'Under the hood', run: () => goTo('#/judge?section=under-the-hood') },
+      { label: 'Court check', arrow: true, run: () => goTo('#/check') },
+      { label: 'Print worksheet', arrow: true, run: () => goTo(worksheetHref) },
+      { label: 'Judge path', arrow: true, run: () => goTo('#/judge') },
+      { label: 'Under the hood', arrow: true, run: () => goTo('#/judge?section=under-the-hood') },
     ]} />, document.querySelector('#command-menu')!);
 
-  if (routePath === '/judge') return <>{menu}<JudgePage revealHood={params.get('section') === 'under-the-hood'} /></>;
+  const hood = { facts, snapshot, send, privateFamily: !!privateFamily };
+  // Ask the graph reads the court family's graph, so it is offered only while one is on screen.
+  if (routePath === '/judge') return <>{menu}<JudgePage revealHood={params.get('section') === 'under-the-hood'} live={hood}
+    ask={privateFamily ? undefined : { send, asof: snapshot.asof, facts }} /></>;
   if (routePath === '/check') return <>{menu}<article class="record-page">
     <h1 tabIndex={-1}>Court check</h1>
-    <CourtCheckTable />
+    <CourtCheckTable caseId={params.get('case')} />
     <ModelTestTable />
+    <RefusalCatalog />
   </article></>;
-  if (routePath === '/worksheet') return <>{menu}<Worksheet family={family} people={people}
+  if (routePath === '/worksheet') return <>{menu}<Worksheet family={family} people={people} deaths={deaths}
     ownStore={privateFamily?.sha256}
-    asof={worksheetToday ? today : snapshot.asof} edited={edited}
+    asof={worksheetToday ? today : displayDate} edited={edited}
     snapshot={worksheetToday ? todayResult?.snapshot : snapshot} failed={!!todayResult && !todayResult.snapshot} /></>;
 
   const feedback = <>
@@ -294,58 +335,70 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       name={name} dismiss={() => dismissNotice(id)} />)}
   </>;
   const hasLateHeir = names.has(lateHeirId);
-
-  return <>
-    {menu}
-    <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={snapshot.asof} rows={snapshot.rows} />
-    {privateFamily && <p class="own-tract">{facts.tracts[0].name}</p>}
-    <div class="edit-actions">
-      <ActionBlock onClick={() => {
-        if (replayMode) {
-          setReplayMode(undefined);
-          return;
-        }
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setReplayMode('starting');
-        void choose(firstYear);
-      }}>{replayMode ? 'Pause replay' : `Replay from ${firstYear}`}</ActionBlock>
-      {privateFamily ? <>
-        <ActionBlock onClick={() => { setSelected(undefined); goTo('#/worksheet'); }}>Open worksheet</ActionBlock>
-        {privateFamily.openCourt && <button type="button" onClick={privateFamily.openCourt}>Back to court family</button>}
-      </> : <ActionBlock ref={editOpener} onClick={() => { setReplayMode(undefined); setEditOpen(true); }}>Edit family</ActionBlock>}
-      {startOwn && <ActionBlock onClick={startOwn}>{privateFamily ? 'Start another family' : 'Start your own family'}</ActionBlock>}
-      {!privateFamily &&
-      <button type="button" class="late-heir-action" aria-disabled={busy || hasLateHeir} onClick={() => {
+  const secondaryActions = <>
+    {privateFamily ? <>
+      <ActionBlock arrow onClick={() => { setSelected(undefined); goTo(worksheetHref); }}>Open worksheet</ActionBlock>
+      {privateFamily.openCourt && <ActionBlock arrow onClick={privateFamily.openCourt}>Back to court family</ActionBlock>}
+    </> : <ActionBlock ref={editOpener} onClick={() => { setReplayMode(undefined); setEditOpen(true); }}>Edit family</ActionBlock>}
+    {startOwn && <ActionBlock arrow onClick={startOwn}>{privateFamily ? 'Start another family' : 'Start your own family'}</ActionBlock>}
+    {reedExamples &&
+      <ActionBlock aria-disabled={busy || hasLateHeir} onClick={() => {
         if (hasLateHeir) return;
         void change({ kind: 'edit', changes: [
           { kind: 'add_person', id: lateHeirId, name: 'Late heir (example)', born: ['1890-01-01', '1890-01-01'], alive_on: '1923-01-27' },
           { kind: 'add_child', child: lateHeirId, parent: 'rachel-norman-reed' },
         ] });
-      }}>{busy && !editOpen ? 'Replaying' : hasLateHeir ? 'Late heir added' : 'Add a late heir'}</button>}
-      {undo && <button type="button" aria-disabled={busy}
-        onClick={() => { void change({ kind: 'undo', asof: undo.asof }); }}>Undo edit</button>}
-    </div>
-    {editOpen ? <EditSheet people={facts.people} busy={busy} close={closeEdit}
+      }}>{busy && !editOpen ? 'Replaying' : hasLateHeir ? 'Late heir added' : 'Add a late heir'}</ActionBlock>}
+    {undo && <button type="button" aria-disabled={busy}
+      onClick={() => { void change({ kind: 'undo', asof: undo.asof }); }}>Undo edit</button>}
+  </>;
+
+  return <>
+    {menu}
+    <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={displayDate}
+      rows={rows} unclear={unclear} editStopped={notices.length > 0 && !replayMode} />
+    {deaths.filter(({ settled }) => !settled).flatMap(({ person, codes }) =>
+      [...new Set(codes)].map((code) => <p key={`${person}/${code}`}>
+        {deathNotWorkedOut(names.get(person) ?? person, code, !!privateFamily)}
+      </p>))}
+    {privateFamily && <p class="own-tract">{facts.tracts[0].name}</p>}
+    {(!phone || firstYear !== undefined) && <div class="edit-actions">
+      {firstYear !== undefined && <ActionBlock class="replay-action" onClick={() => {
+        if (editing.current) return;
+        if (replayMode) {
+          setReplayMode(undefined);
+          return;
+        }
+        setNotices([]);
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setReplayMode('starting');
+        void choose(firstYear);
+      }}>{replayMode ? 'Pause replay' : `Replay from ${firstYear}`}</ActionBlock>}
+      {!phone && secondaryActions}
+    </div>}
+    {editOpen ? <EditSheet people={facts.people} busy={busy} close={closeEdit} reedExamples={reedExamples}
       cancel={() => newestNotice === undefined ? closeEdit() : dismissNotice(newestNotice)}
       feedback={feedback} hasFeedback={editFailed || notices.length > 0}
       apply={(changes) => { void change({ kind: 'edit', changes }); }} /> : feedback}
-    {snapshot.unclear.length > 0 && <p class="asof-note">Death date uncertain for {snapshot.unclear.map((id) => names.get(id) ?? id).join(', ')}.</p>}
     {failed && <p role="alert">The date did not update.</p>}
-    {comparison && <LateHeirReplay before={comparison.before.rows} after={snapshot.rows} names={names}
+    {!unclear && comparison && !comparison.before.unclear.length && <LateHeirReplay before={comparison.before.rows} after={rows} names={names}
       newHeir={comparison.newHeir} dismiss={() => setComparison(undefined)} />}
-    <LandBar rows={snapshot.rows} asof={snapshot.asof} names={names} newHeir={comparison?.newHeir}
+    <WorksheetHref.Provider value={worksheetHref}><LandBar rows={snapshot.rows} asof={displayDate} names={names} newHeir={comparison?.newHeir}
       selected={selected} select={selectOwner} crossing={crossing} childLinks={facts.child_of} lightLines={setJoining}
-      finishCrossing={finishCrossing}
+      finishCrossing={finishCrossing} refusal={unclear ? <AsOfRefusal snapshot={snapshot} people={people} /> : undefined}
       signatures={<SignatureList snapshot={snapshot} people={people} />}
-      family={<FamilyCards facts={facts} asof={snapshot.asof} rows={snapshot.rows} newHeir={comparison?.newHeir}
-        selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} choose={selectOwner} />}
-      path={selected && <PathView key={selected} owner={selected} asof={snapshot.asof} tracts={facts.tracts}
-        names={names} rows={snapshot.rows} childLinks={privateFamily ? facts.child_of : undefined}
-        paths={snapshot.paths} close={closePath} />}>
-      <DateSlider ticks={ticks} asof={snapshot.asof} choose={(year) => {
+      family={(patterns) => <FamilyCards facts={facts} asof={snapshot.asof} rows={rows} patterns={patterns} newHeir={comparison?.newHeir}
+        selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} choose={unclear ? undefined : selectOwner} />}
+      path={!unclear && selected && <PathView key={selected} owner={selected} snapshot={snapshot} version={family.relate_version}
+        tracts={facts.tracts} names={names} childLinks={privateFamily ? facts.child_of : undefined}
+        courtFamilyId={edited || privateFamily ? undefined : family.family_id}
+        close={closePath} />}>
+      {displayDate && <DateSlider ticks={ticks} asof={displayDate} choose={(year) => {
         setReplayMode(undefined);
         void choose(year);
-      }} />
-    </LandBar>
+      }} />}
+      {phone && <div class="edit-actions">{secondaryActions}</div>}
+    </LandBar></WorksheetHref.Provider>
+    <p class="record-limit" data-share-limit>{shareLimit}</p>
     {privateFamily && <p class="asof-note">No sale or gift by an heir is recorded, and deeds are not read.</p>}
     {refusedLog.length > 0 && <details class="refused-log">
       <summary>Refused edits ({refusedLog.length})</summary>
@@ -354,6 +407,6 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         {refusal.detail.codes.join(', ')}
       </li>)}</ol>
     </details>}
-    <UnderTheHood />
+    <UnderTheHood live={hood} />
   </>;
 }

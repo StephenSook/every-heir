@@ -1,31 +1,60 @@
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { holdingsCommand } from 'virtual:readme-facts';
 import holdingsCypher from '../../../cypher/holdings.cypher?raw';
 import { childLineAssumptions } from '../engine/child-eligibility';
 import type { FamilyExport } from '../engine/export-types';
 import { holdingsParameters } from '../engine/holdings-parameters';
-import type { HoldingPaths } from '../engine/paths';
-import type { Share } from '../engine/rational';
-import type { Holding } from '../engine/verify';
+import type { Snapshot } from '../engine/protocol';
+import { reedFamilyId } from '../engine/verify';
+import { ActionBlock } from './ActionBlock';
+import { shareLimit } from './limits';
+import { createHoldingsCommandFormatter } from './holdings-command';
+import { formatPathLine, fraction, pathDeathText } from './path-text';
+import { holdingsMatchExcerpt } from './query-excerpt';
 import { RuleBesideShare } from './RuleBesideShare';
+import { StatuteQuote } from './StatuteQuote';
 
-function fraction({ num, den }: Share) {
-  return `${num}/${den}`;
+const holdingsMatch = holdingsMatchExcerpt(holdingsCypher);
+const formatHoldingsCommand = createHoldingsCommandFormatter(holdingsCommand);
+
+function HoldingsCommand({ command }: { command: string }) {
+  const [message, setMessage] = useState('Copy');
+  return <>
+    <pre class="exact-output"><code data-holdings-command="">{command}</code></pre>
+    <ActionBlock onClick={async () => {
+      try {
+        await navigator.clipboard.writeText(command);
+        setMessage('Copied');
+      } catch {
+        setMessage('Copy failed');
+      }
+    }}>{message}</ActionBlock>
+  </>;
 }
 
-export function PathView({ owner, asof, tracts, names, rows, paths, close, childLinks }: {
+export function PathView({ owner, snapshot, version, tracts, names, close, childLinks, courtFamilyId }: {
   owner: string;
-  asof: string;
+  snapshot: Snapshot;
+  version: string;
   tracts: FamilyExport['facts']['tracts'];
   names: ReadonlyMap<string, string>;
-  rows: Holding[];
-  paths: HoldingPaths[];
   close: () => void;
   childLinks?: FamilyExport['facts']['child_of'];
+  courtFamilyId?: string;
 }) {
+  const { asof, rows, paths, queryMs } = snapshot;
   const name = names.get(owner) ?? owner;
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const holdings = rows.filter((row) => row.owner === owner);
+  const chains = paths.filter((path) => path.owner === owner).flatMap(({ tract, lines }) => {
+    const tractName = tracts.find(({ id }) => id === tract)?.name ?? tract;
+    return lines.map(({ start, initial, steps }) => {
+      const origin = `(${tractName})<-[:HELD ${fraction(initial)}]-(${names.get(start) ?? start})`;
+      const transfers = steps.map(({ to, share }) => `-[:PASSED_TO ${fraction(share)}]->(${names.get(to) ?? to})`);
+      return [origin, ...transfers].join('');
+    });
+  });
 
   useLayoutEffect(() => {
     const panel = dialog.current!;
@@ -33,10 +62,7 @@ export function PathView({ owner, asof, tracts, names, rows, paths, close, child
     function sync() {
       if (panel.open) panel.close();
       if (phone.matches) panel.showModal();
-      else {
-        panel.open = true;
-        panel.scrollIntoView({ block: 'start' });
-      }
+      else panel.open = true;
       title.current?.focus({ preventScroll: true });
     }
     sync();
@@ -53,35 +79,56 @@ export function PathView({ owner, asof, tracts, names, rows, paths, close, child
       <h2 class="panel-heading" tabIndex={-1} ref={title}>{name}</h2>
       <button type="button" onClick={close} aria-label="Close path">Close</button>
     </header>
+    <p class="record-limit" data-share-limit>{shareLimit}</p>
     {holdings.length === 0 && <p>No recorded share on this date.</p>}
     {holdings.map((holding) => {
       const lines = paths.find(({ owner, tract }) => owner === holding.owner && tract === holding.tract)!.lines;
       const total = fraction(holding);
       return <div class="path-holding" key={holding.tract}>
         <p class="path-result"><strong>{total}</strong> <span>{lines.length} {lines.length === 1 ? 'line' : 'lines'}</span></p>
-        {lines.map(({ start, initial, steps, product }, i) => <section class="path-line" key={i}>
-          <h3>Line {i + 1}</h3>
-          <p class="path-origin">{names.get(start) ?? start} <strong>{fraction(initial)}</strong></p>
-          {steps.length === 0 ? <p class="path-original">{childLinks ? 'Original holding entered for this family.' : 'Original holding from the court record.'}</p>
-            : <ol role="list" aria-label={`Line ${i + 1} transfers`}>
-              {steps.map(({ from, to, share, statute }) => <li key={to} data-path-step data-from={from} data-to={to}>
-                <p class="path-step">{names.get(to) ?? to} <strong>{fraction(share)}</strong></p>
-                <RuleBesideShare statute={statute} />
-                {childLinks && childLineAssumptions(from, to, childLinks, names).map((line) => <p key={line}>{line}</p>)}
-              </li>)}
-            </ol>}
-          <p class="path-product">Line share <strong data-line-product>{fraction(product)}</strong></p>
-        </section>)}
         {lines.length > 1 && <p class="path-sum" data-path-sum>{lines.map(({ product }) => fraction(product)).join(' + ')} = {total}</p>}
+        {lines.map((line, i) => {
+          const { start, initial, steps } = line;
+          const { transfers, factors, product } = formatPathLine(line, names);
+          return <section class="path-line" key={i}>
+            <h3>Line {i + 1}</h3>
+            <p class="path-origin">{names.get(start) ?? start} <strong>{fraction(initial)}</strong></p>
+            {steps.length === 0 ? <p class="path-original">{childLinks ? 'Original holding entered for this family.' : 'Original holding from the court record.'}</p>
+              : <ol role="list" aria-label={`Line ${i + 1} transfers`}>
+                {steps.map((step, index) => {
+                  const { from, to, statute } = step;
+                  return <li key={to} data-path-step data-from={from} data-to={to}>
+                    <p class="path-step">{names.get(to) ?? to}</p>
+                    <p class="path-arithmetic">{transfers[index]}</p>
+                    <p>{pathDeathText(step, names)}</p>
+                    <div class="path-rule"><StatuteQuote statute={statute} newTab clamp /></div>
+                    {childLinks && childLineAssumptions(from, to, childLinks, names).map((line) => <p key={line}>{line}</p>)}
+                  </li>;
+                })}
+              </ol>}
+            <p class="path-product">{factors} = <strong data-line-product>{product}</strong></p>
+            <RuleBesideShare steps={steps} />
+          </section>;
+        })}
       </div>;
     })}
     <details class="record-disclosure path-query" key={asof}>
       <summary>How the graph worked this out</summary>
+      <pre class="exact-output"><code data-holdings-match="">{holdingsMatch}</code></pre>
+      {chains.length > 0 && <pre class="exact-output"><code data-holdings-chains="">{chains.join('\n')}</code></pre>}
+      {courtFamilyId === reedFamilyId && <>
+        <p>Run the same query yourself</p>
+        {tracts.map(({ id }) => <HoldingsCommand key={id} command={formatHoldingsCommand(id, asof)} />)}
+      </>}
+      <p>Relate {version} ran this query in this tab: {rows.length} rows in {queryMs.toFixed(1)} ms</p>
       <p>Owner in the result: {owner}</p>
       {tracts.map(({ id }) => <pre class="exact-output" key={id}><code data-holdings-params>
         {JSON.stringify(holdingsParameters(id, asof), null, 2)}
       </code></pre>)}
-      <pre class="exact-output"><code data-holdings-query>{holdingsCypher}</code></pre>
+      <details class="record-disclosure">
+        <summary>Full query</summary>
+        <pre class="exact-output"><code data-holdings-query>{holdingsCypher}</code></pre>
+      </details>
     </details>
   </dialog>;
 }

@@ -2,6 +2,24 @@ import { expect, test } from '@playwright/test';
 import { fillOwnFamily } from './own-family-fixture';
 import { expectReady } from './privacy';
 
+test('shows one header menu while replacing a private family', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page, ' A');
+  await eligibility.selectOption('yes');
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+
+  await page.getByRole('button', { name: 'Start another family', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Start another family', exact: true })).toBeVisible();
+  await expect(page.getByText('Home tract A', { exact: true })).toBeVisible();
+
+  const menu = page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true });
+  await expect(menu).toHaveCount(1);
+  await menu.click();
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+  await expect(page.locator('#command-search')).toHaveCount(1);
+});
+
 test('keeps family A and its worksheet after refusing overflowing family B', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);

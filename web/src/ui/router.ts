@@ -9,6 +9,17 @@ function routeView(path: string) {
   return path === '/check' || path === '/judge' || path === '/worksheet' ? path : '/';
 }
 
+export function readRoute(hash: string) {
+  const separator = hash.indexOf('?');
+  const path = hash.slice(1, separator === -1 ? undefined : separator);
+  const query = separator === -1 ? '' : hash.slice(separator + 1);
+  return { hash, path, params: new URLSearchParams(query), view: routeView(path) };
+}
+
+export function familyRoute(path: '/' | '/worksheet', familyId?: string) {
+  return `#${path}${familyId ? `?family=${encodeURIComponent(familyId)}` : ''}`;
+}
+
 export function startHeaderNavigation() {
   const links = document.querySelectorAll<HTMLAnchorElement>('.site-header nav .land-link');
   function sync() {
@@ -25,8 +36,8 @@ export function startHeaderNavigation() {
 
 export function useRoute(manageView = true) {
   const [hash, setHash] = useState(() => location.hash);
-  const [path, query] = hash.slice(1).split('?');
-  const view = routeView(path);
+  const route = readRoute(hash);
+  const { params, view } = route;
 
   useLayoutEffect(() => {
     // The parent can switch which family is visible during hash dispatch.
@@ -41,7 +52,7 @@ export function useRoute(manageView = true) {
   }, [manageView]);
 
   useLayoutEffect(() => {
-    if (!manageView || !hash || new URLSearchParams(query).get('section') === 'under-the-hood') return;
+    if (!manageView || !hash || params.get('section') === 'under-the-hood') return;
     const main = document.querySelector<HTMLElement>('#land');
     main?.querySelector('h1')?.focus({ preventScroll: true });
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -53,5 +64,5 @@ export function useRoute(manageView = true) {
     // A new date or owner stays on the same view.
   }, [view]);
 
-  return { hash, path, params: new URLSearchParams(query), view };
+  return route;
 }

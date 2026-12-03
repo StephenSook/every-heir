@@ -13,6 +13,26 @@ function shareButton(page: Page, owner: string) {
   return page.locator(`[data-owner="${owner}"]`).getByRole('button');
 }
 
+test('each_step_names_the_death_and_the_era', async ({ page }) => {
+  const death = reed.deaths.find(({ person }) => person === 'jj-reed')!;
+  const rules = parseExport(readFileSync(new URL('../../../data/export/rules-only.json', import.meta.url), 'utf8'));
+  const rule = rules.store?.nodes.find(({ labels, properties }) =>
+    labels.includes('Rule') && properties.id === death.era);
+  const title = rule?.properties.title;
+  if (typeof title !== 'string' || !title) throw new Error(`Missing rule title for ${death.era}.`);
+  const wording = `J. J. Reed died between January 1, 1898 and December 31, 1899. ${title}.`;
+
+  await page.goto('./#/owner/jc-reed?asof=1920-12-31');
+  await expectReady(page);
+  const line = page.locator('[data-share-path] .path-line').nth(1);
+  await expect(line.locator('[data-path-step]').first().getByText(wording, { exact: true })).toBeVisible();
+
+  await page.goto('./#/worksheet?asof=1920-12-31');
+  await expectReady(page);
+  const printedLine = page.locator('[data-worksheet-owner="jc-reed"] [data-worksheet-line]').nth(1);
+  await expect(printedLine.locator('ol > li').first().getByText(wording, { exact: true })).toBeVisible();
+});
+
 test('jc_reed_has_two_lines_summing_to_five_eighths', async ({ page, viewport }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -47,10 +67,101 @@ test('jc_reed_has_two_lines_summing_to_five_eighths', async ({ page, viewport },
   await panel.getByRole('button', { name: 'Close path' }).click();
 
   await page.getByRole('slider', { name: 'Year' }).press('Home');
-  const holder = reed.facts.held[0].person;
-  await shareButton(page, holder).click();
-  await expect(panel.getByText('Original holding from the court record.')).toBeVisible();
+  // The engine refuses an unclear date.
+  await expect(page.getByText('as_of_unclear', { exact: true })).toBeVisible();
+  await expect(panel).toHaveCount(0);
   await expect(panel.locator('[data-path-step]')).toHaveCount(0);
+});
+
+test('desktop path shows the arithmetic without moving the land bar', async ({ page, viewport }) => {
+  test.skip(!viewport || viewport.width < 900, 'Desktop path only');
+  const transfers = ["× 1/2 of J. J. Reed's 1/1", "× 1/4 of Rachel Norman Reed's 1/2"];
+  const product = '1/1 × 1/2 × 1/4 = 1/8';
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  await expect(page.locator('[data-holdings-asof="1920-12-31"]')).toBeVisible();
+  // Open from the owner row, which is on screen at the top of the page, so the test never scrolls.
+  const row = page.locator('.land-owners [data-owner="jc-reed"] button');
+  await expect(row).toBeInViewport();
+  const scrollY = await page.evaluate(() => window.scrollY);
+  expect(scrollY).toBe(0);
+  await row.click();
+
+  const panel = page.locator('[data-share-path]');
+  const title = panel.getByRole('heading', { name: 'J. C. Reed', exact: true });
+  await expect(title).toBeFocused();
+  await expect(title).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+  const sumBox = await panel.locator('[data-path-sum]').evaluate((bar) => {
+    const { top, bottom } = bar.getBoundingClientRect();
+    return { top, bottom };
+  });
+  expect(sumBox.top).toBeGreaterThanOrEqual(0);
+  expect(sumBox.bottom).toBeLessThanOrEqual(viewport!.height);
+  const landBar = page.locator('.land-stage > .land-strip');
+  const top = await landBar.evaluate((bar) => bar.getBoundingClientRect().top);
+  expect(top).toBeGreaterThanOrEqual(0);
+  expect(top).toBeLessThan(viewport!.height);
+  const selected = landBar.locator('.land-selected');
+  await expect(selected).toHaveAttribute('data-segment-owners', '["jc-reed"]');
+  await expect(selected).toBeInViewport();
+  await expect(page.locator('.land-rail')).toHaveCSS('position', 'sticky');
+
+  const lines = panel.locator('.path-line');
+  await expect(lines).toHaveCount(2);
+  const line = lines.nth(1);
+  for (const [index, wording] of transfers.entries()) {
+    const step = line.locator('[data-path-step]').nth(index);
+    await expect(step.getByText(index === 0 ? 'Rachel Norman Reed' : 'J. C. Reed', { exact: true })).toBeVisible();
+    await expect(step.getByText(wording, { exact: true })).toBeVisible();
+  }
+  await expect(line.getByText(product, { exact: true })).toBeVisible();
+  await expect(line.locator('[data-line-product]')).toHaveText('1/8');
+  const allSteps = panel.locator('[data-path-step]');
+  await expect(allSteps).toHaveCount(3);
+  for (const pathLine of await lines.all()) {
+    await expect(pathLine.getByRole('button', { name: 'Show query', exact: true })).toHaveCount(1);
+  }
+  await expect(allSteps.getByRole('button', { name: 'Show query', exact: true })).toHaveCount(0);
+
+  await line.getByRole('button', { name: 'Show query', exact: true }).click();
+  const query = line.locator('pre code');
+  await expect(query).toBeVisible();
+  expect(await query.textContent()).toBe(readFileSync(new URL('../../../cypher/write_shares.cypher', import.meta.url), 'utf8').trim());
+  await expect(line.getByText('Source hash', { exact: true })).toHaveCount(2);
+  await line.getByRole('button', { name: 'Hide query', exact: true }).click();
+
+  for (const step of await allSteps.all()) {
+    const reading = step.locator('[data-quote-key]');
+    const toggle = step.getByRole('button', { name: 'Read the full rule', exact: true });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const { height, lineHeight } = await reading.evaluate((quote) => ({
+      height: quote.getBoundingClientRect().height,
+      lineHeight: parseFloat(getComputedStyle(quote).lineHeight),
+    }));
+    expect(height).toBeLessThanOrEqual(3 * lineHeight + 1);
+    await toggle.click();
+    const collapse = step.getByRole('button', { name: 'Show less', exact: true });
+    await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+    expect(await reading.evaluate((quote) => quote.getBoundingClientRect().height)).toBeGreaterThan(height);
+    await collapse.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  }
+
+  await page.goto('./#/worksheet');
+  await expectReady(page);
+  const printedLine = page.locator('[data-worksheet-owner="jc-reed"] [data-worksheet-line]').nth(1);
+  for (const wording of transfers) await expect(printedLine.getByText(wording, { exact: true })).toBeVisible();
+  await expect(printedLine.getByText(product, { exact: true })).toBeVisible();
+  await expect(printedLine.getByRole('button', { name: 'Read the full rule', exact: true })).toHaveCount(0);
+  const readings = printedLine.locator('[data-quote-key]');
+  await expect(readings).toHaveCount(2);
+  for (const reading of await readings.all()) {
+    const key = await reading.getAttribute('data-quote-key');
+    const quote = reed.quotes.find(({ era, id }) => `${era}/${id}` === key)!;
+    expect(await reading.textContent()).toBe(quote.reading_text);
+    expect(await reading.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
+  }
 });
 
 function committedStatutes() {
@@ -101,9 +212,10 @@ test('every_step_shows_a_statute_line', async ({ page }, testInfo) => {
     if (holding.owner === 'jc-reed') {
       const first = steps.first();
       const key = (await first.locator('[data-quote-key]').getAttribute('data-quote-key'))!;
-      await first.getByRole('button', { name: 'Show query' }).click();
-      await expect(first).toContainText(sourceNodes[key].sha256.slice(0, 12));
-      await expect(first).toContainText('write_shares.cypher');
+      const line = panel.locator('.path-line').first();
+      await line.getByRole('button', { name: 'Show query' }).click();
+      await expect(line).toContainText(sourceNodes[key].sha256.slice(0, 12));
+      await expect(line).toContainText('write_shares.cypher');
       await expectAccessible(page, testInfo);
     }
     await panel.getByRole('button', { name: 'Close path' }).click();
@@ -126,6 +238,7 @@ test('holdings_query_uses_the_bundled_source_and_actual_parameters', async ({ pa
     await expect(source).toHaveCount(1);
     await expect(source).toBeHidden();
     await trigger.click();
+    await panel.getByText('Full query', { exact: true }).click();
     await expect(source).toBeVisible();
     expect(await source.textContent()).toBe(expected);
     const params = await panel.locator('[data-holdings-params]').textContent();
@@ -133,4 +246,143 @@ test('holdings_query_uses_the_bundled_source_and_actual_parameters', async ({ pa
     await expect(panel.getByText(`Owner in the result: ${owner}`, { exact: true })).toBeVisible();
   }
   await expectAccessible(page, testInfo);
+});
+
+test('holdings_disclosure_leads_with_the_match_lines_and_the_path', async ({ page }) => {
+  const date = '1920-12-31';
+  const owner = 'jc-reed';
+  const holding = expectedHoldings(reed, date).find((row) => row.owner === owner)!;
+  const tract = reed.facts.tracts.find(({ id }) => id === holding.tract)!;
+  const source = readFileSync(new URL('../../../cypher/holdings.cypher', import.meta.url), 'utf8');
+  const queryLines = source.split('\n');
+  const matchStart = queryLines.findIndex((line) => line.startsWith('MATCH '));
+  const withStart = queryLines.findIndex((line, index) => index > matchStart && line.startsWith('WITH '));
+  expect(matchStart).toBeGreaterThanOrEqual(0);
+  expect(withStart).toBeGreaterThan(matchStart);
+
+  await page.goto(`./#/owner/${owner}?asof=${date}`);
+  await expectReady(page);
+  await expect(page.locator(`[data-holdings-asof="${date}"]`)).toBeVisible();
+  const panel = page.locator('[data-share-path]');
+  const disclosure = panel.locator('details.path-query');
+  await disclosure.getByText('How the graph worked this out', { exact: true }).click();
+  const firstCode = disclosure.locator('pre code').first();
+  await expect(firstCode).toBeVisible();
+  await expect(firstCode).toHaveAttribute('data-holdings-match', '');
+  expect(await firstCode.textContent()).toBe(queryLines.slice(matchStart, withStart).join('\n'));
+
+  const pathLines = panel.locator('.path-line');
+  expect(holding.paths).toBe(2n);
+  await expect(pathLines).toHaveCount(Number(holding.paths));
+  const expectedChains: string[] = [];
+  for (const line of await pathLines.all()) {
+    const steps = await line.locator('[data-path-step]').all();
+    const start = await steps[0].getAttribute('data-from');
+    const original = reed.facts.held.find(({ person, tract: id }) => person === start && id === tract.id)!;
+    const origin = line.locator('.path-origin');
+    const initial = await origin.locator('strong').innerText();
+    const startName = (await origin.innerText()).slice(0, -initial.length).trim();
+    expect(initial).toBe(`${original.num}/${original.den}`);
+    expect(startName).toBe(names.get(original.person));
+    let chain = `(${tract.name})<-[:HELD ${initial}]-(${startName})`;
+    for (const step of steps) {
+      const from = await step.getAttribute('data-from');
+      const to = await step.getAttribute('data-to');
+      const death = reed.deaths.find(({ person }) => person === from)!;
+      const share = death.shares.find(({ heir }) => heir === to)!;
+      const recipient = await step.locator('.path-step').innerText();
+      const arithmetic = await step.locator('.path-arithmetic').innerText();
+      const passed = /^× (\d+\/\d+) of /.exec(arithmetic)?.[1];
+      expect(recipient).toBe(names.get(share.heir));
+      expect(passed).toBe(`${share.num}/${share.den}`);
+      chain += `-[:PASSED_TO ${passed}]->(${recipient})`;
+    }
+    expectedChains.push(chain);
+  }
+  const chains = disclosure.locator('pre code').nth(1);
+  await expect(chains).toBeVisible();
+  await expect(chains).toHaveAttribute('data-holdings-chains', '');
+  expect((await chains.textContent())?.split('\n')).toEqual(expectedChains);
+
+  const fullQuery = disclosure.locator(':scope > details:last-child');
+  await expect(fullQuery.locator(':scope > summary')).toHaveText('Full query');
+  await expect(fullQuery).toHaveJSProperty('open', false);
+  const fullSource = fullQuery.locator('[data-holdings-query]');
+  await expect(fullSource).toHaveCount(1);
+  await expect(fullSource).toBeHidden();
+  expect(await fullSource.textContent()).toBe(source);
+});
+
+test('holdings_query_reports_relate_version_row_count_and_time', async ({ page }) => {
+  const date = '1920-12-31';
+  await page.goto(`./#/owner/jc-reed?asof=${date}`);
+  await expectReady(page);
+  const list = page.locator(`[data-holdings-asof="${date}"]`);
+  await expect(list).toBeVisible();
+  const rowCount = await list.locator('[data-owner]').count();
+  expect(rowCount).toBeGreaterThan(0);
+
+  const panel = page.locator('[data-share-path]');
+  const format = /^Relate (\S+) ran this query in this tab: (\d+) rows in (\d+(?:\.\d+)?) ms$/;
+  const receipt = panel.getByText(format);
+  await expect(receipt).toBeHidden();
+  await panel.getByText('How the graph worked this out', { exact: true }).click();
+  await expect(receipt).toBeVisible();
+
+  const [, version, rows, queryMs] = format.exec(await receipt.innerText()) ?? [];
+  expect(version).toBe(reed.relate_version);
+  expect(Number(rows)).toBe(rowCount);
+  expect(Number(queryMs)).toBeGreaterThan(0);
+});
+
+test('path_shows_the_readme_cli_line_for_the_date', async ({ page }) => {
+  const readme = readFileSync(new URL('../../../README.md', import.meta.url), 'utf8');
+  const lines: string[] = readme.match(/^DO_NOT_TRACK=1 relate --database data\/every-heir\.rl .*cypher\/holdings\.cypher.*$/gm) ?? [];
+  expect(lines).toHaveLength(1);
+  const [expected] = lines;
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  const owner = shareButton(page, 'jc-reed');
+  const panel = page.getByRole('dialog', { name: 'J. C. Reed', exact: true });
+  const disclosure = panel.getByText('How the graph worked this out', { exact: true });
+  const command = panel.locator('[data-holdings-command]');
+  const close = panel.getByRole('button', { name: 'Close path' });
+
+  await expect(page.locator('[data-holdings-asof="1920-12-31"]')).toBeVisible();
+  await owner.click();
+  await disclosure.click();
+  await expect(panel.getByText('Run the same query yourself', { exact: true })).toBeVisible();
+  await expect(command).toBeVisible();
+  expect(await command.textContent()).toBe(expected);
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { async writeText(text: string) { document.body.dataset.copiedCommand = text; } },
+    });
+  });
+  await panel.getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-copied-command', expected);
+
+  await close.click();
+  await page.getByRole('button', { name: 'Previous death', exact: true }).click();
+  await expect(page.locator('[data-holdings-asof="1899-12-31"]')).toBeVisible();
+  await owner.click();
+  await disclosure.click();
+  await expect(command).toBeVisible();
+  expect(await command.textContent()).toBe(expected.replace('as_of="1920-12-31"', 'as_of="1899-12-31"'));
+
+  await close.click();
+  await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Late heir added', exact: true })).toBeVisible();
+  await owner.click();
+  await disclosure.click();
+  await expect(command).toHaveCount(0);
+
+  // The README line reads data/every-heir.rl, which holds Reed v. Norman only.
+  await page.goto('./#/?family=roach-v-roach');
+  await expectReady(page);
+  await page.locator('.land-owners [data-owner]').first().getByRole('button').click();
+  await page.getByRole('dialog').getByText('How the graph worked this out', { exact: true }).click();
+  await expect(page.getByRole('dialog').getByText('Owner in the result:', { exact: false })).toBeVisible();
+  await expect(page.locator('[data-holdings-command]')).toHaveCount(0);
 });

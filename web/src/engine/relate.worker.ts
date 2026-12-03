@@ -1,13 +1,17 @@
-import init from '@relate/relate-wasm';
+import init, { type RelateDb } from '@relate/relate-wasm';
 import wasmUrl from '@relate/relate-wasm/relate_bg.wasm?url';
 import { isWasmTrap } from '@relate/relate-wasm/trap.js';
 import type { FamilyExport } from './export-types';
-import type { Snapshot, WorkerRequest, WorkerResponse } from './protocol';
-import { loadCypher } from './queries';
+import {
+  originalHoldingsDate, type AskRequest, type AskResponse, type Snapshot, type WorkerRequest, type WorkerResponse,
+} from './protocol';
+import { parseExactJson } from './rational';
+import { loadCypher, loadedCypherFiles } from './queries';
 import { Replay } from './replay';
-import { ReplayRefusal } from './graph';
+import { query, ReplayRefusal } from './graph';
+import { readHood } from './hood';
 import { OwnFamily } from './own-family';
-import { rulesExportSha } from './rules-store';
+import { openRulesStore, rulesExportSha } from './rules-store';
 import { childEligibility } from './child-eligibility';
 import { checkRuleBook } from './rule-book';
 import { parseExport } from './verify';
@@ -50,7 +54,20 @@ let current: Replay | undefined;
 let undo: Replay | undefined;
 let own: OwnFamily | undefined;
 let ownDraft: OwnFamily | undefined;
+let courtConstraints: number | undefined;
 let fatal = false;
+
+function readCourtConstraints(): number {
+  let rules: ReturnType<typeof openRulesStore> | undefined = openRulesStore();
+  try {
+    return query(rules, 'store_constraints').length;
+  } catch (error) {
+    if (isWasmTrap(error)) rules = undefined;
+    throw error;
+  } finally {
+    rules?.free();
+  }
+}
 
 function snapshot(graph: Pick<Replay, 'holdings'>, asof: string): Snapshot {
   const before = performance.now();
@@ -64,8 +81,54 @@ function edited(kind: 'edited' | 'undone', graph: Replay, asof?: string): Worker
   return {
     kind, facts: graph.family.facts, deaths,
     unsettled: deaths.filter(({ settled }) => !settled).map(({ person }) => person),
-    snapshot: snapshot(graph, asof ?? latest ?? '0001-01-01'),
+    snapshot: snapshot(graph, asof ?? latest ?? originalHoldingsDate),
   };
+}
+
+type Plan = { operator: string; details: string; children: Plan[] };
+type QueryResult = {
+  error: string | null;
+  columns: string[];
+  rows: Record<string, unknown>[];
+  plan?: { schema: string; profiled: boolean; root: Plan } | null;
+};
+
+function procedureCalls(plan: Plan): string[] {
+  const children = plan.children.flatMap(procedureCalls);
+  return plan.operator === 'ProcedureCall' ? [plan.details, ...children] : children;
+}
+
+function askGraph(db: Pick<RelateDb, 'execute'>, { statement, parameters }: Extract<AskRequest, { kind: 'ask' }>): AskResponse {
+  const refused: AskResponse = { kind: 'ask_error', code: 'read_only', message: 'This box is read-only.' };
+  const bindings = JSON.stringify(parameters);
+  const execute = (text: string) => parseExactJson(db.execute(text, bindings)) as QueryResult;
+
+  // WASM can open an empty read-only store, but cannot load this in-memory graph into it.
+  // First plan one statement. Relate then checks it inside EXISTS, where its parser
+  // refuses writes and LOAD CSV, including clauses omitted from the displayed plan.
+  const planned = execute(`EXPLAIN\n${statement}`);
+  if (planned.error) return planned.error.includes('writes are not allowed in subquery expressions')
+    ? refused : { kind: 'ask_error', code: 'query_error', message: planned.error };
+  if (planned.plan?.schema !== 'relate.plan/v1' || planned.plan.profiled !== false) return refused;
+  const checked = execute(`EXPLAIN RETURN EXISTS {\n${statement}\n} AS read_only`);
+  if (checked.error || checked.plan?.schema !== 'relate.plan/v1' || checked.plan.profiled !== false) return refused;
+
+  // Some DBMS procedures change session state despite passing EXISTS. Procedure calls
+  // must be present in the plan so we can check their mode. The version call is safe.
+  const callTokens = /\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*"|`(?:``|[^`])*`|(\bCALL\b)(?!\s*[{(])/gi;
+  const calls = procedureCalls(planned.plan.root);
+  if (calls.length !== Array.from(statement.matchAll(callTokens)).filter(([, call]) => call).length) return refused;
+  const otherCalls = calls.filter((call) => call.toLowerCase() !== 'dbms.components()');
+  if (otherCalls.length) {
+    const modes = execute("SHOW PROCEDURES YIELD name, mode WHERE mode = 'READ' RETURN name");
+    const allowed = new Set(modes.rows.map(({ name }) => `${name}()`.toLowerCase()));
+    if (modes.error || otherCalls.some((call) => !allowed.has(call.toLowerCase()))) return refused;
+  }
+
+  const { columns, rows, error } = execute(statement);
+  if (error) return { kind: 'ask_error', code: 'query_error', message: error };
+  const shown = rows.slice(0, 100);
+  return { kind: 'ask_result', columns, rows: shown, cut: rows.length - shown.length };
 }
 
 async function respond(data: WorkerRequest): Promise<WorkerResponse> {
@@ -95,14 +158,24 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
       own = graph;
       ownDraft = undefined;
     }
-    return { kind: 'own_view', facts: graph.facts, deaths: graph.deaths, snapshot: read, sha256: rulesExportSha };
+    // A later death that settle_all stopped at is reported unsettled, as a court family's refused death is.
+    return { kind: 'own_view', facts: graph.facts, deaths: [...graph.deaths, ...graph.stopped], snapshot: read, sha256: rulesExportSha };
   }
   if (data.kind === 'own_call') {
     if (!ownDraft) throw new Error('Start a family before entering facts.');
     const outcome = ownDraft.call(data.step, data.eligible);
     const codes = 'refused' in outcome ? [outcome.refused] : 'refused_codes' in outcome ? outcome.refused_codes : [];
-    const refusal = codes.length ? reportFailure(new ReplayRefusal(null, codes)) : undefined;
+    const refusal = codes.length ? reportFailure(new ReplayRefusal('death' in outcome ? outcome.death : null, codes)) : undefined;
     return { kind: 'own_step', outcome, ...(refusal?.kind === 'refused' ? { refusal } : {}) };
+  }
+  if (data.kind === 'hood') {
+    if (data.privateFamily) {
+      if (!own) throw new Error('Open a private family before reading its graph.');
+      const db = own['db'];
+      return readHood(db, own.facts.tracts, data.asof, query(db, 'store_constraints').length);
+    }
+    if (!current || courtConstraints === undefined) throw new Error('Replay a family before reading its graph.');
+    return readHood(current['db'], current.family.facts.tracts, data.asof, courtConstraints);
   }
 
   if (data.kind === 'load_family') {
@@ -119,6 +192,8 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     candidate = undefined;
     const prior = current?.family.family_id === family.family_id ? current.deaths : [];
     const mustSettle = new Set(prior.filter(({ settled }) => settled).map(({ person }) => person));
+    // Recorded replays use a plain database. Measure the applied ontology separately.
+    courtConstraints ??= readCourtConstraints();
     const next = new Replay(family, mustSettle);
     current?.close();
     undo?.close();
@@ -126,7 +201,16 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     current = next;
     return { kind: 'replayed', deaths: next.deaths };
   }
+  if (data.kind === 'ask_preset') {
+    // An unknown name is a query error, never a fatal one: the engine keeps working.
+    const name = /^([\w-]+)\.cypher$/.exec(data.file)?.[1];
+    const statement = name && loadedCypherFiles().includes(data.file) ? loadCypher(name) : undefined;
+    return statement === undefined
+      ? { kind: 'ask_error', code: 'query_error', message: `Unknown Cypher file: ${data.file}` }
+      : { kind: 'ask_preset', file: data.file, statement };
+  }
   if (!current) throw new Error('Replay a family before reading its holdings.');
+  if (data.kind === 'ask') return askGraph(current['db'], data);
   if (data.kind === 'edit') {
     const next = current.edit(data.changes);
     let result: WorkerResponse;

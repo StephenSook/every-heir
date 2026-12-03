@@ -57,7 +57,13 @@
   gap: var(--s-5);
   margin-block-start: var(--s-5);
 }
-.command-menu .action-block { display: flex; width: 100%; margin-block-end: var(--s-2); }
+.command-menu .action-block {
+  display: flex;
+  width: 100%;
+  margin-block-end: var(--s-2);
+  background-color: var(--paper);
+  color: var(--ink);
+}
 .command-menu :focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 
 .action-block {
@@ -67,17 +73,16 @@
   gap: var(--s-3);
   min-width: var(--tap);
   min-height: var(--tap);
-  background-image: linear-gradient(var(--lime), var(--lime));
+  background-image: linear-gradient(var(--action-wipe, var(--soft)), var(--action-wipe, var(--soft)));
   background-repeat: no-repeat;
   background-size: 0% 100%;
-  transition: background-size var(--t-wipe) var(--ease-wipe), color var(--t-micro);
+  transition: background-size var(--t-wipe) var(--ease-wipe);
 }
 .action-block:not(:disabled):not([aria-disabled="true"]):is(:hover, :focus-visible) {
   background-size: 100% 100%;
-  color: var(--ink);
 }
 .action-arrow { transition: transform var(--t-wipe) var(--ease-wipe); }
-.action-block:is(:hover, :focus-visible) .action-arrow { transform: translate(2px, -2px); }
+.action-block:not(:disabled):not([aria-disabled="true"]):is(:hover, :focus-visible) .action-arrow { transform: translateX(2px); }
 
 .honest-loader {
   position: fixed;
@@ -118,6 +123,24 @@
 .hood [data-hood-row] { border-block-start: 1px solid var(--quiet-on-panel); }
 .hood p, .hood code { margin-block: 0 var(--s-3); overflow-wrap: anywhere; }
 .hood code { display: block; color: var(--quiet-on-panel); font-family: var(--mono); }
+.hood-live { border-block-start: 1px solid var(--quiet-on-panel); padding-block-start: var(--s-3); }
+.hood-live h2 { margin-block: 0 var(--s-2); font: 700 var(--fs-d3) / 1.1 var(--display); }
+.hood-live dl {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto;
+  gap: var(--s-2) var(--s-4);
+  margin-block: 0 var(--s-4);
+  font: 500 var(--fs-label) / 1.3 var(--mono);
+}
+.hood-live dd { margin: 0; }
+.hood-live pre {
+  max-block-size: 18rem;
+  overflow: auto;
+  margin: 0 0 var(--s-3);
+  padding: var(--s-3);
+  border: 1px solid var(--quiet-on-panel);
+  font: 500 var(--fs-micro) / 1.4 var(--mono);
+}
 .hood :focus-visible { outline-color: var(--lime); }
 
 @keyframes menu-reveal { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
@@ -130,5 +153,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .action-block:is(:hover, :focus-visible) .action-arrow { transform: none; }
+  .action-block:not(:disabled):not([aria-disabled="true"]):is(:hover, :focus-visible) .action-arrow { transform: none; }
 }

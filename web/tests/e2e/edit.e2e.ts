@@ -7,6 +7,60 @@ test.beforeEach(async ({ page }) => {
   await expectReady(page);
 });
 
+test('action_row_has_one_primary_and_no_lime_button', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const replay = page.getByRole('button', { name: 'Replay from 1898', exact: true });
+  const edit = page.getByRole('button', { name: 'Edit family', exact: true });
+  const start = page.getByRole('button', { name: 'Start your own family', exact: true });
+  const actions = page.locator('.edit-actions button');
+
+  const colors = await page.evaluate(() => {
+    const tokens = getComputedStyle(document.documentElement);
+    const probe = document.createElement('span');
+    document.body.append(probe);
+    const color = (token: string) => {
+      probe.style.backgroundColor = tokens.getPropertyValue(token).trim();
+      return getComputedStyle(probe).backgroundColor;
+    };
+    const result = { green: color('--green'), lime: color('--lime') };
+    probe.remove();
+    return result;
+  });
+
+  await expect(actions).toHaveCount(4);
+  await expect(replay).toHaveCSS('background-color', colors.green);
+  for (const action of await actions.all()) {
+    const background = await action.evaluate((button) => getComputedStyle(button).backgroundColor);
+    expect(background).not.toBe(colors.lime);
+    if (await action.textContent() !== 'Replay from 1898') expect(background).not.toBe(colors.green);
+  }
+  await expect(page.locator('button').filter({ hasText: '↗' })).toHaveCount(0);
+  await expect(start.locator('[aria-hidden="true"]')).toHaveText('→');
+  await expect(replay).toHaveText('Replay from 1898');
+  await expect(edit).toHaveText('Edit family');
+
+  const positions = () => actions.evaluateAll((buttons) => {
+    const bar = document.querySelector('.land-stage')!;
+    const timeline = document.querySelector('.date-slider')!;
+    return buttons.map((button) => {
+      const rect = button.getBoundingClientRect();
+      return {
+        beforeBar: Boolean(button.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING),
+        aboveBar: rect.bottom <= bar.getBoundingClientRect().top,
+        afterTimeline: Boolean(timeline.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING),
+        belowTimeline: rect.top >= Math.max(bar.getBoundingClientRect().bottom, timeline.getBoundingClientRect().bottom),
+      };
+    });
+  });
+
+  const above = { beforeBar: true, aboveBar: true, afterTimeline: false, belowTimeline: false };
+  const below = { beforeBar: false, aboveBar: false, afterTimeline: true, belowTimeline: true };
+  await expect.poll(positions).toEqual([above, above, above, above]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(positions).toEqual([above, below, below, below]);
+});
+
 test('add_child_shrinks_later_shares', async ({ page }, testInfo) => {
   await expect(landRows(page).locator('[data-owner="jc-reed"]')).toHaveAttribute('data-num', '5');
   await page.getByRole('button', { name: 'Add a late heir' }).click();
@@ -20,6 +74,54 @@ test('add_child_shrinks_later_shares', async ({ page }, testInfo) => {
   await expect(change.getByRole('row', { name: /Late heir.*1\/10/ })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Family' }).getByRole('button', { name: /Late heir/ })).toBeVisible();
   await expectAccessible(page, testInfo);
+});
+
+test('the replay banner uses the new heir card name and owner share', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
+  const heir = page.getByRole('region', { name: 'Family', exact: true }).locator('button[data-new-heir="true"]');
+  await expect(heir).toBeVisible();
+  const name = await heir.locator(':scope > span').innerText();
+  const id = await heir.getAttribute('data-person');
+  const share = await landRows(page).locator(`[data-owner="${id}"] strong`).innerText();
+  const banner = page.getByRole('region', { name: 'Shares after replay' });
+  await expect(banner.getByRole('heading')).toHaveText(`${name} gets ${share}`);
+});
+
+test('tree_stays_after_an_edit_on_desktop', async ({ page }) => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }]) {
+    await test.step(`${viewport.width}x${viewport.height}`, async () => {
+      await page.setViewportSize(viewport);
+      await page.goto('./');
+      await expectReady(page);
+      await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
+
+      const family = page.getByRole('region', { name: 'Family', exact: true });
+      const lateHeir = family.getByRole('button', { name: /Late heir \(example\)/ });
+      await expect(lateHeir).toBeVisible();
+      const chart = family.locator('.family-chart');
+      await expect(chart).toBeVisible();
+      await expect(family.locator('.family-list')).toHaveCount(0);
+
+      await lateHeir.focus();
+      await expect(lateHeir).toBeFocused();
+      await expect(lateHeir).toBeInViewport({ ratio: 0.99 });
+      const panelBox = (await family.boundingBox())!;
+      const heirBox = (await lateHeir.boundingBox())!;
+      expect(heirBox.x).toBeGreaterThanOrEqual(panelBox.x);
+      expect(heirBox.x + heirBox.width).toBeLessThanOrEqual(panelBox.x + panelBox.width);
+      expect(heirBox.y).toBeGreaterThanOrEqual(panelBox.y);
+      expect(heirBox.y + heirBox.height).toBeLessThanOrEqual(panelBox.y + panelBox.height);
+
+      const heights = await chart.locator('button[data-person]').evaluateAll((buttons) =>
+        buttons.map((button) => button.getBoundingClientRect().height));
+      expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+      await lateHeir.click();
+      await expect(page.locator('[data-share-path]').getByRole('heading', { name: 'Late heir (example)', exact: true }))
+        .toBeVisible();
+    });
+  }
 });
 
 test('undo_restores', async ({ page }) => {

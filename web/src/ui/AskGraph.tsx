@@ -1,0 +1,121 @@
+import { useId, useMemo, useRef, useState } from 'preact/hooks';
+import { questions } from 'virtual:readme-facts';
+import type { AskRequest, AskResponse, WorkerResponse } from '../engine/protocol';
+import './ask-graph.css';
+
+// The README's "Questions the graph answers" table, read at build time.
+export const askPresets = questions;
+
+export function queryParameters(statement: string): string[] {
+  // Skip comments, strings and quoted identifiers before looking for a parameter.
+  const tokens = /\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)|'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*"|`(?:``|[^`])*`|\$(?:([\p{ID_Start}_][\p{ID_Continue}]*)|`((?:``|[^`])+)`)/gu;
+  const names = new Set<string>();
+  for (const [, plain, quoted] of statement.matchAll(tokens)) {
+    if (plain !== undefined) names.add(plain);
+    else if (quoted !== undefined) names.add(quoted.replaceAll('``', '`'));
+  }
+  return [...names];
+}
+
+function cellText(value: unknown): string {
+  if (value === null || value === undefined) return 'null';
+  if (typeof value !== 'object') return String(value);
+  return JSON.stringify(value, (_key, item: unknown) => typeof item === 'bigint' ? item.toString() : item);
+}
+
+export function AskGraph({ defaults, send }: {
+  defaults: Readonly<Record<string, string | undefined>>;
+  send: (request: AskRequest) => Promise<WorkerResponse>;
+}) {
+  const id = useId();
+  const [statement, setStatement] = useState('');
+  const [overrides, setOverrides] = useState<Record<string, string>>({});
+  const [result, setResult] = useState<AskResponse>();
+  const [running, setRunning] = useState(false);
+  const names = useMemo(() => queryParameters(statement), [statement]);
+  const fields = names.map((name) => ({
+    name,
+    value: Object.hasOwn(overrides, name) ? overrides[name] : Object.hasOwn(defaults, name) ? defaults[name] ?? '' : '',
+  }));
+
+  const chosen = useRef('');
+  async function select(file: string) {
+    chosen.current = file;
+    setResult(undefined);
+    try {
+      const reply = await send({ kind: 'ask_preset', file });
+      if (chosen.current !== file) return;
+      if (reply.kind !== 'ask_preset' || reply.file !== file) throw new Error('The question did not load.');
+      setStatement(reply.statement);
+      setOverrides({});
+    } catch (error) {
+      if (chosen.current !== file) return;
+      setResult({ kind: 'ask_error', code: 'query_error', message: error instanceof Error ? error.message : String(error) });
+    }
+  }
+
+  async function run() {
+    if (running || !statement.trim()) return;
+    setResult(undefined);
+    setRunning(true);
+    try {
+      const reply = await send({
+        kind: 'ask', statement, parameters: Object.fromEntries(fields.map(({ name, value }) => [name, value])),
+      });
+      if (reply.kind === 'ask_result' || reply.kind === 'ask_error') setResult(reply);
+      else throw new Error(reply.kind === 'fatal' ? reply.message : 'The query did not return a result.');
+    } catch (error) {
+      setResult({ kind: 'ask_error', code: 'query_error', message: error instanceof Error ? error.message : String(error) });
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  return <section class="ask-graph" aria-labelledby={`${id}-title`}>
+    <h2 id={`${id}-title`}>Ask the graph</h2>
+    <ul class="ask-presets" role="list" aria-label="Preset questions">
+      {askPresets.map(({ question, file }) => <li key={file}>
+        <button type="button" disabled={running} onClick={() => { void select(file); }}>{question}</button>
+      </li>)}
+    </ul>
+    <form autoComplete="off" onSubmit={(event) => { event.preventDefault(); void run(); }}>
+      <label htmlFor={`${id}-query`}>Cypher query</label>
+      <textarea id={`${id}-query`} rows={8} value={statement} readOnly={running}
+        spellcheck={false} autoCapitalize="off" autoCorrect="off" onInput={(event) => {
+          chosen.current = '';
+          setStatement(event.currentTarget.value);
+          setResult(undefined);
+        }} />
+      {fields.length > 0 && <div class="ask-fields">
+        {fields.map(({ name, value }) => <label key={name}>
+          {`$${name}`}
+          <input value={value} required readOnly={running} spellcheck={false} autoCapitalize="off" autoCorrect="off"
+            onInput={(event) => {
+              const next = event.currentTarget.value;
+              setOverrides((previous) => ({ ...previous, [name]: next }));
+              setResult(undefined);
+            }} />
+        </label>)}
+      </div>}
+      <button class="record-action" type="submit" disabled={!statement.trim()} aria-disabled={running}>Run</button>
+    </form>
+    <section aria-labelledby={`${id}-results`}>
+      <h3 id={`${id}-results`}>Results</h3>
+      <div role="status">
+        {running && 'Running query.'}
+        {result?.kind === 'ask_result' && (result.rows.length === 0 ? 'No rows.' :
+          `${result.rows.length} ${result.rows.length === 1 ? 'row' : 'rows'} shown.${result.cut ? ` ${result.cut} more left out.` : ''}`)}
+      </div>
+      {result?.kind === 'ask_error' && <p class="ask-error" role="alert">{result.message}</p>}
+      {result?.kind === 'ask_result' && result.columns.length > 0 &&
+        <div class="ask-table" tabIndex={0} role="group" aria-label="Query result table">
+          <table class="record-table" aria-labelledby={`${id}-results`}>
+            <thead><tr>{result.columns.map((column, index) => <th key={index} scope="col">{column}</th>)}</tr></thead>
+            <tbody>{result.rows.map((row, index) => <tr key={index}>
+              {result.columns.map((column, cell) => <td key={cell}>{cellText(Object.hasOwn(row, column) ? row[column] : null)}</td>)}
+            </tr>)}</tbody>
+          </table>
+        </div>}
+    </section>
+  </section>;
+}

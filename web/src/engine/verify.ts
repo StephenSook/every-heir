@@ -28,7 +28,7 @@ export type BuildReceipt = {
   exports: Record<string, string>;
 };
 
-export const reedExportPath = 'exports/reed-v-norman.json';
+export const reedFamilyId = 'reed-v-norman';
 
 async function fetchBytes(path: string, base: string): Promise<ArrayBuffer> {
   const response = await fetch(new URL(path, base), { redirect: 'error' });
@@ -48,21 +48,23 @@ export async function sha256Hex(bytes: BufferSource): Promise<string> {
   return Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export async function verifiedAssets(base: string, buildSha: string) {
+export async function verifiedAssets(base: string, buildSha: string, familyId: string) {
   const decoder = new TextDecoder('utf-8', { fatal: true });
   const receipt = parseExactJson(decoder.decode(await fetchBytes('build.json', base))) as BuildReceipt;
   if (!/^[a-f0-9]{40}$/.test(buildSha) || receipt.build_sha !== buildSha) throw new Error('Build SHA mismatch.');
+  const exportPath = `exports/${familyId}.json`;
+  if (!/^[a-z0-9-]+$/.test(familyId) || !Object.hasOwn(receipt.exports, exportPath)) return;
   const enginePath = receipt.engine_wasm.path;
   if (!/^assets\/relate_bg-[\w-]+\.wasm$/.test(enginePath)) {
     throw new Error('Invalid Relate WASM path.');
   }
   const [exportBytes, wasm] = await Promise.all([
-    checkBytes(reedExportPath, receipt.exports[reedExportPath], base),
+    checkBytes(exportPath, receipt.exports[exportPath], base),
     checkBytes(enginePath, receipt.engine_wasm.sha256, base),
   ]);
   const source = decoder.decode(exportBytes);
   const family = parseExport(source);
-  if (family.family_id !== 'reed-v-norman' || family.relate_version !== receipt.relate_version) {
+  if (family.family_id !== familyId || family.relate_version !== receipt.relate_version) {
     throw new Error('Family export identity or Relate version mismatch.');
   }
   return { family, source, wasm };

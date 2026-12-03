@@ -1,4 +1,7 @@
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { FamilyExport } from '../engine/export-types';
+import { planTable } from '../engine/plan-table';
+import type { HoodRead, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import store from '../evidence/store.json';
 
 const rows = [
@@ -8,8 +11,41 @@ const rows = [
   ['Sealed court check', 'The sealed record holds the engine answers from before the court answers were added.', 'results/held-out-sealed.json'],
 ] as const;
 
-export function UnderTheHood({ reveal = false }: { reveal?: boolean }) {
+export type HoodSource = {
+  facts: FamilyExport['facts'];
+  snapshot: Snapshot;
+  send: (request: WorkerRequest) => Promise<WorkerResponse>;
+  privateFamily: boolean;
+};
+
+function readPlan(...[root, elapsedMs]: Parameters<typeof planTable>) {
+  try {
+    return planTable(root, elapsedMs).join('\n');
+  } catch {
+    return '';
+  }
+}
+
+export function UnderTheHood({ reveal = false, live }: { reveal?: boolean; live?: HoodSource }) {
   const band = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  const [read, setRead] = useState<{ facts: HoodSource['facts']; result?: HoodRead }>();
+  const { facts, snapshot, send, privateFamily = false } = live ?? {};
+  const asof = snapshot?.asof;
+  const date = useRef(asof);
+  useLayoutEffect(() => { date.current = asof; }, [asof]);
+
+  useEffect(() => {
+    if (!open || !send || !facts || !date.current) return;
+    let active = true;
+    const finish = (result?: HoodRead) => { if (active) setRead({ facts, result }); };
+    void send({ kind: 'hood', asof: date.current, privateFamily }).then(
+      (reply) => finish(reply.kind === 'hood' ? reply : undefined),
+      () => finish(),
+    );
+    return () => { active = false; };
+  }, [open, send, facts, privateFamily]);
+
   useLayoutEffect(() => {
     if (!reveal) return;
     const details = band.current!;
@@ -18,8 +54,18 @@ export function UnderTheHood({ reveal = false }: { reveal?: boolean }) {
     details.scrollIntoView({ block: 'start' });
   }, [reveal]);
 
+  const current = read?.facts === facts ? read : undefined;
+  const result = current?.result;
+  const plans = result?.plans.flatMap(({ tract, plan, rows, elapsedMs }) => {
+    const text = plan.root ? readPlan(plan.root, elapsedMs) : '';
+    return text ? [{ tract, text, rows }] : [];
+  });
   return <section class="hood" aria-label="Under the hood">
-    <details ref={band}>
+    <details ref={band} onToggle={(event) => {
+      if (event.target !== event.currentTarget) return;
+      setOpen(event.currentTarget.open);
+      if (!event.currentTarget.open) setRead(undefined);
+    }}>
       <summary>Under the hood</summary>
       <div class="hood-rows">
         {rows.map(([label, description, source]) => <details data-hood-row="" key={label}>
@@ -28,6 +74,29 @@ export function UnderTheHood({ reveal = false }: { reveal?: boolean }) {
           <code>{source}</code>
         </details>)}
         <p>The tab checks an edit in a separate graph before it replaces the current graph.</p>
+        {/* A heading names this section, not aria-labelledby: the axe check crashed Playwright's
+            Firefox on the labelled version (a test-tool crash, not one users meet). */}
+        {snapshot && open && <section class="hood-live">
+          <h2>Live in this tab</h2>
+          {result ? <dl>
+            <dt>Nodes</dt>
+            <dd data-hood-count="nodes">{result.nodes}</dd>
+            <dt>Relationships</dt>
+            <dd data-hood-count="relationships">{result.relationships}</dd>
+            <dt>Ontology constraints</dt>
+            <dd data-hood-count="constraints">{result.constraints}</dd>
+            <dt>Last holdings query</dt>
+            <dd data-hood-query-ms>{snapshot.queryMs.toFixed(1)} ms</dd>
+          </dl> : <p>{current ? 'Could not read the graph.' : 'Reading the graph.'}</p>}
+          {result && !!plans?.length && <details>
+            <summary>Query plan from Relate</summary>
+            {plans.map(({ tract, text, rows }) => <div key={tract}>
+              <p>PROFILE of the bundled holdings query for {tract} on {result.asof} (all owners): {rows} {rows === 1 ? 'row' : 'rows'}</p>
+              <pre tabIndex={0}>{text}</pre>
+            </div>)}
+            <p>Times change from run to run.</p>
+          </details>}
+        </section>}
       </div>
     </details>
   </section>;
