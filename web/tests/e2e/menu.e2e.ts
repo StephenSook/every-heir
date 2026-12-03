@@ -60,3 +60,22 @@ test('replay_starts_at_the_first_year_and_can_finish', async ({ page }) => {
   await expect(replay).toBeVisible();
   await expect(page.locator('.land-motion[data-phase]')).toHaveCount(0);
 });
+
+test('the family form menu opens and goes to Court check', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  const trigger = page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true });
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await expect(trigger).toBeVisible();
+  await trigger.click();
+  await expect(menu.getByRole('searchbox')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press('/');
+  await expect(menu.getByRole('searchbox')).toBeFocused();
+  await menu.getByRole('button', { name: 'Court check', exact: true }).click();
+  await expect(page).toHaveURL(/#\/check$/);
+  await expect(page.getByRole('heading', { name: 'Court check', level: 1 })).toBeFocused();
+  await expect(trigger).toHaveCount(1);
+});

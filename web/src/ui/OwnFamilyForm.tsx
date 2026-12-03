@@ -1,13 +1,16 @@
+import { createPortal } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { childEligibility } from '../engine/child-eligibility';
 import type { FamilyExport } from '../engine/export-types';
 import type { ElectionEra, OwnStep } from '../engine/own-family';
 import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { ActionBlock } from './ActionBlock';
+import { CommandMenu } from './CommandMenu';
 import { courtExample, type Heir } from './court-example';
 import { ownFamilyStatus } from './own-family-status';
 import { runOwnSteps } from './own-family-steps';
 import { RefusalToast } from './RefusalToast';
+import { goTo, useRoute } from './router';
 import './own-family.css';
 
 const holderId = 'first-holder';
@@ -29,6 +32,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
   cancel: () => void;
   replacing: boolean;
 }) {
+  const { view } = useRoute(false);
   const [holder, setHolder] = useState('');
   const [tract, setTract] = useState('');
   const [share, setShare] = useState('');
@@ -220,8 +224,19 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
     }
   }
 
+  const title = replacing ? 'Start another family' : 'Start your own family';
+  const menu = view === '/' && createPortal(<CommandMenu
+    family={{ label: title, run: () => heading.current?.focus() }}
+    actions={[
+      ...(!busy ? [{ label: 'Land', arrow: true, run: cancel }] : []),
+      { label: 'Court check', arrow: true, run: () => goTo('#/check') },
+      { label: 'Judge path', arrow: true, run: () => goTo('#/judge') },
+      { label: 'Under the hood', arrow: true, run: () => goTo('#/judge?section=under-the-hood') },
+    ]} />, document.querySelector('#command-menu')!);
+
   return <article class="own-family">
-    <Heading ref={heading} tabIndex={-1}>{replacing ? 'Start another family' : 'Start your own family'}</Heading>
+    {menu}
+    <Heading ref={heading} tabIndex={-1}>{title}</Heading>
     <p>{exampleLoads ? "Filled from the 1899 court record. Answer the widow's election, then work out shares."
       : 'Your facts stay in this tab unless you print or save the worksheet.'}</p>
     <form ref={formRef} autoComplete="off" noValidate={!!duplicateMarriageError} onSubmit={(event) => { void submit(event); }}>
