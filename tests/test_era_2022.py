@@ -224,3 +224,45 @@ def test_the_era_is_person_checked_and_2027_is_refused() -> None:
     result = family(date(2027, 1, 1), development=False).settle("x")
     assert isinstance(result, Refusal)
     assert [r.code for r in result.reasons] == ["no_era"]
+
+
+COVERAGE_SOURCES = [
+    "ga-lc-summary-2023",
+    "ga-lc-summary-2024",
+    "ga-lc-summary-2025",
+    "ga-lc-summary-2026",
+    "ocga-supplement-2025-v40",
+    "ga-laws-2025-hb327",
+]
+
+
+def test_the_era_names_the_sources_its_dates_rest_on() -> None:
+    assert raw_era(ERA)["coverage_sources"] == COVERAGE_SOURCES
+
+
+def test_an_era_with_coverage_sources_needs_its_coverage_evidence() -> None:
+    era = raw_era(ERA)
+    era["evidence"] = {k: v for k, v in era["evidence"].items() if k != "coverage"}  # type: ignore[attr-defined]
+    verified, problems = verify_era(era, REPO_ROOT)
+    assert not verified and "coverage: no evidence quote" in problems
+
+
+def test_coverage_sources_must_be_in_the_manifest() -> None:
+    era = raw_era(ERA)
+    era["coverage_sources"] = [*COVERAGE_SOURCES, "no-such-source"]
+    verified, problems = verify_era(era, REPO_ROOT)
+    assert not verified
+    assert "coverage_sources: no-such-source is not a source in sources/manifest.json" in problems
+
+
+def test_a_changed_coverage_source_changes_the_rule_digest() -> None:
+    """A person check binds the reports the era's dates rest on, so re-pinning one lapses it."""
+    from everyheir.quotes import manifest_files
+    from everyheir.rules import rule_digest
+
+    era = raw_era(ERA)
+    files = manifest_files(REPO_ROOT)
+    before = rule_digest(era, files)
+    path = next(p for p, f in files.items() if f.source_id == "ga-lc-summary-2024")
+    moved = {**files, path: files[path].__class__(**{**vars(files[path]), "sha256": "0" * 64})}
+    assert rule_digest(era, moved) != before

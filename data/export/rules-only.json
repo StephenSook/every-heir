@@ -5,8 +5,8 @@
   "set": "rules-only",
   "mode": "release",
   "relate_version": "1.5.0",
-  "rules_sha256": "fe40a5c6c5acd18b05c16f26bd309d7a57fafc35f27213fcb20a0fd07622ffcc",
-  "engine_sha256": "103880f014daf5de64e1f82307e75b7e5632076dff63f37fc500d0a2ea7f2b6c",
+  "rules_sha256": "d12c8c3e43a1df42da80957fadf2b4a68ba9ba3dc75be3e7ecb45b2ca6534831",
+  "engine_sha256": "4d898db119dc85233c101a6665cf293f6ef394f93132c9df544617757021167c",
   "facts": {
     "people": [],
     "child_of": [],

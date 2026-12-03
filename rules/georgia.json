@@ -853,6 +853,14 @@
       "to": "2027-01-01",
       "start_basis": "coverage",
       "start_note": "O.C.G.A. 53-2-1 took effect January 1, 1998. This era covers deaths from 2022-07-01, where the release-85 era ends, and quotes release 86 (2022.11), whose text of 53-1-1, 53-2-1 and 53-10-2 is byte for byte release 85's.",
+      "coverage_sources": [
+        "ga-lc-summary-2023",
+        "ga-lc-summary-2024",
+        "ga-lc-summary-2025",
+        "ga-lc-summary-2026",
+        "ocga-supplement-2025-v40",
+        "ga-laws-2025-hb327"
+      ],
       "to_reason": "No Code release after 86 is public. The official 2025 Code supplement prints 53-2-1 with annotations only, so its text didn't change from the 2021 edition through the 2025 session. The Legislative Counsel's tables of Code sections amended at the 2023, 2024, 2025 and 2026 sessions have no row covering 53-2-1. Acts of the 2027 session haven't been read, so a death on or after 2027-01-01 is refused.",
       "note": "HB 327 (2025), effective July 1, 2025, rewrote 53-2-2 to 53-2-5 and added 53-2-9: when a child born out of wedlock inherits, how a father is proved, and children from assisted reproduction. It doesn't change 53-2-1, and it says 53-2-1(b)(1) still applies. The engine doesn't model those sections. It states each child's eligibility as an assumption. SB 135 (2023) changed paternity testing standards, which bear on proof, not on shares.",
       "spouse": {
@@ -1001,7 +1009,7 @@
             "hb327-father-side"
           ],
           "quotes_sha256": "3d714e575a9d49d2df6c3f3a2202d7c3abced7e8a00bcd54b3854bd6e80815b0",
-          "rule_sha256": "b9c19fbbab6604898b521b5cdad538675b904410d9ad2878ccbf285a15b8e69e"
+          "rule_sha256": "b9b64b01683aa84c8aebd80c0e65f2cc7653c6bbed68ad5b070e54248a4a4290"
         }
       ]
     }

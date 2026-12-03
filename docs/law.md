@@ -4,7 +4,7 @@
 
 Georgia only. This is information, not legal advice.
 
-Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `fe40a5c6c5acd18b05c16f26bd309d7a57fafc35f27213fcb20a0fd07622ffcc`.
+Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `d12c8c3e43a1df42da80957fadf2b4a68ba9ba3dc75be3e7ecb45b2ca6534831`.
 
 Under every era the engine works the same way:
 

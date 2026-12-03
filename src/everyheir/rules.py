@@ -261,6 +261,27 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
         problems.extend(
             _check_evidence("coverage", _evidence_items(coverage), rule_text, date_text)
         )
+    # An era whose dates rest on other documents names them. They must be manifest sources, the
+    # coverage evidence must quote them, and rule_digest binds their pinned files.
+    named = raw.get("coverage_sources")
+    if named is not None:
+        known_sources = {f.source_id for f in files.values()}
+        if not (isinstance(named, list) and named):
+            problems.append("coverage_sources: must list the sources the era's dates rest on")
+            named = []
+        for source_id in named:
+            if source_id not in known_sources:
+                problems.append(
+                    f"coverage_sources: {source_id} is not a source in sources/manifest.json"
+                )
+        if coverage is None:
+            problems.append("coverage: no evidence quote")
+        quote_sources = {q["id"]: q.get("source") for q in quotes}
+        for item in _evidence_items(coverage):
+            if quote_sources.get(item.get("quote")) not in named:
+                problems.append(
+                    f"coverage: quote {item.get('quote')} is not from a coverage source"
+                )
     return (not problems, problems)
 
 
@@ -299,7 +320,8 @@ UNBOUND_ERA_FIELDS = frozenset({"title", "note", "to_reason", "start_note", "per
 
 def rule_digest(raw: dict[str, Any], files: dict[str, SourceFile]) -> str:
     """SHA-256 of the era as the engine runs it: every bound field (dates, spouse rule,
-    descendants rule, evidence, quotes) and the pinned digest of each quoted source file.
+    descendants rule, evidence, quotes), the pinned digest of each quoted source file, and the
+    pinned digest of each source named in coverage_sources.
 
     A person check records this digest, so changing a rule value under unchanged quotes (a
     spouse floor of 4/3, say) or re-pinning a quoted file takes the era off the release path.
@@ -315,6 +337,13 @@ def rule_digest(raw: dict[str, Any], files: dict[str, SourceFile]) -> str:
             q["also_in_sha256"] = [
                 files[p].sha256 for p in others if isinstance(p, str) and p in files
             ]
+    named = raw.get("coverage_sources")
+    if isinstance(named, list):
+        body["coverage_sources_sha256"] = {
+            source_id: sorted(f.sha256 for f in files.values() if f.source_id == source_id)
+            for source_id in named
+            if isinstance(source_id, str)
+        }
     data = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(data.encode("utf-8")).hexdigest()
 

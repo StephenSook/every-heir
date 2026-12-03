@@ -1,8 +1,8 @@
 {
   "file": "rules/georgia.json",
-  "sha256": "fe40a5c6c5acd18b05c16f26bd309d7a57fafc35f27213fcb20a0fd07622ffcc",
+  "sha256": "d12c8c3e43a1df42da80957fadf2b4a68ba9ba3dc75be3e7ecb45b2ca6534831",
   "frozen_on": "2026-12-03",
-  "reason": "Replace the 2023 Senate Research Office synopsis with the Legislative Counsel's 2023 table of Code sections amended in ga-ocga-53-2-1-2022's reasons, say where deaths after release 85 now settle, and say plainly that adoption isn't modeled in the 1982 era.",
+  "reason": "Bind the reports ga-ocga-53-2-1-2022's dates rest on into its rule digest (coverage_sources), and re-record its person check for the new digest.",
   "note": "This hash identifies the current rules. The held-out seal uses rules/frozen.json.",
   "history": [
     {
@@ -94,6 +94,11 @@
       "sha256": "a87eff085b4269c600ef132a83b4f57ba105f85c48eb951158350f725b226968",
       "frozen_on": "2026-12-03",
       "reason": "Name the official 2025 Code supplement in ga-ocga-53-2-1-2022's end-date reason: it prints 53-2-1 with annotations only, so the text didn't change through the 2025 session."
+    },
+    {
+      "sha256": "fe40a5c6c5acd18b05c16f26bd309d7a57fafc35f27213fcb20a0fd07622ffcc",
+      "frozen_on": "2026-12-03",
+      "reason": "Replace the 2023 Senate Research Office synopsis with the Legislative Counsel's 2023 table of Code sections amended in ga-ocga-53-2-1-2022's reasons, say where deaths after release 85 now settle, and say plainly that adoption isn't modeled in the 1982 era."
     }
   ]
 }

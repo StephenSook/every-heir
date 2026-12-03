@@ -3666,3 +3666,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the README's model test section says a keyed run stops before any model call until the case list is registered again, because the 1982 and 1985 eras changed gigger-v-white's left-out reason. It names the registration commit, `d897c19`, to re-run the registered test from. A test checks that commit against `records.registered_commit`.
 - Why: review round 1 on the eras (Astra) found the README's command now exits 2 with no model call.
 - Checked: the new test passes and reads the commit from the code.
+
+### Bind the 2022 era's person check to the reports its dates rest on
+
+- What: an era can list `coverage_sources`, the manifest sources its dates rest on. `rules.py` then requires coverage evidence quoting them, and `rule_digest` includes each one's pinned SHA-256. `ga-ocga-53-2-1-2022` lists the four Legislative Counsel tables, the 2025 Code supplement and HB 327. Its person check is re-recorded for the new digest with the same checker, words, method, quotes and date. Only `rule_sha256` differs. A CHANGES row records the engine change.
+- Why: review round 1 on the eras (Astra) found the era verified with its coverage evidence removed, and that re-pinning a report it rests on left the person check standing.
+- Checked: four tests failed first. Removing the coverage evidence, naming an unknown source, or re-pinning a report now unverifies the era or changes its digest. The era is verified and person-checked again.
