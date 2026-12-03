@@ -259,7 +259,7 @@ The rule eras in the table, from `rules/georgia.json`:
 - `ga-1969-widow-takes`: 1969 to 1982: the widow takes a child's part with no election
 - `ga-ocga-53-2-1`: O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)
 
-Today's engine, which changed after the seal, gives every held-out case the same result on the figures a court decided. The deaths settle differently today for Gigger v. White, 277 Ga. 68 (2003) (sealed: 1 refused: `unverified_era`, today: 1 under `ga-1985-ocga-53-4-2`), which has no figure a court decided.
+Today's engine, which changed after the seal, gives every held-out case the same result on the figures a court decided. The replay differs from the sealed prediction for Gigger v. White, 277 Ga. 68 (2003) (sealed: 1 refused: `unverified_era`, today: 1 under `ga-1985-ocga-53-4-2`), which has no figure a court decided.
 <!-- COURT-FAMILIES:END -->
 
 ### Install the relate CLI

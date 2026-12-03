@@ -96,3 +96,43 @@ def test_the_closing_line_names_each_case_whose_deaths_settle_differently_today(
         "Gigger v. White, 277 Ga. 68 (2003) (sealed: 1 refused: `unverified_era`, today: 1 under"
         " `ga-1985-ocga-53-4-2`), which has no figure a court decided"
     ) in closing, closing
+
+
+def test_the_closing_line_compares_each_decided_figure_and_the_replay() -> None:
+    """A changed decided figure in a family that was already refused keeps its verdict, and a
+    share can change under the same era. The closing line names both."""
+    import importlib.util
+    import json
+    from dataclasses import replace
+
+    spec = importlib.util.spec_from_file_location("write_court_families", SCRIPT)
+    assert spec and spec.loader
+    writer = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(writer)
+    today = cc.run(REPO_ROOT)
+    blind = sealed.recompute(REPO_ROOT)
+    record = json.loads((REPO_ROOT / cc.SEALED_RECORD).read_text(encoding="utf-8"))["families"]
+    assert writer.closing_line(today.families, blind.families, record).startswith(
+        "Today's engine, which changed after the seal, gives every held-out case the same result"
+    )
+
+    def planted(check: cc.FamilyCheck) -> cc.FamilyCheck:
+        if check.id == "jones-v-alexander":
+            figures = list(check.figures)
+            i = next(
+                i
+                for i, f in enumerate(figures)
+                if f.figure_kind in cc.DECIDED and f.verdict == "matched"
+            )
+            figures[i] = replace(figures[i], graph=None, verdict="refused")
+            assert check.verdict == "refused"
+            return replace(check, figures=tuple(figures))
+        if check.id == "roach-v-roach":
+            share = "the sealed prediction holdings_after_last_death differs from the replay"
+            return replace(check, not_blind_because=(*check.not_blind_because, share))
+        return check
+
+    line = writer.closing_line(tuple(map(planted, today.families)), blind.families, record)
+    assert "the same result on the figures a court decided" not in line
+    assert "a figure a court decided for Jones v. Alexander, 163 Ga. App. 278 (1982)" in line
+    assert "Roach v. Roach, 285 Ga. 389 (2009) (the same rule eras, different shares)" in line

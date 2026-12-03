@@ -72,6 +72,54 @@ def _death_record(outcome: cc.DeathOutcome) -> dict[str, Any]:
     return {"settled": outcome.settled, "era": outcome.era_id, "codes": list(outcome.codes)}
 
 
+def closing_line(
+    today: tuple[cc.FamilyCheck, ...] | list[cc.FamilyCheck],
+    blind: tuple[cc.FamilyCheck, ...] | list[cc.FamilyCheck],
+    record: dict[str, Any],
+) -> str:
+    """Compare each held-out case with the seal: every figure a court decided, one by one, and
+    the replay against the sealed prediction, which also catches a share that changed under the
+    same era."""
+    sealed_by_id = {c.id: c for c in blind}
+    changed: list[str] = []
+    moved: list[str] = []
+    for check in today:
+        if check.set != "held-out":
+            continue
+        then_figures = sealed_by_id[check.id].figures
+        if any(
+            (a.graph, a.verdict) != (b.graph, b.verdict)
+            for a, b in zip(then_figures, check.figures, strict=True)
+            if a.figure_kind in cc.DECIDED
+        ):
+            changed.append(check.cite)
+        if any(r.startswith("the sealed prediction ") for r in check.not_blind_because):
+            then = deaths_cell(record[check.id]["deaths"]).replace("<br>", ", ")
+            now = deaths_cell([_death_record(d) for d in check.deaths]).replace("<br>", ", ")
+            what = (
+                f"sealed: {then}, today: {now}"
+                if then != now
+                else "the same rule eras, different shares"
+            )
+            none = (
+                ", which has no figure a court decided"
+                if check.verdict == "no decided figures"
+                else ""
+            )
+            moved.append(f"{check.cite} ({what}){none}")
+    line = (
+        "Today's engine, which changed after the seal, gives every held-out case the same result"
+        " on the figures a court decided."
+        if not changed
+        else "Today's engine gives a different result on a figure a court decided for "
+        + ", ".join(changed)
+        + "."
+    )
+    if moved:
+        line += " The replay differs from the sealed prediction for " + " and ".join(moved) + "."
+    return line
+
+
 def render_block(root: Path = ROOT) -> str:
     problems, _ = sealed.record_problems(root, sealed.PIN)
     if problems:
@@ -107,33 +155,7 @@ def render_block(root: Path = ROOT) -> str:
         era["id"]: era["title"]
         for era in json.loads((root / "rules" / "georgia.json").read_text(encoding="utf-8"))["eras"]
     }
-    differ = [
-        f"{c.cite} (sealed {s.verdict}, today {c.verdict})"
-        for c in today.families
-        for s in blind.families
-        if c.id == s.id and c.verdict != s.verdict
-    ]
-    agree = (
-        "Today's engine, which changed after the seal, gives every held-out case the same result"
-        " on the figures a court decided."
-        if not differ
-        else "Today's engine gives a different result for " + ", ".join(differ) + "."
-    )
-    # A verdict compares only figures a court decided, so a case can settle differently today
-    # with the same verdict. Each such case is named.
-    moved = []
-    for c in today.families:
-        if c.set != "held-out":
-            continue
-        then = deaths_cell(record[c.id]["deaths"]).replace("<br>", ", ")
-        now = deaths_cell([_death_record(d) for d in c.deaths]).replace("<br>", ", ")
-        if then != now:
-            none = (
-                ", which has no figure a court decided" if c.verdict == "no decided figures" else ""
-            )
-            moved.append(f"{c.cite} (sealed: {then}, today: {now}){none}")
-    if moved:
-        agree += " The deaths settle differently today for " + " and ".join(moved) + "."
+    agree = closing_line(today.families, blind.families, record)
     out = [START, *HEADER, *(row for _, row in sorted(rows)), ""]
     out += ["The rule eras in the table, from `rules/georgia.json`:", ""]
     out += [f"- `{era}`: {titles[era]}" for era in dict.fromkeys(sorted(eras))]

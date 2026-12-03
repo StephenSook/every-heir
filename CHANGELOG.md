@@ -3892,3 +3892,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: a family's header says "predicted before the court's answers were added" only for a held-out case the sealed record holds. A held-out case whose answers aren't added yet says so. Any other unseen family says "not seen before the held-out freeze (rules/frozen.json)".
 - Why: review round 1 on #32 (Astra) found the header credited a prediction to any family with seen_before_freeze false, a development family included. That flag only records when the builder saw the figures.
 - Checked: the new test failed first on a development family. It also covers a held-out case with no sealed entry.
+
+### The court table's closing line compares each decided figure and the replay
+
+- What: the closing line compares each figure a court decided, one by one, with the seal. It then names each case whose replay differs from the sealed prediction, with "the same rule eras, different shares" when only the shares moved. `scripts/write_court_families.py` has `closing_line` for this.
+- Why: review round 1 on #32 (Astra) found that comparing verdicts missed a changed figure in a family already refused, and comparing death eras missed a share change under the same era.
+- Checked: the new test plants both (a Jones v. Alexander figure, a Roach v. Roach share) and failed first. Today the line still names only Gigger v. White.
