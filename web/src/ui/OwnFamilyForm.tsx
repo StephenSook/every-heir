@@ -225,7 +225,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing }: {
   }
 
   const title = replacing ? 'Start another family' : 'Start your own family';
-  const menu = view === '/' && createPortal(<CommandMenu
+  const menu = view === '/' && !replacing && createPortal(<CommandMenu
     family={{ label: title, run: () => heading.current?.focus() }}
     actions={[
       ...(!busy ? [{ label: 'Land', arrow: true, run: cancel }] : []),
