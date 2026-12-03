@@ -127,6 +127,9 @@ struct WorksheetView: View {
                 .foregroundStyle(Palette.ink)
                 .accessibilityLabel(said)
                 .accessibilityIdentifier("path-step-arithmetic")
+            Text(step.deathText)
+                .font(Typeface.body(13, relativeTo: .footnote))
+                .foregroundStyle(Palette.ink)
             if !step.readingText.isEmpty {
                 Text("\u{201C}\(step.readingText)\u{201D}")
                     .font(Typeface.body(13, relativeTo: .footnote))

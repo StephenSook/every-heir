@@ -92,6 +92,10 @@ final class ThreeScreensUITests: XCTestCase {
         XCTAssertEqual(sum.label, "one half plus one eighth equals five eighths")
         let steps = inside.matching(identifier: "path-step-arithmetic").allElementsBoundByIndex.map(\.label)
         XCTAssertTrue(steps.contains("times one fourth of Rachel Norman Reed's one half"), "\(steps)")
+        let expectedDeath = "J. J. Reed died between January 1, 1898 and December 31, 1899. "
+            + "Code of 1863 through the Code of 1933: the widow elects a child's part or dower."
+        let death = reed.staticTexts.matching(NSPredicate(format: "label == %@", expectedDeath)).firstMatch
+        XCTAssertTrue(death.waitForExistence(timeout: 10))
         let equations = inside.matching(identifier: "path-equation").allElementsBoundByIndex
         XCTAssertEqual(
             equations.map(\.label),

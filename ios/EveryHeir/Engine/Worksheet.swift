@@ -10,15 +10,32 @@ import UIKit
 /// page does): the running share before each step and the line's product, which the tests hold
 /// to the engine's share.
 struct Worksheet: Equatable, Sendable {
+    enum Failure: Error, Equatable, CustomStringConvertible {
+        case missingRuleTitle(String)
+        case missingDeathRange(String)
+
+        var description: String {
+            switch self {
+            case .missingRuleTitle(let id): "Missing rule title for \(id)."
+            case .missingDeathRange(let id): "Missing death range for \(id)."
+            }
+        }
+    }
+
     struct Step: Equatable, Sendable {
+        struct RuleEra: Equatable, Sendable {
+            let id: String
+            let title: String
+        }
+
         /// Whose estate passed the share on.
         let from: String
-        let died: String
         /// The part of that estate this line took, as the engine planned it.
         let share: String
         /// Who took it.
         let to: String
-        let rule: String
+        let death: Edit.DateRange
+        let era: RuleEra
         /// The quoted words, as the engine prints them for reading (scan hyphens joined).
         let readingText: String
         /// The words exactly as the scanned source has them.
@@ -30,8 +47,29 @@ struct Worksheet: Equatable, Sendable {
         /// step's line, from the person who gave the share down to the person who took it.
         var assumptions: [String] = []
 
+        var rule: String { era.title }
+
         /// "J. J. Reed (died 1898 to 1899) passed 1/2 to Rachel Norman Reed under <rule>."
-        var line: String { "\(from) (died \(died)) passed \(share) to \(to) under \(rule)." }
+        var line: String {
+            let died = death.from.year == death.to.year ? String(death.to.year) : "\(death.from.year) to \(death.to.year)"
+            return "\(from) (died \(died)) passed \(share) to \(to) under \(rule)."
+        }
+
+        var deathText: String {
+            let fromDate = Self.dateText(death.from)
+            let date = death.from == death.to ? fromDate : "between \(fromDate) and \(Self.dateText(death.to))"
+            return "\(from) died \(date). \(era.title)."
+        }
+
+        private static let monthNames: [String] = {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US")
+            return formatter.monthSymbols
+        }()
+
+        private static func dateText(_ date: CivilDate) -> String {
+            "\(monthNames[date.month - 1]) \(date.day), \(date.year)"
+        }
     }
 
     /// One line of descent: its steps from the first holder, and the line written out step by step.
@@ -110,39 +148,46 @@ struct Worksheet: Equatable, Sendable {
         throws -> [Line]
     {
         let plans = Dictionary(snapshot.plans.map { ($0.decedent, $0) }, uniquingKeysWith: { a, _ in a })
-        let names = Dictionary(snapshot.people.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
+        let people = Dictionary(snapshot.people.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let names = people.mapValues(\.name)
         let moments = Dictionary(snapshot.moments.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var out: [Line] = []
 
-        func walk(_ person: String, _ path: [Step], _ initial: Rational, _ givers: [(from: String, share: Rational)]) {
-            guard path.count <= Settle.chainBound, let plan = plans[person], let moment = moments[person],
-                moment.asOf <= asOf
-            else {
-                if person == owner {
-                    out.append(Line(steps: path, arithmetic: PathArithmetic(initial: initial, transfers: givers)))
+        func walk(_ person: String, _ path: [Step], _ initial: Rational, _ givers: [(from: String, share: Rational)]) throws {
+            if path.count <= Settle.chainBound, let plan = plans[person] {
+                // The family and death context rows come from the same store as the cited quotes.
+                guard let giver = people[person], let death = giver.deathRange else {
+                    throw Failure.missingDeathRange(person)
                 }
-                return
+                guard let era = moments[person]?.eras.first(where: { $0.id == plan.eraID }),
+                    !era.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                else { throw Failure.missingRuleTitle(plan.eraID) }
+
+                if death.to <= asOf {
+                    for share in plan.shares {
+                        // A missing cited quote falls back to the era's own words.
+                        let cited = snapshot.quote(era: plan.eraID, id: share.quote)
+                        let words = era.quotes.first { $0.id == share.quote }
+                        let step = Step(
+                            from: giver.name, share: share.share.description, to: snapshot.name(share.heir),
+                            death: death, era: .init(id: era.id, title: era.title),
+                            readingText: cited?.reading_text ?? words?.text ?? "",
+                            exactText: cited?.text ?? words?.text ?? "", cite: cited?.cite ?? "",
+                            source: cited?.url ?? words?.url ?? "",
+                            assumptions: ownLinks.map {
+                                Settle.childLine(from: person, to: share.heir, links: $0, names: names)
+                            } ?? [])
+                        try walk(share.heir, path + [step], initial, givers + [(giver.name, share.share)])
+                    }
+                    return
+                }
             }
-            let era = moment.eras.first { $0.id == plan.eraID }
-            for share in plan.shares {
-                // The display fields come from quotes_cited. A store without them (none ships)
-                // falls back to the era's own words with no cite; a test holds every cite present.
-                let cited = snapshot.quote(era: plan.eraID, id: share.quote)
-                let words = era?.quotes.first { $0.id == share.quote }
-                let step = Step(
-                    from: moment.name, died: moment.died, share: share.share.description,
-                    to: snapshot.name(share.heir), rule: era?.title ?? plan.eraID,
-                    readingText: cited?.reading_text ?? words?.text ?? "",
-                    exactText: cited?.text ?? words?.text ?? "", cite: cited?.cite ?? "",
-                    source: cited?.url ?? words?.url ?? "",
-                    assumptions: ownLinks.map {
-                        Settle.childLine(from: person, to: share.heir, links: $0, names: names)
-                    } ?? [])
-                walk(share.heir, path + [step], initial, givers + [(moment.name, share.share)])
+            if person == owner {
+                out.append(Line(steps: path, arithmetic: PathArithmetic(initial: initial, transfers: givers)))
             }
         }
         for holder in snapshot.holders {
-            walk(holder.person, [], try Rational(wireNum: holder.num, wireDen: holder.den), [])
+            try walk(holder.person, [], Rational(wireNum: holder.num, wireDen: holder.den), [])
         }
         return out.enumerated()
             .sorted { ($0.element.steps.count, $0.offset) < ($1.element.steps.count, $1.offset) }
@@ -162,6 +207,7 @@ struct Worksheet: Equatable, Sendable {
                 for (n, step) in line.steps.enumerated() {
                     out.append("    \(step.line)")
                     out.append("      \(arithmetic[n])")
+                    out.append("      \(step.deathText)")
                     if !step.readingText.isEmpty { out.append("      \"\(step.readingText)\"") }
                     let source = [step.cite, step.source].filter { !$0.isEmpty }.joined(separator: ", ")
                     if !source.isEmpty { out.append("      Source: \(source)") }

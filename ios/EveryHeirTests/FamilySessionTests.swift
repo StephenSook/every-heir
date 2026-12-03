@@ -346,6 +346,111 @@ final class FamilySessionTests: XCTestCase {
         XCTAssertTrue(text.contains("    1/1 × 1/2 × 1/4 = 1/8\n"), text)
     }
 
+    func testJCReedsStepsCarryTheExportedDeathRangesAndRuleEras() async throws {
+        struct RulesExport: Decodable {
+            struct Store: Decodable {
+                struct Node: Decodable {
+                    struct Properties: Decodable {
+                        let id: String
+                        let title: String?
+                    }
+                    let labels: [String]
+                    let properties: Properties
+                }
+                let nodes: [Node]
+            }
+            let store: Store
+        }
+
+        let reed = try Export.load("reed-v-norman")
+        let folder = try XCTUnwrap(Bundle(for: FamilySessionTests.self).url(forResource: "export", withExtension: nil))
+        let rules = try JSONDecoder().decode(
+            RulesExport.self, from: Data(contentsOf: folder.appendingPathComponent("rules-only.json")))
+        let session = try await opened()
+        let snapshot = try XCTUnwrap(session.snapshot)
+        session.selected = try XCTUnwrap(snapshot.moments.firstIndex { $0.asOf.description == "1920-12-31" })
+        let made = try await session.worksheet()
+        let sheet = try XCTUnwrap(made)
+        let holding = try XCTUnwrap(sheet.owners.first { $0.id == "jc-reed" })
+        XCTAssertEqual(holding.lines.map { $0.steps.count }, [1, 2])
+
+        for step in holding.lines.flatMap(\.steps) {
+            let person = try XCTUnwrap(reed.facts.people.first { $0.name == step.from }, step.from)
+            let death = try XCTUnwrap(reed.deaths.first { $0.person == person.id }, person.id)
+            let eraID = try XCTUnwrap(death.era, person.id)
+            let rule = try XCTUnwrap(rules.store.nodes.first { $0.labels.contains("Rule") && $0.properties.id == eraID })
+            XCTAssertEqual(step.death.from.description, try XCTUnwrap(person.died_from), person.id)
+            XCTAssertEqual(step.death.to.description, try XCTUnwrap(person.died_to), person.id)
+            XCTAssertEqual(step.era.id, eraID, person.id)
+            XCTAssertEqual(step.era.title, try XCTUnwrap(rule.properties.title), person.id)
+        }
+    }
+
+    func testOneDayDeathTextUsesTheExactDate() throws {
+        // Test fixture: one transfer on a single day.
+        let day = try XCTUnwrap(CivilDate(iso: "1920-12-31"))
+        let step = Worksheet.Step(
+            from: "Test Person", share: "1/1", to: "Test Heir",
+            death: .init(from: day, to: day), era: .init(id: "test-era", title: "Test rule era"),
+            readingText: "", exactText: "", cite: "", source: "")
+        XCTAssertEqual(step.deathText, "Test Person died December 31, 1920. Test rule era.")
+    }
+
+    func testDeathRangeTextFollowsTheArithmeticInTheExport() async throws {
+        let session = try await opened()
+        let made = try await session.worksheet()
+        let sheet = try XCTUnwrap(made)
+        let holding = try XCTUnwrap(sheet.owners.first { $0.id == "jc-reed" })
+        let first = try XCTUnwrap(holding.lines.first)
+        let step = try XCTUnwrap(first.steps.first)
+        let arithmetic = try XCTUnwrap(first.arithmetic.transfers().first)
+        let expected = "J. J. Reed died between January 1, 1898 and December 31, 1899. "
+            + "Code of 1863 through the Code of 1933: the widow elects a child's part or dower."
+        XCTAssertEqual(step.deathText, expected)
+        XCTAssertTrue(sheet.text.contains("      \(arithmetic)\n      \(expected)\n"))
+    }
+
+    func testAPathStepWithoutARuleTitleThrows() async throws {
+        let session = try await opened()
+        let snapshot = try XCTUnwrap(session.snapshot)
+        let asOf = try XCTUnwrap(session.moment?.asOf)
+        // Test fixture: replace the matched rule's title with a blank title.
+        let moments = snapshot.moments.map { moment in
+            guard moment.id == "jj-reed" else { return moment }
+            return Moment(
+                id: moment.id, name: moment.name, diedFrom: moment.diedFrom, asOf: moment.asOf,
+                eras: moment.eras.map { EraInfo(id: $0.id, title: " ", quotes: $0.quotes) })
+        }
+        let incomplete = Snapshot(
+            tract: snapshot.tract, tractName: snapshot.tractName, holders: snapshot.holders, moments: moments,
+            people: snapshot.people, children: snapshot.children, plans: snapshot.plans, quotes: snapshot.quotes)
+        XCTAssertThrowsError(try Worksheet.lines(to: "jc-reed", in: incomplete, asOf: asOf)) { error in
+            XCTAssertEqual(error as? Worksheet.Failure, .missingRuleTitle("ga-1863-widow-elects"))
+        }
+    }
+
+    func testAPathStepWithoutEitherDeathDateThrows() async throws {
+        let session = try await opened()
+        let snapshot = try XCTUnwrap(session.snapshot)
+        let asOf = try XCTUnwrap(session.moment?.asOf)
+        for omitStart in [true, false] {
+            // Test fixture: remove one endpoint from the person row.
+            let people = snapshot.people.map { person in
+                guard person.id == "jj-reed" else { return person }
+                return FamilyRow.PersonRow(
+                    id: person.id, name: person.name, born_from: person.born_from,
+                    died_from: omitStart ? nil : person.died_from, died_to: omitStart ? person.died_to : nil,
+                    alive_on: person.alive_on)
+            }
+            let incomplete = Snapshot(
+                tract: snapshot.tract, tractName: snapshot.tractName, holders: snapshot.holders, moments: snapshot.moments,
+                people: people, children: snapshot.children, plans: snapshot.plans, quotes: snapshot.quotes)
+            XCTAssertThrowsError(try Worksheet.lines(to: "jc-reed", in: incomplete, asOf: asOf)) { error in
+                XCTAssertEqual(error as? Worksheet.Failure, .missingDeathRange("jj-reed"))
+            }
+        }
+    }
+
     /// The parts of a family's export the quote test reads: its people, each settled death's era
     /// and shares (heir and quote id), and the display fields of every quote a share cites.
     private struct QuoteExport: Decodable {
