@@ -26,7 +26,7 @@ test('an unclear date refuses shares on Land and the worksheet', async ({ page, 
   // gives the catalogue's reason and fix.
   expect(cliReason(asof)).toBe('Rachel Norman Reed');
   const lines = [
-    'Rachel Norman Reed died between 1920-01-01 and 1920-12-31.',
+    'Rachel Norman Reed died between January 1, 1920 and December 31, 1920.',
     'The record gives a range for when a person who held a share died. It does not show whether the share had passed by the date you asked about.',
     'Ask about a date before the range or from its last day onward.',
   ];

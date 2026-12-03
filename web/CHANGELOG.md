@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- The unclear-date card writes its date range in words, like the path view.
 - On a date whose shares are not known, the signature list shows no count and says "Not known on this date."
 - The footer on every page says "Georgia only. Not legal advice."; the worksheet keeps its own line about bringing it to a lawyer.
 - The refusal catalogue on the Check page keeps each code and word whole on desktop and phone; codes wrap only after an underscore.
