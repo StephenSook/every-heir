@@ -1,10 +1,12 @@
 package com.stephensookra.everyheir
 
 import android.graphics.Bitmap
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.stephensookra.everyheir.core.Rational
 import org.json.JSONObject
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -153,6 +155,69 @@ class OwnFamilyScreenTest {
      * size, not its bounds: bounds are clipped to the parent, so a card half below the fold would
      * still measure as whole.
      */
+    /**
+     * "Try the 1899 court death" fills the form from the court family's export, as the page's
+     * button does (web e2c3f68): it replaces what was entered, leaves the widow's election for the
+     * person and focuses it, asks it again on a second load, and the shares match the export.
+     */
+    @Test
+    fun theCourtExampleFillsTheFormFromTheExport() {
+        val reed = instrumentation.context.assets.open("export/reed-v-norman.json").bufferedReader()
+            .use { JSONObject(it.readText()) }
+        val facts = reed.getJSONObject("facts")
+        val people = facts.getJSONArray("people").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+            .associateBy { it.getString("id") }
+        fun name(id: String) = people.getValue(id).getString("name")
+
+        click("start-own-family")
+        waitForTag("own-form")
+        type("own-share", "1/3")
+        click("court-example")
+        tag("own-privacy").assertTextEquals("Filled from the 1899 court record. Answer the widow's election, then work out shares.")
+        tag("own-holder").assert(hasText("J. J. Reed"))
+        tag("own-tract").assert(hasText("the premises in dispute, Catoosa County"))
+        tag("own-share").assert(hasText("1/1"))
+        tag("own-death").assert(hasText("1898-01-01 to 1899-12-31"))
+        reveal(tag("heir-1-name")).assert(hasText(name("rachel-norman-reed")))
+        tag("heir-1-evidence").assertContentDescriptionEquals("Survival evidence, Died on")
+        tag("heir-1-day").assert(hasText("1920-01-01"))
+        reveal(tag("heir-2-name")).assert(hasText(name("jc-reed")))
+        tag("heir-2-evidence").assertContentDescriptionEquals("Survival evidence, Known alive on")
+        tag("heir-2-day").assert(hasText("1923-01-27"))
+        tag("heir-3-name").assertDoesNotExist()
+        reveal(tag("marriage-1-spouse")).assertContentDescriptionEquals("Surviving spouse, ${name("rachel-norman-reed")}")
+        tag("marriage-1-sex").assertContentDescriptionEquals("Spouse's sex, Female")
+        reveal(tag("link-1-child")).assertContentDescriptionEquals("Child, ${name("jc-reed")}")
+        tag("link-1-parent").assertContentDescriptionEquals("Parent, ${name("jj-reed")}")
+        reveal(tag("link-1-eligible")).assertContentDescriptionContains("killer?, Yes", substring = true)
+
+        ui.waitUntil(timeoutMillis = 5_000) { focused("own-election") }
+        tag("own-election").assertContentDescriptionEquals("Widow's election, Unknown")
+        choose("own-election", "dower")
+        click("court-example")
+        ui.waitUntil(timeoutMillis = 5_000) { focused("own-election") }
+        tag("own-election").assertContentDescriptionEquals("Widow's election, Unknown")
+        choose("own-election", "child_part")
+        click("work-out-shares")
+
+        // The owners on the last day of J. J. Reed's death, as the export expects them.
+        val asOf = people.getValue("jj-reed").getString("died_to")
+        val expected = reed.getJSONObject("expected").getJSONArray(asOf).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+        // The court family behind the sheet has the same owner ids: wait for the own family's own
+        // engine line and owner count before reading any row.
+        ui.waitUntil(timeoutMillis = 30_000) {
+            ui.onAllNodesWithText("RELATE $version / RULES VERIFIED ON THIS PHONE").fetchSemanticsNodes().isNotEmpty() &&
+                ui.onAllNodesWithTag("own-form").fetchSemanticsNodes().isEmpty()
+        }
+        tag("headline").assertTextEquals("${expected.size} owners")
+        for (row in expected) {
+            val share = Rational.fromWire(row.getString("num"), row.getString("den"))
+            reveal(tag("owner-${row.getString("owner")}"))
+                .assertContentDescriptionContains("${name(row.getString("owner"))}, ${share.spoken()}", substring = true)
+        }
+        capture("own-court-example")
+    }
+
     private fun wholeInForm(tag: String): Boolean {
         val form = this.tag("own-form").fetchSemanticsNode().boundsInWindow
         val node = ui.onAllNodesWithTag(tag).fetchSemanticsNodes().singleOrNull() ?: return false
@@ -161,6 +226,7 @@ class OwnFamilyScreenTest {
     }
 
     private fun tag(tag: String) = ui.onNodeWithTag(tag)
+    private fun focused(tag: String) = tag(tag).fetchSemanticsNode().config.getOrElse(SemanticsProperties.Focused) { false }
     private fun reveal(node: SemanticsNodeInteraction) = if (node.isDisplayed()) node else node.performScrollTo()
     private fun click(tag: String) = reveal(this.tag(tag)).assertIsEnabled().performClick()
 

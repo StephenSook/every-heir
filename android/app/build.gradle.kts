@@ -112,15 +112,30 @@ val engineManifest = rootDir.resolve("../data/MANIFEST.sha256")
 val bundleStore = tasks.register<CopyIntoAssets>("bundleStore") {
     files.from(engineStores.map { rootDir.resolve("../$it") }, engineManifest)
     folder.set("data")
-    doFirst {
-        for (store in engineStores) {
-            val path = "  $store"
-            val pinned = engineManifest.readLines().single { it.endsWith(path) }.removeSuffix(path)
-            val actual = MessageDigest.getInstance("SHA-256").digest(rootDir.resolve("../$store").readBytes())
-                .joinToString("") { "%02x".format(it) }
-            check(actual == pinned) { "$store has SHA-256 $actual, but MANIFEST.sha256 pins $pinned" }
-        }
-    }
+    doFirst { engineStores.forEach { checkPinned(it, engineManifest) } }
+}
+
+/** Fails the build when a file's SHA-256 is not the one [manifest] pins for it. */
+fun checkPinned(file: String, manifest: File) {
+    val path = "  $file"
+    val pinned = manifest.readLines().single { it.endsWith(path) }.removeSuffix(path)
+    val actual = MessageDigest.getInstance("SHA-256").digest(rootDir.resolve("../$file").readBytes())
+        .joinToString("") { "%02x".format(it) }
+    check(actual == pinned) { "$file has SHA-256 $actual, but MANIFEST.sha256 pins $pinned" }
+}
+
+// The court family's export, for "Try the 1899 court death": the form is filled from the same
+// facts the page uses, at the path the manifest names it by, checked against its line here and
+// again by the app before it is read. -PeveryheirCourtManifest names another manifest for this
+// check only, so android/scripts/test-court-export-pin.sh can plant a wrong digest and watch the
+// build fail.
+val courtExport = "data/export/reed-v-norman.json"
+val courtManifest = (findProperty("everyheirCourtManifest") as String?)?.let(::file) ?: engineManifest
+val bundleCourtExport = tasks.register<CopyIntoAssets>("bundleCourtExport") {
+    files.from(rootDir.resolve("../$courtExport"))
+    folder.set("data/export")
+    inputs.file(courtManifest)
+    doFirst { checkPinned(courtExport, courtManifest) }
 }
 
 val bundleRefusals = tasks.register<CopyIntoAssets>("bundleRefusals") {
@@ -248,6 +263,7 @@ androidComponents {
         variant.sources.assets?.addGeneratedSourceDirectory(bundleCypher, CopyIntoAssets::outputDir)
         variant.sources.assets?.addGeneratedSourceDirectory(bundleStore, CopyIntoAssets::outputDir)
         variant.sources.assets?.addGeneratedSourceDirectory(bundleRefusals, CopyIntoAssets::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(bundleCourtExport, CopyIntoAssets::outputDir)
         variant.androidTest?.sources?.assets
             ?.addGeneratedSourceDirectory(spikeFixtures, CopyIntoAssets::outputDir)
         variant.androidTest?.sources?.assets

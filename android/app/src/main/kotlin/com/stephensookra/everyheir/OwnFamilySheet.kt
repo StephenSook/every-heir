@@ -1,6 +1,7 @@
 package com.stephensookra.everyheir
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,12 +23,17 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -35,6 +41,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.stephensookra.everyheir.engine.CourtExample
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.OwnFamilyEntry
 
@@ -52,7 +59,22 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
     var message by remember { mutableStateOf("") }
     val feedback = remember { BringIntoViewRequester() }
     val eras = model.electionEras
+    val assets = LocalContext.current.assets
+    // The court family's export, read once and only when the manifest pins the bundled copy.
+    val example = remember { CourtExample.read(assets) }
+    var exampleLoads by rememberSaveable { mutableIntStateOf(0) }
+    val election = remember { FocusRequester() }
     LaunchedEffect(Unit) { model.readElectionEras() }
+    var focusedLoad by rememberSaveable { mutableIntStateOf(0) }
+    val electionShown = eras != null && entry.electionNeeded(eras)
+    // Each load of the example leaves the widow's election for the person: focus it once it shows,
+    // once per load, as the page does.
+    LaunchedEffect(exampleLoads, electionShown) {
+        if (exampleLoads > 0 && electionShown && focusedLoad != exampleLoads) {
+            withFrameNanos { }
+            if (runCatching { election.requestFocus() }.isSuccess) focusedLoad = exampleLoads
+        }
+    }
     // The card or line appears under the fields, often below the fold: bring it into view.
     LaunchedEffect(stop, message) {
         if (stop != null || message.isNotEmpty()) {
@@ -77,7 +99,21 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Title("Start your own family", 30)
-            Text(OwnFamilyEntry.privacy, Modifier.testTag("own-privacy"), color = Palette.quiet)
+            Text(
+                if (exampleLoads > 0) OwnFamilyEntry.courtExampleLine else OwnFamilyEntry.privacy,
+                Modifier.testTag("own-privacy"), color = Palette.quiet,
+            )
+            Action(
+                OwnFamilyEntry.courtExample,
+                {
+                    focus.clearFocus()
+                    stop = null
+                    message = ""
+                    example?.let { model.ownDraft = model.ownDraft.filled(it) }
+                    exampleLoads += 1
+                },
+                Modifier.fillMaxWidth().testTag("court-example"), enabled = !busy && example != null,
+            )
 
             Section("Land and first holder") {
                 EditField(entry.holder, { v -> edit { it.rename(OwnFamilyEntry.holderId, v) } },
@@ -157,7 +193,7 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                     Modifier.fillMaxWidth().testTag("add-link"), enabled = linked)
             }
 
-            if (eras != null && entry.electionNeeded(eras)) {
+            if (electionShown) {
                 Section("Election") {
                     Choice(
                         "Widow's election", "own-election", entry.election,
@@ -165,7 +201,8 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                             "" to "Unknown", "child_part" to "Child's part", "dower" to "Dower",
                             "none" to "No election of a child's part",
                         ),
-                        !busy,
+                        // A clickable takes focus only from a keyboard; focusable() lets the example focus it on touch too.
+                        !busy, modifier = Modifier.focusRequester(election).focusable(),
                     ) { v -> edit { it.copy(election = v) } }
                 }
             }
@@ -240,7 +277,7 @@ private fun Row(title: String, content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun Choice(
     label: String, tag: String, value: String, options: List<Pair<String, String>>, enabled: Boolean,
-    plainLabel: Boolean = false, change: (String) -> Unit,
+    plainLabel: Boolean = false, modifier: Modifier = Modifier, change: (String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
@@ -255,7 +292,7 @@ private fun Choice(
                     focus.clearFocus()
                     open = true
                 },
-                Modifier.fillMaxWidth().testTag(tag).semantics { contentDescription = "$label, $shown" }, enabled = enabled,
+                modifier.fillMaxWidth().testTag(tag).semantics { contentDescription = "$label, $shown" }, enabled = enabled,
             )
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 for ((choice, words) in options) {

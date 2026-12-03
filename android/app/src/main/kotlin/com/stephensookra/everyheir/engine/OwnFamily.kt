@@ -142,6 +142,23 @@ internal data class OwnFamilyEntry(
         }
     }
 
+    /**
+     * The form filled from the court family's [example], replacing what was entered, as the web's
+     * "Try the 1899 court death" does. Each child is linked to the first holder and answered yes,
+     * because the 1899 court record treats each child in the example as the holder's heir. The
+     * widow's election is left for the person to answer. Row ids continue from this form's own.
+     */
+    fun filled(example: CourtExample): OwnFamilyEntry {
+        var made = made
+        val marriages = example.marriages.map { (spouse, sex) -> Marriage("marriage-${++made}", spouse, sex) }
+        val children = example.children.map { ChildLink("link-${++made}", it, holderId, eligible = true) }
+        val next = OwnFamilyEntry(
+            example.holder, example.tract, example.share, example.death, example.heirs, marriages, children,
+            election = "", made = made,
+        )
+        return next.copy(electionAnsweredFor = next.spouseKey)
+    }
+
     // What the form shows
 
     /** The people a picker offers, by name, with "(n)" after a name two people share. */
@@ -259,6 +276,9 @@ internal data class OwnFamilyEntry(
         const val dayMessage = "Enter each evidence date as YYYY-MM-DD."
         const val failedMessage = "The family could not be worked out. Your entered facts are still here."
         const val privacy = "Your facts stay on this phone unless you print, save or share the worksheet."
+        const val courtExample = "Try the 1899 court death"
+        /** The line that replaces [privacy] once the court example is loaded, in the web's words. */
+        const val courtExampleLine = "Filled from the 1899 court record. Answer the widow's election, then work out shares."
 
         fun eligibilityQuestion(child: String, parent: String) =
             "Is $child a birth child able to inherit from $parent: not adopted out, not born outside the marriage" +
