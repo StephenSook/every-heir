@@ -4285,3 +4285,14 @@ One entry per change: what changed, why, and how it was checked.
   - still answers a bad request line, which comes before any path is read.
 - Why: review round 1 on #45 (Astra) found each of these, all medium, in the new preview server.
 - Checked: the new `tests/test_serve_preview.py`, one test per finding, all failed first, then passed. The Docker tests pass.
+
+### The preview server checks the folder's index, odd bytes and every Vercel pattern form
+
+- What: `scripts/serve_preview.py` now:
+  - checks the file it will serve, the folder's index included, against the folder, so a symlinked `index.html` that leads out isn't served;
+  - answers a path with a NUL with 404, not a dropped connection;
+  - decodes a path with invalid UTF-8 the way the file lookup does, so the 404 still goes out;
+  - matches rules across a line break, so an encoded newline doesn't strip the security headers;
+  - reads every path-to-regexp form Vercel documents (literal text, a balanced regular-expression group such as `((?!general).*)`, and `:name` with `?`, `*` or `+`), and refuses any other form at load rather than dropping the rule.
+- Why: review round 2 on #45 (Astra) found the symlinked index (high) and the other four (medium).
+- Checked: three new tests (the symlinked index, the three odd paths keeping CSP and Referrer-Policy on their 404, and the pattern forms with two refused ones) failed first, then passed. The preview and Docker tests pass (15).

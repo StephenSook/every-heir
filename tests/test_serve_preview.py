@@ -116,3 +116,40 @@ def test_an_early_error_still_gets_its_response(tmp_path: Path) -> None:
         conn.settimeout(5)
         reply = conn.recv(4096)
     assert reply.startswith(b"HTTP/1.") and b" 400 " in reply.split(b"\r\n", 1)[0]
+
+
+def test_a_symlinked_index_out_of_the_folder_is_not_served(tmp_path: Path) -> None:
+    folder = site(tmp_path)
+    secret = tmp_path / "family.html"
+    secret.write_text("a relative", encoding="utf-8")
+    (folder / "index.html").unlink()
+    (folder / "index.html").symlink_to(secret)
+    with serving(folder) as port:
+        status, _, body = get(port, "/")
+    assert status == 404
+    assert b"a relative" not in body
+
+
+def test_odd_bytes_in_a_path_still_get_a_full_404_with_the_security_headers(tmp_path: Path) -> None:
+    folder = site(tmp_path)
+    with serving(folder) as port:
+        for path in ("/caf%E9.html", "/assets/missing%0Afile.js", "/note%00.txt"):
+            status, headers, _ = get(port, path)
+            assert status == 404, path
+            assert "content-security-policy" in headers, path
+            assert headers.get("referrer-policy") == ["no-referrer"], path
+
+
+def test_vercel_patterns_translate_or_fail_loudly() -> None:
+    preview = load()
+    every = preview.vercel_pattern("/:path*")
+    assert every.fullmatch("/index.html") and every.fullmatch("/") and every.fullmatch("/a/b")
+    feedback = preview.vercel_pattern("/feedback/((?!general).*)")
+    assert feedback.fullmatch("/feedback/x") and not feedback.fullmatch("/feedback/general")
+    assert not preview.vercel_pattern("/sw.js").fullmatch("/swXjs")
+    for bad in ("/a{b}", "/(unclosed"):
+        try:
+            preview.vercel_pattern(bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"{bad} should be refused")
