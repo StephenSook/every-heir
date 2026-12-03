@@ -76,6 +76,43 @@ test('add_child_shrinks_later_shares', async ({ page }, testInfo) => {
   await expectAccessible(page, testInfo);
 });
 
+test('tree_stays_after_an_edit_on_desktop', async ({ page }) => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }]) {
+    await test.step(`${viewport.width}x${viewport.height}`, async () => {
+      await page.setViewportSize(viewport);
+      await page.goto('./');
+      await expectReady(page);
+      await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
+
+      const family = page.getByRole('region', { name: 'Family', exact: true });
+      const lateHeir = family.getByRole('button', { name: /Late heir \(example\)/ });
+      await expect(lateHeir).toBeVisible();
+      const chart = family.locator('.family-chart');
+      await expect(chart).toBeVisible();
+      await expect(family.locator('.family-list')).toHaveCount(0);
+
+      await lateHeir.focus();
+      await expect(lateHeir).toBeFocused();
+      await expect(lateHeir).toBeInViewport({ ratio: 0.99 });
+      const panelBox = (await family.boundingBox())!;
+      const heirBox = (await lateHeir.boundingBox())!;
+      expect(heirBox.x).toBeGreaterThanOrEqual(panelBox.x);
+      expect(heirBox.x + heirBox.width).toBeLessThanOrEqual(panelBox.x + panelBox.width);
+      expect(heirBox.y).toBeGreaterThanOrEqual(panelBox.y);
+      expect(heirBox.y + heirBox.height).toBeLessThanOrEqual(panelBox.y + panelBox.height);
+
+      const heights = await chart.locator('button[data-person]').evaluateAll((buttons) =>
+        buttons.map((button) => button.getBoundingClientRect().height));
+      expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+      await lateHeir.click();
+      await expect(page.locator('[data-share-path]').getByRole('heading', { name: 'Late heir (example)', exact: true }))
+        .toBeVisible();
+    });
+  }
+});
+
 test('undo_restores', async ({ page }) => {
   const before = await landRows(page).innerText();
   await page.getByRole('button', { name: 'Add a late heir' }).click();

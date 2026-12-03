@@ -4,6 +4,8 @@ import type { Holding } from '../engine/verify';
 import { layoutFamily } from './family-layout';
 import type { LandPattern } from './land-layout';
 
+const minChartScale = 0.75;
+
 export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted, replayHighlighted, choose, newHeir }: {
   facts: FamilyExport['facts'];
   asof: string;
@@ -16,27 +18,35 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
   choose: (owner: string, button: HTMLButtonElement) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
-  const [fits, setFits] = useState(false);
+  const [desktop, setDesktop] = useState(false);
+  const [panelWidth, setPanelWidth] = useState(0);
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(() => new Set());
   const chart = useMemo(() => layoutFamily(facts), [facts]);
   const people = useMemo(() => new Map(facts.people.map((person) => [person.id, person])), [facts]);
   const shares = new Map(rows.map((holding) => [holding.owner, holding]));
   const folded = facts.people.length > 300;
-  const diagram = fits && !folded;
+  const diagram = desktop && !folded;
+  const scale = chart.width > panelWidth ? Math.max(minChartScale, panelWidth / chart.width) : 1;
   useLayoutEffect(() => {
     const element = container.current!;
-    const measure = (width: number) => setFits(matchMedia('(min-width: 900px)').matches && width >= chart.width);
-    measure(element.getBoundingClientRect().width);
-    const observer = new ResizeObserver(([entry]) => measure(entry.contentRect.width));
+    const media = matchMedia('(min-width: 900px)');
+    const updateDesktop = () => setDesktop(media.matches);
+    updateDesktop();
+    media.addEventListener('change', updateDesktop);
+    setPanelWidth(element.getBoundingClientRect().width);
+    const observer = new ResizeObserver(([entry]) => setPanelWidth(entry.contentRect.width));
     observer.observe(element);
-    return () => observer.disconnect();
-  }, [chart.width]);
+    return () => {
+      media.removeEventListener('change', updateDesktop);
+      observer.disconnect();
+    };
+  }, []);
 
   return <section class="family" aria-label="Family">
     <h2 class="panel-heading">Family</h2>
-    <div ref={container}>
+    <div ref={container} class={diagram ? 'family-chart-scroll' : undefined}>
       <div class={diagram ? 'family-chart' : 'family-list'}
-        style={diagram ? { width: chart.width, height: chart.height } : undefined}>
+        style={diagram ? { width: chart.width, height: chart.height, zoom: scale } : undefined}>
         {diagram && <svg class="family-edges" viewBox={`0 0 ${chart.width} ${chart.height}`} aria-hidden="true">
           {chart.edges.map(({ from, to, kind, points }, i) => {
             const active = highlighted.has(to) && from.some((parent) => highlighted.has(parent))
@@ -96,8 +106,8 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
           </div>;
         })}
       </div>
-      {diagram && chart.edges.some(({ kind }) => kind === 'parent-only') &&
-        <p class="family-edge-key">Dashed line: the record names only this parent.</p>}
     </div>
+    {diagram && chart.edges.some(({ kind }) => kind === 'parent-only') &&
+      <p class="family-edge-key">Dashed line: the record names only this parent.</p>}
   </section>;
 }
