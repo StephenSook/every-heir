@@ -256,9 +256,12 @@ question, yes or no:
 
 > Is <child> a birth child able to inherit from <parent>: not adopted out, not born outside the marriage without proof, not the parent's killer?
 
-If the answer isn't yes, the client doesn't call `add_child`. It refuses with
-`inheritance_unconfirmed`, whose reason and fix are in `docs/refusals.json` (when: entry). The
-engine never raises this code. It can't see these facts, so the question is the only check.
+If the answer is no, the client doesn't call `add_child`. The child isn't counted, and the
+shares leave them out. The apps won't save a row answered no. They show `child_not_eligible`,
+which says the child isn't counted and to remove the row, or answer yes, to work out the shares.
+If the person doesn't know, or doesn't answer, the client stops with `inheritance_unconfirmed`.
+Both codes' reasons and fixes are in `docs/refusals.json` (when: entry). The engine never raises
+either code. It can't see these facts, so the question is the only check.
 
 The eligibility question also refuses a child born outside the marriage who's linked to the
 mother, though Georgia lets that child inherit from the mother. That rule's text isn't
