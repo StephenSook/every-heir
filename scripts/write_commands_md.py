@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shlex
@@ -270,6 +271,14 @@ COMMANDS = (
         example="",
     ),
     python_script(
+        "scripts/mcp_config.py",
+        "",
+        "Print both MCP server configs with absolute paths for this clone.",
+        "Checks that `data/every-heir.rl` exists and prints JSON to stdout.",
+        ((0, "The config was printed."), (1, "The store file is missing.")),
+        example="",
+    ),
+    python_script(
         "scripts/mcp_session.py",
         "[--check] [--path FILE]",
         "Record the MCP requests and replies from a scripted session.",
@@ -308,7 +317,7 @@ COMMANDS = (
     ),
     python_script(
         "scripts/relate_footprint.py",
-        "[ROOT] [--min N]",
+        "[ROOT] [--min N] [--list]",
         "List which Relate features the judged code uses and where.",
         "Reads tracked source files and the README.",
         (
@@ -600,7 +609,28 @@ def section(command: Command) -> str:
             )
             parts.append(
                 "The file count varies by checkout. The output shows `<count>` in its place."
+                " Run the command above to see the count."
             )
+        elif stdout and result.returncode == 0 and command.name == "scripts/relate_footprint.py":
+            stdout = re.sub(r"(?m):\d+ \(\+\d+ more\)$", "", stdout)
+            stdout = re.sub(r"(?m) \(walked \d+ files\)$", "", stdout)
+            parts.append(
+                "The output shows the first path for each feature in use. "
+                "It omits line numbers, extra match counts and the file count. "
+                "The command above shows the counts. "
+                f"Run `{command.example} --list` to see every path and line number."
+            )
+        elif stdout and result.returncode == 0 and command.name == "scripts/claims_grep.py":
+            stdout = re.sub(r"\d+", "<count>", stdout.splitlines()[-1])
+            parts.append(
+                "The output omits the README match paths and the ledger rows. "
+                "It shows `<count>` in place of each total. "
+                "Run the command above to see the full output."
+            )
+        elif stdout and command.name == "scripts/mcp_config.py":
+            root_in_json = json.dumps(str(ROOT))[1:-1]
+            stdout = stdout.replace(root_in_json, "<repo>")
+            parts.append("The output shows `<repo>` in place of the absolute repo path.")
         if stdout:
             parts += ["Stdout", block("text", stdout)]
         else:
