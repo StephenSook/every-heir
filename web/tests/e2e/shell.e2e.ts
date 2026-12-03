@@ -16,11 +16,40 @@ test('header_exists_without_js', async ({ browser, baseURL, viewport }) => {
   }
 });
 
+test('axe_clean_on_prerendered_home_without_app_scripts', async ({ browser, baseURL, viewport }, testInfo) => {
+  // The page a screen-reader user lands on before the engine starts, as built, on a DOM that
+  // nothing rebuilds while axe walks it. axe runs its own script in the page, so a context with
+  // JavaScript off cannot run it ("Frame cannot run scripts"); the page's own script files are
+  // refused instead, and no service worker answers for them.
+  const context = await browser.newContext({ baseURL, viewport, serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    const refused: string[] = [];
+    await page.route(/\.m?js(\?.*)?$/, (route) => {
+      refused.push(route.request().url());
+      return route.abort();
+    });
+    await page.goto('./');
+    expect(refused.length).toBeGreaterThan(0);
+    await expect(page.locator('#land[data-prerendered]')).toHaveCount(1);
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(results.violations).toEqual([]);
+    await page.screenshot({ path: testInfo.outputPath('home-no-js.png') });
+  } finally {
+    await context.close();
+  }
+});
+
 test('axe_clean_on_home', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('./');
-  await expect(page.getByRole('main')).toBeVisible();
+  // Wait until the engine has verified: axe started while the prerendered land is being replaced
+  // could hang Playwright's Firefox (1 of 10 runs in a probe; 0 of 60 once ready).
+  await expectReady(page);
 
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
