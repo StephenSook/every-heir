@@ -17,6 +17,7 @@ SOURCE = ROOT / "docs" / "refusals.json"
 OUTPUT = ROOT / "docs" / "refusals.md"
 # Each value `when` takes, in the order a family meets them, with its heading.
 GROUPS = (
+    ("phone_store", "When the app checks its data"),
     ("entry", "While you enter the family"),
     ("settle", "When a death is settled"),
     ("holdings", "When shares are read for a date"),

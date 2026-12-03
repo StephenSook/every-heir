@@ -29,6 +29,7 @@ export type Person = {
   sex: "F" | "M" | null;
   born_from: NullableDate;
   born_to: NullableDate;
+  born_by?: NullableDate;
   died_from: NullableDate;
   died_to: NullableDate;
   alive_on: NullableDate;

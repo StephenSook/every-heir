@@ -165,7 +165,49 @@
       "then": {
         "properties": {
           "facts": {
-            "properties": { "people": { "items": { "required": ["quote", "cite", "evidence"] } } },
+            "properties": { "people": { "items": {
+              "description": "Each recorded fact needs evidence. Either end of a birth or death range needs evidence for that range.",
+              "required": ["quote", "cite", "evidence"],
+              "allOf": [
+                {
+                  "if": { "required": ["sex"], "properties": { "sex": { "type": "string" } } },
+                  "then": { "properties": { "evidence": { "required": ["sex"] } } }
+                },
+                {
+                  "if": {
+                    "anyOf": [
+                      { "required": ["born_from"], "properties": { "born_from": { "type": "string" } } },
+                      { "required": ["born_to"], "properties": { "born_to": { "type": "string" } } }
+                    ]
+                  },
+                  "then": { "properties": { "evidence": { "required": ["born"] } } }
+                },
+                {
+                  "if": { "required": ["born_by"], "properties": { "born_by": { "type": "string" } } },
+                  "then": { "properties": { "evidence": { "required": ["born_by"] } } }
+                },
+                {
+                  "if": {
+                    "anyOf": [
+                      { "required": ["died_from"], "properties": { "died_from": { "type": "string" } } },
+                      { "required": ["died_to"], "properties": { "died_to": { "type": "string" } } }
+                    ]
+                  },
+                  "then": { "properties": { "evidence": { "required": ["died"] } } }
+                },
+                {
+                  "if": { "required": ["alive_on"], "properties": { "alive_on": { "type": "string" } } },
+                  "then": { "properties": { "evidence": { "required": ["alive_on"] } } }
+                },
+                {
+                  "if": {
+                    "required": ["spouse_election"],
+                    "properties": { "spouse_election": { "type": "string" } }
+                  },
+                  "then": { "properties": { "evidence": { "required": ["spouse_election"] } } }
+                }
+              ]
+              } } },
             "additionalProperties": { "items": { "required": ["quote", "cite"] } }
           }
         }
@@ -233,6 +275,7 @@
         "sex": { "enum": ["F", "M", null] },
         "born_from": { "$ref": "#/$defs/nullable_date" },
         "born_to": { "$ref": "#/$defs/nullable_date" },
+        "born_by": { "$ref": "#/$defs/nullable_date" },
         "died_from": { "$ref": "#/$defs/nullable_date" },
         "died_to": { "$ref": "#/$defs/nullable_date" },
         "alive_on": { "$ref": "#/$defs/nullable_date" },

@@ -58,6 +58,35 @@ def test_the_committed_schema_checks_the_fresh_exports(tmp_path: Path) -> None:
         validator.validate(reed)
 
 
+@pytest.mark.parametrize(
+    ("person_id", "missing_field"),
+    [
+        pytest.param("jj-reed", "spouse_election", id="missing-election"),
+        pytest.param("jj-reed", None, id="empty-evidence"),
+        pytest.param("jj-reed", "sex", id="missing-sex"),
+        pytest.param("jj-reed", "died", id="missing-death"),
+        pytest.param("jc-reed", "born", id="missing-birth"),
+        pytest.param("jc-reed", "alive_on", id="missing-alive-on"),
+    ],
+)
+def test_the_schema_requires_evidence_for_recorded_person_facts(
+    person_id: str, missing_field: str | None
+) -> None:
+    raw = next(r for r in FAMILIES if r["id"] == "reed-v-norman")
+    reed = export.build(raw, load_rules())
+    validator = jsonschema.Draft202012Validator(SCHEMA)
+    validator.validate(reed)
+
+    person = next(p for p in reed["facts"]["people"] if p["id"] == person_id)
+    if missing_field is None:
+        person["evidence"].clear()
+    else:
+        del person["evidence"][missing_field]
+    with pytest.raises(jsonschema.ValidationError, match="is a required property") as caught:
+        validator.validate(reed)
+    assert caught.value.path[-1] == "evidence"
+
+
 def test_the_schema_refuses_an_extra_key_and_a_number_written_as_an_int() -> None:
     doc = committed("reed-v-norman")
     with pytest.raises(jsonschema.ValidationError):

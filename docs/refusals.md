@@ -1,8 +1,14 @@
 # Refusals
 
-Every Heir stops and names the reason when the record can't settle a question, instead of guessing. This page lists all 44 refusal codes. Each code has a reason and a step to take.
+Every Heir stops and names the reason when the record can't settle a question, instead of guessing. This page lists all 45 refusal codes. Each code has a reason and a step to take.
 
 It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and `--check` fails when it's stale. Not legal advice.
+
+## When the app checks its data
+
+| Code | Why | What to do |
+| --- | --- | --- |
+| `store_not_verified` | The family data that came with the app doesn't match its recorded SHA-256, so the app won't use it. | Delete the app, install it again, and open it. |
 
 ## While you enter the family
 

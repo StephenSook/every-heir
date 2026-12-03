@@ -290,6 +290,14 @@
       "fix": "Check the spouse's sex in the record."
     },
     {
+      "code": "store_not_verified",
+      "when": [
+        "phone_store"
+      ],
+      "reason": "The family data that came with the app doesn't match its recorded SHA-256, so the app won't use it.",
+      "fix": "Delete the app, install it again, and open it."
+    },
+    {
       "code": "survivorship_unclear",
       "when": [
         "settle"
