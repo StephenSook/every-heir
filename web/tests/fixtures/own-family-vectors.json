@@ -984,6 +984,110 @@
         ]
       }
     },
+    "child_range_starts_first": {
+      "entries": [
+        {
+          "call": "add_person",
+          "args": {
+            "id": "x",
+            "name": "first holder",
+            "died": [
+              "2010-06-01",
+              "2010-06-01"
+            ],
+            "sex": "M"
+          }
+        },
+        {
+          "call": "add_holding",
+          "args": {
+            "person": "x",
+            "tract": "tract",
+            "tract_name": "the home place",
+            "num": 1,
+            "den": 1
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "c",
+            "name": "child",
+            "died": [
+              "2010-01-01",
+              "2012-12-31"
+            ],
+            "alive_on": "2011-01-01"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "c",
+            "parent": "x"
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "g",
+            "name": "grandchild",
+            "alive_on": "2013-01-01"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "g",
+            "parent": "c"
+          }
+        }
+      ],
+      "settled": [
+        {
+          "person": "x",
+          "era": "ga-ocga-53-2-1",
+          "shares": {
+            "c": "1/1"
+          }
+        },
+        {
+          "person": "c",
+          "era": "ga-ocga-53-2-1",
+          "shares": {
+            "g": "1/1"
+          }
+        }
+      ],
+      "owners": {
+        "2013-01-01": {
+          "g": "1/1"
+        }
+      },
+      "quotes": {
+        "x": {
+          "c": "children-first-degree"
+        },
+        "c": {
+          "g": "children-first-degree"
+        }
+      },
+      "assumptions": {
+        "x": [
+          "child's birth date is not recorded; treated as born before first holder died",
+          "child is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ],
+        "c": [
+          "grandchild's birth date is not recorded; treated as born before child died",
+          "grandchild is treated as a birth child able to inherit from child: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ]
+      },
+      "unclear": {
+        "2011-06-01": [
+          "c"
+        ]
+      }
+    },
     "court_example_reed": {
       "entries": [
         {

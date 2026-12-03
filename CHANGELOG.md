@@ -4196,3 +4196,14 @@ One entry per change: what changed, why, and how it was checked.
 - What: `court_check.check_figures` gives a `left_open` figure no codes and no settlement when the death it names was left out of the replay, where it used to stop the check with StopIteration. CHANGES-AFTER-SEAL resolves the previous row to 0042741 and adds the new engine digest.
 - Why: review round 1 on #43 (Astra). A family could list a death of someone who never held a share and name it in a left_open figure, and the check failed instead of reporting it.
 - Checked: the new test (Reed with Elizabeth Norman Reed listed and named in a left_open figure) failed first with StopIteration, then passed. No committed family has such a figure, and the rebuilt outputs changed only the engine digest and build commit.
+
+### A shared vector for a death that waits for its share
+
+- What: `own-family-vectors.json` adds `child_range_starts_first`:
+  - The parent dies 2010-06-01, holding the land. The child dies between 2010-01-01 and 2012-12-31 and is alive 2011-01-01. The grandchild is alive 2013.
+  - The child comes first in date order holding nothing, waits, settles after the parent, and passes the share to the grandchild (1/1 on 2013-01-01).
+  - 2011-06-01 is unclear for the child.
+
+  The generator's settle loop now holds a waiting death the way `court_check.settle_listed` does. No other case changed. The web vector test skips this one case until the web lane's settleAll does the same, and their next batch drops the skip.
+- Why: review round 1 on #43 (Astra) found the gap in Python, and the web and phone settle loops share it. The vector holds all four engines to one answer.
+- Checked: the new test failed first (no such case), then passed. `own-family-vectors.py --check` is current.
