@@ -642,3 +642,19 @@
   in: ["tests/test_csv_import.py"]
   test: "tests/test_csv_import.py::test_check_fails_on_a_changed_file"
   status: WIRED
+- id: readme-results-block
+  surface: "README.md"
+  says: "### Answers the recorded facts support"
+  technology: "FACTS-bound README results"
+  proof: "def render_block"
+  in: ["scripts/write_readme_results.py"]
+  test: "tests/test_readme_results.py::test_the_committed_block_is_what_the_facts_give"
+  status: WIRED
+- id: readme-results-court-figure-alone
+  surface: "README.md"
+  says: "Claude alone gave the court's own figure"
+  technology: "model test records"
+  proof: "def stated_alone_without_survival"
+  in: ["scripts/write_readme_results.py"]
+  test: "tests/test_readme_results.py::test_who_died_first_is_checked_against_the_records"
+  status: WIRED
