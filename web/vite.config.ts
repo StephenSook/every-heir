@@ -67,7 +67,9 @@ export default defineConfig(({ command }) => ({
         skipWaiting: false,
         inlineWorkboxRuntime: true,
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
-        globPatterns: ['**/*.{js,css,html,wasm,woff,woff2,json,png,rl,svg,webmanifest}'],
+        // Fonts precache as woff2 only: every browser the page supports reads woff2, and the woff
+        // copies stay deployed for any browser that asks for them.
+        globPatterns: ['**/*.{js,css,html,wasm,woff2,json,png,rl,svg,webmanifest}'],
         // On demand, never precached: source-pages.json is read when a quote is shown, and og.png
         // is for link-preview crawlers, which fetch it from the server; the page never does.
         globIgnores: ['**/node_modules/**/*', 'source-pages.json', 'og.png'],

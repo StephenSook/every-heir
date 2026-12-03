@@ -50,3 +50,28 @@ test('link_preview_image_is_served_but_not_precached', async ({ page }) => {
   });
   expect(served).toEqual({ status: 200, type: 'image/png', png: true });
 });
+
+test('woff_fonts_are_served_but_not_precached', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  const cached = await page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (name) =>
+    (await (await caches.open(name)).keys()).map((request) => new URL(request.url).pathname)))).flat());
+  expect(cached.filter((path) => path.endsWith('.woff2')).length).toBeGreaterThan(0);
+  expect(cached.filter((path) => path.endsWith('.woff'))).toEqual([]);
+  // The stylesheet still lists each woff copy, and the server still serves it.
+  const fonts = await page.evaluate(async () => {
+    // A font URL in a stylesheet is relative to that stylesheet, not to the page.
+    const urls = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]
+      .filter((rule): rule is CSSFontFaceRule => rule instanceof CSSFontFaceRule)
+      .flatMap((rule) => [...rule.style.getPropertyValue('src').matchAll(/url\("?([^")]+\.woff)"?\)/g)]
+        .map(([, url]) => new URL(url, sheet.href ?? document.baseURI).href)));
+    return Promise.all([...new Set(urls)].map(async (url) => {
+      const response = await fetch(url);
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      return { status: response.status, woff: String.fromCharCode(...bytes.slice(0, 4)) === 'wOFF' };
+    }));
+  });
+  expect(fonts.length).toBeGreaterThan(0);
+  expect(fonts).toEqual(fonts.map(() => ({ status: 200, woff: true })));
+});

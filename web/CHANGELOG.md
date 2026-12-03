@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- The offline cache keeps the fonts as woff2 only; the older woff copies are still served to any browser that asks.
 - The link-preview image is no longer copied into the offline cache on a first visit; link previews still fetch it from the server.
 - Each statute quote in a court family's path panel and worksheet links to its source page ("See it on page N"), read once per tab when first shown and never stored for offline; offline, the quote shows on its own.
 - In Reed v. Norman, the owner's path panel shows the opinion's own sentences about that person under "From the opinion", with the citation.
