@@ -4013,3 +4013,9 @@ One entry per change: what changed, why, and how it was checked.
   - CHANGES-AFTER-SEAL gets the new engine digest. Every generated file is rebuilt, and the phone core vectors gain two families: a 1983 widow with six child lines and a 1990 spouse with five.
 - Why: a 1983 widow's one-fifth share cited the child's-part sentence, which doesn't say one-fifth. A share should show the line it rests on.
 - Checked: on main the 1983 widow's share cited spouse-and-descendants, as the old flip test pinned. New tests check the widow's quote, the 1990 spouse's quote, a child's part above the floor, and that Python and the shared Cypher name the same floor quote for every era. Ruff, mypy and pytest (1412) pass. The mutation catalog was re-recorded: 110 of 110 killed.
+
+### The shared own-family vectors check what each share cites
+
+- What: `own-family-vectors.py` adds two families, a 1983 widow with six child lines and a 1990 spouse with five, and records each settled share's quote id. The web's `own-family-generations.test.ts`, the iPhone's `OwnFamilyGenerationTests.swift` and Android's `OwnFamilyGenerationsTest.kt` compare those quotes, and the two phone tests now enter the marriage step.
+- Why: the parity vector checked each share's fraction but not the line it cites, so a client could cite the wrong clause and still pass.
+- Checked: the generator's `--check` passes in pytest. The web and phone engines don't read `floor_quote` yet, so their tests are meant to fail on this commit, on the widow's quote. CI's web job is the check here. The phone tests run on the simulator and emulator.
