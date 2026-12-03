@@ -1,6 +1,10 @@
 // What happens to a typed family on the web: it lives in the worker's memory for this tab, no
 // request carries it (network.e2e.ts), and only a saved family file keeps it after the tab closes.
 // A plain block under its own heading: a labelled section here crashed Firefox under axe.
+// For a field that takes a person's name or a place: a browser's enhanced spellcheck can send
+// the text to its maker, and autocomplete keeps it for later.
+export const privateText = { spellcheck: false, autoCorrect: 'off', autoComplete: 'off' } as const;
+
 export function PrivacyNotice() {
   return <div class="own-privacy" data-privacy-notice>
     <h2>Your family stays on this device</h2>

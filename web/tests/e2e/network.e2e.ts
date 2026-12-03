@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, expect, firefox, test, webkit, type BrowserContext, type Page, type Request } from '@playwright/test';
+import { chromium, expect, firefox, test, webkit, type BrowserContext, type Locator, type Page, type Request } from '@playwright/test';
 import { addChild, landRows } from './edit-fixture';
 import { fillOwnFamily } from './own-family-fixture';
 import { expectAccessible, expectReady, openMenuAction } from './privacy';
@@ -228,4 +228,28 @@ test('private entry and worksheet make no requests or storage changes', async ({
     // The court family's worksheet lists a public court record, not the reader's family.
     await expect(privateLine).toHaveCount(0);
   });
+});
+
+test('name and place fields ask the browser not to spellcheck, correct or remember them', async ({ page }) => {
+  // A browser's enhanced spellcheck can send field text to its maker. Every field that takes a
+  // person's name or a place turns spellcheck, autocorrect and autocomplete off.
+  const expectPrivateField = async (field: Locator, label: string) => {
+    await expect(field, label).toHaveAttribute('spellcheck', 'false');
+    await expect(field, label).toHaveAttribute('autocorrect', 'off');
+    await expect(field, label).toHaveAttribute('autocomplete', 'off');
+  };
+  await page.goto('./');
+  await expectReady(page);
+  await fillOwnFamily(page);
+  for (const label of ['First holder', 'Tract name']) {
+    await expectPrivateField(page.getByLabel(label, { exact: true }), label);
+  }
+  const names = page.getByRole('group', { name: /^Heir \d+$/ }).getByLabel('Name or role');
+  await expect(names).toHaveCount(2);
+  for (const field of await names.all()) await expectPrivateField(field, 'Name or role');
+
+  await page.getByRole('button', { name: 'Back to court family' }).click();
+  await page.getByRole('button', { name: 'Edit family' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Edit family' });
+  await expectPrivateField(sheet.getByLabel('Name or role'), 'Edit sheet name');
 });

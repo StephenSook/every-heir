@@ -14,7 +14,7 @@ import {
   savedHeir, serializeFamilyFile, shareMessage, shareParts, type FamilyFileValues,
 } from './family-file';
 import { ownFamilyStatus } from './own-family-status';
-import { PrivacyNotice } from './PrivacyNotice';
+import { PrivacyNotice, privateText } from './PrivacyNotice';
 import { runOwnSteps } from './own-family-steps';
 import { refusalCopy } from './refusal-text';
 import { RefusalToast } from './RefusalToast';
@@ -367,9 +367,9 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       <fieldset disabled={busy}>
         <legend>Land and first holder</legend>
         <div class="own-fields">
-          <label>First holder <input value={holder} required maxLength={familyFieldLimits.name}
+          <label>First holder <input value={holder} required maxLength={familyFieldLimits.name} {...privateText}
             onInput={(event) => { setHolder(event.currentTarget.value); clearConsent(holderId); }} /></label>
-          <label>Tract name <input name="tract" value={tract} required maxLength={familyFieldLimits.name}
+          <label>Tract name <input name="tract" value={tract} required maxLength={familyFieldLimits.name} {...privateText}
             onInput={(event) => setTract(event.currentTarget.value)} /></label>
           <label>First holder share <input name="share" value={share} required maxLength={familyFieldLimits.share} placeholder="1/1"
             onInput={(event) => setShare(event.currentTarget.value)} /></label>
@@ -384,7 +384,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
           return <fieldset class="own-row" key={heir.id}>
             <legend>Heir {index + 1}</legend>
             <div class="own-fields">
-              <label>Name or role <input required maxLength={familyFieldLimits.name} value={heir.name}
+              <label>Name or role <input required maxLength={familyFieldLimits.name} value={heir.name} {...privateText}
                 onInput={(event) => { update({ name: event.currentTarget.value }); clearConsent(heir.id); }} /></label>
               <label>Survival evidence <select required value={heir.evidence}
                 onChange={(event) => update({ evidence: event.currentTarget.value as Heir['evidence'], dayTo: undefined })}>
