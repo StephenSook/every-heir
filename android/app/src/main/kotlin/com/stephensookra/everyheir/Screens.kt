@@ -59,7 +59,9 @@ import com.stephensookra.everyheir.engine.OwnerReadFailure
 import com.stephensookra.everyheir.engine.StatuteQuote
 import com.stephensookra.everyheir.engine.Transfer
 
-internal const val legalFooter = "A worksheet to bring to a lawyer. Not legal advice."
+private const val disclaimer = "A worksheet to bring to a lawyer. Not legal advice."
+internal const val legalFooter = "Georgia only. " + disclaimer
+internal const val landLegal = "Georgia only. Not legal advice."
 internal const val limitLine = "Owners under the facts entered here. A lawyer confirms who must sign."
 internal const val estateStatus = "estate not worked out"
 internal const val nothingMissing = "None under the facts entered here."
@@ -213,7 +215,7 @@ private fun AboutSheet(close: () -> Unit) {
                 Modifier.testTag("about-cleared"),
             )
             Text("The app collects no data. It has no account and sends nothing anywhere.", Modifier.testTag("about-no-data"))
-            Text(legalFooter, Modifier.testTag("about-legal"), fontWeight = FontWeight.Bold)
+            Text(disclaimer, Modifier.testTag("about-legal"), fontWeight = FontWeight.Bold)
             val underlined = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
             val privacy = buildAnnotatedString {
                 withLink(LinkAnnotation.Url("https://every-heir-privacy.vercel.app/privacy", underlined)) {
@@ -294,6 +296,7 @@ private fun OwnersPanel(land: Land, sharePaths: (String) -> Unit) {
         }
     }
     LandBar(plan, owners.size, measurer) { barWidth = it }
+    Text(landLegal, Modifier.testTag("land-legal-line"), fontWeight = FontWeight.Bold)
     Column(Modifier.testTag("owner-list")) {
         for (holding in owners) OwnerRow(holding, plan.patterns[holding.owner.id]) { sharePaths(holding.owner.id) }
     }

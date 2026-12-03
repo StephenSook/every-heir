@@ -42,6 +42,8 @@ class FamilyScreensTest {
     private val lastDeath by lazy { holdings.keys().asSequence().max() }
     private val owners by lazy { ownersOn(lastDeath) }
     private val version by lazy { InstrumentationRegistry.getArguments().getString("relateLockVersion") }
+    private val legalLine = "Georgia only. A worksheet to bring to a lawyer. Not legal advice."
+    private val landLine = "Georgia only. Not legal advice."
 
     @Before
     fun waitForVerifiedLand() {
@@ -68,6 +70,7 @@ class FamilyScreensTest {
         click("next-death")
         tag("headline").assertTextEquals("${owners.size} owners")
         tag("limit-line").assertTextEquals("Owners under the facts entered here. A lawyer confirms who must sign.")
+        reveal(tag("land-legal-line")).assertIsDisplayed().assertTextEquals(landLine)
     }
 
     @Test
@@ -261,7 +264,7 @@ class FamilyScreensTest {
     fun worksheetHoldsTheLegalLineAndEveryHoldingsPath() {
         openWorksheet()
         waitForTag("legal-line")
-        tag("legal-line").assertTextEquals("A worksheet to bring to a lawyer. Not legal advice.")
+        tag("legal-line").assertTextEquals(legalLine)
         tag("store-hash").assertExists()
         tag("share-pdf").assertHasClickAction().assertTextContains("Share")
         tag("print-pdf").assertHasClickAction().assertTextContains("Print")
@@ -291,6 +294,7 @@ class FamilyScreensTest {
             val file = File.createTempFile("worksheet-test-", ".pdf", target.cacheDir)
             try {
                 val text = worksheetText(snapshot, land)
+                assertEquals(legalLine, text.lineSequence().last())
                 val deathLine = reedDeathLine()
                 val lines = text.lineSequence().map { it.trim() }.toList()
                 assertTrue(lines.zipWithNext().any { (arithmetic, death) ->
