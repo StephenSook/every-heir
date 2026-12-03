@@ -146,7 +146,7 @@ data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
 
 You need bash and Python 3.12 or later. [uv](https://docs.astral.sh/uv/getting-started/installation/) is the fast path, but you don't need it. There's no key, no account and no Docker.
 
-`bash scripts/ci_local.sh` runs every check CI runs, in the same order, and reports each check's own exit code. If Node can't run, set `CI_LOCAL_SKIP_WEB=1` and the web steps print `NOT RUN`.
+`bash scripts/ci_local.sh` runs every check CI runs and prints each check's own exit code. CI runs the web checks as a second job beside the others, and pins gitleaks 8.30.1, while the local run uses the gitleaks on your PATH. If Node can't run, set `CI_LOCAL_SKIP_WEB=1` and the web steps print `NOT RUN`.
 
 ### Docker Compose
 

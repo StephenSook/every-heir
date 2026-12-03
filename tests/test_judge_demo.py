@@ -37,10 +37,11 @@ def test_with_uv_it_prints_the_readme_line() -> None:
     assert expected in run.stdout.splitlines()
 
 
-@pytest.mark.skipif(
-    shutil.which("relate") is None, reason="The relate CLI is required. CI installs it."
-)
 def test_with_relate_stdout_ends_with_the_readme_block() -> None:
+    if shutil.which("relate") is None:
+        if os.environ.get("CI"):
+            pytest.fail("The relate CLI is not on PATH, and CI installs it.")
+        pytest.skip("The relate CLI is required. CI installs it.")
     readme = text()
     run = subprocess.run(
         ["bash", str(SCRIPT)], cwd=REPO_ROOT, capture_output=True, text=True, timeout=300
