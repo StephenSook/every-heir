@@ -256,6 +256,14 @@ def test_the_entry_steps_ask_the_eligibility_question_before_each_child_link() -
     section = guide.split("## Enter a family", 1)[1].split(" ## ", 1)[0]
     assert "(docs/family-format.md#before-each-child-link-required)" in section
     assert "inheritance_unconfirmed" in section
-    assert section.index("inheritance_unconfirmed") < section.index("**add_marriage**")
+    # The question comes before the link, not after it is saved.
+    assert section.index("before-each-child-link-required") < section.index("**add_child_link**")
+    # An unanswered question could change every share, so nothing is settled or read.
+    assert (
+        "If the person doesn't know, report `inheritance_unconfirmed` and stop. Don't call"
+        " **settle_all** or **read_holdings**, because that child could change every share."
+        in section
+    )
+    assert "On a no, don't link that child, and say the shares leave them out." in section
     doc = (REPO_ROOT / "docs/family-format.md").read_text(encoding="utf-8")
     assert "\n### Before each child link (required)\n" in doc

@@ -90,7 +90,7 @@ If the graph has no row, say so.
 Start `uv run everyheir mcp` from the repo root.
 
 1. Call **add_person** for each person.
-2. Before each child link, ask the question in [Before each child link](docs/family-format.md#before-each-child-link-required). Call **add_child_link** only on a yes. Otherwise report `inheritance_unconfirmed` with its reason and fix from [docs/refusals.md](docs/refusals.md), and don't link that child.
+2. Before each child link, ask the question in [Before each child link](docs/family-format.md#before-each-child-link-required). On a yes, call **add_child_link**. On a no, don't link that child, and say the shares leave them out. If the person doesn't know, report `inheritance_unconfirmed` and stop. Don't call **settle_all** or **read_holdings**, because that child could change every share. Give its reason and fix from [docs/refusals.md](docs/refusals.md).
 3. Call **add_marriage** for each marriage.
 4. Call **record_election** for each recorded election.
 5. Call **set_first_owner** for each original share.

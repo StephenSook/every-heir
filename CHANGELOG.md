@@ -3916,3 +3916,12 @@ One entry per change: what changed, why, and how it was checked.
 - What: the test now checks that each era's statute line carries that era's own link for children-first-degree, not just that the two links differ.
 - Why: review round 1 on #32 (Astra) found the test passed with the two links swapped.
 - Checked: with the links swapped in cli.py, the new test fails. The old one passed.
+
+### The agent guide stops when the eligibility answer isn't known
+
+- What: AGENTS.md step 2 now handles each answer to the eligibility question:
+  - on a yes, the agent links the child;
+  - on a no, it leaves the child out and says the shares leave them out;
+  - if the person doesn't know, it reports `inheritance_unconfirmed` and stops, without calling settle_all or read_holdings.
+- Why: review round 2 on #32 (Astra) found that the guide withheld an unconfirmed link and then settled anyway. With a parent dying in 2010, the confirmed sibling's share changed from 1/2 to 1/1.
+- Checked: the test failed first. It also now requires the question before add_child_link: with the link moved first, it fails.
