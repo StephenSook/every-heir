@@ -1,8 +1,8 @@
 """Deaths from 2022-07-01 to the end of 2026 settle under 53-2-1 as Code release 86 prints it. No
 release after 86 is public, so the era rests on a current-text check: release 86's text is release
-85's byte for byte, no table of Code sections amended at the 2024 to 2026 sessions lists 53-2-1,
-the 2023 report names no act changing it, and the signed HB 327 rewrites the sections around it
-but not 53-2-1 itself."""
+85's byte for byte, no row of the Legislative Counsel's tables of Code sections amended at the
+2023 to 2026 sessions covers 53-2-1, the official 2025 supplement prints 53-2-1 with annotations
+only, and the signed HB 327 rewrites the sections around it but not 53-2-1 itself."""
 
 from __future__ import annotations
 
@@ -20,7 +20,11 @@ ERA = "ga-ocga-53-2-1-2022"
 BEFORE = "ga-ocga-53-2-1"
 # 53-2-1 and nothing longer: not 53-2-10, 53-2-1.1 or 153-2-1.
 SECTION = re.compile(r"(?<![\d.-])53-2-1(?![\d]|\.\d)")
-SUMMARIES = {2024: "summary-2024.txt", 2025: "summary-2025.txt", 2026: "summary-2026.txt"}
+SUMMARIES = {year: f"sources/legis/summary-{year}.txt" for year in (2023, 2024, 2025, 2026)}
+# A row of a table of Code sections amended: "Code Section(s)", then sections joined by commas,
+# "and" or "through", then a semicolon and what happened to them.
+ROW = re.compile(r"^\s*Code Sections? (.+?)\s*;", re.MULTILINE)
+CODE_SECTION = re.compile(r"\d+-\d+[A-Z]?-\d+(?:\.\d+)?")
 LATER = date(2030, 1, 1)
 
 
@@ -46,30 +50,62 @@ def test_release_86_prints_release_85s_text(name: str) -> None:
     assert text(f"sources/ocga/r86/{name}") == text(f"sources/ocga/r85/{name}")
 
 
+def position(section: str) -> tuple[int, ...]:
+    """53-2-1 as (53, 2, 1, 0) and 53-2-1.1 as (53, 2, 1, 1), so ranges compare in Code order."""
+    title, chapter, rest = section.split("-", 2)
+    numbers = [int(part) for part in rest.split(".")]
+    return (int(title), int(re.sub(r"\D", "", chapter)), numbers[0], *(numbers[1:] or [0]))
+
+
+def rows(year: int) -> list[tuple[str, str]]:
+    """Every section and range in a year's table. Each row must name at least one section, so a
+    row in a shape this doesn't read fails instead of being skipped."""
+    lines = text(SUMMARIES[year]).splitlines()
+    starts = [n for n, line in enumerate(lines) if re.match(r"^\s*Code Sections? \d", line)]
+    # A row that wraps before its semicolon continues on the next line.
+    joined = "\n".join(
+        lines[n] if ";" in lines[n] else f"{lines[n]} {lines[n + 1]}" for n in starts
+    )
+    listed_rows = ROW.findall(joined)
+    assert len(listed_rows) == len(starts)
+    found: list[tuple[str, str]] = []
+    for listed in listed_rows:
+        before = len(found)
+        for part in re.split(r",|\band\b", listed):
+            ends = CODE_SECTION.findall(part)
+            if " through " in part and len(ends) == 2:
+                found.append((ends[0], ends[1]))
+            else:
+                found.extend((one, one) for one in ends)
+        assert len(found) > before, listed
+    return found
+
+
+def covers(found: list[tuple[str, str]], section: str) -> bool:
+    return any(position(a) <= position(section) <= position(b) for a, b in found)
+
+
 @pytest.mark.parametrize("year", sorted(SUMMARIES))
-def test_no_table_of_amended_sections_lists_53_2_1(year: int) -> None:
-    found = text(f"sources/legis/{SUMMARIES[year]}")
-    assert f"Code sections amended and enacted at the {year} session" in found
-    # The tables list hundreds of sections, so a search that finds none would be the defect.
-    assert len(re.findall(r"\b\d{1,2}-\d{1,2}[A-Z]?-\d+", found)) > 300
-    assert not SECTION.search(found)
+def test_no_row_of_the_table_of_amended_sections_covers_53_2_1(year: int) -> None:
+    found = rows(year)
+    # Only table rows match ROW, so a table cut short or missing fails here.
+    assert len(found) > 100, len(found)
+    assert not covers(found, "53-2-1")
 
 
-def test_the_2025_table_shows_hb_327_rewrote_the_sections_around_53_2_1() -> None:
-    found = text("sources/legis/summary-2025.txt")
-    for section in ("53-2-2", "53-2-3", "53-2-4", "53-2-5", "53-2-9"):
-        assert section in found
-    assert "Effective July 1, 2025." in found
+def test_the_table_rows_parse_ranges_in_code_order() -> None:
+    assert position("53-2-1") < position("53-2-1.1") < position("53-2-2") < position("53-12-1")
+    assert covers([("53-2-2", "53-2-5")], "53-2-3")
+    assert not covers([("53-2-2", "53-2-5")], "53-2-1")
+    assert covers([("53-1-9", "53-2-3")], "53-2-1")
+    # Positive controls from the tables themselves.
+    assert covers(rows(2025), "53-2-3") and covers(rows(2025), "53-2-9")
+    assert covers(rows(2026), "53-2-27")
+    assert covers(rows(2023), "53-5-61")
 
 
-def test_the_2023_source_is_the_senate_report_and_names_no_act_changing_53_2_1() -> None:
-    manifest = json.loads(text("sources/manifest.json"))
-    (source,) = [s for s in manifest["sources"] if s["id"] == "ga-sro-2023"]
-    assert "Not the Legislative Counsel's table" in source["note"]
-    found = text(source["path"])
-    assert "2023 SESSION OF THE GEORGIA GENERAL ASSEMBLY" in found
-    assert "House Bill 91" in found
-    assert not SECTION.search(found)
+def test_the_2025_summary_says_hb_327_took_effect_july_1_2025() -> None:
+    assert "Effective July 1, 2025." in text(SUMMARIES[2025])
 
 
 SUPPLEMENT = "sources/legis/ocga-supplement-2025-v40.txt"

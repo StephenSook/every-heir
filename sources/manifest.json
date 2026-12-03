@@ -114,20 +114,19 @@
       "text_sha256": "9b3a70d5084a010e2bc27a5476e4013788699c4ec77989a8a488554756f2c3e0"
     },
     {
-      "id": "ga-sro-2023",
-      "title": "2023 Session of the Georgia General Assembly: Legislation Passed, Senate Research Office",
-      "url": "https://www.legis.ga.gov/api/document/docs/default-source/senate-research-office-document-library/final-passage-doc-2023-pdf.pdf?sfvrsn=31e63f20_0",
+      "id": "ga-lc-summary-2023",
+      "title": "Summary of General Statutes Enacted at the 2023 Session of the General Assembly of Georgia, Office of Legislative Counsel, with its table of Code sections amended and enacted",
+      "url": "https://www.legis.ga.gov/api/document/docs/default-source/lc-resources/2023-summary-webdoc.pdf",
       "license": "Georgia statute text and legislative documents (government edicts)",
       "kind": "legislative-summary",
       "content_check": "pdf",
       "store": "pdf-text",
-      "path": "sources/legis/sro-2023.txt",
+      "path": "sources/legis/summary-2023.txt",
       "span": "annotation",
       "extracted_with": "pdftotext 26.04.0 -layout",
-      "note": "Not the Legislative Counsel's table of Code sections amended: that 2023 summary could not be found. This report gives a synopsis of each bill passed in 2023, grouped by Senate committee, with no list of Code sections.",
-      "sha256": "c2959c11ca76075e854e9e9848b8a06be34241d3c3945f2cc61b762adf1c4fb0",
-      "bytes": 596347,
-      "text_sha256": "22285e586d220253b463d3c318807c384e163b5165d9757bb27091b1ff3deadf"
+      "sha256": "5ddcd074fd59f1e126dc1a7289ed7b2e0eed3557db60ddfdba66259b21f7784f",
+      "bytes": 565752,
+      "text_sha256": "c11caad85e4ef2f3757ff9d96978e5582c2657a41242facc9f9f80a9df271272"
     },
     {
       "id": "ga-lc-summary-2024",

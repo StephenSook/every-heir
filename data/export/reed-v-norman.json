@@ -5,7 +5,7 @@
   "set": "development",
   "mode": "release",
   "relate_version": "1.5.0",
-  "rules_sha256": "a87eff085b4269c600ef132a83b4f57ba105f85c48eb951158350f725b226968",
+  "rules_sha256": "fe40a5c6c5acd18b05c16f26bd309d7a57fafc35f27213fcb20a0fd07622ffcc",
   "engine_sha256": "103880f014daf5de64e1f82307e75b7e5632076dff63f37fc500d0a2ea7f2b6c",
   "facts": {
     "people": [

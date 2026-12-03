@@ -4,7 +4,7 @@
 
 Georgia only. This is information, not legal advice.
 
-Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `a87eff085b4269c600ef132a83b4f57ba105f85c48eb951158350f725b226968`.
+Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `fe40a5c6c5acd18b05c16f26bd309d7a57fafc35f27213fcb20a0fd07622ffcc`.
 
 Under every era the engine works the same way:
 
@@ -136,7 +136,7 @@ With descendants, the spouse counts as one more child line and takes that share,
 
 `ga-1982-ocga-53-4-2`, from 1982-11-01 until 1985-07-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-03.
 
-The 1982 Code text comes from search snippets of two printings, Google Books volumes OBhKAQAAIAAJ and mM9JAQAAIAAJ. No page image was available. Ga. L. 1975, p. 797 and Ga. L. 1977, p. 201 changed adoption only. The engine still refuses adoption cases. O.C.G.A. 53-4-3 continues past the quoted clause with an exception for a wife's separate estate when children survive; the engine refuses every husband in this era (spouse_not_covered).
+The 1982 Code text comes from search snippets of two printings, Google Books volumes OBhKAQAAIAAJ and mM9JAQAAIAAJ. No page image was available. Ga. L. 1975, p. 797 and Ga. L. 1977, p. 201 changed adoption only. The engine doesn't model adoption: a child link counts as a birth child, and the settlement says so as an assumption. O.C.G.A. 53-4-3 continues past the quoted clause with an exception for a wife's separate estate when children survive; the engine refuses every husband in this era (spouse_not_covered).
 
 With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares.
 
@@ -232,7 +232,7 @@ With descendants, the spouse counts as one more child line and takes that share,
 
 `ga-ocga-53-2-1`, from 1998-01-01 until 2022-07-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-02. Stephen Sookra also read every quote except the O.C.G.A. 53-1-1(b) one, on 2026-12-02.
 
-The Code text checked here is release 85, dated 2022.07. A death on or after 2022-07-01 may fall under a later amendment that has not been read, so it is refused.
+The Code text checked here is release 85, dated 2022.07. Deaths from 2022-07-01 settle under ga-ocga-53-2-1-2022, which carries the same text on release 86.
 
 With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3.
 
@@ -260,7 +260,7 @@ With descendants, the spouse counts as one more child line and takes that share,
 
 `ga-ocga-53-2-1-2022`, from 2022-07-01 until 2027-01-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-03.
 
-HB 327 (2025), effective July 1, 2025, rewrote 53-2-2 to 53-2-5 and added 53-2-9: when a child born out of wedlock inherits, how a father is proved, and children from assisted reproduction. It doesn't change 53-2-1, and it says 53-2-1(b)(1) still applies. The engine doesn't model those sections. It states each child's eligibility as an assumption. The 2023 source is a Senate Research Office synopsis, not the Legislative Counsel's table, which couldn't be found. SB 135 (2023) changed paternity testing standards, which bear on proof, not on shares.
+HB 327 (2025), effective July 1, 2025, rewrote 53-2-2 to 53-2-5 and added 53-2-9: when a child born out of wedlock inherits, how a father is proved, and children from assisted reproduction. It doesn't change 53-2-1, and it says 53-2-1(b)(1) still applies. The engine doesn't model those sections. It states each child's eligibility as an assumption. SB 135 (2023) changed paternity testing standards, which bear on proof, not on shares.
 
 With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3.
 

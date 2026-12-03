@@ -384,7 +384,7 @@
       "to": "1985-07-01",
       "start_basis": "statute",
       "to_reason": "Ga. L. 1985, p. 1257 rewrote paragraphs (1) and (2) of O.C.G.A. § 53-4-2 for deaths on or after July 1, 1985.",
-      "note": "The 1982 Code text comes from search snippets of two printings, Google Books volumes OBhKAQAAIAAJ and mM9JAQAAIAAJ. No page image was available. Ga. L. 1975, p. 797 and Ga. L. 1977, p. 201 changed adoption only. The engine still refuses adoption cases. O.C.G.A. 53-4-3 continues past the quoted clause with an exception for a wife's separate estate when children survive; the engine refuses every husband in this era (spouse_not_covered).",
+      "note": "The 1982 Code text comes from search snippets of two printings, Google Books volumes OBhKAQAAIAAJ and mM9JAQAAIAAJ. No page image was available. Ga. L. 1975, p. 797 and Ga. L. 1977, p. 201 changed adoption only. The engine doesn't model adoption: a child link counts as a birth child, and the settlement says so as an assumption. O.C.G.A. 53-4-3 continues past the quoted clause with an exception for a wife's separate estate when children survive; the engine refuses every husband in this era (spouse_not_covered).",
       "spouse": {
         "mode": "share_with_child_lines",
         "floor": [
@@ -740,7 +740,7 @@
       "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
       "from": "1998-01-01",
       "to": "2022-07-01",
-      "to_reason": "The Code text checked here is release 85, dated 2022.07. A death on or after 2022-07-01 may fall under a later amendment that has not been read, so it is refused.",
+      "to_reason": "The Code text checked here is release 85, dated 2022.07. Deaths from 2022-07-01 settle under ga-ocga-53-2-1-2022, which carries the same text on release 86.",
       "spouse": {
         "mode": "share_with_child_lines",
         "floor": [
@@ -853,8 +853,8 @@
       "to": "2027-01-01",
       "start_basis": "coverage",
       "start_note": "O.C.G.A. 53-2-1 took effect January 1, 1998. This era covers deaths from 2022-07-01, where the release-85 era ends, and quotes release 86 (2022.11), whose text of 53-1-1, 53-2-1 and 53-10-2 is byte for byte release 85's.",
-      "to_reason": "No Code release after 86 is public. The official 2025 Code supplement prints 53-2-1 with annotations only, so its text didn't change from the 2021 edition through the 2025 session. The Legislative Counsel's tables of Code sections amended at the 2024, 2025 and 2026 sessions don't list 53-2-1, and the Senate Research Office's 2023 report names no act changing it. Acts of the 2027 session haven't been read, so a death on or after 2027-01-01 is refused.",
-      "note": "HB 327 (2025), effective July 1, 2025, rewrote 53-2-2 to 53-2-5 and added 53-2-9: when a child born out of wedlock inherits, how a father is proved, and children from assisted reproduction. It doesn't change 53-2-1, and it says 53-2-1(b)(1) still applies. The engine doesn't model those sections. It states each child's eligibility as an assumption. The 2023 source is a Senate Research Office synopsis, not the Legislative Counsel's table, which couldn't be found. SB 135 (2023) changed paternity testing standards, which bear on proof, not on shares.",
+      "to_reason": "No Code release after 86 is public. The official 2025 Code supplement prints 53-2-1 with annotations only, so its text didn't change from the 2021 edition through the 2025 session. The Legislative Counsel's tables of Code sections amended at the 2023, 2024, 2025 and 2026 sessions have no row covering 53-2-1. Acts of the 2027 session haven't been read, so a death on or after 2027-01-01 is refused.",
+      "note": "HB 327 (2025), effective July 1, 2025, rewrote 53-2-2 to 53-2-5 and added 53-2-9: when a child born out of wedlock inherits, how a father is proved, and children from assisted reproduction. It doesn't change 53-2-1, and it says 53-2-1(b)(1) still applies. The engine doesn't model those sections. It states each child's eligibility as an assumption. SB 135 (2023) changed paternity testing standards, which bear on proof, not on shares.",
       "spouse": {
         "mode": "share_with_child_lines",
         "floor": [
