@@ -2,13 +2,15 @@
 
 The iPhone app (SwiftUI) and the Android app (Kotlin) run the same engine on the phone: Relate,
 with the shared statements in `cypher/` and a port of the settle logic in `src/everyheir/engine.py`.
-This file grows as the apps do. Every number in it has the command that shows it.
 
 ## Pinned parts
 
+`ios/project.yml` sets the iPhone app to 1.1 (8). `android/app/build.gradle.kts` sets the Android
+app to 1.0.0 (1). See [the phone test record](mobile-test.md) for the source tested in each run.
+
 | Part | Version | Where it is pinned | How to check |
 |---|---|---|---|
-| Relate Swift package | 1.5.0 (exact) | `ios/project.yml` | `ios/scripts/build-ios.sh` prints `Relate: https://github.com/relatedb/relate @ 1.5.0` |
+| Relate Swift package | 1.5.0 (exact) | `ios/project.yml` | `rg -n -A 2 '^  Relate:' ios/project.yml` |
 | relate-android AAR | 1.5.1, built from `relatedb/relate@567c79367b47c22fe0f706a25dbabed9d6cb4d69` | `android/relate-android.lock` (SHA-256 of the AAR and POM) | `android/scripts/fetch-relate-aar.sh <folder>` refuses any other file |
 | BigInt (exact fractions in the Swift core) | 6.0.1, tag commit `63feef7820abb1a8fb08587d7da56bb0b7db8751` | `ios/EveryHeirCore/Package.swift` (`exact: "6.0.1"`) and `ios/EveryHeirCore/Package.resolved` | `cat ios/EveryHeirCore/Package.resolved` |
 
@@ -27,8 +29,8 @@ read from the store are parsed exactly as the engine's `wire_int` parses them.
 A settled death also carries the engine's assumption sentences, in the engine's order. Since
 engine `a63ae0a6` they include one for each child link a share passes through ("J. C. Reed is
 treated as a birth child able to inherit from J. J. Reed: not adopted out, ..."), each link once.
-The core vectors compare every sentence word for word. The app screens do not show them. The web
-page shows them only for a family a person enters, not for the court family.
+The core vectors compare every sentence word for word. The phone and web worksheets show the
+child-link sentences for a family a person enters.
 
 The descendant reads follow 30 `CHILD_OF` steps (`Settle.descentBound`). The caller runs
 `descent_over_bound` when `Settle.era` asks for it, after the date and already-settled checks
@@ -44,13 +46,11 @@ Its tests compare it with the Python engine's own output, never with a number ty
   cases from Python's `fractions.Fraction`.
 - `ios/EveryHeirCore/Tests/Vectors/core-vectors.json` is that output, committed. It records the
   engine's SHA-256 and the rules' SHA-256 it came from. It holds 56 deaths in 50 families: 23
-  settle and 33 refuse, across 22 refusal codes. They include a line 30 generations deep that
-  settles and one 31 deep that is refused. (The message of commit 6d6fad7 says 15 and 30;
-  those counts came from a run before a fix to the test families and are wrong.) Each settled
-  share also carries its line of child links from the decedent down, walked the way the engine
-  walks it, and the generator refuses to write unless those lines, joined in share order, give
-  exactly the engine's link sentences. The core tests compare each phone line with it link for
-  link: 198 settled shares, 191 with a line and 144 through two links or more. A planted control
+  settle and 33 refuse, across 22 refusal codes. A line 30 generations deep settles. A line 31
+  generations deep is refused. Each settled share carries its line of child links from the
+  person who died. The generator checks that the lines in share order give the same sentences
+  as the engine. The core tests compare each phone line with the engine's.
+  There are 198 settled shares, 191 with a line and 144 through two links or more. A planted control
   that gives the son's line to the daughter and hers to the son fails on both phones. Count them:
 
       python3 -c 'import json; d=json.load(open("ios/EveryHeirCore/Tests/Vectors/core-vectors.json")); x=[c for f in d["deaths"] for c in f["deaths"]]; print(len(x), sum("settled" in c for c in x), sum("refused" in c for c in x))'
@@ -59,8 +59,8 @@ Run the tests (on the Mac, no Simulator needed):
 
     cd ios/EveryHeirCore && swift test
 
-Check that the committed vectors still match the engine (exit 1 if they differ; regenerate by
-dropping `--check`):
+Check that the committed vectors still match the engine. The check exits 1 if they differ.
+Drop `--check` to regenerate them.
 
     uv run python ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py \
         ios/EveryHeirCore/Tests/Vectors/core-vectors.json --check
@@ -68,14 +68,13 @@ dropping `--check`):
 ### Edits
 
 `Edit` in the core holds every decision of an edit after deaths have settled, ported from
-`Graph.edit` and its helpers: the checks on a new person, a new child link, a marriage and moved
-dates, with the engine's codes and sentences (a child link reads `guard_add_child` and refuses
-`married_in_line` after `already_linked`; a marriage reads `count_people`, then
-`guard_add_marriage`, and refuses a person and their own ancestor or descendant); `deaths_ordered`; and the replay rule. The app
-runs one write transaction per edit: read `deaths`, run `clear_derived`, apply the change (its
-guard reads, then its write), read `deaths` again, settle again every death that was settled
-before, in that order, and commit only if each one still settles. A death that was not settled
-before stays as it was and is listed.
+`Graph.edit` and its helpers. It checks new people, child links, marriages and changes to dates.
+A child link reads `guard_add_child` and checks `already_linked` before `married_in_line`.
+A marriage reads `count_people`, then `guard_add_marriage`. It refuses a marriage within one
+line of descent. `Edit` also checks `deaths_ordered` and decides which deaths to replay. The app
+runs one write transaction per edit. It reads `deaths`, runs `clear_derived`, applies the change (its
+guard reads, then its write) and reads `deaths` again. It settles each previously settled death
+again in order. It commits only if each one still settles. It lists the deaths that remain unsettled.
 
 `make_edit_vectors.py` runs the engine's `Graph.edit` on the seven families of `vectors/edits.json`
 and on small test families that reach every guard code, and writes `edit-vectors.json`: each
@@ -103,8 +102,8 @@ two real Relate stores of the Reed v. Norman family, settled by the Python engin
 
 - The committed store the app ships. The build bundles `data/every-heir.rl` and
   `data/MANIFEST.sha256`, and `BundledStore.verifiedURL()` returns the store only after its
-  SHA-256 equals the one the manifest pins (`StoreCheck` in the core); every open of the
-  shipped store goes through it. `ContractSpikeBundledTests` runs every contract test on it and
+  SHA-256 equals the one the manifest pins (`StoreCheck` in the core). Every open of the shipped
+  store goes through it. `ContractSpikeBundledTests` runs every contract test on it and
   compares with the engine's export (`data/export/reed-v-norman.json`, which the test bundle
   carries with the other exports), and also opens it read-only where it is in the bundle, the
   way the first-launch check will.
@@ -112,20 +111,21 @@ two real Relate stores of the Reed v. Norman family, settled by the Python engin
   `ios/scripts/build_fixture_store.py` builds it with the engine's public API only (it runs no
   Cypher of its own) into `ios/build/fixtures`: `court`, the family entered and its deaths
   settled in order, with the ontology the engine applies and its preview opt-in in the store's
-  own `relate.yaml`; and `court.json`, the settlements and holdings the engine reports for it.
+  own `relate.yaml`. The script writes the settlements and holdings to `court.json`.
 
 Both forms open read-only and writable on the Simulator, and refuse a second person with an id
 already entered with `ConstraintValidationFailed`: the edit path's `duplicate_person` depends on
 that.
 
 The fixture's SHA-256 values are recorded in
-`ios/EveryHeirCore/Tests/Vectors/fixture-store.sha256`; for the `court` folder it is the SHA-256
-of its listing (each file's SHA-256 and path, in path order). Relate names a store's segment
+`ios/EveryHeirCore/Tests/Vectors/fixture-store.sha256`. For the `court` folder the script hashes
+the file hashes and paths, sorted by path. Relate names a store's segment
 files with random ids and its manifest lists them, so a rebuilt store hashes differently while
 `court.json` stays the same. `--check` therefore checks that the folder holds exactly the
 recorded store and file, then builds again in a temporary folder and checks that the engine
-still writes the recorded `court.json`. The test action runs that check first and stops if it
-fails.
+still writes the recorded `court.json`. The test action runs that check before tests when it
+uses the default fixture directory. Set `TEST_RUNNER_EVERYHEIR_FIXTURE_DIR` to provide a fixture
+directory explicitly.
 
     uv run python ios/scripts/build_fixture_store.py ios/build/fixtures --record   # new store
     uv run python ios/scripts/build_fixture_store.py ios/build/fixtures --check
@@ -151,14 +151,14 @@ check replay a family. `StoreHoldings.owners` reads a tract's owners on a date w
 after the SHA-256 check:
 
 - The nine committed families in `data/export`. The family already in the store has its shares
-  cleared with `clear_derived`, the first-launch check; every other family's facts are entered
-  with the bundled `add_*` statements. The deaths are settled again in the export's order. Each
+  cleared with `clear_derived`, as at launch. The test enters every other family's facts with
+  the bundled `add_*` statements. The deaths are settled again in the export's order. Each
   death is compared (settled, era, person-checked, refusal codes, shares), and so are every
   tract's owners at the end of each settled death's date range (owner, fraction, path count,
   died unsettled). 11 deaths, 5 settled, owners at 5 dates.
-- The 500 seeded families in `vectors/random.json` (seed 20261204; test data, not evidence),
+- The 500 test families in `vectors/random.json` (seed 20261204),
   the same way: 959 deaths, 518 settled and 441 refused across 10 refusal codes, owners at 518
-  dates. This test takes about 77 seconds on the Simulator.
+  dates.
 - A control: a changed share, a settled death shown as refused, a changed owner row, a missing
   date and a missing death are each reported as one difference.
 
@@ -172,30 +172,30 @@ Count the deaths:
 does, in one write transaction: read `deaths`, run `clear_derived`, apply the change (its guard
 reads, then its write), read `deaths` again, and settle again, in that order, every death that
 was settled before. The core's `Edit` makes every decision. The edit commits only if the change
-passes its guard and each of those deaths still settles; otherwise the transaction is rolled
-back whole. A second person with an id already entered is refused as `duplicate_person` when
+passes its guard and each of those deaths still settles. A refusal rolls back the whole
+transaction. A second person with an id already entered is refused as `duplicate_person` when
 the store's uniqueness constraint refuses the write.
 
 `EditParityTests` runs every edit in `vectors/edits.json` (7 families, 10 edits: 6 committed,
 4 refused) on a working copy of the shipped store, as `tests/test_edits.py` runs them on the
-engine: it enters the family, settles its deaths, then applies each edit. For a committed edit
-it compares each replayed death's shares and the unsettled deaths; for a refused one, the codes
-and the death named, and it checks that the store's facts, its settled deaths and each death's
-share total read exactly as before. The shipped store also holds the court family, whose two
+engine. It enters the family, settles its deaths, then applies each edit. After a commit it
+compares each replayed death's shares and the unsettled deaths. After a refusal it compares the
+codes and the death named. It also checks that the facts, settled deaths and share totals still
+match the store before the edit. The shipped store also holds the court family, whose two
 settled deaths replay inside every edit: their shares are compared with its export. It also
 runs the engine test's unknown change kind (`bad_value`, nothing changed). A control: when a
 refused edit is allowed to commit, the unchanged-store check fails on all four refused edits.
 
 One edit may carry several changes (the app's form adds a person, then links them to a parent).
 Each change's guard and write run in order, the first refusal stops the edit, and the deaths
-replay once, after the last change. Two tests cover it: every family whose edits all commit,
-run as one transaction carrying all its changes, ends where the engine's last edit ends; and a
-refused change after a good one keeps none of the edit.
+replay once, after the last change. One test checks that successful batch edits match the
+engine's last edit. Another checks that a later refusal rolls back the full batch.
 
 ## The three screens
 
-The app opens on **Land**. A sheet, **Add a relative**, adds one fact. **Worksheet** is the sheet
-for a lawyer. Every number on them is read from the store or comes from the engine's plans.
+The iPhone app opens on **Land**. Open the **Add a relative** sheet to add a child. Open
+**Worksheet** to see the shares and the records that explain them. The figures come from the
+store or the engine's plans.
 
 **First launch** (`FamilySession.open`, every launch): the bundled store is checked against
 `data/MANIFEST.sha256`, opened read-only, and its owners are read at every settled death's date.
@@ -203,25 +203,24 @@ Then the app copies it, runs `clear_derived`, settles each settled death again i
 transaction, and reads the owners at the same dates. The engine cell reads
 `RELATE 1.5.0 / VERIFIED ON THIS PHONE` only when every death settled again, every figure is
 equal, and there was at least one date to compare. Otherwise it reads `THIS COPY DID NOT VERIFY`
-and edits are off. The version is the `dbms.components()` row named `Relate`. A planted test
-changes one figure, refuses one death, and empties the comparison; each fails to verify. The
-launch holds the session busy like every other action, so a family worked out on the form can't
-be shown and then replaced by the court family (a test runs **Work out shares** while the launch
-replay finishes; it failed before this hold).
+and edits are off. The version is the `dbms.components()` row named `Relate`. The verdict test
+checks a changed figure, a refused death and an empty comparison. Each fails verification.
+Launch holds the session busy until the replay finishes. A test calls **Work out shares** during
+launch and checks that the app cannot start the entry yet.
 
-**Land**: the engine cell; the tract's name from the store; the as-of date (the end of the
-selected death's date range); the headline (owner count, smallest share); the land bar (one lime
-block per owner, its width the share); the owner list; **Previous death** and **Next death**; the
-limit line "Owners under the facts entered here. A lawyer confirms who must sign."; and **About**,
-which opens a sheet that says the app covers Georgia law only, opens on a real family from a 1924
-Georgia court case, clears what you add the next time it opens, and collects no data, with "Not
-legal advice" and a **Privacy policy** link (`AboutSheet.swift`; App Review asks for a privacy
-link inside the app, and `check_listing.py` checks it is the store's privacy URL). The headline,
-bar and list are a `@LiveQuery` over the shared `holdings` statement (`OwnersPanel`), so a
-committed edit redraws them with no reload call. While a changed query reads (another date, or
-another family's store), the panel shows "Reading the store", never the rows it read before. A
-share too large for the store shows the `share_arithmetic_out_of_range` stop card instead of a
-crash.
+**Land** shows the engine cell, tract name, owner count, smallest share and owner list. The as-of
+date is the end of the selected death's date range. The land bar sizes segments by share, uses
+the web's patterns and labels, and folds small shares together when space runs out. The owner
+list uses the same patterns. **Previous death** and **Next death** move through the dates.
+**Next death** is the green action. The limit line reads "Owners under the facts entered here.
+A lawyer confirms who must sign."
+
+**About** says the app covers Georgia law, opens on a family from a 1924 Georgia court case,
+clears what you add at the next launch and collects no data. It shows "A worksheet to bring to
+a lawyer. Not legal advice." and a **Privacy policy** link. `check_listing.py` checks the URL.
+The headline, bar and list use `@LiveQuery` over `holdings` in `OwnersPanel`. A committed edit
+redraws them. The panel shows "Reading the store" while it loads another date or family. A share
+too large for the store shows the `share_arithmetic_out_of_range` stop card.
 
 **Add a relative**: a preset, "A child nobody listed" (a child of the last person whose death
 settled, alive on the record's latest date), and a short form (name or role, child of, born
@@ -231,29 +230,28 @@ and fix from the bundled `docs/refusals.json` (the same words the page shows), t
 sentence, and "Nothing was saved. The last good result stays." Undo makes a fresh working copy,
 checks it again, and replays every committed edit but the last.
 
-**Worksheet**: for the selected date, each owner with the share as a fraction, every line of
-descent with the rule title, the quoted words and the source for each step, the facts still
-missing (an owner who died with heirs not entered; a death whose date range includes the date),
-the limit line, the date made, the Relate version, the store's SHA-256, and "A worksheet to bring
-to a lawyer. Not legal advice." The lines of descent follow each settled death's plan from the
-tract's first holder, as `holdings` follows `PASSED_TO`; a test checks that their count equals
-the `paths` column for every owner on every date, and a planted control (no plans) fails it.
-**Share** sends a US Letter PDF; **Print** opens the print controller with the same PDF. The PDF
-is written to a `worksheets` folder in the app's temporary directory, which launch removes with
-the working copy, so what a person added leaves the phone only if they share or print it. Launch
-also removes any `Every Heir worksheet *.pdf` that builds 1 to 4 wrote straight into the
-temporary directory, and leaves other files there.
+**Worksheet** shows each owner's share and how each line of descent adds to it. It shows the
+arithmetic for each transfer and the date or date range, rule title, quote and source for each
+death. It also shows missing facts, the limit line, the date made, the Relate version and the
+store's SHA-256. The last line reads "A worksheet to bring to a lawyer. Not legal advice."
+The lines follow settled deaths from the first holder, as `holdings` follows `PASSED_TO`.
+A test compares their count with `paths` for every court owner and date. Removing the plans
+makes that check fail.
+
+**Share** opens the system share sheet for a US Letter PDF. **Print** opens the print controller
+with the same PDF. Launch clears the working copy and the `worksheets` folder in the app's
+temporary directory. It also clears `Every Heir worksheet *.pdf` files that builds 1 to 4 wrote
+directly in the temporary directory. Other files there stay in place.
 
 Each step quotes the law the way the engine's export does. `quotes_cited` reads, for every
 (era, quote id) a planned share cites, the store's `cite`, `text`, `reading_text` and `url`.
-The worksheet shows `reading_text` (the engine joins the scan's line-break hyphens; the app
-changes neither text), then the `cite`, verbatim, as a link to the source, and keeps `text`
-behind "Text as scanned". That is the scan's text layer kept verbatim, which the rules file
-records as differing from the checked page wording in small ways (case, line-break hyphens), so
-the app does not call it the exact words. The PDF prints the reading text and
+The worksheet shows `reading_text` and links to the source with `cite` as the label. The engine
+joins the scan's line-break hyphens for `reading_text`. When the two texts differ, the worksheet
+puts `text` behind "Text as scanned". The rules file records differences in case and line-break
+hyphens between the scan's text layer and the checked page. The PDF prints the reading text and
 "Source: <cite>, <url>". A test checks that the store's rows equal the export's `quotes` list,
 and finds each step's expected quote from the export alone (the giver's death, its era, the
-quote id of the share to that heir); an emptied lookup and a swap of quotes each fail it.
+quote id of the share to that heir). Emptying the lookup or swapping the quotes fails the test.
 
 The worksheet reads owners from the store and lines from the snapshot, so it is never built
 across an edit: the button is disabled while an edit or Undo runs, `worksheet()` refuses to
@@ -268,42 +266,46 @@ in `ios/EveryHeir/Fonts/` with their licenses (SHA-256 `56dfb12f...36a0` and
 The app icon is the web page's mark: the court family's land as a bar, half, then eighths, then
 fortieths (`ios/scripts/make_app_icon.py` places the strokes from those fractions).
 
-The four UI tests (`EveryHeirUITests`) drive the app on the Simulator: launch shows the court
-family's headline (count and smallest share from the engine's export); the preset child changes
-the owner count; a child born in the year the parent died shows the stop card and leaves the
-owner count and every owner row as they were; the worksheet holds "Not legal advice". For the
-second and third, `FamilySessionTests` checks the same edits below the screen: the preset
-commits, the shares still sum to exactly 1, and Undo restores the owners; the break edit is
-refused as `birth_unclear`, as the Python engine refuses it, and the store is unchanged.
+`ThreeScreensUITests` checks the court headline, the preset edit, a refusal, the worksheet,
+About and the main action. `OwnFamilyUITests` drives the entry form and the court example.
+See [the test function counts](mobile-test.md#test-functions-in-the-source). `FamilySessionTests`
+checks that the preset commits, the shares sum to 1 and Undo restores the owners. It checks that
+`birth_unclear` leaves the store unchanged.
 
 ## Start your own family
 
-**Start your own family** on Land opens the web's own-family form on the phone: the same
-sections, fields, choices and words, in the same order, in one scrolling form. Its top line is
-"Your facts stay on this phone unless you print, save or share the worksheet." Nothing is entered
-until **Work out shares**. Then the app checks the form as the web does, with the web's words,
-copies the shipped `rules-only.rl` (checked against `data/MANIFEST.sha256`), enters the calls in
-the form's order (the first holder, their holding, each heir, each marriage, each child link),
-settles the first holder's death and reads the owners. A refusal shows the stop card under
-"Shares stopped" and the family shown stays. That includes owners that settle but don't fit 64
-bits (`share_arithmetic_out_of_range`, as the engine stops reading them), and each date is
-refused at its own call, in the engine's order: a first holder's death range that runs backwards
-is `bad_date_range` at the first call, ahead of an heir's evidence date that is not a real day
-(`bad_value` at that heir's call). On success the entered family is shown, the engine
-cell reads `RULES VERIFIED ON THIS PHONE`, edits are off, and the worksheet words each child link
-under every share it passes through. **Back to court family** checks the shipped store again.
-One field differs from the web: the phone's evidence date is typed, so the phone also refuses a
-date not written as YYYY-MM-DD, where the web's date input only takes a date.
+**Start your own family** on Land opens the family entry form. Its top line reads "Your facts
+stay on this phone unless you print, save or share the worksheet." **Try the 1899 court death**
+fills the form from the bundled Reed v. Norman export and leaves the widow's election to answer.
+Both apps check that export against `data/MANIFEST.sha256`.
 
-The widow's election question shows only when the web would show it: a rule era that needs the
-election spans the death, a wife survives the first holder, and a child line survives. The app
-reads those eras with the shared `cypher/election_eras.cypher`, from the shipped rules-only store
-opened read-only, when the form opens. **Work out shares** stays off until the eras are read, as
-on the web. A test compares the eras read with the rules-only store's export
+**Work out shares** checks the form and copies `rules-only.rl` after checking its SHA-256.
+The app enters the first holder, holding, heirs, marriages and child links in that order.
+The phones check that each typed evidence date has the form YYYY-MM-DD. A date with the right
+form is checked at its own call. A backwards death range is `bad_date_range` at the first
+holder's call. An heir's evidence date that is not a real day is `bad_value` at that heir's call.
+
+`StoreSettle.settleAll` on iPhone and `StoreRunner.settleAll` on Android work through recorded
+deaths in date order. They settle a death when the person held an original share or received one
+from an earlier settlement. The first refusal stops the replay. An entry refusal or a refusal
+before any death settles shows the stop card under "Shares stopped" and keeps the family on
+screen. A later refusal leaves the earlier settlements available. The timeline includes the
+refused death and explains the stop. The family opens at its latest settled date. If an opening
+share does not fit 64 bits, `share_arithmetic_out_of_range` stops the form.
+
+On success, the engine cell includes `RULES VERIFIED ON THIS PHONE`. The worksheet shows each
+child-link sentence on its share path. **Back to court family** checks the shipped store again.
+
+The widow's election appears when a rule era that needs it spans the first holder's death and
+both a wife and a child line survive. It stays hidden when an earlier check, such as unclear
+survivorship or a descent beyond the limit, would stop the settlement. A different qualifying
+widow clears the previous answer. The apps read the rule eras with `cypher/election_eras.cypher`
+from the rules-only store opened read-only. **Work out shares** stays off until that read ends.
+A test compares the eras with the rules-only store's export
 (`data/export/rules-only.json`, its Rule nodes with `requires_election`), and a test enters a
-first holder who died in 1950, a widow and a child: Unknown is refused as `election_unknown`, a
-child's part gives each 1/2, and dower gives the child 1/1, as the Python engine gives them for the
-same family. A planted control (no eras read) fails both.
+first holder who died in 1950, a widow and a child. "Unknown" is refused as `election_unknown`.
+"Child's part" gives each 1/2. "Dower" gives the child 1/1. The Python engine gives the same
+shares for this test fixture. A planted control that returns no eras fails both tests.
 
 `vectors/from-empty.json` replays the engine's own entry calls on a copy of the rules-only store
 on both phones: 16 steps, with three refused (`bad_value` for a denominator past 64 bits,
@@ -312,45 +314,63 @@ node and relationship as it was. The tests read `num` and `den` as text, since o
 past what a 64-bit integer holds, and check it is read exactly. A planted control that parses the
 denominator as a number fails.
 
-The App Store build 6 has the court family, edits, refusals, the worksheet and About. "Start your
-own family" is in the source and the Android APK, not in the App Store build.
+See [the dated phone runs](mobile-test.md) for the features tested in each archived build.
 
 ## The local gate
 
-`ios/scripts/ci-local-ios.sh` runs every iPhone check and then the repo's CI steps, each bare,
-with its output in `ios/build/ci-local/<check>.log` and every exit code in
-`ios/build/ci-local/summary.txt`. It exits 1 if any check failed. `--no-sim` skips the
-Simulator run.
+Both phone scripts run each check directly. They write `<check>.log` and `summary.txt` with exit
+codes under `ios/build/ci-local/` or `android/build/ci-local/`. A failed check gives exit 1.
 
-- `ios/scripts/guards.py cypher`: no `MATCH`, `CREATE` or `MERGE` in any file under `ios/` or
-  `android/`, since the apps run only the statements bundled from `cypher/`.
-- `ios/scripts/guards.py network`: no networking API named in app code (`ios/EveryHeir`,
-  `android/app/src/main`).
-- Both walk the files git tracks plus untracked files it does not ignore, skip binaries, and
-  fail if they walked fewer files than a floor. `guards.py control <guard>` plants a hit under
-  each root, checks that the guard fails and names it, and deletes the planted file; the gate
-  runs both controls.
-- Then: the core's tests, the three vector `--check` runs, the App Store text check and its
-  controls (`ios/app-store/check_listing.py`), `build-ios.sh test` (the app's unit tests and the
-  UI tests), ruff, mypy, pytest, the Relate version check, the AI-trailer check, the
-  research leak guard and gitleaks over the whole history.
+Both scripts start with these guards and their controls:
 
-The submit gate NG2, item by item, with the Ad Hoc install for a real iPhone and the screenshot
-capture, is in `docs/mobile-test.md`.
+- `guards.py cypher` checks text under `ios/` and `android/` for the words `MATCH`, `CREATE`
+  and `MERGE`. The apps use the statements bundled from `cypher/`.
+- `guards.py network` checks for networking symbols in `ios/EveryHeir`,
+  `ios/EveryHeirCore/Sources`, `android/app/src/main` and `android/core/src/main`.
+- The guards walk tracked and unignored untracked files, skip binaries and their own script,
+  and require a minimum file count. Each control plants files, checks that the guard fails
+  and names each one, then removes them.
 
-    ios/scripts/ci-local-ios.sh
+`ios/scripts/ci-local-ios.sh` then runs:
 
-`android/scripts/ci-local-android.sh` is the same for the Android app, with its output in
-`android/build/ci-local/`. It runs the same four guards, the AAR fetch control
-(`test-fetch-relate-aar.sh`), the core and edit vector `--check` runs, the Kotlin core's JVM
-tests, a debug build, `check-apk.sh` (no `android.permission.INTERNET` in the merged
-manifest), the instrumented tests on a running emulator (the N1 contract spike, on the
-recorded fixture store in `ios/build/fixtures` after `build_fixture_store.py --check` passes,
-then the store parity tests and the screens), and the repo's CI steps. The emulator's serial
-goes in `ANDROID_SERIAL`, so a phone plugged in at the same time is never the target.
-`--no-emu` skips the emulator run. It stops the Gradle daemons at the end.
+1. `swift test --package-path ios/EveryHeirCore`.
+2. `make_core_vectors.py`, `make_edit_vectors.py` and `make_hash_vectors.py` with `--check`.
+3. `check_listing.py` and `check_listing.py --controls`.
+4. `ios/scripts/build-ios.sh test`. It checks the default fixture store and runs the app unit and
+   UI tests. The gate shuts down its own Simulator after the test step. `--no-sim` skips this step.
 
-    android/scripts/ci-local-android.sh
+```bash
+ios/scripts/ci-local-ios.sh
+```
+
+`android/scripts/ci-local-android.sh` then runs:
+
+1. `test-fetch-relate-aar.sh` against the local Maven folder for the pinned library.
+2. `make_core_vectors.py` and `make_edit_vectors.py` with `--check`.
+3. `build-android.sh :core:test --rerun` for the Kotlin core's JVM tests.
+4. `build-android.sh assembleDebug`, `check-apk.sh` to check the debug APK's app id and reject
+   `INTERNET` permission, and `test-court-export-pin.sh` for the bundled Reed v. Norman export.
+5. `build_fixture_store.py --check` on `ios/build/fixtures`, then `connectedDebugAndroidTest`
+   with that fixture and the running emulator's serial in `ANDROID_SERIAL`. The gate records a
+   failure if no emulator is running. `--no-emu` skips the fixture and emulator checks.
+
+```bash
+android/scripts/ci-local-android.sh
+```
+
+Both scripts finish with the validation steps from the CI `checks` job:
+
+- `uv run ruff check` and `uv run ruff format --check`.
+- `uv run mypy` and `uv run pytest`.
+- `uv run python -I scripts/relate_version_assert.py --cli relate`.
+- `scripts/no_ai_trailers.sh` and `scripts/research_leak_guard.sh`.
+- `gitleaks git --redact --log-opts=--all .`.
+
+The CI `web` job handles npm lint, typecheck, test and build. The Android script also runs
+`./gradlew --stop` at the end.
+
+See [the phone test record](mobile-test.md) for Ad Hoc install, device checks and screenshot
+capture.
 
 The same instrumented tests run on a real phone by its serial:
 
@@ -366,13 +386,13 @@ test failed at setup with `NoSuchMethodException`.
 The release key is a PKCS12 keystore outside the repo
 (`~/.config/every-heir/every-heir-release.jks`). Its password is in the macOS Keychain only
 (service `every-heir-android-release`, account `keystore`). `android/release-signing.lock`
-holds the certificate's public SHA-256. With Play App Signing this key is the upload key.
+holds the certificate's public SHA-256. This key signs the APK for the GitHub Release.
 
     android/scripts/release-android.sh
 
-The script refuses a keystore inside the repo and one whose certificate is not the lock's. It
-reads the password into the environment of one Gradle run with no daemon, so the password is
-never an argument, never printed and never in a file. Gradle takes the signing config from
+The script checks that the keystore is outside the repo and its certificate matches the lock.
+It reads the password from Keychain. It passes the password to `keytool` and the no-daemon
+Gradle run in the environment. Gradle takes the signing config from
 `EVERY_HEIR_RELEASE_STORE_FILE`, `EVERY_HEIR_RELEASE_STORE_PASSWORD` and
 `EVERY_HEIR_RELEASE_KEY_ALIAS`, and `packageRelease` fails without them, so an unsigned release
 cannot pass as a signed one. The outputs go to `android/build/release/every-heir-<version>.apk`
@@ -393,39 +413,48 @@ and `.aab`, each with a SHA-256 sidecar. Then each check runs bare, with its exi
   (from the shell's `printf` builtin), so no argument or environment variable holds it. A public
   string from the bundled refusal catalog must be found inside a compressed entry, which proves
   the scan decompresses.
+- `shasum -a 256 -c` verifies the sidecar for each release file.
 
 The real-phone record (N9 and NG4) is in `docs/mobile-test.md`.
 
 ## iPhone builds in App Store Connect
 
-| Version | Build | Uploaded | State | How to check |
-|---|---|---|---|---|
-| 1.0 | 1 | 2026-12-02 (altool: "UPLOAD SUCCEEDED with no errors") | `processingState` VALID | `ios/scripts/asc_status.py <key id> builds` |
-| 1.0 | 2 | 2026-12-02 (altool: "UPLOAD SUCCEEDED with no errors"; the three screens, fonts, icon) | `processingState` VALID | `ios/scripts/asc_status.py <key id> builds` |
-| 1.0 | 3 | 2026-12-02 (altool: "UPLOAD SUCCEEDED with no errors"; cited quotes in the worksheet, the keyboard fix; `check-ipa.sh` and `scan-binary.sh` pass, `cypher/` 36 files) | `processingState` VALID | `ios/scripts/asc_status.py <key id> builds` |
-| 1.0 | 4 | 2026-12-02 (altool success; engine `9aa92aa` with `married_in_line`, the worksheet guard, the About sheet, "Text as scanned"; `check-ipa.sh` and `scan-binary.sh` pass, `cypher/` 39 files, executable UUID `4FB34C78` in the archive, App Store and Ad Hoc IPAs; Ad Hoc installed on the test iPhone 17 Pro, read back as 1.0 (4)) | `processingState` VALID | `ios/scripts/asc_status.py <key id> wait 4` |
-| 1.0 | 5 | 2026-12-02 (altool success after `upload-ios.sh` matched the archive's UUID; the refresh-failure fix and worksheet PDFs cleared at launch; `check-ipa.sh` and `scan-binary.sh` pass, executable UUID `ED2E0EDB` in the archive, App Store and Ad Hoc IPAs; Ad Hoc installed on the test iPhone 17 Pro, read back as 1.0 (5)) | `processingState` VALID | `ios/scripts/asc_status.py <key id> wait 5` |
-| 1.0 | 6 | 2026-12-02 (the round 3 fixes and the engine at `7b49e1c`; `upload-ios.sh` matched the archive's UUID and passed `check-ipa.sh` on the file it sent; `scan-binary.sh` passes, executable UUID `EEA533AA` in the archive, App Store and Ad Hoc IPAs; Ad Hoc installed on the test iPhone 17 Pro, read back as 1.0 (6)) | `processingState` VALID | `ios/scripts/asc_status.py <key id> wait 6` |
+These are the builds recorded on December 2, 2026.
 
-Build 6, the one in App Review, is lane/mobile `85fd9cc` with the engine at `7b49e1c`: the last
-commit on that line before the archive was created (2026-12-02 08:52:40 EST. The next,
-`bafa4b4`, is from 08:54:36.). Nothing after it is in an uploaded build, including the merge of
-main with engine `a63ae0a6` and its child-link sentences.
+| Version | Build | Uploaded | Recorded state |
+|---|---|---|---|
+| 1.0 | 1 | 2026-12-02. altool reported "UPLOAD SUCCEEDED with no errors". | `processingState` VALID |
+| 1.0 | 2 | 2026-12-02. Three screens, fonts and icon. altool reported success. | `processingState` VALID |
+| 1.0 | 3 | 2026-12-02. Worksheet citations and keyboard fix. The IPA and binary checks passed. The bundle held 36 Cypher files. | `processingState` VALID |
+| 1.0 | 4 | 2026-12-02. Engine `9aa92aa`, worksheet guard, About and "Text as scanned". The IPA and binary checks passed. The bundle held 39 Cypher files. The archive and both IPAs had UUID `4FB34C78`. The iPhone read back the Ad Hoc install as 1.0 (4). | `processingState` VALID |
+| 1.0 | 5 | 2026-12-02. Refresh failure fix and PDF cleanup at launch. The IPA and binary checks passed. The archive and both IPAs had UUID `ED2E0EDB`. The iPhone read back the Ad Hoc install as 1.0 (5). | `processingState` VALID |
+| 1.0 | 6 | 2026-12-02. Round 3 fixes and engine `7b49e1c`. `upload-ios.sh` matched the archive UUID and checked the IPA it sent. The binary check passed. The archive and both IPAs had UUID `EEA533AA`. The iPhone read back the Ad Hoc install as 1.0 (6). | `processingState` VALID |
+| 1.1 | 7 | 2026-12-02. "Start your own family". See [the build 7 record](mobile-test.md#build-7-11-start-your-own-family). | `processingState` VALID |
+| 1.1 | 8 | 2026-12-03. The 1982, 1985 and 2022 to 2027 eras, every-death settling and the unclear-date card. `upload-ios.sh` matched the archive UUID `3A933435` and checked the IPA it sent, SHA-256 `2b23bfb00a3c05807cc4a15a8031e9e59e1706899fa499b8b565d41364a429ca`. The binary check passed. | `processingState` VALID |
+
+Build 6, the build Apple approved, came from `85fd9cc` with engine `7b49e1c`.
+The archive was created at 08:52:40 EST. The next commit, `bafa4b4`, was at 08:54:36 EST.
+The archive predates engine `a63ae0a6` and its child-link sentences.
 
 Build 6 was submitted to App Review on December 2, 2026 at 12:52 PM ET (review submission ee034054), set for manual release.
+Apple approved build 6 on December 3, 2026. App Store Connect then read version 1.0 as `PENDING_DEVELOPER_RELEASE`, with manual release.
 
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
-Uploading delivers a build for processing only: these scripts submit nothing for review and
-create no TestFlight group or link.
+Uploading delivers a build for processing. Review submission is a separate App Store Connect
+action.
 
-Shipping a build is maintainer-only: it needs an App Store Connect API key, which no one
-running the product needs, so the key id is an argument to each tool and is not in
-`.env.example`. Raise `CURRENT_PROJECT_VERSION` in `ios/project.yml`, then, with `<key>` the
-id of a key in `~/.appstoreconnect/private_keys`:
+Use this command to list recent builds and their processing states.
+
+    uv run --with pyjwt --with cryptography python ios/scripts/asc_status.py <key id> builds
+
+Shipping a build needs an App Store Connect API key. `<key>` is the id of a key in
+`~/.appstoreconnect/private_keys`. Raise `CURRENT_PROJECT_VERSION` in `ios/project.yml` for a new
+archive. `archive-ios.sh` reads `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` from that file
+and uses the name `EveryHeir-<version>-<build>` for the archive and export folder.
 
     ios/scripts/archive-ios.sh <key>        # archive, export, check the IPA
-    ios/scripts/scan-binary.sh ios/build/archives/EveryHeir-1.0-<build>.xcarchive
-    ios/scripts/upload-ios.sh <key> ios/build/export/EveryHeir-1.0-<build>/EveryHeir.ipa
+    ios/scripts/scan-binary.sh ios/build/archives/EveryHeir-<version>-<build>.xcarchive
+    ios/scripts/upload-ios.sh <key> ios/build/export/EveryHeir-<version>-<build>/EveryHeir.ipa
     uv run --with pyjwt --with cryptography python ios/scripts/asc_status.py <key> wait <build>
 
 - `upload-ios.sh` first finds the archive named by the IPA's version and build, and exits 1
@@ -435,12 +464,6 @@ id of a key in `~/.appstoreconnect/private_keys`:
   both checks and uploads nothing.
 - The key must have access to cloud-managed distribution certificates. With a key that lacks
   it, export stops with "Cloud signing permission error".
-- `asc_version.py <key> prepare <build>` fills the App Store version from `listing.json` and the
-  copies `check_listing.py` writes (it refuses while that check fails or a copy is stale): the
-  version text, copyright and MANUAL release; the app's name, subtitle, privacy policy URL; the
-  four screenshots in the 6.9-inch slot (`APP_IPHONE_67`), each read back COMPLETE; the review
-  contact, copied from the TestFlight one and never printed; a free price; every territory; and
-  the build. Each step is read back. It creates no review submission. `survey` only reads.
 - `device-test-ios.sh <key> <udid> <test id> ...` runs chosen tests on a registered, paired
   iPhone with development signing (`-allowProvisioningUpdates`). It installs the Debug app and
   the UI-test runner, so afterwards uninstall both and reinstall the Ad Hoc build with
@@ -456,6 +479,29 @@ id of a key in `~/.appstoreconnect/private_keys`:
   (`ios/scripts/xcodebuild-env.sh`), because Xcode writes the build environment into
   `ios/build/**/XCBuildData` and would otherwise copy any exported credential to disk.
 
+### Prepare an App Store update
+
+    uv run --with pyjwt --with cryptography python -I ios/scripts/asc_version.py <key> survey
+    uv run --with pyjwt --with cryptography python -I ios/scripts/asc_version.py \
+        <key> prepare <build> [--dry-run] [--replace-screenshots]
+
+`survey` reads the App Store version named by `MARKETING_VERSION`. `prepare` finds or creates its
+draft and attaches a valid build for that version. It checks `listing.json` and the generated
+copies before it writes. It sets the en-US listing, including What's New for an update, manual
+release, review contact and notes, free pricing and availability. It reads the changes back.
+The review contact comes from TestFlight and its values are masked in the output.
+
+`--dry-run` reads App Store Connect and prints planned writes with placeholders for new records.
+Use `--path A` to prepare an update after version 1.0 reaches `READY_FOR_DISTRIBUTION`.
+Use `--path B` after version 1.0 reaches `DEVELOPER_REJECTED`.
+Path B renames that record to `MARKETING_VERSION` and omits What's New for the first release.
+A dry run of either path shows the required manual step while version 1.0 awaits release.
+Add `--plan-submit` to a dry run to see the review requests. Submit in App Store Connect.
+With `--path` or `--plan-submit`, a dry run uses a placeholder ID for a build with no upload.
+`--replace-screenshots` allows replacement of a different or incomplete en-US 6.9-inch iPhone
+set (`APP_IPHONE_67`). The script keeps matching screenshots when the names, file contents and
+order match and every upload is `COMPLETE`.
+
 ## What the iPhone binary contains
 
 From `ios/scripts/scan-binary.sh` on the build 2 archive:
@@ -463,8 +509,8 @@ From `ios/scripts/scan-binary.sh` on the build 2 archive:
 - One Mach-O, the app executable (22,076,480 bytes). The Relate core is linked into it
   statically from `librelate_ffi.a`. It links Foundation, libobjc, libSystem, libc++, Combine,
   CoreFoundation, CoreGraphics, CoreText, CoreTransferable, SwiftUI, UIKit and the Swift
-  runtime libraries, nothing else. Build 1 linked the first five and SwiftUI; the worksheet's
-  PDF, Print and Share added the rest.
+  runtime libraries. Build 1 linked the first five and SwiftUI. The worksheet's PDF, Print and
+  Share added the rest.
 - No crypto or TLS library: OpenSSL, BoringSSL, rustls, ring, aws-lc, Poly1305, AES-GCM,
   ChaCha20-Poly1305, HMAC, X25519, Ed25519, webpki, native-tls and security-framework all
   count 0, in the executable's bytes and in the dSYM's 45,994 symbols.
@@ -478,9 +524,9 @@ From `ios/scripts/scan-binary.sh` on the build 2 archive:
 - Required-reason APIs imported: `stat`, `fstat`, `fstatat`, `lstat` (file timestamps), from
   the Relate storage engine. Declared with reason C617.1 in
   `ios/EveryHeir/PrivacyInfo.xcprivacy`, as Relate's own manifest does.
-- 41 Rust crates appear in the executable; none is a crypto, TLS, hash or HTTP crate.
-- Two fonts, Phudu and Geist Mono, as data files beside their OFL texts; the one-Mach-O count
-  shows they carry no code.
+- 41 Rust crates appear in the executable, with zero crypto, TLS, hash or HTTP crates.
+- Two fonts, Phudu and Geist Mono, ship as data files beside their OFL texts. The app executable
+  is the only Mach-O.
 - Controls: the new checks fail on the build 1 archive (no `StoreCheck`) and IPA (no fonts),
   and on a copy of the build 2 executable with a CryptoKit path or a `sha2` crate path
   appended.

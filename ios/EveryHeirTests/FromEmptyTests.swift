@@ -140,6 +140,51 @@ final class FromEmptyTests: XCTestCase {
         XCTAssertNotEqual(url, try BundledStore.verifiedURL(.court))
     }
 
+    func testAnOverlappingDeathDateStopsTheLandRead() async throws {
+        // Test fixture. Three siblings inherited before their death ranges began.
+        let db = try rulesOnlyCopy()
+        let tract = "tract"
+        let branches = [
+            ("early", "Early child", "2005-02-01", "2005-06-01"),
+            ("late", "Late child", "2005-04-01", "2005-12-31"),
+            ("later", "Later child", "2005-05-01", "2006-01-31"),
+        ]
+        var calls: [StoreEntry.Call] = [
+            .person(Edit.Person(id: "first", name: "First holder", died: try Self.range(["2001-03-01", "2001-03-01"]))),
+            .holding(Edit.Holding(person: "first", tract: tract, tractName: "Test tract", num: "1", den: "1")),
+        ]
+        for (id, name, from, to) in branches {
+            let heir = "\(id)-heir"
+            calls += [
+                .person(Edit.Person(id: id, name: name, died: try Self.range([from, to]))),
+                .person(Edit.Person(id: heir, name: "Child of \(name)", aliveOn: try Self.day("2010-01-01"))),
+                .child(child: id, parent: "first"),
+                .child(child: heir, parent: id),
+            ]
+        }
+        for call in calls {
+            let reason = try await StoreEntry.enter(call, on: db)
+            XCTAssertNil(reason)
+        }
+        let (plans, stopped) = try await StoreSettle.settleAll(of: tract, on: db)
+        XCTAssertNil(stopped)
+        XCTAssertEqual(plans.count, 4)
+        let snapshot = try await FamilySession.read(db, plans: plans, stopped: stopped)
+        let overlap = try XCTUnwrap(snapshot.moments.first { $0.id == "early" })
+        XCTAssertEqual(overlap.asOf.description, "2005-06-01")
+        XCTAssertEqual(overlap.unclearRanges, [
+            "Late child died between April 1, 2005 and December 31, 2005.",
+            "Later child died between May 1, 2005 and January 31, 2006.",
+        ])
+        let last = try XCTUnwrap(snapshot.moments.last)
+        XCTAssertEqual(last.asOf.description, "2006-01-31")
+        XCTAssertTrue(last.unclearRanges.isEmpty)
+        let owners = try await db.read { tx in
+            try StoreHoldings.owners(of: tract, asOf: last.asOf.description, in: tx)
+        }
+        XCTAssertEqual(Set(owners.map(\.owner)), ["early-heir", "late-heir", "later-heir"])
+    }
+
     func testEveryFromEmptyStepMatchesTheEngine() async throws {
         let vector = try vector()
         XCTAssertEqual(vector.label, "test fixture, not evidence")

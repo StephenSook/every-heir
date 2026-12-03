@@ -2,7 +2,7 @@
   "note": "Test fixture, not evidence. Role-named families entered one call at a time into a copy of data/rules-only.rl, then every death that holds a share settled in date order. Each expect is the Python engine's own output in release mode.",
   "label": "test fixture, not evidence",
   "mode": "release",
-  "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
+  "rules_sha256": "fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d",
   "cases": {
     "three_generations": {
       "entries": [
@@ -293,6 +293,178 @@
           "b": "1/2"
         },
         "2005-06-01": {
+          "a": "1/2",
+          "b": "1/2"
+        }
+      }
+    },
+    "death_in_2026": {
+      "entries": [
+        {
+          "call": "add_person",
+          "args": {
+            "id": "x",
+            "name": "first holder",
+            "died": [
+              "2026-06-01",
+              "2026-06-01"
+            ],
+            "sex": "M"
+          }
+        },
+        {
+          "call": "add_holding",
+          "args": {
+            "person": "x",
+            "tract": "tract",
+            "tract_name": "the home place",
+            "num": 1,
+            "den": 1
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "a",
+            "name": "child a",
+            "alive_on": "2026-12-31"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "a",
+            "parent": "x"
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "b",
+            "name": "child b",
+            "alive_on": "2026-12-31"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "b",
+            "parent": "x"
+          }
+        }
+      ],
+      "settled": [
+        {
+          "person": "x",
+          "era": "ga-ocga-53-2-1-2022",
+          "shares": {
+            "a": "1/2",
+            "b": "1/2"
+          }
+        }
+      ],
+      "owners": {
+        "2026-06-01": {
+          "a": "1/2",
+          "b": "1/2"
+        }
+      }
+    },
+    "death_on_2027_01_01": {
+      "entries": [
+        {
+          "call": "add_person",
+          "args": {
+            "id": "x",
+            "name": "first holder",
+            "died": [
+              "2026-06-01",
+              "2026-06-01"
+            ],
+            "sex": "M"
+          }
+        },
+        {
+          "call": "add_holding",
+          "args": {
+            "person": "x",
+            "tract": "tract",
+            "tract_name": "the home place",
+            "num": 1,
+            "den": 1
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "a",
+            "name": "child a",
+            "alive_on": "2027-06-01"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "a",
+            "parent": "x"
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "b",
+            "name": "child b",
+            "died": [
+              "2027-01-01",
+              "2027-01-01"
+            ]
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "b",
+            "parent": "x"
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "b1",
+            "name": "grandchild b1",
+            "alive_on": "2027-06-01"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "b1",
+            "parent": "b"
+          }
+        }
+      ],
+      "settled": [
+        {
+          "person": "x",
+          "era": "ga-ocga-53-2-1-2022",
+          "shares": {
+            "a": "1/2",
+            "b": "1/2"
+          }
+        },
+        {
+          "person": "b",
+          "refused_codes": [
+            "no_era"
+          ]
+        }
+      ],
+      "owners": {
+        "2026-06-01": {
+          "a": "1/2",
+          "b": "1/2"
+        },
+        "2027-01-01": {
           "a": "1/2",
           "b": "1/2"
         }

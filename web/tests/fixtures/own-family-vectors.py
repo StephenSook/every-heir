@@ -98,6 +98,33 @@ CASES: dict[str, dict[str, Any]] = {
         # After the refused death the share stays with child b, whose estate is not worked out.
         "dates": ["2001-03-01", "2005-06-01"],
     },
+    # A death in 2026 settles under the era that starts in 2022.
+    "death_in_2026": {
+        "entries": [
+            person("x", "first holder", died="2026-06-01", sex="M"),
+            HOLDING,
+            person("a", "child a", alive="2026-12-31"),
+            child("a", "x"),
+            person("b", "child b", alive="2026-12-31"),
+            child("b", "x"),
+        ],
+        "dates": ["2026-06-01"],
+    },
+    # The first holder's 2026 death settles. The rule book has no era for a death on 2027-01-01,
+    # so child b's death is refused and b's share stays with b, whose estate is not worked out.
+    "death_on_2027_01_01": {
+        "entries": [
+            person("x", "first holder", died="2026-06-01", sex="M"),
+            HOLDING,
+            person("a", "child a", alive="2027-06-01"),
+            child("a", "x"),
+            person("b", "child b", died="2027-01-01"),
+            child("b", "x"),
+            person("b1", "grandchild b1", alive="2027-06-01"),
+            child("b1", "b"),
+        ],
+        "dates": ["2026-06-01", "2027-01-01"],
+    },
 }
 
 

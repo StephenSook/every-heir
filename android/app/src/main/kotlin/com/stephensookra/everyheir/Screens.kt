@@ -1,7 +1,6 @@
 package com.stephensookra.everyheir
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,10 +24,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -45,10 +43,14 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stephensookra.everyheir.core.LandLayout
+import com.stephensookra.everyheir.core.PathArithmetic
+import com.stephensookra.everyheir.engine.AsOfRefusal
 import com.stephensookra.everyheir.engine.FamilySnapshot
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.Holding
@@ -57,12 +59,12 @@ import com.stephensookra.everyheir.engine.OwnFamilyEntry
 import com.stephensookra.everyheir.engine.OwnerReadFailure
 import com.stephensookra.everyheir.engine.StatuteQuote
 import com.stephensookra.everyheir.engine.Transfer
-import java.math.BigDecimal
-import java.math.MathContext
 
-internal const val legalFooter = "A worksheet to bring to a lawyer. Not legal advice."
+private const val disclaimer = "A worksheet to bring to a lawyer. Not legal advice."
+internal const val legalFooter = "Georgia only. " + disclaimer
+internal const val landLegal = "Georgia only. Not legal advice."
 internal const val limitLine = "Owners under the facts entered here. A lawyer confirms who must sign."
-internal const val diedStatus = "Died. Heirs not entered."
+internal const val estateStatus = "estate not worked out"
 internal const val nothingMissing = "None under the facts entered here."
 
 @Composable
@@ -138,25 +140,41 @@ private fun LandScreen(
                         Modifier.testTag("as-of"),
                     )
                 }
-                OwnersPanel(land, sharePaths)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Action("Previous death", { model.step(-1) }, Modifier.weight(1f).testTag("previous-death"),
-                        enabled = model.selected > 0)
-                    Action("Next death", { model.step(1) }, Modifier.weight(1f).testTag("next-death"),
-                        enabled = model.selected < snapshot.days.lastIndex)
+                for (line in snapshot.days.flatMap { it.moment.refusalLines() }) {
+                    Text(line, color = Palette.stop)
                 }
-                LimitLine()
+                val refusal = land.asOfRefusal
+                if (refusal == null) OwnersPanel(land, sharePaths) else AsOfRefusalCard(refusal)
+                val previous = snapshot.days.getOrNull(model.selected - 1)
+                val next = snapshot.days.getOrNull(model.selected + 1)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Action("Previous death", { model.step(-1) }, Modifier.fillMaxWidth().testTag("previous-death"),
+                            enabled = previous != null)
+                        if (snapshot.own && previous != null) {
+                            Label(previous.day.year.toString(), Modifier.testTag("previous-death-year"))
+                        }
+                    }
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Action("Next death", { model.step(1) }, Modifier.fillMaxWidth().testTag("next-death"), Palette.green,
+                            enabled = next != null)
+                        if (snapshot.own && next != null) {
+                            Label(next.day.year.toString(), Modifier.testTag("next-death-year"))
+                        }
+                    }
+                }
+                if (refusal == null) LimitLine()
                 if (snapshot.own) DeedsLine()
                 // The web's family actions: start your own family from the court family, or from
                 // an entered family start another one or go back to the court family.
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Action(
                         if (snapshot.own) "Start another family" else "Start your own family", startOwn,
-                        Modifier.fillMaxWidth().testTag("start-own-family"), enabled = !model.busy,
+                        Modifier.fillMaxWidth().testTag("start-own-family"), enabled = !model.busy, arrow = true,
                     )
                     if (snapshot.own) {
                         Action("Back to court family", model::backToCourt,
-                            Modifier.fillMaxWidth().testTag("back-to-court"), enabled = !model.busy)
+                            Modifier.fillMaxWidth().testTag("back-to-court"), enabled = !model.busy, arrow = true)
                     }
                 }
             }
@@ -166,10 +184,10 @@ private fun LandScreen(
         }
         BottomActions {
             if (snapshot?.own != true) {
-                Action("Add a relative", family, Modifier.weight(1f).testTag("add-relative"), Palette.ink, model.canEdit)
+                Action("Add a relative", family, Modifier.weight(1f).testTag("add-relative"), enabled = model.canEdit)
             }
             Action("Worksheet", model::requestWorksheet, Modifier.weight(1f).testTag("open-worksheet"),
-                Palette.slate, model.canOpenWorksheet)
+                enabled = model.canOpenWorksheet, arrow = true)
         }
     }
 }
@@ -199,7 +217,7 @@ private fun AboutSheet(close: () -> Unit) {
                 Modifier.testTag("about-cleared"),
             )
             Text("The app collects no data. It has no account and sends nothing anywhere.", Modifier.testTag("about-no-data"))
-            Text(legalFooter, Modifier.testTag("about-legal"), fontWeight = FontWeight.Bold)
+            Text(disclaimer, Modifier.testTag("about-legal"), fontWeight = FontWeight.Bold)
             val underlined = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
             val privacy = buildAnnotatedString {
                 withLink(LinkAnnotation.Url("https://every-heir-privacy.vercel.app/privacy", underlined)) {
@@ -251,7 +269,18 @@ private fun OwnersPanel(land: Land, sharePaths: (String) -> Unit) {
         return
     }
 
-    val owners = land.holdings.sortedWith(compareByDescending<Holding> { it.share }.thenBy { it.owner.name })
+    // Largest share first. The sort is stable, so equal shares keep the `holdings` statement's
+    // order (by owner id), as the land bar and the web page do: each row sits where its pattern
+    // sits on the bar.
+    val owners = land.holdings.sortedWith(compareByDescending<Holding> { it.share })
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    var barWidth by remember { mutableStateOf(0.0) }
+    val plan = remember(land.holdings, barWidth, density) {
+        LandBarPlan.of(land.holdings, barWidth) { text ->
+            with(density) { measurer.measure(text, mono).size.width.toDp().value.toDouble() }
+        }
+    }
     val smallest = owners.last().share
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val count = owners.size
@@ -268,48 +297,31 @@ private fun OwnersPanel(land: Land, sharePaths: (String) -> Unit) {
             Label("$smallest", color = Palette.ink, size = 24)
         }
     }
-    LandBar(owners)
+    LandBar(plan, owners.size, measurer) { barWidth = it }
+    Text(landLegal, Modifier.testTag("land-legal-line"), fontWeight = FontWeight.Bold)
     Column(Modifier.testTag("owner-list")) {
-        for (holding in owners) OwnerRow(holding) { sharePaths(holding.owner.id) }
+        for (holding in owners) OwnerRow(holding, plan.patterns[holding.owner.id]) { sharePaths(holding.owner.id) }
     }
 }
 
 @Composable
-private fun LandBar(owners: List<Holding>) {
-    val segments = owners.map {
-        BigDecimal(it.share.num).divide(BigDecimal(it.share.den), MathContext.DECIMAL64).toFloat()
-    }
-    Canvas(
-        Modifier.fillMaxWidth().height(48.dp).background(Palette.soft).border(1.dp, Palette.ink)
-            .semantics { contentDescription = "Land bar, ${owners.size} owners" }.testTag("land-bar"),
-    ) {
-        var left = 0f
-        for ((index, part) in segments.withIndex()) {
-            val end = (left + size.width * part).coerceAtMost(size.width)
-            drawRect(Palette.lime, Offset(left, 0f), Size(end - left, size.height))
-            if (index > 0) drawLine(Palette.ink, Offset(left, 0f), Offset(left, size.height), 1.5.dp.toPx())
-            left = end
-        }
-    }
-}
-
-@Composable
-private fun OwnerRow(holding: Holding, sharePaths: () -> Unit) {
+private fun OwnerRow(holding: Holding, pattern: LandLayout.Pattern?, sharePaths: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("owner-${holding.owner.id}")
             .clickable(role = Role.Button, onClickLabel = "Show share paths", onClick = sharePaths)
             .clearAndSetSemantics {
                 contentDescription = buildString {
                     append("${holding.owner.name}, ${holding.share.spoken()}")
-                    if (holding.owner.diedUnsettled) append(". $diedStatus")
+                    if (holding.owner.diedUnsettled) append(", $estateStatus")
                 }
             }.padding(vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
+        if (pattern != null) PatternSwatch(pattern, Modifier.padding(top = 5.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(holding.owner.name)
-            if (holding.owner.diedUnsettled) Text(diedStatus, color = Palette.stop, fontSize = 13.sp)
+            if (holding.owner.diedUnsettled) Text(estateStatus, color = Palette.stop, fontSize = 13.sp)
         }
         Label(holding.share.toString(), color = Palette.ink, size = 15)
         Text("›", color = Palette.quiet)
@@ -388,7 +400,7 @@ private fun AddRelativeSheet(snapshot: FamilySnapshot, model: FamilyViewModel, c
                         focus.clearFocus()
                         model.add(name, parent, born, alive)
                     },
-                    Modifier.fillMaxWidth().testTag("add-button"), Palette.ink, canEdit,
+                    Modifier.fillMaxWidth().testTag("add-button"), Palette.green, canEdit,
                 )
                 model.stop?.let { StopCard(it, Modifier.bringIntoViewRequester(report)) }
                 val before = model.before
@@ -482,6 +494,14 @@ internal fun StopCard(
 }
 
 @Composable
+private fun AsOfRefusalCard(refusal: AsOfRefusal) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (range in refusal.ranges) Text(range)
+        StopCard(refusal.stop, keptLine = false)
+    }
+}
+
+@Composable
 private fun WorksheetScreen(worksheet: OpenWorksheet, back: () -> Unit) {
     val context = LocalContext.current
     val (snapshot, land, made, text) = worksheet
@@ -497,11 +517,16 @@ private fun WorksheetScreen(worksheet: OpenWorksheet, back: () -> Unit) {
                 Title(snapshot.tract, 24)
                 Text("As of ${land.day}")
             }
-            MicroLabel("Owners")
-            for (holding in land.holdings) HoldingPaths(holding, "sheet-owner-${holding.owner.id}", snapshot::assumptions)
-            MicroLabel("Facts still missing")
-            for (line in land.missing.ifEmpty { listOf(nothingMissing) }) Text(line)
-            LimitLine()
+            val refusal = land.asOfRefusal
+            if (refusal == null) {
+                MicroLabel("Owners")
+                for (holding in land.holdings) HoldingPaths(holding, "sheet-owner-${holding.owner.id}", snapshot::assumptions)
+                MicroLabel("Facts still missing")
+                for (line in land.missing.ifEmpty { listOf(nothingMissing) }) Text(line)
+                LimitLine()
+            } else {
+                AsOfRefusalCard(refusal)
+            }
             if (snapshot.own) DeedsLine()
             Column(Modifier.testTag("store-hash"), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Label("Made $made on Relate ${snapshot.version}")
@@ -551,19 +576,40 @@ private fun HoldingPaths(holding: Holding, tag: String, assumptions: (Transfer) 
             Label(holding.share.toString(),
                 Modifier.clearAndSetSemantics { contentDescription = holding.share.spoken() }, Palette.ink, 15)
         }
-        if (holding.owner.diedUnsettled) Text(diedStatus, color = Palette.stop, fontSize = 13.sp)
+        if (holding.owner.diedUnsettled) Text(estateStatus, color = Palette.stop, fontSize = 13.sp)
+        if (holding.paths.size > 1) {
+            // The total first, as the page's lime bar: each line's share adding to the owner's.
+            val products = holding.paths.map { it.share }
+            Label(
+                PathArithmetic.sum(products, holding.share),
+                Modifier.fillMaxWidth().background(Palette.lime).padding(8.dp).testTag("path-sum").clearAndSetSemantics {
+                    contentDescription = PathArithmetic.sum(products, holding.share, { it.spoken() }, "plus", "equals")
+                },
+                Palette.ink, 13,
+            )
+        }
         for ((index, path) in holding.paths.withIndex()) {
+            val arithmetic = path.arithmetic
+            val shown = arithmetic.transfers()
+            val said = arithmetic.transfers({ it.spoken() }, "times")
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 if (holding.paths.size > 1) Label("Line ${index + 1} of ${holding.paths.size}")
-                for (transfer in path.transfers) {
+                for ((step, transfer) in path.transfers.withIndex()) {
                     Text(transfer.passage(transfer.share.toString()), Modifier.clearAndSetSemantics {
                         contentDescription = transfer.passage(transfer.share.spoken())
                     }, fontSize = 14.sp)
-                    QuoteExcerpt(transfer.statute.quote)
+                    Label(shown[step], Modifier.testTag("path-step-arithmetic").clearAndSetSemantics {
+                        contentDescription = said[step]
+                    }, Palette.ink, 13)
+                    Text(transfer.deathText(), color = Palette.quiet, fontSize = 13.sp)
+                    QuoteExcerpt(transfer.quote)
                     for (line in assumptions(transfer)) {
                         Text(line, Modifier.testTag("link-assumption"), color = Palette.quiet, fontSize = 13.sp)
                     }
                 }
+                Label(arithmetic.equation(), Modifier.testTag("path-equation").clearAndSetSemantics {
+                    contentDescription = arithmetic.equation({ it.spoken() }, "times", "equals")
+                }, Palette.ink, 13)
             }
         }
     }

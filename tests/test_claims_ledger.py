@@ -263,7 +263,7 @@ def test_the_repos_own_ledger_passes_and_covers_the_readme() -> None:
 
 def test_every_phone_apps_sentence_is_a_wired_readme_claim() -> None:
     """The README's phone section states only ledger facts, apart from the line naming where
-    the full record is."""
+    the full record is and the line saying where the App Store link will go."""
     cg = load_claims_grep()
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     section = readme.split("\n### Phone apps\n", 1)[1].split("\n### ", 1)[0]
@@ -271,7 +271,8 @@ def test_every_phone_apps_sentence_is_a_wired_readme_claim() -> None:
     says = {r["says"] for r in rows if r["status"] == "WIRED" and r["surface"] == "README.md"}
     sentences = [s for s in re.split(r"(?<=\.)\s+", " ".join(section.split())) if s]
     assert len(sentences) >= 6
-    loose = [s for s in sentences if s not in says and not s.startswith("The full record is in ")]
+    places = ("The full record is in ", "The App Store link goes here when the app is live.")
+    loose = [s for s in sentences if s not in says and not s.startswith(places)]
     assert not loose
 
 
@@ -287,9 +288,7 @@ def test_only_claims_no_test_can_check_go_untested() -> None:
     untested = {str(r["id"]) for r in rows if r["status"] == "WIRED" and not r.get("test")}
     assert untested == {
         "docker-compose-page",
-        "phone-ios-build6-uploaded",
-        "phone-ios-app-review",
-        "phone-ios-manual-release",
+        "phone-ios-build6-approved",
         "phone-android-version",
         "phone-ios-device",
         "phone-android-devices",

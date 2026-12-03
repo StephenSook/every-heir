@@ -54,6 +54,8 @@ check core-tests android/scripts/build-android.sh :core:test --rerun
 # The app: a debug build, and its merged permissions hold no INTERNET.
 check app-build android/scripts/build-android.sh assembleDebug
 check apk-permissions android/scripts/check-apk.sh
+# The court export behind "Try the 1899 court death" is bundled only when the manifest pins it.
+check court-export-pin-ctl android/scripts/test-court-export-pin.sh
 
 # The app's instrumented tests on the emulator: the N1 contract spike, parity on Relate and
 # the screens. The spike reads the store the Python engine wrote into ios/build/fixtures, the

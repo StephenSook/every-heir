@@ -1,14 +1,13 @@
 """Two source guards for the phone apps (mobile builder brief, section 9).
 
     python3 -I ios/scripts/guards.py cypher            no Cypher keyword under ios/ or android/
-    python3 -I ios/scripts/guards.py network           no networking symbol in app code
+    python3 -I ios/scripts/guards.py network           no networking symbol in app or core code
     python3 -I ios/scripts/guards.py control <guard>   plant a hit and check the guard fails
 
 cypher: MATCH, CREATE and MERGE (as whole words, any file git would commit under ios/ or
 android/) are refused, because the apps run only the statements the build bundles from cypher/.
 
-network: the apps make no network calls, so their code (ios/EveryHeir, android/app/src/main)
-names no networking API.
+network: the guard scans app and core source files for networking APIs.
 
 The files walked are the ones git tracks plus untracked files git does not ignore, so a new
 file is checked before its first commit. Binary files are skipped. Exit 1 when a guard finds a
@@ -49,13 +48,31 @@ PLANTS = {
     "network": [
         ("ios/EveryHeir/Engine/ZZGuardControl.swift", "let planted = URLSession.shared"),
         ("android/app/src/main/ZZGuardControl.kt", 'val planted = java.net.URL("x")'),
+        (
+            "ios/EveryHeirCore/Sources/EveryHeirCore/ZZGuardControl.swift",
+            "let planted = URLSession.shared",
+        ),
+        (
+            "android/core/src/main/kotlin/com/stephensookra/everyheir/core/ZZGuardControl.kt",
+            'val planted = java.net.URL("x")',
+        ),
     ],
 }
 
 # name: (pattern, roots, suffixes or None for every text file, floor)
 GUARDS = {
     "cypher": (CYPHER, ["ios", "android"], None, 40),
-    "network": (NETWORK, ["ios/EveryHeir", "android/app/src/main"], CODE, 6),
+    "network": (
+        NETWORK,
+        [
+            "ios/EveryHeir",
+            "android/app/src/main",
+            "ios/EveryHeirCore/Sources",
+            "android/core/src/main",
+        ],
+        CODE,
+        52,
+    ),
 }
 
 

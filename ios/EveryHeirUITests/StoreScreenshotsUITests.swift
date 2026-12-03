@@ -33,10 +33,14 @@ final class StoreScreenshotsUITests: XCTestCase {
         app.buttons["add-button"].tap()
         let summary = app.staticTexts["change-summary"]
         XCTAssertTrue(summary.waitForExistence(timeout: 30))
-        // Scroll the sheet so the whole before and after list shows, from its summary line.
-        app.swipeUp(velocity: .slow)
-        XCTAssertTrue(summary.isHittable, "the summary line scrolled off the top")
-        Thread.sleep(forTimeInterval: 1.5)  // the scroll bar fades
+        // Keep the sheet at its top. The Close button floats over scrolled content, so a scrolled
+        // shot hides the "Child of" field behind it. At the top the form, Add and the start of the
+        // before and after list all show, with Close over the sheet's own header.
+        XCTAssertTrue(summary.isHittable, "the summary line is below the screen")
+        let close = app.buttons["close-sheet"]
+        let parent = app.descendants(matching: .any).matching(identifier: "picker-parent").firstMatch
+        XCTAssertTrue(close.exists && parent.exists)
+        XCTAssertLessThan(close.frame.maxY, parent.frame.minY, "Close covers the Child of field")
         try save("2-add-a-relative", in: folder)
         app.buttons["undo-button"].tap()
         app.buttons["close-sheet"].tap()

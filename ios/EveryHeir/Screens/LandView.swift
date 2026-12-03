@@ -36,12 +36,25 @@ struct LandView: View {
                                 .foregroundStyle(Palette.ink)
                                 .accessibilityIdentifier("as-of")
                         }
-                        OwnersPanel(tract: snapshot.tract, asOf: moment.asOf.description)
+                        let notes = snapshot.moments.flatMap {
+                            $0.refusalNotes(refusals: session.refusals, typedIn: session.isOwn)
+                        }
+                        ForEach(notes, id: \.self) { note in
+                            Text(note).font(Typeface.body()).foregroundStyle(Palette.stop)
+                        }
+                        let refusal = AsOfRefusal(ranges: moment.unclearRanges, refusals: session.refusals)
+                        if let refusal {
+                            AsOfRefusalView(refusal: refusal)
+                        } else {
+                            OwnersPanel(tract: snapshot.tract, asOf: moment.asOf.description)
+                        }
                         stepper(count: snapshot.moments.count)
-                        Text(Worksheet.limit)
-                            .font(Typeface.body(14, relativeTo: .footnote))
-                            .foregroundStyle(Palette.quiet)
-                            .accessibilityIdentifier("limit-line")
+                        if refusal == nil {
+                            Text(Worksheet.limit)
+                                .font(Typeface.body(14, relativeTo: .footnote))
+                                .foregroundStyle(Palette.quiet)
+                                .accessibilityIdentifier("limit-line")
+                        }
                         if session.isOwn {
                             Text(Worksheet.deeds)
                                 .font(Typeface.body(14, relativeTo: .footnote))
@@ -86,8 +99,10 @@ struct LandView: View {
                 .buttonStyle(EdgeButtonStyle())
                 .disabled(session.selected <= 0)
                 .accessibilityIdentifier("previous-death")
+            // Stepping death by death is the land screen's main job: its one primary action, as
+            // Replay is the page's (web f5339e8).
             Button("Next death") { session.selected += 1 }
-                .buttonStyle(EdgeButtonStyle())
+                .buttonStyle(BlockButtonStyle(fill: Palette.green))
                 .disabled(session.selected >= count - 1)
                 .accessibilityIdentifier("next-death")
         }
@@ -97,12 +112,12 @@ struct LandView: View {
     /// entered family start another one or go back to the court family.
     private var familyActions: some View {
         VStack(spacing: Space.s3) {
-            Button(session.isOwn ? "Start another family" : "Start your own family") { owning = true }
+            Button { owning = true } label: { ArrowLabel(session.isOwn ? "Start another family" : "Start your own family") }
                 .buttonStyle(EdgeButtonStyle())
                 .disabled(session.busy)
                 .accessibilityIdentifier("start-own-family")
             if session.isOwn {
-                Button("Back to court family") { Task { await session.backToCourt() } }
+                Button { Task { await session.backToCourt() } } label: { ArrowLabel("Back to court family") }
                     .buttonStyle(EdgeButtonStyle())
                     .disabled(session.busy)
                     .accessibilityIdentifier("back-to-court")
@@ -114,12 +129,12 @@ struct LandView: View {
         HStack(spacing: Space.s3) {
             if !session.isOwn {
                 Button("Add a relative") { adding = true }
-                    .buttonStyle(BlockButtonStyle(fill: Palette.ink))
+                    .buttonStyle(EdgeButtonStyle())
                     .disabled(!session.canEdit)
                     .accessibilityIdentifier("add-relative")
             }
-            Button("Worksheet") { reading = true }
-                .buttonStyle(BlockButtonStyle())
+            Button { reading = true } label: { ArrowLabel("Worksheet") }
+                .buttonStyle(EdgeButtonStyle())
                 .disabled(session.snapshot == nil || session.busy)
                 .accessibilityIdentifier("open-worksheet")
         }
@@ -130,10 +145,27 @@ struct LandView: View {
     }
 }
 
+struct AsOfRefusalView: View {
+    let refusal: AsOfRefusal
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s2) {
+            ForEach(Array(refusal.ranges.enumerated()), id: \.offset) { _, range in
+                Text(range).font(Typeface.body()).foregroundStyle(Palette.ink)
+            }
+            StopCardView(card: refusal.card, keptLine: false)
+        }
+    }
+}
+
 /// The headline, the land bar and the owner list for one date. The owners are a `@LiveQuery`
 /// over the shared `holdings` statement, so a committed edit redraws them with no reload call.
 struct OwnersPanel: View {
     @LiveQuery private var owners: [OwnerRow]
+    /// The land bar's width, which decides which owners fold into its tail.
+    @State private var barWidth = 0.0
+    /// Read so a Dynamic Type change re-measures the bar's labels.
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(tract: String, asOf: String) {
         _owners = LiveQuery(
@@ -178,21 +210,28 @@ struct OwnersPanel: View {
                     .font(Typeface.body())
                     .foregroundStyle(Palette.quiet)
             case .rows:
+                let plan = LandBarPlan(owners: owners, width: barWidth)
                 headline
-                LandBar(owners: ordered)
-                list
+                LandBar(plan: plan, owners: owners.count, width: $barWidth)
+                Text(Worksheet.landLegal)
+                    .font(Typeface.body())
+                    .bold()
+                    .foregroundStyle(Palette.ink)
+                    .accessibilityIdentifier("land-legal-line")
+                list(patterns: plan.patterns)
             }
         }
     }
 
-    /// Largest share first, then by name; the order is only for reading.
+    /// Largest share first. Equal shares keep the `holdings` statement's order (by owner id), as
+    /// the land bar and the web page do, so each row sits where its pattern sits on the bar.
     private var ordered: [OwnerRow] {
-        owners.sorted { a, b in
-            let x = try? Rational(wireNum: a.num, wireDen: a.den)
-            let y = try? Rational(wireNum: b.num, wireDen: b.den)
+        owners.enumerated().sorted { a, b in
+            let x = try? Rational(wireNum: a.element.num, wireDen: a.element.den)
+            let y = try? Rational(wireNum: b.element.num, wireDen: b.element.den)
             if let x, let y, x != y { return y < x }
-            return a.name < b.name
-        }
+            return a.offset < b.offset
+        }.map(\.element)
     }
 
     private var smallest: OwnerRow? { ordered.last }
@@ -215,14 +254,17 @@ struct OwnersPanel: View {
         }
     }
 
-    private var list: some View {
+    private func list(patterns: [String: LandLayout.Pattern]) -> some View {
         VStack(spacing: 0) {
             ForEach(ordered, id: \.owner) { owner in
                 HStack(alignment: .firstTextBaseline) {
+                    if let pattern = patterns[owner.owner] {
+                        PatternSwatch(pattern: pattern).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                    }
                     VStack(alignment: .leading, spacing: Space.s1) {
                         Text(owner.name).font(Typeface.body()).foregroundStyle(Palette.ink)
                         if owner.died_unsettled {
-                            Text("Died. Heirs not entered.").font(Typeface.body(13)).foregroundStyle(Palette.stop)
+                            Text("estate not worked out").font(Typeface.body(13)).foregroundStyle(Palette.stop)
                         }
                     }
                     Spacer(minLength: Space.s3)

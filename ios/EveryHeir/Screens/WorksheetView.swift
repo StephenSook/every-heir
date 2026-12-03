@@ -37,15 +37,21 @@ struct WorksheetView: View {
                     .foregroundStyle(Palette.ink)
                 Text("As of \(sheet.asOf)").font(Typeface.body()).foregroundStyle(Palette.ink)
             }
-            MicroLabel(text: "Owners")
-            ForEach(sheet.owners, id: \.id) { owner in ownerBlock(owner) }
-            MicroLabel(text: "Facts still missing")
-            if sheet.missing.isEmpty {
-                Text(Worksheet.nothingMissing).font(Typeface.body()).foregroundStyle(Palette.ink)
+            if let refusal = sheet.asOfRefusal {
+                AsOfRefusalView(refusal: refusal)
             } else {
-                ForEach(sheet.missing, id: \.self) { Text($0).font(Typeface.body()).foregroundStyle(Palette.ink) }
+                MicroLabel(text: "Owners")
+                ForEach(sheet.owners, id: \.id) { owner in ownerBlock(owner) }
+                MicroLabel(text: "Facts still missing")
+                if sheet.missing.isEmpty {
+                    Text(Worksheet.nothingMissing).font(Typeface.body()).foregroundStyle(Palette.ink)
+                } else {
+                    ForEach(Array(sheet.missing.enumerated()), id: \.offset) { _, note in
+                        Text(note).font(Typeface.body()).foregroundStyle(Palette.ink)
+                    }
+                }
+                Text(Worksheet.limit).font(Typeface.body(14, relativeTo: .footnote)).foregroundStyle(Palette.quiet)
             }
-            Text(Worksheet.limit).font(Typeface.body(14, relativeTo: .footnote)).foregroundStyle(Palette.quiet)
             if sheet.own {
                 Text(Worksheet.deeds)
                     .font(Typeface.body(14, relativeTo: .footnote))
@@ -81,12 +87,32 @@ struct WorksheetView: View {
             if let status = owner.status {
                 Text(status).font(Typeface.body(13)).foregroundStyle(Palette.stop)
             }
+            if let sum = owner.sum {
+                // The total first, as the page's lime bar: each line's share adding to the owner's.
+                Text(sum)
+                    .font(Typeface.mono(13))
+                    .foregroundStyle(Palette.ink)
+                    .padding(Space.s2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Palette.lime)
+                    .accessibilityLabel(owner.spokenSum ?? sum)
+                    .accessibilityIdentifier("path-sum")
+            }
             ForEach(Array(owner.lines.enumerated()), id: \.offset) { index, line in
+                let shown = line.arithmetic.transfers()
+                let said = line.arithmetic.transfers(say: Worksheet.spoken, times: "times")
                 VStack(alignment: .leading, spacing: Space.s1) {
                     if owner.lines.count > 1 {
                         Text("Line \(index + 1) of \(owner.lines.count)").font(Typeface.mono()).foregroundStyle(Palette.quiet)
                     }
-                    ForEach(Array(line.enumerated()), id: \.offset) { _, step in stepView(step) }
+                    ForEach(Array(line.steps.enumerated()), id: \.offset) { n, step in
+                        stepView(step, arithmetic: shown[n], said: said[n])
+                    }
+                    Text(line.arithmetic.equation())
+                        .font(Typeface.mono(13))
+                        .foregroundStyle(Palette.ink)
+                        .accessibilityLabel(line.arithmetic.equation(say: Worksheet.spoken, times: "times", equals: "equals"))
+                        .accessibilityIdentifier("path-equation")
                 }
             }
         }
@@ -97,10 +123,18 @@ struct WorksheetView: View {
         .accessibilityIdentifier("sheet-owner-\(owner.id)")
     }
 
-    private func stepView(_ step: Worksheet.Step) -> some View {
+    private func stepView(_ step: Worksheet.Step, arithmetic: String, said: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(step.line)
                 .font(Typeface.body(14, relativeTo: .callout))
+                .foregroundStyle(Palette.ink)
+            Text(arithmetic)
+                .font(Typeface.mono(13))
+                .foregroundStyle(Palette.ink)
+                .accessibilityLabel(said)
+                .accessibilityIdentifier("path-step-arithmetic")
+            Text(step.deathText)
+                .font(Typeface.body(13, relativeTo: .footnote))
                 .foregroundStyle(Palette.ink)
             if !step.readingText.isEmpty {
                 Text("\u{201C}\(step.readingText)\u{201D}")

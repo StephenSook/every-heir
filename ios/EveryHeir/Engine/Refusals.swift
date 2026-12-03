@@ -27,4 +27,9 @@ struct Refusals: Sendable {
     }
 
     func entry(_ code: String) -> Entry? { entries[code] }
+
+    static func enteredReason(for code: String) -> String? {
+        guard code == "no_heirs_in_scope" else { return nil }
+        return "No spouse or descendant of this person is entered here. Add them to work out this death."
+    }
 }

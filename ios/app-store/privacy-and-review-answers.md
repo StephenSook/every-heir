@@ -10,7 +10,9 @@ rests on. `check_listing.py` fails if the privacy manifest stops matching the fi
   tracking domains, and `NSPrivacyTracking` false. The app has no network code:
   `ios/scripts/guards.py` fails on any network API in `ios/EveryHeir`, and
   `ios/scripts/scan-binary.sh` fails on any network import in the shipped executable. It links
-  no analytics, crash-reporting or ad SDK. Its one package besides its own core is Relate 1.5.0.
+  no analytics, crash-reporting or ad SDK. It links Relate 1.5.0 for the on-device store.
+  EveryHeirCore links BigInt 6.0.1 for exact fractions. BigInt does local arithmetic only.
+  It collects no data and makes no network calls.
 - **Tracking: No.** Same manifest.
 - **What a person adds:** relatives typed into the app stay in its own cache folder, and the
   worksheet PDF it writes goes to its own temporary folder. The app clears both each time it

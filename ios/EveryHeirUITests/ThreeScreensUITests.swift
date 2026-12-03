@@ -9,6 +9,8 @@ import XCTest
 @MainActor
 final class ThreeScreensUITests: XCTestCase {
     private var app: XCUIApplication!
+    private let legalLine = "Georgia only. A worksheet to bring to a lawyer. Not legal advice."
+    private let landLine = "Georgia only. Not legal advice."
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -29,6 +31,9 @@ final class ThreeScreensUITests: XCTestCase {
         let smallest = element("smallest-share")
         XCTAssertTrue(smallest.waitForExistence(timeout: 10))
         XCTAssertEqual(smallest.value as? String, expected.smallest)
+        let legal = app.staticTexts["land-legal-line"]
+        XCTAssertTrue(legal.waitForExistence(timeout: 10))
+        XCTAssertEqual(legal.label, landLine)
     }
 
     func testThePresetChildChangesTheOwnerCount() throws {
@@ -74,10 +79,33 @@ final class ThreeScreensUITests: XCTestCase {
         app.buttons["open-worksheet"].tap()
         let legal = app.staticTexts["legal-line"]
         XCTAssertTrue(legal.waitForExistence(timeout: 30))
-        XCTAssertTrue(legal.label.contains("Not legal advice"), legal.label)
+        XCTAssertEqual(legal.label, legalLine)
         XCTAssertTrue(app.buttons["print-pdf"].exists)
         // Each step's section is a link to its source, labelled with the cite.
         XCTAssertTrue(element("cite-link").waitForExistence(timeout: 10))
+    }
+
+    /// Each line of descent is written out as the page writes it, with the lines' total first.
+    func testTheWorksheetWritesEachLineOutWithTheTotalFirst() throws {
+        waitUntilVerified()
+        app.buttons["open-worksheet"].tap()
+        let reed = element("sheet-owner-jc-reed")
+        XCTAssertTrue(reed.waitForExistence(timeout: 30))
+        let inside = reed.descendants(matching: .any)
+        let sum = inside.matching(identifier: "path-sum").firstMatch
+        XCTAssertTrue(sum.waitForExistence(timeout: 10))
+        XCTAssertEqual(sum.label, "one half plus one eighth equals five eighths")
+        let steps = inside.matching(identifier: "path-step-arithmetic").allElementsBoundByIndex.map(\.label)
+        XCTAssertTrue(steps.contains("times one fourth of Rachel Norman Reed's one half"), "\(steps)")
+        let expectedDeath = "J. J. Reed died between January 1, 1898 and December 31, 1899. "
+            + "Code of 1863 through the Code of 1933: the widow elects a child's part or dower."
+        let death = reed.staticTexts.matching(NSPredicate(format: "label == %@", expectedDeath)).firstMatch
+        XCTAssertTrue(death.waitForExistence(timeout: 10))
+        let equations = inside.matching(identifier: "path-equation").allElementsBoundByIndex
+        XCTAssertEqual(
+            equations.map(\.label),
+            ["one times one half equals one half", "one times one half times one fourth equals one eighth"])
+        XCTAssertTrue(equations.allSatisfy { sum.frame.minY < $0.frame.minY })
     }
 
     func testTheAboutSheetSaysGeorgiaAndLinksThePrivacyPolicy() throws {
@@ -93,7 +121,67 @@ final class ThreeScreensUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["headline"].waitForExistence(timeout: 10))
     }
 
+    /// One primary action per screen, as web f5339e8 has it: "Next death" is the land screen's one
+    /// filled green button, the rest are plain paper, lime fills no button, and no label carries
+    /// "↗" or reads "→" aloud (the arrow on a button that opens another view is drawn, not read).
+    /// The add-relative sheet's Add button is that sheet's green primary.
+    func testTheLandScreenHasOneGreenPrimaryAndPlainSecondaries() throws {
+        waitUntilVerified()
+        let actions = ["previous-death", "next-death", "start-own-family", "add-relative", "open-worksheet"]
+        // The court family opens on its last death, where Next death is off; then step back one.
+        func check(on: String, off: String) {
+            XCTAssertTrue(app.buttons[on].isEnabled, on)
+            XCTAssertFalse(app.buttons[off].isEnabled, off)
+            let fills = Dictionary(uniqueKeysWithValues: actions.map { ($0, fill($0)) })
+            let green = actions.filter { near(fills[$0]!, 0x245535) }
+            XCTAssertEqual(green, on == "next-death" ? ["next-death"] : [], "\(fills)")
+            for action in actions where action != "next-death" && action != off {
+                XCTAssertTrue(near(fills[action]!, 0xF4F3EB), "\(action) is not plain: \(fills[action]!)")
+            }
+            XCTAssertFalse(fills.values.contains { near($0, 0x68F12B) }, "lime fills a button: \(fills)")
+        }
+        check(on: "previous-death", off: "next-death")
+        app.buttons["previous-death"].tap()
+        check(on: "next-death", off: "previous-death")
+
+        let labels = app.buttons.allElementsBoundByIndex.map(\.label)
+        XCTAssertFalse(labels.contains { $0.contains("↗") || $0.contains("→") }, "\(labels)")
+        XCTAssertEqual(app.buttons["open-worksheet"].label, "Worksheet")
+        XCTAssertEqual(app.buttons["start-own-family"].label, "Start your own family")
+
+        app.buttons["add-relative"].tap()
+        app.buttons["preset-child"].tap()
+        XCTAssertTrue(near(fill("add-button"), 0x245535), "Add is not green")
+    }
+
     // MARK: - Helpers
+
+    /// A button's fill: a pixel 4 points inside its top-left corner, inside the rule and away from
+    /// the label, read from a screenshot of the button once it is wholly on screen.
+    private func fill(_ id: String) -> [Int] {
+        let button = app.buttons[id]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), id)
+        let window = app.windows.firstMatch.frame
+        for _ in 0..<6 where !window.contains(button.frame) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(window.contains(button.frame), "\(id) is not wholly on screen")
+        let image = button.screenshot().image
+        guard let cg = image.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return [] }
+        let x = Int(4 * image.scale), y = Int(4 * image.scale)
+        var data = [UInt8](repeating: 0, count: 4)
+        data.withUnsafeMutableBytes { bytes in
+            let context = CGContext(
+                data: bytes.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            context?.draw(cg, in: CGRect(x: -x, y: y - cg.height + 1, width: cg.width, height: cg.height))
+        }
+        return [Int(data[0]), Int(data[1]), Int(data[2])]
+    }
+
+    /// Whether a pixel is the colour [hex], within the rounding a screenshot adds.
+    private func near(_ pixel: [Int], _ hex: Int) -> Bool {
+        let want = [(hex >> 16) & 0xFF, (hex >> 8) & 0xFF, hex & 0xFF]
+        return pixel.count == 3 && zip(pixel, want).allSatisfy { abs($0 - $1) <= 10 }
+    }
 
     private func waitUntilVerified() {
         let cell = app.staticTexts["engine-cell"]
@@ -118,6 +206,33 @@ final class ThreeScreensUITests: XCTestCase {
     private func ownerIDs() -> [String] {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "owner-"))
             .allElementsBoundByIndex.map { $0.identifier }.filter { $0 != "owner-list" }.sorted()
+    }
+
+    /// The court family's export (data/export/reed-v-norman.json): its people and the owners
+    /// it expects on each settled date.
+    struct CourtExport: Decodable {
+        struct Person: Decodable {
+            let id: String
+            let name: String
+            let died_to: String?
+        }
+        struct Row: Decodable {
+            let owner: String
+            let num: String
+            let den: String
+        }
+        struct Facts: Decodable {
+            let people: [Person]
+        }
+        let facts: Facts
+        let expected: [String: [Row]]
+        var people: [Person] { facts.people }
+    }
+
+    static func courtExport() throws -> CourtExport {
+        let bundle = Bundle(for: ThreeScreensUITests.self)
+        let url = try XCTUnwrap(bundle.url(forResource: "reed-v-norman", withExtension: "json"))
+        return try JSONDecoder().decode(CourtExport.self, from: try Data(contentsOf: url))
     }
 
     /// The owner count and the smallest share on the court family's last settled date, read

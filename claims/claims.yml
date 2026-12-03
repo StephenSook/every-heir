@@ -474,29 +474,13 @@
   in: ["ios/project.yml"]
   test: "ios/EveryHeirTests/EngineShellTests.swift::testTheVersionComesFromTheBundledStatementAndIsThePinnedRelease"
   status: WIRED
-- id: phone-ios-build6-uploaded
+- id: phone-ios-build6-approved
   surface: "README.md"
-  says: "Build 6, uploaded on December 2, 2026, is in App Review, set for manual release."
-  technology: "App Store Connect"
-  proof: "| 1.0 | 6 | 2026-12-02"
-  in: ["docs/mobile.md"]
-  untested: "An App Store Connect record. docs/mobile.md holds what App Store Connect showed, and no offline test can read it."
-  status: WIRED
-- id: phone-ios-app-review
-  surface: "README.md"
-  says: "Build 6, uploaded on December 2, 2026, is in App Review, set for manual release."
+  says: "Apple approved iPhone build 6 (1.0) on December 3, 2026."
   technology: "App Review"
-  proof: "Build 6, the one in App Review"
+  proof: "Apple approved build 6 on December 3, 2026."
   in: ["docs/mobile.md"]
   untested: "An App Store Connect state. docs/mobile.md holds what App Store Connect showed, and no offline test can read it."
-  status: WIRED
-- id: phone-ios-manual-release
-  surface: "README.md"
-  says: "Build 6, uploaded on December 2, 2026, is in App Review, set for manual release."
-  technology: "App Store Connect"
-  proof: "\"releaseType\": \"MANUAL\""
-  in: ["ios/scripts/asc_version.py"]
-  untested: "An App Store Connect setting that ios/scripts/asc_version.py sends. No offline test can read the store's setting."
   status: WIRED
 - id: phone-android-kotlin
   surface: "README.md"
@@ -524,15 +508,23 @@
   status: WIRED
 - id: phone-android-version
   surface: "README.md"
-  says: "Its signed APK goes on the repo's v1.0.0 release on December 10."
+  says: "Its signed APK goes on the repo's v1.0.0 release, with its SHA-256 sidecar, when the repository goes public."
   technology: "Android release"
   proof: "versionName = \"1.0.0\""
   in: ["android/app/build.gradle.kts"]
-  untested: "A planned release on December 10. android/scripts/release-android.sh checks the signed APK when it is built."
+  untested: "A planned release, cut when the repository goes public. android/scripts/release-android.sh checks the signed APK when it is built."
+  status: WIRED
+- id: phone-android-sidecar
+  surface: "README.md"
+  says: "Its signed APK goes on the repo's v1.0.0 release, with its SHA-256 sidecar, when the repository goes public."
+  technology: "Android release"
+  proof: "check sha256-sidecars"
+  in: ["android/scripts/release-android.sh"]
+  test: "android/scripts/release-android.sh::sha256-sidecars"
   status: WIRED
 - id: phone-android-signed
   surface: "README.md"
-  says: "Its signed APK goes on the repo's v1.0.0 release on December 10."
+  says: "Its signed APK goes on the repo's v1.0.0 release, with its SHA-256 sidecar, when the repository goes public."
   technology: "Android release"
   proof: "apksigner\" verify"
   in: ["android/scripts/release-android.sh"]
@@ -558,7 +550,7 @@
   surface: "README.md"
   says: "Neither app makes a network call."
   technology: "no-network guard"
-  proof: "\"network\": (NETWORK, [\"ios/EveryHeir\", \"android/app/src/main\"]"
+  proof: "\"ios/EveryHeir\","
   in: ["ios/scripts/guards.py"]
   test: "ios/scripts/ci-local-ios.sh::guard-network"
   status: WIRED
@@ -584,7 +576,7 @@
   technology: "Android release"
   proof: "FAIL: the APK requests android.permission.INTERNET"
   in: ["android/scripts/check-apk.sh"]
-  untested: "check-apk.sh's failing branch has no planted control yet. The passing check runs in both phone ci-local scripts."
+  untested: "check-apk.sh's failing branch has no planted control yet. The passing local check runs in android/scripts/ci-local-android.sh."
   status: WIRED
 - id: heirs-property-extent
   surface: "README.md"

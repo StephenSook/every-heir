@@ -1,6 +1,7 @@
 package com.stephensookra.everyheir
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,19 +23,27 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.stephensookra.everyheir.engine.CourtExample
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.OwnFamilyEntry
 
@@ -50,18 +59,37 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
     val busy = model.busy
     var stop by remember { mutableStateOf<FamilyStore.Stop?>(null) }
     var message by remember { mutableStateOf("") }
+    // "Work out shares" pressed with a spouse in two marriages: the line under the fields shows the
+    // form's current duplicate until there is none, as the page's does.
+    var duplicateShown by remember { mutableStateOf(false) }
     val feedback = remember { BringIntoViewRequester() }
     val eras = model.electionEras
+    val assets = LocalContext.current.assets
+    // The court family's export, read once and only when the manifest pins the bundled copy.
+    val example = remember { CourtExample.read(assets) }
+    var exampleLoads by rememberSaveable { mutableIntStateOf(0) }
+    val election = remember { FocusRequester() }
     LaunchedEffect(Unit) { model.readElectionEras() }
+    var focusedLoad by rememberSaveable { mutableIntStateOf(0) }
+    val electionShown = eras != null && entry.electionNeeded(eras)
+    // Each load of the example leaves the widow's election for the person: focus it once it shows,
+    // once per load, as the page does.
+    LaunchedEffect(exampleLoads, electionShown) {
+        if (exampleLoads > 0 && electionShown && focusedLoad != exampleLoads) {
+            withFrameNanos { }
+            if (runCatching { election.requestFocus() }.isSuccess) focusedLoad = exampleLoads
+        }
+    }
     // The card or line appears under the fields, often below the fold: bring it into view.
-    LaunchedEffect(stop, message) {
-        if (stop != null || message.isNotEmpty()) {
+    LaunchedEffect(stop, message, duplicateShown) {
+        if (stop != null || message.isNotEmpty() || duplicateShown) {
             withFrameNanos { }
             feedback.bringIntoView()
         }
     }
     fun edit(change: (OwnFamilyEntry) -> OwnFamilyEntry) {
-        model.ownDraft = change(model.ownDraft)
+        model.ownDraft = model.ownDraft.edited(change)
+        if (model.ownDraft.duplicateMarriage == null) duplicateShown = false
     }
 
     ModalBottomSheet(
@@ -77,7 +105,22 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Title("Start your own family", 30)
-            Text(OwnFamilyEntry.privacy, Modifier.testTag("own-privacy"), color = Palette.quiet)
+            Text(
+                if (exampleLoads > 0) OwnFamilyEntry.courtExampleLine else OwnFamilyEntry.privacy,
+                Modifier.testTag("own-privacy"), color = Palette.quiet,
+            )
+            Action(
+                OwnFamilyEntry.courtExample,
+                {
+                    focus.clearFocus()
+                    stop = null
+                    message = ""
+                    duplicateShown = false
+                    example?.let { model.ownDraft = model.ownDraft.filled(it) }
+                    exampleLoads += 1
+                },
+                Modifier.fillMaxWidth().testTag("court-example"), enabled = !busy && example != null,
+            )
 
             Section("Land and first holder") {
                 EditField(entry.holder, { v -> edit { it.rename(OwnFamilyEntry.holderId, v) } },
@@ -126,6 +169,12 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                             Modifier.fillMaxWidth().testTag("marriage-$n-remove"), enabled = linked)
                     }
                 }
+                entry.duplicateMarriage?.let {
+                    Text(
+                        it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("marriage-duplicate"),
+                        color = Palette.stop,
+                    )
+                }
                 Action("Add a marriage", { edit { it.addMarriage() } },
                     Modifier.fillMaxWidth().testTag("add-marriage"), enabled = linked)
             }
@@ -157,7 +206,7 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                     Modifier.fillMaxWidth().testTag("add-link"), enabled = linked)
             }
 
-            if (eras != null && entry.electionNeeded(eras)) {
+            if (electionShown) {
                 Section("Election") {
                     Choice(
                         "Widow's election", "own-election", entry.election,
@@ -165,7 +214,8 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                             "" to "Unknown", "child_part" to "Child's part", "dower" to "Dower",
                             "none" to "No election of a child's part",
                         ),
-                        !busy,
+                        // A clickable takes focus only from a keyboard; focusable() lets the example focus it on touch too.
+                        !busy, modifier = Modifier.focusRequester(election).focusable(),
                     ) { v -> edit { it.copy(election = v) } }
                 }
             }
@@ -176,8 +226,9 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                     Action("Dismiss", { stop = null }, Modifier.fillMaxWidth().testTag("dismiss-stop"))
                 }
             }
-            if (message.isNotEmpty()) {
-                Text(message, Modifier.bringIntoViewRequester(feedback).testTag("own-message"), color = Palette.stop)
+            val shownMessage = if (duplicateShown) entry.duplicateMarriage.orEmpty() else message
+            if (shownMessage.isNotEmpty()) {
+                Text(shownMessage, Modifier.bringIntoViewRequester(feedback).testTag("own-message"), color = Palette.stop)
             }
             if (model.electionErasFailed) {
                 Text(OwnFamilyEntry.failedMessage, Modifier.testTag("eras-failed"), color = Palette.stop)
@@ -189,15 +240,20 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                     focus.clearFocus()
                     stop = null
                     message = ""
-                    model.startOwn(model.ownDraft) { attempt ->
-                        when (attempt) {
-                            is FamilyStore.OwnAttempt.Shown -> close()
-                            is FamilyStore.OwnAttempt.Refused -> stop = attempt.stop
-                            is FamilyStore.OwnAttempt.Message -> message = attempt.text
+                    // A spouse in two marriages stops here, before anything reaches the engine.
+                    if (model.ownDraft.duplicateMarriage != null) {
+                        duplicateShown = true
+                    } else {
+                        model.startOwn(model.ownDraft) { attempt ->
+                            when (attempt) {
+                                is FamilyStore.OwnAttempt.Shown -> close()
+                                is FamilyStore.OwnAttempt.Refused -> stop = attempt.stop
+                                is FamilyStore.OwnAttempt.Message -> message = attempt.text
+                            }
                         }
                     }
                 },
-                Modifier.fillMaxWidth().testTag("work-out-shares"), Palette.ink, !busy && eras != null && entry.complete,
+                Modifier.fillMaxWidth().testTag("work-out-shares"), Palette.green, !busy && eras != null && entry.submittable,
             )
             Action(
                 "Back to court family",
@@ -205,7 +261,7 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                     model.backToCourt()
                     close()
                 },
-                Modifier.fillMaxWidth().testTag("own-back-to-court"), enabled = !busy,
+                Modifier.fillMaxWidth().testTag("own-back-to-court"), enabled = !busy, arrow = true,
             )
         }
     }
@@ -240,7 +296,7 @@ private fun Row(title: String, content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun Choice(
     label: String, tag: String, value: String, options: List<Pair<String, String>>, enabled: Boolean,
-    plainLabel: Boolean = false, change: (String) -> Unit,
+    plainLabel: Boolean = false, modifier: Modifier = Modifier, change: (String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
@@ -255,7 +311,7 @@ private fun Choice(
                     focus.clearFocus()
                     open = true
                 },
-                Modifier.fillMaxWidth().testTag(tag).semantics { contentDescription = "$label, $shown" }, enabled = enabled,
+                modifier.fillMaxWidth().testTag(tag).semantics { contentDescription = "$label, $shown" }, enabled = enabled,
             )
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 for ((choice, words) in options) {

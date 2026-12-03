@@ -89,7 +89,6 @@ final class OwnFamilyTests: XCTestCase {
         e.tract = "the home place"
         e.share = "1/1"
         e.death = "1950-05-01"
-        e.election = election
         for name in ["a widow", "a child"] {
             e.addHeir()
             e.rename(e.heirs.last!.id, to: name)
@@ -99,6 +98,7 @@ final class OwnFamilyTests: XCTestCase {
         e.addMarriage()
         e.marry(e.marriages[0].id, spouse: e.heirs[0].id)
         e.marriages[0].sex = "F"
+        e.election = election
         e.addChildLink()
         e.relink(e.children[0].id, child: e.heirs[1].id, parent: OwnFamilyEntry.holderID)
         e.answer(e.children[0].id, eligible: true)
@@ -126,9 +126,9 @@ final class OwnFamilyTests: XCTestCase {
         return e
     }
 
-    private func shares(_ session: FamilySession) async throws -> [String: String] {
+    private func shares(_ session: FamilySession, asOf: String = "1950-05-01") async throws -> [String: String] {
         let db = try XCTUnwrap(session.database)
-        let rows = try await db.read { tx in try StoreHoldings.owners(of: "tract", asOf: "1950-05-01", in: tx) }
+        let rows = try await db.read { tx in try StoreHoldings.owners(of: "tract", asOf: asOf, in: tx) }
         return Dictionary(uniqueKeysWithValues: rows.map { ($0.name, "\($0.num)/\($0.den)") })
     }
 
@@ -181,7 +181,8 @@ final class OwnFamilyTests: XCTestCase {
         e = good
         e.death = "2010-05-01 to 2010-06-30"
         guard case .ready(let calls) = e.check(electionEras: []) else { return XCTFail("a range did not check") }
-        XCTAssertEqual(calls.asOf, "2010-06-30")
+        guard case .person(let holder)? = calls.entries.first else { return XCTFail("no first holder") }
+        XCTAssertEqual(holder.died?.to.description, "2010-06-30")
     }
 
     func testTheCallsAreTheWebsInItsOrder() throws {
@@ -207,8 +208,6 @@ final class OwnFamilyTests: XCTestCase {
                 .child(child: id["child 2"]!, parent: x),
                 .child(child: id["grandchild 1"]!, parent: id["child 2"]!),
             ])
-        XCTAssertEqual(calls.decedent, x)
-        XCTAssertEqual(calls.asOf, "2010-05-01")
     }
 
     func testTheRowsClearAnswersAndLinksAsTheWebDoes() {
@@ -249,6 +248,203 @@ final class OwnFamilyTests: XCTestCase {
             return XCTFail("did not check")
         }
         XCTAssertNil(unasked.spouseElection, "an election the form does not ask is not sent")
+    }
+
+    /// The web e2e's fillOwnFamily, each edit as the form makes it: Parent, Home tract, 1/1, died
+    /// 2010-05-01; Child and Spouse known alive on 2015-01-01; Spouse married to Parent, female;
+    /// Child linked to Parent, its question not yet answered.
+    private func webFamily() -> OwnFamilyEntry {
+        var e = OwnFamilyEntry()
+        e.rename(OwnFamilyEntry.holderID, to: "Parent")
+        e.tract = "Home tract"
+        e.share = "1/1"
+        e.death = "2010-05-01"
+        for name in ["Child", "Spouse"] { addHeir(&e, name, .alive, "2015-01-01") }
+        e.addMarriage()
+        e.marry(e.marriages[0].id, spouse: id(e, "Spouse"))
+        e.marriages[0].sex = "F"
+        e.addChildLink()
+        e.relink(e.children[0].id, child: id(e, "Child"), parent: OwnFamilyEntry.holderID)
+        return e
+    }
+
+    /// Adds an heir and fills the row in the page's order: name, survival evidence, date.
+    private func addHeir(_ e: inout OwnFamilyEntry, _ name: String, _ evidence: OwnFamilyEntry.Evidence, _ day: String) {
+        e.addHeir()
+        let i = e.heirs.count - 1
+        e.rename(e.heirs[i].id, to: name)
+        e.heirs[i].evidence = evidence
+        e.heirs[i].day = day
+    }
+
+    private func id(_ e: OwnFamilyEntry, _ name: String) -> String { e.heirs.first { $0.name == name }!.id }
+    private func index(_ e: OwnFamilyEntry, _ name: String) -> Int { e.heirs.firstIndex { $0.name == name }! }
+
+    /// The web's "does not ask the election when the engine will refuse survivorship" (b3da83e).
+    func testTheElectionIsNotAskedWhenTheEngineWillRefuseSurvivorship() async throws {
+        let eras = try await FamilySession.electionEras()
+        var e = webFamily()
+        e.death = "1950-01-01 to 1950-12-31"
+        let child = index(e, "Child")
+        e.heirs[child].evidence = .died
+        e.heirs[child].day = "1950-06-01"
+        e.answer(e.children[0].id, eligible: true)
+        let wife = index(e, "Spouse")
+        e.rename(e.heirs[wife].id, to: "Wife")
+        e.heirs[wife].day = "1960-01-01"
+        addHeir(&e, "Grandchild", .alive, "1960-01-01")
+        e.addChildLink()
+        e.relink(e.children[1].id, child: id(e, "Grandchild"), parent: e.heirs[child].id)
+        e.answer(e.children[1].id, eligible: true)
+
+        XCTAssertTrue(e.submittable)
+        XCTAssertFalse(e.electionNeeded(eras: eras))
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        guard case .refused(let card)? = await session.startOwn(e, eras: eras) else { return XCTFail("not refused") }
+        XCTAssertEqual(card.code, "survivorship_unclear")
+        XCTAssertEqual(card.reason, "The record does not show whether someone outlived the person who died.")
+    }
+
+    /// The web's "refuses the same spouse in two marriages before working out shares" (cbe14c6).
+    func testTheSameSpouseInTwoMarriagesIsRefusedBeforeWorkingOutShares() async throws {
+        let eras = try await FamilySession.electionEras()
+        var e = webFamily()
+        let wife = id(e, "Spouse")
+        e.rename(wife, to: "Wife")
+        e.death = "1950-05-01"
+        e.answer(e.children[0].id, eligible: true)
+        e.marriages[0].sex = "M"
+        e.addMarriage()
+        e.marry(e.marriages[1].id, spouse: wife)
+        e.marriages[1].sex = "F"
+
+        let message = "Wife is in more than one marriage. Enter each marriage once."
+        XCTAssertEqual(e.duplicateMarriage, message)
+        XCTAssertFalse(e.electionNeeded(eras: eras), "no election is asked")
+        XCTAssertEqual(e.check(electionEras: eras), .message(message))
+        var empty = e
+        empty.tract = ""
+        XCTAssertFalse(empty.complete)
+        XCTAssertTrue(empty.submittable, "the press reports it even with a field empty, as the page does")
+        XCTAssertEqual(empty.check(electionEras: eras), .message(message))
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let result = await session.startOwn(e, eras: eras)
+        XCTAssertEqual(result, .message(message))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.path), "nothing reaches the engine")
+
+        e.marriages[0].sex = "F"
+        e.removeMarriage(e.marriages[1].id)
+        XCTAssertNil(e.duplicateMarriage)
+        XCTAssertTrue(e.electionNeeded(eras: eras))
+    }
+
+    /// The web's "keeps the widow election while the death date is retyped" (3c02e6c).
+    func testTheWidowsElectionStaysWhileADateIsRetyped() async throws {
+        let eras = try await FamilySession.electionEras()
+        var e = webFamily()
+        e.death = "1950-05-01"
+        e.answer(e.children[0].id, eligible: true)
+        e.election = "dower"
+        e.death = "1950-05-0"
+        XCTAssertFalse(e.electionNeeded(eras: eras))
+        e.death = "1950-05-02"
+        XCTAssertTrue(e.electionNeeded(eras: eras))
+        XCTAssertEqual(e.election, "dower")
+        // The same while the widow's evidence date is cleared and typed again.
+        let wife = index(e, "Spouse")
+        for day in ["", "2", "2015-01-0", "2015-01-01"] { e.heirs[wife].day = day }
+        XCTAssertEqual(e.election, "dower")
+
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let shown = await session.startOwn(e, eras: eras)
+        XCTAssertEqual(shown, .shown)
+        XCTAssertEqual(session.moment?.asOf.description, "1950-05-02")
+    }
+
+    /// The web's "keeps the widow election when a non-qualifying spouse changes" (ca7bef9, b3da83e).
+    func testTheWidowsElectionStaysWhenASpouseWhoNeverQualifiedChanges() async throws {
+        let eras = try await FamilySession.electionEras()
+        var e = webFamily()
+        e.death = "1950-05-01"
+        e.answer(e.children[0].id, eligible: true)
+        let wife = index(e, "Spouse")
+        e.rename(e.heirs[wife].id, to: "Wife")
+        e.heirs[wife].day = "1960-01-01"
+        addHeir(&e, "Husband", .died, "1940-01-01")
+        e.addMarriage()
+        e.marry(e.marriages[1].id, spouse: id(e, "Husband"))
+        e.marriages[1].sex = "M"
+
+        e.election = "dower"
+        e.heirs[index(e, "Husband")].day = "1945-01-01"
+        XCTAssertEqual(e.election, "dower")
+        e.death = "1950-06-01"
+        XCTAssertEqual(e.election, "dower")
+
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let shown = await session.startOwn(e, eras: eras)
+        XCTAssertEqual(shown, .shown)
+        XCTAssertEqual(session.moment?.asOf.description, "1950-06-01")
+    }
+
+    /// The web's "clears the widow election when the spouse changes" (b3da83e).
+    func testTheWidowsElectionClearsWhenTheSpouseChanges() async throws {
+        let eras = try await FamilySession.electionEras()
+        var e = webFamily()
+        e.death = "1950-05-01"
+        e.answer(e.children[0].id, eligible: true)
+        addHeir(&e, "Second spouse", .alive, "1951-01-01")
+        addHeir(&e, "Other spouse", .died, "1949-01-01")
+        e.addMarriage()
+        e.marry(e.marriages[1].id, spouse: id(e, "Other spouse"))
+        e.marriages[1].sex = "F"
+        e.election = "dower"
+
+        e.marry(e.marriages[0].id, spouse: id(e, "Second spouse"))
+        XCTAssertFalse(e.electionNeeded(eras: eras))
+        e.marriages[0].sex = "F"
+        XCTAssertTrue(e.electionNeeded(eras: eras))
+        XCTAssertEqual(e.election, "")
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        guard case .refused(let card)? = await session.startOwn(e, eras: eras) else { return XCTFail("not refused") }
+        XCTAssertEqual(card.code, "election_unknown")
+    }
+
+    /// The web's "clears the widow election when a different spouse qualifies" (b3da83e).
+    func testTheWidowsElectionClearsWhenADifferentSpouseQualifies() async throws {
+        let eras = try await FamilySession.electionEras()
+        var e = webFamily()
+        e.death = "1950-05-01"
+        e.answer(e.children[0].id, eligible: true)
+        let firstWife = index(e, "Spouse")
+        e.rename(e.heirs[firstWife].id, to: "First wife")
+        addHeir(&e, "Second spouse", .died, "1949-01-01")
+        let second = index(e, "Second spouse")
+        e.addMarriage()
+        e.marry(e.marriages[1].id, spouse: e.heirs[second].id)
+        e.marriages[1].sex = "F"
+
+        e.election = "dower"
+        e.tract = "Updated tract"
+        e.rename(e.heirs[firstWife].id, to: "First wife renamed")
+        XCTAssertEqual(e.election, "dower")
+
+        e.heirs[firstWife].day = "1949-01-01"
+        e.heirs[firstWife].evidence = .died
+        XCTAssertFalse(e.electionNeeded(eras: eras))
+        e.heirs[second].evidence = .alive
+        e.heirs[second].day = "1951-01-01"
+        XCTAssertTrue(e.electionNeeded(eras: eras))
+        XCTAssertEqual(e.election, "")
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        guard case .refused(let card)? = await session.startOwn(e, eras: eras) else { return XCTFail("not refused") }
+        XCTAssertEqual(card.code, "election_unknown")
     }
 
     /// The eras the app reads with election_eras are the shipped rules-only store's Rule nodes that
@@ -301,6 +497,54 @@ final class OwnFamilyTests: XCTestCase {
         XCTAssertEqual(whole, ["a child": "1/1"])
     }
 
+    /// The court example keeps the 1899 split and stops at Rachel Norman Reed's death.
+    func testTheCourtExampleGetsTheExportsOwners() async throws {
+        let export = try Export.load("reed-v-norman")
+        let names = Dictionary(uniqueKeysWithValues: export.facts.people.map { ($0.id, $0.name) })
+        let asOf = try XCTUnwrap(export.facts.people.first { $0.id == "jj-reed" }?.died_to)
+        let rows = try XCTUnwrap(export.expected[asOf])
+        var entry = OwnFamilyEntry()
+        entry.fill(from: try XCTUnwrap(CourtExample.read()))
+        let eras = try await FamilySession.electionEras()
+        XCTAssertTrue(entry.electionNeeded(eras: eras))
+        entry.election = "child_part"
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let shown = await session.startOwn(entry, eras: eras)
+        XCTAssertEqual(shown, .shown)
+        let got = try await shares(session, asOf: asOf)
+        XCTAssertEqual(got, Dictionary(uniqueKeysWithValues: rows.map { (names[$0.owner]!, "\($0.num)/\($0.den)") }))
+        XCTAssertEqual(session.moment?.asOf.description, asOf)
+        let snapshot = try XCTUnwrap(session.snapshot)
+        XCTAssertEqual(snapshot.moments.map(\.id), [OwnFamilyEntry.holderID, "rachel-norman-reed"])
+        XCTAssertEqual(snapshot.moments.map(\.refusalCodes), [nil, ["no_heirs_in_scope"]])
+        session.selected = try XCTUnwrap(snapshot.moments.firstIndex { $0.id == "rachel-norman-reed" })
+        let read = try await session.worksheet()
+        let worksheet = try XCTUnwrap(read)
+        XCTAssertEqual(worksheet.asOf, "1920-01-01")
+        XCTAssertEqual(worksheet.owners.first { $0.id == "rachel-norman-reed" }?.share, got["Rachel Norman Reed"])
+        XCTAssertEqual(worksheet.missing, [
+            "Rachel Norman Reed's death is not worked out: No spouse or descendant of this person is entered here. "
+                + "Add them to work out this death."
+        ])
+    }
+
+    func testTheFirstDeathWithoutHeirsStopsTheForm() async throws {
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        var entry = fromEmpty()
+        entry.heirs = []
+        entry.marriages = []
+        entry.children = []
+        guard case .refused(let card)? = await session.startOwn(entry, eras: []) else { return XCTFail("not refused") }
+        XCTAssertEqual(card.code, "no_heirs_in_scope")
+        XCTAssertEqual(card.reason, "No spouse or descendant of this person is entered here. Add them to work out this death.")
+        XCTAssertTrue(card.fix.isEmpty)
+        XCTAssertNil(session.snapshot)
+        XCTAssertFalse(session.isOwn)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path), [])
+    }
+
     /// The from-empty family, worked out on the phone, gets the engine's era and owners, read by
     /// name, and its worksheet words each child link on the line it passes through.
     func testAnEnteredFamilyGetsTheEnginesShares() async throws {
@@ -335,13 +579,13 @@ final class OwnFamilyTests: XCTestCase {
         XCTAssertTrue(sheet.text.contains(Worksheet.deeds))
         let grandchild = try XCTUnwrap(sheet.owners.first { $0.name == "grandchild 1" })
         XCTAssertEqual(
-            grandchild.lines.flatMap { $0.flatMap(\.assumptions) },
+            grandchild.lines.flatMap { $0.steps.flatMap(\.assumptions) },
             [
                 Settle.linkAssumption(child: "child 2", parent: "decedent"),
                 Settle.linkAssumption(child: "grandchild 1", parent: "child 2"),
             ])
         let spouse = try XCTUnwrap(sheet.owners.first { $0.name == "spouse" })
-        XCTAssertEqual(spouse.lines.flatMap { $0.flatMap(\.assumptions) }, [])
+        XCTAssertEqual(spouse.lines.flatMap { $0.steps.flatMap(\.assumptions) }, [])
         XCTAssertTrue(sheet.text.contains(Settle.linkAssumption(child: "child 1", parent: "decedent")))
 
         await session.backToCourt()

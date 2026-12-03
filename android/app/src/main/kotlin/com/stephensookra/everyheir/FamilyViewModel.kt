@@ -110,7 +110,7 @@ internal class FamilyViewModel(
      */
     fun startOwn(entry: OwnFamilyEntry, done: (FamilyStore.OwnAttempt) -> Unit) {
         val eras = electionEras
-        if (busy || failure != null || !entry.complete || eras == null) return
+        if (busy || failure != null || !entry.submittable || eras == null) return
         busy = true
         editGeneration++
         worksheet = null
@@ -163,7 +163,7 @@ internal class FamilyViewModel(
 
     private fun show(next: FamilySnapshot) {
         snapshot = next
-        selected = next.days.lastIndex.coerceAtLeast(0)
+        selected = next.latestSettledIndex.coerceAtLeast(0)
         clearReport()
     }
 

@@ -12,7 +12,7 @@ settings:
     DEVELOPMENT_TEAM: Y8XVCMLQCZ
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "1.1"
-    CURRENT_PROJECT_VERSION: "7"
+    CURRENT_PROJECT_VERSION: "8"
 packages:
   # The official Relate Swift package, resolved by URL at the exact release.
   Relate:
@@ -40,6 +40,11 @@ targets:
       - path: ../data/rules-only.rl
         buildPhase: resources
       - path: ../data/MANIFEST.sha256
+        buildPhase: resources
+      # The court family's export, for "Try the 1899 court death": the own-family form is filled
+      # from the same facts the page uses, read only when its SHA-256 is the manifest's line for
+      # data/export/reed-v-norman.json.
+      - path: ../data/export/reed-v-norman.json
         buildPhase: resources
       # The refusal codes with their reason and fix, written by scripts/write_refusals.py.
       # The page and the phones show the same words for the same code.
@@ -80,6 +85,8 @@ targets:
       # The engine's seeded test families (test data, not evidence) and its edit vectors.
       - path: ../vectors
         type: folder
+        buildPhase: resources
+      - path: ../web/tests/fixtures/own-family-vectors.json
         buildPhase: resources
     dependencies:
       - target: EveryHeir
