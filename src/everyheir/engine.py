@@ -1145,7 +1145,13 @@ class Graph:
         before = counts()
         self.db.begin_transaction()
         try:
-            if both_orders is not None:
+            # Someone who isn't entered gets the same refusal on every question, as
+            # _owner_dies gives it.
+            named = both_orders if both_orders is not None else death
+            if named is not None and not self.query(query("person_dates"), id=named):
+                refused = Scenario.refused(named, "unknown_person", f"{named} has not been entered")
+                scenarios: tuple[Scenario, ...] = (refused,)
+            elif both_orders is not None:
                 scenarios = self._both_orders(both_orders)
             elif dies_tomorrow is not None and tract is not None and on is not None:
                 scenarios = (self._owner_dies(dies_tomorrow, tract, on, prior_deaths),)

@@ -31,7 +31,7 @@ Stdout
 
 ```text
 Every Heir court check. Georgia only. Not legal advice.
-rules fa1361e2d294  engine 0f2e641b5ca5  mode: release (only eras a person has checked)
+rules fa1361e2d294  engine cedbca133ce9  mode: release (only eras a person has checked)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's answers were added
   deaths, under the rule eras:
@@ -186,7 +186,7 @@ Stdout
 ```text
 Every Heir holdings. Georgia only. Not legal advice.
 Reed v. Norman, 157 Ga. 183 (1924)
-rules fa1361e2d294  engine 0f2e641b5ca5  mode: release (only eras a person has checked)
+rules fa1361e2d294  engine cedbca133ce9  mode: release (only eras a person has checked)
 
 deaths up to 1920-12-31, in the family file's order:
   jj-reed (J. J. Reed), died between 1898-01-01 and 1899-12-31: settled under ga-1863-widow-elects
@@ -673,7 +673,7 @@ Stdout
 
 ```text
 Every Heir court check. Georgia only. Not legal advice.
-rules fa1361e2d294  engine 0f2e641b5ca5  mode: release (only eras a person has checked)
+rules fa1361e2d294  engine cedbca133ce9  mode: release (only eras a person has checked)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's answers were added
   deaths, under the rule eras:
@@ -1244,6 +1244,35 @@ copy opened for writing: 76 nodes, 79 relationships
 after one CREATE inside the transaction: 77 nodes, 79 relationships
 after rollback_transaction: 76 nodes, 79 relationships, no rollback-probe node
 data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
+```
+
+## `scripts/serve_preview.py`
+
+Serve the built page with the headers vercel.json sets, as the Docker preview does.
+
+```bash
+uv run --frozen python -I -B scripts/serve_preview.py [--directory DIR] [--bind ADDRESS] [--port PORT]
+```
+
+Reads the built page (`web/dist` by default) and `vercel.json`. Writes nothing.
+
+- Exit `2` means the arguments are invalid.
+
+Not run for this page: it serves until it's stopped.
+
+Help from `uv run --frozen python -I -B scripts/serve_preview.py --help`.
+
+```text
+usage: serve_preview.py [-h] [--directory DIRECTORY] [--bind BIND]
+                        [--port PORT]
+
+Serve the built page for the Docker preview with the headers vercel.json sets.
+
+options:
+  -h, --help            show this help message and exit
+  --directory DIRECTORY
+  --bind BIND
+  --port PORT
 ```
 
 ## `scripts/time_first_answer.py`

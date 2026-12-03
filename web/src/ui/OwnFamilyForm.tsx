@@ -1,19 +1,22 @@
 import { createPortal } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { facts as roachFacts } from '../../../data/export/roach-v-roach.json';
-import { childEligibility } from '../engine/child-eligibility';
+import { childEligibility, eligibilityRefusal } from '../engine/child-eligibility';
 import type { FamilyExport } from '../engine/export-types';
 import type { ElectionEra, OwnStep } from '../engine/own-family';
 import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { ActionBlock } from './ActionBlock';
 import { CommandMenu } from './CommandMenu';
-import { courtExample, courtExampleYear, type Heir } from './court-example';
+import { dateText } from './answer';
+import { courtExample, courtExampleYear, heirLife, type Heir } from './court-example';
 import {
-  deathDateMessage, deathSpan, familyFieldLimits, firstHolder as holderId, parseFamilyFile,
-  serializeFamilyFile, shareMessage, shareParts, type FamilyFileValues,
+  deathDateMessage, deathSpan, familyFieldLimits, firstHolder as holderId, openedHeir, parseFamilyFile,
+  savedHeir, serializeFamilyFile, shareMessage, shareParts, type FamilyFileValues,
 } from './family-file';
 import { ownFamilyStatus } from './own-family-status';
+import { PrivacyNotice, privateText } from './PrivacyNotice';
 import { runOwnSteps } from './own-family-steps';
+import { refusalCopy } from './refusal-text';
 import { RefusalToast } from './RefusalToast';
 import { goTo, useRoute } from './router';
 import './own-family.css';
@@ -36,12 +39,11 @@ function readFamilyText(file: File) {
   }).catch(() => null);
 }
 
-export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDraftInput }: {
+export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: {
   courtFacts?: FamilyExport['facts'];
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   show: (reply: Extract<WorkerResponse, { kind: 'own_view' }>) => void;
   cancel: () => void;
-  replacing: boolean;
   onDraftInput?: () => void;
 }) {
   const { view } = useRoute(false);
@@ -66,7 +68,6 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
   const lastWidowKey = useRef('');
   const focusedExample = useRef(0);
   const busy = pending !== undefined;
-  const Heading = replacing ? 'h2' : 'h1';
   useLayoutEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => {
     let active = true;
@@ -103,8 +104,9 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
 
   function refusalField(code: string) {
     switch (code) {
-      case 'inheritance_unconfirmed': {
-        const link = children.find(({ child, parent, eligible }) => child && parent && eligible !== 'yes');
+      case 'inheritance_unconfirmed':
+      case 'child_not_eligible': {
+        const link = children.find(({ child, parent, eligible }) => child && parent && eligibilityRefusal(eligible) === code);
         return link ? `eligibility-${link.id}` : undefined;
       }
       case 'election_unknown':
@@ -176,7 +178,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
       const heirNumber = (id: string) => heirNumbers.get(id) ?? 0;
       const text = serializeFamilyFile({
         holder, tract, share, death, electionAnswer,
-        heirs: heirs.map(({ name, evidence, day }) => ({ name, evidence, day })),
+        heirs: heirs.map(savedHeir),
         marriages: marriages.map(({ spouse, sex }) => ({ spouse: heirNumber(spouse), sex })),
         children: children.map(({ child, parent, eligible }) => ({
           child: heirNumber(child), parent: parent === holderId ? holderId : heirNumber(parent), eligible,
@@ -210,7 +212,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
       if (!input.isConnected) return;
       if (text === null) throw new Error('This file could not be read.');
       const values = parseFamilyFile(text);
-      const openedHeirs = values.heirs.map((heir) => ({ ...heir, id: crypto.randomUUID() }));
+      const openedHeirs = values.heirs.map((heir) => openedHeir(heir, crypto.randomUUID()));
       const heirId = (number: number) => openedHeirs[number - 1].id;
       const openedMarriages = values.marriages.map(({ spouse, sex }) => ({
         id: crypto.randomUUID(), spouse: heirId(spouse), sex,
@@ -276,10 +278,11 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
     }
     if (!dates) { setError(deathDateMessage); return; }
     if (!share) { setError(shareMessage); return; }
-    if (children.some(({ eligible }) => eligible !== 'yes')) {
-      const { code, reason, fix } = childEligibility;
-      setRefusal({ kind: 'refused', code, reason, fix, reasons: [{ code, reason, fix }],
-        detail: { message: reason, death: null, codes: [code] } });
+    const unconfirmed = children.map(({ eligible }) => eligibilityRefusal(eligible)).find(Boolean);
+    if (unconfirmed) {
+      const { reason, fix } = refusalCopy(unconfirmed) ?? { reason: '', fix: '' };
+      setRefusal({ kind: 'refused', code: unconfirmed, reason, fix, reasons: [{ code: unconfirmed, reason, fix }],
+        detail: { message: reason, death: null, codes: [unconfirmed] } });
       return;
     }
 
@@ -291,9 +294,8 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
           spouse_election: electionNeeded ? electionAnswer || null : null } },
         { call: 'add_holding', args: { person: holderId, tract: tractId, tract_name: tract,
           num: BigInt(share[1]), den: BigInt(share[2]) } },
-        ...heirs.map(({ id, name, evidence, day }): OwnStep => ({ call: 'add_person', args: { id, name: name.trim(),
-          sex: marriages.find(({ spouse }) => spouse === id)?.sex || null,
-          ...(evidence === 'alive' ? { alive_on: day } : { died: [day, day] }),
+        ...heirs.map((heir): OwnStep => ({ call: 'add_person', args: { id: heir.id, name: heir.name.trim(),
+          sex: marriages.find(({ spouse }) => spouse === heir.id)?.sex || null, ...heirLife(heir),
         } })),
         ...marriages.map(({ spouse }): OwnStep => ({ call: 'add_marriage', args: { a: holderId, b: spouse } })),
         ...children.map(({ child, parent }): OwnStep => ({ call: 'add_child', args: { child, parent } })),
@@ -330,8 +332,8 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
     }
   }
 
-  const title = replacing ? 'Start another family' : 'Start your own family';
-  const menu = view === '/' && !replacing && createPortal(<CommandMenu
+  const title = 'Start your own family';
+  const menu = view === '/' && createPortal(<CommandMenu
     family={{ label: title, run: () => heading.current?.focus() }}
     actions={[
       ...(!busy ? [{ label: 'Land', arrow: true, run: cancel }] : []),
@@ -342,10 +344,11 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
 
   return <article class="own-family">
     {menu}
-    <Heading ref={heading} tabIndex={-1}>{title}</Heading>
-    <p>{exampleYear ? `Filled from the ${exampleYear} court record. ${
+    <h1 ref={heading} tabIndex={-1}>{title}</h1>
+    <PrivacyNotice />
+    {exampleYear && <p>{`Filled from the ${exampleYear} court record. ${
       electionNeeded ? "Answer the widow's election, then work out shares." : 'Work out shares.'
-    }` : 'Your facts stay in this tab. Save a family file to keep them.'}</p>
+    }`}</p>}
     <form ref={formRef} autoComplete="off" noValidate={!!duplicateMarriageError}
       onInput={() => { setFileError(''); onDraftInput?.(); }} onSubmit={(event) => { void submit(event); }}>
       <div class="own-actions">
@@ -355,8 +358,9 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
         {roachExample && <button type="button" disabled={busy} onClick={() => loadCourtExample(roachExample)}>
           Try the {courtExampleYear(roachExample.death)} court death
         </button>}
-        <button type="button" disabled={busy} onClick={saveFamilyFile}>Save family file</button>
+        <button type="button" disabled={busy} onClick={saveFamilyFile} aria-describedby="own-file-note">Save family file</button>
       </div>
+      <p id="own-file-note" class="own-file-note">This file lists your family's owners. Keep it private, and share it only with your lawyer.</p>
       <label>Open family file <input type="file" accept=".json,application/json" disabled={busy}
         onInput={(event) => event.stopPropagation()}
         onChange={(event) => { void openFamilyFile(event.currentTarget); }} /></label>
@@ -364,9 +368,9 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
       <fieldset disabled={busy}>
         <legend>Land and first holder</legend>
         <div class="own-fields">
-          <label>First holder <input value={holder} required maxLength={familyFieldLimits.name}
+          <label>First holder <input value={holder} required maxLength={familyFieldLimits.name} {...privateText}
             onInput={(event) => { setHolder(event.currentTarget.value); clearConsent(holderId); }} /></label>
-          <label>Tract name <input name="tract" value={tract} required maxLength={familyFieldLimits.name}
+          <label>Tract name <input name="tract" value={tract} required maxLength={familyFieldLimits.name} {...privateText}
             onInput={(event) => setTract(event.currentTarget.value)} /></label>
           <label>First holder share <input name="share" value={share} required maxLength={familyFieldLimits.share} placeholder="1/1"
             onInput={(event) => setShare(event.currentTarget.value)} /></label>
@@ -381,16 +385,19 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
           return <fieldset class="own-row" key={heir.id}>
             <legend>Heir {index + 1}</legend>
             <div class="own-fields">
-              <label>Name or role <input required maxLength={familyFieldLimits.name} value={heir.name}
+              <label>Name or role <input required maxLength={familyFieldLimits.name} value={heir.name} {...privateText}
                 onInput={(event) => { update({ name: event.currentTarget.value }); clearConsent(heir.id); }} /></label>
               <label>Survival evidence <select required value={heir.evidence}
-                onChange={(event) => update({ evidence: event.currentTarget.value as Heir['evidence'] })}>
+                onChange={(event) => update({ evidence: event.currentTarget.value as Heir['evidence'], dayTo: undefined })}>
                 <option value="">Choose evidence</option><option value="alive">Known alive on</option><option value="died">Died on</option>
               </select></label>
               <label>Evidence date <input name={`evidence-date-${heir.id}`} type="date" required value={heir.day}
                 min="0001-01-01" max="9999-12-31"
-                onInput={(event) => update({ day: event.currentTarget.value })} /></label>
+                onInput={(event) => update({ day: event.currentTarget.value, dayTo: undefined })} /></label>
             </div>
+            {heir.evidence === 'died' && heir.dayTo && <p class="own-range" data-death-range>
+              Died between {dateText(heir.day)} and {dateText(heir.dayTo)}, as the record gives it. Changing the date makes it exact.
+            </p>}
             <button type="button" onClick={() => {
               setHeirs(heirs.filter(({ id }) => id !== heir.id));
               setMarriages(marriages.filter(({ spouse }) => spouse !== heir.id));
@@ -460,7 +467,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
       {!fileError && submitError && <p role="alert">{submitError}</p>}
       <div class="own-actions">
         <ActionBlock type="submit" disabled={busy || !electionEras}>{pending === 'shares' ? 'Working out shares' : 'Work out shares'}</ActionBlock>
-        <button type="button" disabled={busy} onClick={cancel}>{replacing ? 'Cancel entry' : 'Back to court family'}</button>
+        <button type="button" disabled={busy} onClick={cancel}>Back to court family</button>
       </div>
     </form>
   </article>;

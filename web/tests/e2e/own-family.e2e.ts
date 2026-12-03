@@ -9,6 +9,22 @@ import { expectAccessible, expectReady } from './privacy';
 const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
 const roach = parseExport(readFileSync(new URL('../../../data/export/roach-v-roach.json', import.meta.url), 'utf8'));
 
+test('the 1899 example keeps the record range of a death within a year', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  await page.getByRole('button', { name: 'Try the 1899 court death' }).click();
+  const rows = page.getByRole('group', { name: 'Heirs', exact: true }).getByRole('group', { name: /^Heir \d+$/ });
+  await expect(rows.first()).toBeVisible();
+  const names = await rows.evaluateAll((groups) => groups.map((group) => group.querySelector('input')?.value));
+  const rachel = rows.nth(names.indexOf('Rachel Norman Reed'));
+  const range = rachel.locator('[data-death-range]');
+  // Rachel Norman Reed died some time in 1920, by the record, not on January 1.
+  await expect(range).toHaveText('Died between January 1, 1920 and December 31, 1920, as the record gives it. Changing the date makes it exact.');
+  await rachel.getByLabel('Evidence date').fill('1920-03-05');
+  await expect(range).toHaveCount(0);
+});
+
 test('fills the 1899 court death from the export', async ({ page }) => {
   const { facts, expected } = reed;
   const holding = facts.held[0];
@@ -165,11 +181,14 @@ test('refuses unconfirmed child links and uses Land, Path and Worksheet after se
   await expect(eligibility).toHaveAccessibleName("Is Child a birth child able to inherit from Parent: not adopted out, not born outside the marriage without proof, not the parent's killer?");
   await page.evaluate(() => window.scrollTo(0, 0));
   await expectAccessible(page, testInfo);
-  for (const answer of ['', 'no']) {
+  // No answer leaves the link unconfirmed; a definite No has its own card. Both read the catalogue.
+  for (const [answer, code] of [['', 'inheritance_unconfirmed'], ['no', 'child_not_eligible']]) {
+    const { reason, fix } = copy.refusals.find((row) => row.code === code)!;
     await eligibility.selectOption(answer);
     await submit.click();
-    await expect(page.getByRole('alert')).toContainText('inheritance_unconfirmed');
-    await expect(page.getByRole('alert')).toContainText("This person isn't confirmed as able to inherit from this parent.");
+    await expect(page.getByRole('alert')).toContainText(code);
+    await expect(page.getByRole('alert')).toContainText(reason);
+    await expect(page.getByRole('alert')).toContainText(fix);
   }
   expect(await calls()).toEqual([]);
   await eligibility.selectOption('yes');
@@ -212,6 +231,33 @@ test('asks for a widow election when the entered facts use that rule', async ({ 
   await expect(page.locator('.land-case time')).toHaveAttribute('datetime', '1920-01-04');
 });
 
+test('the worksheet states what the shares assume, a widow who took dower included', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  await page.getByLabel('Date of death or range').fill('1920-01-01 to 1920-01-04');
+  await eligibility.selectOption('yes');
+  await page.getByRole('combobox', { name: "Widow's election" }).selectOption('dower');
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('1 owner');
+  await page.getByRole('button', { name: 'Open worksheet' }).click();
+  const assumed = page.locator('[data-worksheet-assumptions]');
+  await expect(assumed.getByRole('heading', { level: 2 })).toHaveText('What these shares assume');
+  await expect(assumed.getByRole('heading', { level: 3 })).toHaveText(["Parent's death"]);
+  // The release engine's sentences, in its order (src/everyheir/engine.py).
+  await expect(assumed.getByRole('listitem')).toHaveText([
+    'Spouse is treated as married to Parent at the death, as entered',
+    "Child's birth date is not recorded; treated as born before Parent died",
+    "Child is treated as a birth child able to inherit from Parent: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+    'Spouse took dower, so she has no share of the fee; the land is subject to her dower',
+  ]);
+  // Each sentence is printed once, not again under each owner's path.
+  await expect(page.locator('[data-worksheet]').getByText(/is treated as a birth child/)).toHaveCount(1);
+  await page.emulateMedia({ media: 'print' });
+  await expect(assumed).toBeVisible();
+});
+
 test('fix this focuses the field the refusal names', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);
@@ -222,6 +268,11 @@ test('fix this focuses the field the refusal names', async ({ page }) => {
 
   await submit.click();
   await expect(card).toContainText('inheritance_unconfirmed');
+  await fix.click();
+  await expect(eligibility).toBeFocused();
+  await eligibility.selectOption('no');
+  await submit.click();
+  await expect(card).toContainText('child_not_eligible');
   await fix.click();
   await expect(eligibility).toBeFocused();
 

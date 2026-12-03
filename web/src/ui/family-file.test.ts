@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { parseFamilyFile, serializeFamilyFile, type FamilyFileValues } from './family-file';
 
@@ -39,6 +40,40 @@ test('round-trips one death date and unanswered choices', () => {
 test('round-trips a family with no heir or link rows', () => {
   const values: FamilyFileValues = { ...family, heirs: [], marriages: [], children: [], electionAnswer: '' };
   expect(parseFamilyFile(serializeFamilyFile(values))).toEqual(values);
+});
+
+test('round-trips a death range as died_to and reads a file without it as exact', () => {
+  const ranged: FamilyFileValues = {
+    ...family, heirs: [{ name: 'Widow', evidence: 'died', day: '1920-01-01', died_to: '1920-12-31' }, ...family.heirs.slice(1)],
+  };
+  const text = serializeFamilyFile(ranged);
+  expect(JSON.parse(text).heirs[0]).toEqual({ name: 'Widow', evidence: 'died', day: '1920-01-01', died_to: '1920-12-31' });
+  expect(parseFamilyFile(text)).toEqual(ranged);
+  // An older file has no died_to: its dates read as exact, unchanged.
+  expect(parseFamilyFile(JSON.stringify(file)).heirs[1]).toEqual({ name: 'Child', evidence: 'died', day: '1899-09-06' });
+});
+
+test('refuses a death range that ends before it starts, or one on a living heir', () => {
+  const heirs = (row: Record<string, unknown>) => JSON.stringify({ ...file, heirs: [row] });
+  expect(() => parseFamilyFile(heirs({ name: 'Widow', evidence: 'died', day: '1920-12-31', died_to: '1920-01-01' })))
+    .toThrow("Heir 1's death range must start with the earlier date.");
+  expect(() => parseFamilyFile(heirs({ name: 'Widow', evidence: 'died', day: '1920-01-01', died_to: '1920-13-01' })))
+    .toThrow('Heir 1 needs died_to as a valid date in YYYY-MM-DD.');
+  expect(() => parseFamilyFile(heirs({ name: 'Child', evidence: 'alive', day: '1920-01-01', died_to: '1920-12-31' })))
+    .toThrow('Heir 1 has a died_to date, but only an heir who died can have one.');
+});
+
+test('opens and saves the shared round-trip file unchanged, and refuses its backwards range', () => {
+  // Written from the Reed export by web/tests/fixtures/family-file-roundtrip.py (docs/family-format.md).
+  const shared = JSON.parse(readFileSync(new URL('../../tests/fixtures/family-file-roundtrip.json', import.meta.url), 'utf8')) as {
+    file: object; refused: { file: object; message: string }[];
+  };
+  const text = JSON.stringify(shared.file);
+  expect(JSON.parse(serializeFamilyFile(parseFamilyFile(text)))).toEqual(shared.file);
+  expect(shared.refused.length).toBeGreaterThan(0);
+  for (const { file: refused, message } of shared.refused) {
+    expect(() => parseFamilyFile(JSON.stringify(refused))).toThrow(message);
+  }
 });
 
 test('refuses bad JSON in one line', () => {

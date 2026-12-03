@@ -1,6 +1,15 @@
 .own-family { max-inline-size: 72rem; }
 .own-family > p { margin-block-start: var(--s-4); color: var(--quiet); }
+.own-privacy { margin-block-start: var(--s-4); padding: var(--s-3) var(--s-4); border: 1px solid var(--rule); }
+.own-privacy :is(h2, h3) { margin: 0; font-size: var(--fs-body); }
+.own-privacy p { margin: var(--s-2) 0 0; }
+/* Tall enough to tap, with its own marker so every browser shows the same closed and open arrow. */
+.own-privacy summary { align-content: center; min-height: var(--tap); cursor: pointer; list-style: none; }
+.own-privacy summary::-webkit-details-marker { display: none; }
+.own-privacy summary::before { content: "\25B6"; display: inline-block; inline-size: 1.25em; font-size: 0.75em; }
+.own-privacy details[open] > summary::before { content: "\25BC"; }
 .own-family form { display: grid; gap: var(--s-4); margin-block-start: var(--s-6); }
+.own-file-note { margin: calc(-1 * var(--s-2)) 0 0; color: var(--quiet); font-size: var(--fs-label); }
 
 .own-family fieldset {
   min-inline-size: 0;
@@ -57,3 +66,4 @@
   .own-family form { margin-block-start: var(--s-5); }
   .own-family fieldset { padding-inline: var(--s-3); }
 }
+.own-range { margin: var(--s-2) 0 0; font-size: var(--fs-label); }

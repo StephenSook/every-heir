@@ -1,6 +1,6 @@
 import type { RelateDb } from '@relate/relate-wasm';
 import type { FamilyExport, Person } from './export-types';
-import { childEligibility } from './child-eligibility';
+import { eligibilityRefusal } from './child-eligibility';
 import { query, ReplayRefusal } from './graph';
 
 type Span = [string, string] | null;
@@ -74,7 +74,8 @@ export function applyChange(db: RelateDb, facts: Facts, change: EditChange) {
       if (guard.married_in_line) refuse('married_in_line');
       // As in the new-family form and the phones: without a yes to the eligibility question the
       // link would carry a share nobody confirmed, so the change is refused.
-      if (change.eligible !== 'yes') refuse(childEligibility.code);
+      const unconfirmed = eligibilityRefusal(change.eligible);
+      if (unconfirmed) refuse(unconfirmed);
       query(db, 'add_child', { child, parent });
       facts.child_of.push({ child, parent });
       return;

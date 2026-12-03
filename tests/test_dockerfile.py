@@ -123,3 +123,62 @@ def test_a_file_copied_to_the_wrong_place_is_caught() -> None:
     assert not copied("vercel.json", moved)
     renamed = DOCKERFILE.replace("COPY cypher/ /app/cypher/", "COPY cypher/ /app/queries/")
     assert renamed != DOCKERFILE and not copied("cypher/holdings.cypher", renamed)
+
+
+def test_the_docker_context_takes_only_committed_files_from_web_public_and_families() -> None:
+    """A family saved into web/public/ or families/ must never ship in an image. .dockerignore
+    leaves both folders out and lets back in exactly the files git tracks there."""
+    import subprocess
+
+    lines = [
+        line.strip()
+        for line in (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    ]
+    for folder in ("web/public", "families"):
+        assert f"{folder}/**" in lines, folder
+        allowed = {line[1:] for line in lines if line.startswith(f"!{folder}/")}
+        tracked = set(
+            subprocess.run(
+                ["git", "ls-files", folder], cwd=ROOT, capture_output=True, text=True, check=True
+            ).stdout.split()
+        )
+        assert tracked, folder
+        assert allowed == tracked, (folder, sorted(allowed ^ tracked))
+        # The exclusion comes first, so each exception after it wins.
+        assert lines.index(f"{folder}/**") < min(lines.index(f"!{f}") for f in tracked)
+
+
+def test_the_preview_server_sends_the_headers_vercel_sends(tmp_path: Path) -> None:
+    """The Docker preview serves the built page with the same Content-Security-Policy,
+    Referrer-Policy and other headers vercel.json sets, path by path."""
+    import importlib.util
+    import threading
+    import urllib.request
+
+    spec = importlib.util.spec_from_file_location(
+        "serve_preview", ROOT / "scripts" / "serve_preview.py"
+    )
+    assert spec and spec.loader
+    serve = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(serve)
+    (tmp_path / "assets").mkdir()
+    for name in ("index.html", "sw.js", "assets/app.js"):
+        (tmp_path / name).write_text("x", encoding="utf-8")
+    server = serve.preview_server(tmp_path, "127.0.0.1", 0)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        port = server.server_address[1]
+        rules = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))["headers"]
+        for path in ("/index.html", "/sw.js", "/assets/app.js"):
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}") as reply:
+                got = {k.lower(): v for k, v in reply.headers.items()}
+            for rule in rules:
+                if re.fullmatch(rule["source"], path):
+                    for header in rule["headers"]:
+                        assert got.get(header["key"].lower()) == header["value"], (path, header)
+            assert "Content-Security-Policy".lower() in got, path
+    finally:
+        server.shutdown()
+        server.server_close()

@@ -4281,6 +4281,77 @@ One entry per change: what changed, why, and how it was checked.
 - Why: review round 1 on #43 (Astra) showed the worker's direct settle step reaches this case, which the earlier entry said no web path did.
 - Checked: CI's web job runs it (node isn't available locally). On the old order the same steps would give descent_too_deep.
 
+### The Docker image ships only committed family and site files, and the preview sends the hosted headers
+
+- What: `.dockerignore` leaves out `web/public/` and `families/` and lets back in exactly the files git tracks there, so a family file someone saves into either folder never enters an image. The new `scripts/serve_preview.py` serves the built page with the standard library and adds every header `vercel.json` sets for each path (Content-Security-Policy, Referrer-Policy, nosniff, the cache headers). The Dockerfile serves with it, not with `python -m http.server`.
+- Why: from the privacy audit (P15). A family file in either folder would have shipped with the image, and the Docker preview's engine worker had no response CSP or Referrer-Policy.
+- Checked: two new tests failed first, then passed. One holds the `.dockerignore` lists equal to `git ls-files`. The other starts the preview server and checks every vercel.json header on `/index.html`, `/sw.js` and `/assets/app.js`. The image wasn't built here.
+
+### The docs say where an entered family can travel
+
+- What: the README's MCP section and AGENTS.md say that when an AI agent drives the entry tools, every name, date and share goes to the agent's model provider, which may keep the conversation. AGENTS.md tells the agent to say so before taking real names. Both point to the web page or a phone app instead. docs/mcp-session-real.md notes the same for a family entered through MCP. Both say the server keeps each call and reply in memory until the connection ends and writes none of it to disk. The README's store section says CLI output can stay in a recording or a redirected file, and arguments in shell history. The phone network-guard sentence now lists the 23 APIs `ios/scripts/guards.py` scans, and the claims rows follow it.
+- Why: from the privacy audit (P3, P11, P12, P14). Heir hunters look for heirs who don't know they own a share, so a family needs to know these routes before typing real relatives.
+- Checked: the new `tests/test_privacy_docs.py` pins the sentences and holds the README's API list to the guard's own pattern. All three tests failed without the doc changes. The README, claims-ledger and AGENTS tests pass.
+
+### The commands page lists the preview server
+
+- What: `docs/commands.md` (from `scripts/write_commands_md.py`) gains a section for `scripts/serve_preview.py`: its options, what it reads, and that it serves until stopped.
+- Why: every script needs a section, and the new preview server had none. The full gate caught it.
+- Checked: the commands page tests pass.
+
+### what-if refuses an unknown person the same way on every question
+
+- What: `Graph.what_if` refuses someone who isn't entered with `unknown_person` for `--death` and `--both-orders`, as it already did for `--dies-tomorrow`. `everyheir what-if` now prints `nobody-here: unknown_person: nobody-here has not been entered` and exits 1. CHANGES-AFTER-SEAL resolves the previous row to e9a90be and adds the new engine digest.
+- Why: from the rival self-audit, verified on main. Those two questions printed only the bare id from a KeyError (`'nobody-here'`) and exited 2.
+- Checked: the new test (both questions, with the reed-v-norman family) failed first with `'nobody-here'` and exit 2, then passed. The what-if tests pass (36). The rebuilt outputs changed only the engine digest and build commit.
+
+### The MCP session page shortens its temporary folder path
+
+- What: `docs/mcp-session-real.md` shows the `--mcp-config` file as `[temp folder]/mcp-relate-only.json`, not the local temporary path of the session that ran it. Its opening says local paths are the only change, and names this one.
+- Why: a local path from another session sat in a public page. A grep of every tracked file for `/private/tmp/claude-` and `/Users/stephensookra` found no other.
+- Checked: the page's local-path test now also refuses `/private/tmp/` and `/tmp/claude-` and checks the note. It failed first, then passed.
+
+### The MCP session page shortens its messaging socket path
+
+- What: the session record in `docs/mcp-session-real.md` shows `"messaging_socket_path":"[local socket]"`, not the local socket path. The page's opening names it with the other shortened local paths.
+- Why: asked for with the temp-folder fix. It's a local path in a public page, though it holds nothing personal.
+- Checked: the page's local-path test now refuses `/tmp/cc-socks/` and checks the note. It failed first, then passed.
+
+### The preview server serves only the folder, never lists it, and caches like Vercel
+
+- What: `scripts/serve_preview.py` now:
+  - refuses a path whose real location is outside the served folder, such as a symlink that leads out;
+  - answers a folder request with 404, never a listing;
+  - matches header rules on the decoded, normalized path the file is found by, with literal text in a vercel.json source escaped, so `/sw%2Ejs` and `//sw.js` get the service-worker headers and `/swXjs` doesn't;
+  - sends Vercel's default `Cache-Control: public, max-age=0, must-revalidate` when no rule sets one;
+  - still answers a bad request line, which comes before any path is read.
+- Why: review round 1 on #45 (Astra) found each of these, all medium, in the new preview server.
+- Checked: the new `tests/test_serve_preview.py`, one test per finding, all failed first, then passed. The Docker tests pass.
+
+### The preview server checks the folder's index, odd bytes and every Vercel pattern form
+
+- What: `scripts/serve_preview.py` now:
+  - checks the file it will serve, the folder's index included, against the folder, so a symlinked `index.html` that leads out isn't served;
+  - answers a path with a NUL with 404, not a dropped connection;
+  - decodes a path with invalid UTF-8 the way the file lookup does, so the 404 still goes out;
+  - matches rules across a line break, so an encoded newline doesn't strip the security headers;
+  - reads every path-to-regexp form Vercel documents (literal text, a balanced regular-expression group such as `((?!general).*)`, and `:name` with `?`, `*` or `+`), and refuses any other form at load rather than dropping the rule.
+- Why: review round 2 on #45 (Astra) found the symlinked index (high) and the other four (medium).
+- Checked: three new tests (the symlinked index, the three odd paths keeping CSP and Referrer-Policy on their 404, and the pattern forms with two refused ones) failed first, then passed. The preview and Docker tests pass (15).
+
+### The preview server's last fixes: folders, full URLs, depth and pattern forms
+
+- What: `scripts/serve_preview.py` now:
+  - serves a folder's index under either spelling, as Vercel does, where it used to send a 301 that could lead to a 404;
+  - finds the same file and headers for a request that names the full URL (`GET http://host/sw.js`);
+  - checks containment with `Path.is_relative_to`, which costs the same at any path depth;
+  - reads only the two forms vercel.json uses, literal text and a regular expression in parentheses, and refuses any other path-to-regexp form (a `:name` segment, a backslash escape, braces) at load with a message naming this limit, where it used to half-translate some of them.
+- Accepted and not changed:
+  - a symlink swapped by another process during a request could still be followed, which needs a served folder other processes can write to, and the image's folder isn't one;
+  - a request line with a malformed HTTP version gets the standard library's reply without a status line.
+- Why: review round 3 on #45 (Astra), the last under the three-round cap. It found no high.
+- Checked: three changed or new tests (the pattern forms and their refusals, a folder path with no slash, a full-URL request) failed first, then passed. The preview and Docker tests pass (17).
+
 ### Both phones test a death that waits for its share
 
 - What: a new test on each phone (`FromEmptyTests.testChildWhoseDeathRangeStartsFirstSettlesAfterInheriting`, `FromEmptyTest.childWhoseDeathRangeStartsFirstSettlesAfterInheriting`) enters the shared vector `child_range_starts_first` below the form and checks the settled deaths in order, their eras and shares, the owners on 2013-01-01, and that 2011-06-01 is unclear for the child.

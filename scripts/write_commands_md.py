@@ -407,6 +407,15 @@ COMMANDS = (
         example="",
     ),
     python_script(
+        "scripts/serve_preview.py",
+        "[--directory DIR] [--bind ADDRESS] [--port PORT]",
+        "Serve the built page with the headers vercel.json sets, as the Docker preview does.",
+        "Reads the built page (`web/dist` by default) and `vercel.json`. Writes nothing.",
+        (BAD_ARGS,),
+        skip="it serves until it's stopped.",
+        has_help=True,
+    ),
+    python_script(
         "scripts/time_first_answer.py",
         "--cache warm|cold [--runs N] [--repo PATH] [--machine NAME] [--out FILE]",
         "Time how long a fresh clone takes to print its first answer with the quick start.",

@@ -39,5 +39,8 @@ COPY results/ ./results/
 RUN uv sync --frozen --no-dev --no-managed-python
 
 COPY --from=web-build /app/web/dist/ ./web/dist/
+# The preview sends the headers vercel.json sets, so it has the hosted page's protections.
+COPY vercel.json ./
+COPY scripts/serve_preview.py ./scripts/
 EXPOSE 8080
-CMD ["sh", "-ec", "uv run --no-sync everyheir check-opinions && exec python -m http.server 8080 --bind 0.0.0.0 --directory web/dist"]
+CMD ["sh", "-ec", "uv run --no-sync everyheir check-opinions && exec python scripts/serve_preview.py --directory web/dist --bind 0.0.0.0 --port 8080"]
