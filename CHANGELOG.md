@@ -4121,3 +4121,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: a 111-character line in `tests/test_inheritance_assumptions.py` is split, and a trailing blank line in `tests/test_own_family_vectors.py` is dropped.
 - Why: CI's lint job failed on 89cc996. I had run pytest on those commits but not ruff over the whole tree.
 - Checked: `ruff check` and `ruff format --check` over src, tests and scripts pass.
+
+### The web parity tests compare deaths without the new assumption lines
+
+- What: `parity.test.ts`, `parity-settle.test.ts` and `verify.e2e.ts` compare the page's deaths with the exports and random vectors, leaving out `assumptions`. The settle test checks that each recorded settled death has an `assumptions` list.
+- Why: CI's web job failed on 89cc996 because Python now records each settled death's assumption lines and the page doesn't work them out yet. The web lane adds them and then compares them.
+- Checked: CI's web job is the check (node isn't available locally).
