@@ -36,10 +36,13 @@ export function FamilyCards({ facts, asof, rows, selected, highlighted, replayHi
       <div class={diagram ? 'family-chart' : 'family-list'}
         style={diagram ? { width: chart.width, height: chart.height } : undefined}>
         {diagram && <svg class="family-edges" viewBox={`0 0 ${chart.width} ${chart.height}`} aria-hidden="true">
-          {chart.edges.map(({ from, to, points }, i) =>
-            <polyline key={i} class={(highlighted.has(from) && highlighted.has(to)
-              || replayHighlighted.has(from) && replayHighlighted.has(to)) ? 'line-active' : undefined}
-              points={points.map(({ x, y }) => `${x},${y}`).join(' ')} />)}
+          {chart.edges.map(({ from, to, kind, points }, i) => {
+            const active = highlighted.has(to) && from.some((parent) => highlighted.has(parent))
+              || replayHighlighted.has(to) && from.some((parent) => replayHighlighted.has(parent));
+            const classes = [kind === 'parent-only' && 'line-parent-only', active && 'line-active'];
+            return <polyline key={i} class={classes.filter(Boolean).join(' ')}
+              points={points.map(({ x, y }) => `${x},${y}`).join(' ')} />;
+          })}
         </svg>}
         {chart.generations.map((generation, i) => {
           const label = `Generation ${i + 1}, ${generation.length} ${generation.length === 1 ? 'person' : 'people'}`;
@@ -88,6 +91,8 @@ export function FamilyCards({ facts, asof, rows, selected, highlighted, replayHi
           </div>;
         })}
       </div>
+      {diagram && chart.edges.some(({ kind }) => kind === 'parent-only') &&
+        <p class="family-edge-key">Dashed line: the record names only this parent.</p>}
     </div>
   </section>;
 }
