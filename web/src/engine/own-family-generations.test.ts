@@ -27,11 +27,7 @@ function expectedOutcome(settled: Settled[]) {
   return { settled };
 }
 
-// The page's settleAll doesn't yet settle a death that waited for a share. The web lane adds that
-// in its next batch and drops this name from the list.
-const waitingNotYetSettled = new Set(['child_range_starts_first']);
-
-test.each(Object.keys(vectors.cases).filter((name) => !waitingNotYetSettled.has(name)))('settles every death of %s in date order as the Python engine does', async (name) => {
+test.each(Object.keys(vectors.cases))('settles every death of %s in date order as the Python engine does', async (name) => {
   expect(vectors.label).toBe('test fixture, not evidence');
   const { entries, settled, owners, quotes, assumptions, unclear = {} } = vectors.cases[name];
   await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
