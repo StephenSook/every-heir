@@ -5,8 +5,11 @@ import type { FamilyExport } from '../engine/export-types';
 import { holdingsParameters } from '../engine/holdings-parameters';
 import type { Snapshot } from '../engine/protocol';
 import { formatPathLine, fraction } from './path-text';
+import { holdingsMatchExcerpt } from './query-excerpt';
 import { RuleBesideShare } from './RuleBesideShare';
 import { StatuteQuote } from './StatuteQuote';
+
+const holdingsMatch = holdingsMatchExcerpt(holdingsCypher);
 
 export function PathView({ owner, snapshot, version, tracts, names, close, childLinks }: {
   owner: string;
@@ -22,6 +25,14 @@ export function PathView({ owner, snapshot, version, tracts, names, close, child
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const holdings = rows.filter((row) => row.owner === owner);
+  const chains = paths.filter((path) => path.owner === owner).flatMap(({ tract, lines }) => {
+    const tractName = tracts.find(({ id }) => id === tract)?.name ?? tract;
+    return lines.map(({ start, initial, steps }) => {
+      const origin = `(${tractName})<-[:HELD ${fraction(initial)}]-(${names.get(start) ?? start})`;
+      const transfers = steps.map(({ to, share }) => `-[:PASSED_TO ${fraction(share)}]->(${names.get(to) ?? to})`);
+      return [origin, ...transfers].join('');
+    });
+  });
 
   useLayoutEffect(() => {
     const panel = dialog.current!;
@@ -76,12 +87,17 @@ export function PathView({ owner, snapshot, version, tracts, names, close, child
     })}
     <details class="record-disclosure path-query" key={asof}>
       <summary>How the graph worked this out</summary>
+      <pre class="exact-output"><code data-holdings-match="">{holdingsMatch}</code></pre>
+      {chains.length > 0 && <pre class="exact-output"><code data-holdings-chains="">{chains.join('\n')}</code></pre>}
       <p>Relate {version} ran this query in this tab: {rows.length} rows in {queryMs.toFixed(1)} ms</p>
       <p>Owner in the result: {owner}</p>
       {tracts.map(({ id }) => <pre class="exact-output" key={id}><code data-holdings-params>
         {JSON.stringify(holdingsParameters(id, asof), null, 2)}
       </code></pre>)}
-      <pre class="exact-output"><code data-holdings-query>{holdingsCypher}</code></pre>
+      <details class="record-disclosure">
+        <summary>Full query</summary>
+        <pre class="exact-output"><code data-holdings-query>{holdingsCypher}</code></pre>
+      </details>
     </details>
   </dialog>;
 }

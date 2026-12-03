@@ -218,6 +218,7 @@ test('holdings_query_uses_the_bundled_source_and_actual_parameters', async ({ pa
     await expect(source).toHaveCount(1);
     await expect(source).toBeHidden();
     await trigger.click();
+    await panel.getByText('Full query', { exact: true }).click();
     await expect(source).toBeVisible();
     expect(await source.textContent()).toBe(expected);
     const params = await panel.locator('[data-holdings-params]').textContent();
@@ -225,6 +226,71 @@ test('holdings_query_uses_the_bundled_source_and_actual_parameters', async ({ pa
     await expect(panel.getByText(`Owner in the result: ${owner}`, { exact: true })).toBeVisible();
   }
   await expectAccessible(page, testInfo);
+});
+
+test('holdings_disclosure_leads_with_the_match_lines_and_the_path', async ({ page }) => {
+  const date = '1920-12-31';
+  const owner = 'jc-reed';
+  const holding = expectedHoldings(reed, date).find((row) => row.owner === owner)!;
+  const tract = reed.facts.tracts.find(({ id }) => id === holding.tract)!;
+  const source = readFileSync(new URL('../../../cypher/holdings.cypher', import.meta.url), 'utf8');
+  const queryLines = source.split('\n');
+  const matchStart = queryLines.findIndex((line) => line.startsWith('MATCH '));
+  const withStart = queryLines.findIndex((line, index) => index > matchStart && line.startsWith('WITH '));
+  expect(matchStart).toBeGreaterThanOrEqual(0);
+  expect(withStart).toBeGreaterThan(matchStart);
+
+  await page.goto(`./#/owner/${owner}?asof=${date}`);
+  await expectReady(page);
+  await expect(page.locator(`[data-holdings-asof="${date}"]`)).toBeVisible();
+  const panel = page.locator('[data-share-path]');
+  const disclosure = panel.locator('details.path-query');
+  await disclosure.getByText('How the graph worked this out', { exact: true }).click();
+  const firstCode = disclosure.locator('pre code').first();
+  await expect(firstCode).toBeVisible();
+  await expect(firstCode).toHaveAttribute('data-holdings-match', '');
+  expect(await firstCode.textContent()).toBe(queryLines.slice(matchStart, withStart).join('\n'));
+
+  const pathLines = panel.locator('.path-line');
+  expect(holding.paths).toBe(2n);
+  await expect(pathLines).toHaveCount(Number(holding.paths));
+  const expectedChains: string[] = [];
+  for (const line of await pathLines.all()) {
+    const steps = await line.locator('[data-path-step]').all();
+    const start = await steps[0].getAttribute('data-from');
+    const original = reed.facts.held.find(({ person, tract: id }) => person === start && id === tract.id)!;
+    const origin = line.locator('.path-origin');
+    const initial = await origin.locator('strong').innerText();
+    const startName = (await origin.innerText()).slice(0, -initial.length).trim();
+    expect(initial).toBe(`${original.num}/${original.den}`);
+    expect(startName).toBe(names.get(original.person));
+    let chain = `(${tract.name})<-[:HELD ${initial}]-(${startName})`;
+    for (const step of steps) {
+      const from = await step.getAttribute('data-from');
+      const to = await step.getAttribute('data-to');
+      const death = reed.deaths.find(({ person }) => person === from)!;
+      const share = death.shares.find(({ heir }) => heir === to)!;
+      const recipient = await step.locator('.path-step').innerText();
+      const arithmetic = await step.locator('.path-arithmetic').innerText();
+      const passed = /^× (\d+\/\d+) of /.exec(arithmetic)?.[1];
+      expect(recipient).toBe(names.get(share.heir));
+      expect(passed).toBe(`${share.num}/${share.den}`);
+      chain += `-[:PASSED_TO ${passed}]->(${recipient})`;
+    }
+    expectedChains.push(chain);
+  }
+  const chains = disclosure.locator('pre code').nth(1);
+  await expect(chains).toBeVisible();
+  await expect(chains).toHaveAttribute('data-holdings-chains', '');
+  expect((await chains.textContent())?.split('\n')).toEqual(expectedChains);
+
+  const fullQuery = disclosure.locator(':scope > details:last-child');
+  await expect(fullQuery.locator(':scope > summary')).toHaveText('Full query');
+  await expect(fullQuery).toHaveJSProperty('open', false);
+  const fullSource = fullQuery.locator('[data-holdings-query]');
+  await expect(fullSource).toHaveCount(1);
+  await expect(fullSource).toBeHidden();
+  expect(await fullSource.textContent()).toBe(source);
 });
 
 test('holdings_query_reports_relate_version_row_count_and_time', async ({ page }) => {
