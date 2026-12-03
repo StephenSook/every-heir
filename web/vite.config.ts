@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { buildJson, buildSha } from './plugins/build-json.ts';
 import { prerender } from './plugins/prerender.ts';
 import { readmeFacts } from './plugins/readme-facts.ts';
+import { sourcePages } from './plugins/source-pages.ts';
 import vercel from '../vercel.json' with { type: 'json' };
 // Load the catalogue here so invalid groups stop the build.
 import './src/ui/refusal-catalog.ts';
@@ -36,6 +37,7 @@ export default defineConfig(({ command }) => ({
     prerender(sha),
     buildJson(sha),
     readmeFacts(),
+    sourcePages(),
     {
       name: 'preview-static-headers',
       configurePreviewServer(server) {
@@ -66,6 +68,7 @@ export default defineConfig(({ command }) => ({
         inlineWorkboxRuntime: true,
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,wasm,woff,woff2,json,png,rl,svg,webmanifest}'],
+        globIgnores: ['**/node_modules/**/*', 'source-pages.json'],
         // Serve the shell from the same precache as its receipt and assets.
         // Navigation misses, including bare queries, use that cached shell too.
         navigateFallback: 'index.html',

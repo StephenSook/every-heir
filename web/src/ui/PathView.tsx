@@ -103,7 +103,9 @@ export function PathView({ owner, snapshot, version, tracts, names, person, clos
                     <p class="path-step">{names.get(to) ?? to}</p>
                     <p class="path-arithmetic">{transfers[index]}</p>
                     <p>{pathDeathText(step, names)}</p>
-                    <div class="path-rule"><StatuteQuote statute={statute} newTab clamp /></div>
+                    <div class="path-rule">
+                      <StatuteQuote statute={statute} newTab clamp fetchSourcePages={courtFamilyId !== undefined} />
+                    </div>
                     {childLinks && childLineAssumptions(from, to, childLinks, names).map((line) => <p key={line}>{line}</p>)}
                   </li>;
                 })}
