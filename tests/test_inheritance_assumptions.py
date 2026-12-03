@@ -93,6 +93,41 @@ def test_the_client_code_is_listed_for_entry_and_the_engine_never_raises_it() ->
         )
 
 
+NOT_ELIGIBLE = {
+    "code": "child_not_eligible",
+    "when": ["entry"],
+    "reason": "You answered No, so this child isn't counted in the shares.",
+    "fix": "Remove this child's row to work out the shares without them, or answer Yes if they"
+    " can inherit from this parent.",
+}
+
+
+def test_a_definite_no_has_its_own_entry_card_apart_from_unknown() -> None:
+    """A No leaves the child out of the shares. An unknown answer stops the work. The apps show
+    each its own card, so the two read differently."""
+    rows = {r["code"]: r for r in refusals.table()}
+    assert rows["child_not_eligible"] == NOT_ELIGIBLE
+    assert "child_not_eligible" not in refusals.engine_codes()
+    assert rows["inheritance_unconfirmed"]["reason"] != NOT_ELIGIBLE["reason"]
+    committed = json.loads((REPO_ROOT / refusals.OUTPUT).read_text(encoding="utf-8"))
+    assert NOT_ELIGIBLE in committed["refusals"]
+
+
+def test_the_format_page_gives_no_and_unknown_their_own_outcomes() -> None:
+    page = (REPO_ROOT / "docs" / "family-format.md").read_text(encoding="utf-8")
+    section = page.split("## Start your own family from the rules-only store", 1)[1]
+    step = " ".join(section.split("### Before each child link (required)", 1)[1].split("\n### ", 1)[0].split())
+    assert (
+        "If the answer is no, the client doesn't call `add_child`. The child isn't counted, and"
+        " the shares leave them out." in step
+    )
+    assert "`child_not_eligible`" in step
+    assert (
+        "If the person doesn't know, or doesn't answer, the client stops with"
+        " `inheritance_unconfirmed`" in step
+    )
+
+
 def test_the_format_page_makes_the_question_a_required_client_step() -> None:
     page = (REPO_ROOT / "docs" / "family-format.md").read_text(encoding="utf-8")
     section = page.split("## Start your own family from the rules-only store", 1)[1]

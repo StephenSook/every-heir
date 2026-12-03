@@ -1,6 +1,6 @@
 # Refusals
 
-Every Heir stops and names the reason when the record can't settle a question, instead of guessing. This page lists all 47 refusal codes. Each code has a reason and a step to take.
+Every Heir stops and names the reason when the record can't settle a question, instead of guessing. This page lists all 48 refusal codes. Each code has a reason and a step to take.
 
 It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and `--check` fails when it's stale. Not legal advice.
 
@@ -18,6 +18,7 @@ It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and 
 | `bad_date_range` | A date range ends before it starts. | Put the earlier date first. |
 | `bad_value` | A value is not in the form the engine takes. | Check this entry's format. |
 | `child_born_before_parent` | The child's birth dates end before the parent's begin. | Check both birth dates. |
+| `child_not_eligible` | You answered No, so this child isn't counted in the shares. | Remove this child's row to work out the shares without them, or answer Yes if they can inherit from this parent. |
 | `cycle` | This link would make a person their own ancestor. | Check which person is the parent. |
 | `deaths_ordered` | The dates already show who died first, so the two deaths are not simultaneous. | Remove the simultaneous-death entry, or check the death dates. |
 | `duplicate_holding` | This person already holds this tract. | Enter each holding once. |

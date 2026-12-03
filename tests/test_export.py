@@ -302,6 +302,26 @@ def test_each_death_matches_the_court_check(raw: dict[str, Any]) -> None:
             assert death["shares"] == []
 
 
+@pytest.mark.parametrize("raw", FAMILIES, ids=lambda r: r["id"])
+def test_each_settled_death_carries_the_engines_assumptions(raw: dict[str, Any]) -> None:
+    """The worksheets print what a share assumed. Python is the source: each settled death in
+    the export carries the engine's assumption lines, in the engine's order."""
+    doc = committed(raw["id"])
+    graph = build_graph(raw, load_rules(), development=False)
+    try:
+        settled = {p: r for p, r in export.settle_in_order(graph, raw) if isinstance(r, Settlement)}
+    finally:
+        graph.close()
+    for death in doc["deaths"]:
+        if death["settled"]:
+            assert death["assumptions"] == list(settled[death["person"]].assumptions), death
+        else:
+            assert "assumptions" not in death, death
+    if raw["id"] == "reed-v-norman":
+        lines = [a for d in doc["deaths"] for a in d["assumptions"]]
+        assert any("birth date is not recorded" in a for a in lines)
+
+
 def test_reed_ends_with_the_courts_figures() -> None:
     doc = committed("reed-v-norman")
     last = list(doc["expected"].values())[-1]

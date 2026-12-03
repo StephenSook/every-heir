@@ -111,6 +111,7 @@ def _entry(graph: Graph, call: str, a: dict[str, Any]) -> Callable[[], None]:
             died=_span(a.get("died")),
             alive_on=date.fromisoformat(alive) if alive else None,
             sex=a.get("sex"),
+            spouse_election=a.get("spouse_election"),
         )
     if call == "add_child":
         return lambda: graph.add_child(a["child"], a["parent"])

@@ -90,7 +90,7 @@ def test_the_list_holds_every_shipped_refusal_code() -> None:
         | registered
         | swift
         | kotlin
-        | {"inheritance_unconfirmed"}
+        | {"inheritance_unconfirmed", "child_not_eligible"}
     )
     assert len(want) >= 38 and "share_arithmetic_out_of_range" in want and gaps
     listed = {row["code"] for row in refusals.table()}

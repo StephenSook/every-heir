@@ -119,6 +119,7 @@ export type FamilyExport = {
       den: Positive;
       quote_id: string;
     }>;
+    assumptions?: Array<string>;
   }>;
   quotes: Array<{
     era: string;

@@ -6,7 +6,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d",
-  "engine_sha256": "cf218da727dad0504295148978818be27dee6cc972ece4b67e7a3b0e636fffc5",
+  "engine_sha256": "96ab9de98b1515ff20a7b8d306afefcf46094b2bfe16d248637887ec0c1f8696",
   "facts": {
     "people": [
       {
@@ -195,6 +195,15 @@
           "den": "4",
           "quote_id": "children-first-degree"
         }
+      ],
+      "assumptions": [
+        "her husband (stepfather of her children) is treated as married to the decedent (mother of the appellants) at the death, as entered",
+        "a daughter of the decedent (appellant, 1 of 2)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+        "a daughter of the decedent (appellant, 2 of 2)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+        "a son of the decedent (appellant)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+        "a daughter of the decedent (appellant, 1 of 2) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "a daughter of the decedent (appellant, 2 of 2) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "a son of the decedent (appellant) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
       ]
     }
   ],
