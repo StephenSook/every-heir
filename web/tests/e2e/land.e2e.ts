@@ -61,6 +61,88 @@ test('slider_keys_step_and_jump', async ({ page }, testInfo) => {
   await expectAccessible(page, testInfo);
 });
 
+test('timeline_names_each_death_under_its_year', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const timeline = page.locator('.date-track');
+  const slider = page.getByRole('slider', { name: 'Year' });
+  const readout = timeline.locator('label strong');
+  await expect(slider).toHaveValue(String(last));
+  await expect(readout).toBeVisible();
+  await expect(readout).toHaveText(String(last));
+  await expect(readout).toHaveAttribute('aria-hidden', 'true');
+
+  const settled = new Set(reed.deaths.filter(({ settled }) => settled).map(({ person }) => person));
+  const people = reed.facts.people.filter(({ id, died_to }) => settled.has(id) && died_to)
+    .sort((a, b) => a.died_to!.localeCompare(b.died_to!));
+  const years = await timeline.locator('datalist option').evaluateAll((options) =>
+    options.map((option) => Number((option as HTMLOptionElement).value)));
+  expect(years).toEqual([...new Set(people.map(({ died_to }) => Number(died_to!.slice(0, 4))))]);
+  await expect(timeline.locator('.date-ticks')).toHaveAttribute('aria-hidden', 'true');
+  await expect(timeline.locator('.date-tick-label')).toHaveCount(years.length);
+
+  for (const year of years) {
+    const names = people.filter(({ died_to }) => died_to!.slice(0, 4) === String(year)).map(({ name }) => name);
+    const label = timeline.locator(`[data-tick-year="${year}"] .date-tick-label`);
+    await expect(label).toHaveCount(1);
+    await expect(label).toBeVisible();
+    await expect(label).toHaveText(`${year} ${names.join(' and ')}`);
+  }
+
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await slider.focus();
+  await slider.press('Home');
+  const step = Number(await slider.getAttribute('step'));
+  expect(step).toBe(1);
+  let current = Number(await slider.getAttribute('min'));
+  await expect(slider).toHaveValue(String(current));
+  for (const year of years) {
+    while (current < year) {
+      await slider.press('ArrowRight');
+      current += step;
+      await expect(slider).toHaveValue(String(current));
+    }
+    await expect(slider).toHaveValue(String(year));
+    await expect(readout).toHaveText(String(year));
+    await expect(slider).toBeFocused();
+    const { thumb, anchor, inputBox, outline, outlineOffset, outlineStyle, readoutBox, labels } =
+      await timeline.evaluate((track, year) => {
+        const input = track.querySelector('input')!;
+        const inputBox = input.getBoundingClientRect().toJSON() as DOMRect;
+        const style = getComputedStyle(input);
+        const thumbWidth = parseFloat(style.getPropertyValue('--date-thumb-size'));
+        const progress = (input.valueAsNumber - Number(input.min)) / (Number(input.max) - Number(input.min));
+        const thumb = inputBox.left + progress * (inputBox.width - thumbWidth) + thumbWidth / 2;
+        const outlineOffset = parseFloat(style.outlineOffset);
+        const outset = outlineOffset + parseFloat(style.outlineWidth);
+        const anchor = track.querySelector(`[data-tick-year="${year}"] .date-tick-anchor`)!.getBoundingClientRect();
+        return {
+          thumb, anchor: (anchor.left + anchor.right) / 2, inputBox, outlineOffset, outlineStyle: style.outlineStyle,
+          outline: {
+            left: inputBox.left - outset, right: inputBox.right + outset,
+            top: inputBox.top - outset, bottom: inputBox.bottom + outset,
+          },
+          readoutBox: track.querySelector('label strong')!.getBoundingClientRect().toJSON() as DOMRect,
+          labels: [...track.querySelectorAll('.date-tick-label')].map((label) =>
+            label.getBoundingClientRect().toJSON() as DOMRect),
+        };
+      }, year);
+    const overlaps = (a: typeof outline, b: typeof outline) =>
+      a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    expect(Math.abs(thumb - anchor), `Death tick for ${year}`).toBeLessThanOrEqual(12);
+    expect(outlineStyle).toBe('solid');
+    expect(outlineOffset).toBeGreaterThanOrEqual(2);
+    expect(overlaps(outline, readoutBox)).toBe(false);
+    for (const [index, label] of labels.entries()) {
+      expect(label.top).toBeGreaterThanOrEqual(inputBox.bottom);
+      expect(label.left).toBeGreaterThanOrEqual(inputBox.left);
+      expect(label.right).toBeLessThanOrEqual(inputBox.right);
+      expect(overlaps(outline, label)).toBe(false);
+      for (const other of labels.slice(index + 1)) expect(overlaps(label, other)).toBe(false);
+    }
+  }
+});
+
 test('asof_1898_1900_1921_match_cli', async ({ context, page }, testInfo) => {
   const snapshots = [first - 1, first + 1, last + 1].map((year) => `${year}-12-31`);
   // The CLI has no as-of flag. Ask the same native graph code it uses for these three dates.
