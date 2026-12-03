@@ -3583,3 +3583,227 @@ One entry per change: what changed, why, and how it was checked.
 - What: a Limits bullet. A fact carries the date something was true (a birth or death range, or a day someone was alive), not the date a court, a record or a relative reported it, so the engine answers who held a share on a date, not what anyone knew on that date.
 - Why: a reader could take the date you ask about for the date a record learned something. The store has no second date to answer that.
 - Checked: data/export/schema.json gives people exactly five date fields, `born_from`, `born_to`, `died_from`, `died_to` and `alive_on`, and nothing records when a fact was reported. The README tests pass.
+
+### Let the source fetcher keep search snippets as a source, and fetch only named sources
+
+- What: scripts/fetch_sources.py understands a `snippets` store. That's search-result text saved once, with each snippet's query, feed URL, fetch time and the SHA-256 of the saved feed. It's never downloaded again. The committed file is the source and must keep the SHA-256 the manifest pins. `--only <id> ...` fetches just the named sources, and an unknown id stops it.
+- Why: the 1982 Official Code wording is readable only through Google Books search snippets of two printings. The feed now answers 429, and its pages can't be fetched as one document. Adding the new 1981 and 1985 session-law sources shouldn't re-download all 26 others.
+- Checked: two new tests in tests/test_fetch_sources.py failed first. A snippet source passes without any fetch and fails once its file changes. `--only` keeps manifest order and refuses an unknown id.
+
+### Check quotes against saved search snippets, one stretch at a time, and give each source a reading rule
+
+- What: `quotes.py` reads a snippet source file, its saved search snippets split at every "..." where Google Books skips text. A quote must sit inside one stretch of one snippet, so nothing can be stitched across a gap. A manifest source can name a reading rule. The one rule, `google-ocr-spacing`, closes up the spaces Google's OCR prints around punctuation ("( 2 ) If ," reads "(2) If,", "one - fifth" reads "one-fifth"). It changes only spaces, so the reading text equals the quoted text with whitespace removed. `rules.py` passes each quote's source rule to `reading_text`. This moves the engine digest, so the exports, vectors, court-check results and FACTS are rebuilt, with a CHANGES-AFTER-SEAL row.
+- Why: the 1982 Official Code's 53-4-2 and 53-4-3 are readable only through search snippets of two printings. The quote checker has to refuse a quote that joins two snippets, and the app shouldn't show OCR spacing as the law's words.
+- Checked: five new tests in tests/test_quotes.py failed first: a quote inside one stretch passes, one across a "..." gap or across two snippets fails, the source carries its rule, the rule changes only spaces, an unknown rule is refused, and a quote's reading text follows its source's rule. No committed source names a rule yet, so every quote, share, refusal and court figure came out the same. The rebuilt files differ only in the engine digest and FACTS' build commit.
+
+### Fail CI when a phone vector file is stale against the engine
+
+- What: tests/test_phone_digests.py scans every JSON file under ios/ and android/ for `engine_sha256` and `rules_sha256` and fails on any that the engine and rules no longer have. It also runs `make_core_vectors.py --check` and `make_edit_vectors.py --check`, so a change in content fails too, not only a change of digest. ios/EveryHeirCore/Tests/Vectors/core-vectors.json and edit-vectors.json are regenerated for the engine from the snippet-quote change.
+- Why: the phones' tests replay these files, and CI doesn't run the phone tests. After the engine digest moved, both still recorded the old one and nothing went red.
+- Checked: the scan failed first, naming both files with their old digest 01941973707a. Regenerating them changed one line each, the digest. Both generator checks pass, and a copy with a zeroed digest makes each one exit 1. The scan must find both files, so it can't pass by finding none.
+
+### Commit the 1982 Official Code's search snippets from two printings as sources
+
+- What: sources/ga-1982-ocga/OBhKAQAAIAAJ.json (the 1982 Official Code of Georgia Annotated, 42 snippets) and mM9JAQAAIAAJ.json (Harrison's 1982 Code of Georgia Annotated, "Code of 1981", 24 snippets). Each holds every saved snippet with its query, feed URL, fetch time and the SHA-256 of the feed answer, plus how it was read and the label "1982 Official Code, read from search snippets of two printings. No page image." Each is its own manifest source, store `snippets`, reading rule `google-ocr-spacing`. The feed answers themselves aren't committed.
+- Why: the 1982 wording of 53-4-2 and 53-4-3 survives only in these snippets. Google serves no page of either volume, and the 1981 Code Revision Act doesn't print Title 53.
+- Checked: a one-off script rebuilt every snippet from the saved feed XML (parsed, entities decoded, whitespace collapsed). All 66 equal the earlier extraction, and all 66 feed answers match their recorded SHA-256. `fetch_sources.py --check --only` passes for both without a fetch. tests/test_snippet_sources.py failed first with the files stashed. It checks the two files, the label, every snippet's provenance fields, and that the reading rule changes only spaces beyond the line-break join every source already gets. A quote across A's known gap ("representatives [of] deceased") is refused.
+
+### Read the 1982 and 1985 eras of O.C.G.A. 53-4-2
+
+- What: two rule eras replace `ga-1982-unread`. `ga-1982-ocga-53-4-2` covers deaths from 1982-11-01 to 1985-07-01 and quotes the 1982 Official Code from Google Books search snippets of two printings, each quote inside one stretch of both. `ga-1985-ocga-53-4-2` covers 1985-07-01 to 1998-01-01 and quotes Act No. 685 of 1985 from the Digital Library of Georgia. Neither is person-checked yet, so release mode refuses them with `not_person_checked` and development mode settles under them, marked. The husband-with-children quote ends where both printings agree. rules/current.json records the new hash d2e80b88 and why. rules/frozen.json keeps the held-out seal's hash, and every reader-facing sentence about a freeze now names which file it means, with a test. sources/pages.json links each new quote: a session law to its record page, a snippet quote to its volume. The random vectors give an unchecked era weight 1 instead of 2, so 500 vectors still settle at least 300.
+- Why: gigger-v-white's death falls in 1989. The court check refused it as unverified because the 1982 wording hadn't been read.
+- Checked: gigger-v-white's development prediction was written and committed alone (f4ea245) before any results file compared it. A test checks that the committed results still give that prediction and that the results at f4ea245 didn't settle it. The held-out seal recomputes exactly as at the reveal. Today's engine differs from the reveal only in gigger-v-white's refusal code, which the sealed test lists. eval/scoring.json stays as registered. Today's case list differs from it only in gigger-v-white's left-out reason, a test pins that, and a new keyed run fails closed until it is registered again.
+
+### Record the person checks of the 1982 and 1985 eras
+
+- What: both eras of O.C.G.A. 53-4-2 carry a delegated person check over all ten of their quotes, recorded with scripts/record_person_check.py with the checker's and the delegating person's words as given. Release mode now settles deaths from 1982-11-01 to 1997-12-31. The 1982 era's note says 53-4-3 goes on past its quoted clause, and that the engine refuses every husband in that era. A test checks that no committed share in that era cites `surviving-husband`. rules/current.json records the new hash def3d9c1. gigger-v-white's 1989 death now settles in release under ga-1985-ocga-53-4-2, and its four held-out figures (narrative, none decided by the court) match.
+- Why: the person check came back with all 20 quotes exact and every reading supported. It also flagged that the surviving-husband quote is only the first clause of 53-4-3.
+- Checked: the seal recomputes exactly as at the reveal. test_sealed lists gigger-v-white as the one family that settles since then: its court figures stay and its verdicts go from refused to matched. The committed prediction differs from today's development result only in the person-checked mark, which a test asserts went from false to true. New edge cases worked from the statute, not from engine output, settle at both era starts, on the last day before 1998, and past each floor: six children in 1983 give the widow 1/5, five in 1990 give her 1/4. Four child lines in 1990 still refuse `shares_count_unsettled`. The README's "not blind" line comes from a fresh release run.
+
+### Merge main into the eras, and name which rules hash each freeze sentence means
+
+- What: the eras branch takes in main through 5757441, including PR #21's read fixes. Every generated file is rebuilt and a CHANGES row records the combined engine. The commands page says scripts/freeze_rules.py writes `rules/current.json` and leaves the held-out seal's hash in `rules/frozen.json` alone, and that check-opinions exits 2 when the rules hash in `rules/current.json` doesn't match. `check-opinions` now prints "seen before the held-out freeze (rules/frozen.json)" in place of "seen before the rules froze".
+- Why: main's commands page still said freeze_rules writes `rules/frozen.json`, and the freeze-wording test caught it along with the CLI's own line.
+- Checked: the freeze-wording test passes over every doc main added. The commands page regenerates and passes its check.
+
+### Carry 53-2-1 forward to the end of 2026, checked against what changed since
+
+- What: a new era, `ga-ocga-53-2-1-2022`, covers deaths from 2022-07-01 to 2027-01-01 with the 1998 era's values, quoted from Code release 86 (2022.11), the last public release. Its text of 53-1-1, 53-2-1 and 53-10-2 is release 85's byte for byte. A current-text test checks the rest:
+  - the Legislative Counsel's tables of Code sections amended at the 2024, 2025 and 2026 sessions list hundreds of sections, but never 53-2-1;
+  - the Senate Research Office's 2023 report names no act changing it, and the manifest says plainly it isn't the Legislative Counsel's table, which couldn't be found;
+  - HB 327 (2025), as signed, rewrites 53-2-2 to 53-2-5 and adds 53-2-9, and never revises 53-2-1.
+
+  The era's new `coverage` evidence quotes the signed act on each point: its first chapter 2 revision is 53-2-2, it says 53-2-1(b)(1) still applies, and a child born out of wedlock still inherits from the father only with proof. The new era waits for a person check before release mode uses it. A death on or after 2027-01-01 is refused with `no_era`, and the commands page and the what-if tests read that date from the rules file. scripts/fetch_sources.py gains a `pdf-text` store: the repo keeps a PDF's text layer, and the manifest pins both the PDF's SHA-256 at its origin and the text's. The leak guard lets the General Assembly's summaries keep the Legislative Counsel's public phone numbers, and its self-test proves nothing else is exempt.
+- Why: the families this is for have deaths in 2025 and 2026, and every death after June 2022 was refused.
+- Checked: the era tests failed first on the old rules and manifest. A 2026 death with three children settles 1/3 and 2/9 each in development mode. Release mode refuses it with `not_person_checked` until the person check, and refuses 2027-01-01 with `no_era`. A coverage phrase its quote doesn't state unverifies the era. `fetch_sources.py --check` passes on all six new sources.
+
+### Record the person check of the 2022 to 2026 era
+
+- What: `ga-ocga-53-2-1-2022` carries a delegated person check over all ten of its quotes, recorded with scripts/record_person_check.py with the checker's and the delegating person's words as given. Release mode now settles deaths from 2022-07-01 to 2027-01-01. rules/current.json records the new hash 288d9593.
+- Why: the check passed. It found every quote exact, and release 86's text equal to release 85's. It also found the official 2025 Code supplement prints 53-2-1 with annotations only, which closes the 2023 gap the Senate Research Office synopsis left. Pinning that supplement as a source is left for a later commit.
+- Checked: new edge cases worked from the statute settle the era's first day (spouse and one child, 1/2 each) and its last (spouse and three children, 1/3 and 2/9 each). 2027-01-01 is still refused with `no_era`. No era is left waiting for a person check.
+
+### Pin the web store evidence to the eras' store, and check it in the Python suite
+
+- What: web/src/evidence/store.json carries the committed store's SHA-256 again. A new Python test checks it against data/every-heir.rl, data/MANIFEST.sha256 and what web/scripts/store-evidence.py prints.
+- Why: CI's web job refused to build ("The source store evidence does not match the pinned store") after the eras changed the store. CI's Python job never builds the web app, so nothing local caught it.
+- Checked: the new test failed with the old evidence file and passes with the new one.
+
+### Pin the official 2025 Code supplement as a source for the 2022 era
+
+- What: the 2025 Supplement to the Official Code of Georgia Annotated, Volume 40 (Titles 52 and 53), is a `pdf-text` source under sources/legis/. A test shows it prints 53-2-1 with court annotations only and no statute text, so the text didn't change from the 2021 edition through the 2025 session. Positive controls: the sections HB 327 rewrote print their new text and history in the same book. The era's end-date reason names it.
+- Why: the person check used this supplement, and it closes the 2023 gap better than the Senate Research Office synopsis.
+- Checked: the download matches the person check's copy (445,331 bytes, SHA-256 d9d2be0e...). The test fails when statute text is planted under 53-2-1. The leak guard's exemption folder takes this file because it prints the Code publisher's phone number.
+
+### A PDF source re-extracts its text when the PDF changes
+
+- What: `scripts/fetch_sources.py` writes a PDF source's text again whenever a refresh finds the origin PDF changed, and records the new text's SHA-256 with the new PDF's. `--check` still only reports the change.
+- Why: review round 1 on the eras (Astra) found a refresh recorded the new PDF hash but kept the old text, so the next check passed stale statute text.
+- Checked: the new test failed first. The text stayed "FIRST STATUTE" after the PDF read "AMENDED STATUTE".
+
+### The browser's quotes from a PDF source carry the text file's hash
+
+- What: the web rule book gives a quote from a `pdf-text` source the SHA-256 of the text file it names (`text_sha256`), as Python does, not the PDF's own hash. A vitest test checks the five HB 327 quotes.
+- Why: review round 1 on the eras (Astra) found the browser attached the PDF's hash, so a reader hashing the named file couldn't verify the browser's quote.
+- Checked: Node can't run on this machine, so CI's web job runs the new test and the type check.
+
+### The leak guard exempts only the listed General Assembly documents
+
+- What: the phone and email rules skip only the files that sources/manifest.json lists as PDF text sources under sources/legis/, not every text file there. The guard's self-test plants an unlisted sources/legis/contacts.txt and still catches it. The 2023 summary prints the Legislative Counsel office's public email, so that rule shares the exemption.
+- Why: review round 1 on the eras (Astra) found any `.txt` dropped in sources/legis/ escaped the phone rule.
+- Checked: the guard passes on the repo, and its self-test rejects all eleven planted violations.
+
+### The prediction and seal tests check the values, not only the shape
+
+- What: the gigger-v-white prediction test requires today's prediction file to equal, byte for byte, the file committed at f4ea245. The seal test requires each gigger-v-white figure that now matches to carry a graph share equal to the court's.
+- Why: review round 1 on the eras (Astra) found a rewritten prediction or a wrong graph share beside "matched" would both have passed.
+- Checked: an edit to the prediction file makes the test fail. Every matched figure in the release results has a graph share equal to the court's.
+
+### The 2022 era checks every row of the Legislative Counsel's tables, 2023 included
+
+- What: the current-text test reads every row of the Legislative Counsel's tables of Code sections amended at the 2023, 2024, 2025 and 2026 sessions. That covers single sections, lists joined by "and" or commas, ranges with "through", and rows that wrap a line. It checks numerically that no row or range covers 53-2-1, and fails if any row is left unread. The official 2023 table replaces the Senate Research Office synopsis as the 2023 source. The 2022 era's reasons name the four tables. The 1998 era's end-date reason says deaths from 2022-07-01 settle under the 2022 era. The 1982 note says adoption isn't modeled: a child link counts as a birth child, and the settlement says so as an assumption.
+- Why: review round 1 on the eras (Astra) found the tests counted section numbers anywhere in each document, so they passed with the tables cut out, and the 2023 check rested on a synopsis that named no sections. It also found the two notes described refusals the engine doesn't issue.
+- Checked: cutting each 2024 to 2026 summary before its table now leaves zero rows and fails. The positive controls are 53-2-3 and 53-2-9 in 2025, 53-2-27 in 2026 and 53-5-61 in 2023. Every era still verifies and stays person-checked, because only their notes changed. rules/current.json records fe40a5c6.
+
+### Say why a keyed model test run stops today, and where to re-run it from
+
+- What: the README's model test section says a keyed run stops before any model call until the case list is registered again, because the 1982 and 1985 eras changed gigger-v-white's left-out reason. It names the registration commit, `d897c19`, to re-run the registered test from. A test checks that commit against `records.registered_commit`.
+- Why: review round 1 on the eras (Astra) found the README's command now exits 2 with no model call.
+- Checked: the new test passes and reads the commit from the code.
+
+### Bind the 2022 era's person check to the reports its dates rest on
+
+- What: an era can list `coverage_sources`, the manifest sources its dates rest on. `rules.py` then requires coverage evidence quoting them, and `rule_digest` includes each one's pinned SHA-256. `ga-ocga-53-2-1-2022` lists the four Legislative Counsel tables, the 2025 Code supplement and HB 327. Its person check is re-recorded for the new digest with the same checker, words, method, quotes and date. Only `rule_sha256` differs. A CHANGES row records the engine change.
+- Why: review round 1 on the eras (Astra) found the era verified with its coverage evidence removed, and that re-pinning a report it rests on left the person check standing.
+- Checked: four tests failed first. Removing the coverage evidence, naming an unknown source, or re-pinning a report now unverifies the era or changes its digest. The era is verified and person-checked again.
+
+### Name renunciation and the exact floor count as limits
+
+- What: the README's limits say the engine assumes no heir renounced their share, though Georgia lets an heir renounce within nine months in most cases (O.C.G.A. 53-1-20, and Act 685 for a spouse from 1985 to 1997). They also say that at the exact count where a spouse's floor might apply (five child lines from 1982 to 1985, four from 1985 to 1997), the engine refuses with `shares_count_unsettled`. Tolbert v. Murrell (1984) and the General Assembly's summary of the 1985 act are named as leads to settle it. The 1985 era's note says the same about renunciation. A test checks both lines and the note.
+- Why: review round 1 on the eras (Astra) found the engine settles a spouse's share with no word about renunciation, which Act 685 itself names. The floor refusal stays by decision, because resolving it would void two person checks for a rare case.
+- Checked: the limits test passes, and both eras stay verified and person-checked, because only the 1985 note changed. 53-1-20's nine months is read from Code release 86.
+
+### Check the 2022 era's coverage reports at load, and read their tables strictly
+
+- What: `rules.py` checks each file of an era's `coverage_sources` against its manifest pin when the rules load. A missing or edited report unverifies the era, so release mode refuses it. The table test now:
+  - joins a section number broken by a space ("48 -7-40.25");
+  - reads section numbers with a trailing letter;
+  - fails on any word in a row it doesn't read;
+  - reads "Code Title N, Chapter M" rows and asserts none covers Title 53 or its Chapter 2.
+
+  The supplement test requires 53-2-1's full heading to lead straight into JUDICIAL DECISIONS. The HB 327 effective-date test reads only the "Act 310; HB 327" entry. A CHANGES row records the engine change.
+- Why: review round 2 on the eras (Astra) found:
+  - release settled a 2026 death with a coverage report's file missing;
+  - the parser dropped a spaced range endpoint and ignored chapter rows;
+  - statute text planted under 53-2-1 passed the supplement test;
+  - the date test could pass on another act's date.
+- Checked: a missing or edited 2026 summary unverifies the era. Planted statute text fails the supplement test. A spaced "53 -2-1 through 53-2-5" covers 53-2-1, and "Code Title 53, Chapter 2" is caught. 48-7-40.27 now reads as covered in 2024.
+
+### A first PDF pin always extracts fresh text
+
+- What: `scripts/fetch_sources.py` writes a PDF source's text whenever no origin hash was pinned before, even over an existing text file.
+- Why: review round 2 on the eras (Astra) found an existing extract with no origin pin was kept, so stale text passed the next check.
+- Checked: the new test failed first. The text stayed "FIRST STATUTE" under a PDF reading "AMENDED STATUTE".
+
+### The leak guard's index check reads the staged manifest
+
+- What: the guard takes the contact-detail exemption for staged files from the staged manifest, and for files on disk from the working one. Its self-test stages a file with a phone number that only the unstaged manifest lists, and catches it in the index.
+- Why: review round 2 on the eras (Astra) found an unstaged manifest edit could exempt staged bytes.
+- Checked: the self-test rejects all twelve planted violations, and the guard passes on the repo.
+
+### Three small corrections from review round 2
+
+- What: the README says the keyed run of the registered cases stops before any model call, while a `--smoke` run still calls the model. The web store evidence test finds its checkout from its own path. The prediction pin compares raw bytes.
+- Why: review round 2 on the eras (Astra) found the README sentence overbroad, the evidence test could check a sibling checkout through a shared virtual environment, and a CRLF rewrite of the prediction passed.
+- Checked: the three tests pass.
+
+### Bind each PDF source's own hash, and re-record the 2022 check with corrected words
+
+- What: a PDF source's origin hash, the signed PDF's own SHA-256, is now part of the rule digest beside its text's, for quotes and coverage sources alike. Only `ga-ocga-53-2-1-2022` uses PDF sources, so only its digest moves. Its person check is re-recorded with the orchestrator's corrected words and method. The checker, delegation words, quotes and date are unchanged.
+  - HB 327 names 53-2-1 twice, in the revised 53-2-3(3) and in 53-2-27(b). Neither amends it. The earlier record said once.
+  - The method names each quote by id, not by number.
+  - The record says the 2023 coverage rests on the supplement, not on the Legislative Counsel table the era now cites.
+- Why: review round 2 on the eras (Astra) found that changing only the signed PDF's pinned hash left the check standing, though the check rests on it. It also found the earlier record's statements didn't match the sources.
+- Checked: re-pinning either PDF source's origin hash now changes the era's digest, and the 1998 era's digest doesn't move. The recorded words and method equal the orchestrator's text byte for byte.
+
+### Fail closed on a PDF source's pins, and read the tables row by row in full
+
+- What: a PDF source always contributes its origin hash to the rule digest, even blank, and a quote or coverage source whose PDF has no pinned origin unverifies the era. So does a coverage file that's missing, unreadable or off its pin. Each is a named problem, never a crash that stops unrelated queries.
+- The table test now:
+  - reads "Code section" in any case;
+  - joins a row's continuation lines until its bill reference;
+  - reads former section numbers after the semicolon ("amended/formerly 43-14-8.1 through 43-14-8.4");
+  - keeps letter suffixes, so 53-2-1A isn't read as 53-2-1;
+  - stops HB 327's entry at the index heading.
+
+  The era tests read this checkout, not the installed package's. A CHANGES row records the engine change.
+- Why: review round 3 on the eras (Astra) found that blanking the six origin hashes rebuilt the old text-only digest, which matched an older check. It also found an unreadable 2026 report crashed a 1920 holdings query, and the parser missed a lowercase row, former numbers and suffixes.
+- Checked: a blank origin hash changes the digest from the text-only one and unverifies the era. An unreadable report is a problem, not a crash. Positive controls: 35-8-8 and 43-14-8.3 in 2025. Every person-checked era keeps its digest.
+
+### The fetcher's check refuses an unpinned PDF, and an extraction records its tool
+
+- What: `fetch_sources.py --check` reports a PDF source with no origin hash pinned yet, instead of calling its text ok. An extraction records the pdftotext version beside the new hashes.
+- Why: review round 3 on the eras (Astra) found `--check` passed stale text before the first pin, and a refresh left `extracted_with` unset.
+- Checked: both new tests failed first. `pdf_tool()` prints "pdftotext 26.04.0 -layout", as the manifest records.
+
+### The leak guard rechecks a file whose exemption the staged manifest drops
+
+- What: when the staged manifest drops a file's contact-detail exemption, the guard checks that file in the index even if the file itself didn't change. The self-test plants that case.
+- Why: review round 3 on the eras (Astra) found such a file went unchecked.
+- Checked: the self-test rejects all thirteen planted violations.
+
+### Read this checkout in the prediction test and the store evidence script; fix the smoke line
+
+- What: the prediction test and web/scripts/store-evidence.py find their checkout from their own path. The README says a `--smoke` run can still call the model, up to its dollar cap.
+- Why: review round 3 on the eras (Astra) found both could read a sibling checkout through a shared virtual environment, and a smoke run at a tiny cap makes no call.
+- Checked: the prediction, evidence and guard tests pass.
+
+### Bind PDF pins whatever the store, and fail closed on a bad pin or an unreadable quote
+
+- What: a coverage source always hashes into the rule digest as the pair (text hash, PDF origin hash), whatever its store. An era that quotes a PDF source must name it in coverage_sources. Each of these is a named problem that unverifies the era instead of stopping the whole rule book from loading:
+  - a pin that's missing, null or not 64 hex digits;
+  - a quoted file that can't be read.
+
+  The table parser reads two ranges on one row ("14-3-704 through 14-3-707 (formerly 14-3-705 through14-3-708)"). The 2026 settlement test passes this checkout's rule book. CHANGES-AFTER-SEAL gets a row and one sentence on the risk that remains.
+- Why: review round 4 on the eras (Astra) found:
+  - rewriting the six PDF sources as whole files pinned at their text hashes, with the check from 8fc21c9 pasted back, rebuilt that check's digest, and release settled a 2026 death;
+  - an unreadable HB 327 text or a null text pin crashed a 1920 query;
+  - "pending" passed as an origin pin;
+  - the parser dropped the sections inside two ranges on one row;
+  - the settlement test could read a sibling checkout's rules.
+- Checked:
+  - every new test failed first: the exploit restored the old check, PermissionError, TypeError, "pending" verified, two ranges read as four sections, and the helper without the local book;
+  - all six coverage sources were already PDFs hashed as pairs, so no era's digest moved and every person check stands as recorded;
+  - 14-3-706 in 2023 is a positive control.
+
+### The leak guard rechecks files the last commit exempted
+
+- What: the guard rechecks in the index every file that HEAD's manifest or the working manifest exempted and the staged manifest doesn't. The self-test plants a report whose exemption both manifests dropped, with only its working copy cleaned.
+- Why: review round 4 on the eras (Astra) found that report went unchecked, because the guard compared only the two current manifests.
+- Checked: the self-test missed the new case before the fix. It now rejects all fourteen planted violations.
+
+### The fetcher tests need no pdftotext binary
+
+- What: the two fetcher tests that stub PDF extraction also stub the extractor's version lookup.
+- Why: CI on 12d2585 failed both with "No such file or directory: 'pdftotext'". Review round 4 (Astra) found the same.
+- Checked: with PATH limited to /usr/bin:/bin, both failed before the stub and pass after it.

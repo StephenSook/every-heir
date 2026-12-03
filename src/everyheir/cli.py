@@ -66,7 +66,11 @@ def _death_line(outcome: cc.DeathOutcome, width: int) -> str:
 
 
 def family_lines(check: cc.FamilyCheck) -> list[str]:
-    seen = "seen before the rules froze" if check.seen_before_freeze else "not seen before"
+    seen = (
+        "seen before the held-out freeze (rules/frozen.json)"
+        if check.seen_before_freeze
+        else "not seen before"
+    )
     lines = [f"{check.cite}, {check.set} set, {seen}"]
     width = max((len(d.person) for d in check.deaths), default=0)
     lines.append("  deaths, under the rule eras:")
@@ -214,12 +218,11 @@ def check_opinions(
     except cc.AnswersError as error:
         print(f"held-out answers refused: {error}", file=sys.stderr)
         return 2
-    frozen = cc.frozen_sha256(root)
-    if result.rules_sha256 != frozen:
+    current = cc.current_sha256(root)
+    if result.rules_sha256 != current:
         print(
-            f"rules/georgia.json is {result.rules_sha256}, not the frozen rules {frozen}:"
-            " no score is printed until the rules are re-frozen deliberately"
-            " (scripts/freeze_rules.py)",
+            f"rules/georgia.json has hash {result.rules_sha256}. Expected {current}. "
+            "Run scripts/freeze_rules.py to record the new hash in rules/current.json.",
             file=sys.stderr,
         )
         return 2

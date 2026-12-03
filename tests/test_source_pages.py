@@ -96,6 +96,9 @@ def test_page_urls_follow_the_source_manifest() -> None:
             assert not listed or url in listed, (url, listed)
         elif source["kind"] == "session-law":
             assert url == source["page_images"][0]
+        elif source.get("store") == "snippets":
+            # Search snippets have no page image, so the readable page is the volume itself.
+            assert url == source["url"] and row["file"] == source["path"], row
         else:
             extract = next(entry for entry in source["extracts"] if entry["path"] == row["file"])
             assert url == f"{source['url']}#{extract['from_id']}"

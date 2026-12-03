@@ -166,7 +166,7 @@ def test_settling_writes_passed_to_edges_that_sum_to_one() -> None:
 
 def test_death_in_an_unverified_era_is_refused() -> None:
     g = Graph.new()
-    g.add_person("x", "decedent", died=(date(1990, 2, 1), date(1990, 2, 1)))
+    g.add_person("x", "decedent", died=(date(1862, 2, 1), date(1862, 2, 1)))
     g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
     g.add_child("c1", "x")
     assert codes(g.settle("x")) == {"unverified_era"}
@@ -216,8 +216,8 @@ def test_death_date_range_across_two_eras_is_refused() -> None:
 
 def test_death_after_the_last_checked_code_release_is_refused() -> None:
     g = Graph.new()
-    g.add_person("x", "decedent", died=(date(2023, 1, 5), date(2023, 1, 5)))
-    g.add_person("c1", "child 1", alive_on=date(2024, 1, 1))
+    g.add_person("x", "decedent", died=(date(2027, 1, 5), date(2027, 1, 5)))
+    g.add_person("c1", "child 1", alive_on=date(2028, 1, 1))
     g.add_child("c1", "x")
     assert codes(g.settle("x")) == {"no_era"}
 

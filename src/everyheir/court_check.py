@@ -59,6 +59,7 @@ ANSWERS_SHA256 = "families/held-out-answers.sha256"
 SEALED_RECORD = "results/held-out-sealed.json"
 FAMILY_DIGESTS = "families/held-out-families.sha256"
 FROZEN = "rules/frozen.json"
+CURRENT = "rules/current.json"
 RESULTS = {
     False: "results/check-opinions-release.json",
     True: "results/check-opinions-development.json",
@@ -670,9 +671,18 @@ BLIND_LABELS: dict[bool | None, str | None] = {
 
 
 def frozen_sha256(root: Path) -> str:
-    """The rules hash recorded by the last deliberate freeze (rules/frozen.json)."""
+    """The rules hash under which the held-out families were sealed."""
     frozen: str = json.loads((root / FROZEN).read_text(encoding="utf-8"))["sha256"]
     return frozen
+
+
+def current_sha256(root: Path) -> str:
+    """Use the latest rules record. Older trees have only the seal's record."""
+    path = root / CURRENT
+    if not path.exists():
+        return frozen_sha256(root)
+    current: str = json.loads(path.read_text(encoding="utf-8"))["sha256"]
+    return current
 
 
 def _listed_digests(root: Path) -> dict[str, str] | None:
@@ -705,7 +715,8 @@ def verify_seal(root: Path, result: Run, engine: str | None) -> list[str]:
     frozen = frozen_sha256(root)
     if result.rules_sha256 != frozen:
         problems.append(
-            f"the rules {result.rules_sha256[:12]} are not the frozen rules {frozen[:12]}"
+            f"the rules {result.rules_sha256[:12]} are not the held-out freeze {frozen[:12]}"
+            " in rules/frozen.json"
         )
     held: dict[str, dict[str, Any]] = {}
     for path in family_paths(root):

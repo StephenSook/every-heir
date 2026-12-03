@@ -406,7 +406,7 @@ class StoreParityTest {
         val expected = export.getJSONObject("expected")
         val manifest = app.assets.open("data/MANIFEST.sha256").bufferedReader().use { it.readText() }
         val pinned = BundledStore.pinnedDigest(manifest)
-        assertEquals("b4b9d225876258f698cca7d8a5109ee866e7382dbadc83a9188f2a4318fc15b7", pinned)
+        assertEquals("4787b8eaf699445d0286ce4b0bcdb40252e2e493a3f3720d464d4b51254c65e8", pinned)
         val directory = java.nio.file.Files.createTempDirectory(app.cacheDir.toPath(), "readonly-").toFile()
         try {
             val file = directory.resolve("every-heir.rl")

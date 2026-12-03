@@ -9,7 +9,15 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from everyheir.quotes import SourceFile, check_quote, manifest_files, normalise, reading_text
+from everyheir.quotes import (
+    SNIPPET_LABEL,
+    SourceFile,
+    check_quote,
+    is_pin,
+    manifest_files,
+    normalise,
+    reading_text,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RULE_SOURCE_KINDS = frozenset({"statute", "session-law"})
@@ -20,11 +28,6 @@ SPOUSE_APPLIES_TO = frozenset({"either", "widow"})
 # courts applied ("court"). Only the last two may rest on a date quote from a note or opinion.
 START_BASES = frozenset({"statute", "coverage", "court"})
 QUOTE_USES = frozenset({"rule", "date"})
-# An era whose statute text has not been read names that text in place of "no quote". Set here,
-# not in rules/georgia.json, so the frozen rules file and its person checks stay as they are.
-UNREAD = {
-    "ga-1982-unread": "the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read",
-}
 PARAMETERS_NEEDING_EVIDENCE = (
     "from",
     "spouse.mode",
@@ -166,6 +169,24 @@ def _check_evidence(
     return problems
 
 
+def _pinned_file_problems(root: Path, entry: SourceFile, label: str) -> list[str]:
+    """A file an era rests on must be readable, match its pin, and, for a PDF source, carry the
+    PDF's own pinned hash too."""
+    problems = []
+    if entry.is_pdf_text and not is_pin(entry.origin_sha256):
+        problems.append(f"{label} has no pinned origin hash for its PDF")
+    path = root / entry.path
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError:
+        return [*problems, f"{label} file {entry.path} is missing"]
+    except OSError as error:
+        return [*problems, f"{label} file {entry.path} can't be read: {error.strerror}"]
+    if not entry.sha256 or hashlib.sha256(data).hexdigest() != entry.sha256:
+        problems.append(f"{label} file {entry.path} does not match its pin")
+    return problems
+
+
 def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
     """Check an era against its sources. Returns (verified, problems).
 
@@ -185,13 +206,15 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
         if raw.get("spouse") is not None or raw.get("descendants") is not None:
             problems.append("gap: a gap era holds no rule")
     elif not quotes:
-        problems.append(UNREAD.get(raw.get("id", ""), "no quote from a primary source"))
+        problems.append("no quote from a primary source")
     start_basis = raw.get("start_basis", "statute")
     if start_basis not in START_BASES:
         problems.append(f"start_basis {start_basis!r} is not one of {sorted(START_BASES)}")
     elif start_basis != "statute" and not raw.get("start_note"):
         problems.append(f"start_basis {start_basis}: needs a start_note saying why")
     files = manifest_files(root)
+    listed = raw.get("coverage_sources")
+    named_sources = set(listed) if isinstance(listed, list) else set()
     rule_text: dict[str, str] = {}
     date_text: dict[str, str] = {}
     session_dates: dict[str, str] = {}
@@ -209,8 +232,38 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
                 problems.append(
                     f"quote {quote['id']}: {entry.path} is {entry.span}, not statute text"
                 )
+        if entry is not None and entry.is_pdf_text:
+            if not is_pin(entry.origin_sha256):
+                problems.append(
+                    f"quote {quote['id']}: {entry.source_id} has no pinned origin hash for its PDF"
+                )
+            # A PDF source's pins reach the digest through coverage_sources, which hashes every
+            # listed source the same way whatever its store.
+            if entry.source_id not in named_sources:
+                problems.append(
+                    f"quote {quote['id']}: {entry.source_id} is a PDF source, so coverage_sources"
+                    " must name it"
+                )
         for problem in check_quote(root, quote["file"], quote["source"], quote["text"]):
             problems.append(f"quote {quote['id']}: {problem}")
+        cite = quote.get("cite")
+        if (
+            entry
+            and entry.is_snippet
+            and not (isinstance(cite, str) and cite.endswith(SNIPPET_LABEL))
+        ):
+            problems.append(f"quote {quote['id']}: cite must end with {SNIPPET_LABEL}")
+        others = quote.get("also_in", [])
+        if not isinstance(others, list):
+            problems.append(f"quote {quote['id']}: also_in must be a list of snippet files")
+        else:
+            for path in others:
+                other = files.get(path) if isinstance(path, str) else None
+                if other is None or not other.is_snippet or other == entry:
+                    problems.append(f"quote {quote['id']}: {path!r} must name another snippet file")
+                    continue
+                for problem in check_quote(root, path, other.source_id, quote["text"]):
+                    problems.append(f"quote {quote['id']}: {problem}")
         (date_text if use == "date" else rule_text)[quote["id"]] = normalise(quote["text"])
         if use == "date" and entry is not None and entry.kind == "session-law":
             session_dates[quote["id"]] = normalise(quote["text"])
@@ -234,6 +287,40 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
         for quote_id, share in SHARE_LINE_QUOTES.items():
             if quote_id not in rule_text:
                 problems.append(f"no quote {quote_id} for {share}")
+    # Statute text an era's dates rest on beyond its own section, such as the act that left it
+    # unchanged. Each phrase must be in its quote, like any other evidence.
+    coverage = (raw.get("evidence") or {}).get("coverage")
+    if coverage is not None:
+        problems.extend(
+            _check_evidence("coverage", _evidence_items(coverage), rule_text, date_text)
+        )
+    # An era whose dates rest on other documents names them. They must be manifest sources, the
+    # coverage evidence must quote them, and rule_digest binds their pinned files.
+    named = raw.get("coverage_sources")
+    if named is not None:
+        known_sources = {f.source_id for f in files.values()}
+        if not (isinstance(named, list) and named):
+            problems.append("coverage_sources: must list the sources the era's dates rest on")
+            named = []
+        for source_id in named:
+            if source_id not in known_sources:
+                problems.append(
+                    f"coverage_sources: {source_id} is not a source in sources/manifest.json"
+                )
+                continue
+            # The dates rest on these files, so each must be present and match its pin.
+            for entry in (f for f in files.values() if f.source_id == source_id):
+                problems.extend(
+                    _pinned_file_problems(root, entry, f"coverage_sources: {source_id}")
+                )
+        if coverage is None:
+            problems.append("coverage: no evidence quote")
+        quote_sources = {q["id"]: q.get("source") for q in quotes}
+        for item in _evidence_items(coverage):
+            if quote_sources.get(item.get("quote")) not in named:
+                problems.append(
+                    f"coverage: quote {item.get('quote')} is not from a coverage source"
+                )
     return (not problems, problems)
 
 
@@ -272,7 +359,9 @@ UNBOUND_ERA_FIELDS = frozenset({"title", "note", "to_reason", "start_note", "per
 
 def rule_digest(raw: dict[str, Any], files: dict[str, SourceFile]) -> str:
     """SHA-256 of the era as the engine runs it: every bound field (dates, spouse rule,
-    descendants rule, evidence, quotes) and the pinned digest of each quoted source file.
+    descendants rule, evidence, quotes), the pinned digest of each quoted source file, and the
+    pinned digest of each source named in coverage_sources. For a PDF source both the text's
+    digest and the PDF's own are bound.
 
     A person check records this digest, so changing a rule value under unchanged quotes (a
     spouse floor of 4/3, say) or re-pinning a quoted file takes the era off the release path.
@@ -282,6 +371,30 @@ def rule_digest(raw: dict[str, Any], files: dict[str, SourceFile]) -> str:
         {**q, "file_sha256": files[q["file"]].sha256 if q["file"] in files else None}
         for q in raw.get("quotes") or []
     ]
+    for q in body["quotes"]:
+        # A quote from a PDF source binds the PDF's own hash too. Other quotes add no key, so
+        # their eras keep the digest their person checks recorded.
+        entry = files.get(q["file"])
+        if entry is not None and entry.is_pdf_text:
+            # Always present for a PDF source, even blank, so blanking it can't rebuild a digest
+            # from before origin hashes were bound.
+            q["file_origin_sha256"] = entry.origin_sha256
+        others = q.get("also_in")
+        if isinstance(others, list):
+            q["also_in_sha256"] = [
+                files[p].sha256 for p in others if isinstance(p, str) and p in files
+            ]
+    named = raw.get("coverage_sources")
+    if isinstance(named, list):
+        body["coverage_sources_sha256"] = {
+            # Always the pair, whatever the source's store, so rewriting a PDF source as a
+            # plain file can't rebuild a digest from before origin hashes were bound.
+            source_id: sorted(
+                [f.sha256, f.origin_sha256] for f in files.values() if f.source_id == source_id
+            )
+            for source_id in named
+            if isinstance(source_id, str)
+        }
     data = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(data.encode("utf-8")).hexdigest()
 
@@ -387,7 +500,7 @@ def _quote(q: dict[str, Any], files: dict[str, SourceFile]) -> Quote:
         entry.url if entry else "",
         entry.sha256 if entry else "",
         q.get("cite") or "",
-        reading_text(q["text"]),
+        reading_text(q["text"], entry.reading if entry else ""),
     )
 
 

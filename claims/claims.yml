@@ -308,7 +308,7 @@
   status: WIRED
 - id: source-pages
   surface: "README.md"
-  says: "Find a readable page for each statute quote and each court opinion in [`sources/pages.json`](sources/pages.json) (an Internet Archive scan page, a Code section, a session-law record or a case.law page)."
+  says: "Find a readable page for each statute quote and each court opinion in [`sources/pages.json`](sources/pages.json) (an Internet Archive scan page, a Code section, a session-law record, a Google Books volume or a case.law page)."
   technology: "source page index"
   proof: "\"statutes\": ["
   in: ["sources/pages.json"]

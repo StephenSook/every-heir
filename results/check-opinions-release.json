@@ -1,6 +1,6 @@
 {
-  "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "cb9e65be192da75a077454d43b3be4f17fae717dac5c2c9ec36e673dfa9d84f0",
+  "rules_sha256": "fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d",
+  "engine_sha256": "d17d7be38e50ab34d301fadf18bcd46200fcee3b8fa852ed1719f03392d50a45",
   "development": false,
   "answers_sha256": "bf201ce37e991cd308e4093aa07b26e470e6c33c827788eca233a79cbce99be2",
   "summary": {
@@ -50,6 +50,7 @@
       "blind": false,
       "blind_label": "rerun, not blind",
       "not_blind_because": [
+        "the rules changed since sealing",
         "the engine changed since sealing"
       ],
       "deaths": [
@@ -137,6 +138,7 @@
       "blind": false,
       "blind_label": "rerun, not blind",
       "not_blind_because": [
+        "the rules changed since sealing",
         "the engine changed since sealing"
       ],
       "deaths": [
@@ -308,6 +310,7 @@
       "blind": false,
       "blind_label": "rerun, not blind",
       "not_blind_because": [
+        "the rules changed since sealing",
         "the engine changed since sealing"
       ],
       "deaths": [
@@ -412,17 +415,20 @@
       "blind": false,
       "blind_label": "rerun, not blind",
       "not_blind_because": [
-        "the engine changed since sealing"
+        "the rules changed since sealing",
+        "the engine changed since sealing",
+        "the sealed prediction deaths differs from the replay",
+        "the sealed prediction holdings_provisional differs from the replay",
+        "the sealed prediction holdings_after_last_death differs from the replay",
+        "the sealed prediction holdings_after_each_death differs from the replay"
       ],
       "deaths": [
         {
           "person": "gigger-decedent",
-          "settled": false,
-          "era": null,
-          "person_checked": false,
-          "codes": [
-            "unverified_era"
-          ]
+          "settled": true,
+          "era": "ga-1985-ocga-53-4-2",
+          "person_checked": true,
+          "codes": []
         }
       ],
       "baseline_deaths": [
@@ -434,16 +440,53 @@
           "codes": []
         }
       ],
-      "holdings_provisional": true,
+      "holdings_provisional": false,
       "holdings_after_last_death": {
         "dekalb-house-and-land": [
           [
-            "gigger-decedent",
-            "1/1"
+            "gigger-daughter-1",
+            "1/4"
+          ],
+          [
+            "gigger-daughter-2",
+            "1/4"
+          ],
+          [
+            "gigger-husband",
+            "1/4"
+          ],
+          [
+            "gigger-son",
+            "1/4"
           ]
         ]
       },
-      "holdings_after_each_death": [],
+      "holdings_after_each_death": [
+        {
+          "death": "gigger-decedent",
+          "as_of": "1988-12-31",
+          "tracts": {
+            "dekalb-house-and-land": [
+              [
+                "gigger-daughter-1",
+                "1/4"
+              ],
+              [
+                "gigger-daughter-2",
+                "1/4"
+              ],
+              [
+                "gigger-husband",
+                "1/4"
+              ],
+              [
+                "gigger-son",
+                "1/4"
+              ]
+            ]
+          }
+        }
+      ],
       "figures": [
         {
           "figure_kind": "narrative",
@@ -454,11 +497,9 @@
           ],
           "death": null,
           "court": "1/4",
-          "graph": null,
-          "verdict": "refused",
-          "codes": [
-            "unverified_era"
-          ],
+          "graph": "1/4",
+          "verdict": "matched",
+          "codes": [],
           "equal_split": "0/1",
           "equal_split_verdict": "mismatched",
           "engine_settled": null
@@ -472,11 +513,9 @@
           ],
           "death": null,
           "court": "1/4",
-          "graph": null,
-          "verdict": "refused",
-          "codes": [
-            "unverified_era"
-          ],
+          "graph": "1/4",
+          "verdict": "matched",
+          "codes": [],
           "equal_split": "1/3",
           "equal_split_verdict": "mismatched",
           "engine_settled": null
@@ -490,11 +529,9 @@
           ],
           "death": null,
           "court": "1/4",
-          "graph": null,
-          "verdict": "refused",
-          "codes": [
-            "unverified_era"
-          ],
+          "graph": "1/4",
+          "verdict": "matched",
+          "codes": [],
           "equal_split": "1/3",
           "equal_split_verdict": "mismatched",
           "engine_settled": null
@@ -508,11 +545,9 @@
           ],
           "death": null,
           "court": "1/4",
-          "graph": null,
-          "verdict": "refused",
-          "codes": [
-            "unverified_era"
-          ],
+          "graph": "1/4",
+          "verdict": "matched",
+          "codes": [],
           "equal_split": "1/3",
           "equal_split_verdict": "mismatched",
           "engine_settled": null
@@ -529,6 +564,7 @@
       "blind": false,
       "blind_label": "rerun, not blind",
       "not_blind_because": [
+        "the rules changed since sealing",
         "the engine changed since sealing"
       ],
       "deaths": [
@@ -668,6 +704,7 @@
       "blind": false,
       "blind_label": "rerun, not blind",
       "not_blind_because": [
+        "the rules changed since sealing",
         "the engine changed since sealing"
       ],
       "deaths": [
@@ -792,6 +829,7 @@
       "blind": false,
       "blind_label": "rerun, not blind",
       "not_blind_because": [
+        "the rules changed since sealing",
         "the engine changed since sealing"
       ],
       "deaths": [
@@ -1147,6 +1185,7 @@
       "blind": false,
       "blind_label": "rerun, not blind",
       "not_blind_because": [
+        "the rules changed since sealing",
         "the engine changed since sealing"
       ],
       "deaths": [
