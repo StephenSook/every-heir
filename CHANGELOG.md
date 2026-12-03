@@ -3886,3 +3886,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the README says the web app and the phone apps ask the eligibility question before each child link of a family you enter yourself.
 - Why: review round 1 on #32 (Astra) found that the web's Edit family sheet on a court family adds a child with no question, so "before each child link" overstated it. That gap is the web lane's to fix.
 - Checked: the README test failed first.
+
+### The check-opinions header says "predicted" only when the seal holds the case
+
+- What: a family's header says "predicted before the court's answers were added" only for a held-out case the sealed record holds. A held-out case whose answers aren't added yet says so. Any other unseen family says "not seen before the held-out freeze (rules/frozen.json)".
+- Why: review round 1 on #32 (Astra) found the header credited a prediction to any family with seen_before_freeze false, a development family included. That flag only records when the builder saw the figures.
+- Checked: the new test failed first on a development family. It also covers a held-out case with no sealed entry.

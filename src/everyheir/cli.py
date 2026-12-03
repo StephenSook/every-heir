@@ -66,11 +66,16 @@ def _death_line(outcome: cc.DeathOutcome, width: int) -> str:
 
 
 def family_lines(check: cc.FamilyCheck) -> list[str]:
-    seen = (
-        "seen before the held-out freeze (rules/frozen.json)"
-        if check.seen_before_freeze
-        else "predicted before the court's answers were added"
-    )
+    unsealed = {"there is no sealed record", "the sealed record has no entry for this family"}
+    if check.seen_before_freeze:
+        seen = "seen before the held-out freeze (rules/frozen.json)"
+    elif check.set == "held-out" and check.answers != "revealed":
+        seen = "the court's answers aren't added yet"
+    elif check.set == "held-out" and not unsealed & set(check.not_blind_because):
+        # The seal holds this case's prediction, committed before its answers.
+        seen = "predicted before the court's answers were added"
+    else:
+        seen = "not seen before the held-out freeze (rules/frozen.json)"
     lines = [f"{check.cite}, {check.set} set, {seen}"]
     width = max((len(d.person) for d in check.deaths), default=0)
     lines.append("  deaths, under the rule eras:")
