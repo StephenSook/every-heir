@@ -115,6 +115,20 @@ was before the runs.
 - Left on the phone: the UI-test runner was uninstalled. The Debug app, read back as 1.1 (8),
   stays installed.
 
+### Record: 2026-12-03, build 9's source on the phone by XCUITest
+
+- Device: Stephen's iPhone 17 Pro (iPhone18,1), iOS 27.2.1 (24B156), paired with this Mac and
+  listed as available. The result bundle names that phone, physical, not a Simulator.
+- Build tested: the Debug app and UI test runner from `cf6a898`, the source of build 9, signed
+  for development. The phone read the app back as 1.1 (9).
+- Command: `research/build/device-pass-2026-12-03/run-i47-build9.sh`, which checks the app source
+  equals `cf6a898` and runs `ios/scripts/device-test-ios.sh <key> <udid>
+  EveryHeirUITests/ThreeScreensUITests EveryHeirUITests/OwnFamilyUITests` once.
+- Result: 12 of 12 passed (`device-test-20261203-143329.xcresult`): the 8 ThreeScreensUITests and
+  the 4 OwnFamilyUITests, in one run with no retry.
+- Left on the phone: the UI-test runner was uninstalled. The Debug app, read back as 1.1 (9),
+  stays installed.
+
 ## Item 3: the run on the iPhone 17 Pro
 
 The app goes on Stephen's iPhone as an Ad Hoc build. TestFlight external review fails on this
