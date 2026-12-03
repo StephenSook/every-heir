@@ -125,11 +125,52 @@ CASES: dict[str, dict[str, Any]] = {
         ],
         "dates": ["2026-06-01", "2027-01-01"],
     },
+    # Six child lines in 1983: the widow's floor of 1/5 beats a child's part of 1/7, and her
+    # share cites the clause that sets the one-fifth.
+    "widows_floor_1983": {
+        "entries": [
+            person("x", "first holder", died="1983-06-01", sex="M"),
+            HOLDING,
+            person("w", "widow", alive="1990-01-01", sex="F"),
+            {"call": "add_marriage", "args": {"a": "x", "b": "w"}},
+            *[
+                entry
+                for n in range(1, 7)
+                for entry in (
+                    person(f"c{n}", f"child {n}", alive="1990-01-01"),
+                    child(f"c{n}", "x"),
+                )
+            ],
+        ],
+        "dates": ["1983-06-01"],
+    },
+    # Five child lines in 1990: the spouse's floor of 1/4 beats a child's part of 1/6. The 1985
+    # era quotes the one-fourth inside its spouse-and-descendants sentence, so the share cites it.
+    "spouses_floor_1990": {
+        "entries": [
+            person("x", "first holder", died="1990-06-01", sex="M"),
+            HOLDING,
+            person("w", "spouse", alive="1995-01-01", sex="F"),
+            {"call": "add_marriage", "args": {"a": "x", "b": "w"}},
+            *[
+                entry
+                for n in range(1, 6)
+                for entry in (
+                    person(f"c{n}", f"child {n}", alive="1995-01-01"),
+                    child(f"c{n}", "x"),
+                )
+            ],
+        ],
+        "dates": ["1990-06-01"],
+    },
 }
 
 
-def settle_in_order(graph: Graph, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Settle each death that holds a share when it happens, in date order; stop at a refusal."""
+def settle_in_order(
+    graph: Graph, entries: list[dict[str, Any]], quotes: dict[str, dict[str, str]]
+) -> list[dict[str, Any]]:
+    """Settle each death that holds a share when it happens, in date order; stop at a refusal.
+    Each settled share's quote id goes into quotes, keyed by the death and then the heir."""
     holders = {e["args"]["person"] for e in entries if e["call"] == "add_holding"}
     deaths = sorted(
         (e["args"]["died"][0], e["args"]["died"][1], e["args"]["id"])
@@ -148,6 +189,7 @@ def settle_in_order(graph: Graph, entries: list[dict[str, Any]]) -> list[dict[st
         shares = {s.heir: f"{s.num}/{s.den}" for s in got.shares}
         received.update(shares)
         settled.append({"person": x, "era": got.era_id, "shares": dict(sorted(shares.items()))})
+        quotes[x] = {s.heir: s.quote_id for s in sorted(got.shares, key=lambda s: s.heir)}
     return settled
 
 
@@ -160,7 +202,8 @@ def document() -> dict[str, Any]:
             entered = replay(graph, case["entries"])
             if any(result != {"ok": True} for result in entered):
                 raise SystemExit(f"{name}: an entry call was refused: {entered}")
-            settled = settle_in_order(graph, case["entries"])
+            quotes: dict[str, dict[str, str]] = {}
+            settled = settle_in_order(graph, case["entries"], quotes)
             owners = {}
             for as_of in case["dates"]:
                 held = graph.holdings("tract", date.fromisoformat(as_of))
@@ -169,7 +212,12 @@ def document() -> dict[str, Any]:
                 }
         finally:
             graph.close()
-        cases[name] = {"entries": case["entries"], "settled": settled, "owners": owners}
+        cases[name] = {
+            "entries": case["entries"],
+            "settled": settled,
+            "owners": owners,
+            "quotes": quotes,
+        }
     return {
         "note": NOTE,
         "label": "test fixture, not evidence",

@@ -250,6 +250,19 @@ def live_lines(parent: str, children: dict[str, list[Kin]]) -> list[Kin]:
     ]
 
 
+# The quote id that names each floor fraction, where an era quotes that clause apart from its
+# child's-part sentence. cypher/death_context.cypher applies the same map for the other clients.
+FLOOR_QUOTES = {Fraction(1, 4): "one-fourth", Fraction(1, 5): "one-fifth"}
+
+
+def floor_quote(era: RuleEra) -> str | None:
+    """The era's quote that names its floor fraction, or None when the era has none."""
+    if era.spouse is None:
+        return None
+    named = FLOOR_QUOTES.get(Fraction(era.spouse.floor_num, era.spouse.floor_den))
+    return named if named in {q.id for q in era.quotes} else None
+
+
 def plan_shares(
     era: RuleEra, decedent: str, spouse: Kin | None, descendants: list[Kin]
 ) -> list[PlannedShare]:
@@ -266,8 +279,11 @@ def plan_shares(
         if era.spouse is None:
             raise ValueError(f"era {era.id} has no spouse rule")
         floor = Fraction(era.spouse.floor_num, era.spouse.floor_den)
-        spouse_share = max(Fraction(1, len(lines) + 1), floor)
-        planned.append(PlannedShare(spouse.id, spouse_share, SPOUSE_WITH_DESCENDANTS))
+        childs_part = Fraction(1, len(lines) + 1)
+        spouse_share = max(childs_part, floor)
+        # When the floor beats a child's part, the share rests on the clause that sets the floor.
+        quote = (floor_quote(era) if floor > childs_part else None) or SPOUSE_WITH_DESCENDANTS
+        planned.append(PlannedShare(spouse.id, spouse_share, quote))
         rest -= spouse_share
 
     def give(parent: str, amount: Fraction) -> None:

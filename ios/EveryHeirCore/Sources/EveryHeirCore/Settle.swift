@@ -377,8 +377,11 @@ public enum Settle {
             guard let floor = try? Rational(rule.floorNum, rule.floorDen) else {
                 throw .spouseFloorInvalid(era.id)
             }
-            let share = max(Rational.reciprocal(lines.count + 1), floor)
-            planned.append(PlannedShare(heir: spouse.id, share: share, quote: spouseWithDescendants))
+            let childsPart = Rational.reciprocal(lines.count + 1)
+            let share = max(childsPart, floor)
+            // When the floor beats a child's part, the share rests on the clause that sets it.
+            let quote = (floor > childsPart ? rule.floorQuote : nil) ?? spouseWithDescendants
+            planned.append(PlannedShare(heir: spouse.id, share: share, quote: quote))
             rest = rest - share
         }
 

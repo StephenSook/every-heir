@@ -14,6 +14,8 @@ final class OwnFamilyGenerationTests: XCTestCase {
         let entries: [Entry]
         let settled: [Settlement]
         let owners: [String: [String: String]]
+        /// Each settled death's quote ids, keyed by the death and then the heir.
+        let quotes: [String: [String: String]]
     }
 
     private struct Entry: Decodable {
@@ -21,6 +23,7 @@ final class OwnFamilyGenerationTests: XCTestCase {
             case person = "add_person"
             case holding = "add_holding"
             case child = "add_child"
+            case marriage = "add_marriage"
         }
 
         struct Args: Decodable {
@@ -28,6 +31,9 @@ final class OwnFamilyGenerationTests: XCTestCase {
             let name: String?
             let died: [String]?
             let alive_on: String?
+            let sex: String?
+            let a: String?
+            let b: String?
             let person: String?
             let tract: String?
             let tract_name: String?
@@ -87,6 +93,18 @@ final class OwnFamilyGenerationTests: XCTestCase {
         XCTAssertEqual(snapshot.moments.last?.refusalCodes, ["no_era"])
     }
 
+    func testAWidowsOneFifthFloorCitesTheOneFifthClauseAsTheSharedVectorSays() async throws {
+        let (session, _) = try await verify("widows_floor_1983")
+        let plan = try XCTUnwrap(session.snapshot?.plans.first)
+        XCTAssertEqual(plan.shares.first { $0.heir == "w" }?.quote, "one-fifth")
+    }
+
+    func testASpousesOneFourthFloorMatchesTheSharedVector() async throws {
+        let (session, _) = try await verify("spouses_floor_1990")
+        let plan = try XCTUnwrap(session.snapshot?.plans.first)
+        XCTAssertEqual(plan.shares.first { $0.heir == "w" }?.quote, "spouse-and-descendants")
+    }
+
     func testARefusalStopsAnotherShareHoldingDeath() async throws {
         let vectors = try load()
         let vector = try XCTUnwrap(vectors.cases["same_day_heirs"])
@@ -121,6 +139,11 @@ final class OwnFamilyGenerationTests: XCTestCase {
                 refused_codes: nil)
         }
         XCTAssertEqual(plans, vector.settled.filter { $0.refused_codes == nil }, label)
+        let cited = Dictionary(uniqueKeysWithValues: snapshot.plans.map { plan in
+            (plan.decedent == OwnFamilyEntry.holderID ? holder : plan.decedent,
+             Dictionary(uniqueKeysWithValues: plan.shares.map { ($0.heir, $0.quote) }))
+        })
+        XCTAssertEqual(cited, vector.quotes, label)
         XCTAssertEqual(
             snapshot.moments.map { $0.id == OwnFamilyEntry.holderID ? holder : $0.id },
             vector.settled.map(\.person), label)
@@ -146,7 +169,9 @@ final class OwnFamilyGenerationTests: XCTestCase {
         var form = OwnFamilyEntry()
         form.tract = try XCTUnwrap(holding.tract_name)
         form.share = "\(try XCTUnwrap(holding.num))/\(try XCTUnwrap(holding.den))"
+        var sexes: [String: String] = [:]
         for (index, entry) in vector.entries.enumerated() {
+            if entry.call == .person, let id = entry.args.id, let sex = entry.args.sex { sexes[id] = sex }
             let args = entry.args
             switch entry.call {
             case .person:
@@ -168,6 +193,12 @@ final class OwnFamilyGenerationTests: XCTestCase {
                 form.children.append(.init(
                     id: "link-\(index)", child: try XCTUnwrap(args.child),
                     parent: parent == holder ? OwnFamilyEntry.holderID : parent, eligible: true))
+            case .marriage:
+                // The form records a marriage to the first holder by its spouse alone.
+                let pair = [try XCTUnwrap(args.a), try XCTUnwrap(args.b)]
+                XCTAssertTrue(pair.contains(holder))
+                let spouse = try XCTUnwrap(pair.first { $0 != holder })
+                form.marriages.append(.init(id: "marriage-\(index)", spouse: spouse, sex: sexes[spouse] ?? ""))
             case .holding:
                 continue
             }

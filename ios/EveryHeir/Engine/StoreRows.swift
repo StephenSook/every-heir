@@ -53,6 +53,8 @@ struct DeathContextRow: Decodable, Sendable {
         let unsettled_line_counts: [Int]?
         /// The rule's quoted words: a share's `quote` names one of these by id.
         let quotes: [QuoteRow]
+        /// The quote that names the era's floor fraction, if the era quotes it apart.
+        let floor_quote: String?
 
         func era() throws -> Era {
             var spouse: SpouseRule?
@@ -63,7 +65,7 @@ struct DeathContextRow: Decodable, Sendable {
                 spouse = SpouseRule(
                     mode: mode, floorNum: floor_num, floorDen: floor_den,
                     requiresElection: requires_election, appliesTo: applies_to,
-                    unsettledLineCounts: unsettled_line_counts ?? [])
+                    unsettledLineCounts: unsettled_line_counts ?? [], floorQuote: floor_quote)
             }
             return Era(
                 id: id, title: title, start: start.civil, endBefore: end_before?.civil,
