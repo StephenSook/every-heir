@@ -3618,3 +3618,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `ga-ocga-53-2-1-2022` carries a delegated person check over all ten of its quotes, recorded with scripts/record_person_check.py with the checker's and the delegating person's words as given. Release mode now settles deaths from 2022-07-01 to 2027-01-01. rules/current.json records the new hash 288d9593.
 - Why: the check passed. It found every quote exact, and release 86's text equal to release 85's. It also found the official 2025 Code supplement prints 53-2-1 with annotations only, which closes the 2023 gap the Senate Research Office synopsis left. Pinning that supplement as a source is left for a later commit.
 - Checked: new edge cases worked from the statute settle the era's first day (spouse and one child, 1/2 each) and its last (spouse and three children, 1/3 and 2/9 each). 2027-01-01 is still refused with `no_era`. No era is left waiting for a person check.
+
+### Pin the web store evidence to the eras' store, and check it in the Python suite
+
+- What: web/src/evidence/store.json carries the committed store's SHA-256 again. A new Python test checks it against data/every-heir.rl, data/MANIFEST.sha256 and what web/scripts/store-evidence.py prints.
+- Why: CI's web job refused to build ("The source store evidence does not match the pinned store") after the eras changed the store. CI's Python job never builds the web app, so nothing local caught it.
+- Checked: the new test failed with the old evidence file and passes with the new one.
