@@ -78,7 +78,7 @@ class OwnFamilyTest {
     /** A first holder who died in 1950, a widow and a child who outlived them, the child linked yes. */
     private fun widowAndChild(election: String): OwnFamilyEntry {
         var e = OwnFamilyEntry(
-            holder = "a first holder", tract = "the home place", share = "1/1", death = "1950-05-01", election = election,
+            holder = "a first holder", tract = "the home place", share = "1/1", death = "1950-05-01",
         )
         for (name in listOf("a widow", "a child")) {
             e = e.addHeir()
@@ -86,7 +86,7 @@ class OwnFamilyTest {
             e = e.rename(id, name).heir(id) { it.copy(evidence = Evidence.Alive, day = "1955-01-01") }
         }
         e = e.addMarriage()
-        e = e.marry(e.marriages[0].id, e.heirs[0].id).sex(e.marriages[0].id, "F")
+        e = e.marry(e.marriages[0].id, e.heirs[0].id).sex(e.marriages[0].id, "F").copy(election = election)
         e = e.addChildLink()
         return e.relink(e.children[0].id, child = e.heirs[1].id, parent = OwnFamilyEntry.holderId).answer(e.children[0].id, true)
     }
@@ -220,6 +220,21 @@ class OwnFamilyTest {
         assertEquals("dower", holder.spouseElection)
         val unasked = (ready(dower).entries[0] as StoreRunner.Entry.Person).person
         assertNull("an election the form does not ask is not sent", unasked.spouseElection)
+    }
+
+    /**
+     * A changed spouse clears the widow's election, as it clears the spouse's sex: the election
+     * was the earlier wife's, so the new one has to be asked.
+     */
+    @Test
+    fun aChangedSpouseNeedsTheWidowsElectionAgain() {
+        val era = listOf(OwnFamilyEntry.ElectionEra("1900-01-01", "2010-06-01"))
+        var e = fromEmpty().copy(election = "dower")
+        e = e.marry(e.marriages[0].id, e.heirs[1].id).sex(e.marriages[0].id, "F")
+        assertEquals("a changed spouse needs the widow's election again", "", e.election)
+        assertTrue("the new wife survives with a child line", e.electionNeeded(era))
+        val holder = (ready(e, era).entries[0] as StoreRunner.Entry.Person).person
+        assertNull("the earlier wife's election does not reach the engine", holder.spouseElection)
     }
 
     /** The eras the app reads with election_eras are the shipped rules-only store's Rule nodes that need one. */

@@ -94,9 +94,16 @@ internal data class OwnFamilyEntry(
     fun answer(id: String, eligible: Boolean?) =
         copy(children = children.map { if (it.id == id) it.copy(eligible = eligible) else it })
 
-    /** A changed spouse clears the spouse's sex, as the web does. */
+    /**
+     * A changed spouse clears the spouse's sex, as the web does, and the widow's election, which
+     * was the earlier spouse's to make.
+     */
     fun marry(id: String, spouse: String) =
-        copy(marriages = marriages.map { if (it.id == id) it.copy(spouse = spouse, sex = "") else it })
+        if (marriages.none { it.id == id }) {
+            this
+        } else {
+            copy(marriages = marriages.map { if (it.id == id) it.copy(spouse = spouse, sex = "") else it }, election = "")
+        }
 
     fun sex(id: String, sex: String) = copy(marriages = marriages.map { if (it.id == id) it.copy(sex = sex) else it })
 
