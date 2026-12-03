@@ -4151,3 +4151,18 @@ One entry per change: what changed, why, and how it was checked.
 - What, in `docs/law.md` (from `law.py`): a spouse alone takes the whole estate only where the era's rule covers them, and with every child dead first the refusal is all_children_predeceased if a descendant survives and no_heirs_in_scope if none does.
 - Why: from the cross-lane audit (M10, M11, L1, L5, L6). The guides told a reader the wrong outcome in each of these cases.
 - Checked: a new law test settles both every-child-dead cases and finds the two codes the page names. The law, guide and refusal tests pass.
+
+### README, JUDGES and relate-notes say what the code does
+
+- What:
+  - The judge demo prints a row for each figure the court gave, and a figure can cover several heirs.
+  - The page and `everyheir holdings` work a family out in memory.
+  - The store holds Reed v. Norman with every death that passes a share settled.
+  - The source manifest holds each source's span, and a family file holds the lines it quotes.
+  - The store check never compares a rebuilt `.rl` with the committed one by hash.
+  - The from-empty vector and the shared own-family vectors are entered into a fresh graph holding the same rules as `data/rules-only.rl` (their notes now say so too).
+  - The apps ask the eligibility question before every child link you add, and the court example fills Yes from the record. The claims rows and README tests follow the new wording.
+  - JUDGES.md says the page loads every recorded death into a live graph and Edit family works each death out again.
+  - relate-notes says the footprint script prints the first hit per family, and every hit with `--list`.
+- Why: from the cross-lane audit (M8, L4, L10, L13). Each sentence said more, or other, than the code does.
+- Checked: the README, claims-ledger, relate-notes, own-family, rules-only and from-empty tests pass. `fromempty --check` and `own-family-vectors.py --check` are current.
