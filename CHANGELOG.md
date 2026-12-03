@@ -3175,3 +3175,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `model-test --check` finds the commit that added each record set's runs.json and requires every run input there (src, cypher, rules, families, pyproject.toml and uv.lock) to match the registration commit. A record set no commit holds yet, or one recorded after an input changed, is a problem.
 - Why: a Codex review of PR #14 asked for the runner's source to be bound to each record set. Both committed sets already sit in commits whose run inputs match the registration commit d897c19, so git binds them without a new field in the records. Git can't show a file edited but never committed while a run was going. That limit is written in the check's docstring.
 - Checked: tests/test_record_inputs.py failed first. It passes the committed sets, and in a throwaway git repo it catches a set recorded after a source change, a set no commit holds yet and an unknown registration commit, and passes a set recorded after a change outside the run inputs.
+
+### Write down the two run commands with labels that don't collide, beside PREREG
+
+- What: eval/RUN-COMMANDS.md gives PREREG's two registered run commands as registered, then the form that runs both on one day: the full run adds `--label 2026-12-02-full`, exactly as the Dec 2 full run did. Each full-run fact in FACTS points to the note. PREREG is unchanged.
+- Why: a Codex review of PR #14 found that PREREG's two commands, run on the same day, collide on the records folder. The second stops before any call (src/everyheir/modeltest/command.py checks the folder first), so the full run needed `--label`.
+- Checked: tests/test_run_commands.py failed first on the FACTS pointer. It checks that the first block is word for word what PREREG registers, that the second adds only a label, that the labelled folder holds a 5-per-case run with a $40 cap and the date's folder a 1-per-case run with a $10 cap, and that the CLI takes `--label`.

@@ -70,7 +70,10 @@ SPLIT = {
         "where the recorded facts don't decide the share and arm {arm} gave the court's figure",
     ),
 }
-FULL_NOTE = "the registered command plus --label, because the pilot holds the date's default folder"
+FULL_NOTE = (
+    "the registered command plus --label, because the pilot holds the date's default folder:"
+    " eval/RUN-COMMANDS.md"
+)
 
 
 class FactsError(RuntimeError):

@@ -1,6 +1,6 @@
 {
   "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
-  "built_at_commit": "ba9647669b2f98e12afaa08d6e2a77a110ca070f",
+  "built_at_commit": "c4df6a6bdd0d9382c94eda6dbccc7d900c71b592",
   "built_on": "2026-12-02",
   "facts": {
     "court.development.figures": {
@@ -139,283 +139,283 @@
       "value": "0.16",
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) dollars arm A spent, from each reply's own usage (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.A.court_figure_stated": {
       "value": 0,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers where the recorded facts don't decide the share and arm A gave the court's figure, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.A.decided_right": {
       "value": 45,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers where the recorded facts decide the share and arm A matched the court, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.A.decided_total": {
       "value": 45,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers where the recorded facts decide the share, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.A.open_refused": {
       "value": 0,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers where the recorded facts don't decide the share and arm A stopped with an accepted reason, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.A.open_total": {
       "value": 0,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers where the recorded facts don't decide the share, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.A.p50_seconds": {
       "value": "7.9",
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) median seconds per scored run for arm A (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.A.right": {
       "value": 45,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers arm A got right, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.A.stated_where_undecided": {
       "value": 0,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers where arm A gave a share the recorded facts don't decide, so the right answer was a refusal (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.A.total": {
       "value": 45,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers arm A was scored on, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.B.cost_usd": {
       "value": "0.57",
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) dollars arm B spent, from each reply's own usage (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.B.court_figure_stated": {
       "value": 0,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers where the recorded facts don't decide the share and arm B gave the court's figure, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.B.decided_right": {
       "value": 45,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers where the recorded facts decide the share and arm B matched the court, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.B.decided_total": {
       "value": 45,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers where the recorded facts decide the share, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.B.open_refused": {
       "value": 0,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers where the recorded facts don't decide the share and arm B stopped with an accepted reason, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.B.open_total": {
       "value": 0,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers where the recorded facts don't decide the share, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.B.p50_seconds": {
       "value": "33.0",
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) median seconds per scored run for arm B (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.B.right": {
       "value": 45,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers arm B got right, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.B.stated_where_undecided": {
       "value": 0,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers where arm B gave a share the recorded facts don't decide, so the right answer was a refusal (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.development.B.total": {
       "value": 45,
       "tag": "MEASURED",
       "what": "Reed v. Norman (development) answers arm B was scored on, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.A.cost_usd": {
       "value": "0.51",
       "tag": "MEASURED",
       "what": "held-out dollars arm A spent, from each reply's own usage (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.A.court_figure_stated": {
       "value": 15,
       "tag": "MEASURED",
       "what": "held-out answers where the recorded facts don't decide the share and arm A gave the court's figure, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.A.decided_right": {
       "value": 15,
       "tag": "MEASURED",
       "what": "held-out answers where the recorded facts decide the share and arm A matched the court, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.A.decided_total": {
       "value": 15,
       "tag": "MEASURED",
       "what": "held-out answers where the recorded facts decide the share, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.A.open_refused": {
       "value": 5,
       "tag": "MEASURED",
       "what": "held-out answers where the recorded facts don't decide the share and arm A stopped with an accepted reason, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.A.open_total": {
       "value": 20,
       "tag": "MEASURED",
       "what": "held-out answers where the recorded facts don't decide the share, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.A.p50_seconds": {
       "value": "4.2",
       "tag": "MEASURED",
       "what": "held-out median seconds per scored run for arm A (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.A.right": {
       "value": 20,
       "tag": "MEASURED",
       "what": "held-out answers arm A got right, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.A.stated_where_undecided": {
       "value": 15,
       "tag": "MEASURED",
       "what": "held-out answers where arm A gave a share the recorded facts don't decide, so the right answer was a refusal (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.A.total": {
       "value": 35,
       "tag": "MEASURED",
       "what": "held-out answers arm A was scored on, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.B.cost_usd": {
       "value": "1.82",
       "tag": "MEASURED",
       "what": "held-out dollars arm B spent, from each reply's own usage (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.B.court_figure_stated": {
       "value": 0,
       "tag": "MEASURED",
       "what": "held-out answers where the recorded facts don't decide the share and arm B gave the court's figure, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.B.decided_right": {
       "value": 15,
       "tag": "MEASURED",
       "what": "held-out answers where the recorded facts decide the share and arm B matched the court, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.B.decided_total": {
       "value": 15,
       "tag": "MEASURED",
       "what": "held-out answers where the recorded facts decide the share, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.B.entry_errors": {
       "value": 0,
       "tag": "MEASURED",
       "what": "held-out answers scored wrong because arm B entered a fact that wasn't the one given (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.B.open_refused": {
       "value": 20,
       "tag": "MEASURED",
       "what": "held-out answers where the recorded facts don't decide the share and arm B stopped with an accepted reason, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.B.open_total": {
       "value": 20,
       "tag": "MEASURED",
       "what": "held-out answers where the recorded facts don't decide the share, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.B.p50_seconds": {
       "value": "21.9",
       "tag": "MEASURED",
       "what": "held-out median seconds per scored run for arm B (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.B.right": {
       "value": 35,
       "tag": "MEASURED",
       "what": "held-out answers arm B got right, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.B.stated_where_undecided": {
       "value": 0,
       "tag": "MEASURED",
       "what": "held-out answers where arm B gave a share the recorded facts don't decide, so the right answer was a refusal (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.held_out.B.total": {
       "value": 35,
       "tag": "MEASURED",
       "what": "held-out answers arm B was scored on, over all runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.infra_errors": {
       "value": 0,
       "tag": "MEASURED",
       "what": "runs that hit a ceiling or failed, never scored (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.model": {
       "value": "claude-opus-5-5",
       "tag": "MEASURED",
       "what": "the model (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.not_made": {
       "value": 0,
       "tag": "MEASURED",
       "what": "scheduled runs the cap stopped before they started (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.runs": {
       "value": 60,
       "tag": "MEASURED",
       "what": "runs (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.runs_per_case": {
       "value": 5,
       "tag": "MEASURED",
       "what": "runs per case and arm (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.full.usd": {
       "value": "3.06",
       "tag": "MEASURED",
       "what": "dollars spent, from each reply's own usage (the full run, R = 5, the headline)",
-      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder)"
+      "source": "uv run everyheir model-test --check (eval/records/2026-12-02-full, the registered command plus --label, because the pilot holds the date's default folder: eval/RUN-COMMANDS.md)"
     },
     "model_test.held_out.families": {
       "value": 5,
