@@ -1,0 +1,371 @@
+"""Each question runs against real Relate facts and leaves those facts intact."""
+
+from __future__ import annotations
+
+import ast
+import inspect
+import json
+from dataclasses import asdict, replace
+from datetime import date
+from fractions import Fraction
+from typing import Any
+from unittest.mock import Mock
+
+import pytest
+
+from everyheir import cli
+from everyheir.cypher import query
+from everyheir.engine import Graph, Holdings, Refusal, Settlement
+from everyheir.rules import REPO_ROOT, load_rules
+
+OLD = "ga-1969-widow-takes"
+MODERN = "ga-ocga-53-2-1"
+DAY = date(2015, 2, 3)
+
+
+def snapshot(g: Graph) -> bytes:
+    rows = g.query(query("store_nodes")) + g.query(query("store_relationships"))
+    return "\n".join(sorted(json.dumps(r, sort_keys=True, default=str) for r in rows)).encode()
+
+
+def amounts(shares: Any) -> dict[str, Fraction]:
+    return {s.heir: Fraction(s.num, s.den) for s in shares}
+
+
+def pair() -> Graph:
+    g = Graph.new()
+    # The last day of the era. Changing the order must not change either estate's era.
+    day = date(1982, 10, 31)
+    for p in ("parent", "child"):
+        g.add_person(p, p, died=(day, day), alive_on=day)
+    for p in ("sibling", "grandchild"):
+        g.add_person(p, p, alive_on=DAY)
+    g.add_child("child", "parent")
+    g.add_child("sibling", "parent")
+    g.add_child("grandchild", "child")
+    g.add_simultaneous_death("parent", "child")
+    return g
+
+
+def owners() -> Graph:
+    g = Graph.new()
+    g.add_person("original", "original holder", died=(date(2010, 1, 1), date(2010, 1, 1)))
+    g.add_person("owner", "owner", alive_on=date(2013, 1, 1))
+    g.add_person("sibling", "sibling", alive_on=date(2021, 1, 1))
+    g.add_person("child", "child", alive_on=date(2021, 1, 1))
+    g.add_child("owner", "original")
+    g.add_child("sibling", "original")
+    g.add_child("child", "owner")
+    g.add_holding("original", "land", "land", 1, 1)
+    assert isinstance(g.settle("original"), Settlement)
+    return g
+
+
+def counted(g: Graph) -> tuple[int, int]:
+    return g.db.node_count(), g.db.relationship_count()
+
+
+def test_both_orders_run_in_one_transaction_and_restore_all_facts() -> None:
+    g = pair()
+    real = g.settle("parent")
+    assert isinstance(real, Refusal)
+    assert [r.code for r in real.reasons] == ["simultaneous_death_rule_unread"]
+    before, counts = snapshot(g), counted(g)
+    db = Mock(wraps=g.db)
+    g.db = db
+    answer = g.what_if(both_orders="parent")
+    assert answer.hypothetical and answer.before == answer.after == counts
+    assert answer.during[0] == counts[0] and answer.during[1] > counts[1]
+    first, second = answer.scenarios
+    assert [s.order for s in (first, second)] == [
+        ("parent", "child"),
+        ("child", "parent"),
+    ]
+    for scenario in answer.scenarios:
+        assert scenario.refusal is None
+        assert tuple(s.value.decedent for s in scenario.settlements) == scenario.order
+        assert all(s.hypothetical and not isinstance(s, Settlement) for s in scenario.settlements)
+        assert all(s.value.era_id == OLD for s in scenario.settlements)
+    assert amounts(first.settlements[0].value.shares) == {
+        "child": Fraction(1, 2),
+        "sibling": Fraction(1, 2),
+    }
+    assert amounts(second.settlements[1].value.shares) == {
+        "grandchild": Fraction(1, 2),
+        "sibling": Fraction(1, 2),
+    }
+    assert amounts(first.settlements[1].value.shares) == {"grandchild": Fraction(1)}
+    assert amounts(second.settlements[0].value.shares) == {"grandchild": Fraction(1)}
+    db.begin_transaction.assert_called_once_with()
+    db.rollback_transaction.assert_called_once_with()
+    db.commit_transaction.assert_not_called()
+    assert snapshot(g) == before
+
+
+def test_an_inherited_share_passes_on_the_given_day_only_in_the_answer() -> None:
+    g = owners()
+    before, counts = snapshot(g), counted(g)
+    answer = g.what_if(dies_tomorrow="owner", tract="land", on=DAY)
+    (scenario,) = answer.scenarios
+    assert answer.hypothetical and scenario.refusal is None
+    assert answer.before == answer.after == counts
+    assert answer.during == (counts[0], counts[1] + 2)
+    assert scenario.holdings is not None and scenario.holdings.hypothetical
+    record = asdict(answer)
+    assert record["hypothetical"] and record["scenarios"][0]["holdings"]["hypothetical"]
+    assert not isinstance(scenario.holdings, Holdings)
+    held = scenario.holdings.value
+    assert (held.tract, held.as_of) == ("land", DAY)
+    assert {h.owner: Fraction(h.num, h.den) for h in held.owners} == {
+        "sibling": Fraction(1, 2),
+        "child": Fraction(1, 2),
+    }
+    assert scenario.settlements[0].value.era_id == MODERN
+    assert snapshot(g) == before
+
+
+@pytest.mark.parametrize(
+    ("who", "day", "code"),
+    [
+        ("owner", date(2026, 12, 3), "no_era"),
+        ("child", DAY, "bad_value"),
+        ("original", DAY, "bad_value"),
+    ],
+)
+def test_only_a_living_owner_can_pass_a_share_under_a_known_rule(
+    who: str,
+    day: date,
+    code: str,
+) -> None:
+    g = owners()
+    before = snapshot(g)
+    answer = g.what_if(dies_tomorrow=who, tract="land", on=day)
+    (scenario,) = answer.scenarios
+    assert scenario.refusal and [r.code for r in scenario.refusal.reasons] == [code]
+    assert scenario.holdings is None and answer.before == answer.after
+    assert snapshot(g) == before
+
+
+def widow() -> Graph:
+    g = Graph.new()
+    day = date(2010, 1, 1)
+    g.add_person("parent", "parent", died=(day, day))
+    g.add_person("widow", "widow", sex="F", alive_on=DAY)
+    g.add_marriage("parent", "widow")
+    for i in range(4):
+        g.add_person(str(i), "child", alive_on=DAY)
+        g.add_child(str(i), "parent")
+    return g
+
+
+def test_forced_era_resettles_an_already_settled_death_only_in_the_answer() -> None:
+    g = widow()
+    real = g.settle("parent")
+    assert isinstance(real, Settlement) and amounts(real.shares)["widow"] == Fraction(1, 3)
+    before = snapshot(g)
+    answer = g.what_if(death="parent", era=OLD)
+    (scenario,) = answer.scenarios
+    (s,) = scenario.settlements
+    assert s.hypothetical and s.value.era_id == OLD and s.value.person_checked
+    assert amounts(s.value.shares) == dict.fromkeys(["widow", "0", "1", "2", "3"], Fraction(1, 5))
+    assert snapshot(g) == before and answer.before == answer.after
+
+
+@pytest.mark.parametrize(
+    ("verified", "checked", "dev", "code"),
+    [
+        (False, True, False, "unverified_era"),
+        (False, True, True, "unverified_era"),
+        (True, False, False, "not_person_checked"),
+        (True, False, True, None),
+    ],
+)
+def test_forced_era_uses_both_normal_verification_gates(
+    verified: bool,
+    checked: bool,
+    dev: bool,
+    code: str | None,
+) -> None:
+    book = load_rules()
+    eras = tuple(
+        replace(e, verified=verified, person_checked=checked) if e.id == OLD else e
+        for e in book.eras
+    )
+    g = Graph.new(book=replace(book, eras=eras), development=dev)
+    day = date(2010, 1, 1)
+    g.add_person("parent", "parent", died=(day, day))
+    g.add_person("child", "child", alive_on=DAY)
+    g.add_child("child", "parent")
+    before = snapshot(g)
+    answer = g.what_if(death="parent", era=OLD)
+    (scenario,) = answer.scenarios
+    if code:
+        assert scenario.refusal and [r.code for r in scenario.refusal.reasons] == [code]
+        assert not scenario.settlements
+    else:
+        assert not scenario.refusal and not scenario.settlements[0].value.person_checked
+    assert answer.before == answer.after and snapshot(g) == before
+
+
+def test_an_inner_exception_after_writing_still_rolls_back_and_checks_counts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    g = owners()
+    before = snapshot(g)
+    counts = counted(g)
+    db = Mock(wraps=g.db)
+    g.db = db
+    settle = g._settle
+
+    def fail(person: str) -> None:
+        assert isinstance(settle(person), Settlement)
+        assert db.transaction_active() and counted(g)[1] > counts[1]
+        raise RuntimeError("after the shares were written")
+
+    monkeypatch.setattr(g, "_settle", fail)
+    with pytest.raises(RuntimeError, match="after the shares were written"):
+        g.what_if(dies_tomorrow="owner", tract="land", on=DAY)
+    assert snapshot(g) == before and not db.transaction_active()
+    db.rollback_transaction.assert_called_once_with()
+    called = [call[0] for call in db.method_calls]
+    assert called[called.index("rollback_transaction") + 1 :][:2] == [
+        "node_count",
+        "relationship_count",
+    ]
+
+
+def test_a_rollback_that_leaks_a_share_cannot_return_an_answer() -> None:
+    g = owners()
+    db = Mock(wraps=g.db)
+    db.rollback_transaction.side_effect = g.db.commit_transaction
+    g.db = db
+    with pytest.raises(RuntimeError, match="counts"):
+        g.what_if(dies_tomorrow="owner", tract="land", on=DAY)
+
+
+def test_only_what_if_can_choose_an_era() -> None:
+    assert list(inspect.signature(Graph.settle).parameters) == ["self", "decedent"]
+    assert list(inspect.signature(Graph.edit).parameters) == ["self", "change"]
+    assert "era" in inspect.signature(Graph.what_if).parameters
+    calls = []
+    for path in (REPO_ROOT / "src").rglob("*.py"):
+        for fn in ast.walk(ast.parse(path.read_text())):
+            if not isinstance(fn, ast.FunctionDef):
+                continue
+            for call in ast.walk(fn):
+                if isinstance(call, ast.Call) and getattr(call.func, "attr", "") == "_settle_using":
+                    calls.append((path.name, fn.name, ast.unparse(call.args[1])))
+    assert sorted(calls) == [
+        ("engine.py", "_settle", "self._era_for"),
+        ("engine.py", "what_if", "named_era"),
+    ]
+
+
+def test_cli_marks_every_line_and_prints_the_counts(capsys: pytest.CaptureFixture[str]) -> None:
+    code = cli.main(["what-if", "--family", "reed-v-norman", "--death", "jj-reed", "--era", OLD])
+    captured = capsys.readouterr()
+    assert code == 0 and not captured.err
+    lines = captured.out.splitlines()
+    assert all(line.startswith("hypothetical: ") for line in lines)
+    assert any(OLD in line for line in lines)
+    assert any(
+        line.startswith("hypothetical: graph before ") and "during " in line and "after " in line
+        for line in lines
+    )
+    assert lines[-1] == "hypothetical: the store was not changed."
+
+
+@pytest.mark.parametrize("options", [["--help"], ["--family", "reed-v-norman"]])
+def test_cli_labels_help_and_usage_errors(
+    options: list[str],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit):
+        cli.main(["what-if", *options])
+    output = capsys.readouterr()
+    lines = (output.out + output.err).splitlines()
+    assert lines and all(line.startswith("hypothetical: ") for line in lines)
+    assert lines[-1].endswith("the store was not changed.")
+
+
+def test_cli_uses_tomorrow_at_each_call(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    class Clock:
+        current = date(2015, 2, 2)
+
+        @classmethod
+        def today(cls) -> date:
+            return cls.current
+
+    monkeypatch.setattr(cli, "date", Clock)
+    monkeypatch.setattr(cli, "load_family", lambda *_: {"deaths": []})
+    monkeypatch.setattr(cli, "build_graph", lambda *_: owners())
+    args = ["what-if", "--family", "reed-v-norman", "--dies-tomorrow", "owner", "--tract", "land"]
+    assert cli.main(args) == 0
+    assert "hypothetical: owners of land on 2015-02-03" in capsys.readouterr().out
+    Clock.current = date(2022, 12, 31)
+    assert cli.main(args) == 1
+    out = capsys.readouterr().out
+    assert "no_era" in out and "2023-01-01" in out
+    assert all(line.startswith("hypothetical: ") for line in out.splitlines())
+
+
+def test_cli_reports_counts_when_an_earlier_death_refuses(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    args = ["what-if", "--family", "bell-v-carter", "--dies-tomorrow", "owner", "--tract", "land"]
+    assert cli.main(args) == 1
+    out = capsys.readouterr().out
+    assert "survivorship_unclear" in out and "hypothetical: graph before " in out
+
+
+def test_owner_validation_preserves_the_registered_settlement_codes() -> None:
+    from everyheir.modeltest.facts import refusal_codes
+
+    codes = refusal_codes(load_rules())
+    folder = REPO_ROOT / "eval" / "prompts"
+    texts = list(folder.glob("*.A.txt"))
+    assert texts
+    for path in texts:
+        assert path.read_text().endswith("".join(f"- {code}: {reason}\n" for code, reason in codes))
+        schema = json.loads(path.with_suffix(".schema.json").read_text())
+        props = schema["properties"]["answers"]["items"]["properties"]
+        assert props["refusal_code"]["anyOf"][0]["enum"] == [c for c, _ in codes]
+
+
+def test_an_unrelated_unclear_heir_does_not_override_a_known_death_order_rule() -> None:
+    g = Graph.new()
+    for person in ("parent", "sibling"):
+        g.add_person(person, person, died=(DAY, DAY))
+    g.add_child("sibling", "parent")
+    g.add_simultaneous_death("parent", "sibling")
+    g.add_person("unclear", "child with no dates")
+    g.add_child("unclear", "parent")
+    before = snapshot(g)
+    (scenario,) = g.what_if(both_orders="parent").scenarios
+    assert scenario.refusal and scenario.refusal.reasons[0].code == "survivorship_unclear"
+    assert snapshot(g) == before
+
+
+def test_cli_shows_both_orders(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(cli, "build_graph", lambda *_: pair())
+    code = cli.main(["what-if", "--family", "reed-v-norman", "--both-orders", "parent"])
+    lines = capsys.readouterr().out.splitlines()
+    assert code == 0 and all(line.startswith("hypothetical: ") for line in lines)
+    assert "hypothetical: parent died before child" in lines
+    assert "hypothetical: child died before parent" in lines
+    assert lines[-1] == "hypothetical: the store was not changed."
+
+
+def test_cli_uses_plain_sentences_for_an_existing_refusal(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code = cli.main(
+        ["what-if", "--family", "jones-v-alexander", "--death", "nunnally-daughter", "--era", OLD]
+    )
+    lines = capsys.readouterr().out.splitlines()
+    assert code == 1 and any("spouse_not_covered" in line for line in lines)
+    assert all(";" not in line and "\u2014" not in line for line in lines)

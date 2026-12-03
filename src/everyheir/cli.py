@@ -18,16 +18,17 @@ import argparse
 import sys
 from collections import Counter
 from collections.abc import Sequence
+from contextlib import closing
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from fractions import Fraction
 from pathlib import Path
-from typing import Any
+from typing import Any, Never
 
 from everyheir import court_check as cc
 from everyheir import export, sealed
 from everyheir.engine import Graph, Refusal, Settlement
-from everyheir.families import FamilyError, build_graph, date_range, load_family
+from everyheir.families import FamilyError, build_graph, date_range, family_paths, load_family
 from everyheir.rules import REPO_ROOT, load_rules
 
 RELEASE = "release (only eras a person has checked)"
@@ -365,6 +366,93 @@ def _date(text: str) -> date:
         raise argparse.ArgumentTypeError(f"{text} is not a date (YYYY-MM-DD)") from None
 
 
+def _hypothetical(text: str) -> None:
+    for line in text.replace("; ", ". ").replace("\u2014", ", ").splitlines():
+        print(f"hypothetical: {line}")
+
+
+class _WhatIfParser(argparse.ArgumentParser):
+    def format_help(self) -> str:
+        lines = [f"hypothetical: {line}\n" for line in super().format_help().splitlines()]
+        return "".join(lines) + "hypothetical: the store was not changed.\n"
+
+    def error(self, message: str) -> Never:
+        lines = [f"hypothetical: {line}\n" for line in message.splitlines()]
+        self.exit(2, "".join(lines) + "hypothetical: the store was not changed.\n")
+
+
+def _what_if(args: argparse.Namespace, root: Path) -> int:
+    path = next((p for p in family_paths(root) if p.stem == args.family), None)
+    if path is None:
+        raise ValueError(f"no family {args.family} in families/")
+    if (args.tract is not None) != (args.dies_tomorrow is not None):
+        raise ValueError("give --tract with --dies-tomorrow")
+    if (args.era is not None) != (args.death is not None):
+        raise ValueError("give --era with --death")
+    raw = load_family(path, root)
+    with closing(build_graph(raw, load_rules(root), args.development)) as graph:
+        day = date.today() + timedelta(days=1) if args.dies_tomorrow is not None else None
+        answer = graph.what_if(
+            both_orders=args.both_orders,
+            dies_tomorrow=args.dies_tomorrow,
+            tract=args.tract,
+            on=day,
+            death=args.death,
+            era=args.era,
+            prior_deaths=tuple(raw["deaths"]) if day else (),
+        )
+    code = 0
+    for scenario in answer.scenarios:
+        if len(scenario.order) == 2:
+            _hypothetical(f"{scenario.order[0]} died before {scenario.order[1]}")
+        for marked in scenario.settlements:
+            estate = marked.value
+            status = "" if estate.person_checked else " (no person has checked this rule)"
+            _hypothetical(f"{estate.decedent} settled under {estate.era_id}{status}")
+            for share in estate.shares:
+                _hypothetical(
+                    f"{share.heir} receives {share.num}/{share.den}"
+                    f" [{share.quote_id}] {share.source_url}"
+                )
+        if scenario.refusal:
+            code = 1
+            for reason in scenario.refusal.reasons:
+                _hypothetical(f"{scenario.refusal.decedent}: {reason.code}: {reason.message}")
+        if scenario.holdings:
+            held = scenario.holdings.value
+            _hypothetical(f"owners of {held.tract} on {held.as_of}")
+            for owner in held.owners:
+                _hypothetical(f"{owner.owner} holds {owner.num}/{owner.den}")
+    stages = (("before", answer.before), ("during", answer.during), ("after", answer.after))
+    _hypothetical(
+        "graph "
+        + ", ".join(
+            f"{stage} {c.nodes} nodes {c.relationships} relationships" for stage, c in stages
+        )
+    )
+    return code
+
+
+def _what_if_main(argv: list[str], root: Path) -> int:
+    what = _WhatIfParser(prog="everyheir what-if")
+    what.add_argument("--family", required=True)
+    question = what.add_mutually_exclusive_group(required=True)
+    question.add_argument("--both-orders", metavar="PERSON")
+    question.add_argument("--dies-tomorrow", metavar="PERSON")
+    question.add_argument("--death", metavar="PERSON")
+    what.add_argument("--tract")
+    what.add_argument("--era")
+    what.add_argument("--development", action="store_true")
+    args = what.parse_args(argv)
+    try:
+        code = _what_if(args, root)
+    except (ValueError, KeyError) as error:
+        _hypothetical(str(error))
+        code = 2
+    _hypothetical("the store was not changed.")
+    return code
+
+
 def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
     parser = argparse.ArgumentParser(prog="everyheir")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -384,12 +472,15 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
     held.add_argument("--family", required=True, help="a family id, as in families/<id>.json")
     held.add_argument("--asof", required=True, type=_date, help="the date, YYYY-MM-DD")
     held.add_argument("--development", action="store_true", help="also run unchecked eras")
+    commands.add_parser("what-if", help="ask about a death and roll back every change")
     commands.add_parser(
         "model-test",
         add_help=False,
         help="the with-graph and without-graph model test (everyheir model-test --help)",
     )
     given = list(sys.argv[1:] if argv is None else argv)
+    if given[:1] == ["what-if"]:
+        return _what_if_main(given[1:], root)
     if given[:1] == ["model-test"]:
         from everyheir.modeltest import command
 
