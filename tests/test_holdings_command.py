@@ -68,6 +68,21 @@ def test_every_settled_share_shows_its_statute_line_and_source(
         assert share.source_url in out
 
 
+def test_each_owner_shows_the_lines_that_brought_the_share(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, out, _ = run(capsys, "--family", REED, "--asof", "1920-12-31")
+    assert code == 0, out
+    direct = "  via J. J. Reed\n"
+    through_rachel = "  via J. J. Reed, then Rachel Norman Reed\n"
+    for owner in owner_rows(out):
+        row = re.search(rf"^  {owner} +\d+/\d+ .*\n", out, flags=re.MULTILINE)
+        assert row is not None
+        expected = (direct if owner == "jc-reed" else "") + through_rachel
+        assert out[row.end() :].startswith(expected), owner
+    assert out.count("  via ") == len(owner_rows(out)) + 1
+
+
 def test_before_any_death_the_original_holders_own_the_land(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -76,6 +91,7 @@ def test_before_any_death_the_original_holders_own_the_land(
     doc = json.loads((REPO_ROOT / "data" / "export" / f"{REED}.json").read_text())
     assert owner_rows(out) == {h["person"]: f"{h['num']}/{h['den']}" for h in doc["facts"]["held"]}
     assert "no death in this family file falls on or before 1890-06-30" in out
+    assert "  original holder\n" in out and "via J. J. Reed" not in out
 
 
 def test_a_later_death_is_named_and_not_counted(capsys: pytest.CaptureFixture[str]) -> None:

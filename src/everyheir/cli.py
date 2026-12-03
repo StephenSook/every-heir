@@ -289,11 +289,17 @@ def _owner_lines(graph: Graph, raw: dict[str, Any], as_of: date) -> tuple[list[s
             )
         lines.append(f"{name} ({tract}), owners on {as_of}:")
         width = max((len(h.owner) for h in held.owners), default=0)
+        paths = graph.owner_paths(tract, as_of)
         for h in held.owners:
             row = f"  {h.owner:<{width}}  {f'{h.num}/{h.den}':<6} {h.name}"
             if h.died_unsettled:
                 row += "  (died by this date; the estate is not settled in this family file)"
             lines.append(row)
+            for path in paths[h.owner]:
+                if len(path) > 1:
+                    lines.append(f"  via {', then '.join(path[:-1])}")
+                else:
+                    lines.append("  original holder")
         lines.append(f"  total {_frac(held.total)}")
         lines += [f"  assumed: {a}" for a in held.assumptions]
     return lines, ""

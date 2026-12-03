@@ -1257,6 +1257,15 @@ class Graph:
             raise RuntimeError(f"holdings of {tract} add up to {total}, but {held} was held")
         return Holdings(tract, as_of, owners, unclear, total, (DEEDS_NOT_READ,))
 
+    def owner_paths(
+        self, tract: str, as_of: date, owner: str | None = None
+    ) -> dict[str, list[list[str]]]:
+        """Group paths by owner id. Each path runs from its first holder to the owner."""
+        paths: dict[str, list[list[str]]] = {}
+        for row in self.query(query("owner_paths"), tract=tract, as_of=as_of, owner=owner):
+            paths.setdefault(row["owner"], []).append(row["path"])
+        return paths
+
 
 def _scenario(person: str, outcome: Settlement | Refusal) -> Scenario:
     if isinstance(outcome, Refusal):
