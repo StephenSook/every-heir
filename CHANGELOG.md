@@ -4079,3 +4079,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `ios/project.yml` sets the build number to 9 (version stays 1.1). `docs/mobile-test.md` records build 9's source on Stephen's iPhone 17 Pro, and the review notes end with "Tested on an iPhone 17 Pro with iOS 27.2.1.", with that record as evidence.
 - Why: build 9 carries the eligibility question on both entry paths, the floor citation fix and the launch cleanup notice, and App Review asks which device the build was tested on.
 - Checked: the IPA from `cf6a898` passes check-ipa, scan-binary and the upload pre-checks, and its bundled store, rules, manifest and refusals match the repo byte for byte. On the phone, 12 of 12 UI tests pass in one run. On an erased iPhone SE (3rd generation) Simulator with iOS 26.5, the 8 three-screens UI tests pass. `check_listing.py` passes with 89 sentences.
+
+### The review notes name the own-family form's real choices
+
+- What: step 6 of the App Store review notes now says 'Answering "No" instead, or leaving it on "Choose yes or no", stops under "Shares stopped" with inheritance_unconfirmed'. It said "No" or "Unknown", but the own-family form's picker offers "Choose yes or no", "Yes" and "No". "Unknown" is on the Add a relative sheet only.
+- Why: a reviewer following step 6 would look for a choice the form does not have. Found while reviewing build 10's eligibility change.
+- Checked: `check_listing.py` passes with 89 sentences. The sentence's evidence now includes the picker's labels in `OwnFamilySheet.swift`.
