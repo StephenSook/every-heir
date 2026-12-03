@@ -190,6 +190,20 @@ def test_only_a_living_owner_can_pass_a_share_under_a_known_rule(
     assert snapshot(g) == before
 
 
+def test_a_death_past_the_newest_era_says_so_plainly() -> None:
+    newest = max(load_rules().eras, key=lambda e: e.start)
+    assert newest.end == date(2022, 7, 1)
+    g = owners()
+    before = snapshot(g)
+    (scenario,) = g.what_if(dies_tomorrow="owner", tract="land", on=date(2026, 12, 4)).scenarios
+    assert scenario.refusal
+    (reason,) = scenario.refusal.reasons
+    assert reason.code == "no_era"
+    assert reason.message.startswith("no rule era covers deaths after June 2022 yet")
+    assert newest.id in reason.message and "2026-12-04" in reason.message
+    assert snapshot(g) == before
+
+
 def widow() -> Graph:
     g = Graph.new()
     day = date(2010, 1, 1)
@@ -352,6 +366,7 @@ def test_cli_uses_tomorrow_at_each_call(
     assert cli.main(args) == 1
     out = capsys.readouterr().out
     assert "no_era" in out and "2023-01-01" in out
+    assert "no_era: no rule era covers deaths after June 2022 yet" in out
     assert all(line.startswith("hypothetical: ") for line in out.splitlines())
 
 

@@ -1180,6 +1180,15 @@ class Graph:
             return Scenario.refused(
                 person, "bad_value", f"{person} must be a living owner of {tract} on {day}"
             )
+        newest = max(self.book.eras, key=lambda era: era.start)
+        if newest.end is not None and day >= newest.end:
+            last = newest.end - timedelta(days=1)
+            return Scenario.refused(
+                person,
+                "no_era",
+                f"no rule era covers deaths after {last:%B %Y} yet (the newest, {newest.id},"
+                f" ends before {newest.end}), so a death on {day} can't be settled",
+            )
         try:
             self._apply({"kind": "move_dates", "id": person, "died": [day.isoformat()] * 2})
         except Refused as error:
