@@ -73,6 +73,20 @@ flowchart LR
 
 It's pinned to Relate 1.5.0: the `relate-db` Python package runs the engine, and the `relate` CLI writes the stores.
 
+### What Relate decides, what Python decides
+
+Relate walks the family and keeps every share. Python splits one estate at a time and decides when the facts aren't enough to settle.
+
+| Question | Relate (Cypher on the store) | Python |
+| --- | --- | --- |
+| Who could inherit? | Walks child links up to 30 generations through people who died first, and labels each one survived, died first, died together or unclear ([descendants.cypher](cypher/descendants.cypher), [spouses.cypher](cypher/spouses.cypher)) | Turns an unclear label or a missing fact into a refusal with its reason (`check_family`) |
+| Which Georgia rule applies? | Finds every rule era the death's date range touches ([death_context.cypher](cypher/death_context.cypher)) | Takes the one era, refuses when the range crosses two, and checks it's verified and person-checked (`_era_for`, `_checked_era`) |
+| How does the estate split? | Writes each share as a `PASSED_TO` edge inside one transaction and checks the shares add up to exactly 1 ([write_shares.cypher](cypher/write_shares.cypher), [sum_shares.cypher](cypher/sum_shares.cypher)) | Works out each share: the spouse's first (the larger of a child's part and the era's floor), then equal parts down each surviving line (`plan_shares`) |
+| Is the family possible? | Refuses a child link that would make someone their own ancestor, and a marriage inside one line ([guard_add_child.cypher](cypher/guard_add_child.cypher), [guard_add_marriage.cypher](cypher/guard_add_marriage.cypher)) | Refuses a family file that breaks the format (`load_family`) |
+| Who owns what on a date? | Follows every share path, multiplies the fractions along it, adds the paths up, and names each death whose date range covers that date ([holdings.cypher](cypher/holdings.cypher), [holdings_unclear.cypher](cypher/holdings_unclear.cypher)) | Prints each owner with the statute line behind the share (`holdings`) |
+
+Without the graph, the model test above shows what breaks. On the 20 held-out answers the recorded facts don't decide, Claude alone gave a figure 15 times. Entering the same facts into the Relate graph, it stopped 20 times out of 20 and named the reason.
+
 ### Where Relate runs
 
 | Surface | How it runs Relate | Why | Code |

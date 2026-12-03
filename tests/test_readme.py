@@ -5,6 +5,7 @@ command the README prints runs on the committed store without changing it."""
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -315,3 +316,51 @@ def test_the_zero_clone_line_fails_when_the_query_cant_be_fetched() -> None:
     run = run_zero_clone((HERE / "cypher/no-such-query.cypher").as_uri())
     assert run.returncode != 0
     assert run.stdout == ""
+
+
+DECIDES = "### What Relate decides, what Python decides"
+
+
+def decides_section() -> str:
+    readme = text()
+    assert readme.count(DECIDES) == 1
+    return readme.split(DECIDES, 1)[1].split("\n### ", 1)[0]
+
+
+def test_the_decides_table_names_real_queries_and_functions() -> None:
+    section = decides_section()
+    rows = [line for line in section.splitlines() if line.startswith("| ")]
+    source = "\n".join(
+        (REPO_ROOT / "src" / "everyheir" / f).read_text(encoding="utf-8")
+        for f in ("engine.py", "families.py", "cli.py")
+    )
+    assert rows[0] == "| Question | Relate (Cypher on the store) | Python |"
+    assert len(rows) >= 6
+    for row in rows[2:]:
+        question, relate_cell, python_cell = row.removeprefix("| ").removesuffix(" |").split(" | ")
+        assert question.endswith("?"), row
+        files = re.findall(r"\]\((cypher/[a-z_]+\.cypher)\)", relate_cell)
+        assert files, row
+        for name in files:
+            assert (REPO_ROOT / name).is_file(), name
+        names = re.findall(r"`([a-z_]+)`", python_cell)
+        assert names, row
+        for name in names:
+            assert re.search(rf"(?m)^\s*def {name}\(", source), name
+
+
+def test_the_without_relate_sentence_comes_from_the_facts() -> None:
+    facts = json.loads((REPO_ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))["facts"]
+
+    def value(key: str) -> object:
+        return facts[f"model_test.full.held_out.{key}"]["value"]
+
+    assert value("A.open_total") == value("B.open_total")
+    want = (
+        f"Without the graph, the model test above shows what breaks. On the {value('A.open_total')}"
+        f" held-out answers the recorded facts don't decide, Claude alone gave a figure"
+        f" {value('A.stated_where_undecided')} times. Entering the same facts into the Relate"
+        f" graph, it stopped {value('B.open_refused')} times out of {value('B.open_total')} and"
+        " named the reason."
+    )
+    assert " ".join(decides_section().split()).count(want) == 1
