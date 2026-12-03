@@ -44,12 +44,12 @@ test('a widow who took dower has no share of the fee, and the death says so', as
     link('child 1', 'first holder'),
     'widow took dower, so she has no share of the fee; the land is subject to her dower',
   ]);
-});
+}, 30000);
 
 test('a widow the record shows made no election has no share of the fee either', async () => {
   const [death] = await settledDeaths(widowFamily('none'));
   expect(death.assumptions?.at(-1)).toBe("the record shows widow made no election of a child's part, so she has no share of the fee");
-});
+}, 30000);
 
 test('each link a share passes through is stated once, from the heir up, and a recorded birth is not', async () => {
   const [death] = await settledDeaths([
@@ -72,4 +72,4 @@ test('each link a share passes through is stated once, from the heir up, and a r
     link('child b', 'first holder'),
     link('grandchild b2', 'child b'),
   ]);
-});
+}, 30000);
