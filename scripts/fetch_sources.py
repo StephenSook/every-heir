@@ -164,13 +164,16 @@ def pdf_text(body: bytes) -> str:
     return run.stdout.decode("utf-8")
 
 
-def check_pdf_text(source: dict[str, Any], body: bytes, write: bool) -> list[str]:
+def check_pdf_text(
+    source: dict[str, Any], body: bytes, write: bool, origin_changed: bool = False
+) -> list[str]:
     """A PDF source keeps only its text layer in the repo. The manifest pins the PDF's SHA-256 at
-    origin (sha256) and the committed text's (text_sha256). The text is written once, with the
-    pdftotext version recorded, and --check never re-extracts it, so a different pdftotext can't
-    move it. It checks the origin bytes and the committed text against their pins."""
+    origin (sha256) and the committed text's (text_sha256). The text is written when the source
+    is added or its PDF changed, with the pdftotext version recorded. --check never re-extracts
+    it, so a different pdftotext can't move it, and it checks the origin bytes and the committed
+    text against their pins."""
     path = REPO / source["path"]
-    if write and not path.exists():
+    if write and (origin_changed or not path.exists()):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(pdf_text(body), encoding="utf-8")
         source["text_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -188,14 +191,15 @@ def process(source: dict[str, Any], write: bool) -> list[str]:
     body = fetch(source["url"])
     check_kind(source, body)
     digest = hashlib.sha256(body).hexdigest()
-    if source.get("sha256") and source["sha256"] != digest:
+    origin_changed = bool(source.get("sha256")) and source["sha256"] != digest
+    if origin_changed:
         was, now = source["sha256"][:12], digest[:12]
         problems.append(f"{source['id']}: origin bytes changed ({was} -> {now})")
     source["sha256"] = digest
     source["bytes"] = len(body)
 
     if source["store"] == "pdf-text":
-        problems += check_pdf_text(source, body, write)
+        problems += check_pdf_text(source, body, write, origin_changed)
     elif source["store"] == "whole":
         path = REPO / source["path"]
         if path.exists() and path.read_bytes() != body:

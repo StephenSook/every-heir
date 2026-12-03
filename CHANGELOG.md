@@ -3630,3 +3630,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the 2025 Supplement to the Official Code of Georgia Annotated, Volume 40 (Titles 52 and 53), is a `pdf-text` source under sources/legis/. A test shows it prints 53-2-1 with court annotations only and no statute text, so the text didn't change from the 2021 edition through the 2025 session. Positive controls: the sections HB 327 rewrote print their new text and history in the same book. The era's end-date reason names it.
 - Why: the person check used this supplement, and it closes the 2023 gap better than the Senate Research Office synopsis.
 - Checked: the download matches the person check's copy (445,331 bytes, SHA-256 d9d2be0e...). The test fails when statute text is planted under 53-2-1. The leak guard's exemption folder takes this file because it prints the Code publisher's phone number.
+
+### A PDF source re-extracts its text when the PDF changes
+
+- What: `scripts/fetch_sources.py` writes a PDF source's text again whenever a refresh finds the origin PDF changed, and records the new text's SHA-256 with the new PDF's. `--check` still only reports the change.
+- Why: review round 1 on the eras (Astra) found a refresh recorded the new PDF hash but kept the old text, so the next check passed stale statute text.
+- Checked: the new test failed first. The text stayed "FIRST STATUTE" after the PDF read "AMENDED STATUTE".

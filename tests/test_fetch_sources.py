@@ -154,3 +154,31 @@ def test_only_picks_the_named_sources_and_refuses_an_unknown_one() -> None:
     assert [s["id"] for s in fs.chosen(manifest, [])] == ["a", "b", "c"]
     with pytest.raises(SystemExit, match="no source with id d"):
         fs.chosen(manifest, ["d"])
+
+
+def test_a_pdf_source_re_extracts_its_text_when_the_origin_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A refresh that records a new PDF hash must also write that PDF's text, or the next check
+    would pass a stale text against the new pin."""
+    origin = {"body": b"%PDF-1 FIRST STATUTE"}
+    monkeypatch.setattr(fs, "REPO", tmp_path)
+    monkeypatch.setattr(fs, "fetch", lambda url: origin["body"])
+    monkeypatch.setattr(fs, "pdf_text", lambda body: body.decode()[7:] + "\n")
+    source = {
+        "id": "act",
+        "url": "https://example.invalid/act.pdf",
+        "content_check": "pdf",
+        "store": "pdf-text",
+        "path": "act.txt",
+    }
+    assert fs.process(source, write=True) == []
+    assert (tmp_path / "act.txt").read_text() == "FIRST STATUTE\n"
+    origin["body"] = b"%PDF-1 AMENDED STATUTE"
+    changed = fs.process(dict(source), write=False)
+    assert len(changed) == 1 and "origin bytes changed" in changed[0]
+    assert (tmp_path / "act.txt").read_text() == "FIRST STATUTE\n"
+    refreshed = fs.process(source, write=True)
+    assert len(refreshed) == 1 and "origin bytes changed" in refreshed[0]
+    assert (tmp_path / "act.txt").read_text() == "AMENDED STATUTE\n"
+    assert fs.process(source, write=False) == []
