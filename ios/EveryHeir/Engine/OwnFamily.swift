@@ -152,6 +152,34 @@ struct OwnFamilyEntry: Equatable, Sendable {
 
     mutating func removeChildLink(_ id: String) { children.removeAll { $0.id == id } }
 
+    /// The form filled from the court family's example, replacing what was entered, as the web's
+    /// "Try the 1899 court death" does. Each child is linked to the first holder and answered yes,
+    /// because the 1899 court record treats each child in the example as the holder's heir. The
+    /// widow's election is left for the person to answer. Row ids continue from this form's own.
+    mutating func fill(from example: CourtExample) {
+        var made = made
+        let marriages = example.marriages.map { m -> Marriage in
+            made += 1
+            return Marriage(id: "marriage-\(made)", spouse: m.spouse, sex: m.sex)
+        }
+        let children = example.children.map { child -> ChildLink in
+            made += 1
+            return ChildLink(id: "link-\(made)", child: child, parent: Self.holderID, eligible: true)
+        }
+        var next = OwnFamilyEntry()
+        next.made = made
+        next.holder = example.holder
+        next.tract = example.tract
+        next.share = example.share
+        next.death = example.death
+        next.heirs = example.heirs
+        next.marriages = marriages
+        next.children = children
+        // Unknown, answered for these spouses: a later change to them asks it again.
+        next.election = ""
+        self = next
+    }
+
     // MARK: - What the form shows
 
     struct Option: Equatable, Sendable {

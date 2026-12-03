@@ -139,6 +139,33 @@ final class ThreeScreensUITests: XCTestCase {
             .allElementsBoundByIndex.map { $0.identifier }.filter { $0 != "owner-list" }.sorted()
     }
 
+    /// The court family's export (data/export/reed-v-norman.json): its people and the owners
+    /// it expects on each settled date.
+    struct CourtExport: Decodable {
+        struct Person: Decodable {
+            let id: String
+            let name: String
+            let died_to: String?
+        }
+        struct Row: Decodable {
+            let owner: String
+            let num: String
+            let den: String
+        }
+        struct Facts: Decodable {
+            let people: [Person]
+        }
+        let facts: Facts
+        let expected: [String: [Row]]
+        var people: [Person] { facts.people }
+    }
+
+    static func courtExport() throws -> CourtExport {
+        let bundle = Bundle(for: ThreeScreensUITests.self)
+        let url = try XCTUnwrap(bundle.url(forResource: "reed-v-norman", withExtension: "json"))
+        return try JSONDecoder().decode(CourtExport.self, from: try Data(contentsOf: url))
+    }
+
     /// The owner count and the smallest share on the court family's last settled date, read
     /// from the engine's export (data/export/reed-v-norman.json).
     static func courtHeadline() throws -> (count: Int, smallest: String) {

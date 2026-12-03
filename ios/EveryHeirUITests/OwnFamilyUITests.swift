@@ -131,6 +131,73 @@ final class OwnFamilyUITests: XCTestCase {
         XCTAssertTrue(element("owner-heir-2").exists)
     }
 
+    /// "Try the 1899 court death" fills the form from the court family's export, as the page's
+    /// button does (web e2c3f68): it replaces what was entered, leaves the widow's election for the
+    /// person and brings it into view, asks it again on a second load, and the shares match the export.
+    func testTheCourtExampleFillsTheFormFromTheExport() throws {
+        let reed = try ThreeScreensUITests.courtExport()
+        let cell = app.staticTexts["engine-cell"]
+        XCTAssertTrue(cell.waitForExistence(timeout: 30))
+        wait(for: cell, "label CONTAINS[c] %@", "verified on this phone")
+
+        app.buttons["start-own-family"].tap()
+        XCTAssertTrue(app.staticTexts["Start your own family"].waitForExistence(timeout: 10))
+        let share = app.textFields["own-share"]
+        share.tap()
+        share.typeText("1/3")
+        app.buttons["Done"].firstMatch.tap()
+        app.buttons["court-example"].tap()
+        XCTAssertTrue(
+            app.staticTexts["Filled from the 1899 court record. Answer the widow's election, then work out shares."]
+                .waitForExistence(timeout: 10))
+        let election = app.buttons["own-election"]
+        XCTAssertTrue(election.waitForExistence(timeout: 10), "no election question")
+        XCTAssertTrue(wholeOnScreen(election), "the election is not brought into view")
+        XCTAssertTrue(election.label.contains("Unknown") || (election.value as? String) == "Unknown", election.label)
+        snap("own-court-example")
+
+        let expected: [String: String] = [
+            "own-holder": "J. J. Reed", "own-tract": "the premises in dispute, Catoosa County", "own-share": "1/1",
+            "own-death": "1898-01-01 to 1899-12-31", "heir-1-name": "Rachel Norman Reed", "heir-1-day": "1920-01-01",
+            "heir-2-name": "J. C. Reed", "heir-2-day": "1923-01-27",
+        ]
+        for (id, value) in expected {
+            let field = app.textFields[id]
+            XCTAssertTrue(field.waitForExistence(timeout: 10), id)
+            XCTAssertEqual(field.value as? String, value, id)
+        }
+        XCTAssertFalse(app.textFields["heir-3-name"].exists)
+        for (id, words) in [
+            ("heir-1-evidence", "Died on"), ("heir-2-evidence", "Known alive on"),
+            ("marriage-1-spouse", "Rachel Norman Reed"), ("marriage-1-sex", "Female"),
+            ("link-1-child", "J. C. Reed"), ("link-1-parent", "J. J. Reed"), ("link-1-eligible", "Yes"),
+        ] {
+            let picker = app.buttons[id]
+            XCTAssertTrue(picker.exists, id)
+            XCTAssertTrue(picker.label.contains(words) || (picker.value as? String) == words, "\(id): \(picker.label)")
+        }
+
+        choose("own-election", "Dower")
+        app.buttons["court-example"].tap()
+        XCTAssertTrue(wholeOnScreen(app.buttons["own-election"]), "the election is not brought into view again")
+        XCTAssertTrue(app.buttons["own-election"].label.contains("Unknown") || (app.buttons["own-election"].value as? String) == "Unknown")
+        choose("own-election", "Child's part")
+        app.buttons["work-out-shares"].tap()
+
+        // The owners on the last day of J. J. Reed's death, as the export names them.
+        let holder = try XCTUnwrap(reed.people.first { $0.id == "jj-reed" })
+        let rows = try XCTUnwrap(reed.expected[try XCTUnwrap(holder.died_to)])
+        XCTAssertTrue(element("owner-\(rows[0].owner)").waitForExistence(timeout: 30))
+        XCTAssertEqual(app.staticTexts["headline"].label, "\(rows.count) owners")
+        for row in rows {
+            let name = try XCTUnwrap(reed.people.first { $0.id == row.owner }).name
+            let owner = element("owner-\(row.owner)")
+            XCTAssertTrue(owner.exists, row.owner)
+            // Each share is compared with the export in CourtExampleTests, through the engine.
+            XCTAssertTrue(owner.label.contains(name), owner.label)
+        }
+    }
+
     // MARK: - Helpers
 
     /// A screenshot kept in the result bundle, to look at the screens the test drove.

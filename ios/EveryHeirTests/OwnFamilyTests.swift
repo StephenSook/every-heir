@@ -126,9 +126,9 @@ final class OwnFamilyTests: XCTestCase {
         return e
     }
 
-    private func shares(_ session: FamilySession) async throws -> [String: String] {
+    private func shares(_ session: FamilySession, asOf: String = "1950-05-01") async throws -> [String: String] {
         let db = try XCTUnwrap(session.database)
-        let rows = try await db.read { tx in try StoreHoldings.owners(of: "tract", asOf: "1950-05-01", in: tx) }
+        let rows = try await db.read { tx in try StoreHoldings.owners(of: "tract", asOf: asOf, in: tx) }
         return Dictionary(uniqueKeysWithValues: rows.map { ($0.name, "\($0.num)/\($0.den)") })
     }
 
@@ -356,6 +356,26 @@ final class OwnFamilyTests: XCTestCase {
         XCTAssertEqual(dower, .shown)
         let whole = try await shares(session)
         XCTAssertEqual(whole, ["a child": "1/1"])
+    }
+
+    /// "Try the 1899 court death", answered with a child's part (as the 1899 court held), gets the
+    /// owners the court family's export expects on the last day of J. J. Reed's death.
+    func testTheCourtExampleGetsTheExportsOwners() async throws {
+        let export = try Export.load("reed-v-norman")
+        let names = Dictionary(uniqueKeysWithValues: export.facts.people.map { ($0.id, $0.name) })
+        let asOf = try XCTUnwrap(export.facts.people.first { $0.id == "jj-reed" }?.died_to)
+        let rows = try XCTUnwrap(export.expected[asOf])
+        var entry = OwnFamilyEntry()
+        entry.fill(from: try XCTUnwrap(CourtExample.read()))
+        let eras = try await FamilySession.electionEras()
+        XCTAssertTrue(entry.electionNeeded(eras: eras))
+        entry.election = "child_part"
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let shown = await session.startOwn(entry, eras: eras)
+        XCTAssertEqual(shown, .shown)
+        let got = try await shares(session, asOf: asOf)
+        XCTAssertEqual(got, Dictionary(uniqueKeysWithValues: rows.map { (names[$0.owner]!, "\($0.num)/\($0.den)") }))
     }
 
     /// The from-empty family, worked out on the phone, gets the engine's era and owners, read by
