@@ -42,3 +42,18 @@ def test_the_vectors_carry_each_settled_deaths_assumptions_and_a_dower_case() ->
         in dower["assumptions"]["x"]
     )
 
+
+def test_the_court_example_keeps_each_heirs_death_range() -> None:
+    """The court-example preset must enter Rachel Norman Reed's death as the 1920 range the
+    record gives, not its first day: a date inside the range is unclear, and the shares show
+    after it."""
+    import json
+
+    doc = json.loads((SCRIPT.parent / "own-family-vectors.json").read_text(encoding="utf-8"))
+    case = doc["cases"]["court_example_reed"]
+    rachel = next(e["args"] for e in case["entries"] if e["args"].get("id") == "rachel-norman-reed")
+    assert rachel["died"] == ["1920-01-01", "1920-12-31"]
+    assert case["unclear"] == {"1920-06-01": ["rachel-norman-reed"]}
+    assert "1920-06-01" not in case["owners"]
+    assert case["owners"]["1921-01-01"] == {"jc-reed": "1/2", "rachel-norman-reed": "1/2"}
+

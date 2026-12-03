@@ -1,5 +1,5 @@
 {
-  "note": "Test fixture, not evidence. Role-named families entered one call at a time into a copy of data/rules-only.rl, then every death that holds a share settled in date order. Each expect is the Python engine's own output in release mode.",
+  "note": "Test fixture, not evidence. Role-named families, and the court example with the names from Reed v. Norman (1924), entered one call at a time into a copy of data/rules-only.rl, then every death that holds a share settled in date order. Each expect is the Python engine's own output in release mode.",
   "label": "test fixture, not evidence",
   "mode": "release",
   "rules_sha256": "fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d",
@@ -981,6 +981,110 @@
           "child's birth date is not recorded; treated as born before first holder died",
           "child is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
           "widow took dower, so she has no share of the fee; the land is subject to her dower"
+        ]
+      }
+    },
+    "court_example_reed": {
+      "entries": [
+        {
+          "call": "add_person",
+          "args": {
+            "id": "jj-reed",
+            "name": "J. J. Reed",
+            "died": [
+              "1898-01-01",
+              "1899-12-31"
+            ],
+            "spouse_election": "child_part"
+          }
+        },
+        {
+          "call": "add_holding",
+          "args": {
+            "person": "jj-reed",
+            "tract": "tract",
+            "tract_name": "the premises in dispute, Catoosa County",
+            "num": 1,
+            "den": 1
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "rachel-norman-reed",
+            "name": "Rachel Norman Reed",
+            "sex": "F",
+            "died": [
+              "1920-01-01",
+              "1920-12-31"
+            ]
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "jc-reed",
+            "name": "J. C. Reed",
+            "alive_on": "1923-01-27"
+          }
+        },
+        {
+          "call": "add_marriage",
+          "args": {
+            "a": "jj-reed",
+            "b": "rachel-norman-reed"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "jc-reed",
+            "parent": "jj-reed"
+          }
+        }
+      ],
+      "settled": [
+        {
+          "person": "jj-reed",
+          "era": "ga-1863-widow-elects",
+          "shares": {
+            "jc-reed": "1/2",
+            "rachel-norman-reed": "1/2"
+          }
+        },
+        {
+          "person": "rachel-norman-reed",
+          "refused_codes": [
+            "no_heirs_in_scope"
+          ]
+        }
+      ],
+      "owners": {
+        "1899-12-31": {
+          "jc-reed": "1/2",
+          "rachel-norman-reed": "1/2"
+        },
+        "1921-01-01": {
+          "jc-reed": "1/2",
+          "rachel-norman-reed": "1/2"
+        }
+      },
+      "quotes": {
+        "jj-reed": {
+          "jc-reed": "children-first-degree",
+          "rachel-norman-reed": "spouse-and-descendants"
+        }
+      },
+      "assumptions": {
+        "jj-reed": [
+          "Rachel Norman Reed is treated as married to J. J. Reed at the death, as entered",
+          "J. C. Reed's birth date is not recorded; treated as born before J. J. Reed died",
+          "J. C. Reed is treated as a birth child able to inherit from J. J. Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ]
+      },
+      "unclear": {
+        "1920-06-01": [
+          "rachel-norman-reed"
         ]
       }
     }

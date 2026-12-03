@@ -5,7 +5,8 @@ A family a user enters on the page can hold more than one death: the first holde
 heir's who inherited and died later. The page settles each death that holds a share when it
 happens, in date order, and stops at the first refusal. Each case here makes the same entry calls
 on a fresh rules-only graph, settles the same deaths in the same order with the Python engine,
-and reads the owners on the dates listed. Role names only: a test fixture, not evidence.
+and reads the owners on the dates listed. Role names only, except the court example, which
+keeps the names from Reed v. Norman (1924): a test fixture, not evidence.
 
     uv run python -I web/tests/fixtures/own-family-vectors.py           # write the fixture
     uv run python -I web/tests/fixtures/own-family-vectors.py --check   # exit 1 if it is stale
@@ -19,15 +20,17 @@ import sys
 from datetime import date
 from typing import Any
 
+from everyheir.cypher import query
 from everyheir.engine import Graph, Settlement
 from everyheir.fromempty import replay
 from everyheir.rules import REPO_ROOT, load_rules
 
 OUT = REPO_ROOT / "web" / "tests" / "fixtures" / "own-family-vectors.json"
 NOTE = (
-    "Test fixture, not evidence. Role-named families entered one call at a time into a copy of"
-    " data/rules-only.rl, then every death that holds a share settled in date order. Each"
-    " expect is the Python engine's own output in release mode."
+    "Test fixture, not evidence. Role-named families, and the court example with the names from"
+    " Reed v. Norman (1924), entered one call at a time into a copy of data/rules-only.rl, then"
+    " every death that holds a share settled in date order. Each expect is the Python engine's"
+    " own output in release mode."
 )
 ALIVE = "2012-01-01"
 
@@ -61,6 +64,53 @@ HOLDING = {
     "call": "add_holding",
     "args": {"person": "x", "tract": "tract", "tract_name": "the home place", "num": 1, "den": 1},
 }
+
+
+def court_example() -> list[dict[str, Any]]:
+    """The entries the court-example preset makes from the Reed export: the first holder, their
+    tract, and their spouses and children. Each death keeps the range the record gives."""
+    facts = json.loads((REPO_ROOT / "data" / "export" / "reed-v-norman.json").read_text())["facts"]
+    people = {p["id"]: p for p in facts["people"]}
+    held = facts["held"][0]
+    holder = people[held["person"]]
+    first = holder["id"]
+    pairs = [(m["a"], m["b"]) for m in facts["married"]]
+    spouses = [b if a == first else a for a, b in pairs if first in (a, b)]
+    children = [c["child"] for c in facts["child_of"] if c["parent"] == first]
+    args: dict[str, Any] = {
+        "id": first,
+        "name": holder["name"],
+        "died": [holder["died_from"], holder["died_to"]],
+    }
+    if holder.get("spouse_election"):
+        args["spouse_election"] = holder["spouse_election"]
+    entries: list[dict[str, Any]] = [
+        {"call": "add_person", "args": args},
+        {
+            "call": "add_holding",
+            "args": {
+                "person": first,
+                "tract": "tract",
+                "tract_name": next(t["name"] for t in facts["tracts"] if t["id"] == held["tract"]),
+                "num": int(held["num"]),
+                "den": int(held["den"]),
+            },
+        },
+    ]
+    for heir in dict.fromkeys(spouses + children):
+        person = people[heir]
+        args = {"id": heir, "name": person["name"]}
+        if heir in spouses and person.get("sex"):
+            args["sex"] = person["sex"]
+        if person.get("died_from"):
+            args["died"] = [person["died_from"], person["died_to"]]
+        elif person.get("alive_on"):
+            args["alive_on"] = person["alive_on"]
+        entries.append({"call": "add_person", "args": args})
+    entries += [{"call": "add_marriage", "args": {"a": first, "b": s}} for s in spouses]
+    entries += [child(c, first) for c in children]
+    return entries
+
 
 CASES: dict[str, dict[str, Any]] = {
     # The first holder dies, then a child who inherited dies leaving two grandchildren.
@@ -184,6 +234,14 @@ CASES: dict[str, dict[str, Any]] = {
         ],
         "dates": ["1950-06-01"],
     },
+    # The court-example preset's family. Rachel Norman Reed died in 1920, day unknown, so a
+    # date inside that year is unclear. After it, her share shows with her estate unsettled:
+    # the preset enters no heirs of hers.
+    "court_example_reed": {
+        "entries": court_example(),
+        "dates": ["1899-12-31", "1921-01-01"],
+        "unclear_dates": ["1920-06-01"],
+    },
 }
 
 
@@ -237,6 +295,16 @@ def document() -> dict[str, Any]:
                 owners[as_of] = {
                     h.owner: f"{h.num}/{h.den}" for h in sorted(held.owners, key=lambda h: h.owner)
                 }
+            # A date inside someone's death range: whose death makes it unclear, by id.
+            unclear = {
+                as_of: [
+                    r["id"]
+                    for r in graph.query(
+                        query("holdings_unclear"), tract="tract", as_of=date.fromisoformat(as_of)
+                    )
+                ]
+                for as_of in case.get("unclear_dates", [])
+            }
         finally:
             graph.close()
         cases[name] = {
@@ -245,6 +313,7 @@ def document() -> dict[str, Any]:
             "owners": owners,
             "quotes": quotes,
             "assumptions": assumptions,
+            **({"unclear": unclear} if unclear else {}),
         }
     return {
         "note": NOTE,
