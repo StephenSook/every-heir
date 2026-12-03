@@ -177,6 +177,32 @@ The sealed block is the blind test. Eight court cases were held out. Their facts
 
 The rerun block replays the same eight cases with today's engine. The engine changed after the seal, and every change is listed in `docs/CHANGES-AFTER-SEAL.md`, so this run isn't blind. Its numbers are the same.
 
+### The court cases
+
+Each family in `families/` comes from one Georgia court opinion. Reed v. Norman is the development case, and the other eight are the held-out cases above, shown with their sealed blind results. The last column replays a family up to the last date the court gave a figure for. It exits 1 and names the reason when a death on the way can't be settled. `scripts/write_court_families.py` writes the table, and its `--check` fails when the table is stale.
+
+<!-- COURT-FAMILIES:START -->
+| Case | Set | Deaths, by rule era | Figures the court decided | Result | Replay it |
+| --- | --- | --- | --- | --- | --- |
+| Reed v. Norman, 157 Ga. 183 (1924) | development | 2 under `ga-1863-widow-elects` | 9 of 9 matched | matched | `uv run everyheir holdings --family reed-v-norman --asof 1923-01-27` |
+| Bell v. Carter, 138 Ga. 530 (1912) | held out (sealed) | 1 refused: `survivorship_unclear` | 0 of 2 matched, 2 refused | refused | `uv run everyheir holdings --family bell-v-carter --asof 1911-09-07` |
+| Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931) | held out (sealed) | 1 refused: `election_unknown` | none | no decided figures | `uv run everyheir holdings --family brittain-bros-v-davis --asof 1927-03-18` |
+| Hughes v. Heard, 215 Ga. 156 (1959) | held out (sealed) | 1 refused: `survivorship_unclear` | none | no decided figures | `uv run everyheir holdings --family hughes-v-heard --asof 1955-02-01` |
+| Payton v. Johnson, 228 Ga. 810 (1972) | held out (sealed) | 1 refused: `survivorship_unclear` | 0 of 1 matched, 1 refused | refused | `uv run everyheir holdings --family payton-v-johnson --asof 1949-12-31` |
+| Frady v. Irvin, 245 Ga. 307 (1980) | held out (sealed) | 1 under `ga-1969-widow-takes` | 1 of 1 matched | matched | `uv run everyheir holdings --family frady-v-irvin --asof 1972-01-01` |
+| Jones v. Alexander, 163 Ga. App. 278 (1982) | held out (sealed) | 1 under `ga-1863-widow-elects`<br>1 refused: `spouse_not_covered`, `election_unknown` | 1 of 2 matched, 1 refused | refused | `uv run everyheir holdings --family jones-v-alexander --asof 1952-02-18` |
+| Gigger v. White, 277 Ga. 68 (2003) | held out (sealed) | 1 refused: `unverified_era` | none | no decided figures | `uv run everyheir holdings --family gigger-v-white --asof 1990-12-11` |
+| Roach v. Roach, 285 Ga. 389 (2009) | held out (sealed) | 1 under `ga-ocga-53-2-1` | 1 of 1 matched | matched | `uv run everyheir holdings --family roach-v-roach --asof 1998-09-19` |
+
+The rule eras in the table, from `rules/georgia.json`:
+
+- `ga-1863-widow-elects`: Code of 1863 through the Code of 1933: the widow elects a child's part or dower
+- `ga-1969-widow-takes`: 1969 to 1982: the widow takes a child's part with no election
+- `ga-ocga-53-2-1`: O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)
+
+Today's engine, which changed after the seal, gives every held-out case the same result.
+<!-- COURT-FAMILIES:END -->
+
 ### Install the relate CLI
 
 The quick start doesn't need it. The `relate` line and the MCP config in [Ask the store yourself](#ask-the-store-yourself) do. `scripts/install-relate.sh` downloads the relate CLI 1.5.0 for macOS or Linux, on arm64 or x86_64, from the v1.5.0 release. It checks the file's SHA-256 against the one pinned in the script and installs it in `~/.local/bin` only if they match. Give it another folder as its argument if `~/.local/bin` isn't on your PATH. CI installs relate with the same script.
@@ -280,4 +306,29 @@ Every Heir builds on the relate-ideas item [Family Tree, But With the Awkward Pa
 
 ### License
 
-The code is under the [Apache License 2.0](LICENSE). Each source's license is in the table in [Where the data lives](#where-the-data-lives).
+The code is under the [Apache License 2.0](LICENSE).
+
+The data this project derives, in `data/`, `families/`, `vectors/` and `eval/`, is dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). That matches the Caselaw Access Project, whose opinions the families come from. As it does, I ask for attribution and for improvements to be shared on the same terms, but neither is required. Text quoted from a source keeps that source's license, which is in the table in [Where the data lives](#where-the-data-lives).
+
+Third-party code and fonts the engine, the page and the apps use. These are the direct dependencies, and each lockfile lists the rest (`uv.lock`, `web/package-lock.json`, `ios/EveryHeirCore/Package.resolved`).
+
+| Package | Version | License | Used by |
+| --- | --- | --- | --- |
+| `relate-db` | 1.5.0 | Apache-2.0 | the engine |
+| `relate` CLI | 1.5.0 | Apache-2.0 | the store build, the MCP server and the README's `relate` line |
+| `@relate/relate-wasm` | 1.5.0 | Apache-2.0 | the web page |
+| `github.com/relatedb/relate` Swift package | 1.5.0 | Apache-2.0 | the iPhone app |
+| `ai.relatedb:relate-android` | 1.5.1, built from relatedb/relate at 567c793 | Apache-2.0 | the Android app |
+| `github.com/attaswift/BigInt` | 6.0.1 | MIT | the iPhone app |
+| `preact` | 10.29.8 | MIT | the web page |
+| `@preact/signals` | 2.11.4 | MIT | the web page |
+| `@dagrejs/dagre` | 3.1.4 | MIT | the web page |
+| `workbox` runtime | 7.4.1 | MIT | the web page's service worker, inlined by `vite-plugin-pwa` |
+| `androidx.compose:compose-bom` | 2025.08.00 | Apache-2.0 | the Android app |
+| `androidx.compose.material3:material3` | from the BOM | Apache-2.0 | the Android app |
+| `androidx.activity:activity-compose` | 1.10.1 | Apache-2.0 | the Android app |
+| `@fontsource/geist-mono` | 5.3.0 | OFL-1.1 | the web page |
+| `@fontsource/phudu` | 5.3.0 | OFL-1.1 | the web page |
+| Geist Mono font files | as bundled | OFL-1.1 | the iPhone and Android apps, which both ship its license text |
+| Phudu font files | as bundled | OFL-1.1 | the iPhone and Android apps, which both ship its license text |
+| `anthropic` | 2.14.0 | Apache-2.0 | the model test only, an optional extra |
