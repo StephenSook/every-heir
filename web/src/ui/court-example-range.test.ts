@@ -4,7 +4,8 @@ import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import type { OwnStep } from '../engine/own-family';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { parseExport } from '../engine/verify';
-import { courtExample, heirLife } from './court-example';
+import { courtExample, heirLife, type Heir } from './court-example';
+import { openedHeir, parseFamilyFile, savedHeir, serializeFamilyFile } from './family-file';
 
 const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
 
@@ -17,18 +18,20 @@ test('the 1899 example keeps the record range of an heir who died within a year'
   expect(heirLife({ ...rachel, day: '1920-03-05', dayTo: undefined })).toEqual({ died: ['1920-03-05', '1920-03-05'] });
 });
 
-test('a date inside that range refuses as_of_unclear in the typed-in family', async () => {
+// The typed-in family's unclear people on 1920-06-01, entered with the page's own calls.
+async function unclearIn(heirs: Heir[]) {
   const example = courtExample(reed.facts)!;
   const holderDeath = example.death.split(' to ') as [string, string];
   const steps: OwnStep[] = [
     { call: 'add_person', args: { id: 'holder', name: example.holder, died: holderDeath, spouse_election: 'child_part' } },
     { call: 'add_holding', args: { person: 'holder', tract: 'tract', tract_name: example.tract, num: 1n, den: 1n } },
-    ...example.heirs.map(({ id, name, ...heir }): OwnStep => ({ call: 'add_person', args: {
-      id, name, sex: example.marriages.find(({ spouse }) => spouse === id)?.sex ?? null, ...heirLife({ id, name, ...heir }),
+    ...heirs.map((heir): OwnStep => ({ call: 'add_person', args: {
+      id: heir.id, name: heir.name, sex: example.marriages.find(({ spouse }) => spouse === heir.id)?.sex ?? null, ...heirLife(heir),
     } })),
     ...example.marriages.map(({ spouse }): OwnStep => ({ call: 'add_marriage', args: { a: 'holder', b: spouse } })),
     ...example.children.map(({ child }): OwnStep => ({ call: 'add_child', args: { child, parent: 'holder' } })),
   ];
+  let unclear: string[] = [];
   await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
     expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });
     expect(await send({ kind: 'own_begin' })).toMatchObject({ kind: 'own_started' });
@@ -40,7 +43,25 @@ test('a date inside that range refuses as_of_unclear in the typed-in family', as
     const view = await send({ kind: 'own_view', asof: '1920-06-01', commit: true });
     expect(view).toMatchObject({ kind: 'own_view' });
     if (view.kind !== 'own_view') throw new Error('Expected the family view.');
-    // The page shows the as_of_unclear stop card whenever this list is not empty.
-    expect(view.snapshot.unclear).toEqual(['rachel-norman-reed']);
+    unclear = view.snapshot.unclear;
   });
+  return unclear;
+}
+
+test('a date inside that range refuses as_of_unclear in the typed-in family', async () => {
+  // The page shows the as_of_unclear stop card whenever this list is not empty.
+  expect(await unclearIn(courtExample(reed.facts)!.heirs)).toEqual(['rachel-norman-reed']);
+}, 30000);
+
+test('the example saved to a family file and opened again still refuses that date', async () => {
+  const example = courtExample(reed.facts)!;
+  // The same file written from the Reed export by web/tests/fixtures/family-file-roundtrip.py.
+  const shared = JSON.parse(readFileSync(new URL('../../tests/fixtures/family-file-roundtrip.json', import.meta.url), 'utf8')) as {
+    file: { heirs: unknown[] };
+  };
+  expect(example.heirs.map(savedHeir)).toEqual(shared.file.heirs);
+  const text = serializeFamilyFile(parseFamilyFile(JSON.stringify(shared.file)));
+  const opened = parseFamilyFile(text).heirs.map((heir, index) => openedHeir(heir, example.heirs[index].id));
+  expect(opened).toEqual(example.heirs);
+  expect(await unclearIn(opened)).toEqual(['rachel-norman-reed']);
 }, 30000);

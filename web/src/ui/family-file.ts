@@ -12,12 +12,23 @@ export type FamilyFileValues = {
   tract: string;
   share: string;
   death: string;
-  heirs: Pick<Heir, 'name' | 'evidence' | 'day'>[];
+  // died_to is the last day a death could have been, when the record gives a range; absent, the
+  // death date is exact.
+  heirs: (Pick<Heir, 'name' | 'evidence' | 'day'> & { died_to?: string })[];
   // Links use heir row numbers, starting at 1, within this file.
   marriages: { spouse: number; sex: '' | 'F' | 'M' }[];
   children: { child: number; parent: number | typeof firstHolder; eligible: '' | 'yes' | 'no' }[];
   electionAnswer: '' | 'child_part' | 'dower' | 'none';
 };
+
+// An heir row as the file stores it, and back. A death range from the record is kept as died_to.
+export function savedHeir({ name, evidence, day, dayTo }: Heir): FamilyFileValues['heirs'][number] {
+  return { name, evidence, day, ...(dayTo ? { died_to: dayTo } : {}) };
+}
+
+export function openedHeir({ died_to, ...heir }: FamilyFileValues['heirs'][number], id: string): Heir {
+  return { ...heir, id, ...(died_to ? { dayTo: died_to } : {}) };
+}
 
 export function deathSpan(value: string): [string, string] | undefined {
   const match = /^(\d{4}-\d{2}-\d{2})(?:\s+to\s+(\d{4}-\d{2}-\d{2}))?$/.exec(value.trim());
@@ -90,7 +101,12 @@ function readFamilyValues(values: Record<string, unknown>): FamilyFileValues {
     const { day } = row;
     if (day === undefined || day === '') throw new Error(`${label} has no evidence date.`);
     if (!isDate(day)) throw new Error(`${label} needs a valid evidence date in YYYY-MM-DD.`);
-    return checkedFields(row, { name, evidence, day }, label);
+    if (row.died_to === undefined) return checkedFields(row, { name, evidence, day }, label);
+    const diedTo = row.died_to;
+    if (evidence !== 'died') throw new Error(`${label} has a died_to date, but only an heir who died can have one.`);
+    if (!isDate(diedTo)) throw new Error(`${label} needs died_to as a valid date in YYYY-MM-DD.`);
+    if (diedTo < day) throw new Error(`${label}'s death range must start with the earlier date.`);
+    return checkedFields(row, { name, evidence, day, died_to: diedTo }, label);
   });
   const marriages = readList(values.marriages, 'Marriages').map((value, index) => {
     const label = `Marriage ${index + 1}`;

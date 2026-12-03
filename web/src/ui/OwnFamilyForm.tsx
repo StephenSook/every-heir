@@ -10,8 +10,8 @@ import { CommandMenu } from './CommandMenu';
 import { dateText } from './answer';
 import { courtExample, courtExampleYear, heirLife, type Heir } from './court-example';
 import {
-  deathDateMessage, deathSpan, familyFieldLimits, firstHolder as holderId, parseFamilyFile,
-  serializeFamilyFile, shareMessage, shareParts, type FamilyFileValues,
+  deathDateMessage, deathSpan, familyFieldLimits, firstHolder as holderId, openedHeir, parseFamilyFile,
+  savedHeir, serializeFamilyFile, shareMessage, shareParts, type FamilyFileValues,
 } from './family-file';
 import { ownFamilyStatus } from './own-family-status';
 import { runOwnSteps } from './own-family-steps';
@@ -177,7 +177,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
       const heirNumber = (id: string) => heirNumbers.get(id) ?? 0;
       const text = serializeFamilyFile({
         holder, tract, share, death, electionAnswer,
-        heirs: heirs.map(({ name, evidence, day }) => ({ name, evidence, day })),
+        heirs: heirs.map(savedHeir),
         marriages: marriages.map(({ spouse, sex }) => ({ spouse: heirNumber(spouse), sex })),
         children: children.map(({ child, parent, eligible }) => ({
           child: heirNumber(child), parent: parent === holderId ? holderId : heirNumber(parent), eligible,
@@ -211,7 +211,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, replacing, onDra
       if (!input.isConnected) return;
       if (text === null) throw new Error('This file could not be read.');
       const values = parseFamilyFile(text);
-      const openedHeirs = values.heirs.map((heir) => ({ ...heir, id: crypto.randomUUID() }));
+      const openedHeirs = values.heirs.map((heir) => openedHeir(heir, crypto.randomUUID()));
       const heirId = (number: number) => openedHeirs[number - 1].id;
       const openedMarriages = values.marriages.map(({ spouse, sex }) => ({
         id: crypto.randomUUID(), spouse: heirId(spouse), sex,
