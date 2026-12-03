@@ -1,0 +1,302 @@
+{
+  "note": "One readable page for each statute quote in rules/georgia.json and each opinion the family files quote. An Internet Archive page was found with archive.org's search inside the book, which gives the scan leaf the quote is on, and the item's page_numbers.json, which gives that leaf's page index (the nN in the URL). The reviewer made the five checks below.",
+  "checked": [
+    {
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c02a01s53-2-1",
+      "on": "2026-12-02",
+      "how": "TinyFish fetch",
+      "saw": "the element with id t53c02a01s53-2-1 is the heading \"53-2-1. Rules of inheritance when decedent dies without will; effect of abandonment of child.\""
+    },
+    {
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c10s53-10-2",
+      "on": "2026-12-02",
+      "how": "TinyFish fetch",
+      "saw": "the element with that id is the heading \"53-10-2. Disposition of property upon simultaneous deaths where devolution depends on priority of death.\""
+    },
+    {
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c01a01s53-1-1",
+      "on": "2026-12-02",
+      "how": "TinyFish fetch",
+      "saw": "the element with that id is the heading \"53-1-1. Short title; effective date of provisions.\""
+    },
+    {
+      "url": "https://archive.org/details/codeofstateofgeo1860clar/page/n497",
+      "on": "2026-12-02",
+      "how": "TinyFish fetch",
+      "saw": "the page loads as this book. Archive.org's search inside the book puts subsections 2, 3 and 4 of section 2452 on scan leaf 502, and the item's page_numbers.json lists leaf 502 at index 497, printed page 468."
+    },
+    {
+      "url": "https://static.case.law/ga/157/html/0183-01.html",
+      "on": "2026-12-02",
+      "how": "TinyFish fetch",
+      "saw": "the opinion text holds \"J. J. Reed died intestate in 1898 or 1899, seized and possessed of the premises in dispute.\" The reader page itself is a JavaScript app whose text the fetch tool did not render."
+    }
+  ],
+  "statutes": [
+    {
+      "rule": "ga-1863-widow-elects",
+      "quote": "spouse-and-descendants",
+      "source": "ia-code-1861",
+      "file": "sources/ia/code-1861/2452-3.txt",
+      "url": "https://archive.org/details/codeofstateofgeo1860clar/page/n497",
+      "scan_leaf": 502,
+      "printed_page": "468"
+    },
+    {
+      "rule": "ga-1863-widow-elects",
+      "quote": "spouse-alone",
+      "source": "ia-code-1861",
+      "file": "sources/ia/code-1861/2452-2.txt",
+      "url": "https://archive.org/details/codeofstateofgeo1860clar/page/n497",
+      "scan_leaf": 502,
+      "printed_page": "468"
+    },
+    {
+      "rule": "ga-1863-widow-elects",
+      "quote": "children-first-degree",
+      "source": "ia-code-1861",
+      "file": "sources/ia/code-1861/2452-4.txt",
+      "url": "https://archive.org/details/codeofstateofgeo1860clar/page/n497",
+      "scan_leaf": 502,
+      "printed_page": "468"
+    },
+    {
+      "rule": "ga-1863-widow-elects",
+      "quote": "spouse-and-descendants-1933",
+      "source": "ia-code-1933",
+      "file": "sources/ia/code-1933/113-903-3.txt",
+      "url": "https://archive.org/details/codeofgeorgiaof100prep/page/n2756",
+      "scan_leaf": 2853,
+      "printed_page": "2731"
+    },
+    {
+      "rule": "ga-1863-widow-elects",
+      "quote": "spouse-alone-1933",
+      "source": "ia-code-1933",
+      "file": "sources/ia/code-1933/113-903-1.txt",
+      "url": "https://archive.org/details/codeofgeorgiaof100prep/page/n2756",
+      "scan_leaf": 2853,
+      "printed_page": "2731"
+    },
+    {
+      "rule": "ga-1863-widow-elects",
+      "quote": "children-first-degree-1933",
+      "source": "ia-code-1933",
+      "file": "sources/ia/code-1933/113-903-4.txt",
+      "url": "https://archive.org/details/codeofgeorgiaof100prep/page/n2756",
+      "scan_leaf": 2853,
+      "printed_page": "2731"
+    },
+    {
+      "rule": "ga-1863-widow-elects",
+      "quote": "code-1867-s2",
+      "source": "ia-code-1867-copy2",
+      "file": "sources/ia/code-1867-copy2/section-2.txt",
+      "url": "https://archive.org/details/codeofstateofgeo1867clar/page/n31",
+      "scan_leaf": 32
+    },
+    {
+      "rule": "ga-1863-widow-elects",
+      "quote": "code-1873-s2",
+      "source": "ia-code-1873",
+      "file": "sources/ia/code-1873/section-2.txt",
+      "url": "https://archive.org/details/codeofstateofgeo00prep/page/n29",
+      "scan_leaf": 30
+    },
+    {
+      "rule": "ga-1968-gap",
+      "quote": "act-approved",
+      "source": "dlg-ga-laws-1968",
+      "file": "sources/dlg/ga-laws-1968/act-1048-approved.txt",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_294876715",
+      "printed_page": "1094"
+    },
+    {
+      "rule": "ga-1968-gap",
+      "quote": "seymour-date",
+      "source": "cap-ga-239-572",
+      "file": "sources/cap/ga-239-572-seymour-v-presley.json",
+      "url": "https://case.law/caselaw/?reporter=ga&volume=239&case=0572-01",
+      "html": "https://static.case.law/ga/239/html/0572-01.html"
+    },
+    {
+      "rule": "ga-1969-widow-takes",
+      "quote": "spouse-and-descendants",
+      "source": "dlg-ga-laws-1968",
+      "file": "sources/dlg/ga-laws-1968/act-1048.txt",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_294876715",
+      "printed_page": "1093"
+    },
+    {
+      "rule": "ga-1969-widow-takes",
+      "quote": "spouse-alone",
+      "source": "ia-code-1933",
+      "file": "sources/ia/code-1933/113-903-1.txt",
+      "url": "https://archive.org/details/codeofgeorgiaof100prep/page/n2756",
+      "scan_leaf": 2853,
+      "printed_page": "2731"
+    },
+    {
+      "rule": "ga-1969-widow-takes",
+      "quote": "children-first-degree",
+      "source": "ia-code-1933",
+      "file": "sources/ia/code-1933/113-903-4.txt",
+      "url": "https://archive.org/details/codeofgeorgiaof100prep/page/n2756",
+      "scan_leaf": 2853,
+      "printed_page": "2731"
+    },
+    {
+      "rule": "ga-1969-widow-takes",
+      "quote": "dower-abolished",
+      "source": "dlg-ga-laws-1969",
+      "file": "sources/dlg/ga-laws-1969/act-139.txt",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_303814975",
+      "printed_page": "123"
+    },
+    {
+      "rule": "ga-1969-widow-takes",
+      "quote": "seymour-date",
+      "source": "cap-ga-239-572",
+      "file": "sources/cap/ga-239-572-seymour-v-presley.json",
+      "url": "https://case.law/caselaw/?reporter=ga&volume=239&case=0572-01",
+      "html": "https://static.case.law/ga/239/html/0572-01.html"
+    },
+    {
+      "rule": "ga-1969-widow-takes",
+      "quote": "default-date-1968",
+      "source": "dlg-ga-laws-1968",
+      "file": "sources/dlg/ga-laws-1968/act-1170.txt",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_294876715",
+      "printed_page": "1364-1365"
+    },
+    {
+      "rule": "ga-1969-widow-takes",
+      "quote": "default-date-1969",
+      "source": "dlg-ga-laws-1969",
+      "file": "sources/dlg/ga-laws-1969/act-1.txt",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_303814975",
+      "printed_page": "7-8"
+    },
+    {
+      "rule": "ga-1969-widow-takes",
+      "quote": "dower-repealer",
+      "source": "dlg-ga-laws-1969",
+      "file": "sources/dlg/ga-laws-1969/act-139.txt",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_303814975",
+      "printed_page": "124"
+    },
+    {
+      "rule": "ga-1969-widow-takes",
+      "quote": "dower-approved",
+      "source": "dlg-ga-laws-1969",
+      "file": "sources/dlg/ga-laws-1969/act-139-approved.txt",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_303814975",
+      "printed_page": "124"
+    },
+    {
+      "rule": "ga-ocga-53-2-1",
+      "quote": "spouse-and-descendants",
+      "source": "ocga-r85-title53",
+      "file": "sources/ocga/r85/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1",
+      "quote": "spouse-alone",
+      "source": "ocga-r85-title53",
+      "file": "sources/ocga/r85/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1",
+      "quote": "children-first-degree",
+      "source": "ocga-r85-title53",
+      "file": "sources/ocga/r85/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1",
+      "quote": "after-born-children",
+      "source": "ocga-r85-title53",
+      "file": "sources/ocga/r85/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1",
+      "quote": "effective-date",
+      "source": "ocga-r85-title53",
+      "file": "sources/ocga/r85/53-1-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c01a01s53-1-1"
+    },
+    {
+      "rule": "ga-ocga-53-10-2",
+      "quote": "simultaneous-death",
+      "source": "ocga-r85-title53",
+      "file": "sources/ocga/r85/53-10-2.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c10s53-10-2"
+    },
+    {
+      "rule": "ga-ocga-53-10-2",
+      "quote": "effective-date",
+      "source": "ocga-r85-title53",
+      "file": "sources/ocga/r85/53-1-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c01a01s53-1-1"
+    }
+  ],
+  "opinions": [
+    {
+      "source": "cap-ga-138-530",
+      "cite": "Bell v. Carter, 138 Ga. 530 (1912)",
+      "url": "https://case.law/caselaw/?reporter=ga&volume=138&case=0530-01",
+      "html": "https://static.case.law/ga/138/html/0530-01.html"
+    },
+    {
+      "source": "cap-ga-174-1",
+      "cite": "Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931)",
+      "url": "https://case.law/caselaw/?reporter=ga&volume=174&case=0001-01",
+      "html": "https://static.case.law/ga/174/html/0001-01.html"
+    },
+    {
+      "source": "cap-ga-245-307",
+      "cite": "Frady v. Irvin, 245 Ga. 307 (1980)",
+      "url": "https://case.law/caselaw/?reporter=ga&volume=245&case=0307-01",
+      "html": "https://static.case.law/ga/245/html/0307-01.html"
+    },
+    {
+      "source": "cap-ga-277-68",
+      "cite": "Gigger v. White, 277 Ga. 68 (2003)",
+      "url": "https://case.law/caselaw/?reporter=ga&volume=277&case=0068-01",
+      "html": "https://static.case.law/ga/277/html/0068-01.html"
+    },
+    {
+      "source": "cap-ga-215-156",
+      "cite": "Hughes v. Heard, 215 Ga. 156 (1959)",
+      "url": "https://case.law/caselaw/?reporter=ga&volume=215&case=0156-01",
+      "html": "https://static.case.law/ga/215/html/0156-01.html"
+    },
+    {
+      "source": "cap-ga-app-163-278",
+      "cite": "Jones v. Alexander, 163 Ga. App. 278 (1982)",
+      "url": "https://case.law/caselaw/?reporter=ga-app&volume=163&case=0278-01",
+      "html": "https://static.case.law/ga-app/163/html/0278-01.html"
+    },
+    {
+      "source": "cap-ga-228-810",
+      "cite": "Payton v. Johnson, 228 Ga. 810 (1972)",
+      "url": "https://case.law/caselaw/?reporter=ga&volume=228&case=0810-01",
+      "html": "https://static.case.law/ga/228/html/0810-01.html"
+    },
+    {
+      "source": "cap-ga-157-183",
+      "cite": "Reed v. Norman, 157 Ga. 183 (1924)",
+      "url": "https://case.law/caselaw/?reporter=ga&volume=157&case=0183-01",
+      "html": "https://static.case.law/ga/157/html/0183-01.html"
+    },
+    {
+      "source": "cap-ga-285-389",
+      "cite": "Roach v. Roach, 285 Ga. 389 (2009)",
+      "url": "https://case.law/caselaw/?reporter=ga&volume=285&case=0389-01",
+      "html": "https://static.case.law/ga/285/html/0389-01.html"
+    }
+  ]
+}
