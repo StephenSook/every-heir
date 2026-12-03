@@ -1,0 +1,64 @@
+name: Relate forward check
+
+on:
+  schedule:
+    - cron: "41 7 * * *"
+  workflow_dispatch:
+    inputs:
+      expect:
+        description: Expected share for J. C. Reed
+        type: string
+        required: false
+        default: "5/8"
+
+permissions:
+  contents: read
+
+jobs:
+  forward:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DO_NOT_TRACK: "1"
+      RELATE_TELEMETRY: "off"
+      EXPECT: ${{ inputs.expect || '5/8' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          version: "0.11.17"
+          enable-cache: true
+          python-version: "3.13"
+
+      - name: Install locked dependencies
+        run: uv sync --frozen
+
+      - name: Upgrade relate-db
+        run: |
+          uv pip install --upgrade relate-db
+          uv run --no-sync python -c 'from importlib.metadata import version; print(version("relate-db"))'
+
+      - name: Install the latest relate CLI
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          asset=relate-linux-amd64
+          release=$(gh api repos/relatedb/relate/releases/latest)
+          tag=$(jq -r '.tag_name // empty' <<< "$release")
+          digest=$(jq -r --arg asset "$asset" '.assets[] | select(.name == $asset) | .digest // empty' <<< "$release")
+          if [[ -z "$tag" || -z "$digest" ]]; then
+            echo "The latest Relate release is missing its tag or the $asset digest." >&2
+            exit 1
+          fi
+
+          download="$RUNNER_TEMP/$asset"
+          curl -sSfL --retry 3 -o "$download" "https://github.com/relatedb/relate/releases/download/$tag/$asset"
+          printf '%s  %s\n' "${digest#sha256:}" "$download" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/relate-bin"
+          install -m 0755 "$download" "$RUNNER_TEMP/relate-bin/relate"
+          echo "$RUNNER_TEMP/relate-bin" >> "$GITHUB_PATH"
+
+      - name: Check the committed store and Reed's share
+        run: bash scripts/relate_forward.sh "$EXPECT"

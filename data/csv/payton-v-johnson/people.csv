@@ -1,0 +1,5 @@
+id:ID,name:string,sex:string,born_from:date,born_to:date,died_from:date,died_to:date,alive_on:date,spouse_election:string
+james-payton-sr,"James Payton, Sr.",M,,,1941-01-01,1941-12-31,,child_part
+payton-jr,"a son of James Payton, Sr., by a previous marriage",M,,,1970-01-01,1970-12-31,,
+payton-other-child,"the other adult child of James Payton, Sr., by a previous marriage",,,,,,,
+rena-payton,Rena Payton,F,,,1950-01-01,1950-12-31,,

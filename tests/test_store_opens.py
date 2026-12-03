@@ -44,6 +44,15 @@ def test_the_committed_store_opens_and_returns_the_export_rows() -> None:
     assert "Not legal advice." in out
 
 
+def test_the_script_accepts_an_explicit_relate_version() -> None:
+    wrong = run("data/every-heir.rl", "--relate-version", "9.9.9")
+    assert wrong.returncode == 1, wrong.stdout + wrong.stderr
+    assert "reports Relate 1.5.0, not 9.9.9" in wrong.stdout
+
+    matching = run("data/every-heir.rl", "--relate-version", "1.5.0")
+    assert matching.returncode == 0, matching.stdout + matching.stderr
+
+
 def test_a_hash_the_manifest_does_not_list_fails(tmp_path: Path) -> None:
     copy = tmp_path / "every-heir.rl"
     shutil.copyfile(store.STORE, copy)

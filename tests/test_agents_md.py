@@ -1,0 +1,225 @@
+"""Keep the agent guide aligned with the store and the README."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from everyheir.rules import REPO_ROOT
+from everyheir.store import relate_cli
+from test_mcp_door import readme_server
+
+AGENTS = REPO_ROOT / "AGENTS.md"
+README = REPO_ROOT / "README.md"
+INSTALL = "relate skill install --agent claude-code"
+FENCE = re.compile(r"^```([^`\n]*)\n(.*?)^```$", re.MULTILINE | re.DOTALL)
+READ_ONLY = ["--database", "data/every-heir.rl", "--read-only", "--mode", "jsonl"]
+EXIT_PROBES: dict[tuple[str, int], list[list[str]]] = {
+    ("relate", 0): [
+        [*READ_ONLY, "MATCH (n) RETURN count(n) AS n"],
+        [*READ_ONLY, "MATCH (t:Tract {id: 'no-such-tract'}) RETURN t.id"],
+    ],
+    ("relate", 1): [["--database", "data/nope.rl", "--read-only", "--mode", "jsonl", "RETURN 1"]],
+    ("relate", 2): [["--no-such-flag"]],
+    ("relate", 6): [
+        [*READ_ONLY, "MATCH (t:Tract {id: 'reed-premises'}) SET t.probe = 1 RETURN t.id"],
+        [*READ_ONLY, "MATCH (n RETURN n"],
+        [
+            *READ_ONLY,
+            "--safe",
+            "--param",
+            "tract=reed-premises",
+            "--param",
+            'as_of="1920-12-31"',
+            (REPO_ROOT / "cypher/holdings.cypher").read_text(encoding="utf-8"),
+        ],
+    ],
+    ("relate", 7): [
+        [*READ_ONLY, "--timeout", "0.001", "UNWIND range(1, 200000000) AS x RETURN sum(x) AS s"]
+    ],
+    ("everyheir holdings", 0): [["--family", "reed-v-norman", "--asof", "1920-12-31"]],
+    ("everyheir holdings", 1): [
+        ["--family", "brittain-bros-v-davis", "--asof", "2000-01-01"],
+        ["--family", "reed-v-norman", "--asof", "1899-06-01"],
+    ],
+    ("everyheir holdings", 2): [
+        ["--family", "nobody", "--asof", "1920-12-31"],
+        ["--family", "reed-v-norman", "--asof", "12/31/1920"],
+    ],
+}
+
+
+# A code `everyheir holdings` prints that docs/refusals.json does not list, with the call that
+# prints it. AGENTS.md may name it only because this call produces it.
+CLI_ONLY_CODES = {"as_of_unclear": ["--family", "reed-v-norman", "--asof", "1899-06-01"]}
+
+
+def refusal_codes() -> set[str]:
+    catalog = json.loads((REPO_ROOT / "docs/refusals.json").read_text(encoding="utf-8"))
+    return {entry["code"] for entry in catalog["refusals"]}
+
+
+def run_cli(command: str, args: list[str]) -> subprocess.CompletedProcess[str]:
+    executable = ["relate"] if command == "relate" else ["uv", "run", "--frozen", "everyheir"]
+    if command == "everyheir holdings":
+        executable.append("holdings")
+    env = os.environ.copy()
+    env.pop("RELATE_PREVIEW", None)
+    env["DO_NOT_TRACK"] = "1"
+    return subprocess.run(
+        [*executable, *args], cwd=REPO_ROOT, env=env, capture_output=True, text=True, timeout=120
+    )
+
+
+def printed_codes(stdout: str) -> set[str]:
+    """The codes a holdings run prints: each indented `code: reason` line under a death that ends
+    in `refused` or `not replayed`, and a `no owners on DATE: code: reason` line. Other indented
+    lines (shares, `assumed:`) are not codes."""
+    codes: set[str] = set()
+    in_refusal = False
+    for line in stdout.splitlines():
+        if line.startswith("  ") and not line.startswith("    "):
+            in_refusal = line.endswith(": refused") or line.endswith(": not replayed")
+        elif in_refusal and (match := re.match(r" {4}([a-z][a-z0-9]*(?:_[a-z0-9]+)+): ", line)):
+            codes.add(match[1])
+        elif not line.startswith("    "):
+            in_refusal = False
+    codes |= set(re.findall(r"(?m)^no owners on \S+: ([a-z][a-z0-9]*(?:_[a-z0-9]+)+): ", stdout))
+    return codes
+
+
+def test_agent_exit_table_matches_probes() -> None:
+    guide = AGENTS.read_text(encoding="utf-8")
+    _, heading, tail = guide.partition("## Exit codes\n")
+    assert heading, "AGENTS.md needs an Exit codes section"
+    section = tail.split("\n## ", 1)[0]
+    table = [line.strip() for line in section.splitlines() if line.lstrip().startswith("|")]
+    assert table[:2] == ["| Command | Exit | Meaning | What to do |", "| --- | --- | --- | --- |"]
+    rows: set[tuple[str, int]] = set()
+    for line in table[2:]:
+        match = re.fullmatch(r"\| `([^`]+)` \| ([0-9]+) \| [^|]+ \| [^|]+ \|", line)
+        assert match, line
+        row = (match[1], int(match[2]))
+        assert row not in rows, f"Duplicate exit row: {row}"
+        rows.add(row)
+    assert rows == EXIT_PROBES.keys()
+
+
+@pytest.mark.parametrize(("command", "exit_code"), EXIT_PROBES)
+def test_agent_exit_codes(command: str, exit_code: int) -> None:
+    for args in EXIT_PROBES[(command, exit_code)]:
+        run = run_cli(command, args)
+        output = run.stdout + run.stderr
+        assert run.returncode == exit_code, (run.args, output)
+        if command == "relate" and exit_code in {6, 7}:
+            error = json.loads(run.stdout)["error"]
+            assert error["exit_code"] == exit_code
+            assert error["retryable"] is False
+        if command == "everyheir holdings" and exit_code == 1:
+            printed = printed_codes(run.stdout)
+            assert printed, output
+            assert printed <= refusal_codes() | CLI_ONLY_CODES.keys()
+
+
+def test_agent_refusal_codes_are_in_the_catalog_or_printed() -> None:
+    guide = AGENTS.read_text(encoding="utf-8")
+    named = set(re.findall(r"`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)`", guide))
+    non_refusals = {"as_of", "read_cypher"}
+    assert named - non_refusals <= refusal_codes() | CLI_ONLY_CODES.keys()
+    for code, args in CLI_ONLY_CODES.items():
+        run = run_cli("everyheir holdings", args)
+        assert run.returncode == 1, run.stdout + run.stderr
+        assert code in printed_codes(run.stdout), run.stdout
+
+
+def test_agent_commands_match_readme_lines() -> None:
+    guide = AGENTS.read_bytes().decode("utf-8")
+    readme = README.read_bytes().decode("utf-8")
+    readme_lines = {line for fence in FENCE.finditer(readme) for line in fence[2].split("\n")}
+    commands = [
+        line
+        for fence in FENCE.finditer(guide)
+        if fence[1] == "bash"
+        for line in fence[2].removesuffix("\n").split("\n")
+    ]
+    assert len(commands) >= 2
+    for command in commands:
+        assert command.strip()
+        assert command in readme_lines
+
+
+def test_agent_mcp_config_matches_readme() -> None:
+    guide = AGENTS.read_text(encoding="utf-8")
+    configs = [fence[2] for fence in FENCE.finditer(guide) if fence[1] == "json"]
+    assert len(configs) == 1
+    assert json.loads(configs[0]) == {"mcpServers": {"every-heir": readme_server()}}
+
+
+def test_agent_schema_names_are_in_the_ontology() -> None:
+    guide = AGENTS.read_text(encoding="utf-8")
+    _, heading, tail = guide.partition("## Schema\n")
+    assert heading
+    schema = tail.split("\n## ", 1)[0]
+    named = set(re.findall(r"`([^`\n]+)`", schema))
+    ontology = (REPO_ROOT / "ontology/every-heir.yaml").read_text(encoding="utf-8")
+    defined = set(re.findall(r"^    (?:label|type): (\w+)$", ontology, re.MULTILINE))
+    required = {
+        "Person",
+        "Tract",
+        "Rule",
+        "Quote",
+        "CHILD_OF",
+        "MARRIED",
+        "DIED_WITH",
+        "HELD",
+        "PASSED_TO",
+        "SETTLED_UNDER",
+        "QUOTES",
+    }
+    assert required <= named <= defined
+
+
+def test_agent_guide_links_refusals_and_uses_plain_punctuation() -> None:
+    guide = AGENTS.read_text(encoding="utf-8")
+    assert re.search(r"\[[^\]\n]+\]\(docs/refusals\.md\)", guide)
+    assert (REPO_ROOT / "docs/refusals.md").is_file()
+    assert not re.search(r"[\u2013\u2014\u2018-\u201f]", guide)
+
+
+def test_research_leak_guard_accepts_the_guide() -> None:
+    run = subprocess.run(
+        ["bash", "scripts/research_leak_guard.sh"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert run.returncode == 0, run.stdout + run.stderr
+
+
+def test_readme_skill_install_and_check_use_a_temporary_home(tmp_path: Path) -> None:
+    readme = README.read_text(encoding="utf-8")
+    _, heading, tail = readme.partition("### Ask the store yourself\n")
+    assert heading
+    section = tail.split("\n### ", 1)[0]
+    assert [
+        fence[2] for fence in FENCE.finditer(section) if fence[1] == "bash" and INSTALL in fence[2]
+    ] == [f"{INSTALL}\n"]
+
+    cli = relate_cli()
+    for action in ("install", "check"):
+        run = subprocess.run(
+            [cli, "skill", action, "--agent", "claude-code"],
+            cwd=REPO_ROOT,
+            env={"HOME": str(tmp_path), "DO_NOT_TRACK": "1"},
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        assert run.returncode == 0, run.stdout + run.stderr
+        assert (tmp_path / ".claude/skills/relate/SKILL.md").is_file()

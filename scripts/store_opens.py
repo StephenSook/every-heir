@@ -4,12 +4,12 @@
     uv run python scripts/store_opens.py OTHER.rl --sha256 HEX
 
 RELATE_PREVIEW is removed before Relate is imported, so the store has to carry its ontology
-itself. The checks, in order:
-- the file exists;
-- its SHA-256 is the one data/MANIFEST.sha256 lists for data/every-heir.rl (or --sha256);
-- it opens read-only, and the Relate version it reports is 1.5.0;
-- the owners it returns on every as-of date equal data/export/reed-v-norman.json;
-- its SHA-256 is the same after it was opened.
+itself. The script runs these checks in order.
+- The file exists.
+- Its SHA-256 matches data/MANIFEST.sha256 for data/every-heir.rl or the value from --sha256.
+- It opens read-only and reports the version from --relate-version. The default is 1.5.0.
+- The owners on every as-of date match data/export/reed-v-norman.json.
+- Its SHA-256 is the same after it was opened.
 Then it prints the owners on the last date, with the names the store holds. Any failure
 exits 1 with the reason. Not legal advice.
 """
@@ -48,7 +48,7 @@ def manifest_sha256() -> str:
     raise Failed(f"{MANIFEST.relative_to(REPO)} lists no {LISTED}")
 
 
-def check(path: Path, expected: str | None) -> list[str]:
+def check(path: Path, expected: str | None, relate_version: str = PIN) -> list[str]:
     os.environ.pop("RELATE_PREVIEW", None)
     import relate
 
@@ -74,8 +74,8 @@ def check(path: Path, expected: str | None) -> list[str]:
         found = store.holdings(path, doc)
     except relate.RelateNativeError as error:
         raise Failed(f"{path.name} did not open read-only: {error}") from error
-    if version != PIN:
-        raise Failed(f"{path.name} reports Relate {version}, not {PIN}")
+    if version != relate_version:
+        raise Failed(f"{path.name} reports Relate {version}, not {relate_version}")
     for asof, rows in found.items():
         if rows != doc["expected"][asof]:
             raise Failed(f"{path.name} holds other owners on {asof} than {export}")
@@ -105,9 +105,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python scripts/store_opens.py")
     parser.add_argument("store", type=Path, help="the .rl file to open")
     parser.add_argument("--sha256", help="the expected SHA-256 instead of the manifest's")
+    parser.add_argument("--relate-version", default=PIN, help="the expected Relate version")
     args = parser.parse_args(argv)
     try:
-        lines = check(args.store, args.sha256)
+        lines = check(args.store, args.sha256, args.relate_version)
     except Failed as failure:
         print(f"{args.store.name}: {failure}")
         return 1
