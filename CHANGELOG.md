@@ -4256,3 +4256,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `docs/commands.md` (from `scripts/write_commands_md.py`) gains a section for `scripts/serve_preview.py`: its options, what it reads, and that it serves until stopped.
 - Why: every script needs a section, and the new preview server had none. The full gate caught it.
 - Checked: the commands page tests pass.
+
+### what-if refuses an unknown person the same way on every question
+
+- What: `Graph.what_if` refuses someone who isn't entered with `unknown_person` for `--death` and `--both-orders`, as it already did for `--dies-tomorrow`. `everyheir what-if` now prints `nobody-here: unknown_person: nobody-here has not been entered` and exits 1. CHANGES-AFTER-SEAL resolves the previous row to e9a90be and adds the new engine digest.
+- Why: from the rival self-audit, verified on main. Those two questions printed only the bare id from a KeyError (`'nobody-here'`) and exited 2.
+- Checked: the new test (both questions, with the reed-v-norman family) failed first with `'nobody-here'` and exit 2, then passed. The what-if tests pass (36). The rebuilt outputs changed only the engine digest and build commit.
