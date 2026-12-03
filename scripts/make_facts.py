@@ -37,7 +37,7 @@ from everyheir.engine import Graph
 from everyheir.families import family_paths, load_family
 from everyheir.modeltest import cases as mt_cases
 from everyheir.modeltest import records as mt_records
-from everyheir.rules import RuleBook, load_rules
+from everyheir.rules import load_rules
 
 ROOT = Path(__file__).resolve().parents[1]
 FACTS_JSON = Path("facts") / "FACTS.json"
@@ -265,17 +265,39 @@ def _model_test(root: Path) -> list[Fact]:
     """Model-test facts, read with the rules and families the record sets were registered under,
     the same tree `model-test --check` judges them by."""
     commit = mt_records.registered_commit(root)
-    with mt_records.registered_tree(root, commit) as tree:
-        listed = mt_records.registered_case_list(tree)
-        return _model_test_facts(root, load_rules(tree), listed, tree)
+    try:
+        with mt_records.registered_tree(root, commit) as tree:
+            listed = mt_records.registered_case_list(tree)
+    except mt_records.RegistrationTreeError as error:
+        raise FactsError(f"model-test --check fails: {error}") from error
+    return _model_test_facts(root, listed)
 
 
-def _model_test_facts(
-    root: Path, book: RuleBook, listed: mt_cases.CaseList, tree: Path
-) -> list[Fact]:
-    problems, _ = mt_records.check(root, listed, book, cases_root=tree)
+def _record_files(root: Path) -> dict[str, tuple[Any, Any]]:
+    return {
+        name: tuple(
+            json.loads((folder / file).read_text(encoding="utf-8"))
+            for file in ("runs.json", "summary.json")
+        )
+        for name, folder in record_sets(root).items()
+    }
+
+
+def _model_test_facts(root: Path, listed: mt_cases.CaseList) -> list[Fact]:
+    # The facts below come from these reads, so they must be the files the check judged.
+    try:
+        read = _record_files(root)
+    except (OSError, ValueError) as error:
+        read, unreadable = {}, f"a model-test record could not be read: {error}"
+    else:
+        unreadable = ""
+    problems, _ = mt_records.check_at_registration(root)
     if problems:
         raise FactsError("model-test --check fails: " + "; ".join(problems[:3]))
+    if unreadable:
+        raise FactsError(unreadable)
+    if _record_files(root) != read:
+        raise FactsError("a model-test record changed while it was being checked")
     commit = mt_records.registered_commit(root)
     facts = [
         Fact(
@@ -298,9 +320,7 @@ def _model_test_facts(
         ),
     ]
     for name, folder in record_sets(root).items():
-        runs = json.loads((folder / "runs.json").read_text(encoding="utf-8"))
-        doc = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
-        again = mt_records.recompute(runs, listed, doc.get("not_made") or [])
+        runs, doc = read[name]
         src = f"{MODEL_CHECK} ({mt_records.RECORDS}/{folder.name}"
         src += f", {FULL_NOTE})" if name == "full" else ")"
         what = SET_WHAT[name]
@@ -335,10 +355,19 @@ def _model_test_facts(
                 src,
             ),
         ]
-        answers = mt_records.outcomes(runs, listed)
-        for block in ("held_out", "development"):
+        # The registration check compared both score blocks with this summary.
+        for block, cases in (("held_out", listed.held_out), ("development", listed.development)):
             label = "held-out" if block == "held_out" else "Reed v. Norman (development)"
-            for arm, found in sorted(again[block].items()):
+            # The summary omits this count. The check verified the answers against each reply.
+            undecided = {t.id for case in cases for t in case.targets if t.truth_share is None}
+            stated = Counter(
+                r["arm"]
+                for r in runs
+                if r["status"] == "scored" and not r.get("fact_differences")
+                for answer in r["answers"]
+                if answer["target"] in undecided and answer["share"] is not None
+            )
+            for arm, found in sorted(doc[block].items()):
                 rows = found["per_run"]
                 key = f"model_test.{name}.{block}.{arm}"
                 right = sum(r["matched"] + r["refused_accepted"] for r in rows)
@@ -366,7 +395,7 @@ def _model_test_facts(
                     ),
                     Fact(
                         f"{key}.stated_where_undecided",
-                        answers[block].get(arm, Counter())["stated_where_undecided"],
+                        stated[arm],
                         f"{label} answers where arm {arm} gave a share the recorded facts don't"
                         f" decide, so the right answer was a refusal ({what})",
                         src,
@@ -387,7 +416,7 @@ def _model_test_facts(
         facts.append(
             Fact(
                 f"model_test.{name}.held_out.B.entry_errors",
-                sum(r["entry_errors"] for r in again["held_out"]["B"]["per_run"]),
+                sum(r["entry_errors"] for r in doc["held_out"]["B"]["per_run"]),
                 f"held-out answers scored wrong because arm B entered a fact that wasn't the one"
                 f" given ({what})",
                 src,

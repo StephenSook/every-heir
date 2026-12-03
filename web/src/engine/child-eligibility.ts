@@ -20,5 +20,5 @@ export function childLineAssumptions(from: string, to: string, links: readonly {
     }
   }
   return (line(to) ?? []).map(({ child, parent }) =>
-    `${names.get(child) ?? child} is treated as a birth child able to inherit from ${names.get(parent) ?? parent}: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered`);
+    `${names.get(child) ?? child} is treated as a birth child able to inherit from ${names.get(parent) ?? parent}: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.`);
 }

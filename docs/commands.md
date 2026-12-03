@@ -31,7 +31,7 @@ Stdout
 
 ```text
 Every Heir court check. Not legal advice.
-rules b0593d53b97e  engine 01941973707a  mode: release (only eras a person has checked)
+rules b0593d53b97e  engine cb9e65be192d  mode: release (only eras a person has checked)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, not seen before
   deaths, under the rule eras:
@@ -174,7 +174,7 @@ Stdout
 ```text
 Every Heir holdings. Not legal advice.
 Reed v. Norman, 157 Ga. 183 (1924)
-rules b0593d53b97e  engine 01941973707a  mode: release (only eras a person has checked)
+rules b0593d53b97e  engine cb9e65be192d  mode: release (only eras a person has checked)
 
 deaths up to 1920-12-31, in the family file's order:
   jj-reed (J. J. Reed), died between 1898-01-01 and 1899-12-31: settled under ga-1863-widow-elects
@@ -183,7 +183,7 @@ deaths up to 1920-12-31, in the family file's order:
     rachel-norman-reed  1/2    Rachel Norman Reed  [spouse-and-descendants]
     jc-reed             1/2    J. C. Reed  [children-first-degree]
     assumed: Rachel Norman Reed is treated as married to J. J. Reed at the death, as entered
-    assumed: J. C. Reed is treated as a birth child able to inherit from J. J. Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered
+    assumed: J. C. Reed is treated as a birth child able to inherit from J. J. Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.
   rachel-norman-reed (Rachel Norman Reed), died between 1920-01-01 and 1920-12-31: settled under ga-1863-widow-elects
     Code of 1863 through the Code of 1933: the widow elects a child's part or dower
     shares of this estate, with the statute line each rests on:
@@ -195,6 +195,8 @@ deaths up to 1920-12-31, in the family file's order:
     grandchild-5  1/20   Norman Reed  [children-first-degree]
     jb-norman     1/4    J. B. Norman  [children-first-degree]
     jc-reed       1/4    J. C. Reed  [children-first-degree]
+    took nothing: Elizabeth Norman Reed (died before this death, 1902-01-01 to 1902-12-31)
+    took nothing: J. J. Reed (died before this death, 1898-01-01 to 1899-12-31)
     assumed: a son of Rachel Norman Reed by her first marriage's birth date is not recorded; treated as born before Rachel Norman Reed died
     assumed: Pranthia Robinson's birth date is not recorded; treated as born before Rachel Norman Reed died
     assumed: Fannie Middleton's birth date is not recorded; treated as born before Rachel Norman Reed died
@@ -202,15 +204,15 @@ deaths up to 1920-12-31, in the family file's order:
     assumed: Roland Reed's birth date is not recorded; treated as born before Rachel Norman Reed died
     assumed: Norman Reed's birth date is not recorded; treated as born before Rachel Norman Reed died
     assumed: J. B. Norman's birth date is not recorded; treated as born before Rachel Norman Reed died
-    assumed: a son of Rachel Norman Reed by her first marriage is treated as a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered
-    assumed: Pranthia Robinson is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered
-    assumed: Elizabeth Norman Reed is treated as a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered
-    assumed: Fannie Middleton is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered
-    assumed: Ruth Davis is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered
-    assumed: Roland Reed is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered
-    assumed: Norman Reed is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered
-    assumed: J. B. Norman is treated as a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered
-    assumed: J. C. Reed is treated as a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered
+    assumed: a son of Rachel Norman Reed by her first marriage is treated as a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.
+    assumed: Pranthia Robinson is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.
+    assumed: Elizabeth Norman Reed is treated as a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.
+    assumed: Fannie Middleton is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.
+    assumed: Ruth Davis is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.
+    assumed: Roland Reed is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.
+    assumed: Norman Reed is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.
+    assumed: J. B. Norman is treated as a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.
+    assumed: J. C. Reed is treated as a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.
 
 the statute lines the shares above rest on:
   spouse-and-descendants: "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
@@ -220,17 +222,56 @@ the statute lines the shares above rest on:
 
 the premises in dispute, Catoosa County (reed-premises), owners on 1920-12-31:
   dj-norman     1/8    a son of Rachel Norman Reed by her first marriage
+  via J. J. Reed, then Rachel Norman Reed
   grandchild-1  1/40   Pranthia Robinson
+  via J. J. Reed, then Rachel Norman Reed
   grandchild-2  1/40   Fannie Middleton
+  via J. J. Reed, then Rachel Norman Reed
   grandchild-3  1/40   Ruth Davis
+  via J. J. Reed, then Rachel Norman Reed
   grandchild-4  1/40   Roland Reed
+  via J. J. Reed, then Rachel Norman Reed
   grandchild-5  1/40   Norman Reed
+  via J. J. Reed, then Rachel Norman Reed
   jb-norman     1/8    J. B. Norman
+  via J. J. Reed, then Rachel Norman Reed
   jc-reed       5/8    J. C. Reed
+  via J. J. Reed
+  via J. J. Reed, then Rachel Norman Reed
   total 1
   assumed: no sale or gift by an heir is recorded, and deeds are not read
 
 Not legal advice.
+```
+
+## `everyheir what-if`
+
+Ask what one death would change, then roll back every change. Every line starts with `hypothetical:`. A death tomorrow is refused with `no_era`, because no rule era covers deaths after June 2022 yet. Earlier deaths in the family, and whether the person is a living owner, are checked first.
+
+```bash
+uv run --frozen everyheir what-if --family ID (--both-orders PERSON | --dies-tomorrow PERSON --tract TRACT | --death PERSON --era ERA) [--development]
+```
+
+Reads the family and rules. It builds the graph in memory and leaves it as it was.
+
+- Exit `0` means every scenario settled.
+- Exit `1` means a scenario was refused.
+- Exit `2` means the family is unknown or invalid, or the arguments are invalid.
+
+Observed exit `0`.
+
+```bash
+uv run --frozen everyheir what-if --family reed-v-norman --death jj-reed --era ga-1969-widow-takes
+```
+
+Stdout
+
+```text
+hypothetical: jj-reed settled under ga-1969-widow-takes
+hypothetical: rachel-norman-reed receives 1/2 [spouse-and-descendants] https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text
+hypothetical: jc-reed receives 1/2 [children-first-degree] https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt
+hypothetical: graph before 44 nodes 37 relationships, during 44 nodes 40 relationships, after 44 nodes 37 relationships
+hypothetical: the store was not changed.
 ```
 
 ## `everyheir explain`
@@ -619,7 +660,7 @@ Stdout
 
 ```text
 Every Heir court check. Not legal advice.
-rules b0593d53b97e  engine 01941973707a  mode: release (only eras a person has checked)
+rules b0593d53b97e  engine cb9e65be192d  mode: release (only eras a person has checked)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, not seen before
   deaths, under the rule eras:

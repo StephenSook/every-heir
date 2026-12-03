@@ -23,7 +23,15 @@
         "settle"
       ],
       "reason": "This death's shares are already worked out.",
-      "fix": "To change a fact, make it as an edit; every worked-out death is then replayed."
+      "fix": "Edit the fact you want to change. The engine replays every death it already worked out."
+    },
+    {
+      "code": "as_of_unclear",
+      "when": [
+        "holdings"
+      ],
+      "reason": "The record gives a range for when a person who held a share died. It does not show whether the share had passed by the date you asked about.",
+      "fix": "Ask about a date before the range or from its last day onward."
     },
     {
       "code": "bad_date_range",
@@ -202,6 +210,14 @@
       "fix": "Nothing you can add changes this. A person has to check the rule first."
     },
     {
+      "code": "owner_estate_unsettled",
+      "when": [
+        "holdings"
+      ],
+      "reason": "An owner had died by the date you asked about. The shares from that death are still unsettled.",
+      "fix": "Settle that death before asking for shares on that date."
+    },
+    {
       "code": "posthumous_child",
       "when": [
         "settle"
@@ -216,6 +232,14 @@
       ],
       "reason": "The start date of this rule is disputed: the 1968 act has no effective date, and Seymour v. Presley (1977) applies the old rule to deaths before July 1, 1969.",
       "fix": "Nothing you can add changes this. The engine does not settle deaths in this period."
+    },
+    {
+      "code": "settle_first",
+      "when": [
+        "model_tool"
+      ],
+      "reason": "The deaths are not settled yet, so the graph has no owners to read.",
+      "fix": "Enter every fact, then settle the deaths once."
     },
     {
       "code": "share_arithmetic_out_of_range",
@@ -266,6 +290,14 @@
       "fix": "Check the spouse's sex in the record."
     },
     {
+      "code": "store_not_verified",
+      "when": [
+        "phone_store"
+      ],
+      "reason": "The family data that came with the app couldn't be checked against the manifest it shipped with, so the app won't use it.",
+      "fix": "Delete the app, install it again, and open it."
+    },
+    {
       "code": "survivorship_unclear",
       "when": [
         "settle"
@@ -304,6 +336,14 @@
       ],
       "reason": "A link names someone who has not been entered.",
       "fix": "Add the person first."
+    },
+    {
+      "code": "unknown_tool",
+      "when": [
+        "model_tool"
+      ],
+      "reason": "There is no tool by that name.",
+      "fix": "Use one of the tools listed."
     },
     {
       "code": "unverified_era",

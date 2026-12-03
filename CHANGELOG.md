@@ -3248,6 +3248,48 @@ One entry per change: what changed, why, and how it was checked.
 - Why: review round 3 found the historical case list was built with this checkout's Cypher, ontology and engine. A Cypher file removed later would break the check on old records, a failure that says nothing about the records.
 - Checked: three new tests in tests/test_check_registered.py failed first. With today's cypher/ folder emptied, the in-process build raises FileNotFoundError and the snapshot build returns the same case list as before. A snapshot whose own `case_list` is sabotaged makes the build fail with its message, which proves the snapshot's code ran. `check_at_registration` goes through the new function. Both committed record sets pass and FACTS doesn't change.
 
+### List every refusal code a shipped path can give, and fix three message wordings
+
+- What: `refusals.py` gains `as_of_unclear`, `owner_estate_unsettled`, `settle_first` and `unknown_tool`, the four codes the holdings read, the court check and the model tools could print with no row in `docs/refusals.json`. They sit under two new groups, `holdings` and `model_tool`. The `already_settled` fix is two sentences. Settle's child-link assumption ends with a period on every client (Python, Swift, Kotlin and the web copy), and the not_person_checked message says "has no recorded check that still counts" in place of "is not checked by a person". docs/refusals.json, docs/refusals.md, the exports, vectors, results and FACTS are rebuilt, and docs/CHANGES-AFTER-SEAL.md gains the row for the new engine digest.
+- Why: the refusals page promised every code, and the holdings path printed `as_of_unclear` with no reason or fix anywhere. A recorded check can be a delegated cross-check, so the old message claimed a person who may not have looked.
+- Checked: the completeness test now collects codes from every refusal call and code tuple in `src/everyheir`, the CLI's printed codes, the model tools' and checks' code tables and the registered arm A schemas. It failed first on the four missing codes, as did the no-semicolon test, the set-wording test, the assumption test and the release-refusal test (7 failed with the old `refusals.py` and `engine.py` put back). The web, iOS and Android readers of `refusals.json` read only code, reason and fix, so the new `when` groups don't reach them.
+
+### Name the line of descent in loop and married-in-line refusals
+
+- What: a refused `add_child` or `add_marriage` now says which line it would break. `cypher/loop_path.cypher` finds the shortest CHILD_OF path between two people, and `cypher/married_link_path.cypher` finds the two parts of a married couple's line that a proposed parent link would join. The message lists each step, for example "'x' would become their own ancestor: 'g1' is a child of 'c1', and 'c1' is a child of 'x'", with "would be" on the proposed link. iOS and Android run the same two files and give the same words, and the edit-vector generator reads them, so the phones are checked against the engine.
+- Why: a refusal that names only the two people leaves the reader to find the loop. These paths come from the graph, so the message shows exactly what the record says.
+- Checked: the cycle, grandparent-marriage and spouse-line tests failed first on the old message (6 failed with the old `engine.py`). Two added cases cover a spouse at either end of the proposed link (a zero-length part of the line). Each refusal leaves every node and edge as it was. The path queries use the same 30-generation bound and the same two cases as the guards, and `test_descent_bound.py` pins the bounds. `swift test` on EveryHeirCore passed 25 of 25 against the regenerated edit vectors. The new `$pairs` parameter is sorted as a non-date in `test_wire_parity.py`.
+
+### Ask what-if questions in one rolled-back transaction
+
+- What: `Graph.what_if` and `everyheir what-if --family F` answer three questions on a writable graph: both death orders for a DIED_WITH pair with no simultaneous-death rule for its date (`--both-orders PERSON`), what a tract's owners would hold if a living owner died tomorrow (`--dies-tomorrow PERSON --tract T`), and how one death settles under a named rule era (`--death PERSON --era ID`). Each opens one transaction, works through the engine's own fact changes and settle, and always rolls back, even when settle raises. Results are wrapped as hypothetical, the node and relationship counts before, during and after are reported, and a count that differs after the rollback raises. Every CLI line starts with "hypothetical: " and the last says the store was not changed. A named era still has to be verified, and in release mode person-checked. Development mode settles under a verified era no person has checked and marks it.
+- Why: a family wants to see both answers when the record can't say who died first, and an owner wants to see a tract's future split, without writing a guess into the store.
+- Checked: 21 of the 22 new tests in tests/test_what_if.py failed first (the 22nd checks the registered prompt codes, which don't depend on this). They compare every node, edge and property before and after each question, and check that settle raising mid-question still rolls back. The both-orders question keys on `simultaneous_death_rule_unread`, the code settle gives a pair with no rule for its date, and settle's codes are unchanged. Only `engine_sha256` moved in the court-check results, exports and vectors.
+
+### Show the path behind each owner's share
+
+- What: `cypher/owner_paths.cypher` returns every path of PASSED_TO steps from a tract's original holder to each owner on a date, with the same date test `holdings.cypher` uses to count paths. `Graph.owner_paths(tract, as_of, owner=None)` returns them by owner. `everyheir holdings` prints "via J. J. Reed, then Rachel Norman Reed" under each owner, or "original holder" when no death has moved the share. The README's Bolt example now reads the same Cypher file with parameters.
+- Why: a share like 1/4 means little until you see the deaths it came through, and the graph already holds that chain.
+- Checked: three holdings tests failed first with the old engine and CLI. On Reed v. Norman's court date, J. C. Reed's two paths come back in order, an owner filter returns only that owner, and each owner's path count equals the `paths` count holdings reports. Before any death, J. J. Reed's line reads "original holder" and the output has no "via J. J. Reed" (failed first on the earlier wording). The new `$owner` parameter is sorted as a non-date in `test_wire_parity.py`.
+
+### Say who took nothing at each death, and why
+
+- What: `cypher/left_out.cypher` lists every spouse, descendant, parent and sibling who got no share at a settled death, with a reason read from the graph: died before this death, treated as dying first under the simultaneous-death rule in force, a closer heir in their line took it, or the spouse and descendants took the estate. A relative the graph can't explain gets `unexplained`. `Graph.left_out(decedent)` returns them, and `everyheir holdings` prints "took nothing: Elizabeth Norman Reed (died before this death, 1902-01-01 to 1902-12-31)" after each death's shares.
+- Why: a family reading the shares asks first about the person who isn't on the list. The answer is already in the graph.
+- Checked: 8 tests failed first with the old engine and CLI. Every linked Reed relative has a share or an explanation, both simultaneous spouses name O.C.G.A. 53-10-2 from a store reopened read-only, the survivorship reason holds on an open line while another line has a living heir, and no settled death in any family file has an unexplained gap. Reed's holdings output at 5d4a77c is byte-identical to the new output once the "took nothing" lines and the engine digest in the banner are set aside. The simultaneous-death wording says "treated as dying before this death", because the rule works estate by estate (failed first on "dying first").
+
+### Carry each fact's opinion sentence and cite into the exports
+
+- What: every fact in a court family's export (each person, child link, marriage, death pair and holding) now carries the quoted opinion sentence it rests on and the opinion's cite, and each person carries the quoted evidence for each recorded field. `data/export/schema.json` gains the fields and requires them for court families, and `web/src/engine/export-types.ts` is regenerated from it. Loading a family now checks that each opinion's cite equals its source's title in sources/manifest.json, less the ", Caselaw Access Project bulk JSON" ending, that each recorded fact has quoted evidence, and that evidence given for a fact recorded as null still quotes the opinion. Once the family's top-level keys are present, it lists every problem in the family at once.
+- Why: an export that names a child link without the sentence that shows it asks the reader to trust it. With the quote and cite in the file, the web page and the phones can show where each fact came from.
+- Checked: 17 export tests failed first with the old export, family and quote code. A fresh build of every export validates against the committed schema, and a Reed export with one child link's quote removed fails it. Every fact in every family carries opinion evidence. The schema stays in data/export, where build_store keeps it, and the phones' readers (Android JSONObject, iOS Decodable) ignore keys they don't use. Settle, holdings and the court-check results are unchanged apart from `engine_sha256`.
+
+### Re-score every recorded run with the registration commit's own engine
+
+- What: `model-test --check` now takes everything that depends on the engine from the registration commit. A fresh `python -I` process runs that tree's own case list, prompt files, settings, per-run reply check (arm B's tool calls replayed through a fresh graph) and re-score, through the new `src/everyheir/modeltest/recheck.py`, which imports nothing from the package and calls only functions the registration commit already had. The records go in on stdin, and the answer comes back as JSON. This checkout's code keeps the git checks (history, order, inputs, command) and the comparisons. If the registration commit's code can't run, can't be read, or skips a run, that is a reported problem and the check exits 1. eval/RUN-COMMANDS.md says the whole check runs against the registration commit.
+- Why: a later engine change, like a reworded refusal, would fail runs that were right under the code they ran on, which says nothing about the runs. The digest batch is about to change the engine.
+- Checked: four new tests in tests/test_check_registered.py failed first. With the survivorship_unclear fix reworded in this checkout, the live check reports 24 "replied otherwise" problems and the registered check passes. A registration tree whose code raises, and one whose recheck skips a run, each give a problem, not a pass. Both committed record sets pass `model-test --check` with no problems, and FACTS doesn't change. Mutant records-26 moved with its line, records-32 removes the skipped-run guard, and the whole catalog was re-recorded: 110 of 110 killed.
+
 ### A readable page for every statute quote and every opinion
 
 - What: `sources/pages.json` gives each statute quote in `rules/georgia.json` (26 rule and quote pairs) and each opinion a family file quotes (9) a page a person can open: the Internet Archive scan page (`details/<id>/page/nN`, with the printed page where the scan has one), the Code section's anchor on the Public.Resource.Org page, the Digital Library of Georgia record, or the case.law reader with its plain HTML copy. It also records the five links checked by hand. The README points to it under "Where the data lives". `rules/georgia.json` and `sources/manifest.json` don't change.
@@ -3295,6 +3337,30 @@ One entry per change: what changed, why, and how it was checked.
 - What: each Internet Archive entry in `sources/pages.json` now carries its `scan_leaf`, and the note says how the page was found: archive.org's search inside the book gives the leaf the quote is on, and the item's `page_numbers.json` gives that leaf's page index, the nN in the URL. tests/test_source_pages.py now checks the leaf is a whole number no smaller than the index, and that the link is one of the manifest's own `page_images` links for that book when the manifest lists any. Its docstring no longer says every URL is built from the manifest.
 - Why: the review round's Grok pass found the test accepted any page number for an Internet Archive book, so a wrong leaf would pass, while the docstring said each URL was built from the manifest. Three of the four books (1861, 1933 and the second 1867 copy) have their page in the manifest, and the 1873 page (n29, leaf 30) doesn't.
 - Checked: the tightened test failed on the previous `pages.json` (no `scan_leaf`). A planted n2755 in place of n2756 for the 1933 Code fails it. The 1873 page rests on the same search-inside and page-numbers lookup as the other three, and wasn't opened by hand.
+
+### Close three holes in the registered re-score
+
+- What: `model-test --check` now reports a run the registration commit's code skipped (a null answer for a family that is in the registered case list). A child process that times out, or answers with something other than an object of run lists and re-scored totals, is a `RegistrationTreeError`, so the check prints PROBLEM and exits 1 instead of a traceback. FACTS publishes each record set's scores from its summary.json, which the check has just confirmed equals the registration commit's own re-score, not from this checkout's scorer.
+- Why: review round 1 on the digest batch (Astra) found the skip passed silently, two child failures escaped the problem report, and FACTS could print a number the check never verified.
+- Checked: 7 tests failed first with the old records.py and make_facts.py. A fake child answering `[null, []]` now gives a "skipped this run" problem. A timeout and four malformed answers each raise `RegistrationTreeError`. With this checkout's `recompute` patched to return different numbers, FACTS still publishes the registered ones. FACTS is unchanged.
+
+### Five read fixes from review round 1: both orders, open dates, unclear dates, dower
+
+- What: `what-if` both-orders gives the same two scenarios whichever person in the pair you name. A death date with no end to order against is refused with `bad_value` instead of a crash. `owner_paths` refuses `as_of_unclear` on a date inside a death range, as holdings does, and the README says the Bolt example needs a date holdings can answer. A widow who took dower under an era that requires an election shows "took dower, a life interest, in place of a share of the land" instead of "the graph does not explain why". `what-if` marks a dead co-owner whose estate isn't settled the same way `holdings` does.
+- Why: review round 1 on the digest batch (Astra) found naming the child gave `bad_value`, `date.min` minus a day raised OverflowError, owner_paths answered on a date holdings refuses, dower read as unexplained, and what-if dropped the unsettled qualifier.
+- Checked: 7 tests failed first with the old engine, CLI and left_out.cypher. Exports, vectors and court results regenerate with only the engine digest changed. A new CHANGES-AFTER-SEAL row records the digest.
+
+### Court exports need evidence for every recorded fact, and the phone store refusal is listed
+
+- What: in a court family's export, each person's recorded sex, birth range, death range, alive-on date and widow's election now needs its own opinion evidence in the schema, not just a quote and a cite. `store_not_verified`, the code both phones give when the bundled store's SHA-256 doesn't match its manifest, now has a row in docs/refusals.json and refusals.md with a reason and a fix, under "When the app checks its data". The refusal test reads Swift and Kotlin refusal calls too. A new test runs the browser type generator's `--check`.
+- Why: review round 1 on the digest batch (Astra) found the schema didn't tie evidence to recorded fields and the refusal list missed a code the phones ship. Moving the evidence rule into `$defs` then broke the type generator, which reads every def as a type, and CI's web job never runs it.
+- Checked: 8 tests failed first with the old schema and refusal list. Removing election evidence, emptying the map, or removing another fact's evidence from Reed's export fails validation. The generator check failed with `KeyError: 'type'` while the rule sat in `$defs` and passes with it inline. export-types.ts gained `born_by?`, which the born-by entry below removes again.
+
+### "If this owner died tomorrow" says plainly that no rule era covers it yet
+
+- What: `everyheir what-if --dies-tomorrow` on a day past the newest rule era, once the earlier deaths in the family's list settle, refuses `no_era` with "no rule era covers deaths after June 2022 yet (the newest, ga-ocga-53-2-1, ends before 2022-07-01), so a death on <day> can't be settled". The month and era come from rules/georgia.json, so the words follow when a later era is read. The engine checks this before it writes the hypothetical death.
+- Why: today every "tomorrow" is past the newest era, and the old message only said no era "has been entered" for that day. No README, page, film or write-up advertises this question until the 2022+ era lands.
+- Checked: the new engine test and the CLI test failed first. A grep of every tracked doc, the web source and the claims ledger finds "tomorrow" only in this changelog and docs/CHANGES-AFTER-SEAL.md. The later merge with main added docs/commands.md's what-if section, which states the limit. The phones' `no_era` message and the core vectors are unchanged.
 
 ### Link the refusals page from the law page
 
@@ -3410,6 +3476,48 @@ One entry per change: what changed, why, and how it was checked.
 - Why: D21. Any lane that added a file or a claims row made the page stale, and the web lane hit that twice.
 - Checked: built by Codex from a brief, reviewed here. tests/test_commands_doc_stability.py renders the page with and without an unrelated web/src file, and with and without a new claims row. Against the previous writer it failed (3 failed). With the change it passes, and so do tests/test_commands_doc.py and tests/test_readme.py. `write_commands_md.py --check`, relate_footprint, claims_grep, ruff and mypy pass.
 
+### Round 2 read fixes: two pairs, a child whose own estate refuses, no election, a family that won't build
+
+- What: `what-if --both-orders` collects every estate that needs the named person's order of death. Exactly one such pair is replayed whichever member you name, even when that member's own estate refuses for another reason, such as having no heirs. A person who died with both a parent and a child, with no known order for either pair, is refused for both estates instead of getting one pair's answer. A widow whose recorded election is "none" shows "took nothing: Widow (the record shows she made no election of a child's part)" instead of "the graph does not explain why". A family that can't be built, a cycle for example, makes what-if exit 2 with every line marked `hypothetical:`, as the commands page says. The tomorrow cutoff refuses `no_era` if the rule book has no era at all.
+- Why: review round 2 (Astra) found both-orders could quietly pick one of two pairs, or return a child's own refusal before checking the parent. It also found that left_out still read "unexplained" for an election of none, an empty rule book raised ValueError, and a family that failed to build left a traceback and exit 1.
+- Checked: 5 new tests failed first: the chain and the no-heirs child in test_what_if, the empty rule book, the no-election widow in test_left_out, and the cycle at build. A pair of spouses still gives one pair from either name. Exports, vectors and court results regenerate with only the engine digest changed.
+
+### The registered re-score checks each run's verdict, and FACTS publishes only what was checked
+
+- What: the registration commit's answer must give each run either null or a list of problem strings, and every record set's re-scored totals as an object. Anything else is a `RegistrationTreeError`, which `model-test --check` reports. FACTS reads each record set's runs.json and summary.json before the check, publishes from those reads, and fails if either file changed while the check ran. A registration-tree error during FACTS's own case-list read is a FactsError, not a traceback.
+- Why: review round 2 (Astra) found a verdict of `{}` or `""` passed as clean, `0` raised TypeError, and null totals raised TypeError later. It also found FACTS reread summary.json after the check, and that a timeout in its first read escaped as a traceback.
+- Checked: five malformed answers and the two FACTS cases failed first. FACTS output is unchanged.
+
+### Drop the court schema's born-by rule, which never fired
+
+- What: the court export schema no longer has a rule for a born-by date or a `born_by` property, because exports never carry that date. A born-by date is checked when the family loads, under the rule for showing a real name. A new test requires every remaining "if this fact is recorded" rule to name a field some committed court export carries.
+- Why: review round 2 (Astra) found the rule could never fire: no export has `born_by`, so deleting its evidence still validated. The earlier entry claimed the schema enforced it.
+- Checked: the new test failed first on `born_by` with zero exports carrying it. Sex and death range appear in all nine committed court exports, alive-on in eight, election in two, and birth range in one (Reed). The browser types lose `born_by?` again.
+
+### Say exactly when what-if refuses no_era and what store_not_verified means
+
+- What: the commands page says a death tomorrow is refused with `no_era`, and that earlier deaths and the living-owner check come first. The `store_not_verified` row says the bundled data doesn't match the manifest it shipped with, which covers both a missing entry and a different hash. Four earlier entries in this file are narrowed to what the code does.
+- Why: review round 2 and 2b (Astra) found Bell's family returns an earlier death's refusal before the cutoff, the phones also refuse when the manifest names no store file, and four changelog claims were broader than the code.
+- Checked: refusals.json, refusals.md and commands.md regenerate from their writers and pass their checks.
+
+### Round 3 fixes: two parents who died with their child, and a family of the wrong shape
+
+- What: `what-if --both-orders` counts two people with an unknown order as one pair from either side, and keeps an estate tied to more people as its own entry. Naming a child who died with both parents now refuses both parents' estates. Before, the second parent's refusal was dropped. Family loading refuses a family whose `people`, `children`, `marriages`, `holdings`, `deaths`, `expected` or `simultaneous_deaths` isn't a list, so `what-if` exits 2 with every line marked `hypothetical:` instead of a TypeError.
+- Why: review round 3 (Astra) found both. Round 3 was the last review round, so these fixes rest on their tests.
+- Checked: both tests failed first, the second at families.py:246 with `TypeError: 'NoneType' object is not iterable`. A pair of spouses and a parent-child pair still replay from either name.
+
+### The re-score must cover every arm that ran, and FACTS reports what it can't read
+
+- What: `model-test --check` reports a record set whose registered re-score has no totals for an arm that ran in a block, instead of comparing nothing for that block or failing with a KeyError. A timeout reading the registration commit is a `RegistrationTreeError`. FACTS reports a record file it can't read as a FactsError after the check has had its say, instead of a FileNotFoundError.
+- Why: review round 3 (Astra) found a re-score with no held-out arms passed, deleting the block raised KeyError, and two failures escaped as tracebacks.
+- Checked: four tests failed first: the deleted block, the empty block, the `git archive` timeout and a missing summary.json. FACTS output is unchanged.
+
+### A stronger evidence-rule test, and four changelog corrections
+
+- What: the test that every court evidence rule can fire now evaluates each rule's own condition with the JSON Schema validator, with a planted rule no export meets as a control. The `store_not_verified` reason says the bundled data couldn't be checked against its manifest, which also covers a manifest that can't be read. Four earlier entries are corrected: how many exports carry each fact, when the loader lists every problem, what happened to the browser types, and when the tomorrow cutoff answers.
+- Why: review round 3 (Astra) found the test only looked for a string in the field, so a rule with a specific value could pass while never firing, and four changelog lines said more than the code does.
+- Checked: the planted rule is caught. refusals.json and refusals.md regenerate.
+
 ### Fail when a judge-facing page says the Android app is on Google Play
 
 - What: tests/test_no_play_store_claims.py reads the README, AGENTS.md, every docs/*.md, web/index.html, web/src, web/public and the iPhone store text, and fails on "google play", "play store", "play console" or "get it on play", naming each hit as file:line. It also checks that the README's phone-apps paragraph still says the Android app ships as a signed APK on the release, and that the scan read at least 10 files including the README. A planted control in a temp folder proves the scanner reports each form and passes "get it on your phone".
@@ -3445,3 +3553,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: docs/family-format.md now says the `forget_election` edit clears the widow's election recorded for a death, and that only the web page sends it.
 - Why: D23 item 9. The edit kind appears in the web code but nowhere in the format docs.
 - Checked: built by Codex from a brief, reviewed here, against its use in web/src.
+
+### Two known limits from review round 3, kept by decision
+
+- What: `what-if --both-orders` refuses a pair when one of its members also died with someone outside any inheritance link, and the refusal names that person, rather than ordering that other death as well. FACTS compares the record files it read before and after `model-test --check`, so it could publish a number the check never saw only if a file changed twice while the check ran.
+- Why: review round 3 (Astra) found both. Refusing beats silently ordering an unrelated death, and the second needs a writer racing the check twice. Both are written into docs/CHANGES-AFTER-SEAL.md, whose round-3 row now names its commit, 65f5cff.
+- Checked: docs only. The CHANGES test passes with the row resolved.

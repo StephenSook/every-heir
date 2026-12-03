@@ -235,8 +235,8 @@ can't change once a death is settled (`facts_frozen`). After that, a change is a
 | 1 | `add_person`: the decedent, with the death date or range | `add_person.cypher` | `bad_date_range`, `bad_value`, `duplicate_person`, `facts_frozen` |
 | 2 | `add_holding`: the first holder and the tract | `count_people.cypher`, `tract_holders.cypher`, `add_holding.cypher` | `bad_value`, `duplicate_holding`, `facts_frozen`, `tract_over_one`, `unknown_person` |
 | 3 | `add_person`: each spouse, child and grandchild, with survival evidence | `add_person.cypher` | `bad_date_range`, `bad_value`, `duplicate_person`, `facts_frozen` |
-| 4 | `add_marriage`: each marriage | `count_people.cypher`, `guard_add_marriage.cypher`, `add_marriage.cypher` | `bad_value`, `facts_frozen`, `married_in_line`, `unknown_person` |
-| 5 | `add_child`: each child to each parent | `guard_add_child.cypher`, `add_child.cypher` | `already_linked`, `child_born_before_parent`, `cycle`, `facts_frozen`, `married_in_line`, `unknown_person` |
+| 4 | `add_marriage`: each marriage | `count_people.cypher`, `guard_add_marriage.cypher`, `loop_path.cypher` on refusal, `add_marriage.cypher` | `bad_value`, `facts_frozen`, `married_in_line`, `unknown_person` |
+| 5 | `add_child`: each child to each parent | `guard_add_child.cypher`, `loop_path.cypher` or `married_link_path.cypher` on refusal, `add_child.cypher` | `already_linked`, `child_born_before_parent`, `cycle`, `facts_frozen`, `married_in_line`, `unknown_person` |
 | 6 | `settle`: each death, earliest first | the settle reads | any code `docs/refusals.json` lists for settle |
 | 7 | `holdings`: the owners of a tract on a date | `holdings.cypher`, `holdings_unclear.cypher`, `held_total.cypher` | none: it reads only |
 
@@ -261,5 +261,5 @@ encoded yet.
 
 A settled death then says what it assumed: one line for each child link a share passes
 through, "<child> is treated as a birth child able to inherit from <parent>: not adopted out,
-not born outside the marriage without proof, not the parent's killer, as entered". Every
+not born outside the marriage without proof, not the parent's killer, as entered." Every
 holdings read says "no sale or gift by an heir is recorded, and deeds are not read".

@@ -25,7 +25,7 @@ import sys
 import tarfile
 import tempfile
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import date
@@ -117,8 +117,12 @@ def config_document() -> dict[str, Any]:
 
 
 def config_problems(root: Path) -> list[str]:
+    return _config_problems(root, config_document())
+
+
+def _config_problems(root: Path, document: dict[str, Any]) -> list[str]:
     path = root / CONFIG
-    if not path.is_file() or json.loads(path.read_text(encoding="utf-8")) != config_document():
+    if not path.is_file() or json.loads(path.read_text(encoding="utf-8")) != document:
         return [f"{CONFIG} is not the runner's settings"]
     return []
 
@@ -131,7 +135,10 @@ def _on_disk(root: Path) -> list[Path]:
 def prompt_problems(root: Path, book: RuleBook, cases_root: Path | None = None) -> list[str]:
     """Each prompt file that is missing, differs from what the code sends now, or is not one
     the code sends at all. Empty means the committed prompts are the ones a run sends."""
-    expected = prompt_files(root, book, cases_root)
+    return _prompt_problems(root, prompt_files(root, book, cases_root))
+
+
+def _prompt_problems(root: Path, expected: dict[str, str]) -> list[str]:
     found = [
         f"{name} is not the prompt the code sends"
         for name, text in expected.items()
@@ -592,9 +599,7 @@ def _score_answer(
 
 
 def outcomes(runs: list[dict[str, Any]], listed: CaseList) -> dict[str, dict[str, Counter[str]]]:
-    """Per block and arm, how many scored answers ended in each scoring outcome, with the same
-    scorer as the summaries. It isn't part of summary.json: FACTS reads it to say how many
-    answers gave a share where the recorded facts don't decide one."""
+    """Count each outcome by block and arm with this checkout's scorer."""
     out: dict[str, dict[str, Counter[str]]] = {}
     for block, found in (("held_out", listed.held_out), ("development", listed.development)):
         targets = {t.id: t for case in found for t in case.targets}
@@ -790,51 +795,78 @@ def check(
     root: Path, listed: CaseList, book: RuleBook, cases_root: Path | None = None
 ) -> tuple[list[str], list[str]]:
     """(problems, lines): re-score every record and compare with its summary, compare every
-    prompt hash with the committed prompt files, and check the commit order. No key."""
+    prompt hash with the committed prompt files, and check the commit order. No key. The
+    replays, the prompts and the re-scores come from this checkout's code."""
+    from everyheir.modeltest import recheck
+
+    def here(loaded: dict[str, dict[str, Any]]) -> tuple[CaseList, dict[str, Any]]:
+        module = sys.modules[__name__]
+        return listed, recheck.values(module, cases_root or root, listed, book, loaded)
+
+    return _check(root, here)
+
+
+Produce = Callable[[dict[str, dict[str, Any]]], tuple[CaseList, dict[str, Any]]]
+
+
+def _check(root: Path, produce: Produce) -> tuple[list[str], list[str]]:
+    """The check, with the case list, the prompts, the settings, each run's problems and each
+    record set's re-score taken from produce (recheck.values on some code's modules). The
+    git checks and the comparisons here are this checkout's."""
     history = history_problems(root)
     if history:
         return history, []
+    try:
+        folders: list[Path] | None = record_folders(root)
+        failed = ""
+    except RecordsGitError as error:
+        folders, failed = None, str(error)
+    loaded: dict[str, dict[str, Any]] = {}
+    docs: dict[str, dict[str, Any]] = {}
+    for folder in folders or []:
+        name = f"{RECORDS}/{folder.name}"
+        if all((folder / f).is_file() for f in RECORD_FILES):
+            runs = json.loads((folder / "runs.json").read_text(encoding="utf-8"))
+            docs[name] = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+            loaded[name] = {"runs": runs, "not_made": docs[name].get("not_made") or []}
+    listed, code = produce(loaded)
     problems = (
-        order_problems(root) + prompt_problems(root, book, cases_root) + config_problems(root)
+        order_problems(root)
+        + _prompt_problems(root, code["prompts"])
+        + _config_problems(root, code["config"])
     )
     problems += table_problems(root)
+    lines: list[str] = []
+    if folders is None:
+        return [*problems, failed], lines
     commit = registered_commit(root)
     pinned = (
         _table((root / PREREG).read_text(encoding="utf-8").splitlines())
         if (root / PREREG).is_file()
         else {}
     )
-    lines: list[str] = []
     committed = {
         name: hashlib.sha256(text.encode("utf-8")).hexdigest()
-        for name, text in prompt_files(root, book, cases_root).items()
+        for name, text in code["prompts"].items()
     }
-    by_family = {c.family: c for c in (*listed.held_out, *listed.development)}
-    specs = {(f, arm): _spec(c, arm, book) for f, c in by_family.items() for arm in ("A", "B")}
-    try:
-        folders = record_folders(root)
-    except RecordsGitError as error:
-        return [*problems, str(error)], lines
     if not folders:
         lines.append("No model-test run is recorded yet.")
-    docs: dict[str, dict[str, Any]] = {}
+    listed_families = {case.family for case in (*listed.held_out, *listed.development)}
     for folder in folders:
         name = f"{RECORDS}/{folder.name}"
-        absent = [f for f in RECORD_FILES if not (folder / f).is_file()]
-        if absent:
+        if name not in loaded:
+            absent = [f for f in RECORD_FILES if not (folder / f).is_file()]
             problems.append(f"{name}: has no {' or '.join(absent)} to check")
             continue
-        runs = json.loads((folder / "runs.json").read_text(encoding="utf-8"))
-        doc = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
-        docs[name] = doc
+        runs, doc = loaded[name]["runs"], docs[name]
         problems += registered_record_problems(name, runs, doc, commit, pinned)
         problems += schedule_problems(name, runs, doc, listed)
-        for r in runs:
-            case = by_family.get(r["family"])
-            if case is not None:
-                label = f"{name}: {r['family']} arm {r['arm']} run {r['run']}"
-                spec = specs[(r["family"], r["arm"])]
-                problems += [f"{label}: {p}" for p in run_problems(r, case, book, spec)]
+        for r, found in zip(runs, code["runs"][name], strict=True):
+            label = f"{name}: {r['family']} arm {r['arm']} run {r['run']}"
+            if found is not None:
+                problems += [f"{label}: {p}" for p in found]
+            elif r["family"] in listed_families:
+                problems.append(f"{label}: the registration commit's code skipped this run")
             expected = committed.get(f"{PROMPTS}/{r['family']}.{r['arm']}.txt")
             if r["prompt_sha256"] != expected:
                 problems.append(f"{name}: {r['family']} arm {r['arm']} run {r['run']} used"
@@ -843,7 +875,21 @@ def check(
             problems.append(f"{name}: scored against another {SCORING}")
         if doc.get("config_sha256") != sha256_file(root / CONFIG):
             problems.append(f"{name}: run with another {CONFIG}")
-        again = recompute(runs, listed, doc.get("not_made") or [])
+        again = code["rescored"][name]
+        blocks = (("held_out", listed.held_out), ("development", listed.development))
+        # Every arm that ran in a block needs its re-scored totals, or the compare below has
+        # nothing to compare for that block.
+        short = [
+            block
+            for block, found_cases in blocks
+            if (arms := {r["arm"] for r in runs if r["family"] in {c.family for c in found_cases}})
+            and not (isinstance(again.get(block), dict) and set(again[block]) == arms)
+        ]
+        if short:
+            problems.append(
+                f"{name}: the re-score has no totals for every arm in {', '.join(short)}"
+            )
+            continue
         if {k: doc.get(k) for k in again} != again:
             problems.append(f"{name}: summary.json does not match its re-scored records")
         lines.append(f"{name} ({doc.get('model')}, {len(runs)} runs):")
@@ -851,8 +897,8 @@ def check(
             ("held_out", listed.held_out),
             ("development", listed.development),
         ):
-            for arm, found in again[block].items():
-                for row, text in zip(found["per_run"], found["headline"], strict=True):
+            for arm, found_arm in again[block].items():
+                for row, text in zip(found_arm["per_run"], found_arm["headline"], strict=True):
                     lines.append(f"  {block} arm {arm} run {row['run']}: {text}")
             lines += [f"    {line}" for line in target_lines(found_cases, again[block])]
     problems += command_problems(docs, registered_commands(root))
@@ -868,9 +914,14 @@ class RegistrationTreeError(RuntimeError):
 @contextmanager
 def registered_tree(root: Path, commit: str) -> Iterator[Path]:
     """The whole tree of the registration commit, unpacked into a temporary folder."""
-    run = subprocess.run(
-        ["git", "archive", "--format=tar", commit], cwd=root, capture_output=True, timeout=120
-    )
+    try:
+        run = subprocess.run(
+            ["git", "archive", "--format=tar", commit], cwd=root, capture_output=True, timeout=120
+        )
+    except subprocess.TimeoutExpired as error:
+        raise RegistrationTreeError(
+            f"reading the registration commit {commit[:12]} timed out"
+        ) from error
     if run.returncode != 0 or not run.stdout:
         raise RegistrationTreeError(
             f"could not read the registration commit {commit[:12]}: "
@@ -883,18 +934,24 @@ def registered_tree(root: Path, commit: str) -> Iterator[Path]:
 
 
 # Run in a fresh interpreter with the registration tree's own src first on the path, so the case
-# list is built by the code, Cypher, ontology, rules and families the runs were registered
-# under, not this checkout's. It prints the list as JSON, tagging fractions and dates.
-_CASE_LIST_SCRIPT = """
-import dataclasses, datetime, fractions, json, sys
+# list, the prompts, the settings, the replays and the re-scores all come from the code, Cypher,
+# ontology, rules and families the runs were registered under, not this checkout's. It reads the
+# record sets from stdin, runs this checkout's recheck.values (argv[2]) on the tree's modules,
+# and prints the result as JSON, the case list with its fractions and dates tagged.
+_REGISTERED_SCRIPT = """
+import dataclasses, datetime, fractions, importlib.util, json, sys
 from pathlib import Path
 tree = Path(sys.argv[1]).resolve()
 sys.path.insert(0, str(tree / "src"))
 import everyheir
 if not Path(everyheir.__file__).resolve().is_relative_to(tree):
     raise SystemExit(f"imported everyheir from {everyheir.__file__}, not the registration tree")
+from everyheir.modeltest import records
 from everyheir.modeltest.cases import case_list
 from everyheir.rules import load_rules
+spec = importlib.util.spec_from_file_location("every_heir_recheck", sys.argv[2])
+recheck = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(recheck)
 def plain(value):
     if dataclasses.is_dataclass(value):
         return {f.name: plain(getattr(value, f.name)) for f in dataclasses.fields(value)}
@@ -905,8 +962,13 @@ def plain(value):
     if isinstance(value, (tuple, list)):
         return [plain(item) for item in value]
     return value
-print(json.dumps(plain(case_list(tree, load_rules(tree)))))
+loaded = json.load(sys.stdin)
+book = load_rules(tree)
+listed = case_list(tree, book)
+code = recheck.values(records, tree, listed, book, loaded)
+print(json.dumps({"listed": plain(listed), **code}))
 """
+RECHECK = Path(__file__).with_name("recheck.py")
 
 
 def _unplain(value: Any) -> Any:
@@ -921,22 +983,11 @@ def _unplain(value: Any) -> Any:
     return value
 
 
-def registered_case_list(tree: Path) -> CaseList:
-    """The case list the registration commit's own code builds from its own files."""
-    run = subprocess.run(
-        [sys.executable, "-I", "-c", _CASE_LIST_SCRIPT, str(tree)],
-        cwd=tree, capture_output=True, text=True, timeout=600,
-    )  # fmt: skip
-    if run.returncode != 0:
-        tail = (run.stderr.strip().splitlines() or ["no output"])[-1]
-        raise RegistrationTreeError(
-            f"the registration commit's code could not list its cases: {tail}"
-        )
-    doc = _unplain(json.loads(run.stdout))
+def _registered_list(raw: Any) -> CaseList:
+    def case(found: dict[str, Any]) -> Case:
+        return Case(**{**found, "targets": tuple(Target(**t) for t in found["targets"])})
 
-    def case(raw: dict[str, Any]) -> Case:
-        return Case(**{**raw, "targets": tuple(Target(**t) for t in raw["targets"])})
-
+    doc = _unplain(raw)
     try:
         return CaseList(
             tuple(case(c) for c in doc["held_out"]),
@@ -949,11 +1000,64 @@ def registered_case_list(tree: Path) -> CaseList:
         ) from error
 
 
+def registered_values(
+    tree: Path, loaded: dict[str, dict[str, Any]] | None = None
+) -> tuple[CaseList, dict[str, Any]]:
+    """The case list and recheck.values, computed by the registration commit's own code in a
+    fresh interpreter. Anything that stops it, or an answer of the wrong shape, is an error."""
+    loaded = loaded or {}
+    try:
+        run = subprocess.run(
+            [sys.executable, "-I", "-c", _REGISTERED_SCRIPT, str(tree), str(RECHECK)],
+            input=json.dumps(loaded), cwd=tree, capture_output=True, text=True, timeout=1800,
+        )  # fmt: skip
+    except subprocess.TimeoutExpired as error:
+        raise RegistrationTreeError("the registration commit's code timed out") from error
+    if run.returncode != 0:
+        tail = (run.stderr.strip().splitlines() or ["no output"])[-1]
+        raise RegistrationTreeError(f"the registration commit's code could not run: {tail}")
+    try:
+        doc = json.loads(run.stdout.strip().splitlines()[-1])
+        if not isinstance(doc, dict):
+            raise RegistrationTreeError("the registration commit's code did not return an object")
+        code = {key: doc[key] for key in ("prompts", "config", "runs", "rescored")}
+    except (IndexError, KeyError, json.JSONDecodeError) as error:
+        raise RegistrationTreeError(
+            f"the registration commit's code gave no answer this code can read: {error!r}"
+        ) from error
+    runs = code["runs"]
+    if not isinstance(runs, dict) or not all(isinstance(rows, list) for rows in runs.values()):
+        raise RegistrationTreeError("the registration commit's code gave invalid run lists")
+    for name, rows in runs.items():
+        for verdict in rows:
+            if verdict is not None and not (
+                isinstance(verdict, list) and all(isinstance(p, str) for p in verdict)
+            ):
+                raise RegistrationTreeError(
+                    f"the registration commit's code gave an invalid run verdict in {name}"
+                )
+    rescored = code["rescored"]
+    if not isinstance(rescored, dict) or not all(isinstance(t, dict) for t in rescored.values()):
+        raise RegistrationTreeError("the registration commit's code gave invalid re-scored totals")
+    for name, data in loaded.items():
+        if len(code["runs"].get(name) or []) != len(data["runs"]) or name not in code["rescored"]:
+            raise RegistrationTreeError(
+                f"the registration commit's code did not check every run in {name}"
+            )
+    return _registered_list(doc.get("listed")), code
+
+
+def registered_case_list(tree: Path) -> CaseList:
+    """The case list the registration commit's own code builds from its own files."""
+    return registered_values(tree)[0]
+
+
 def check_at_registration(root: Path) -> tuple[list[str], list[str]]:
-    """`check`, with the rules, the family files and the sealed record the record sets were
-    registered under, read from the registration commit's tree, and the case list built by that
-    tree's own code and Cypher. A rule era encoded later, or a Cypher file removed later, then
-    can't change which families the registered runs were meant to cover."""
+    """`check`, run against the registration commit's tree: the case list, the prompts, the
+    settings, each run's replay and each record set's re-score come from that tree's own code,
+    Cypher, rules, family files and sealed record (registered_values). A rule era encoded later,
+    a reworded refusal or a removed Cypher file then can't fail the registered runs. The git
+    checks and the comparisons are this checkout's. Code that can't run is a problem."""
     from everyheir.modeltest.cases import case_list
     from everyheir.rules import load_rules
 
@@ -964,8 +1068,11 @@ def check_at_registration(root: Path) -> tuple[list[str], list[str]]:
     if not commit:
         book = load_rules(root)
         return check(root, case_list(root, book), book)
-    with registered_tree(root, commit) as tree:
-        return check(root, registered_case_list(tree), load_rules(tree), cases_root=tree)
+    try:
+        with registered_tree(root, commit) as tree:
+            return _check(root, lambda loaded: registered_values(tree, loaded))
+    except RegistrationTreeError as error:
+        return [str(error)], []
 
 
 def write_registered(root: Path, book: RuleBook) -> None:

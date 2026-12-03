@@ -370,17 +370,19 @@ DO_NOT_TRACK=1 relate serve --database :memory: --load data/every-heir.rl --bolt
 ```
 
 In a second terminal, use the official Neo4j Python driver to connect to `bolt://localhost:7687` with no authentication and ask for J. C. Reed's two paths.
+The query needs a date holdings can answer, and `everyheir holdings` checks the date first.
 
 ```bash
 uv run --no-project --with neo4j==6.4.1 python - <<'PY'
+from pathlib import Path
+
 from neo4j import GraphDatabase
 
-QUERY = """MATCH p = (:Tract {id: 'reed-premises'})<-[:HELD]-(:Person)-[:PASSED_TO]->{1,30}(:Person {id: 'jc-reed'})
-RETURN [n IN nodes(p) | coalesce(n.name, n.id)] AS path
-ORDER BY length(p)"""
+query = Path("cypher/owner_paths.cypher").read_text(encoding="utf-8")
+params = {"tract": "reed-premises", "as_of": "1920-12-31", "owner": "jc-reed"}
 
 with GraphDatabase.driver("bolt://localhost:7687", auth=None) as driver:
-    for record in driver.execute_query(QUERY).records:
+    for record in driver.execute_query(query, parameters_=params).records:
         print(" -> ".join(record["path"]))
 PY
 ```
@@ -388,8 +390,8 @@ PY
 It prints:
 
 ```text
-the premises in dispute, Catoosa County -> J. J. Reed -> J. C. Reed
-the premises in dispute, Catoosa County -> J. J. Reed -> Rachel Norman Reed -> J. C. Reed
+J. J. Reed -> J. C. Reed
+J. J. Reed -> Rachel Norman Reed -> J. C. Reed
 ```
 
 Writes fail because the store is loaded read-only, and Ctrl-C stops the server.

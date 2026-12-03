@@ -6,7 +6,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "01941973707a1538a50d427b940a19bd82afcaa7e3fb14c8e214c312456e3776",
+  "engine_sha256": "cb9e65be192da75a077454d43b3be4f17fae717dac5c2c9ec36e673dfa9d84f0",
   "facts": {
     "people": [
       {
@@ -18,7 +18,18 @@
         "id": "dj-norman",
         "name": "a son of Rachel Norman Reed by her first marriage",
         "sex": "M",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "J. B. Norman and D. J. Norman are children of said Rachel Norman Reed by a former marriage",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)",
+        "evidence": {
+          "sex": [
+            "J. B. Norman and D. J. Norman are children of said Rachel Norman Reed by a former marriage"
+          ],
+          "alive_on": [
+            "Complaint for land. Before Judge Tarver. Catoosa superior court. January 27, 1923.",
+            "brought their complaint against said J. G. Reed to recover their respective interests"
+          ]
+        }
       },
       {
         "alive_on": null,
@@ -29,7 +40,17 @@
         "id": "elizabeth-norman-reed",
         "name": "Elizabeth Norman Reed",
         "sex": "F",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "In 1902 Elizabeth Norman Reed, a daughter of said widow by a former marriage, died in Texas",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)",
+        "evidence": {
+          "sex": [
+            "In 1902 Elizabeth Norman Reed, a daughter of said widow by a former marriage, died in Texas"
+          ],
+          "died": [
+            "In 1902 Elizabeth Norman Reed, a daughter of said widow by a former marriage, died in Texas"
+          ]
+        }
       },
       {
         "alive_on": "1923-01-27",
@@ -40,7 +61,18 @@
         "id": "grandchild-1",
         "name": "Pranthia Robinson",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed.",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)",
+        "evidence": {
+          "born_by": [
+            "leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed."
+          ],
+          "alive_on": [
+            "Complaint for land. Before Judge Tarver. Catoosa superior court. January 27, 1923.",
+            "brought their complaint against said J. G. Reed to recover their respective interests"
+          ]
+        }
       },
       {
         "alive_on": "1923-01-27",
@@ -51,7 +83,18 @@
         "id": "grandchild-2",
         "name": "Fannie Middleton",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed.",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)",
+        "evidence": {
+          "born_by": [
+            "leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed."
+          ],
+          "alive_on": [
+            "Complaint for land. Before Judge Tarver. Catoosa superior court. January 27, 1923.",
+            "brought their complaint against said J. G. Reed to recover their respective interests"
+          ]
+        }
       },
       {
         "alive_on": "1923-01-27",
@@ -62,7 +105,18 @@
         "id": "grandchild-3",
         "name": "Ruth Davis",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed.",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)",
+        "evidence": {
+          "born_by": [
+            "leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed."
+          ],
+          "alive_on": [
+            "Complaint for land. Before Judge Tarver. Catoosa superior court. January 27, 1923.",
+            "brought their complaint against said J. G. Reed to recover their respective interests"
+          ]
+        }
       },
       {
         "alive_on": "1923-01-27",
@@ -73,7 +127,18 @@
         "id": "grandchild-4",
         "name": "Roland Reed",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed.",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)",
+        "evidence": {
+          "born_by": [
+            "leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed."
+          ],
+          "alive_on": [
+            "Complaint for land. Before Judge Tarver. Catoosa superior court. January 27, 1923.",
+            "brought their complaint against said J. G. Reed to recover their respective interests"
+          ]
+        }
       },
       {
         "alive_on": "1923-01-27",
@@ -84,7 +149,18 @@
         "id": "grandchild-5",
         "name": "Norman Reed",
         "sex": null,
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed.",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)",
+        "evidence": {
+          "born_by": [
+            "leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed."
+          ],
+          "alive_on": [
+            "Complaint for land. Before Judge Tarver. Catoosa superior court. January 27, 1923.",
+            "brought their complaint against said J. G. Reed to recover their respective interests"
+          ]
+        }
       },
       {
         "alive_on": "1923-01-27",
@@ -95,7 +171,21 @@
         "id": "jb-norman",
         "name": "J. B. Norman",
         "sex": "M",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "J. B. Norman testified that he was the son of Rachel Norman Reed",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)",
+        "evidence": {
+          "sex": [
+            "J. B. Norman testified that he was the son of Rachel Norman Reed"
+          ],
+          "born_by": [
+            "This was just after the death of the intestate."
+          ],
+          "alive_on": [
+            "Complaint for land. Before Judge Tarver. Catoosa superior court. January 27, 1923.",
+            "brought their complaint against said J. G. Reed to recover their respective interests"
+          ]
+        }
       },
       {
         "alive_on": "1923-01-27",
@@ -106,7 +196,21 @@
         "id": "jc-reed",
         "name": "J. C. Reed",
         "sex": "M",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "He left surviving him only his widow, Rachel Norman Reed, and his son, J. C. Reed.",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)",
+        "evidence": {
+          "sex": [
+            "He left surviving him only his widow, Rachel Norman Reed, and his son, J. C. Reed."
+          ],
+          "born": [
+            "J. 0. Reed, in his own behalf, testified that he was born in March, 1883."
+          ],
+          "alive_on": [
+            "Complaint for land. Before Judge Tarver. Catoosa superior court. January 27, 1923.",
+            "The defendant’s motion for a new trial was overruled, and to this judgment the defendant excepted."
+          ]
+        }
       },
       {
         "alive_on": null,
@@ -117,7 +221,22 @@
         "id": "jj-reed",
         "name": "J. J. Reed",
         "sex": "M",
-        "spouse_election": "child_part"
+        "spouse_election": "child_part",
+        "quote": "He left surviving him only his widow, Rachel Norman Reed, and his son, J. C. Reed.",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)",
+        "evidence": {
+          "sex": [
+            "He left surviving him only his widow, Rachel Norman Reed, and his son, J. C. Reed."
+          ],
+          "died": [
+            "J. J. Reed died intestate in 1898 or 1899, seized and possessed of the premises in dispute."
+          ],
+          "spouse_election": [
+            "She told the administrator she would take a child’s part, as there were only two of them.",
+            "The jury returned a verdict in favor of plaintiffs.",
+            "1. The verdict was not contrary to law, and is supported by the evidence."
+          ]
+        }
       },
       {
         "alive_on": null,
@@ -128,62 +247,96 @@
         "id": "rachel-norman-reed",
         "name": "Rachel Norman Reed",
         "sex": "F",
-        "spouse_election": null
+        "spouse_election": null,
+        "quote": "He left surviving him only his widow, Rachel Norman Reed, and his son, J. C. Reed.",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)",
+        "evidence": {
+          "sex": [
+            "He left surviving him only his widow, Rachel Norman Reed, and his son, J. C. Reed."
+          ],
+          "died": [
+            "Said widow and son continued to live on the premises in dispute until her death in 1920."
+          ]
+        }
       }
     ],
     "child_of": [
       {
         "child": "grandchild-1",
-        "parent": "elizabeth-norman-reed"
+        "parent": "elizabeth-norman-reed",
+        "quote": "Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed, children of Elizabeth Norman Reed",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)"
       },
       {
         "child": "grandchild-2",
-        "parent": "elizabeth-norman-reed"
+        "parent": "elizabeth-norman-reed",
+        "quote": "Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed, children of Elizabeth Norman Reed",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)"
       },
       {
         "child": "grandchild-3",
-        "parent": "elizabeth-norman-reed"
+        "parent": "elizabeth-norman-reed",
+        "quote": "Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed, children of Elizabeth Norman Reed",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)"
       },
       {
         "child": "grandchild-4",
-        "parent": "elizabeth-norman-reed"
+        "parent": "elizabeth-norman-reed",
+        "quote": "Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed, children of Elizabeth Norman Reed",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)"
       },
       {
         "child": "grandchild-5",
-        "parent": "elizabeth-norman-reed"
+        "parent": "elizabeth-norman-reed",
+        "quote": "Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed, children of Elizabeth Norman Reed",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)"
       },
       {
         "child": "jc-reed",
-        "parent": "jj-reed"
+        "parent": "jj-reed",
+        "quote": "He left surviving him only his widow, Rachel Norman Reed, and his son, J. C. Reed.",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)"
       },
       {
         "child": "dj-norman",
-        "parent": "rachel-norman-reed"
+        "parent": "rachel-norman-reed",
+        "quote": "J. B. Norman and D. J. Norman are children of said Rachel Norman Reed by a former marriage to one Norman",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)"
       },
       {
         "child": "elizabeth-norman-reed",
-        "parent": "rachel-norman-reed"
+        "parent": "rachel-norman-reed",
+        "quote": "Elizabeth Norman Reed, a daughter of said widow by a former marriage",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)"
       },
       {
         "child": "jb-norman",
-        "parent": "rachel-norman-reed"
+        "parent": "rachel-norman-reed",
+        "quote": "J. B. Norman and D. J. Norman are children of said Rachel Norman Reed by a former marriage to one Norman",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)"
       },
       {
         "child": "jc-reed",
-        "parent": "rachel-norman-reed"
+        "parent": "rachel-norman-reed",
+        "quote": "J. 0. Reed was the only child of Rachel Norman Reed by her marriage- to J. J. Reed.",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)"
       }
     ],
     "married": [
       {
         "a": "jj-reed",
-        "b": "rachel-norman-reed"
+        "b": "rachel-norman-reed",
+        "quote": "He left surviving him only his widow, Rachel Norman Reed, and his son, J. C. Reed.",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)"
       }
     ],
     "died_with": [],
     "tracts": [
       {
         "id": "reed-premises",
-        "name": "the premises in dispute, Catoosa County"
+        "name": "the premises in dispute, Catoosa County",
+        "quote": "J. J. Reed died intestate in 1898 or 1899, seized and possessed of the premises in dispute.",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)"
       }
     ],
     "held": [
@@ -191,7 +344,9 @@
         "person": "jj-reed",
         "tract": "reed-premises",
         "num": "1",
-        "den": "1"
+        "den": "1",
+        "quote": "J. J. Reed died intestate in 1898 or 1899, seized and possessed of the premises in dispute.",
+        "cite": "Reed v. Norman, 157 Ga. 183 (1924)"
       }
     ]
   },

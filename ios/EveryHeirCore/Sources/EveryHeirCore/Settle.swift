@@ -71,7 +71,7 @@ public enum Settle {
             return .refused([
                 Reason(
                     "not_person_checked",
-                    "rule era \(found.id) is not checked by a person: \(problems)")
+                    "rule era \(found.id) has no recorded check that still counts: \(problems)")
             ])
         }
         return .ok(found)
@@ -196,7 +196,7 @@ public enum Settle {
     /// family has no field for adoption, birth outside the marriage or a killer, so it is stated.
     public static func linkAssumption(child: String, parent: String) -> String {
         "\(child) is treated as a birth child able to inherit from \(parent): not adopted out,"
-            + " not born outside the marriage without proof, not the parent's killer, as entered"
+            + " not born outside the marriage without proof, not the parent's killer, as entered."
     }
 
     /// A child link as entered: `child` is a child of `parent`.
@@ -261,7 +261,9 @@ public enum Settle {
         if !rule.personChecked && !development {
             let problems = joinedOr(rule.personProblems, "not person-checked")
             return .refused([
-                Reason("not_person_checked", "rule \(rule.id) is not checked by a person: \(problems)")
+                Reason(
+                    "not_person_checked",
+                    "rule \(rule.id) has no recorded check that still counts: \(problems)")
             ])
         }
         return .ok(rule)

@@ -56,11 +56,11 @@ def test_settle_states_every_child_link_a_share_passes_through() -> None:
     links = [a for a in result.assumptions if "able to inherit from" in a]
     assert links == [
         "child 1 is treated as a birth child able to inherit from decedent: not adopted out,"
-        " not born outside the marriage without proof, not the parent's killer, as entered",
+        " not born outside the marriage without proof, not the parent's killer, as entered.",
         "grandchild 1 is treated as a birth child able to inherit from child 2: not adopted"
-        " out, not born outside the marriage without proof, not the parent's killer, as entered",
+        " out, not born outside the marriage without proof, not the parent's killer, as entered.",
         "child 2 is treated as a birth child able to inherit from decedent: not adopted out,"
-        " not born outside the marriage without proof, not the parent's killer, as entered",
+        " not born outside the marriage without proof, not the parent's killer, as entered.",
     ]
     # The marriage line stays first. A child with no issue who died first carries no share.
     assert (
