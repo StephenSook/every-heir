@@ -4274,3 +4274,14 @@ One entry per change: what changed, why, and how it was checked.
 - What: the session record in `docs/mcp-session-real.md` shows `"messaging_socket_path":"[local socket]"`, not the local socket path. The page's opening names it with the other shortened local paths.
 - Why: asked for with the temp-folder fix. It's a local path in a public page, though it holds nothing personal.
 - Checked: the page's local-path test now refuses `/tmp/cc-socks/` and checks the note. It failed first, then passed.
+
+### The preview server serves only the folder, never lists it, and caches like Vercel
+
+- What: `scripts/serve_preview.py` now:
+  - refuses a path whose real location is outside the served folder, such as a symlink that leads out;
+  - answers a folder request with 404, never a listing;
+  - matches header rules on the decoded, normalized path the file is found by, with literal text in a vercel.json source escaped, so `/sw%2Ejs` and `//sw.js` get the service-worker headers and `/swXjs` doesn't;
+  - sends Vercel's default `Cache-Control: public, max-age=0, must-revalidate` when no rule sets one;
+  - still answers a bad request line, which comes before any path is read.
+- Why: review round 1 on #45 (Astra) found each of these, all medium, in the new preview server.
+- Checked: the new `tests/test_serve_preview.py`, one test per finding, all failed first, then passed. The Docker tests pass.
