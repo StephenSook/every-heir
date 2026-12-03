@@ -15,8 +15,11 @@ if [[ ${1:-} == --selftest && $# == 1 ]]; then
     mkdir -p eval/records
     printf '%s\n' '{"run": 1}' >eval/records/run1.jsonl
     mkdir -p sources/legis
-    printf '%s\n' 'Office of Legislative Counsel (404) 656''-5040' >sources/legis/summary-2099.txt
-    git add -- README.md eval/records/run1.jsonl sources/legis/summary-2099.txt
+    printf '%s\n' 'Office of Legislative Counsel (404) 656''-5040' 'legcounsel''@legis.ga.gov' \
+        >sources/legis/summary-2099.txt
+    printf '%s\n' '{"sources": [{"store": "pdf-text", "path": "sources/legis/summary-2099.txt"}]}' \
+        >sources/manifest.json
+    git add -- README.md eval/records/run1.jsonl sources/legis/summary-2099.txt sources/manifest.json
     "$self"
     echo 'PASS public files, an example.invalid address, eval/records JSONL and a legis summary accepted'
 
@@ -34,16 +37,18 @@ if [[ ${1:-} == --selftest && $# == 1 ]]; then
     mkdir -p sources/legis/deeper
     printf '%s\n' 'call (404) 555''-0134' >sources/legis/deeper/x.txt
     printf '%s\n' 'call (404) 555''-0134' >sources/notes.txt
+    printf '%s\n' 'call (404) 555''-0134' >sources/legis/contacts.txt
     status=0
     "$self" >"$scratch/bad.log" 2>&1 || status=$?
     [[ $status == 1 ]]
     for want in 'research/brief.md' 'notes.md (index)' 'Raw log: agent.log' \
         'Raw log: transcript.jsonl' 'Home path: paths.md' 'Email address: mail.md' \
         'Phone number: phone.md' 'Mock switch: src/flag.py' \
-        'Phone number: sources/legis/deeper/x.txt' 'Phone number: sources/notes.txt'; do
+        'Phone number: sources/legis/deeper/x.txt' 'Phone number: sources/notes.txt' \
+        'Phone number: sources/legis/contacts.txt'; do
         grep -Fq "$want" "$scratch/bad.log" || { echo "MISSED: $want"; exit 1; }
     done
-    echo "PASS rejected all ten planted violations (exit $status)"
+    echo "PASS rejected all eleven planted violations (exit $status)"
     exit 0
 fi
 
@@ -87,10 +92,22 @@ content_rules = [
     ("Phone number", re.compile(rb"(?<![\w.-])\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}(?![\w-])"), None),
     ("Mock switch", re.compile(rb"\b(?:USE_MOCK|MOCK_MODE|use_mock|mock_mode)\b"), judged_path),
 ]
-# The General Assembly's documents, kept word for word under sources/legis/, print public
-# telephone numbers: the Office of Legislative Counsel's and the Code publisher's. No other file
-# is exempt.
-public_numbers = re.compile(r"^sources/legis/[^/]+\.txt$")
+# The General Assembly's documents, kept word for word under sources/legis/, print public contact
+# details: the Office of Legislative Counsel's phone numbers and email address, and the Code
+# publisher's phone number. Only the files sources/manifest.json lists as PDF text sources there
+# are exempt, and only from the phone and email rules.
+def public_contact_files():
+    manifest = Path("sources/manifest.json")
+    if not manifest.is_file():
+        return set()
+    import json
+
+    sources = json.loads(manifest.read_text(encoding="utf-8")).get("sources", [])
+    return {
+        s["path"]
+        for s in sources
+        if s.get("store") == "pdf-text" and str(s.get("path", "")).startswith("sources/legis/")
+    }
 
 
 def problems(name, data):
@@ -100,7 +117,7 @@ def problems(name, data):
     for label, rule, only in content_rules:
         if only is not None and not only.search(name):
             continue
-        if label == "Phone number" and public_numbers.search(name):
+        if label in ("Phone number", "Email address") and name in public_contacts:
             continue
         if rule.search(data):
             found.append(label)
@@ -110,6 +127,7 @@ def problems(name, data):
 guard = os.path.realpath(sys.argv[1])
 root = Path(os.fsdecode(git("rev-parse", "--show-toplevel").rstrip(b"\n")))
 os.chdir(root)
+public_contacts = public_contact_files()
 own = os.path.relpath(guard, os.path.realpath(root))
 pathspec = ["--", "."] if own.startswith("..") else ["--", ".", f":(exclude){own}"]
 listed = git("ls-files", "-z", "--cached", "--others", "--exclude-standard", *pathspec)

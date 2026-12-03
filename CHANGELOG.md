@@ -3642,3 +3642,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the web rule book gives a quote from a `pdf-text` source the SHA-256 of the text file it names (`text_sha256`), as Python does, not the PDF's own hash. A vitest test checks the five HB 327 quotes.
 - Why: review round 1 on the eras (Astra) found the browser attached the PDF's hash, so a reader hashing the named file couldn't verify the browser's quote.
 - Checked: Node can't run on this machine, so CI's web job runs the new test and the type check.
+
+### The leak guard exempts only the listed General Assembly documents
+
+- What: the phone and email rules skip only the files that sources/manifest.json lists as PDF text sources under sources/legis/, not every text file there. The guard's self-test plants an unlisted sources/legis/contacts.txt and still catches it. The 2023 summary prints the Legislative Counsel office's public email, so that rule shares the exemption.
+- Why: review round 1 on the eras (Astra) found any `.txt` dropped in sources/legis/ escaped the phone rule.
+- Checked: the guard passes on the repo, and its self-test rejects all eleven planted violations.
