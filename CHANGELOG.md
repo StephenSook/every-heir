@@ -3287,3 +3287,10 @@ One entry per change: what changed, why, and how it was checked.
 - What: each run in benchmarks/time-to-first-answer.json now carries `load_1m_at_start`, the machine's 1-minute load average when the run started. The medians stay over the three timings only.
 - Why: other work on the same machine slows a run. The first real timing ran while other builds were running, so the record says so instead of hiding it.
 - Checked: the record test sets a fixed load and asserts it on every run. Against the previous script it failed (2 failed). With the change, 11 pass.
+
+### List every command with its exit codes and real output on docs/commands.md
+
+- What: docs/commands.md, written by `scripts/write_commands_md.py`, has a section for each of the 44 commands: the three `everyheir` subcommands and the `model-test` modes, every file in scripts/ and every file in web/scripts/. Each gives the command line, what it does, what it reads or writes, and what each exit code means. 30 commands that are keyless, offline and read-only (or have a `--check` mode) are run for the page, which shows the exit code and stdout exactly. The rest show their `--help` text where safe and say why they weren't run (an API key, the network, Node, a live deployment, or they write tracked files).
+- Why: D8. A judge or a new reader can see what every script does and what a non-zero exit means without opening the code.
+- Guards: `--check` reruns every example and fails when any output changes. A test fails when a script or subcommand has no section, or when a listed exit code isn't in that script's source. The leak guard's file count, which differs per checkout, is shown as `<count>` and the page says so.
+- Checked: built by Codex from a brief, reviewed here, plus sections for the two scripts that landed after its base (write_model_test_md.py, time_first_answer.py) and a fix to the results writer's summary. With the writer moved away, tests/test_commands_doc.py failed (5 failed). With it, all 8 pass, and the full suite passes (1053).
