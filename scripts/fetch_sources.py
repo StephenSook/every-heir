@@ -191,8 +191,9 @@ def process(source: dict[str, Any], write: bool) -> list[str]:
     body = fetch(source["url"])
     check_kind(source, body)
     digest = hashlib.sha256(body).hexdigest()
-    origin_changed = bool(source.get("sha256")) and source["sha256"] != digest
-    if origin_changed:
+    # A changed origin, or one never pinned before, needs its extract written fresh.
+    origin_changed = source.get("sha256") != digest
+    if origin_changed and source.get("sha256"):
         was, now = source["sha256"][:12], digest[:12]
         problems.append(f"{source['id']}: origin bytes changed ({was} -> {now})")
     source["sha256"] = digest

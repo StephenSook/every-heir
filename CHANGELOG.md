@@ -3694,3 +3694,9 @@ One entry per change: what changed, why, and how it was checked.
   - statute text planted under 53-2-1 passed the supplement test;
   - the date test could pass on another act's date.
 - Checked: a missing or edited 2026 summary unverifies the era. Planted statute text fails the supplement test. A spaced "53 -2-1 through 53-2-5" covers 53-2-1, and "Code Title 53, Chapter 2" is caught. 48-7-40.27 now reads as covered in 2024.
+
+### A first PDF pin always extracts fresh text
+
+- What: `scripts/fetch_sources.py` writes a PDF source's text whenever no origin hash was pinned before, even over an existing text file.
+- Why: review round 2 on the eras (Astra) found an existing extract with no origin pin was kept, so stale text passed the next check.
+- Checked: the new test failed first. The text stayed "FIRST STATUTE" under a PDF reading "AMENDED STATUTE".

@@ -182,3 +182,27 @@ def test_a_pdf_source_re_extracts_its_text_when_the_origin_changes(
     assert len(refreshed) == 1 and "origin bytes changed" in refreshed[0]
     assert (tmp_path / "act.txt").read_text() == "AMENDED STATUTE\n"
     assert fs.process(source, write=False) == []
+
+
+def test_a_first_pdf_pin_extracts_fresh_text_even_over_an_old_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With no origin hash pinned yet, nothing ties an existing text file to this PDF."""
+    import hashlib
+
+    stale = "FIRST STATUTE\n"
+    (tmp_path / "act.txt").write_text(stale)
+    monkeypatch.setattr(fs, "REPO", tmp_path)
+    monkeypatch.setattr(fs, "fetch", lambda url: b"%PDF-1 AMENDED STATUTE")
+    monkeypatch.setattr(fs, "pdf_text", lambda body: body.decode()[7:] + "\n")
+    source = {
+        "id": "act",
+        "url": "https://example.invalid/act.pdf",
+        "content_check": "pdf",
+        "store": "pdf-text",
+        "path": "act.txt",
+        "text_sha256": hashlib.sha256(stale.encode()).hexdigest(),
+    }
+    assert fs.process(source, write=True) == []
+    assert (tmp_path / "act.txt").read_text() == "AMENDED STATUTE\n"
+    assert source["text_sha256"] == hashlib.sha256(b"AMENDED STATUTE\n").hexdigest()
