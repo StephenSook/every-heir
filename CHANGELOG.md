@@ -3957,3 +3957,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: a case is named as differing from the seal only when its deaths' eras differ, or its holdings after each death or after the last differ, with each owner list compared in any order. The provisional flag and the equal-split baseline don't count.
 - Why: review round 3 on #32 (Astra) found that a reordered owner list, or only the provisional flag flipping, read as "the same rule eras, different shares", because the line read the replay's reasons rather than the shares.
 - Checked: the new test plants both, with the reasons the replay would give, and failed first. A real share change (Roach v. Roach) is still named. The README line didn't change.
+
+### The court evidence script imports this checkout's engine
+
+- What: web/scripts/court-evidence.py puts its own checkout's `src` first on the import path, so its engine and Cypher come from the code beside it.
+- Why: review round 3 on #32 (Astra) found that a virtual environment shared with another checkout loaded that checkout's Cypher and engine digest.
+- Checked: a new test runs the script's imports and checks that the engine comes from this checkout's src.
