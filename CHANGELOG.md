@@ -3211,3 +3211,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `model-test --check` asks git whether the clone is shallow before anything else. If it is, the check stops with one problem, "--check needs the full git history, and this clone is shallow: run git fetch --unshallow", and never reads the registration commit's tree. If git can't answer, that's a problem too.
 - Why: review round 2 found that in a shallow clone `registered_commit` can return the graft root, and the commits that changed a record set can be cut off, so the check could compare against the wrong tree.
 - Checked: tests/test_record_history.py failed first. It makes a real `--depth 1` clone, checks that `check` and `check_at_registration` stop there, and checks that the registration tree is never read. CI checks out with `fetch-depth: 0`, so its run is unaffected.
+
+### Say plainly what model-test --check binds and what git can't show
+
+- What: eval/RUN-COMMANDS.md and the `input_problems` docstring now say what the check reads: the run inputs at every commit that recorded, rewrote or moved a record set, the full history, and record files with no changes git hasn't recorded. They also say what it can't see. A run made on code that was edited and put back before the commit, or never committed, leaves nothing in git, so the check binds the committed inputs, not what ran in memory.
+- Why: review round 2 asked for the limit to be stated where --check is described, so nobody reads the binding as more than it is.
+- Checked: the new test in tests/test_run_commands.py failed first, then passed with both texts in place. Every behaviour the note names is in records.py: `_record_commits`, `_uncommitted` and `history_problems`.

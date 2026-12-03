@@ -52,3 +52,14 @@ def test_facts_points_to_the_note() -> None:
     facts = json.loads((REPO_ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))["facts"]
     full = [f for k, f in facts.items() if k.startswith("model_test.full.")]
     assert full and all("eval/RUN-COMMANDS.md" in f["source"] for f in full)
+
+
+def test_the_note_and_the_check_say_what_git_cant_see() -> None:
+    """--check binds the inputs git holds at every commit that changed a record set. A run on
+    code edited and put back before the commit leaves nothing in git, and both places say so."""
+    note = " ".join(NOTE.read_text(encoding="utf-8").split())
+    assert "at every commit that recorded, rewrote or moved a record set" in note
+    assert "not what ran in memory" in note
+    doc = " ".join((records.input_problems.__doc__ or "").split())
+    assert "not what ran in memory" in doc
+    assert "reverted before the commit, or never committed" in doc

@@ -15,3 +15,5 @@ uv run --extra model-test everyheir model-test --runs 5 --max-usd 40 --label 202
 ```
 
 The full run on Dec 2 used the second line exactly: the registered command plus `--label`, because the pilot holds the date's default folder. Only the folder's name differs. `uv run everyheir model-test --check` ties each record set to its registered command by its runs per case and its dollar cap.
+
+It also reads the run inputs (the package, the Cypher, the rules, the family files and the lockfiles) at every commit that recorded, rewrote or moved a record set, and each one has to match the registration commit's. It needs the full git history to do that, and the record files can't hold changes git hasn't recorded. Git only knows what was committed, though. A run made on code that was edited and put back before the commit, or never committed at all, leaves nothing to find. So the check binds the committed inputs, not what ran in memory.

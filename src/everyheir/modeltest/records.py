@@ -433,9 +433,11 @@ def _uncommitted(root: Path, folder: Path) -> list[str] | None:
 
 
 def input_problems(root: Path, commit: str) -> list[str]:
-    """Every commit that added, rewrote, deleted or re-added a file in a record set's folder must
-    have the registration commit's run inputs. Git can't show a file edited but never committed
-    while a run was going, so this binds the committed inputs only."""
+    """Every commit that added, rewrote, deleted, re-added or moved a file in a record set's
+    folder must have the registration commit's run inputs, and the folder must match HEAD.
+
+    This binds the inputs git holds at those commits, not what ran in memory. A run made on code
+    that was edited and reverted before the commit, or never committed, leaves nothing in git."""
     found: list[str] = []
     for folder in sorted(p for p in (root / RECORDS).glob("*") if (p / "runs.json").is_file()):
         name = f"{RECORDS}/{folder.name}"
