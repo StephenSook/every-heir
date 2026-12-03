@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- The judge page has a fourth step, "Try your own family", whose link opens Start your own family directly with focus on its heading; the link is replaced in the address bar so Back or a reload does not reopen the form.
 - Start your own family also skips the widow's election when any chain of child links runs 31 generations below the holder, because the engine refuses that family (descent_too_deep) before it reads the election. Found by the third-family review.
 - Each path step now says whose death passed the share, when, and under which period of Georgia law, for example "J. J. Reed died between January 1, 1898 and December 31, 1899. Code of 1863 through the Code of 1933: the widow elects a child's part or dower." The date comes from that person in the graph and the title from the rule the death settled under, on the path panel and the worksheet, for court and private families alike.
 - A refused edit now shows "Not updated. Shares unchanged." directly under the headline until the refusal is dismissed, an edit or undo succeeds, the date changes or Replay starts (a date change or Replay also clears the refusal cards; the "Refused edits" log keeps them). On Start your own family the refusal card, next to Work out shares, has a "Fix this" button that moves focus to the field the refusal names (the child-link question, the widow's election, the spouse's sex, the death date or the share).

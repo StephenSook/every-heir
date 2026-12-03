@@ -39,6 +39,11 @@ export function JudgePage({ revealHood }: { revealHood: boolean }) {
         <p><a href="#/check">Open the court check</a> or run it from the repo.</p>
         <Command command={quickStart} />
       </li>
+      <li>
+        <h2>Try your own family</h2>
+        <p><a href="#/?start=own">Start your own family</a></p>
+        <p>Use the 1899 court death button, or enter a family.</p>
+      </li>
     </ol>
     <details class="record-disclosure">
       <summary>Install for offline use</summary>

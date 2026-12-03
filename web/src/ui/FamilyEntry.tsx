@@ -12,20 +12,33 @@ export function FamilyEntry({ family, initial, send, onRead, onError }: {
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   onRead: (value: Snapshot) => void; onError: () => void;
 }) {
-  const { view } = useRoute(false);
-  const [entering, setEntering] = useState(false);
+  const { path, params, view } = useRoute(false);
+  const startFromLink = path === '/' && params.get('start') === 'own';
+  const [entering, setEntering] = useState<'manual' | 'link'>();
   const [own, setOwn] = useState<{ revision: number; result: OwnView }>();
-  const formVisible = entering && view === '/';
+  const formVisible = !!entering && view === '/';
   const ownVisible = !!own && (view === '/' || view === '/worksheet');
 
+  useLayoutEffect(() => {
+    if (startFromLink) {
+      setEntering('link');
+      history.replaceState(history.state, '', '#/');
+      // replaceState does not fire the event our hash router listens for.
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    } else if (entering === 'link' && view !== '/') {
+      setEntering(undefined);
+      void send({ kind: 'own_discard' }).catch(onError);
+    }
+  }, [startFromLink, entering, view, send, onError]);
+
   function startOwn() {
-    setEntering(true);
+    setEntering('manual');
     goTo('#/');
     window.scrollTo(0, 0);
   }
 
   function closeEntry() {
-    setEntering(false);
+    setEntering(undefined);
     goTo('#/');
     window.scrollTo(0, 0);
     requestAnimationFrame(() => document.querySelector<HTMLElement>('#land h1')?.focus({ preventScroll: true }));
@@ -61,7 +74,7 @@ export function FamilyEntry({ family, initial, send, onRead, onError }: {
     {entering && <div hidden={!formVisible}>
       <OwnFamilyForm courtFacts={family.facts} send={send} replacing={!!own} cancel={own ? cancelDraft : court} show={(result) => {
         setOwn((previous) => ({ result, revision: (previous?.revision ?? 0) + 1 }));
-        setEntering(false);
+        setEntering(undefined);
         onRead(result.snapshot);
       }} />
     </div>}
