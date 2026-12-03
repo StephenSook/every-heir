@@ -205,7 +205,7 @@ A held-out family is written by someone the builder never talks to about the cas
 and no family. To enter a family that isn't from a court opinion, copy it, open the copy for
 writing, and make the calls below in order. Nothing here is a family file, so no quotes are
 needed. `vectors/from-empty.json` makes these calls for a family with role names only and
-records what each one gives, including one call the engine refuses. It's a test fixture, not
+records what each one gives, including 3 calls the engine refuses. It's a test fixture, not
 evidence.
 
 ### What settle needs

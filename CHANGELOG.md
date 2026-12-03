@@ -3415,3 +3415,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: tests/test_no_play_store_claims.py reads the README, AGENTS.md, every docs/*.md, web/index.html, web/src, web/public and the iPhone store text, and fails on "google play", "play store", "play console" or "get it on play", naming each hit as file:line. It also checks that the README's phone-apps paragraph still says the Android app ships as a signed APK on the release, and that the scan read at least 10 files including the README. A planted control in a temp folder proves the scanner reports each form and passes "get it on your phone".
 - Why: D22. Google Play's closed-test rule (12 testers for 14 days) rules out a Play listing before judging, so the Android app ships only as the signed APK on the GitHub release.
 - Checked: built by Codex from a brief, reviewed here (the pattern narrowed from "get it on" to "get it on play", so ordinary prose doesn't trip it). With the scanner disabled, the planted-control test failed. With it, all three tests pass on the current tree (107 files, no hits).
+
+### Count the from-empty vector's refused calls correctly in the README and family-format
+
+- What: the README and docs/family-format.md said `vectors/from-empty.json` has "one call the engine refuses". It has 3. Both now say so, and tests/test_from_empty_docs.py counts the refused steps in the vector and checks each doc states that number.
+- Why: D23 item 4, from the cross-lane audit.
+- Checked: built by Codex from a brief, reviewed here. Against the old docs the new test failed for both files. With the fix it passes, and so do tests/test_readme.py and the commands page check.
