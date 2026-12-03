@@ -49,6 +49,9 @@ struct AddRelativeSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Palette.paper.ignoresSafeArea())
+            // A solid bar behind Cancel and Close, so scrolled text never shows under the button.
+            .toolbarBackground(Palette.paper, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
