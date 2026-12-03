@@ -205,3 +205,33 @@ def test_renunciation_and_the_exact_floor_count_are_named_as_limits() -> None:
     rules = json.loads((REPO_ROOT / "rules/georgia.json").read_text(encoding="utf-8"))
     (era,) = [e for e in rules["eras"] if e["id"] == "ga-1985-ocga-53-4-2"]
     assert "renounce" in era["note"]
+
+
+FLOOR_LIMIT = (
+    "When the 1982 to 1985 widow's floor of one-fifth applies, the share cites the child's-part"
+    " sentence, not the one-fifth clause."
+)
+
+
+def test_the_readme_names_the_1982_floor_citation_limit_while_it_holds() -> None:
+    """Six child lines in 1983 give the widow her floor of 1/5. Her share cites the
+    child's-part quote, which stops before the one-fifth clause. The README says so, and this
+    fails once the floor share cites the clause, so the line comes out with the fix."""
+    later = date(2030, 1, 1)
+    g = Graph.new(book=load_rules(REPO_ROOT))
+    with closing(g):
+        g.add_person("h", "husband", died=(date(1983, 6, 1), date(1983, 6, 1)), sex="M")
+        g.add_holding("h", "t", "the tract", 1, 1)
+        g.add_person("w", "widow", alive_on=later, sex="F")
+        g.add_marriage("h", "w")
+        for i in range(1, 7):
+            g.add_person(f"c{i}", f"child {i}", alive_on=later)
+            g.add_child(f"c{i}", "h")
+        result = g.settle("h")
+    assert isinstance(result, Settlement), result
+    assert result.era_id == "ga-1982-ocga-53-4-2"
+    (widow,) = [s for s in result.shares if s.heir == "w"]
+    assert Fraction(widow.num, widow.den) == Fraction(1, 5)
+    assert widow.quote_id == "spouse-and-descendants" and "fifth" not in widow.quote_text
+    readme = " ".join((REPO_ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert FLOOR_LIMIT in readme

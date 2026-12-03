@@ -3850,3 +3850,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the README's MCP section says the entry tools take each child link as the facts state it and don't ask the eligibility question, which the web app and the phone apps ask. The adoption limit now says the question comes "in the web app or a phone app".
 - Why: the cross-lane audit found the README said every family you enter yourself answers the question, but `add_child_link` takes only the two ids.
 - Checked: the new test failed first. It also checks that add_child_link's schema holds only child and parent.
+
+### The README names the 1982 floor citation as a limit
+
+- What: a README limit line says that when the 1982 to 1985 widow's floor of one-fifth applies, the share cites the child's-part sentence, not the one-fifth clause.
+- Why: from the eras' review. The 1985 era's quote already holds its one-fourth clause, but the 1982 era's child's-part quote stops before the one-fifth clause. Changing the citation needs all four engines and their parity vectors at once, so it waits until after build 8.
+- Checked: the new test settles six child lines in 1983 to a widow's 1/5 citing spouse-and-descendants without "fifth". It failed first on the missing line, and it fails again once the citation is fixed, so the line comes out with the fix.
