@@ -4037,3 +4037,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `SpouseRule` carries `floorQuote`, the app's `StoreRows.kt` reads it from the shared death context, and `Settle.kt` cites it when the floor beats a child's part, else `spouse-and-descendants`. The core test's `VectorJson.kt` reads each era row's `floor_quote`.
 - Why: Android had to cite the same line as the Python engine for the 1983 widow.
 - Checked: `./gradlew :core:test` failed first on the 1983 widow's core vector, then passed. The app module needs the local relate-android build, so `OwnFamilyGenerationsTest` and ci-local run on the emulator.
+
+### The 1982 floor tests write out the quote they expect
+
+- What: `assert_shares` in `tests/test_eras_1982_1997.py` takes a floor share's expected quote from a map in the test (`FLOOR_QUOTE_BY_ERA`), not from the engine's own `floor_quote()`.
+- Why: review round 1 on #40 (Astra) found the June 1985 boundary case still passed with the one-fifth mapping removed, because the expected answer came from the code under test.
+- Checked: with the 1/5 mapping removed from `engine.py`, the 1985-06-30 boundary case now fails. With it restored, the file passes.

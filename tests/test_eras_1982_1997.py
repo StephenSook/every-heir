@@ -15,6 +15,9 @@ from everyheir.rules import REPO_ROOT, RuleBook, load_rules
 
 CODE = "ga-1982-ocga-53-4-2"
 AMENDMENT = "ga-1985-ocga-53-4-2"
+# The quote a floor share cites, written out here and not read from the engine. The 1985 era's
+# one-fourth sits inside its spouse-and-descendants sentence, so it has no entry.
+FLOOR_QUOTE_BY_ERA = {CODE: "one-fifth"}
 
 
 @pytest.fixture(scope="module")
@@ -56,8 +59,6 @@ def assert_shares(
     assert isinstance(result, Settlement), result
     assert result.era_id == era_id
     assert {s.heir: Fraction(s.num, s.den) for s in result.shares} == expected
-    from everyheir.engine import floor_quote
-
     quotes = {q.id: q for q in book.era(era_id).quotes}
     for share in result.shares:
         line = "children-first-degree"
@@ -65,7 +66,7 @@ def assert_shares(
             line = "spouse-alone" if len(expected) == 1 else "spouse-and-descendants"
             # A share above a child's part is the floor, and rests on the clause that sets it.
             if len(expected) > 1 and expected[share.heir] > Fraction(1, len(expected)):
-                line = floor_quote(book.era(era_id)) or line
+                line = FLOOR_QUOTE_BY_ERA.get(era_id, line)
         assert share.quote_id == line
         assert share.quote_text == quotes[line].text
         assert share.source_url == quotes[line].url
