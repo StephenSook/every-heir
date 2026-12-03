@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import type { FamilyExport } from '../engine/export-types';
 import type { Refusal, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
@@ -22,6 +22,56 @@ import { goTo, useRoute } from './router';
 import { Worksheet } from './Worksheet';
 
 type Notice = { id: number; refusal: Refusal; name?: string };
+type Facts = FamilyExport['facts'];
+type Deaths = FamilyExport['deaths'];
+
+function deathTimeline(facts: Facts, deaths: Deaths) {
+  const settled = new Set(deaths.filter((death) => death.settled).map(({ person }) => person));
+  const dates = facts.people.filter(({ id, died_to }) => died_to && settled.has(id))
+    .sort((a, b) => a.died_to!.localeCompare(b.died_to!));
+  const ticksByYear = new Map<number, DateTick>();
+  for (const { name, died_to } of dates) {
+    const asof = died_to!;
+    const year = Number(asof.slice(0, 4));
+    const previous = ticksByYear.get(year);
+    ticksByYear.set(year, { year, asof, deaths: [...(previous?.deaths ?? []), name] });
+  }
+  return { dates, ticksByYear, ticks: [...ticksByYear.values()] };
+}
+
+function asofForYear(year: number, ticks: ReadonlyMap<number, DateTick>) {
+  return ticks.get(year)?.asof ?? `${year}-12-31`;
+}
+
+function uncertaintyNote(names: string[]) {
+  return names.length ? `Death date uncertain for ${names.join(', ')}.` : '';
+}
+
+export function longestAsOfNote(facts: Facts, deaths: Deaths) {
+  const { ticks, ticksByYear } = deathTimeline(facts, deaths);
+  const ranges = facts.people.filter(({ died_from, died_to }) => died_from && died_to && died_from < died_to);
+  if (!ranges.length) return '';
+
+  let longest = '';
+  function consider(asof: string) {
+    const names = ranges.filter(({ died_from, died_to }) => died_from! <= asof && asof < died_to!)
+      .map(({ name }) => name);
+    const note = uncertaintyNote(names);
+    if (note.length > longest.length) longest = note;
+  }
+
+  if (ticks.length) {
+    const max = ticks.at(-1)!.year + 1;
+    for (let year = ticks[0].year - 1; year <= max; year++) consider(asofForYear(year, ticksByYear));
+  } else {
+    // An unsettled export has no slider ticks. Size from the recorded deaths' first possible dates.
+    const recorded = new Set(deaths.map(({ person }) => person));
+    for (const { id, died_from } of ranges) {
+      if (recorded.has(id)) consider(died_from!);
+    }
+  }
+  return longest;
+}
 
 function peopleOnPaths(paths: Snapshot['paths'], owners: string[]) {
   const people = new Set(owners);
@@ -81,17 +131,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const worksheetToday = routePath === '/worksheet' && params.get('date') === 'today';
   const today = new Date().toLocaleDateString('sv-SE');
   const todayResult = todayRead?.facts === facts ? todayRead : undefined;
-  const settled = new Set(deaths.filter((death) => death.settled).map(({ person }) => person));
-  const dates = facts.people.filter(({ id, died_to }) => died_to && settled.has(id))
-    .sort((a, b) => a.died_to!.localeCompare(b.died_to!));
-  const ticksByYear = new Map<number, DateTick>();
-  for (const { name, died_to } of dates) {
-    const asof = died_to!;
-    const year = Number(asof.slice(0, 4));
-    const previous = ticksByYear.get(year);
-    ticksByYear.set(year, { year, asof, deaths: [...(previous?.deaths ?? []), name] });
-  }
-  const ticks = [...ticksByYear.values()];
+  const { dates, ticksByYear, ticks } = useMemo(() => deathTimeline(facts, deaths), [facts, deaths]);
+  const noteSizer = useMemo(() => longestAsOfNote(facts, deaths), [facts, deaths]);
   const year = Number(snapshot.asof.slice(0, 4));
   const firstYear = ticks[0].year - 1;
   const lastYear = ticks.at(-1)!.year;
@@ -184,7 +225,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     setCrossing(undefined);
     const activeDate = reading.current ? wanted.current : snapshot.asof;
     const nextYear = typeof year === 'number' ? year : year(Number(activeDate.slice(0, 4)));
-    const asof = linkedDate ?? ticksByYear.get(nextYear)?.asof ?? `${nextYear}-12-31`;
+    const asof = linkedDate ?? asofForYear(nextYear, ticksByYear);
     wanted.current = asof;
     if (reading.current) return;
     reading.current = true;
@@ -344,9 +385,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         setReplayMode(undefined);
         void choose(year);
       }} />
-      <p class="asof-note asof-note-slot">{snapshot.unclear.length > 0
-        ? `Death date uncertain for ${snapshot.unclear.map((id) => names.get(id) ?? id).join(', ')}.`
-        : null}</p>
+      <div class="asof-note-wrap">
+        <p class="asof-note-sizer" aria-hidden="true">{noteSizer}</p>
+        <p class="asof-note asof-note-slot">{uncertaintyNote(snapshot.unclear.map((id) => names.get(id) ?? id))}</p>
+      </div>
     </LandBar>
     {privateFamily && <p class="asof-note">No sale or gift by an heir is recorded, and deeds are not read.</p>}
     {refusedLog.length > 0 && <details class="refused-log">

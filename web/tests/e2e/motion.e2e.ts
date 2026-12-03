@@ -225,14 +225,24 @@ test('land_bar_holds_still_across_the_replay', async ({ page }) => {
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await slider.focus();
+  const maxYear = await slider.evaluate((input: HTMLInputElement) => Number(input.max));
   const holdings = page.locator('[data-holdings-asof]');
   const stage = page.locator('.land-stage');
   const note = page.locator('.asof-note');
+  const noteSlot = page.locator('.asof-note-wrap');
+  const noteSizer = noteSlot.locator('.asof-note-sizer');
   const stepTops: number[] = [];
   const stepDetailsTops: number[] = [];
-  for (let year = firstYear; year <= lastYear; year++) {
+  for (let year = firstYear; year <= maxYear; year++) {
     await slider.press(year === firstYear ? 'Home' : 'ArrowRight');
     await expect(holdings).toHaveAttribute('data-holdings-asof', new RegExp(`^${year}-`));
+    await expect(note).toHaveCSS('max-width', 'none');
+    await expect(noteSizer).toHaveCount(1);
+    const heights = await noteSlot.evaluate((slot) => ({
+      slot: slot.getBoundingClientRect().height,
+      sizer: slot.querySelector('.asof-note-sizer')!.getBoundingClientRect().height,
+    }));
+    expect(heights.slot).toBe(heights.sizer);
     const { top, detailsTop } = await stage.evaluate((element) => {
       window.scrollTo(0, 0);
       return {
