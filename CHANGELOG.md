@@ -3379,3 +3379,33 @@ One entry per change: what changed, why, and how it was checked.
 - What: `scripts/time_first_answer.py` reads `git status -z` entry by entry and lets through the entry for its `--out` file whatever its status, untracked or modified. Any other changed or untracked path still refuses, and both paths of a rename count.
 - Why: since the record was committed, a warm run rewrote it, git showed it as modified, and the cold run that followed refused with "source repo has uncommitted changes". The 2026-12-03 cold timing had to write to a copy.
 - Checked: built by Codex from a brief, reviewed here. With the previous timer, the new tracked-record test failed (1 failed). With the fix, the timer's 23 tests pass, and so do the commands and benchmarks page tests.
+
+### Print this clone's MCP config with scripts/mcp_config.py
+
+- What: `uv run python scripts/mcp_config.py` prints the two MCP servers the README shows (`every-heir`, the read-only `relate serve`, and `every-heir-entry`, `uv run everyheir mcp`) with this clone's absolute store path and `--directory`, so a client started from any folder works. It exits 1 with a plain message if the store is missing. One README line under the MCP config points at it, and docs/commands.md lists it with this repo's root shown as `<repo>`.
+- Why: D17. The README's config uses a relative store path, which only works when the client starts from the repo root.
+- Checked: built by Codex from a brief, reviewed here (the README line moved to its own paragraph so "Ask it" still means the server). Without the script, tests/test_mcp_config.py failed (2 failed). With it, the test checks valid JSON, an existing absolute store path, this repo as the uv directory, and every other field equal to the README's config. claims_grep, the commands page check, ruff and mypy pass.
+
+### Say that the local CI script's web checks need Node 22.13 or later
+
+- What: the README sentence on `bash scripts/ci_local.sh` now says its web checks need Node 22.13 or later. tests/test_ci_local_readme.py reads the version from web/README.md's "Run these commands from `web/` with Node ... or later" line and checks the README states the same one, so the two can't drift.
+- Why: D18. Only web/README.md said which Node the web checks need.
+- Checked: built by Codex from a brief, reviewed here. Against the old README the test failed (1 failed). With the clause, it and tests/test_readme.py pass, and the commands page and claims_grep checks pass.
+
+### Put the git clone line at the top of the quick start
+
+- What: the README's keyless quick start now opens with `git clone https://github.com/StephenSook/every-heir.git && cd every-heir` in its own block, above the one-line JUDGE-QUICK-START block, which stays exactly `bash scripts/judge-demo.sh` for the submission kit's reader. tests/test_quick_start_clone.py checks the clone block sits before that block and that its owner and repo match `git remote get-url origin` when there is one. docs/commands.md is rebuilt because `relate_footprint.py` prints README line numbers, which moved.
+- Why: D19. A judge copying the quick start gets the clone too. The URL works once the repo is public, which happens before judging.
+- Checked: built by Codex from a brief, reviewed here. Against the old README the test failed (1 failed). With the block, it, tests/test_readme.py and tests/test_commands_doc.py pass, and claims_grep passes.
+
+### Pin the test suite to Python 3.13 with .python-version
+
+- What: `.python-version` at the repo root holds 3.13, so `uv run` uses the same Python as CI (both workflows set `python-version: "3.13"`) and the Dockerfile (`python:3.13-bookworm`). The README's `ci_local.sh` paragraph says the suite runs on 3.13 and why. tests/test_python_pin.py checks the pin, every workflow's `python-version`, the Dockerfile's Python base and the README sentence agree. `requires-python` stays `>=3.12`, since judge-demo.sh's plain-python3 fallback promises 3.12 and doesn't run the docs checks.
+- Why: D20. argparse wraps `--help` text differently on 3.12, so docs/commands.md's check failed on a 3.12 environment while passing in CI.
+- Checked: built by Codex from a brief, reviewed here. Without the pin the new test failed (1 failed). With it, the test, tests/test_readme.py and tests/test_commands_doc.py pass, `uv run` reports Python 3.13.13, and ruff passes.
+
+### Keep docs/commands.md the same when unrelated files or claims are added
+
+- What: the command guide no longer pastes output that counts the repo's own files. The `relate_footprint.py` block shows the first path for each feature, without line numbers, the "(+N more)" counts or the "walked N files" count, and points at the new `relate_footprint.py --list`, which prints every match with its line number (the default output and exit codes are unchanged). The `claims_grep.py` block shows only its summary line, with `<count>` for each total. Each shortened block says what was left out and how to see it in full. The commands still run in tests/test_commands_doc.py, and each script keeps its own floor.
+- Why: D21. Any lane that added a file or a claims row made the page stale, and the web lane hit that twice.
+- Checked: built by Codex from a brief, reviewed here. tests/test_commands_doc_stability.py renders the page with and without an unrelated web/src file, and with and without a new claims row. Against the previous writer it failed (3 failed). With the change it passes, and so do tests/test_commands_doc.py and tests/test_readme.py. `write_commands_md.py --check`, relate_footprint, claims_grep, ruff and mypy pass.

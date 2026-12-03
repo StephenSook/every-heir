@@ -106,6 +106,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("root", nargs="?", default=str(Path(__file__).resolve().parents[1]))
     parser.add_argument("--min", type=int, default=0, help="fail below this many families")
+    parser.add_argument("--list", action="store_true", help="show every match with its line number")
     args = parser.parse_args(argv)
     found, walked = footprint(Path(args.root))
     if walked == 0:
@@ -113,7 +114,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     for family in FAMILIES:
         hits = found.get(family.number)
-        where = f"{hits[0]} (+{len(hits) - 1} more)" if hits else "-"
+        where = "-"
+        if hits:
+            where = "\n    ".join(hits) if args.list else f"{hits[0]} (+{len(hits) - 1} more)"
         print(f"{family.number:2} {'yes' if hits else 'no ':3} {family.name}: {where}")
     print(f"{len(found)} of 24 capability families on the judged path (walked {walked} files)")
     if len(found) < args.min:
