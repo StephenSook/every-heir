@@ -20,7 +20,7 @@ test('no_horizontal_scroll_on_any_route', async ({ page }) => {
       await expectReady(page);
       await expect(page.locator(selector).first()).toBeVisible();
       if (hash === '#/check') {
-        await page.getByText('Exact output of everyheir check-opinions', { exact: true }).click();
+        await page.getByText('Last lines of everyheir check-opinions', { exact: true }).click();
         await page.getByText('Compare court figures', { exact: true }).click();
       }
       if (hash.startsWith('#/owner/')) {

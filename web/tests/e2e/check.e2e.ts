@@ -32,7 +32,7 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   await expect(main.getByText('Sealed means the engine answers were saved before the court answers were added.')).toBeVisible();
   await expect(main.getByText(`${dev.decided_matched} of ${dev.decided_total} court figures matched.`)).toBeVisible();
 
-  const disclosure = main.getByText('Exact output of everyheir check-opinions', { exact: true });
+  const disclosure = main.getByText('Last lines of everyheir check-opinions', { exact: true });
   const output = main.locator('pre[data-court-output]');
   await expect(output).toHaveCount(1);
   await expect(output).toBeHidden();

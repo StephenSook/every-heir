@@ -80,7 +80,7 @@ export function CourtCheckTable({ caseId }: { caseId: string | null }) {
       <CourtScore heading="Development check: Reed v. Norman" counts={evidence.development} />
     </div>
     <details class="record-disclosure">
-      <summary>Exact output of everyheir check-opinions</summary>
+      <summary>Last lines of everyheir check-opinions</summary>
       <pre class="exact-output" data-court-output><code>{evidence.output}</code></pre>
     </details>
     <details class="record-disclosure" ref={compare}>
