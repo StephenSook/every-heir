@@ -81,3 +81,35 @@ test('asks for a widow election when the entered facts use that rule', async ({ 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('2 owners');
   await expect(page.locator('.land-case time')).toHaveAttribute('datetime', '1920-01-04');
 });
+
+test('clears the widow election when the spouse changes', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  await page.getByLabel('Date of death or range').fill('1950-05-01');
+  await eligibility.selectOption('yes');
+
+  const heirs = page.getByRole('group', { name: 'Heirs', exact: true });
+  await heirs.getByRole('button', { name: 'Add an heir' }).click();
+  const replacement = heirs.getByRole('group', { name: 'Heir 3', exact: true });
+  await replacement.getByLabel('Name or role').fill('Second spouse');
+  await replacement.getByRole('combobox', { name: 'Survival evidence' }).selectOption('alive');
+  await replacement.getByLabel('Evidence date').fill('1951-01-01');
+
+  // Keep the election field visible while editing the first marriage.
+  await page.getByRole('button', { name: 'Add a marriage' }).click();
+  const secondMarriage = page.getByRole('group', { name: 'Marriage 2', exact: true });
+  await secondMarriage.getByRole('combobox', { name: 'Surviving spouse' }).selectOption({ label: 'Spouse' });
+  await secondMarriage.getByRole('combobox', { name: "Spouse's sex" }).selectOption('F');
+  const election = page.getByRole('combobox', { name: "Widow's election" });
+  await election.selectOption({ label: 'Dower' });
+
+  const firstMarriage = page.getByRole('group', { name: 'Marriage 1', exact: true });
+  await firstMarriage.getByRole('combobox', { name: 'Surviving spouse' }).selectOption({ label: 'Second spouse' });
+  await expect(election).toHaveValue('');
+  await firstMarriage.getByRole('combobox', { name: "Spouse's sex" }).selectOption('F');
+  await secondMarriage.getByRole('button', { name: 'Remove marriage' }).click();
+  await expect(election.locator('option:checked')).toHaveText('Unknown');
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(page.getByRole('alert')).toContainText('election_unknown');
+});

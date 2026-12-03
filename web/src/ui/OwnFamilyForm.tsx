@@ -61,6 +61,7 @@ export function OwnFamilyForm({ send, show, cancel, replacing }: {
 
   const people = [{ id: holderId, name: holder.trim() }, ...heirs];
   const dates = deathSpan(death);
+  const selectedSpouses = marriages.map(({ spouse }) => spouse).filter(Boolean);
   const electionNeeded = !!dates && electionEras?.some(({ start, end }) => start <= dates[0] && (!end || dates[1] < end))
     && marriages.some(({ spouse, sex }) => sex === 'F' && heirs.some((heir) => heir.id === spouse && survives(heir, dates[1])))
     && survivesInChildLine(heirs, children, dates[1]);
@@ -216,7 +217,7 @@ export function OwnFamilyForm({ send, show, cancel, replacing }: {
       </fieldset>
       {electionNeeded && <fieldset disabled={busy}>
         <legend>Election</legend>
-        <label>Widow's election <select name="election">
+        <label>Widow's election <select key={JSON.stringify(selectedSpouses)} name="election">
           <option value="">Unknown</option><option value="child_part">Child's part</option><option value="dower">Dower</option>
           <option value="none">No election of a child's part</option>
         </select></label>
