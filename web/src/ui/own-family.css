@@ -48,6 +48,7 @@
   --action-wipe: var(--forest);
   background-color: var(--green);
   color: var(--paper);
+  font: inherit;
 }
 .own-family :is(input, select):disabled, .own-family button:disabled { opacity: .7; }
 .own-tract { overflow-wrap: anywhere; }

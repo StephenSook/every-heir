@@ -3,6 +3,19 @@ import { fillOwnFamily } from './own-family-fixture';
 import { expectAccessible, expectReady } from './privacy';
 import { sizedFacts } from '../fixtures/sized-family';
 
+test('family form buttons use the same type size as Replay', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const fontSize = await page.getByRole('button', { name: 'Replay from 1898' })
+    .evaluate((button) => getComputedStyle(button).fontSize);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  const primary = page.getByRole('button', { name: 'Work out shares', exact: true });
+  const back = page.getByRole('button', { name: 'Back to court family', exact: true });
+  expect(parseFloat(fontSize)).toBeGreaterThanOrEqual(16);
+  await expect(primary).toHaveCSS('font-size', fontSize);
+  await expect(back).toHaveCSS('font-size', fontSize);
+});
+
 test('the engine button name includes its visible verification text', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);

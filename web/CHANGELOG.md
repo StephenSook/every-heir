@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- "Work out shares" uses the same type size as the buttons beside it and the Land page's Replay button.
 - Start your own family now has the header Menu, with Land, Court check, Judge path and Under the hood.
 - Compare court figures shows each case's verdict as a chip with an icon and the word (matched, refused, no decided figures, differs) and a Development or Held-out tag read at build time from each family export's set field.
 - The judge page has a fourth step, "Try your own family", whose link opens Start your own family directly with focus on its heading; the link is replaced in the address bar so Back or a reload does not reopen the form.
