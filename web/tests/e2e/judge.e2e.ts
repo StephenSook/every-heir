@@ -50,3 +50,37 @@ test('judge step four opens and focuses the family form once', async ({ page }) 
   await expectReady(page);
   await expect(heading).toHaveCount(0);
 });
+
+test('a typed draft from the judge link survives a visit to the check page', async ({ page }) => {
+  await page.goto('./#/?start=own');
+  await expectReady(page);
+  const holder = page.getByLabel('First holder', { exact: true });
+  await holder.fill('Judge link holder');
+
+  // Change the route in the page (the phone header has no route links, and goto would reload).
+  await page.evaluate(() => { location.hash = '#/check'; });
+  await expect(page.getByRole('heading', { name: 'Court check', exact: true, level: 1 })).toBeVisible();
+  await expect(holder).toBeHidden();
+  await page.evaluate(() => { location.hash = '#/'; });
+  await expect(holder).toBeVisible();
+  await expect(holder).toHaveValue('Judge link holder');
+});
+
+test('the judge link focuses an open form and keeps its draft', async ({ page }) => {
+  await page.goto('./#/');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  const holder = page.getByLabel('First holder', { exact: true });
+  await holder.fill('Button draft holder');
+
+  await page.goto('./#/?start=own');
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.getByRole('heading', { name: 'Start your own family', exact: true })).toBeFocused();
+
+  await page.evaluate(() => { location.hash = '#/check'; });
+  await expect(page.getByRole('heading', { name: 'Court check', exact: true, level: 1 })).toBeVisible();
+  await expect(holder).toBeHidden();
+  await page.evaluate(() => { location.hash = '#/'; });
+  await expect(holder).toBeVisible();
+  await expect(holder).toHaveValue('Button draft holder');
+});

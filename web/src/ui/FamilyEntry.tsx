@@ -21,7 +21,8 @@ export function FamilyEntry({ family, initial, send, onRead, onError }: {
 
   useLayoutEffect(() => {
     if (startFromLink) {
-      setEntering('link');
+      if (entering) document.querySelector<HTMLElement>('#land .own-family > :is(h1, h2)')?.focus();
+      else setEntering('link');
       history.replaceState(history.state, '', '#/');
       // replaceState does not fire the event our hash router listens for.
       window.dispatchEvent(new HashChangeEvent('hashchange'));
@@ -72,7 +73,8 @@ export function FamilyEntry({ family, initial, send, onRead, onError }: {
     <Land family={family} initial={initial} send={send} onRead={onRead} onError={onError}
       hidden={formVisible || ownVisible} startOwn={startOwn} />
     {entering && <div hidden={!formVisible}>
-      <OwnFamilyForm courtFacts={family.facts} send={send} replacing={!!own} cancel={own ? cancelDraft : court} show={(result) => {
+      <OwnFamilyForm courtFacts={family.facts} send={send} replacing={!!own} cancel={own ? cancelDraft : court}
+        onDraftInput={entering === 'link' ? () => setEntering('manual') : undefined} show={(result) => {
         setOwn((previous) => ({ result, revision: (previous?.revision ?? 0) + 1 }));
         setEntering(undefined);
         onRead(result.snapshot);
