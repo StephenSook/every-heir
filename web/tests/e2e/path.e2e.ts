@@ -13,6 +13,26 @@ function shareButton(page: Page, owner: string) {
   return page.locator(`[data-owner="${owner}"]`).getByRole('button');
 }
 
+test('each_step_names_the_death_and_the_era', async ({ page }) => {
+  const death = reed.deaths.find(({ person }) => person === 'jj-reed')!;
+  const rules = parseExport(readFileSync(new URL('../../../data/export/rules-only.json', import.meta.url), 'utf8'));
+  const rule = rules.store?.nodes.find(({ labels, properties }) =>
+    labels.includes('Rule') && properties.id === death.era);
+  const title = rule?.properties.title;
+  if (typeof title !== 'string' || !title) throw new Error(`Missing rule title for ${death.era}.`);
+  const wording = `J. J. Reed died between January 1, 1898 and December 31, 1899. ${title}.`;
+
+  await page.goto('./#/owner/jc-reed?asof=1920-12-31');
+  await expectReady(page);
+  const line = page.locator('[data-share-path] .path-line').nth(1);
+  await expect(line.locator('[data-path-step]').first().getByText(wording, { exact: true })).toBeVisible();
+
+  await page.goto('./#/worksheet?asof=1920-12-31');
+  await expectReady(page);
+  const printedLine = page.locator('[data-worksheet-owner="jc-reed"] [data-worksheet-line]').nth(1);
+  await expect(printedLine.locator('ol > li').first().getByText(wording, { exact: true })).toBeVisible();
+});
+
 test('jc_reed_has_two_lines_summing_to_five_eighths', async ({ page, viewport }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

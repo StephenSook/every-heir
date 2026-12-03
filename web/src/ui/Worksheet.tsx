@@ -6,7 +6,7 @@ import type { Share } from '../engine/rational';
 import { dateText } from './answer';
 import { ActionBlock } from './ActionBlock';
 import { orderLandRows } from './land-layout';
-import { formatPathLine, fraction } from './path-text';
+import { formatPathLine, fraction, pathDeathText } from './path-text';
 import { ownerStatus, signatureLimit } from './SignatureList';
 import { StatuteQuote } from './StatuteQuote';
 
@@ -69,12 +69,16 @@ export function Worksheet({ family, people, asof, snapshot, failed, edited, ownS
               return <div data-worksheet-line key={index}>
                 <h3>Path {index + 1} · {product}</h3>
                 <p>{names.get(start) ?? start} · {fraction(initial)}</p>
-                {steps.length ? <ol>{steps.map(({ from, to, statute }, step) => <li key={to}>
-                  <p><strong>{names.get(to) ?? to}</strong></p>
-                  <p>{transfers[step]}</p>
-                  <StatuteQuote statute={statute} />
-                  {ownStore && childLineAssumptions(from, to, family.facts.child_of, names).map((line) => <p key={line}>{line}</p>)}
-                </li>)}</ol> : <p>{ownStore ? 'Original holding entered for this family.' : 'Original holding from the court record.'}</p>}
+                {steps.length ? <ol>{steps.map((step, i) => {
+                  const { from, to, statute } = step;
+                  return <li key={to}>
+                    <p><strong>{names.get(to) ?? to}</strong></p>
+                    <p>{transfers[i]}</p>
+                    <p>{pathDeathText(step, names)}</p>
+                    <StatuteQuote statute={statute} />
+                    {ownStore && childLineAssumptions(from, to, family.facts.child_of, names).map((line) => <p key={line}>{line}</p>)}
+                  </li>;
+                })}</ol> : <p>{ownStore ? 'Original holding entered for this family.' : 'Original holding from the court record.'}</p>}
                 <p>{factors} = <strong>{product}</strong></p>
               </div>;
             })}

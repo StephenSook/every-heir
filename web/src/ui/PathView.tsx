@@ -4,7 +4,7 @@ import { childLineAssumptions } from '../engine/child-eligibility';
 import type { FamilyExport } from '../engine/export-types';
 import { holdingsParameters } from '../engine/holdings-parameters';
 import type { Snapshot } from '../engine/protocol';
-import { formatPathLine, fraction } from './path-text';
+import { formatPathLine, fraction, pathDeathText } from './path-text';
 import { holdingsMatchExcerpt } from './query-excerpt';
 import { RuleBesideShare } from './RuleBesideShare';
 import { StatuteQuote } from './StatuteQuote';
@@ -72,12 +72,16 @@ export function PathView({ owner, snapshot, version, tracts, names, close, child
             <p class="path-origin">{names.get(start) ?? start} <strong>{fraction(initial)}</strong></p>
             {steps.length === 0 ? <p class="path-original">{childLinks ? 'Original holding entered for this family.' : 'Original holding from the court record.'}</p>
               : <ol role="list" aria-label={`Line ${i + 1} transfers`}>
-                {steps.map(({ from, to, statute }, index) => <li key={to} data-path-step data-from={from} data-to={to}>
-                  <p class="path-step">{names.get(to) ?? to}</p>
-                  <p class="path-arithmetic">{transfers[index]}</p>
-                  <div class="path-rule"><StatuteQuote statute={statute} newTab clamp /></div>
-                  {childLinks && childLineAssumptions(from, to, childLinks, names).map((line) => <p key={line}>{line}</p>)}
-                </li>)}
+                {steps.map((step, index) => {
+                  const { from, to, statute } = step;
+                  return <li key={to} data-path-step data-from={from} data-to={to}>
+                    <p class="path-step">{names.get(to) ?? to}</p>
+                    <p class="path-arithmetic">{transfers[index]}</p>
+                    <p>{pathDeathText(step, names)}</p>
+                    <div class="path-rule"><StatuteQuote statute={statute} newTab clamp /></div>
+                    {childLinks && childLineAssumptions(from, to, childLinks, names).map((line) => <p key={line}>{line}</p>)}
+                  </li>;
+                })}
               </ol>}
             <p class="path-product">{factors} = <strong data-line-product>{product}</strong></p>
             <RuleBesideShare steps={steps} />

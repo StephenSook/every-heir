@@ -1,8 +1,15 @@
-import type { PathLine } from '../engine/paths';
+import type { PathLine, PathStep } from '../engine/paths';
 import { reducedShare, type Share } from '../engine/rational';
+import { dateText } from './answer';
 
 export function fraction({ num, den }: Share) {
   return `${num}/${den}`;
+}
+
+export function pathDeathText({ from, death, era }: PathStep, names: ReadonlyMap<string, string>) {
+  const date = death.from === death.to ? dateText(death.from)
+    : `between ${dateText(death.from)} and ${dateText(death.to)}`;
+  return `${names.get(from) ?? from} died ${date}. ${era.title}.`;
 }
 
 export function formatPathLine({ initial, steps, product }: PathLine, names: ReadonlyMap<string, string>) {
