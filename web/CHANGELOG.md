@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- When no shares are known on a date, the share bar says so in one line instead of showing an empty box.
 - The late-heir question has a title and a Cancel button.
 - The Land screen says "Georgia only. Not legal advice." once, in the footer.
 - Headings the page focuses for screen readers no longer show a focus box.

@@ -36,6 +36,9 @@ test('an unclear date refuses shares on Land and the worksheet', async ({ page, 
   await page.goto(`./#/?asof=${asof}`);
   await expectReady(page);
   await expect(main.getByRole('heading', { level: 1 })).toHaveText('Shares are not known on this date.');
+  // The share bar holds one plain line instead of an empty bordered box.
+  const where = (viewport?.width ?? 0) < 900 ? 'See why below.' : 'See why on the right.';
+  await expect(main.locator('.land-stage .land-strip')).toHaveJSProperty('innerText', `No shares on this date. ${where}`);
   await expect(card.getByText('as_of_unclear', { exact: true })).toBeVisible();
   await expect.poll(() => card.locator('p').allTextContents()).toEqual(lines);
   await expect(main.locator('[data-num]')).toHaveCount(0);
