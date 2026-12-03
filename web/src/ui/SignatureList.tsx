@@ -1,15 +1,21 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { createContext } from 'preact';
+import { useContext, useEffect, useId, useRef, useState } from 'preact/hooks';
 import type { Person } from '../engine/export-types';
-import type { Snapshot } from '../engine/protocol';
+import { originalHoldingsDate, type Snapshot } from '../engine/protocol';
 import type { Holding } from '../engine/verify';
-import { dateText } from './answer';
+import { dateText, unclearAnswer } from './answer';
+import { restoreFocusLater } from './focus';
+import { orderLandRows } from './land-layout';
 
 export const signatureLimit = 'Owners under the facts entered here. A lawyer confirms who must sign.';
+// The worksheet link keeps the family that is on the land.
+export const WorksheetHref = createContext('#/worksheet');
 
 export function ownerStatus(row: Holding, person: Person | undefined, snapshot: Snapshot) {
   if (row.died_unsettled) return { status: 'Estate unsettled', missing: 'Confirm the estate record and heirs.' };
-  if (snapshot.unclear.includes(row.owner)) return { status: 'Death date uncertain', missing: 'Confirm the death date.' };
-  if (person?.alive_on && person.alive_on >= snapshot.asof) return { status: 'Living on record', missing: '' };
+  if (snapshot.asof !== originalHoldingsDate && person?.alive_on && person.alive_on >= snapshot.asof) {
+    return { status: 'Living on record', missing: '' };
+  }
   return { status: 'Living status unknown', missing: 'Confirm whether the owner is living. If deceased, find the death and estate records.' };
 }
 
@@ -17,10 +23,12 @@ export function SignatureList({ snapshot, people }: {
   snapshot: Snapshot;
   people: ReadonlyMap<string, Person>;
 }) {
+  const worksheetHref = useContext(WorksheetHref);
   const [phone, setPhone] = useState(() => matchMedia('(max-width: 899px)').matches);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
+  const headingId = useId();
   useEffect(() => {
     const media = matchMedia('(max-width: 899px)');
     function resized() {
@@ -33,38 +41,42 @@ export function SignatureList({ snapshot, people }: {
 
   function dismiss() {
     dialog.current?.close();
-    requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
+    restoreFocusLater(() => opener.current, () => dialog.current);
   }
 
+  const unclear = snapshot.unclear.length > 0;
+  const rows = unclear ? [] : orderLandRows(snapshot.rows);
+  // The label keeps its own element, so "Whose signature" stays a fixed phrase beside the count.
+  const heading = <><span>Whose signature</span> ({rows.length})</>;
   const content = <>
-    {snapshot.rows.length ? <table class="record-table signature-table">
-      <caption>Owners on {dateText(snapshot.asof)}</caption>
+    {rows.length ? <table class="record-table signature-table">
+      <caption>{snapshot.asof === originalHoldingsDate ? 'Original owners' : `Owners on ${dateText(snapshot.asof)}`}</caption>
       <thead><tr><th scope="col">Owner</th><th scope="col">Share</th><th scope="col">Status</th></tr></thead>
-      <tbody>{snapshot.rows.map((row) => {
+      <tbody>{rows.map((row) => {
         const { status, missing } = ownerStatus(row, people.get(row.owner), snapshot);
         return <tr key={`${row.tract}/${row.owner}`}><th scope="row">{people.get(row.owner)?.name ?? row.owner}</th>
           <td>{row.num}/{row.den}</td><td>{status}{missing && <small>{missing}</small>}</td></tr>;
       })}</tbody>
-    </table> : <p>No recorded owners.</p>}
-    <a class="record-action" href="#/worksheet">Print worksheet</a>
+    </table> : <p>{unclear ? unclearAnswer : 'No recorded owners.'}</p>}
+    <a class="record-action" href={worksheetHref}>Print worksheet</a>
     <p class="record-limit">{signatureLimit}</p>
   </>;
   if (phone) return <>
     <button type="button" ref={opener} class="signature-opener" aria-haspopup="dialog" onClick={() => {
       dialog.current?.showModal();
       close.current?.focus();
-    }}>Whose signature</button>
-    <dialog class="edit-sheet signatures" ref={dialog} aria-label="Whose signature"
+    }}>{heading}</button>
+    <dialog class="edit-sheet signatures" ref={dialog} aria-labelledby={headingId}
       onCancel={(event) => { event.preventDefault(); dismiss(); }}>
       <header class="edit-sheet-header">
-        <h2 class="panel-heading">Signatures</h2>
+        <h2 id={headingId} class="panel-heading">{heading}</h2>
         <button type="button" aria-label="Close signatures" ref={close} onClick={dismiss}>Close</button>
       </header>
       {content}
     </dialog>
   </>;
   return <details class="record-disclosure signatures">
-    <summary>Whose signature</summary>
+    <summary><h2>{heading}</h2></summary>
     {content}
   </details>;
 }

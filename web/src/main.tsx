@@ -1,14 +1,14 @@
 import { signal } from '@preact/signals';
 import { render } from 'preact';
 import { connectWorker } from './engine/client';
-import type { WorkerResponse } from './engine/protocol';
-import { expectedHoldings, holdingsMatch, verifiedAssets } from './engine/verify';
+import { originalHoldingsDate, type Snapshot } from './engine/protocol';
+import { expectedHoldings, holdingsMatch, reedFamilyId, verifiedAssets } from './engine/verify';
 import { startOffline } from './sw';
 import { EngineCell, type EngineStatus } from './ui/EngineCell';
 import { answerText } from './ui/answer';
 import { FamilyEntry } from './ui/FamilyEntry';
 import { HonestLoader, type LoaderSteps } from './ui/HonestLoader';
-import { startHeaderNavigation } from './ui/router';
+import { readRoute, startHeaderNavigation } from './ui/router';
 
 startHeaderNavigation();
 
@@ -19,12 +19,14 @@ if (!cell || !land || !loader) throw new Error('The page is missing a required r
 const engineCell = cell;
 const loaderRoot = loader;
 const landRoot = land;
+const builtReedHeadline = landRoot.querySelector('h1')?.textContent;
 
-const status = signal<EngineStatus>({ state: 'checking' });
+const status = signal<EngineStatus | undefined>({ state: 'checking' });
 const applyUpdate = signal<(() => void) | undefined>(undefined);
 
 function HeaderStatus() {
-  return <EngineCell status={status.value} applyUpdate={applyUpdate.value} />;
+  const current = status.value;
+  return current && <EngineCell status={current} applyUpdate={applyUpdate.value} />;
 }
 render(<HeaderStatus />, cell);
 
@@ -36,7 +38,7 @@ try {
 } catch {
   // The page can still verify when the browser blocks storage.
 }
-if (showIntro) {
+if (showIntro && (readRoute(location.hash).params.get('family') ?? reedFamilyId) === reedFamilyId) {
   landRoot.querySelector('h1')?.animate([
     { transform: 'translateY(8px)', clipPath: 'inset(0 0 32% 0)' },
     { transform: 'none', clipPath: 'inset(0)' },
@@ -57,20 +59,31 @@ reducedMotion.addEventListener('change', () => {
   for (const animation of landRoot.querySelector('h1')?.getAnimations() ?? []) animation.cancel();
 });
 
-const offlineSetup = startOffline((apply) => { applyUpdate.value = apply; });
+let offlineSetup: Promise<void> | undefined;
 function setConnection() {
-  if (status.value.state === 'verified') status.value = { ...status.value, offline: !navigator.onLine };
+  const current = status.value;
+  if (current?.state === 'verified') status.value = { ...current, offline: !navigator.onLine };
 }
 window.addEventListener('online', setConnection);
 window.addEventListener('offline', setConnection);
 
-async function start() {
-  let engine: ReturnType<typeof connectWorker> | undefined;
+type FamilyLoad = { id: string; engine?: ReturnType<typeof connectWorker> };
+let active: FamilyLoad | undefined;
+
+async function start(load: FamilyLoad) {
   try {
     const sha = document.querySelector<HTMLMetaElement>('meta[name="every-heir-build"]')?.content ?? '';
-    // Start the module load in parallel with asset verification. It cannot open a graph until init.
-    engine = connectWorker(new Worker(new URL('./engine/relate.worker.ts', import.meta.url), { type: 'module' }));
-    const { family, source, wasm } = await verifiedAssets(document.baseURI, sha);
+    const assets = await verifiedAssets(document.baseURI, sha, load.id);
+    if (load !== active) return;
+    if (!assets) {
+      status.value = undefined;
+      render(<><p>No court family named {load.id}.</p><p><a href="#/">Back to Reed</a></p></>, landRoot);
+      return;
+    }
+    const { family, source, wasm } = assets;
+    offlineSetup ??= startOffline((apply) => { applyUpdate.value = apply; });
+    const engine = connectWorker(new Worker(new URL('./engine/relate.worker.ts', import.meta.url), { type: 'module' }));
+    load.engine = engine;
     const ready = await engine.send({ kind: 'init', wasm });
     if (ready.kind !== 'ready') {
       status.value = { state: 'did-not-start' };
@@ -84,7 +97,7 @@ async function start() {
     const replay = await engine.send({ kind: 'replay' });
     if (replay.kind !== 'replayed') throw new Error('The family did not replay.');
     updateLoader({ deaths: replay.deaths.length });
-    let latest: Extract<WorkerResponse, { kind: 'holdings' }> | undefined;
+    let latest: Snapshot | undefined;
     for (const asof of Object.keys(family.expected).sort()) {
       const result = await engine.send({ kind: 'holdings', asof });
       if (result.kind !== 'holdings' || result.asof !== asof || !holdingsMatch(result.rows, expectedHoldings(family, asof))) {
@@ -92,12 +105,21 @@ async function start() {
       }
       latest = result;
     }
-    if (!latest || landRoot.querySelector('h1')?.textContent !== answerText(latest.rows)) {
+    if (load.id === reedFamilyId && (!latest || builtReedHeadline !== answerText(latest.rows))) {
       throw new Error('The built headline did not match replay.');
+    }
+    if (!latest) {
+      if (replay.deaths.some(({ settled }) => settled)) throw new Error('Settled family has no recorded snapshots.');
+      const original = await engine.send({ kind: 'holdings', asof: originalHoldingsDate });
+      if (original.kind !== 'holdings' || original.asof !== originalHoldingsDate) {
+        throw new Error('The original holdings did not load.');
+      }
+      latest = original;
     }
     updateLoader({ shares: latest.rows.length });
     // Load the disclosure font before announcing a quiet, verified tab.
     await Promise.all([offlineSetup, document.fonts.load('600 16px Phudu')]);
+    if (load !== active) return;
     const client = engine;
     let pending: Promise<unknown> = Promise.resolve();
     const send: typeof client.send = (request) => {
@@ -106,12 +128,14 @@ async function start() {
       return reply;
     };
     const showVerified = ({ queryMs }: { queryMs: number }) => {
-      status.value = { state: 'verified', version: ready.version, queryMs, offline: !navigator.onLine };
+      if (load === active) status.value = { state: 'verified', version: ready.version, queryMs, offline: !navigator.onLine };
     };
     landRoot.removeAttribute('data-prerendered');
     landRoot.replaceChildren();
     render(<FamilyEntry family={family} initial={latest} send={send}
-      onRead={showVerified} onError={() => { status.value = { state: 'did-not-verify' }; }} />, landRoot);
+      onRead={showVerified} onError={() => {
+        if (load === active) status.value = { state: 'did-not-verify' };
+      }} />, landRoot);
     showVerified(latest);
     updateLoader({}, true);
     try {
@@ -120,10 +144,34 @@ async function start() {
       // Verification does not depend on storage.
     }
   } catch {
+    if (load !== active) return;
     removeLoader();
-    engine?.close();
+    load.engine?.close();
     status.value = { state: 'did-not-verify' };
   }
 }
 
-void start();
+function syncFamily() {
+  const { params, view } = readRoute(location.hash);
+  const id = view === '/' || view === '/worksheet'
+    ? params.get('family') ?? reedFamilyId
+    : active?.engine ? active.id : reedFamilyId;
+  if (id === active?.id) return;
+  if (active) {
+    showIntro = false;
+    removeLoader();
+    active.engine?.close();
+    window.scrollTo(0, 0);
+  }
+  if (active || id !== reedFamilyId) {
+    render(null, landRoot);
+    landRoot.removeAttribute('data-prerendered');
+    landRoot.replaceChildren();
+  }
+  status.value = { state: 'checking' };
+  active = { id };
+  void start(active);
+}
+
+window.addEventListener('hashchange', syncFamily);
+syncFamily();

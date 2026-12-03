@@ -1,0 +1,89 @@
+import { readFileSync } from 'node:fs';
+import init, { RelateDb } from '@relate/relate-wasm';
+import { expect, test } from 'vitest';
+import type { FamilyExport } from './export-types';
+import { query, ReplayRefusal, type Death } from './graph';
+import { parseExactJson, parseShare } from './rational';
+import { readHoldings, writeDeath } from './replay';
+import { editRuleParameters } from './rule-book';
+import { settle } from './settle';
+import { expectedHoldings } from './verify';
+
+// The recorded replay writes each vector's shares as given. This test works every death out again
+// with settle.ts, in the vector's order, under the full release rule book, and compares each
+// settlement, refusal and holding with what the Python engine wrote into vectors/random.json.
+const source = readFileSync(new URL('../../../vectors/random.json', import.meta.url), 'utf8');
+const { count, vectors } = parseExactJson(source) as { count: bigint; vectors: FamilyExport[] };
+
+function sortedShares(shares: Death['shares']) {
+  return [...shares].sort((a, b) => a.heir.localeCompare(b.heir, 'en'));
+}
+
+test('settle.ts works out all 500 vectors as the Python engine did', async () => {
+  expect(count).toBe(500n);
+  expect(new Set(vectors.map(({ mode }) => mode))).toEqual(new Set(['release']));
+  const wasm = readFileSync(new URL(import.meta.resolve('@relate/relate-wasm/relate_bg.wasm')));
+  await init({ module_or_path: wasm });
+  let settledCount = 0;
+  let refusedCount = 0;
+  for (const vector of vectors) {
+    const id = vector.family_id;
+    const db = new RelateDb();
+    try {
+      const { people, child_of, married, died_with, tracts, held } = vector.facts;
+      const tractNames = new Map(tracts.map(({ id: tract, name }) => [tract, name]));
+      for (const person of people) query(db, 'add_person', person);
+      for (const link of child_of) query(db, 'add_child', link);
+      for (const link of married) query(db, 'add_marriage', link);
+      for (const link of died_with) query(db, 'add_simultaneous_death', link);
+      for (const holding of held) {
+        query(db, 'add_holding', { ...holding, ...parseShare(holding), tract_name: tractNames.get(holding.tract)! });
+      }
+      const rules = editRuleParameters(vector.rules_sha256);
+      for (const rule of rules.eras) query(db, 'load_rule', rule);
+      for (const rule of rules.survivorship) query(db, 'load_survivorship', rule);
+
+      let refused = false;
+      for (const recorded of vector.deaths) {
+        const label = `${id}: ${recorded.person}`;
+        if (refused) {
+          // Python's replay stops at the first refusal and marks every later death this way.
+          expect(recorded, label).toMatchObject({ settled: false, codes: ['earlier_death_refused'] });
+          continue;
+        }
+        let death: Death | undefined;
+        let codes: string[] | undefined;
+        try {
+          death = settle(db, recorded.person);
+        } catch (error) {
+          if (!(error instanceof ReplayRefusal)) throw error;
+          codes = error.codes;
+        }
+        if (recorded.settled) {
+          expect(codes, label).toBeUndefined();
+          expect({ ...death!, shares: sortedShares(death!.shares) }, label)
+            .toEqual({ ...recorded, shares: sortedShares(recorded.shares) });
+          writeDeath(db, death!);
+          settledCount++;
+        } else {
+          expect(codes, label).toEqual(recorded.codes);
+          refused = true;
+          refusedCount++;
+        }
+      }
+      for (const asof of Object.keys(vector.expected)) {
+        const rows = tracts.map(({ id: tract }) => tract).sort((a, b) => a.localeCompare(b, 'en'))
+          .flatMap((tract) => readHoldings(db, tract, asof));
+        expect(rows, `${id} on ${asof}`).toEqual(expectedHoldings(vector, asof));
+      }
+    } finally {
+      db.free();
+    }
+  }
+  // Every recorded settlement and refusal was worked out, not skipped, and both kinds occur.
+  const recorded = vectors.flatMap(({ deaths }) => deaths);
+  expect(settledCount).toBe(recorded.filter(({ settled }) => settled).length);
+  expect(refusedCount).toBe(recorded.filter(({ settled, codes }) => !settled && codes[0] !== 'earlier_death_refused').length);
+  expect(settledCount).toBeGreaterThan(0);
+  expect(refusedCount).toBeGreaterThan(0);
+}, 120000);

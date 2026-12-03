@@ -6,43 +6,66 @@ const { full, pilot } = evidence.sets;
 const matchedOf = ({ decided_right, decided_total }: Split) => `${decided_right} of ${decided_total}`;
 const stoppedOf = ({ open_refused, open_total }: Split) => `${open_refused} of ${open_total}`;
 
+function ModelTestCard({ heading, score }: { heading: string; score: Split & { stated_where_undecided: number } }) {
+  return <article class="model-test-card">
+    <h3>{heading}</h3>
+    <p class="model-test-model">{full.model}</p>
+    <p class="model-test-score">
+      <strong>{matchedOf(score)}</strong> <span>matched the court where the recorded facts decide</span>
+    </p>
+    <p class="model-test-score">
+      <strong>{stoppedOf(score)}</strong> <span>stopped where the recorded facts don't decide</span>
+    </p>
+    <p class="model-test-score">
+      <strong>{score.stated_where_undecided}</strong> <span>gave a figure the recorded facts don't support</span>
+    </p>
+  </article>;
+}
+
 export function ModelTestTable() {
   const alone = full.held_out.A;
   const graph = full.held_out.B;
   return <section class="model-test" data-model-test>
     <h2>Model test</h2>
-    <table class="record-table">
-      <caption>Answers the recorded facts support</caption>
-      <thead>
-        <tr>
-          <th scope="col">{full.model}, held-out families</th>
-          <th scope="col">Alone</th>
-          <th scope="col">With the graph</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <th scope="row">Matched the court where the recorded facts decide</th>
-          <td>{matchedOf(alone)}</td>
-          <td>{matchedOf(graph)}</td>
-        </tr>
-        <tr>
-          <th scope="row">Stopped where the recorded facts don't decide</th>
-          <td>{stoppedOf(alone)}</td>
-          <td>{stoppedOf(graph)}</td>
-        </tr>
-        <tr>
-          <th scope="row">Gave a figure the recorded facts don't support</th>
-          <td>{alone.stated_where_undecided}</td>
-          <td>{graph.stated_where_undecided}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="model-test-cards">
+      <ModelTestCard heading="Claude alone" score={alone} />
+      <ModelTestCard heading="Claude with the graph" score={graph} />
+    </div>
     <p>On those {alone.stated_where_undecided}, Claude alone gave the court's own figure by assuming who
       died first. The facts it was given don't say. The graph stopped and named the missing fact.</p>
     <p>Full run: {full.runs} runs, {full.runs_per_case} per case and arm, {'$'}{full.usd}. Pilot:
       {' '}{pilot.runs_per_case} per case and arm, alone stopped {stoppedOf(pilot.held_out.A)}, with the
       graph {stoppedOf(pilot.held_out.B)}. Reed v. Norman, kept apart: alone {matchedOf(full.development.A)},
       with the graph {matchedOf(full.development.B)}. Registered in <code>{evidence.registration}</code>.</p>
+    <details class="record-disclosure">
+      <summary>The same numbers as a table</summary>
+      <table class="record-table">
+        <caption>Answers the recorded facts support</caption>
+        <thead>
+          <tr>
+            <th scope="col">{full.model}, held-out families</th>
+            <th scope="col">Alone</th>
+            <th scope="col">With the graph</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Matched the court where the recorded facts decide</th>
+            <td>{matchedOf(alone)}</td>
+            <td>{matchedOf(graph)}</td>
+          </tr>
+          <tr>
+            <th scope="row">Stopped where the recorded facts don't decide</th>
+            <td>{stoppedOf(alone)}</td>
+            <td>{stoppedOf(graph)}</td>
+          </tr>
+          <tr>
+            <th scope="row">Gave a figure the recorded facts don't support</th>
+            <td>{alone.stated_where_undecided}</td>
+            <td>{graph.stated_where_undecided}</td>
+          </tr>
+        </tbody>
+      </table>
+    </details>
   </section>;
 }

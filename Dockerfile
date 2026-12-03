@@ -11,6 +11,7 @@ COPY docs/refusals.json /app/docs/
 COPY rules/georgia.json /app/rules/
 COPY sources/manifest.json /app/sources/
 COPY vercel.json /app/
+COPY README.md /app/
 COPY web/index.html web/tsconfig.json web/vite.config.ts ./
 COPY web/plugins/ ./plugins/
 COPY web/scripts/ ./scripts/

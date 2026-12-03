@@ -29,7 +29,7 @@ export function LateHeirReplay({ before, after, names, dismiss, newHeir }: {
   });
   const smaller = changes.filter((change) => change.smaller).length;
   const added = newHeir ? now.get(newHeir) : undefined;
-  const heirLabel = newHeir === lateHeirId ? 'Example heir' : newHeir ? names.get(newHeir) : undefined;
+  const heirLabel = newHeir ? names.get(newHeir) ?? newHeir : undefined;
   const fraction = (row?: Holding) => row ? `${row.num}/${row.den}` : 'None';
 
   return <section class="replay-change" aria-label="Shares after replay">

@@ -1,0 +1,131 @@
+import type { Heir } from './court-example';
+
+const fileFormat = 'every-heir-family';
+const fileVersion = 1;
+export const firstHolder = 'first-holder';
+export const familyFieldLimits = { name: 100, share: 45, death: 24 } as const;
+export const deathDateMessage = 'Enter the death date as YYYY-MM-DD, or join two dates with "to".';
+export const shareMessage = 'Enter the share as a fraction, such as 1/1.';
+
+export type FamilyFileValues = {
+  holder: string;
+  tract: string;
+  share: string;
+  death: string;
+  heirs: Pick<Heir, 'name' | 'evidence' | 'day'>[];
+  // Links use heir row numbers, starting at 1, within this file.
+  marriages: { spouse: number; sex: '' | 'F' | 'M' }[];
+  children: { child: number; parent: number | typeof firstHolder; eligible: '' | 'yes' | 'no' }[];
+  electionAnswer: '' | 'child_part' | 'dower' | 'none';
+};
+
+export function deathSpan(value: string): [string, string] | undefined {
+  const match = /^(\d{4}-\d{2}-\d{2})(?:\s+to\s+(\d{4}-\d{2}-\d{2}))?$/.exec(value.trim());
+  return match ? [match[1], match[2] ?? match[1]] : undefined;
+}
+
+export function shareParts(value: string) {
+  return /^(\d+)\s*\/\s*(\d+)$/.exec(value.trim());
+}
+
+function isDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000-')) return false;
+  const date = new Date(value);
+  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}
+
+function readText(value: unknown, label: string, limit: number) {
+  if (typeof value !== 'string' || !value.trim() || /[\r\n]/.test(value)) {
+    throw new Error(`${label} needs one line of text.`);
+  }
+  if (value.length > limit) throw new Error(`${label} is longer than ${limit} characters.`);
+  return value;
+}
+
+function readChoice<const Choice extends string>(value: unknown, choices: readonly Choice[], message: string) {
+  const choice = choices.find((choice) => choice === value);
+  if (choice === undefined) throw new Error(message);
+  return choice;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readRow(value: unknown, label: string) {
+  if (!isRecord(value)) throw new Error(`${label} has an invalid row.`);
+  return value;
+}
+
+function readList(value: unknown, label: string): unknown[] {
+  if (!Array.isArray(value)) throw new Error(`${label} must be a list.`);
+  return value;
+}
+
+function checkedFields<T extends object>(record: Record<string, unknown>, fields: T, label: string): T {
+  if (Object.keys(record).some((key) => !Object.hasOwn(fields, key))) throw new Error(`${label} has an extra field.`);
+  return fields;
+}
+
+function readHeirNumber(value: unknown, count: number, message: string) {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > count) throw new Error(message);
+  return value;
+}
+
+function readFamilyValues(values: Record<string, unknown>): FamilyFileValues {
+  const holder = readText(values.holder, 'First holder', familyFieldLimits.name);
+  const tract = readText(values.tract, 'Tract name', familyFieldLimits.name);
+  const share = readText(values.share, 'First holder share', familyFieldLimits.share);
+  if (!shareParts(share)) throw new Error(shareMessage);
+  const death = readText(values.death, 'Date of death or range', familyFieldLimits.death);
+  const span = deathSpan(death);
+  if (!span || !span.every(isDate)) throw new Error(deathDateMessage);
+  if (span[0] > span[1]) throw new Error('The death range must start with the earlier date.');
+
+  const heirs = readList(values.heirs, 'Heirs').map((value, index) => {
+    const label = `Heir ${index + 1}`;
+    const row = readRow(value, label);
+    const name = readText(row.name, `${label} name`, familyFieldLimits.name);
+    const evidence = readChoice(row.evidence, ['alive', 'died'], `${label} needs survival evidence.`);
+    const { day } = row;
+    if (day === undefined || day === '') throw new Error(`${label} has no evidence date.`);
+    if (!isDate(day)) throw new Error(`${label} needs a valid evidence date in YYYY-MM-DD.`);
+    return checkedFields(row, { name, evidence, day }, label);
+  });
+  const marriages = readList(values.marriages, 'Marriages').map((value, index) => {
+    const label = `Marriage ${index + 1}`;
+    const row = readRow(value, label);
+    const spouse = readHeirNumber(row.spouse, heirs.length, `${label} needs a spouse from the heir list.`);
+    const sex = readChoice(row.sex, ['F', 'M'], `${label} needs the spouse's sex.`);
+    return checkedFields(row, { spouse, sex }, label);
+  });
+  const children = readList(values.children, 'Child links').map((value, index) => {
+    const label = `Child link ${index + 1}`;
+    const row = readRow(value, label);
+    const child = readHeirNumber(row.child, heirs.length, `${label} needs a child from the heir list.`);
+    const parent: number | typeof firstHolder = row.parent === firstHolder ? firstHolder
+      : readHeirNumber(row.parent, heirs.length, `${label} needs a parent from the family.`);
+    const eligible = readChoice(row.eligible, ['', 'yes', 'no'], `${label} has an invalid eligibility answer.`);
+    return checkedFields(row, { child, parent, eligible }, label);
+  });
+  const electionAnswer = readChoice(values.electionAnswer, ['', 'child_part', 'dower', 'none'],
+    "The widow's election answer is invalid.");
+  return checkedFields(values, { holder, tract, share, death, heirs, marriages, children, electionAnswer }, 'This family file');
+}
+
+export function parseFamilyFile(text: string): FamilyFileValues {
+  let file: unknown;
+  try { file = JSON.parse(text); }
+  catch { throw new Error('This file is not valid JSON.'); }
+  const wrongFormat = 'This file is not an Every Heir family file.';
+  if (!isRecord(file)) throw new Error(wrongFormat);
+  const { format, version, ...values } = file;
+  if (format !== fileFormat) throw new Error(wrongFormat);
+  if (version !== fileVersion) throw new Error('This family file version is not supported.');
+  return readFamilyValues(values);
+}
+
+export function serializeFamilyFile(values: FamilyFileValues): string {
+  const checked = readFamilyValues(values);
+  return JSON.stringify({ format: fileFormat, version: fileVersion, ...checked }, null, 2) + '\n';
+}

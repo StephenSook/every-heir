@@ -58,12 +58,35 @@ test('print_css_has_every_owner_and_statute_line', async ({ page, browserName },
     const statutes = await page.locator('[data-worksheet-owner] [data-quote-key]').allTextContents();
     expect(statutes.length).toBeGreaterThan(0);
     for (const line of new Set(statutes)) expect(extracted).toContain(normalize(line));
+    expect(extracted).toContain(normalize('Georgia only. A worksheet to bring to a lawyer. Not legal advice.'));
     expect(execFileSync('pdfinfo', [file], { encoding: 'utf8' })).toMatch(/612 x 792 pts \(letter\)/);
   }
+});
+
+test('loading_strip_never_prints', async ({ page }) => {
+  await page.goto('./#/worksheet');
+  await expectReady(page);
+  // The page's own strip stays a moment after the engine is ready, while it docks into the
+  // header. Wait until the page removes it, put the same strip back so the check does not
+  // depend on timing, then print: it must not cover the worksheet.
+  const strip = page.locator('[data-honest-loader]');
+  await expect(strip).toHaveCount(0);
+  await page.evaluate(() => {
+    const strip = document.createElement('div');
+    strip.className = 'honest-loader';
+    strip.setAttribute('data-honest-loader', '');
+    strip.textContent = 'Engine 7.3 MB';
+    document.getElementById('loader-root')!.append(strip);
+  });
+  await expect(strip).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(strip).toBeHidden();
+  await expect(page.locator('.worksheet [data-share-limit]')).toBeVisible();
 });
 
 test('says_not_legal_advice', async ({ page }) => {
   await page.goto('./#/worksheet');
   await expectReady(page);
-  await expect(page.getByRole('main').getByText('Information, not legal advice. Bring this worksheet to a lawyer.')).toBeVisible();
+  // The worksheet's own line says where the rules apply and what it is for (agreed with the phones).
+  await expect(page.getByRole('main').getByText('Georgia only. A worksheet to bring to a lawyer. Not legal advice.', { exact: true })).toBeVisible();
 });

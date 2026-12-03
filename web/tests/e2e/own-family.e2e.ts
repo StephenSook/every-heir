@@ -1,7 +1,136 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import copy from '../../../docs/refusals.json' with { type: 'json' };
 import type { WorkerRequest } from '../../src/engine/protocol';
+import { parseExport } from '../../src/engine/verify';
 import { fillOwnFamily } from './own-family-fixture';
 import { expectAccessible, expectReady } from './privacy';
+
+const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
+const roach = parseExport(readFileSync(new URL('../../../data/export/roach-v-roach.json', import.meta.url), 'utf8'));
+
+test('fills the 1899 court death from the export', async ({ page }) => {
+  const { facts, expected } = reed;
+  const holding = facts.held[0];
+  const person = (id: string) => facts.people.find((entry) => entry.id === id)!;
+  const holder = person(holding.person);
+  const tract = facts.tracts.find(({ id }) => id === holding.tract)!;
+  const spouses = facts.married.flatMap(({ a, b }) => a === holder.id ? [b] : b === holder.id ? [a] : []);
+  const children = facts.child_of.filter(({ parent }) => parent === holder.id);
+  const heirs = [...new Set([...spouses, ...children.map(({ child }) => child)])];
+
+  await page.goto('./');
+  await expectReady(page);
+  await fillOwnFamily(page);
+  await page.getByLabel('First holder share').fill('1/3');
+  const url = page.url();
+  const example = page.getByRole('button', { name: 'Try the 1899 court death' });
+  await example.click();
+  await expect(page.getByLabel('First holder', { exact: true })).toHaveValue(holder.name);
+  await expect(page.getByLabel('Tract name')).toHaveValue(tract.name);
+  await expect(page.getByLabel('First holder share')).toHaveValue(`${holding.num}/${holding.den}`);
+  await expect(page.getByLabel('Date of death or range')).toHaveValue(`${holder.died_from} to ${holder.died_to}`);
+  await expect(page.getByRole('group', { name: /^Heir \d+$/ })).toHaveCount(heirs.length);
+  for (const [index, id] of heirs.entries()) {
+    const heir = person(id);
+    const row = page.getByRole('group', { name: `Heir ${index + 1}`, exact: true });
+    await expect(row.getByLabel('Name or role')).toHaveValue(heir.name);
+    await expect(row.getByLabel('Survival evidence')).toHaveValue(heir.died_from ? 'died' : 'alive');
+    await expect(row.getByLabel('Evidence date')).toHaveValue((heir.died_from ?? heir.alive_on)!);
+  }
+  await expect(page.getByRole('group', { name: /^Marriage \d+$/ })).toHaveCount(spouses.length);
+  for (const [index, id] of spouses.entries()) {
+    const row = page.getByRole('group', { name: `Marriage ${index + 1}`, exact: true });
+    await expect(row.getByLabel('Surviving spouse').locator('option:checked')).toHaveText(person(id).name);
+    await expect(row.getByLabel("Spouse's sex")).toHaveValue(person(id).sex!);
+  }
+  await expect(page.getByRole('group', { name: /^Child link \d+$/ })).toHaveCount(children.length);
+  for (const [index, link] of children.entries()) {
+    const row = page.getByRole('group', { name: `Child link ${index + 1}`, exact: true });
+    await expect(row.getByRole('combobox', { name: 'Child', exact: true }).locator('option:checked')).toHaveText(person(link.child).name);
+    await expect(row.getByRole('combobox', { name: 'Parent', exact: true }).locator('option:checked')).toHaveText(person(link.parent).name);
+    await expect(row.getByRole('combobox', { name: /^Is / })).toHaveValue('yes');
+  }
+  await expect(page).toHaveURL(url);
+  const election = page.getByRole('combobox', { name: "Widow's election" });
+  await expect(election).toBeFocused();
+  await expect(election).toHaveValue('');
+  await election.selectOption({ label: 'Dower' });
+  await example.click();
+  await expect(election).toBeFocused();
+  await expect(election).toHaveValue('');
+  await election.selectOption({ label: "Child's part" });
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+
+  const asof = holder.died_to!;
+  const owners = page.getByRole('list', { name: /^Owners of the tract on / });
+  await expect(owners).toBeVisible();
+  await expect(owners).toHaveAttribute('data-holdings-asof', asof);
+  const shares = expected[asof].filter(({ tract }) => tract === holding.tract);
+  await expect(owners.getByRole('listitem')).toHaveCount(shares.length);
+  for (const { owner, num, den } of shares) {
+    const row = owners.locator(`[data-owner="${owner}"]`);
+    await expect(row.locator('.land-owner-name')).toHaveText(person(owner).name);
+    await expect(row.locator('strong')).toHaveText(`${num}/${den}`);
+  }
+});
+
+test('loads and works out the Roach court example without requests', async ({ context, page }) => {
+  const { facts, expected } = roach;
+  const [holding] = facts.held;
+  const person = (id: string) => facts.people.find((entry) => entry.id === id)!;
+  const holder = person(holding.person);
+  const tract = facts.tracts.find(({ id }) => id === holding.tract)!;
+  const children = facts.child_of.filter(({ parent }) => parent === holder.id);
+  const year = holder.died_from!.slice(0, 4);
+  const asof = Object.keys(expected).sort().at(-1)!;
+  const requests: string[] = [];
+  context.on('request', (request) => requests.push(request.url()));
+
+  await page.goto('./');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  const submit = page.getByRole('button', { name: 'Work out shares', exact: true });
+  await expect(submit).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Try the 1899 court death', exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  const beforeExample = requests.length;
+  expect(beforeExample).toBeGreaterThan(0);
+  await page.getByRole('button', { name: `Try the ${year} court death`, exact: true }).click();
+
+  await expect(page.locator('.own-family > p')).toHaveText(`Filled from the ${year} court record. Work out shares.`);
+  await expect(page.getByLabel('First holder', { exact: true })).toHaveValue(holder.name);
+  await expect(page.getByLabel('Tract name')).toHaveValue(tract.name);
+  await expect(page.getByLabel('First holder share')).toHaveValue(`${holding.num}/${holding.den}`);
+  await expect(page.getByLabel('Date of death or range')).toHaveValue(holder.died_from!);
+  await expect(page.getByRole('group', { name: /^Heir \d+$/ })).toHaveCount(children.length);
+  await expect(page.getByRole('group', { name: /^Child link \d+$/ })).toHaveCount(children.length);
+  await expect(page.getByRole('group', { name: /^Marriage \d+$/ })).toHaveCount(facts.married.length);
+  await expect(page.getByRole('combobox', { name: "Widow's election" })).toHaveCount(0);
+  for (const [index, { child }] of children.entries()) {
+    const heir = person(child);
+    const row = page.getByRole('group', { name: `Heir ${index + 1}`, exact: true });
+    await expect(row.getByLabel('Name or role')).toHaveValue(heir.name);
+    await expect(row.getByLabel('Survival evidence')).toHaveValue('alive');
+    await expect(row.getByLabel('Evidence date')).toHaveValue(heir.alive_on!);
+    const link = page.getByRole('group', { name: `Child link ${index + 1}`, exact: true });
+    await expect(link.getByRole('combobox', { name: 'Child', exact: true })).toHaveValue(child);
+    await expect(link.getByRole('combobox', { name: 'Parent', exact: true }).locator('option:checked')).toHaveText(holder.name);
+    await expect(link.getByRole('combobox', { name: /^Is / })).toHaveValue('yes');
+  }
+
+  await submit.click();
+  const owners = page.getByRole('list', { name: /^Owners of the tract on / });
+  await expect(owners).toHaveAttribute('data-holdings-asof', asof);
+  const shares = expected[asof].filter(({ tract }) => tract === holding.tract);
+  await expect(owners.getByRole('listitem')).toHaveCount(shares.length);
+  for (const { owner, num, den } of shares) {
+    const row = owners.locator(`[data-owner="${owner}"]`);
+    await expect(row.locator('.land-owner-name')).toHaveText(person(owner).name);
+    await expect(row.locator('strong')).toHaveText(`${num}/${den}`);
+  }
+  expect(requests.slice(beforeExample)).toEqual([]);
+});
 
 test('shows the engine refusal card when owner shares overflow', async ({ page }) => {
   await page.goto('./');
@@ -46,8 +175,9 @@ test('refuses unconfirmed child links and uses Land, Path and Worksheet after se
   await eligibility.selectOption('yes');
   await submit.click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('2 owners');
+  // Every death that holds a share is settled in one settle_all call after the facts are entered.
   expect(await calls()).toEqual(['add_person', 'add_holding', 'add_person', 'add_person',
-    'add_marriage', 'add_child', 'settle', 'holdings']);
+    'add_marriage', 'add_child', 'settle_all', 'holdings']);
   await expect(page.getByText('Home tract', { exact: true })).toBeVisible();
   await page.locator('.land-owners').getByRole('button', { name: /Child/ }).click();
   const path = page.getByRole('dialog', { name: 'Child' });
@@ -80,4 +210,320 @@ test('asks for a widow election when the entered facts use that rule', async ({ 
   await page.getByRole('button', { name: 'Work out shares' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('2 owners');
   await expect(page.locator('.land-case time')).toHaveAttribute('datetime', '1920-01-04');
+});
+
+test('fix this focuses the field the refusal names', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  const submit = page.getByRole('button', { name: 'Work out shares' });
+  const card = page.getByRole('alert');
+  const fix = card.getByRole('button', { name: 'Fix this', exact: true });
+
+  await submit.click();
+  await expect(card).toContainText('inheritance_unconfirmed');
+  await fix.click();
+  await expect(eligibility).toBeFocused();
+
+  await eligibility.selectOption('yes');
+  await page.getByLabel('Date of death or range').fill('1920-01-01 to 1920-01-04');
+  const election = page.getByRole('combobox', { name: "Widow's election" });
+  await expect(election).toBeVisible();
+  await submit.click();
+  await expect(card).toContainText('election_unknown');
+  await fix.click();
+  await expect(election).toBeFocused();
+});
+
+test('fix this goes only where a fix exists', async ({ page }) => {
+  const death = page.getByLabel('Date of death or range');
+  const submit = page.getByRole('button', { name: 'Work out shares' });
+  const card = page.getByRole('alert');
+  const fix = card.getByRole('button', { name: 'Fix this', exact: true });
+  const heir = (number: number) => page.getByRole('group', { name: `Heir ${number}`, exact: true });
+
+  await test.step("Five surviving children and a widow who elects a child's part", async () => {
+    await page.goto('./');
+    await expectReady(page);
+    const { eligibility } = await fillOwnFamily(page);
+    await death.fill('1920-01-04');
+    const aliveOn = '1921-01-01';
+    for (const number of [1, 2]) await heir(number).getByLabel('Evidence date').fill(aliveOn);
+    await eligibility.selectOption('yes');
+
+    for (let number = 2; number <= 5; number++) {
+      const name = `Child ${number}`;
+      await page.getByRole('button', { name: 'Add an heir' }).click();
+      const row = heir(number + 1);
+      await row.getByLabel('Name or role').fill(name);
+      await row.getByLabel('Survival evidence').selectOption('alive');
+      await row.getByLabel('Evidence date').fill(aliveOn);
+      await page.getByRole('button', { name: 'Add a child link' }).click();
+      const link = page.getByRole('group', { name: `Child link ${number}`, exact: true });
+      await link.getByRole('combobox', { name: 'Child', exact: true }).selectOption({ label: name });
+      await link.getByRole('combobox', { name: 'Parent', exact: true }).selectOption({ label: 'Parent' });
+      await link.getByRole('combobox', { name: /^Is / }).selectOption('yes');
+    }
+
+    await page.getByRole('combobox', { name: "Widow's election" }).selectOption({ label: "Child's part" });
+    await submit.click();
+    await expect(card.getByText('shares_count_unsettled', { exact: true })).toBeVisible();
+    await expect.soft(fix).toHaveCount(0);
+  });
+
+  await test.step('A child died within the death range of the first holder', async () => {
+    await page.reload();
+    await expectReady(page);
+    const { eligibility } = await fillOwnFamily(page);
+    await death.fill('1950-01-01 to 1950-12-31');
+    const evidenceDate = heir(1).getByLabel('Evidence date');
+    await heir(1).getByLabel('Survival evidence').selectOption('died');
+    await evidenceDate.fill('1950-06-01');
+    await heir(2).getByLabel('Evidence date').fill('1960-01-01');
+    await eligibility.selectOption('yes');
+
+    await page.getByRole('button', { name: 'Add an heir' }).click();
+    const grandchild = heir(3);
+    await grandchild.getByLabel('Name or role').fill('Grandchild');
+    await grandchild.getByLabel('Survival evidence').selectOption('alive');
+    await grandchild.getByLabel('Evidence date').fill('1960-01-01');
+    await page.getByRole('button', { name: 'Add a child link' }).click();
+    const link = page.getByRole('group', { name: 'Child link 2', exact: true });
+    await link.getByRole('combobox', { name: 'Child', exact: true }).selectOption({ label: 'Grandchild' });
+    await link.getByRole('combobox', { name: 'Parent', exact: true }).selectOption({ label: 'Child' });
+    await link.getByRole('combobox', { name: /^Is / }).selectOption('yes');
+
+    await submit.click();
+    await expect(card.getByText('survivorship_unclear', { exact: true })).toBeVisible();
+    await fix.click();
+    await expect(evidenceDate).toBeFocused();
+  });
+});
+
+test('does not ask the election when the engine will refuse survivorship', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  await page.getByLabel('Date of death or range').fill('1950-01-01 to 1950-12-31');
+
+  const child = page.getByRole('group', { name: 'Heir 1', exact: true });
+  await child.getByLabel('Survival evidence').selectOption('died');
+  await child.getByLabel('Evidence date').fill('1950-06-01');
+  await eligibility.selectOption('yes');
+
+  const wife = page.getByRole('group', { name: 'Heir 2', exact: true });
+  await wife.getByLabel('Name or role').fill('Wife');
+  await wife.getByLabel('Evidence date').fill('1960-01-01');
+
+  await page.getByRole('button', { name: 'Add an heir' }).click();
+  const grandchild = page.getByRole('group', { name: 'Heir 3', exact: true });
+  await grandchild.getByLabel('Name or role').fill('Grandchild');
+  await grandchild.getByLabel('Survival evidence').selectOption('alive');
+  await grandchild.getByLabel('Evidence date').fill('1960-01-01');
+  await page.getByRole('button', { name: 'Add a child link' }).click();
+  const link = page.getByRole('group', { name: 'Child link 2', exact: true });
+  await link.getByRole('combobox', { name: 'Child', exact: true }).selectOption({ label: 'Grandchild' });
+  await link.getByRole('combobox', { name: 'Parent', exact: true }).selectOption({ label: 'Child' });
+  await link.getByRole('combobox', { name: /^Is / }).selectOption('yes');
+
+  const submit = page.getByRole('button', { name: 'Work out shares' });
+  await expect(submit).toBeEnabled();
+  await expect(page.getByRole('combobox', { name: "Widow's election" })).toHaveCount(0);
+  await submit.click();
+  const card = page.getByRole('alert');
+  const { code, reason } = copy.refusals.find(({ code }) => code === 'survivorship_unclear')!;
+  await expect(card.getByText(code, { exact: true })).toBeVisible();
+  await expect(card.getByText(reason, { exact: true })).toBeVisible();
+});
+
+test('refuses the same spouse in two marriages before working out shares', async ({ page }) => {
+  await page.addInitScript(() => {
+    const calls: WorkerRequest['kind'][] = [];
+    const BaseWorker = window.Worker;
+    window.Worker = class extends BaseWorker {
+      postMessage(message: WorkerRequest, transfer?: Transferable[] | StructuredSerializeOptions) {
+        calls.push(message.kind);
+        if (Array.isArray(transfer)) super.postMessage(message, transfer);
+        else super.postMessage(message, transfer);
+      }
+    };
+    Object.assign(window, { workerCalls: calls });
+  });
+  const calls = () => page.evaluate(() => (window as unknown as { workerCalls: WorkerRequest['kind'][] }).workerCalls);
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  await page.getByRole('group', { name: 'Heir 2', exact: true }).getByLabel('Name or role').fill('Wife');
+  await page.getByLabel('Date of death or range').fill('1950-05-01');
+  await eligibility.selectOption('yes');
+
+  const marriages = page.getByRole('group', { name: 'Marriage links' });
+  const firstMarriage = marriages.getByRole('group', { name: 'Marriage 1', exact: true });
+  await firstMarriage.getByLabel("Spouse's sex").selectOption('M');
+  await marriages.getByRole('button', { name: 'Add a marriage' }).click();
+  const secondMarriage = marriages.getByRole('group', { name: 'Marriage 2', exact: true });
+  await secondMarriage.getByLabel('Surviving spouse').selectOption({ label: 'Wife' });
+  await secondMarriage.getByLabel("Spouse's sex").selectOption('F');
+
+  const message = 'Wife is in more than one marriage. Enter each marriage once.';
+  const election = page.getByRole('combobox', { name: "Widow's election" });
+  const marriageAlert = marriages.getByRole('alert');
+  await expect(marriageAlert).toBeVisible();
+  await expect(marriageAlert).toHaveText(message);
+  await expect(election).toHaveCount(0);
+
+  const submit = page.getByRole('button', { name: 'Work out shares' });
+  await expect(submit).toBeEnabled();
+  const beforeSubmit = await calls();
+  expect(beforeSubmit).toContain('own_begin');
+  await submit.click();
+  const submitAlert = page.locator('form > [role="alert"]');
+  await expect(submitAlert).toBeVisible();
+  await expect(submitAlert).toHaveText(message);
+  const afterSubmit = await calls();
+  expect(afterSubmit).not.toContain('own_call');
+  expect(afterSubmit).toEqual(beforeSubmit);
+
+  await firstMarriage.getByLabel("Spouse's sex").selectOption('F');
+  await secondMarriage.getByRole('button', { name: 'Remove marriage' }).click();
+  await expect(page.getByText(message, { exact: true })).toHaveCount(0);
+  await expect(election).toBeVisible();
+});
+
+test('keeps the widow election while the death date is retyped', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  const death = page.getByLabel('Date of death or range');
+  await death.fill('1950-05-01');
+  await eligibility.selectOption('yes');
+  const election = page.getByRole('combobox', { name: "Widow's election" });
+  await election.selectOption({ label: 'Dower' });
+
+  await death.focus();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Backspace');
+  await expect(death).toHaveValue('1950-05-0');
+  await expect(election).toHaveCount(0);
+  await death.pressSequentially('2');
+  await expect(death).toHaveValue('1950-05-02');
+  await expect(election).toHaveValue('dower');
+
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  const owners = page.getByRole('list', { name: /^Owners of the tract on / });
+  await expect(owners).toBeVisible();
+  await expect(owners).toHaveAttribute('data-holdings-asof', '1950-05-02');
+  await expect(page.getByRole('alert').filter({ hasText: 'election_unknown' })).toHaveCount(0);
+});
+
+test('keeps the widow election when a non-qualifying spouse changes', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  const death = page.getByLabel('Date of death or range');
+  await death.fill('1950-05-01');
+  await eligibility.selectOption('yes');
+
+  const heirs = page.getByRole('group', { name: 'Heirs', exact: true });
+  const wife = heirs.getByRole('group', { name: 'Heir 2', exact: true });
+  await wife.getByLabel('Name or role').fill('Wife');
+  await wife.getByLabel('Evidence date').fill('1960-01-01');
+  await heirs.getByRole('button', { name: 'Add an heir' }).click();
+  const husband = heirs.getByRole('group', { name: 'Heir 3', exact: true });
+  await husband.getByLabel('Name or role').fill('Husband');
+  const husbandDate = husband.getByLabel('Evidence date');
+  await husband.getByLabel('Survival evidence').selectOption('died');
+  await husbandDate.fill('1940-01-01');
+
+  await page.getByRole('button', { name: 'Add a marriage' }).click();
+  const secondMarriage = page.getByRole('group', { name: 'Marriage 2', exact: true });
+  await secondMarriage.getByRole('combobox', { name: 'Surviving spouse' }).selectOption({ label: 'Husband' });
+  await secondMarriage.getByRole('combobox', { name: "Spouse's sex" }).selectOption('M');
+
+  const election = page.getByRole('combobox', { name: "Widow's election" });
+  await election.selectOption({ label: 'Dower' });
+  await husbandDate.fill('1945-01-01');
+  await expect(election).toHaveValue('dower');
+  await death.fill('1950-06-01');
+  await expect(election).toHaveValue('dower');
+
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  const owners = page.getByRole('list', { name: /^Owners of the tract on / });
+  await expect(owners).toBeVisible();
+  await expect(owners).toHaveAttribute('data-holdings-asof', '1950-06-01');
+});
+
+test('clears the widow election when the spouse changes', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  await page.getByLabel('Date of death or range').fill('1950-05-01');
+  await eligibility.selectOption('yes');
+
+  const heirs = page.getByRole('group', { name: 'Heirs', exact: true });
+  await heirs.getByRole('button', { name: 'Add an heir' }).click();
+  const replacement = heirs.getByRole('group', { name: 'Heir 3', exact: true });
+  await replacement.getByLabel('Name or role').fill('Second spouse');
+  await replacement.getByRole('combobox', { name: 'Survival evidence' }).selectOption('alive');
+  await replacement.getByLabel('Evidence date').fill('1951-01-01');
+
+  const firstMarriage = page.getByRole('group', { name: 'Marriage 1', exact: true });
+  await heirs.getByRole('button', { name: 'Add an heir' }).click();
+  const otherSpouse = heirs.getByRole('group', { name: 'Heir 4', exact: true });
+  await otherSpouse.getByLabel('Name or role').fill('Other spouse');
+  await otherSpouse.getByRole('combobox', { name: 'Survival evidence' }).selectOption('died');
+  await otherSpouse.getByLabel('Evidence date').fill('1949-01-01');
+  await page.getByRole('button', { name: 'Add a marriage' }).click();
+  const secondMarriage = page.getByRole('group', { name: 'Marriage 2', exact: true });
+  await secondMarriage.getByRole('combobox', { name: 'Surviving spouse' }).selectOption({ label: 'Other spouse' });
+  await secondMarriage.getByRole('combobox', { name: "Spouse's sex" }).selectOption('F');
+  const election = page.getByRole('combobox', { name: "Widow's election" });
+  await election.selectOption({ label: 'Dower' });
+
+  await firstMarriage.getByRole('combobox', { name: 'Surviving spouse' }).selectOption({ label: 'Second spouse' });
+  await expect(election).toHaveCount(0);
+  await firstMarriage.getByRole('combobox', { name: "Spouse's sex" }).selectOption('F');
+  await expect(election.locator('option:checked')).toHaveText('Unknown');
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(page.getByRole('alert')).toContainText('election_unknown');
+});
+
+test('clears the widow election when a different spouse qualifies', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  await page.getByLabel('Date of death or range').fill('1950-05-01');
+  await eligibility.selectOption('yes');
+
+  const heirs = page.getByRole('group', { name: 'Heirs', exact: true });
+  const firstWife = heirs.getByRole('group', { name: 'Heir 2', exact: true });
+  await firstWife.getByLabel('Name or role').fill('First wife');
+  await heirs.getByRole('button', { name: 'Add an heir' }).click();
+  const secondSpouse = heirs.getByRole('group', { name: 'Heir 3', exact: true });
+  await secondSpouse.getByLabel('Name or role').fill('Second spouse');
+  const secondSurvival = secondSpouse.getByRole('combobox', { name: 'Survival evidence' });
+  const secondDate = secondSpouse.getByLabel('Evidence date');
+  await secondSurvival.selectOption('died');
+  await secondDate.fill('1949-01-01');
+
+  await page.getByRole('button', { name: 'Add a marriage' }).click();
+  const secondMarriage = page.getByRole('group', { name: 'Marriage 2', exact: true });
+  await secondMarriage.getByRole('combobox', { name: 'Surviving spouse' }).selectOption({ label: 'Second spouse' });
+  await secondMarriage.getByRole('combobox', { name: "Spouse's sex" }).selectOption('F');
+
+  const election = page.getByRole('combobox', { name: "Widow's election" });
+  await election.selectOption('dower');
+  await page.getByLabel('Tract name').fill('Updated tract');
+  await firstWife.getByLabel('Name or role').fill('First wife renamed');
+  await expect(election).toHaveValue('dower');
+
+  await firstWife.getByLabel('Evidence date').fill('1949-01-01');
+  await firstWife.getByRole('combobox', { name: 'Survival evidence' }).selectOption('died');
+  await expect(election).toHaveCount(0);
+  await secondSurvival.selectOption('alive');
+  await secondDate.fill('1951-01-01');
+  await expect(election.locator('option:checked')).toHaveText('Unknown');
+
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(page.getByRole('alert')).toContainText('election_unknown');
 });

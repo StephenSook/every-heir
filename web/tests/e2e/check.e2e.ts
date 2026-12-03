@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { expectAccessible, expectReady } from './privacy';
 
@@ -26,11 +26,13 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   await expect(main.getByRole('heading', { level: 1 })).toHaveText('Court check');
   await expect(main.getByText(`${matched} of ${total} court figures matched.`)).toBeVisible();
   await expect(main.getByText(`${wrong} wrong. ${refused} refused with a reason.`)).toBeVisible();
-  await expect(main.getByText(`Equal split: ${equal} of ${compared}`)).toBeVisible();
+  // The equal-split count comes from the rerun, not the sealed record, and says so.
+  await expect(main.getByText(`Equal split in the rerun with the current engine: ${equal} of ${compared}`, { exact: true })).toBeVisible();
+  await expect(main.getByText(/^Equal split: /)).toHaveCount(0);
   await expect(main.getByText('Sealed means the engine answers were saved before the court answers were added.')).toBeVisible();
   await expect(main.getByText(`${dev.decided_matched} of ${dev.decided_total} court figures matched.`)).toBeVisible();
 
-  const disclosure = main.getByText('Exact output of everyheir check-opinions', { exact: true });
+  const disclosure = main.getByText('Last lines of everyheir check-opinions', { exact: true });
   const output = main.locator('pre[data-court-output]');
   await expect(output).toHaveCount(1);
   await expect(output).toBeHidden();
@@ -40,6 +42,7 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   await expect(output).toHaveCSS('font-family', /monospace/);
   const facts = JSON.parse(readFileSync(new URL('facts/FACTS.json', cwd), 'utf8')).facts;
   const fact = (key: string) => String(facts[`model_test.full.held_out.${key}`].value);
+  await main.getByText('The same numbers as a table', { exact: true }).click();
   const modelTest = main.getByRole('table', { name: 'Answers the recorded facts support' });
   const of = (arm: string, top: string, bottom: string) => `${fact(`${arm}.${top}`)} of ${fact(`${arm}.${bottom}`)}`;
   const cells = (row: RegExp) => modelTest.getByRole('row', { name: row }).getByRole('cell');
@@ -52,4 +55,165 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   await main.getByText('Compare court figures', { exact: true }).click();
   await expect(main.getByRole('table', { name: /Figures from Reed v\. Norman/ })).toBeVisible();
   await expectAccessible(page, testInfo);
+});
+
+test('model_test_leads_with_big_numbers', async ({ page }) => {
+  type Arm = {
+    decided_right: number;
+    decided_total: number;
+    open_refused: number;
+    open_total: number;
+    stated_where_undecided: number;
+  };
+  const { sets: { full } } = JSON.parse(
+    readFileSync(new URL('../../src/evidence/model-test.json', import.meta.url), 'utf8'),
+  ) as { sets: { full: { model: string; held_out: Record<'A' | 'B', Arm> } } };
+
+  await page.goto('./#/check');
+  await expectReady(page);
+  const modelTest = page.locator('[data-model-test]');
+  await expect(modelTest.getByRole('heading', { level: 2 })).toHaveText('Model test');
+  const cards = modelTest.getByRole('article');
+
+  await expect(cards).toHaveCount(2);
+  for (const [arm, heading] of [['A', 'Claude alone'], ['B', 'Claude with the graph']] as const) {
+    const title = page.getByRole('heading', { name: heading, level: 3, exact: true });
+    const card = cards.filter({ has: title });
+    await expect(card).toBeVisible();
+    await expect(card.getByText(full.model, { exact: true })).toBeVisible();
+
+    const { decided_right, decided_total, open_refused, open_total, stated_where_undecided } = full.held_out[arm];
+    const expected = [
+      [`${decided_right} of ${decided_total}`, 'matched the court where the recorded facts decide'],
+      [`${open_refused} of ${open_total}`, "stopped where the recorded facts don't decide"],
+      [String(stated_where_undecided), "gave a figure the recorded facts don't support"],
+    ];
+    const lines = card.locator('p:has(strong)');
+    await expect(lines).toHaveText(expected.map(([number, words]) => `${number} ${words}`));
+    for (const [index, [number, words]] of expected.entries()) {
+      const line = lines.nth(index);
+      const figure = line.getByText(number, { exact: true });
+      const label = line.getByText(words, { exact: true });
+      await expect(figure).toBeVisible();
+      await expect(label).toBeVisible();
+      const [figureSize, labelSize] = await Promise.all([
+        figure.evaluate((element) => parseFloat(getComputedStyle(element).fontSize)),
+        label.evaluate((element) => parseFloat(getComputedStyle(element).fontSize)),
+      ]);
+      expect(figureSize, `${heading}: ${words}`).toBeGreaterThan(labelSize);
+    }
+  }
+
+  const summary = modelTest.getByText('The same numbers as a table', { exact: true });
+  await expect(summary).toBeVisible();
+  const disclosure = modelTest.locator('details').filter({ has: page.getByText('The same numbers as a table', { exact: true }) });
+  const table = disclosure.locator('table');
+  await expect(disclosure).toHaveJSProperty('open', false);
+  await expect(table.locator('caption')).toHaveText('Answers the recorded facts support');
+  await expect(table).toBeHidden();
+});
+
+test('each court case shows its verdict icon and export set', async ({ page }) => {
+  const exports = new URL('../../../data/export/', import.meta.url);
+  const families = readdirSync(exports)
+    .filter((file) => file.endsWith('.json') && file !== 'schema.json' && file !== 'rules-only.json')
+    .map((file) => JSON.parse(readFileSync(new URL(file, exports), 'utf8')) as {
+      family_id: string; title: string; set: string;
+    });
+  const { cases } = JSON.parse(readFileSync(new URL('../../src/evidence/court.json', import.meta.url), 'utf8')) as {
+    cases: { cite: string; verdict: string }[];
+  };
+  expect(families).toHaveLength(9);
+  expect(cases).toHaveLength(families.length);
+
+  await page.goto('./#/check');
+  await expectReady(page);
+  const disclosure = page.locator('details').filter({
+    has: page.getByText('Compare court figures', { exact: true }),
+  });
+  await expect(disclosure).not.toHaveAttribute('open', '');
+  await disclosure.getByText('Compare court figures', { exact: true }).click();
+  const sections = disclosure.locator('.court-case');
+  await expect(sections).toHaveCount(families.length);
+  for (const { family_id, title, set } of families) {
+    const name = title.slice(0, title.lastIndexOf(' ('));
+    const courtCase = cases.find(({ cite }) => cite.startsWith(`${name}, `));
+    expect(courtCase, name).toBeDefined();
+    expect(set, name).toBe(name === 'Reed v. Norman' ? 'development' : 'held-out');
+    const section = sections.filter({ has: page.getByRole('heading', { name: courtCase!.cite, exact: true }) });
+    const chip = section.locator('.court-verdict');
+    await expect(chip).toHaveText(courtCase!.verdict === 'mismatched' ? 'differs' : courtCase!.verdict);
+    await expect(chip.locator('[aria-hidden="true"]')).toHaveCount(1);
+    await expect(section.locator('.court-set')).toHaveText(set === 'development' ? 'Development' : 'Held-out');
+    await expect(section.getByRole('link', { name: 'Open on the land' })).toHaveAttribute('href', `#/?family=${family_id}`);
+    await expect(section.getByText('No court figure to check', { exact: true }))
+      .toHaveCount(courtCase!.verdict === 'no decided figures' ? 1 : 0);
+  }
+});
+
+test('court_case_deep_link_opens_and_focuses_the_case', async ({ page }) => {
+  await page.goto('./#/check?case=roach-v-roach');
+  await expectReady(page);
+  const disclosure = page.locator('details').filter({ hasText: 'Compare court figures' });
+  await expect(disclosure).toHaveAttribute('open', '');
+  const heading = disclosure.getByRole('heading', { name: /^Roach v\. Roach,/ });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  const courtCase = disclosure.locator('.court-case').filter({ has: page.getByRole('heading', { name: /^Roach v\. Roach,/ }) });
+  await courtCase.getByRole('link', { name: 'Open on the land' }).click();
+  await expect(page).toHaveURL(/#\/\?family=roach-v-roach$/);
+  await expect(page.locator('#land').getByText('Roach v. Roach (Ga. 2009)', { exact: true })).toBeVisible();
+  await expectReady(page);
+});
+
+test('lists every refusal with its reason and fix', async ({ page }) => {
+  const { refusals } = JSON.parse(
+    readFileSync(new URL('../../../docs/refusals.json', import.meta.url), 'utf8'),
+  ) as { refusals: { code: string; when: string[]; reason: string; fix: string }[] };
+  const groups = [
+    ['phone_store', 'When the app checks its data'],
+    ['entry', 'While you enter the family'],
+    ['settle', 'When a death is settled'],
+    ['holdings', 'When shares are read for a date'],
+    ['court_check', 'When the shares are checked against a court'],
+    ['model_tool', 'When a model calls a tool'],
+  ] as const;
+
+  await page.goto('./#/check');
+  await expectReady(page);
+  const summaryText = `Every refusal and what to do (${refusals.length})`;
+  const disclosure = page.getByRole('main').locator('details.record-disclosure').filter({
+    has: page.getByText(summaryText, { exact: true }),
+  });
+  const summary = disclosure.locator('summary');
+  await expect(summary).toHaveText(summaryText);
+  await expect(disclosure).toHaveJSProperty('open', false);
+  await summary.click();
+  await expect(disclosure.getByText('The same list is docs/refusals.md in the repository.', { exact: true })).toBeVisible();
+  const doc = disclosure.getByRole('link', { name: 'docs/refusals.md', exact: true });
+  await expect(doc).toHaveAttribute('href', 'https://github.com/StephenSook/every-heir/blob/main/docs/refusals.md');
+  await expect(doc).toHaveAttribute('target', '_blank');
+  await expect(doc).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(disclosure.locator('caption')).toHaveText(groups.map(([, heading]) => heading));
+
+  // Each table lists the same codes in the same order as docs/refusals.md, the page the docs lane writes.
+  const markdown = readFileSync(new URL('../../../docs/refusals.md', import.meta.url), 'utf8');
+  for (const [when, heading] of groups) {
+    const table = disclosure.getByRole('table', { name: heading, exact: true });
+    await expect(table.locator('thead th[scope="col"]')).toHaveText(['Code', 'Why', 'What to do']);
+    await expect(table.locator('tbody tr')).toHaveCount(refusals.filter((row) => row.when.includes(when)).length);
+    const section = markdown.split(`## ${heading}\n`)[1]?.split('\n## ')[0] ?? '';
+    const codes = [...section.matchAll(/^\| `([a-z_]+)` \|/gm)].map(([, code]) => code);
+    expect(codes.length, heading).toBeGreaterThan(0);
+    await expect(table.locator('tbody th[scope="row"] code')).toHaveText(codes);
+  }
+
+  const [sample] = refusals;
+  const [, heading] = groups.find(([when]) => sample.when.includes(when))!;
+  const table = disclosure.getByRole('table', { name: heading, exact: true });
+  const row = table.getByRole('row').filter({
+    has: page.getByRole('rowheader', { name: sample.code, exact: true }),
+  });
+  await expect(row.locator('th[scope="row"] code')).toHaveText(sample.code);
+  await expect(row.getByRole('cell')).toHaveText([sample.reason, sample.fix]);
 });

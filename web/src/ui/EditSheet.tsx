@@ -11,7 +11,7 @@ function formValue(form: FormData, field: string) {
   return String(form.get(field) ?? '').trim();
 }
 
-export function EditSheet({ people, busy, apply, close, cancel, feedback, hasFeedback }: {
+export function EditSheet({ people, busy, apply, close, cancel, feedback, hasFeedback, reedExamples }: {
   people: Person[];
   busy: boolean;
   apply: (changes: EditChange[]) => void;
@@ -19,12 +19,14 @@ export function EditSheet({ people, busy, apply, close, cancel, feedback, hasFee
   cancel: () => void;
   feedback: ComponentChildren;
   hasFeedback: boolean;
+  reedExamples: boolean;
 }) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const [tab, setTab] = useState(0);
   const [dateKind, setDateKind] = useState<DateKind>('died');
+  const optionsTabs = reedExamples ? tabs : tabs.slice(0, 2);
   useLayoutEffect(() => {
     const panel = dialog.current!;
     panel.showModal();
@@ -86,14 +88,14 @@ export function EditSheet({ people, busy, apply, close, cancel, feedback, hasFee
     </header>
     <p class="edit-scope">Edits stay in this tab.</p>
     <div class="edit-tabs" role="tablist" aria-label="Edit options">
-      {tabs.map((label, index) => <button type="button" role="tab" key={label} id={`${id}-tab-${index}`}
+      {optionsTabs.map((label, index) => <button type="button" role="tab" key={label} id={`${id}-tab-${index}`}
         aria-selected={tab === index} aria-controls={`${id}-panel-${index}`} tabIndex={tab === index ? 0 : -1}
         onClick={() => setTab(index)} onKeyDown={(event) => {
           const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
           if (!step && event.key !== 'Home' && event.key !== 'End') return;
           event.preventDefault();
-          const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
-            : (index + step + tabs.length) % tabs.length;
+          const next = event.key === 'Home' ? 0 : event.key === 'End' ? optionsTabs.length - 1
+            : (index + step + optionsTabs.length) % optionsTabs.length;
           setTab(next);
           const target = document.getElementById(`${id}-tab-${next}`);
           target?.focus();

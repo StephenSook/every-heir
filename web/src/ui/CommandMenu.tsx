@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { ActionBlock } from './ActionBlock';
 
-export type MenuAction = { label: string; run: () => void };
+export type MenuAction = { label: string; run: () => void; arrow?: boolean };
 
 export function CommandMenu({ family, actions }: { family: MenuAction; actions: MenuAction[] }) {
   const trigger = useRef<HTMLButtonElement>(null);
@@ -39,8 +39,8 @@ export function CommandMenu({ family, actions }: { family: MenuAction; actions: 
     return () => window.removeEventListener('keydown', shortcut);
   }, [open]);
 
-  function action({ label, run }: MenuAction) {
-    return <ActionBlock key={label} data-menu-action="" onClick={() => { close(); run(); }}>{label}</ActionBlock>;
+  function action({ label, run, arrow }: MenuAction) {
+    return <ActionBlock key={label} arrow={arrow} data-menu-action="" onClick={() => { close(); run(); }}>{label}</ActionBlock>;
   }
 
   return <>

@@ -1,0 +1,59 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import { withReplayWorker } from '../../tests/fixtures/replay-worker';
+import type { WorkerRequest, WorkerResponse } from './protocol';
+import { parseExactJson } from './rational';
+
+type Settled = { person: string; era?: string | null; shares?: Record<string, string>; refused_codes?: string[] };
+type Case = {
+  entries: { call: string; args: Record<string, unknown> }[];
+  settled: Settled[];
+  owners: Record<string, Record<string, string>>;
+};
+const vectors = parseExactJson(readFileSync(new URL('../../tests/fixtures/own-family-vectors.json', import.meta.url), 'utf8')) as {
+  label: string; cases: Record<string, Case>;
+};
+
+// The Python engine settled the same deaths in the same order (web/tests/fixtures/own-family-vectors.py).
+function expectedOutcome(settled: Settled[]) {
+  const last = settled.at(-1);
+  if (last?.refused_codes) return { refused_codes: last.refused_codes, death: last.person, settled: settled.slice(0, -1) };
+  return { settled };
+}
+
+test.each(Object.keys(vectors.cases))('settles every death of %s in date order as the Python engine does', async (name) => {
+  expect(vectors.label).toBe('test fixture, not evidence');
+  const { entries, settled, owners } = vectors.cases[name];
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });
+    expect(await send({ kind: 'own_begin' })).toMatchObject({ kind: 'own_started' });
+    for (const { call, args } of entries) {
+      const step = { call, args } as Extract<WorkerRequest, { kind: 'own_call' }>['step'];
+      expect(await send({ kind: 'own_call', step, ...(call === 'add_child' ? { eligible: 'yes' } : {}) }), call)
+        .toEqual({ kind: 'own_step', outcome: { ok: true } });
+    }
+    const reply = await send({ kind: 'own_call', step: { call: 'settle_all' } });
+    expect(reply).toMatchObject({ kind: 'own_step', outcome: expectedOutcome(settled) });
+    const refused = settled.at(-1)?.refused_codes;
+    if (refused) {
+      // The refusal names the death that stopped and the engine's own codes, and the family's view
+      // reports that death unsettled beside the settled ones, as a court family's refused death is.
+      const person = settled.at(-1)!.person;
+      expect(reply).toMatchObject({ refusal: { kind: 'refused', detail: { death: person, codes: refused } } });
+    } else {
+      expect(reply).not.toHaveProperty('refusal');
+    }
+    for (const [asof, expected] of Object.entries(owners)) {
+      expect(await send({ kind: 'own_call', step: { call: 'holdings', args: { tract: 'tract', as_of: asof } } }), asof)
+        .toEqual({ kind: 'own_step', outcome: { owners: expected } });
+    }
+    if (refused) {
+      const person = settled.at(-1)!.person;
+      const view = await send({ kind: 'own_view', asof: Object.keys(owners)[0], commit: true });
+      expect(view).toMatchObject({ kind: 'own_view', deaths: [
+        ...settled.slice(0, -1).map(({ person: settledPerson, era }) => ({ person: settledPerson, settled: true, era })),
+        { person, settled: false, codes: refused, shares: [] },
+      ] });
+    }
+  });
+}, 30000);

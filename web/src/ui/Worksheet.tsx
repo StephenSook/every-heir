@@ -5,6 +5,11 @@ import type { Snapshot } from '../engine/protocol';
 import type { Share } from '../engine/rational';
 import { dateText } from './answer';
 import { ActionBlock } from './ActionBlock';
+import { worksheetLimit } from './limits';
+import { AsOfRefusal } from './AsOfRefusal';
+import { orderLandRows } from './land-layout';
+import { formatPathLine, fraction, pathDeathText } from './path-text';
+import { deathNotWorkedOut } from './refusal-text';
 import { ownerStatus, signatureLimit } from './SignatureList';
 import { StatuteQuote } from './StatuteQuote';
 
@@ -20,28 +25,31 @@ function decimal({ num, den }: Share) {
   return `${remainder ? '~' : ''}${whole}${digits ? `.${digits}` : ''}`;
 }
 
-export function Worksheet({ family, people, asof, snapshot, failed, edited, ownStore }: {
+export function Worksheet({ family, people, deaths = [], asof, snapshot, failed, edited, ownStore }: {
   family: Pick<FamilyExport, 'title' | 'relate_version' | 'facts'>;
+  deaths?: FamilyExport['deaths'];
   people: ReadonlyMap<string, Person>;
-  asof: string;
+  asof?: string;
   snapshot?: Snapshot;
   failed: boolean;
   edited: boolean;
   ownStore?: string;
 }) {
-  const rows = snapshot?.rows ?? [];
+  const unclear = !!snapshot?.unclear.length;
+  const rows = unclear ? [] : orderLandRows(snapshot?.rows ?? []);
   const names = new Map(Array.from(people, ([id, { name }]) => [id, name]));
   return <article class="record-page worksheet" data-worksheet>
     <header class="worksheet-heading">
       <p class="case-label">{family.title}{edited && ' · Edited family'}</p>
       <h1 tabIndex={-1}>Worksheet</h1>
-      <p>As of <time dateTime={asof}>{dateText(asof)}</time></p>
+      <p>{asof ? <>As of <time dateTime={asof}>{dateText(asof)}</time></> : 'Before any recorded death'}</p>
       <p class="record-label">Relate {family.relate_version} · {ownStore ? 'Rules export' : 'Source store'} SHA-256 <code>{ownStore ?? store.sha256}</code></p>
       {ownStore && <p class="own-tract">{family.facts.tracts[0].name}</p>}
-      <p>Information, not legal advice. Bring this worksheet to a lawyer.</p>
-      {snapshot && <ActionBlock class="record-action" onClick={() => window.print()}>Print worksheet</ActionBlock>}
+      <p data-share-limit>{worksheetLimit}</p>
+      {snapshot && !unclear && <ActionBlock class="record-action" onClick={() => window.print()}>Print worksheet</ActionBlock>}
     </header>
     {!snapshot ? <p>{failed ? 'The shares could not be read.' : 'Reading shares'}</p>
+      : unclear ? <AsOfRefusal snapshot={snapshot} people={people} />
       : rows.length === 0 ? <p>No recorded owners.</p>
       : <>
         <table class="record-table worksheet-shares">
@@ -57,19 +65,35 @@ export function Worksheet({ family, people, asof, snapshot, failed, edited, ownS
         {ownStore && <p class="record-limit">No sale or gift by an heir is recorded, and deeds are not read.</p>}
         {rows.map((row) => {
           const lines = snapshot.paths.find(({ owner, tract }) => owner === row.owner && tract === row.tract)?.lines ?? [];
-          const { missing } = ownerStatus(row, people.get(row.owner), snapshot);
+          const { missing: status } = ownerStatus(row, people.get(row.owner), snapshot);
+          // An owner whose own death was refused keeps the share; the refusal is the missing fact.
+          const stopped = row.died_unsettled ? deaths.find(({ person, settled }) => person === row.owner && !settled) : undefined;
+          const missing = [
+            ...(stopped?.codes ?? []).map((code) => deathNotWorkedOut(people.get(row.owner)?.name ?? row.owner, code, !!ownStore)),
+            status,
+          ].filter(Boolean).join(' ');
           return <section class="worksheet-owner" data-worksheet-owner={row.owner} key={`${row.tract}/${row.owner}`}>
             <h2>{people.get(row.owner)?.name ?? row.owner} <small>{row.num}/{row.den}</small></h2>
             <div class="worksheet-address"><span>Address ____________________</span><span>Age _____</span></div>
-            {lines.map(({ start, initial, steps, product }, index) => <div data-worksheet-line key={index}>
-              <h3>Path {index + 1} · {product.num}/{product.den}</h3>
-              <p>{people.get(start)?.name ?? start} · {initial.num}/{initial.den}</p>
-              {steps.length ? <ol>{steps.map(({ from, to, share, statute }) => <li key={to}>
-                <p>{people.get(to)?.name ?? to} · {share.num}/{share.den}</p>
-                <StatuteQuote statute={statute} />
-                {ownStore && childLineAssumptions(from, to, family.facts.child_of, names).map((line) => <p key={line}>{line}</p>)}
-              </li>)}</ol> : <p>{ownStore ? 'Original holding entered for this family.' : 'Original holding from the court record.'}</p>}
-            </div>)}
+            {lines.map((line, index) => {
+              const { start, initial, steps } = line;
+              const { transfers, factors, product } = formatPathLine(line, names);
+              return <div data-worksheet-line key={index}>
+                <h3>Path {index + 1} · {product}</h3>
+                <p>{names.get(start) ?? start} · {fraction(initial)}</p>
+                {steps.length ? <ol>{steps.map((step, i) => {
+                  const { from, to, statute } = step;
+                  return <li key={to}>
+                    <p><strong>{names.get(to) ?? to}</strong></p>
+                    <p>{transfers[i]}</p>
+                    <p>{pathDeathText(step, names)}</p>
+                    <StatuteQuote statute={statute} />
+                    {ownStore && childLineAssumptions(from, to, family.facts.child_of, names).map((line) => <p key={line}>{line}</p>)}
+                  </li>;
+                })}</ol> : <p>{ownStore ? 'Original holding entered for this family.' : 'Original holding from the court record.'}</p>}
+                <p>{factors} = <strong>{product}</strong></p>
+              </div>;
+            })}
             <p><strong>Facts still missing.</strong> {missing || 'No missing fact recorded for this date.'}</p>
           </section>;
         })}

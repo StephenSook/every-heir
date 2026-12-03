@@ -1,13 +1,127 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { parseExport } from '../../src/engine/verify';
+import { parseShare } from '../../src/engine/rational';
+import { expectedHoldings, parseExport, type BuildReceipt } from '../../src/engine/verify';
 import { expectAccessible, expectReady } from './privacy';
 
 const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
 const dates = Object.keys(reed.expected).sort();
 const first = Number(dates[0].slice(0, 4));
 const last = Number(dates.at(-1)!.slice(0, 4));
+
+test('court_family_param_opens_each_export', async ({ page }) => {
+  test.slow();
+  const dist = new URL('../../dist/', import.meta.url);
+  const receipt = JSON.parse(readFileSync(new URL('build.json', dist), 'utf8')) as BuildReceipt;
+  const catalogue = JSON.parse(readFileSync(new URL('../../../docs/refusals.json', import.meta.url), 'utf8')) as {
+    refusals: { code: string; reason: string }[];
+  };
+  const reasons = new Map(catalogue.refusals.map(({ code, reason }) => [code, reason]));
+  const paths = Object.keys(receipt.exports);
+  expect(paths).toHaveLength(9);
+  const withoutSettledDeaths: string[] = [];
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+
+  for (const path of paths) {
+    const id = path.slice('exports/'.length, -'.json'.length);
+    await test.step(id, async () => {
+      const family = parseExport(readFileSync(new URL(path, dist), 'utf8'));
+      const latest = Object.keys(family.expected).sort().at(-1);
+      if (!latest) withoutSettledDeaths.push(id);
+      await page.goto(`./#/?family=${id}`);
+      await expect(page.locator('#land').getByText(family.title, { exact: true })).toBeVisible();
+      await expectReady(page);
+      const rows = latest ? expectedHoldings(family, latest) : family.facts.held.map(parseShare);
+      const smallest = rows.reduce((a, b) => a.num * b.den <= b.num * a.den ? a : b);
+      const owners = rows.length === 1 ? '1 owner' : `${rows.length} owners`;
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${owners}. Smallest share ${smallest.num}/${smallest.den}.`);
+      await expect(page.locator('.land-stage .land-strip')).toBeVisible();
+      await expect(page.locator('.family button[data-person]').first()).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Edit family', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Add a late heir', exact: true })).toHaveCount(id === 'reed-v-norman' ? 1 : 0);
+      await expect(page.locator('.signatures a', { hasText: 'Print worksheet' }))
+        .toHaveAttribute('href', id === 'reed-v-norman' ? '#/worksheet' : `#/worksheet?family=${id}`);
+      await expect(page.getByRole('slider', { name: 'Year' })).toHaveCount(latest ? 1 : 0);
+      if (!latest) {
+        await expect(page.getByRole('button', { name: /^Replay/ })).toHaveCount(0);
+        await expect(page.locator('.asof-note-slot')).toHaveCount(0);
+        await expect(page.locator('time')).toHaveCount(0);
+      }
+      const refusalLines = family.deaths.filter(({ settled }) => !settled).flatMap(({ person, codes }) =>
+        [...new Set(codes)].map((code) => {
+          expect(reasons.has(code), code).toBe(true);
+          const name = family.facts.people.find(({ id }) => id === person)!.name;
+          return `${name}'s death is not worked out: ${reasons.get(code)}`;
+        }));
+      const notices = page.getByText(/'s death is not worked out:/);
+      await expect(notices).toHaveCount(refusalLines.length);
+      if (refusalLines.length) await expect(notices).toHaveText(refusalLines);
+      expect(errors).toEqual([]);
+    });
+  }
+  expect(withoutSettledDeaths.sort()).toEqual([
+    'bell-v-carter', 'brittain-bros-v-davis', 'gigger-v-white', 'hughes-v-heard', 'payton-v-johnson',
+  ]);
+});
+
+test('court_family_and_asof_params_work_together', async ({ page }) => {
+  await page.goto('./#/?family=roach-v-roach&asof=1997-12-31');
+  await expectReady(page);
+  await expect(page.locator('#land').getByText('Roach v. Roach (Ga. 2009)', { exact: true })).toBeVisible();
+  await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', '1997-12-31');
+});
+
+test('unknown_court_family_stops_before_loading_the_engine', async ({ page }) => {
+  const requests: string[] = [];
+  const errors: string[] = [];
+  page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('./#/?family=not-a-court-family');
+  await expect(page.getByText('No court family named not-a-court-family.', { exact: true })).toBeVisible();
+  const back = page.getByRole('link', { name: 'Back to Reed' });
+  await expect(back).toHaveAttribute('href', '#/');
+  await expect(page.locator('.land-stage')).toHaveCount(0);
+  expect(requests.filter((path) => /\/exports\/|relate\.worker-|\.wasm$/.test(path))).toEqual([]);
+  expect(page.workers()).toHaveLength(0);
+  expect(errors).toEqual([]);
+  await back.click();
+  await expectReady(page);
+  await expect(page.locator('#land').getByText(reed.title, { exact: true })).toBeVisible();
+});
+
+test('land_labels_and_share_swatches_match_the_bar', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', dates.at(-1)!);
+  const rail = page.locator('.land-labels');
+  await expect(rail).toHaveAttribute('aria-hidden', 'true');
+  await expect(rail.getByText('J. C. Reed 5/8', { exact: true })).toBeVisible();
+  await expect(rail.getByText('5 × 1/40', { exact: true })).toBeVisible();
+
+  const expected = reed.expected[dates.at(-1)!];
+  const segments = await page.locator('.land-stage .land-strip > span').evaluateAll((pieces) => pieces.map((piece) => ({
+    owners: JSON.parse(piece.getAttribute('data-segment-owners') ?? '[]') as string[],
+    pattern: piece.getAttribute('data-pattern'),
+  })));
+  expect(segments.flatMap(({ owners }) => owners).sort()).toEqual(expected.map(({ owner }) => owner).sort());
+  for (const { owner } of expected) {
+    const pattern = segments.find(({ owners }) => owners.includes(owner))?.pattern;
+    expect(pattern).toMatch(/^(0|1|2|tail)$/);
+    const row = page.locator(`.land-owners [data-owner="${owner}"] button`);
+    const card = page.locator(`.family button[data-person="${owner}"]`);
+    for (const button of [row, card]) {
+      const swatch = button.locator('.land-swatch');
+      await expect(swatch).toBeVisible();
+      await expect(swatch).toHaveAttribute('aria-hidden', 'true');
+      await expect(swatch).toHaveAttribute('data-pattern', pattern!);
+    }
+  }
+});
 
 test('slider_keys_step_and_jump', async ({ page }, testInfo) => {
   await page.goto('./');
@@ -30,6 +144,88 @@ test('slider_keys_step_and_jump', async ({ page }, testInfo) => {
   await page.getByRole('button', { name: 'Previous death' }).click();
   await expect(slider).toHaveValue(String(first));
   await expectAccessible(page, testInfo);
+});
+
+test('timeline_names_each_death_under_its_year', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const timeline = page.locator('.date-track');
+  const slider = page.getByRole('slider', { name: 'Year' });
+  const readout = timeline.locator('label strong');
+  await expect(slider).toHaveValue(String(last));
+  await expect(readout).toBeVisible();
+  await expect(readout).toHaveText(String(last));
+  await expect(readout).toHaveAttribute('aria-hidden', 'true');
+
+  const settled = new Set(reed.deaths.filter(({ settled }) => settled).map(({ person }) => person));
+  const people = reed.facts.people.filter(({ id, died_to }) => settled.has(id) && died_to)
+    .sort((a, b) => a.died_to!.localeCompare(b.died_to!));
+  const years = await timeline.locator('datalist option').evaluateAll((options) =>
+    options.map((option) => Number((option as HTMLOptionElement).value)));
+  expect(years).toEqual([...new Set(people.map(({ died_to }) => Number(died_to!.slice(0, 4))))]);
+  await expect(timeline.locator('.date-ticks')).toHaveAttribute('aria-hidden', 'true');
+  await expect(timeline.locator('.date-tick-label')).toHaveCount(years.length);
+
+  for (const year of years) {
+    const names = people.filter(({ died_to }) => died_to!.slice(0, 4) === String(year)).map(({ name }) => name);
+    const label = timeline.locator(`[data-tick-year="${year}"] .date-tick-label`);
+    await expect(label).toHaveCount(1);
+    await expect(label).toBeVisible();
+    await expect(label).toHaveText(`${year} ${names.join(' and ')}`);
+  }
+
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await slider.focus();
+  await slider.press('Home');
+  const step = Number(await slider.getAttribute('step'));
+  expect(step).toBe(1);
+  let current = Number(await slider.getAttribute('min'));
+  await expect(slider).toHaveValue(String(current));
+  for (const year of years) {
+    while (current < year) {
+      await slider.press('ArrowRight');
+      current += step;
+      await expect(slider).toHaveValue(String(current));
+    }
+    await expect(slider).toHaveValue(String(year));
+    await expect(readout).toHaveText(String(year));
+    await expect(slider).toBeFocused();
+    const { thumb, anchor, inputBox, outline, outlineOffset, outlineStyle, readoutBox, labels } =
+      await timeline.evaluate((track, year) => {
+        const input = track.querySelector('input')!;
+        const inputBox = input.getBoundingClientRect().toJSON() as DOMRect;
+        const style = getComputedStyle(input);
+        const thumbWidth = parseFloat(style.getPropertyValue('--date-thumb-size'));
+        const progress = (input.valueAsNumber - Number(input.min)) / (Number(input.max) - Number(input.min));
+        const thumb = inputBox.left + progress * (inputBox.width - thumbWidth) + thumbWidth / 2;
+        const outlineOffset = parseFloat(style.outlineOffset);
+        const outset = outlineOffset + parseFloat(style.outlineWidth);
+        const anchor = track.querySelector(`[data-tick-year="${year}"] .date-tick-anchor`)!.getBoundingClientRect();
+        return {
+          thumb, anchor: (anchor.left + anchor.right) / 2, inputBox, outlineOffset, outlineStyle: style.outlineStyle,
+          outline: {
+            left: inputBox.left - outset, right: inputBox.right + outset,
+            top: inputBox.top - outset, bottom: inputBox.bottom + outset,
+          },
+          readoutBox: track.querySelector('label strong')!.getBoundingClientRect().toJSON() as DOMRect,
+          labels: [...track.querySelectorAll('.date-tick-label')].map((label) =>
+            label.getBoundingClientRect().toJSON() as DOMRect),
+        };
+      }, year);
+    const overlaps = (a: typeof outline, b: typeof outline) =>
+      a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    expect(Math.abs(thumb - anchor), `Death tick for ${year}`).toBeLessThanOrEqual(12);
+    expect(outlineStyle).toBe('solid');
+    expect(outlineOffset).toBeGreaterThanOrEqual(2);
+    expect(overlaps(outline, readoutBox)).toBe(false);
+    for (const [index, label] of labels.entries()) {
+      expect(label.top).toBeGreaterThanOrEqual(inputBox.bottom);
+      expect(label.left).toBeGreaterThanOrEqual(inputBox.left);
+      expect(label.right).toBeLessThanOrEqual(inputBox.right);
+      expect(overlaps(outline, label)).toBe(false);
+      for (const other of labels.slice(index + 1)) expect(overlaps(label, other)).toBe(false);
+    }
+  }
 });
 
 test('asof_1898_1900_1921_match_cli', async ({ context, page }, testInfo) => {
@@ -76,6 +272,17 @@ finally:
     for (let i = 0; i < Math.abs(year - current); i++) await slider.press(forward ? 'ArrowRight' : 'ArrowLeft');
     const list = page.locator(`[data-holdings-asof="${date}"]`);
     await expect(list).toBeVisible();
+    const code = page.getByText('as_of_unclear', { exact: true });
+    // The engine refuses an unclear date.
+    if (expected[date].unclear.length) {
+      await expect(list.getByText('as_of_unclear', { exact: true })).toBeVisible();
+      for (const name of expected[date].unclear) {
+        const person = reed.facts.people.find((entry) => entry.name === name)!;
+        await expect(list.getByText(`${name} died between ${person.died_from} and ${person.died_to}.`, { exact: true })).toBeVisible();
+      }
+      await expect(list.locator('[data-owner]')).toHaveCount(0);
+      continue;
+    }
     const actual = await list.locator('[data-owner]').evaluateAll((rows) => rows.map((row) => {
       const { owner, num, den, paths } = (row as HTMLElement).dataset;
       return [owner, num, den, paths];
@@ -84,9 +291,7 @@ finally:
     for (const row of expected[date].rows) {
       await expect(list.locator(`[data-owner="${row[0]}"]`)).toContainText(`${row[1]}/${row[2]}`);
     }
-    if (expected[date].unclear.length) {
-      await expect(page.locator('.asof-note')).toContainText(expected[date].unclear.join(', '));
-    } else await expect(page.locator('.asof-note')).toHaveCount(0);
+    await expect(code).toHaveCount(0);
   }
   const share = page.locator('[data-owner="jc-reed"] button');
   await share.click();
@@ -98,12 +303,87 @@ finally:
   await expectAccessible(page, testInfo);
 });
 
+test('owners_read_in_one_order_everywhere', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('./');
+  await expectReady(page);
+  const owners = page.locator('.land-owners .land-owner-name');
+  await expect(owners).toHaveCount(reed.expected[dates.at(-1)!].length);
+  const names = await owners.allTextContents();
+  const label = `Whose signature (${names.length})`;
+  const summary = page.locator('.signatures > summary');
+  await expect(summary.locator('h2')).toHaveText(label);
+  await summary.click();
+  const signatures = page.getByRole('table', { name: `Owners on December 31, ${last}` });
+  await expect(signatures.getByRole('rowheader')).toHaveText(names);
+
+  await page.locator('.signatures').getByRole('link', { name: 'Print worksheet', exact: true }).click();
+  await expect(page).toHaveURL(/#\/worksheet$/);
+  const shares = page.getByRole('table', { name: 'Owner shares' });
+  await expect(shares.getByRole('rowheader')).toHaveText(names);
+  const sections = page.locator('[data-worksheet-owner]').getByRole('heading', { level: 2 });
+  await expect(sections).toHaveCount(names.length);
+  expect(await sections.evaluateAll((headings) => headings.map((heading) =>
+    Array.from(heading.childNodes)
+      .filter((node) => node.nodeType === Node.TEXT_NODE)
+      .map((node) => node.textContent).join('').trim(),
+  ))).toEqual(names);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./');
+  await expectReady(page);
+  await expect(owners).toHaveCount(names.length);
+  const opener = page.getByRole('button', { name: `Whose signature (${await owners.count()})`, exact: true });
+  await opener.click();
+  const dialog = page.getByRole('dialog', { name: /^Whose signature/ });
+  await expect(dialog.getByRole('heading', { level: 2 })).toHaveText(label);
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+
+  await page.getByRole('slider', { name: 'Year' }).press('Home');
+  // The engine refuses an unclear date.
+  const refusal = page.getByRole('alert').filter({ hasText: 'as_of_unclear' });
+  await expect(refusal).toHaveAttribute('data-holdings-asof', `${first - 1}-12-31`);
+  const earlierCount = await owners.count();
+  expect(earlierCount).toBeLessThan(names.length);
+  await expect(page.getByRole('button', { name: `Whose signature (${earlierCount})`, exact: true })).toBeVisible();
+});
+
+test('closing_the_signature_sheet_does_not_take_focus_back_later', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./');
+  await expectReady(page);
+  const owners = page.locator('.land-owners .land-owner-name');
+  const opener = page.getByRole('button', { name: `Whose signature (${await owners.count()})`, exact: true });
+  await opener.click();
+  await expect(page.getByRole('dialog', { name: /^Whose signature/ })).toBeVisible();
+  // Close the sheet and move focus in the same task, as a quick keyboard or switch user can,
+  // then let two frames pass: focus must stay where it went.
+  const focused = await page.evaluate(async () => {
+    document.querySelector<HTMLButtonElement>('button[aria-label="Close signatures"]')!.click();
+    document.querySelector<HTMLInputElement>('input[type="range"]')!.focus();
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    return document.activeElement?.getAttribute('type');
+  });
+  expect(focused).toBe('range');
+  const slider = page.getByRole('slider', { name: 'Year' });
+  await slider.press('Home');
+  await expect(slider).toHaveValue(await slider.getAttribute('min') ?? '');
+
+  // Closing without moving focus still returns it to the button that opened the sheet (its count
+  // follows the earlier date now).
+  const earlierOpener = page.getByRole('button', { name: /^Whose signature \(\d+\)$/ });
+  await earlierOpener.click();
+  await page.keyboard.press('Escape');
+  await expect(earlierOpener).toBeFocused();
+});
+
 test('signature_list_shows_its_limit_line', async ({ page, viewport }, testInfo) => {
   await page.goto('./');
   await expectReady(page);
   const slider = page.getByRole('slider', { name: 'Year' });
   await expect(slider).toHaveValue(String(last));
-  await page.getByText('Whose signature', { exact: true }).click();
+  await page.locator('.signature-opener, .signatures > summary', { hasText: /^Whose signature \(\d+\)$/ }).click();
   const signers = page.getByRole('table', { name: `Owners on December 31, ${last}` });
   await expect(signers.locator('tbody tr')).toHaveCount(reed.expected[dates.at(-1)!].length);
   await expect(signers.getByRole('rowheader', { name: 'J. C. Reed' })).toBeVisible();
@@ -112,11 +392,11 @@ test('signature_list_shows_its_limit_line', async ({ page, viewport }, testInfo)
   await expect(page.getByText('Owners under the facts entered here. A lawyer confirms who must sign.')).toBeVisible();
   await expectAccessible(page, testInfo);
   if (viewport && viewport.width <= 899) {
-    const sheet = page.getByRole('dialog', { name: 'Whose signature' });
+    const sheet = page.getByRole('dialog', { name: /^Whose signature \(\d+\)$/ });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'Close signatures' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Whose signature' })).toBeFocused();
+    await expect(page.getByRole('button', { name: /^Whose signature \(\d+\)$/ })).toBeFocused();
   }
 });
