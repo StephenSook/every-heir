@@ -980,6 +980,29 @@
           "text": "A child born out of wedlock may not inherit from or through the child's father,",
           "cite": "Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(2)(A)"
         }
+      ],
+      "person_checks": [
+        {
+          "checked_by": "Claude orchestrator (delegated by Stephen)",
+          "words": "All ten quotes are exact in their files, and release 86's 53-1-1, 53-2-1 and 53-10-2 are byte for byte release 85's. The share values equal the 1998 era's. HB 327 names 53-2-1 once, to keep its after-born rule, and revises 53-2-3, 53-2-5 and 53-2-9, not 53-2-1. The official 2025 Code supplement prints 53-2-1 with annotations only, so its text did not change from the 2021 edition through the 2025 session, and it carries the new 53-2-3 and 53-2-27(b) text quoted here. A child born out of wedlock still inherits from the father only with proof, so the eligibility assumption holds on both sides of July 1, 2025. Coverage ends January 1, 2027 because acts of the 2027 session are unread. The match to the signed PDF rests on the manifest's pinned hash; the Governor's site refused my download with HTTP 503.",
+          "delegation_words": "Do this yourself. Have confidence in yourself.",
+          "checked_at": "2026-12-03",
+          "method": "Independent check by the orchestrator's own script at lane/eras 1a48545 (each quote an exact substring of its file; r85 and r86 files compared by SHA-256; era values compared with ga-ocga-53-2-1), plus second copies downloaded from www.legis.ga.gov and converted with pdftotext 26.04.0 -layout: the 2025 O.C.G.A. Supplement, Volume 40 (quotes 7 to 10 found; 53-2-1 with annotations only) and HB 327 as introduced, 25 LC 48 1418 (quotes 6 to 10 found); report PERSONCHECK-2022-2026-12-03, kept outside the repo.",
+          "quotes": [
+            "spouse-and-descendants",
+            "spouse-alone",
+            "children-first-degree",
+            "after-born-children",
+            "effective-date",
+            "hb327-keeps-after-born-rule",
+            "hb327-mother-side",
+            "hb327-father-proof",
+            "hb327-chapter-2-starts-at-53-2-2",
+            "hb327-father-side"
+          ],
+          "quotes_sha256": "3d714e575a9d49d2df6c3f3a2202d7c3abced7e8a00bcd54b3854bd6e80815b0",
+          "rule_sha256": "b9c19fbbab6604898b521b5cdad538675b904410d9ad2878ccbf285a15b8e69e"
+        }
       ]
     }
   ],

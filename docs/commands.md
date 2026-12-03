@@ -31,7 +31,7 @@ Stdout
 
 ```text
 Every Heir court check. Not legal advice.
-rules 3808421a327a  engine 103880f014da  mode: release (only eras a person has checked)
+rules 288d95939e0e  engine 103880f014da  mode: release (only eras a person has checked)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, not seen before
   deaths, under the rule eras:
@@ -186,7 +186,7 @@ Stdout
 ```text
 Every Heir holdings. Not legal advice.
 Reed v. Norman, 157 Ga. 183 (1924)
-rules 3808421a327a  engine 103880f014da  mode: release (only eras a person has checked)
+rules 288d95939e0e  engine 103880f014da  mode: release (only eras a person has checked)
 
 deaths up to 1920-12-31, in the family file's order:
   jj-reed (J. J. Reed), died between 1898-01-01 and 1899-12-31: settled under ga-1863-widow-elects
@@ -673,7 +673,7 @@ Stdout
 
 ```text
 Every Heir court check. Not legal advice.
-rules 3808421a327a  engine 103880f014da  mode: release (only eras a person has checked)
+rules 288d95939e0e  engine 103880f014da  mode: release (only eras a person has checked)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, not seen before
   deaths, under the rule eras:
@@ -1141,7 +1141,7 @@ Stdout
 Relate v1.5.0
 relate-db 1.5.0
 data/every-heir.rl
-sha256 a54683fc195e6eb40037a1f795ee2a1a091f588e4be861c290aa260e40d9281b
+sha256 4787b8eaf699445d0286ce4b0bcdb40252e2e493a3f3720d464d4b51254c65e8
 matches data/MANIFEST.sha256
 Relate 1.5.0, opened read-only with no RELATE_PREVIEW
 owners equal data/export/reed-v-norman.json on 2 dates
@@ -1304,7 +1304,7 @@ Stdout
 
 ```text
 data/every-heir.rl
-sha256 a54683fc195e6eb40037a1f795ee2a1a091f588e4be861c290aa260e40d9281b
+sha256 4787b8eaf699445d0286ce4b0bcdb40252e2e493a3f3720d464d4b51254c65e8
 matches data/MANIFEST.sha256
 Relate 1.5.0, opened read-only with no RELATE_PREVIEW
 owners equal data/export/reed-v-norman.json on 2 dates
@@ -2358,7 +2358,7 @@ Stdout
 
 ```text
 {
-  "sha256": "a54683fc195e6eb40037a1f795ee2a1a091f588e4be861c290aa260e40d9281b",
+  "sha256": "4787b8eaf699445d0286ce4b0bcdb40252e2e493a3f3720d464d4b51254c65e8",
   "constraints": 100
 }
 ```

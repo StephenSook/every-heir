@@ -5,7 +5,7 @@
   "set": "rules-only",
   "mode": "release",
   "relate_version": "1.5.0",
-  "rules_sha256": "3808421a327a8896707aad18465b8065084e06bfaa6501bc81e7f3fb16b68e20",
+  "rules_sha256": "288d95939e0ecd4781f47e63d5c00f537a00a448e41660c95ecf3292a30d53e0",
   "engine_sha256": "103880f014daf5de64e1f82307e75b7e5632076dff63f37fc500d0a2ea7f2b6c",
   "facts": {
     "people": [],
@@ -1580,10 +1580,8 @@
           "floor_num": 1,
           "gap_reason": "",
           "id": "ga-ocga-53-2-1-2022",
-          "person_checked": false,
-          "person_problems": [
-            "no person has checked quotes ['after-born-children', 'children-first-degree', 'effective-date', 'hb327-chapter-2-starts-at-53-2-2', 'hb327-father-proof', 'hb327-father-side', 'hb327-keeps-after-born-rule', 'hb327-mother-side', 'spouse-alone', 'spouse-and-descendants']"
-          ],
+          "person_checked": true,
+          "person_problems": [],
           "problems": [],
           "requires_election": false,
           "spouse_mode": "share_with_child_lines",

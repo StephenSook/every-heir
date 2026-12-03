@@ -4,7 +4,7 @@
 
 Georgia only. This is information, not legal advice.
 
-Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `3808421a327a8896707aad18465b8065084e06bfaa6501bc81e7f3fb16b68e20`.
+Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `288d95939e0ecd4781f47e63d5c00f537a00a448e41660c95ecf3292a30d53e0`.
 
 Under every era the engine works the same way:
 
@@ -24,7 +24,7 @@ Every refusal code, with a plain reason and a fix, is on [refusals.md](refusals.
 | `ga-1982-ocga-53-4-2` | 1982-11-01 | 1985-07-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
 | `ga-1985-ocga-53-4-2` | 1985-07-01 | 1998-01-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/4. With exactly 4 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
 | `ga-ocga-53-2-1` | 1998-01-01 | 2022-07-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3. | Verified, with a recorded check. |
-| `ga-ocga-53-2-1-2022` | 2022-07-01 | 2027-01-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3. | Verified, but no check is recorded yet, so it's refused on the release path. |
+| `ga-ocga-53-2-1-2022` | 2022-07-01 | 2027-01-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3. | Verified, with a recorded check. |
 
 ## Georgia law before the Code of 1863 (not verified)
 
@@ -258,7 +258,7 @@ With descendants, the spouse counts as one more child line and takes that share,
 
 ## O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 86 (2022.11), checked against the acts of 2023 to 2026
 
-`ga-ocga-53-2-1-2022`, from 2022-07-01 until 2027-01-01. Verified, but no check is recorded yet, so it's refused on the release path.
+`ga-ocga-53-2-1-2022`, from 2022-07-01 until 2027-01-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-03.
 
 HB 327 (2025), effective July 1, 2025, rewrote 53-2-2 to 53-2-5 and added 53-2-9: when a child born out of wedlock inherits, how a father is proved, and children from assisted reproduction. It doesn't change 53-2-1, and it says 53-2-1(b)(1) still applies. The engine doesn't model those sections. It states each child's eligibility as an assumption. The 2023 source is a Senate Research Office synopsis, not the Legislative Counsel's table, which couldn't be found. SB 135 (2023) changed paternity testing standards, which bear on proof, not on shares.
 

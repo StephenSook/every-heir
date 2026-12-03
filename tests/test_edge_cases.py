@@ -196,6 +196,19 @@ SETTLED = {
         ("spouse-and-descendants",),
         {"s": "1/4", "c1": "1/4", "c2": "1/4", "c3": "1/4"},
     ),
+    # Release 86 carries 53-2-1 on from July 1, 2022: the spouse shares equally with one child.
+    "first-day-after-release-85": Settled(
+        lambda: family("2022-07-01", 1),
+        "ga-ocga-53-2-1-2022",
+        ("spouse-and-descendants",),
+        {"s": "1/2", "c1": "1/2"},
+    ),
+    "last-day-of-2026": Settled(
+        lambda: family("2026-12-31", 3),
+        "ga-ocga-53-2-1-2022",
+        ("spouse-and-descendants",),
+        {"s": "1/3", "c1": "2/9", "c2": "2/9", "c3": "2/9"},
+    ),
     # From July 1, 1969 the widow takes a child's part with no election.
     "first-day-widow-takes": Settled(
         lambda: family("1969-07-01", 2),
@@ -266,8 +279,7 @@ REFUSED = {
     # "Unless the shares exceed four in number": with four child lines it isn't read whether the
     # widow's own share counts, so the count is refused.
     "four-child-lines-1990": Refuses(lambda: family("1990-08-01", 4), ("shares_count_unsettled",)),
-    # The 2022 era waits for a person check before release, and nothing covers 2027 yet.
-    "first-day-after-release-85": Refuses(lambda: family("2022-07-01", 1), ("not_person_checked",)),
+    # Nothing covers deaths from 2027 yet.
     "first-day-of-2027": Refuses(lambda: family("2027-01-01", 1), ("no_era",)),
     # "The nearest degree in which there is any survivor": with no child alive, which degree
     # the grandchildren stand in is not settled by a read case.

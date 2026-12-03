@@ -141,10 +141,10 @@ def family(died: date, development: bool) -> Graph:
     return g
 
 
-def test_a_2026_death_settles_with_the_one_third_floor_in_development() -> None:
-    result = family(date(2026, 6, 1), development=True).settle("x")
+def test_a_2026_death_settles_with_the_one_third_floor() -> None:
+    result = family(date(2026, 6, 1), development=False).settle("x")
     assert isinstance(result, Settlement), result
-    assert result.era_id == ERA and not result.person_checked
+    assert result.era_id == ERA and result.person_checked
     shares = {s.heir: Fraction(s.num, s.den) for s in result.shares}
     assert shares == {
         "s": Fraction(1, 3),
@@ -154,11 +154,9 @@ def test_a_2026_death_settles_with_the_one_third_floor_in_development() -> None:
     }
 
 
-@pytest.mark.parametrize(
-    ("died", "code"),
-    [(date(2022, 7, 1), "not_person_checked"), (date(2027, 1, 1), "no_era")],
-)
-def test_release_mode_waits_for_a_person_check_and_refuses_2027(died: date, code: str) -> None:
-    result = family(died, development=False).settle("x")
+def test_the_era_is_person_checked_and_2027_is_refused() -> None:
+    loaded = load_rules().era(ERA)
+    assert loaded.verified and loaded.person_checked, loaded.person_problems
+    result = family(date(2027, 1, 1), development=False).settle("x")
     assert isinstance(result, Refusal)
-    assert [r.code for r in result.reasons] == [code]
+    assert [r.code for r in result.reasons] == ["no_era"]

@@ -4754,7 +4754,24 @@
       "settled": false
      },
      "decedent": "parent",
-     "descendants": null,
+     "descendants": [
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-1",
+       "name": "Child 1",
+       "parent": "parent",
+       "status": "survives"
+      },
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-2",
+       "name": "Child 2",
+       "parent": "parent",
+       "status": "survives"
+      }
+     ],
      "descent_over_bound": false,
      "development": false,
      "eras": [
@@ -4767,10 +4784,8 @@
        "gap_code": null,
        "gap_reason": "",
        "id": "ga-ocga-53-2-1-2022",
-       "person_checked": false,
-       "person_problems": [
-        "no person has checked quotes ['after-born-children', 'children-first-degree', 'effective-date', 'hb327-chapter-2-starts-at-53-2-2', 'hb327-father-proof', 'hb327-father-side', 'hb327-keeps-after-born-rule', 'hb327-mother-side', 'spouse-alone', 'spouse-and-descendants']"
-       ],
+       "person_checked": true,
+       "person_problems": [],
        "problems": [],
        "quote_ids": [
         "after-born-children",
@@ -4792,13 +4807,43 @@
        "verified": true
       }
      ],
-     "refused": [
-      {
-       "code": "not_person_checked",
-       "message": "rule era ga-ocga-53-2-1-2022 has no recorded check that still counts: no person has checked quotes ['after-born-children', 'children-first-degree', 'effective-date', 'hb327-chapter-2-starts-at-53-2-2', 'hb327-father-proof', 'hb327-father-side', 'hb327-keeps-after-born-rule', 'hb327-mother-side', 'spouse-alone', 'spouse-and-descendants']"
-      }
-     ],
-     "spouses": null,
+     "settled": {
+      "assumptions": [
+       "Child 1's birth date is not recorded; treated as born before Parent died",
+       "Child 2's birth date is not recorded; treated as born before Parent died",
+       "Child 1 is treated as a birth child able to inherit from Parent: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+       "Child 2 is treated as a birth child able to inherit from Parent: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+      ],
+      "era_id": "ga-ocga-53-2-1-2022",
+      "person_checked": true,
+      "shares": [
+       {
+        "den": "2",
+        "heir": "child-1",
+        "line": [
+         {
+          "child": "child-1",
+          "parent": "parent"
+         }
+        ],
+        "num": "1",
+        "quote": "children-first-degree"
+       },
+       {
+        "den": "2",
+        "heir": "child-2",
+        "line": [
+         {
+          "child": "child-2",
+          "parent": "parent"
+         }
+        ],
+        "num": "1",
+        "quote": "children-first-degree"
+       }
+      ]
+     },
+     "spouses": [],
      "survivorship": [
       {
        "cite": "O.C.G.A. 53-10-2",
@@ -4818,7 +4863,20 @@
        "verified": true
       }
      ],
-     "written": null
+     "written": [
+      {
+       "den": "2",
+       "heir": "child-1",
+       "num": "1",
+       "quote": "children-first-degree"
+      },
+      {
+       "den": "2",
+       "heir": "child-2",
+       "num": "1",
+       "quote": "children-first-degree"
+      }
+     ]
     }
    ],
    "family": "era-after-2022"
@@ -36058,5 +36116,5 @@
    }
   ]
  },
- "rules_sha256": "3808421a327a8896707aad18465b8065084e06bfaa6501bc81e7f3fb16b68e20"
+ "rules_sha256": "288d95939e0ecd4781f47e63d5c00f537a00a448e41660c95ecf3292a30d53e0"
 }
