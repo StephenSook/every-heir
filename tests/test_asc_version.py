@@ -62,6 +62,7 @@ class StoreFixture:
         self.uploads: dict[str, bytes] = {}
         self.calls: list[tuple[str, str, Body | None]] = []
         self.versions: list[Body] = []
+        self.builds = [deepcopy(BUILD)]
         self.review_error: Body | None = None
         self.delete_error: Body | None = None
         self.territories = [item("territories", code) for code in ("CAN", "CHN", "USA")]
@@ -177,7 +178,7 @@ class StoreFixture:
                 assert query == (
                     "filter[app]=test-app&filter[version]=8&filter[preReleaseVersion.version]=1.1"
                 )
-                return 200, {"data": [deepcopy(BUILD)]}
+                return 200, {"data": deepcopy(self.builds)}
             response = self.reads[route]
             return (404, {}) if response is None else (200, deepcopy(response))
 
@@ -413,6 +414,323 @@ def test_dry_run_reads_and_plans_without_writing(
     assert "/relationships/appScreenshots" in out
     assert "/relationships/build" in out
     assert all(secret not in out for secret in (*CONTACT.values(), TOKEN))
+
+
+def test_dry_run_without_a_path_still_requires_an_uploaded_build(
+    release: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str]
+) -> None:
+    script, store = release
+    store.add_version("1.1", "PREPARE_FOR_SUBMISSION")
+    store.builds.clear()
+
+    with pytest.raises(SystemExit) as stopped:
+        script.main(["asc_version.py", "test-key", "prepare", "8", "--dry-run"])
+    assert stopped.value.code == 1
+    assert store.writes == []
+    assert "FAIL want one build 1.1 (8), found 0" in capsys.readouterr().out
+
+
+@pytest.fixture
+def planned_writes(
+    release: tuple[ModuleType, StoreFixture], monkeypatch: pytest.MonkeyPatch
+) -> list[tuple[str, str, Body | None]]:
+    script, _ = release
+    write = script.write
+    planned: list[tuple[str, str, Body | None]] = []
+
+    def record(method: str, path: str, body: Body | None, *, dry_run: bool) -> None:
+        assert dry_run
+        planned.append((method, path, deepcopy(body)))
+        write(method, path, body, dry_run=dry_run)
+
+    monkeypatch.setattr(script, "write", record)
+    return planned
+
+
+def test_path_a_dry_run_plans_new_version_with_missing_build(
+    release: tuple[ModuleType, StoreFixture],
+    planned_writes: list[tuple[str, str, Body | None]],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    script, store = release
+    store.add_version("1.0", "PENDING_DEVELOPER_RELEASE")
+    store.builds.clear()
+
+    assert (
+        script.main(["asc_version.py", "test-key", "prepare", "8", "--path", "A", "--dry-run"]) == 0
+    )
+    assert store.writes == []
+    out = capsys.readouterr().out
+    assert (
+        "needs first: release version 1.0 by hand (it is PENDING_DEVELOPER_RELEASE, "
+        "a new version needs it READY_FOR_DISTRIBUTION)"
+    ) in out.splitlines()
+    assert (
+        "plan: build 1.1 (8) is not uploaded yet, so its id is shown as <build 1.1 (8)>"
+    ) in out.splitlines()
+    assert "dry-run POST /v1/appStoreVersions " in out
+    created = next(
+        body
+        for method, path, body in planned_writes
+        if (method, path) == ("POST", "/v1/appStoreVersions")
+    )
+    assert created is not None and created["data"]["attributes"]["versionString"] == "1.1"
+    assert planned_writes[-1] == (
+        "PATCH",
+        "/v1/appStoreVersions/<new-version>/relationships/build",
+        {"data": {"type": "builds", "id": "<build 1.1 (8)>"}},
+    )
+    assert "whatsNew" in out
+
+
+@pytest.mark.parametrize("release_path", ["A", "B"])
+def test_a_path_dry_run_plans_past_a_locked_app_info(
+    release: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str], release_path: str
+) -> None:
+    script, store = release
+    store.add_version("1.0", "PENDING_DEVELOPER_RELEASE")
+    store.builds.clear()
+    store.reads[f"{APP}/appInfos"] = {
+        "data": [item("appInfos", "test-info", state="PENDING_RELEASE")]
+    }
+
+    argv = ["asc_version.py", "test-key", "prepare", "8", "--path", release_path, "--dry-run"]
+    if release_path == "B":
+        argv.append("--replace-screenshots")
+    assert script.main(argv) == 0
+    assert store.writes == []
+    out = capsys.readouterr().out
+    assert (
+        "plan: the app info is PENDING_RELEASE now. This plan assumes App Store Connect makes it "
+        "editable after the step above, and plans against the current one."
+    ) in out.splitlines()
+    assert "dry-run complete. No writes made." in out
+
+
+def test_a_real_run_still_needs_an_editable_app_info(
+    release: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str]
+) -> None:
+    script, store = release
+    store.add_version("1.0", "WAITING_FOR_REVIEW")
+    store.add_version("1.1", "PREPARE_FOR_SUBMISSION")
+    store.set_availability()
+    store.reads[f"{APP}/appInfos"] = {
+        "data": [item("appInfos", "test-info", state="PENDING_RELEASE")]
+    }
+
+    with pytest.raises(SystemExit) as stopped:
+        script.main(["asc_version.py", "test-key", "prepare", "8"])
+    assert stopped.value.code == 1
+    assert store.writes == []
+    assert "FAIL want one editable app info, found ['PENDING_RELEASE']" in capsys.readouterr().out
+
+
+def test_path_a_refuses_until_current_version_is_released(
+    release: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str]
+) -> None:
+    script, store = release
+    store.add_version("1.0", "PENDING_DEVELOPER_RELEASE")
+
+    with pytest.raises(SystemExit) as stopped:
+        script.main(["asc_version.py", "test-key", "prepare", "8", "--path", "A"])
+    assert stopped.value.code == 1
+    assert store.writes == []
+    out = capsys.readouterr().out
+    assert "PENDING_DEVELOPER_RELEASE" in out
+    assert "Apple requires" in out and "READY_FOR_DISTRIBUTION" in out
+
+
+def test_path_a_creates_update_after_release(release: tuple[ModuleType, StoreFixture]) -> None:
+    script, store = release
+    previous = deepcopy(store.add_version("1.0", "READY_FOR_DISTRIBUTION"))
+
+    assert script.main(["asc_version.py", "test-key", "prepare", "8", "--path", "A"]) == 0
+    assert store.versions[0] == previous
+    assert len(store.versions) == 2
+    assert store.versions[1]["attributes"]["versionString"] == "1.1"
+    assert store.writes[0][:2] == ("POST", "/v1/appStoreVersions")
+    assert store.writes[-1] == (
+        "PATCH",
+        "/v1/appStoreVersions/test-version-1.1/relationships/build",
+        {"data": {"type": "builds", "id": "test-build-8"}},
+    )
+
+
+def test_path_b_dry_run_plans_rename_without_whats_new(
+    release: tuple[ModuleType, StoreFixture],
+    planned_writes: list[tuple[str, str, Body | None]],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    script, store = release
+    store.add_version("1.0", "PENDING_DEVELOPER_RELEASE")
+    store.builds.clear()
+
+    assert (
+        script.main(["asc_version.py", "test-key", "prepare", "8", "--dry-run", "--path", "B"]) == 0
+    )
+    assert store.writes == []
+    out = capsys.readouterr().out
+    assert "needs first: developer-reject version 1.0 by hand" in out.splitlines()
+    assert "assumes" in out and "build 8 is 1.1" in out
+    assert "dry-run PATCH /v1/appStoreVersions/test-version-1.0 attributes ['versionString']" in out
+    assert "whatsNew" not in out
+    assert planned_writes[0] == (
+        "PATCH",
+        "/v1/appStoreVersions/test-version-1.0",
+        {"data": item("appStoreVersions", "test-version-1.0", versionString="1.1")},
+    )
+    assert planned_writes[-1] == (
+        "PATCH",
+        "/v1/appStoreVersions/test-version-1.0/relationships/build",
+        {"data": {"type": "builds", "id": "<build 1.1 (8)>"}},
+    )
+
+
+@pytest.mark.parametrize("state", ["PENDING_DEVELOPER_RELEASE", "PREPARE_FOR_SUBMISSION"])
+def test_path_b_refuses_until_current_version_is_developer_rejected(
+    release: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str], state: str
+) -> None:
+    script, store = release
+    store.add_version("1.0", state)
+
+    with pytest.raises(SystemExit) as stopped:
+        script.main(["asc_version.py", "test-key", "prepare", "8", "--path", "B"])
+    assert stopped.value.code == 1
+    assert store.writes == []
+    assert state in capsys.readouterr().out
+
+
+def test_path_b_renames_rejected_version_before_attaching_build(
+    release: tuple[ModuleType, StoreFixture],
+) -> None:
+    script, store = release
+    store.add_version("1.0", "DEVELOPER_REJECTED")
+
+    assert script.main(["asc_version.py", "test-key", "prepare", "8", "--path", "B"]) == 0
+    assert [(v["id"], v["attributes"]["versionString"]) for v in store.versions] == [
+        ("test-version-1.0", "1.1")
+    ]
+    assert store.writes[0] == (
+        "PATCH",
+        "/v1/appStoreVersions/test-version-1.0",
+        {"data": item("appStoreVersions", "test-version-1.0", versionString="1.1")},
+    )
+    assert store.writes[-1] == (
+        "PATCH",
+        "/v1/appStoreVersions/test-version-1.0/relationships/build",
+        {"data": {"type": "builds", "id": "test-build-8"}},
+    )
+    text = next(body for _, path, body in store.writes if path.endswith("/test-en-1.0"))
+    assert text is not None and "whatsNew" not in text["data"]["attributes"]
+
+
+def test_path_b_refuses_missing_build_before_rename(
+    release: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str]
+) -> None:
+    script, store = release
+    store.add_version("1.0", "DEVELOPER_REJECTED")
+    store.builds.clear()
+
+    with pytest.raises(SystemExit) as stopped:
+        script.main(["asc_version.py", "test-key", "prepare", "8", "--path", "B"])
+    assert stopped.value.code == 1
+    assert store.writes == []
+    assert "FAIL want one build 1.1 (8), found 0" in capsys.readouterr().out
+
+
+def test_path_b_refuses_rename_when_target_version_exists(
+    release: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str]
+) -> None:
+    script, store = release
+    store.add_version("1.0", "DEVELOPER_REJECTED")
+    store.add_version("1.1", "PREPARE_FOR_SUBMISSION")
+
+    with pytest.raises(SystemExit) as stopped:
+        script.main(["asc_version.py", "test-key", "prepare", "8", "--path", "B"])
+    assert stopped.value.code == 1
+    assert store.writes == []
+    assert "version 1.1 already exists" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("options", "version_id"),
+    [
+        ([], "test-version-1.1"),
+        (["--path", "A"], "<new-version>"),
+        (["--path", "B"], "test-version-1.0"),
+    ],
+)
+def test_plan_submit_prints_requests_in_order(
+    release: tuple[ModuleType, StoreFixture],
+    planned_writes: list[tuple[str, str, Body | None]],
+    capsys: pytest.CaptureFixture[str],
+    options: list[str],
+    version_id: str,
+) -> None:
+    script, store = release
+    if options:
+        store.add_version("1.0", "PENDING_DEVELOPER_RELEASE")
+        store.builds.clear()
+    else:
+        store.add_version("1.1", "PREPARE_FOR_SUBMISSION")
+
+    assert (
+        script.main(
+            ["asc_version.py", "test-key", "prepare", "8", *options, "--plan-submit", "--dry-run"]
+        )
+        == 0
+    )
+    assert store.writes == []
+    out = capsys.readouterr().out
+    assert [
+        line
+        for line in out.splitlines()
+        if line.startswith(
+            ("dry-run POST /v1/reviewSubmission", "dry-run PATCH /v1/reviewSubmissions")
+        )
+    ] == [
+        "dry-run POST /v1/reviewSubmissions attributes ['platform']",
+        "dry-run POST /v1/reviewSubmissionItems attributes []",
+        "dry-run PATCH /v1/reviewSubmissions/<new-submission> attributes ['submitted']",
+    ]
+    assert out.index("/relationships/build") < out.index("POST /v1/reviewSubmissions")
+    assert all(value not in out for value in (*CONTACT.values(), TOKEN, "test-key"))
+    submit, add_version, send = [body for _, _, body in planned_writes[-3:]]
+    assert submit == {
+        "data": {
+            "type": "reviewSubmissions",
+            "attributes": {"platform": "IOS"},
+            "relationships": {"app": {"data": {"type": "apps", "id": "test-app"}}},
+        }
+    }
+    assert add_version == {
+        "data": {
+            "type": "reviewSubmissionItems",
+            "relationships": {
+                "reviewSubmission": {
+                    "data": {"type": "reviewSubmissions", "id": "<new-submission>"}
+                },
+                "appStoreVersion": {"data": {"type": "appStoreVersions", "id": version_id}},
+            },
+        }
+    }
+    assert send == {"data": item("reviewSubmissions", "<new-submission>", submitted=True)}
+
+
+def test_plan_submit_requires_dry_run_before_reading(
+    release: tuple[ModuleType, StoreFixture],
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    script, store = release
+    monkeypatch.setattr(script.check_listing, "LISTING", tmp_path / "absent.json")
+
+    with pytest.raises(SystemExit) as stopped:
+        script.main(["asc_version.py", "test-key", "prepare", "8", "--plan-submit"])
+    assert stopped.value.code == 1
+    assert store.calls == []
+    assert "--plan-submit requires --dry-run" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(

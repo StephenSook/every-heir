@@ -3,14 +3,20 @@
     uv run --with pyjwt --with cryptography python -I ios/scripts/asc_version.py <key> survey
     uv run --with pyjwt --with cryptography python -I ios/scripts/asc_version.py <key> prepare 8
     uv run --with pyjwt --with cryptography python -I ios/scripts/asc_version.py \\
-        <key> prepare 8 [--replace-screenshots] [--dry-run]
+        <key> prepare 8 [--replace-screenshots] [--dry-run] [--path A|B] [--plan-submit]
 
 `survey` reads the store version in ios/project.yml. `prepare` finds or creates its draft.
 It reads the en-US text from the checked listing, with What's New for updates. It sets manual
 release, the listing metadata, screenshots, review details, free pricing, availability and the
-build. It reads the writes back and never creates a review submission.
+build. It reads the writes back.
+
+`--path A` prepares an update after version 1.0 reaches READY_FOR_DISTRIBUTION.
+`--path B` renames the DEVELOPER_REJECTED version 1.0 to MARKETING_VERSION.
+It keeps that version's ID and omits What's New for the first release.
 
 `--dry-run` reads the store and prints planned writes. Paths for future records use placeholders.
+With `--path` or `--plan-submit`, a dry run uses a placeholder ID for a build with no upload.
+Add `--plan-submit` to a dry run to see the review requests. Submit in App Store Connect.
 Apple supplies signed screenshot upload paths and part counts after each reservation.
 `--replace-screenshots` lets `prepare` replace a different or incomplete en-US 6.9-inch iPhone
 screenshot set. `prepare` keeps complete uploads whose names and file contents match in order.
@@ -46,6 +52,7 @@ CONTACT_KEYS = ("contactFirstName", "contactLastName", "contactPhone", "contactE
 VERSIONS = f"/v1/apps/{APP_ID}/appStoreVersions?filter[platform]=IOS"
 AVAILABILITY = f"/v1/apps/{APP_ID}/appAvailabilityV2"
 DRAFT = "PREPARE_FOR_SUBMISSION"
+REJECTED = "DEVELOPER_REJECTED"
 # The 6.9-inch iPhone display (1320 x 2868) uses the APP_IPHONE_67 screenshot slot in the API.
 DISPLAY = "APP_IPHONE_67"
 SECRETS: list[str] = []
@@ -134,18 +141,57 @@ def marketing_version() -> str:
     return found[0].group(1)
 
 
-def version(versions: list[Body], number: str) -> Body | None:
+def find_version(versions: list[Body], number: str) -> Body | None:
     matching = [v for v in versions if v["attributes"]["versionString"] == number]
     if not matching:
         return None
     if len(matching) != 1:
         say(f"FAIL found more than one iOS version {number}")
         raise SystemExit(1)
-    state = matching[0]["attributes"].get("appVersionState")
-    if state != DRAFT:
-        say(f"FAIL version {number} is {state or 'in an unknown state'}. It must be {DRAFT}.")
-        raise SystemExit(1)
     return matching[0]
+
+
+def version(
+    versions: list[Body], number: str, *, states: tuple[str, ...] = (DRAFT,)
+) -> Body | None:
+    match = find_version(versions, number)
+    if match is None:
+        return None
+    state = match["attributes"].get("appVersionState")
+    if state not in states:
+        say(
+            f"FAIL version {number} is {state or 'in an unknown state'}. "
+            f"It must be {' or '.join(states)}."
+        )
+        raise SystemExit(1)
+    return match
+
+
+def check_first_release(versions: list[Body], release_path: str, *, dry_run: bool) -> Body:
+    if release_path == "A":
+        required = "READY_FOR_DISTRIBUTION"
+        rule = f"Apple requires {required} before you create a new version."
+        prerequisite = (
+            "needs first: release version 1.0 by hand (it is PENDING_DEVELOPER_RELEASE, "
+            "a new version needs it READY_FOR_DISTRIBUTION)"
+        )
+    else:
+        required = REJECTED
+        rule = f"Path B requires {required}."
+        prerequisite = "needs first: developer-reject version 1.0 by hand"
+
+    first_release = find_version(versions, "1.0")
+    if first_release is None:
+        say(f"FAIL version 1.0 was not found. {rule}")
+        raise SystemExit(1)
+    state = first_release["attributes"].get("appVersionState")
+    if state == required:
+        return first_release
+    if dry_run and state == "PENDING_DEVELOPER_RELEASE":
+        say(prerequisite)
+        return first_release
+    say(f"FAIL version 1.0 is {state or 'in an unknown state'}. {rule}")
+    raise SystemExit(1)
 
 
 def create_version(number: str, *, dry_run: bool) -> Body | None:
@@ -173,11 +219,20 @@ def create_version(number: str, *, dry_run: bool) -> Body | None:
     return read
 
 
-def app_info() -> Body:
+def app_info(*, locked_ok: bool = False) -> Body:
+    """The one editable app info. A dry run with --path may plan against the one locked app
+    info, because releasing or developer-rejecting version 1.0 is a step a person takes first."""
     infos = all_of(f"/v1/apps/{APP_ID}/appInfos", "app infos")
     editable = [
         i for i in infos if i["attributes"].get("state") in (None, "PREPARE_FOR_SUBMISSION")
     ]
+    if not editable and locked_ok and len(infos) == 1:
+        say(
+            f"plan: the app info is {infos[0]['attributes'].get('state')} now. This plan assumes "
+            "App Store Connect makes it editable after the step above, and plans against the "
+            "current one."
+        )
+        return infos[0]
     if len(editable) != 1:
         say(
             "FAIL want one editable app info, found "
@@ -202,9 +257,9 @@ def shown(value: object) -> str:
     return repr(value)
 
 
-def survey(version_string: str | None = None) -> None:
+def survey(version_string: str | None = None, *, states: tuple[str, ...] = (DRAFT,)) -> None:
     number = version_string or marketing_version()
-    v = version(all_of(VERSIONS, "versions"), number)
+    v = version(all_of(VERSIONS, "versions"), number, states=states)
     if v is None:
         say(f"FAIL iOS version {number} was not found")
         raise SystemExit(1)
@@ -478,7 +533,17 @@ def upload(set_id: str, path: Path, index: int, *, dry_run: bool) -> str:
     return shot_id
 
 
-def prepare(number: str, *, dry_run: bool = False, replace_screenshots: bool = False) -> int:
+def prepare(
+    number: str,
+    *,
+    dry_run: bool = False,
+    replace_screenshots: bool = False,
+    release_path: str | None = None,
+    plan_submit: bool = False,
+) -> int:
+    if plan_submit and not dry_run:
+        say("FAIL --plan-submit requires --dry-run. Submit in App Store Connect.")
+        raise SystemExit(1)
     if not number.isdigit():
         print(__doc__, file=sys.stderr)
         return 2
@@ -519,9 +584,21 @@ def prepare(number: str, *, dry_run: bool = False, replace_screenshots: bool = F
 
     version_string = marketing_version()
     versions = all_of(VERSIONS, "versions")
-    v = version(versions, version_string)
+    if release_path == "B":
+        v = check_first_release(versions, release_path, dry_run=dry_run)
+        if find_version(versions, version_string) is not None:
+            say(f"FAIL version {version_string} already exists. Path B needs that number free.")
+            raise SystemExit(1)
+    else:
+        if release_path == "A":
+            check_first_release(versions, release_path, dry_run=dry_run)
+        v = version(versions, version_string)
     territories = availability()
-    build_id = ready_build(version_string, number)
+    build_id = ready_build(
+        version_string, number, allow_missing=dry_run and (release_path is not None or plan_submit)
+    )
+    # Before any write: a locked app info stops a real run here, not after the version text.
+    info = app_info(locked_ok=dry_run and release_path is not None)
 
     beta = first(f"/v1/apps/{APP_ID}/betaAppReviewDetail", "TestFlight review contact")
     contact = {k: (beta or {}).get("attributes", {}).get(k) for k in CONTACT_KEYS}
@@ -543,13 +620,30 @@ def prepare(number: str, *, dry_run: bool = False, replace_screenshots: bool = F
             copied_count = check_version_screenshots(
                 previous[1]["id"], listing, replace_screenshots=replace_screenshots
             )
+        if dry_run and release_path == "A":
+            say(f"plan: create iOS version {version_string}")
         v = create_version(version_string, dry_run=dry_run)
     version_id = str(v["id"]) if v else None
-    if version_id is not None and not replace_screenshots:
-        check_version_screenshots(version_id, listing, replace_screenshots=False)
+    if version_id is not None:
+        if not replace_screenshots:
+            check_version_screenshots(version_id, listing, replace_screenshots=False)
+        if release_path == "B":
+            say(
+                f"Path B assumes build {number} is {version_string}. "
+                "It assumes a build can attach only to an App Store version with the same "
+                "version string."
+            )
+            set_attributes(
+                "appStoreVersions",
+                version_id,
+                {"versionString": version_string},
+                "version string",
+                dry_run=dry_run,
+            )
+    target_id = version_id or "<new-version>"
     set_attributes(
         "appStoreVersions",
-        version_id or "<new-version>",
+        target_id,
         {"copyright": listing["copyright"], "releaseType": "MANUAL"},
         "version copyright and MANUAL release",
         dry_run=dry_run,
@@ -561,11 +655,10 @@ def prepare(number: str, *, dry_run: bool = False, replace_screenshots: bool = F
         "supportUrl": listing["support_url"],
         "marketingUrl": None,
     }
-    if earlier:
+    if earlier and release_path != "B":
         text["whatsNew"] = whats_new
     loc_id = version_text(version_id, text, dry_run=dry_run)
 
-    info = app_info()
     iloc = localization(f"/v1/appInfos/{info['id']}/appInfoLocalizations", "app text")
     if iloc is None:
         say("FAIL the app has no en-US app info localization")
@@ -604,12 +697,14 @@ def prepare(number: str, *, dry_run: bool = False, replace_screenshots: bool = F
         upload_screenshots("<copied-screenshot-set>", screenshot_paths(listing), dry_run=True)
     else:
         screenshots(loc_id, listing, dry_run=dry_run, replace_screenshots=replace_screenshots)
-    select_build(version_id or "<new-version>", version_string, number, build_id, dry_run=dry_run)
+    select_build(target_id, version_string, number, build_id, dry_run=dry_run)
+    if plan_submit:
+        plan_review_submission(target_id)
     if dry_run:
         say("dry-run complete. No writes made.")
     else:
         say("submitted nothing. Read back:")
-        survey(version_string)
+        survey(version_string, states=(DRAFT, REJECTED) if release_path == "B" else (DRAFT,))
     return 0
 
 
@@ -939,12 +1034,17 @@ def upload_screenshots(set_id: str, paths: list[Path], *, dry_run: bool) -> None
     say(f"ok   screenshot order: HTTP {status}, read back in listing order")
 
 
-def ready_build(version_string: str, number: str) -> str:
+def ready_build(version_string: str, number: str, *, allow_missing: bool = False) -> str:
     found = all_of(
         f"/v1/builds?filter[app]={APP_ID}&filter[version]={number}"
         f"&filter[preReleaseVersion.version]={version_string}",
         "builds",
     )
+    if not found and allow_missing:
+        label = f"build {version_string} ({number})"
+        build_id = f"<{label}>"
+        say(f"plan: {label} is not uploaded yet, so its id is shown as {build_id}")
+        return build_id
     if len(found) != 1:
         say(f"FAIL want one build {version_string} ({number}), found {len(found)}")
         raise SystemExit(1)
@@ -986,23 +1086,71 @@ def select_build(
     )
 
 
+def plan_review_submission(version_id: str) -> None:
+    submission_id = "<new-submission>"
+    say(f"plan: submit version {version_id} for app {APP_ID} on IOS")
+    write(
+        "POST",
+        "/v1/reviewSubmissions",
+        {
+            "data": {
+                "type": "reviewSubmissions",
+                "attributes": {"platform": "IOS"},
+                "relationships": {"app": {"data": {"type": "apps", "id": APP_ID}}},
+            }
+        },
+        dry_run=True,
+    )
+    write(
+        "POST",
+        "/v1/reviewSubmissionItems",
+        {
+            "data": {
+                "type": "reviewSubmissionItems",
+                "relationships": {
+                    "reviewSubmission": {
+                        "data": {"type": "reviewSubmissions", "id": submission_id}
+                    },
+                    "appStoreVersion": {"data": {"type": "appStoreVersions", "id": version_id}},
+                },
+            }
+        },
+        dry_run=True,
+    )
+    say("plan: set submitted to true")
+    set_attributes(
+        "reviewSubmissions", submission_id, {"submitted": True}, "submit for review", dry_run=True
+    )
+
+
 def main(argv: list[str]) -> int:
     if argv[2:] == ["survey"]:
         asc_status.KEY_ID = argv[1]
         survey()
         return 0
-    flags = set(argv[4:])
+    args = argv[4:]
+    release_path = None
+    if "--path" in args:
+        index = args.index("--path")
+        if index + 1 == len(args) or args[index + 1] not in {"A", "B"}:
+            print(__doc__, file=sys.stderr)
+            return 2
+        release_path = args.pop(index + 1)
+        args.pop(index)
+    flags = set(args)
     if (
         len(argv) >= 4
         and argv[2] == "prepare"
-        and flags <= {"--dry-run", "--replace-screenshots"}
-        and len(flags) == len(argv[4:])
+        and flags <= {"--dry-run", "--replace-screenshots", "--plan-submit"}
+        and len(flags) == len(args)
     ):
         asc_status.KEY_ID = argv[1]
         return prepare(
             argv[3],
             dry_run="--dry-run" in flags,
             replace_screenshots="--replace-screenshots" in flags,
+            release_path=release_path,
+            plan_submit="--plan-submit" in flags,
         )
     print(__doc__, file=sys.stderr)
     return 2

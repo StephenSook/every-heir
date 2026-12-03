@@ -490,6 +490,12 @@ release, review contact and notes, free pricing and availability. It reads the c
 The review contact comes from TestFlight and its values are masked in the output.
 
 `--dry-run` reads App Store Connect and prints planned writes with placeholders for new records.
+Use `--path A` to prepare an update after version 1.0 reaches `READY_FOR_DISTRIBUTION`.
+Use `--path B` after version 1.0 reaches `DEVELOPER_REJECTED`.
+Path B renames that record to `MARKETING_VERSION` and omits What's New for the first release.
+A dry run of either path shows the required manual step while version 1.0 awaits release.
+Add `--plan-submit` to a dry run to see the review requests. Submit in App Store Connect.
+With `--path` or `--plan-submit`, a dry run uses a placeholder ID for a build with no upload.
 `--replace-screenshots` allows replacement of a different or incomplete en-US 6.9-inch iPhone
 set (`APP_IPHONE_67`). The script keeps matching screenshots when the names, file contents and
 order match and every upload is `COMPLETE`.
