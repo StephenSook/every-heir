@@ -4401,3 +4401,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `docs/mobile.md` "Known limits" and the privacy answers say that on Android 12L and earlier the recent-apps card can show the last screen. Android 13 and later get a blank card, and the iPhone a plain cover. The app does not set `FLAG_SECURE`.
 - Why: `setRecentsScreenshotEnabled` exists only from Android 13. `FLAG_SECURE` would also block the screenshots and screen recording the store and the film need, and covering the screen on pause is unreliable on older Android. Accepted by the orchestrator after the second-model review.
 - Checked: `check_listing.py` passes, and the doc-count test passes.
+
+### Build 10 is recorded on Stephen's iPhone and named in the review notes
+
+- What: `docs/mobile-test.md` records build 10's source (`919c6b7`) on the iPhone 17 Pro with iOS 27.2.1: 13 of 13 UI tests in one run, read back as 1.1 (10). The review notes' "Tested on an iPhone 17 Pro with iOS 27.2.1." now cites that record.
+- Why: build 10 replaces build 9 in App Review, and the notes' device line must name a run of the build being reviewed.
+- Checked: `check_listing.py` passes with 90 sentences. A first run doesn't count and is recorded as such: a picture-in-picture video from another app covered the top of the screen. The rerun's screenshots show no overlay.

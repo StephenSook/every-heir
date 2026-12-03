@@ -219,7 +219,7 @@
       {
         "text": "Tested on an iPhone 17 Pro with iOS 27.2.1.",
         "evidence": [
-          {"file": "docs/mobile-test.md", "has": "### Record: 2026-12-03, build 9's source on the phone by XCUITest"},
+          {"file": "docs/mobile-test.md", "has": "### Record: 2026-12-03, build 10's source on the phone by XCUITest"},
           {"file": "docs/mobile-test.md", "has": "iPhone 17 Pro (iPhone18,1), iOS 27.2.1 (24B156)"}
         ]
       }
