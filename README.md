@@ -105,7 +105,7 @@ Each row is a question the CLI, the page or the apps ask the store, the pattern 
 | `CALL dbms.components()` | [engine_version.cypher](cypher/engine_version.cypher) | Reads the Relate version from the engine itself. |
 | `[cli, "clone", str(folder), str(dest)]` | [store.py](src/everyheir/store.py) | Copies a built store into one `.rl` file with `relate clone`. |
 
-`python3 scripts/claims_grep.py` checks that every literal below is in the application code, not only in docs or tests. It also checks [claims/claims.yml](claims/claims.yml), which names the file behind each claim in this README.
+`python3 scripts/claims_grep.py` checks that every literal below is in the application code, not only in docs or tests. It also checks [claims/claims.yml](claims/claims.yml), which names the file behind each claim in this README and the test that checks it, or says why no test can.
 
 <!-- CLAIMS:START -->
 - `relate.Database`

@@ -3253,3 +3253,10 @@ One entry per change: what changed, why, and how it was checked.
 - What: docs/law.md now says every refusal code is on [refusals.md](refusals.md), with [refusals.json](refusals.json) kept as the data link. The sentence is written by `law.render()`, so the page was rebuilt with scripts/write_law.py.
 - Why: the refusals page (D6) is the readable list, and the law page linked only the JSON.
 - Checked: `write_law.py --check` failed on the old page and passes on the rebuilt one. A new test in tests/test_law.py asserts both links and that both files exist. It failed before the rebuild.
+
+### Name the test behind each claim in claims/claims.yml
+
+- What: every WIRED row in claims/claims.yml now names the test that checks it, as `path::name`, or says in `untested` why no test can. scripts/claims_grep.py fails a row with neither, with both, or whose test file is missing or defines no test of that name. It reads a test by its file's own syntax: Python `def`, Swift `func`, Kotlin `fun`, Playwright `test('...')`, and a ci-local script's `check NAME` line. Its last line counts the two kinds. The README's ledger sentence now says the ledger names the test too. A new test checks the Apache License 2.0 claim against LICENSE and pyproject.toml.
+- Why: a proof literal shows the code exists. The test field shows which run would fail if the claim stopped being true.
+- Rows: 72 name a test. 8 say why none can: the App Store Connect upload, review state and manual release, the runs on Stephen's own phones, the planned December 10 Android release, the Docker page (CI doesn't run Docker), and check-apk.sh's failing branch, which has no planted control yet. A test pins that list, so a new untested row needs it changed on purpose. One row's test covers part of its sentence: the worksheet e2e checks each owner and statute line, but no web test asserts the "facts still missing" list yet.
+- Checked: with the license test not yet written, claims_grep named that row and exited 1. The new tests in tests/test_claims_ledger.py failed 24 times against the old checker, which refuses the field, and all pass now, as does `claims_grep.py --selftest`.
