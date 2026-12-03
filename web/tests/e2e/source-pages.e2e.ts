@@ -39,6 +39,13 @@ async function expectSourceLinks(region: Locator) {
     await expect(link).toHaveAttribute('href', row.url);
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     await expect(link).toHaveAttribute('target', '_blank');
+    // A dot sits between the citation and the source-page link, and the two links have different names.
+    await expect(quote.locator('[data-source-separator]')).toHaveText('\u00b7');
+    const names = await quote.getByRole('link').evaluateAll((links) => links.map((a) => a.textContent?.trim()));
+    expect(names).toHaveLength(2);
+    expect(new Set(names).size).toBe(2);
+    expect(await quote.evaluate((element) => element.textContent?.replace(/\s+/g, ' ')))
+      .toContain(`${names[0]} \u00b7 ${names[1]}`);
   }
 }
 

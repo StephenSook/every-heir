@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- A dot now separates a statute's citation from its "See it on page N" link, so the two links no longer read as one.
 - The Check page shows the command everyheir check-opinions in the code font, so it reads in lowercase as typed.
 - The unclear-date card writes its date range in words, like the path view.
 - On a date whose shares are not known, the signature list shows no count and says "Not known on this date."
