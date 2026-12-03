@@ -267,6 +267,47 @@ final class OwnFamilyTests: XCTestCase {
         XCTAssertNil(holder.spouseElection, "the earlier wife's election does not reach the engine")
     }
 
+    /// The web keys its election on each chosen spouse's id, sex and survival (da52dee on
+    /// lane/web): with two marriages, swapping which spouse is the surviving wife keeps the same
+    /// ids but asks the election again. Names and the tract do not.
+    func testADifferentSpouseQualifyingNeedsTheWidowsElectionAgain() {
+        let era = [OwnFamilyEntry.ElectionEra(start: "1900-01-01", end: "2010-06-01")]
+        var e = fromEmpty()
+        e.addHeir()
+        let second = e.heirs.last!.id
+        e.rename(second, to: "second spouse")
+        e.heirs[e.heirs.count - 1].evidence = .alive
+        e.heirs[e.heirs.count - 1].day = "2015-01-01"
+        e.addMarriage()
+        e.marry(e.marriages[1].id, spouse: second)
+        e.marriages[1].sex = "M"
+
+        e.election = "dower"
+        e.tract = "updated tract"
+        e.rename(e.heirs[0].id, to: "first wife renamed")
+        XCTAssertEqual(e.election, "dower", "names and the tract keep the answer")
+
+        e.marriages[1].sex = "F"
+        e.marriages[0].sex = "M"
+        XCTAssertEqual(e.election, "", "a different wife qualifying needs the election again")
+        e.marriages[0].sex = "F"
+        e.marriages[1].sex = "M"
+        XCTAssertEqual(e.election, "", "changing back does not bring the old answer back, as on the web")
+        guard case .ready(let calls) = e.check(electionEras: era), case .person(let holder) = calls.entries[0] else {
+            return XCTFail("did not check")
+        }
+        XCTAssertNil(holder.spouseElection, "the earlier answer does not reach the engine")
+
+        e.election = "dower"
+        e.heirs[0].day = "2009-01-01"
+        XCTAssertEqual(e.election, "", "a wife whose evidence no longer shows her surviving needs it again")
+        e.election = "dower"
+        e.death = "2010-05-02"
+        XCTAssertEqual(e.election, "dower", "a new death date that keeps every spouse's survival keeps it")
+        e.death = "2016-01-01"
+        XCTAssertEqual(e.election, "", "a death date after the evidence changes survival and asks again")
+    }
+
     /// The eras the app reads with election_eras are the shipped rules-only store's Rule nodes that
     /// need one, as the engine's export of that store lists them.
     func testTheElectionErasAreTheStoresRules() async throws {

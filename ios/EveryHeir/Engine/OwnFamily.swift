@@ -47,13 +47,41 @@ struct OwnFamilyEntry: Equatable, Sendable {
     var holder = ""
     var tract = ""
     var share = ""
-    var death = ""
-    var heirs: [Heir] = []
-    var marriages: [Marriage] = []
+    var death = "" { didSet { askElectionIfSpousesChanged() } }
+    var heirs: [Heir] = [] { didSet { askElectionIfSpousesChanged() } }
+    var marriages: [Marriage] = [] { didSet { askElectionIfSpousesChanged() } }
     var children: [ChildLink] = []
     /// The widow's election: empty for Unknown, or child_part, dower, none.
-    var election = ""
+    var election = "" { didSet { electionAnsweredFor = spouseKey } }
+    /// The spouses the election was answered for.
+    private var electionAnsweredFor: [SpouseKey] = []
     private var made = 0
+
+    /// One chosen spouse as the web keys its election select (da52dee on lane/web): the spouse,
+    /// the spouse's sex, and whether the spouse survives the death, the same test that decides
+    /// whether the election is asked.
+    struct SpouseKey: Equatable, Sendable {
+        let spouse: String
+        let sex: String
+        let surviving: Bool
+    }
+
+    /// Each marriage with a spouse chosen, in order.
+    var spouseKey: [SpouseKey] {
+        let span = deathSpan
+        return marriages.filter { !$0.spouse.isEmpty }.map { m in
+            SpouseKey(
+                spouse: m.spouse, sex: m.sex,
+                surviving: span.map { span in heirs.contains { $0.id == m.spouse && survives($0, span.to) } } ?? false)
+        }
+    }
+
+    /// A change to any chosen spouse, their sex or their survival asks the widow's election again,
+    /// as the web's select resets when its key changes. Changing back does not bring the old
+    /// answer back. Names and the tract do not touch it.
+    private mutating func askElectionIfSpousesChanged() {
+        if spouseKey != electionAnsweredFor { election = "" }
+    }
 
     static let namesMessage = "Enter a name or role for each person and a name for the tract."
     static let deathMessage = "Enter the death date as YYYY-MM-DD, or join two dates with \"to\"."
@@ -112,13 +140,12 @@ struct OwnFamilyEntry: Equatable, Sendable {
         children[i].eligible = eligible
     }
 
-    /// A changed spouse clears the spouse's sex, as the web does, and the widow's election, which
-    /// was the earlier spouse's to make.
+    /// A changed spouse clears the spouse's sex, as the web does. The widow's election, which was
+    /// the earlier spouse's to make, clears with it (see `askElectionIfSpousesChanged`).
     mutating func marry(_ id: String, spouse: String) {
         guard let i = marriages.firstIndex(where: { $0.id == id }) else { return }
         marriages[i].spouse = spouse
         marriages[i].sex = ""
-        election = ""
     }
 
     mutating func removeMarriage(_ id: String) { marriages.removeAll { $0.id == id } }
@@ -175,10 +202,7 @@ struct OwnFamilyEntry: Equatable, Sendable {
         guard let span = deathSpan,
             eras.contains(where: { $0.start <= span.from && ($0.end.map { span.to < $0 } ?? true) })
         else { return false }
-        let wife = marriages.contains { m in
-            m.sex == "F" && heirs.contains { $0.id == m.spouse && survives($0, span.to) }
-        }
-        return wife && childLineSurvives(span.to)
+        return spouseKey.contains { $0.sex == "F" && $0.surviving } && childLineSurvives(span.to)
     }
 
     private func survives(_ heir: Heir, _ day: String) -> Bool { heir.day > day }
