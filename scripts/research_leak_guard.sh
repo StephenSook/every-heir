@@ -17,9 +17,11 @@ if [[ ${1:-} == --selftest && $# == 1 ]]; then
     mkdir -p sources/legis
     printf '%s\n' 'Office of Legislative Counsel (404) 656''-5040' 'legcounsel''@legis.ga.gov' \
         >sources/legis/summary-2099.txt
-    printf '%s\n' '{"sources": [{"store": "pdf-text", "path": "sources/legis/summary-2099.txt"}]}' \
-        >sources/manifest.json
-    git add -- README.md eval/records/run1.jsonl sources/legis/summary-2099.txt sources/manifest.json
+    printf '%s\n' 'Office of Legislative Counsel (404) 656''-5040' >sources/legis/summary-2098.txt
+    printf '%s\n' '{"sources": [{"store": "pdf-text", "path": "sources/legis/summary-2099.txt"},' \
+        '{"store": "pdf-text", "path": "sources/legis/summary-2098.txt"}]}' >sources/manifest.json
+    git add -- README.md eval/records/run1.jsonl sources/legis/summary-2099.txt \
+        sources/legis/summary-2098.txt sources/manifest.json
     "$self"
     echo 'PASS public files, an example.invalid address, eval/records JSONL and a legis summary accepted'
     git -c user.name=t -c user.email=t@example.invalid commit -q -m base
@@ -41,6 +43,9 @@ if [[ ${1:-} == --selftest && $# == 1 ]]; then
     printf '%s\n' 'call (404) 555''-0134' >sources/legis/contacts.txt
     printf '%s\n' 'call (404) 555''-0134' >sources/legis/staged.txt
     git add -- sources/legis/staged.txt
+    # Both manifests drop 2098's exemption and only its working copy is cleaned, so the copy
+    # still in the index (from HEAD) holds the number.
+    printf '%s\n' 'Clean report' >sources/legis/summary-2098.txt
     printf '%s\n' '{"sources": []}' >sources/manifest.json
     git add -- sources/manifest.json
     printf '%s\n' '{"sources": [{"store": "pdf-text", "path": "sources/legis/summary-2099.txt"},' \
@@ -54,10 +59,11 @@ if [[ ${1:-} == --selftest && $# == 1 ]]; then
         'Phone number: sources/legis/deeper/x.txt' 'Phone number: sources/notes.txt' \
         'Phone number: sources/legis/contacts.txt' \
         'Phone number: sources/legis/staged.txt (index)' \
-        'Phone number: sources/legis/summary-2099.txt (index)'; do
+        'Phone number: sources/legis/summary-2099.txt (index)' \
+        'Phone number: sources/legis/summary-2098.txt (index)'; do
         grep -Fq "$want" "$scratch/bad.log" || { echo "MISSED: $want"; exit 1; }
     done
-    echo "PASS rejected all thirteen planted violations (exit $status)"
+    echo "PASS rejected all fourteen planted violations (exit $status)"
     exit 0
 fi
 
@@ -147,6 +153,12 @@ staged_manifest = subprocess.run(
 staged_contacts = public_contact_files(
     staged_manifest.stdout if staged_manifest.returncode == 0 else ""
 )
+head_manifest = subprocess.run(
+    ["git", "show", "HEAD:sources/manifest.json"], capture_output=True, text=True
+)
+head_contacts = public_contact_files(
+    head_manifest.stdout if head_manifest.returncode == 0 else ""
+)
 own = os.path.relpath(guard, os.path.realpath(root))
 pathspec = ["--", "."] if own.startswith("..") else ["--", ".", f":(exclude){own}"]
 listed = git("ls-files", "-z", "--cached", "--others", "--exclude-standard", *pathspec)
@@ -174,8 +186,9 @@ for entry in filter(None, staged.split(b"\0")):
         violations.append(f"{label}: {name} (index)")
 checked_in_index = {os.fsdecode(entry) for entry in filter(None, staged.split(b"\0"))}
 # A staged manifest that drops an exemption changes how an unchanged file is judged in the
-# index, so those files are checked there too.
-for name in sorted(public_contacts - staged_contacts - checked_in_index):
+# index, so those files are checked there too: every file the last commit or the working
+# manifest exempted that the staged manifest no longer does.
+for name in sorted((head_contacts | public_contacts) - staged_contacts - checked_in_index):
     shown = subprocess.run(["git", "show", f":{name}"], capture_output=True)
     if shown.returncode != 0:
         continue

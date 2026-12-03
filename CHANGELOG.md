@@ -3795,3 +3795,9 @@ One entry per change: what changed, why, and how it was checked.
   - every new test failed first: the exploit restored the old check, PermissionError, TypeError, "pending" verified, two ranges read as four sections, and the helper without the local book;
   - all six coverage sources were already PDFs hashed as pairs, so no era's digest moved and every person check stands as recorded;
   - 14-3-706 in 2023 is a positive control.
+
+### The leak guard rechecks files the last commit exempted
+
+- What: the guard rechecks in the index every file that HEAD's manifest or the working manifest exempted and the staged manifest doesn't. The self-test plants a report whose exemption both manifests dropped, with only its working copy cleaned.
+- Why: review round 4 on the eras (Astra) found that report went unchecked, because the guard compared only the two current manifests.
+- Checked: the self-test missed the new case before the fix. It now rejects all fourteen planted violations.
