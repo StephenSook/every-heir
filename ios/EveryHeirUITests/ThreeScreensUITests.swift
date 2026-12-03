@@ -265,6 +265,7 @@ final class ThreeScreensUITests: XCTestCase {
         struct Person: Decodable {
             let id: String
             let name: String
+            let died_from: String?
             let died_to: String?
         }
         struct Row: Decodable {

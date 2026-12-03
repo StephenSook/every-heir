@@ -211,9 +211,13 @@ final class OwnFamilyUITests: XCTestCase {
         XCTAssertTrue(near(fill("own-back-to-court"), 0xF4F3EB), "Back to court family is not plain")
         XCTAssertEqual(app.buttons["own-back-to-court"].label, "Back to court family")
 
+        let heir = try XCTUnwrap(reed.people.first { $0.id == "rachel-norman-reed" })
+        let heirFrom = try XCTUnwrap(heir.died_from)
+        let heirTo = try XCTUnwrap(heir.died_to)
         let expected: [String: String] = [
             "own-holder": "J. J. Reed", "own-tract": "the premises in dispute, Catoosa County", "own-share": "1/1",
-            "own-death": "1898-01-01 to 1899-12-31", "heir-1-name": "Rachel Norman Reed", "heir-1-day": "1920-01-01",
+            "own-death": "1898-01-01 to 1899-12-31", "heir-1-name": "Rachel Norman Reed",
+            "heir-1-day": "between \(heirFrom) and \(heirTo)",
             "heir-2-name": "J. C. Reed", "heir-2-day": "1923-01-27",
         ]
         for (id, value) in expected {
@@ -265,7 +269,7 @@ final class OwnFamilyUITests: XCTestCase {
         if !next.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(next.isEnabled)
         next.tap()
-        wait(for: asOf, "label CONTAINS %@", "1920-01-01")
+        wait(for: asOf, "label CONTAINS %@", heirTo)
         wait(for: widow, "label CONTAINS %@", "estate not worked out")
         XCTAssertFalse(next.isEnabled)
 

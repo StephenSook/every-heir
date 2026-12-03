@@ -12,9 +12,20 @@ struct OwnFamilyEntry: Equatable, Sendable {
     struct Heir: Equatable, Sendable, Identifiable {
         let id: String
         var name = ""
-        var evidence: Evidence?
-        /// The evidence date, YYYY-MM-DD.
-        var day = ""
+        var evidence: Evidence? {
+            didSet { if evidence != .died { diedTo = nil } }
+        }
+        /// The evidence date or the first day of the recorded death range.
+        var day = "" {
+            didSet { diedTo = nil }
+        }
+        /// The last day of a death range when it differs from the first.
+        var diedTo: String?
+
+        var dateText: String {
+            guard let diedTo, diedTo != day else { return day }
+            return "between \(day) and \(diedTo)"
+        }
     }
 
     struct Marriage: Equatable, Sendable, Identifiable {
@@ -314,7 +325,7 @@ struct OwnFamilyEntry: Equatable, Sendable {
         ]
         var stop: String?
         for heir in heirs {
-            guard let day = Self.day(heir.day) else {
+            guard let day = Self.day(heir.day), let end = Self.day(heir.diedTo ?? heir.day) else {
                 stop = "bad_value"
                 break
             }
@@ -324,7 +335,7 @@ struct OwnFamilyEntry: Equatable, Sendable {
                     heir.evidence == .alive
                         ? Edit.Person(id: heir.id, name: trim(heir.name), aliveOn: day, sex: sex)
                         : Edit.Person(
-                            id: heir.id, name: trim(heir.name), died: Edit.DateRange(from: day, to: day), sex: sex)))
+                            id: heir.id, name: trim(heir.name), died: Edit.DateRange(from: day, to: end), sex: sex)))
         }
         if stop == nil {
             entries += marriages.map { .marriage(a: Self.holderID, b: $0.spouse) }

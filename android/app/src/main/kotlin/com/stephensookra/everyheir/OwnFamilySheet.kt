@@ -141,9 +141,17 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                             "Survival evidence", "heir-$n-evidence", heir.evidence?.wire.orEmpty(),
                             listOf("" to "Choose evidence", "alive" to "Known alive on", "died" to "Died on"), !busy,
                         ) { v ->
-                            edit { e -> e.heir(heir.id) { it.copy(evidence = OwnFamilyEntry.Evidence.entries.firstOrNull { it.wire == v }) } }
+                            val evidence = OwnFamilyEntry.Evidence.entries.firstOrNull { it.wire == v }
+                            edit { e ->
+                                e.heir(heir.id) {
+                                    it.copy(
+                                        evidence = evidence,
+                                        diedTo = it.diedTo.takeIf { evidence == OwnFamilyEntry.Evidence.Died },
+                                    )
+                                }
+                            }
                         }
-                        EditField(heir.day, { v -> edit { e -> e.heir(heir.id) { it.copy(day = v) } } }, "Evidence date",
+                        EditField(heir.dateText, { v -> edit { e -> e.heir(heir.id) { it.withDay(v) } } }, "Evidence date",
                             "YYYY-MM-DD", "heir-$n-day", !busy)
                         Action("Remove heir", { edit { it.removeHeir(heir.id) } },
                             Modifier.fillMaxWidth().testTag("heir-$n-remove"), enabled = !busy)

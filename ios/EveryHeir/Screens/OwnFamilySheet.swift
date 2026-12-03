@@ -145,7 +145,7 @@ struct OwnFamilySheet: View {
                         [("", "Choose evidence"), ("alive", "Known alive on"), ("died", "Died on")])
                     text(
                         "Evidence date", "heir-\(index + 1)-day",
-                        Binding(get: { heir.day }, set: { value in update(heir.id) { $0.day = value } }),
+                        Binding(get: { heir.dateText }, set: { value in update(heir.id) { $0.day = value } }),
                         placeholder: "YYYY-MM-DD", keyboard: .numbersAndPunctuation)
                     Button("Remove heir") { entry.removeHeir(heir.id) }
                         .buttonStyle(EdgeButtonStyle())

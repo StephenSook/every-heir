@@ -4145,3 +4145,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `docs/mobile.md` "Known limits" adds two entries. Tied lines of descent can be numbered differently on the phones and the web: both phones keep their walk order for a tie, the web keeps the Cypher query's order, and the shares and arithmetic are the same. The phones show one tract, the one with the lowest id, and every shipped or entered family has one tract.
 - Why: the audit (L7, L8) found both. They are deferred as known limits.
 - Checked: the iPhone (`Worksheet.lines`) and Android (`FamilyStore` path walk) both sort by step count and keep walk order for ties, `cypher/owner_paths.cypher` orders by owner, length and node ids, both phones pick the tract with the smallest id, and every family in `data/export` has one tract.
+
+### The court-example preset keeps each heir's death range on both phones
+
+- What: "Try the 1899 court death" now carries each heir's recorded death range into the form. Rachel Norman Reed's row reads "between 1920-01-01 and 1920-12-31" and is entered as that range, where both phones used to collapse it to its first day. Typing a new date makes it a single day again.
+- Why: the audit (H1) found the preset readers (`CourtExample.swift`, `CourtExample.kt`) kept only `died_from` and the form writers wrote `[day, day]`, so a date inside her range settled as if she had died on 1920-01-01.
+- Checked: new tests on both phones build the preset from the bundled Reed export and match the shared vector `court_example_reed` (her range kept, the owners, and 1920-06-01 unclear for her). With the range dropped again, the iPhone test fails on four assertions. Both phones' apps and test targets compile on this commit.

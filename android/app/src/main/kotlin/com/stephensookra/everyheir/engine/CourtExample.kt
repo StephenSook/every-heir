@@ -8,11 +8,10 @@ import org.json.JSONObject
 /**
  * "Try the 1899 court death": the court family's export read into the own-family form, as
  * web/src/ui/court-example.ts reads it. The first holding's person is the first holder, with the
- * tract's name, the share and the death range; their spouses and children are the heirs, each
- * with the export's evidence ("Died on" the earliest recorded death date, so survival is never
- * overstated, or "Known alive on" the export's alive_on date); each marriage carries the export's
- * sex and each child is linked to the first holder. Nothing is typed in: every value is the
- * export's, and the bundled copy is read only when its SHA-256 is the one data/MANIFEST.sha256 pins.
+ * tract's name, the share and the death range. Their spouses and children are the heirs, each
+ * with the export's death date or range, or the date they were known alive. Each marriage
+ * carries the export's sex, and each child links to the first holder. The app reads the bundled
+ * export only when its SHA-256 matches the one in data/MANIFEST.sha256.
  */
 internal data class CourtExample(
     val holder: String,
@@ -62,7 +61,10 @@ internal data class CourtExample(
                 val died = person.text("died_from")
                 val alive = person.text("alive_on")
                 when {
-                    died != null -> OwnFamilyEntry.Heir(heir, person.getString("name"), OwnFamilyEntry.Evidence.Died, died)
+                    died != null -> OwnFamilyEntry.Heir(
+                        heir, person.getString("name"), OwnFamilyEntry.Evidence.Died, died,
+                        diedTo = person.text("died_to")?.takeUnless { it == died },
+                    )
                     else -> OwnFamilyEntry.Heir(
                         heir, person.getString("name"), alive?.let { OwnFamilyEntry.Evidence.Alive }, alive.orEmpty(),
                     )

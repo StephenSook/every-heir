@@ -521,7 +521,8 @@ final class OwnFamilyTests: XCTestCase {
         session.selected = try XCTUnwrap(snapshot.moments.firstIndex { $0.id == "rachel-norman-reed" })
         let read = try await session.worksheet()
         let worksheet = try XCTUnwrap(read)
-        XCTAssertEqual(worksheet.asOf, "1920-01-01")
+        let heirDeathEnd = try XCTUnwrap(export.facts.people.first { $0.id == "rachel-norman-reed" }?.died_to)
+        XCTAssertEqual(worksheet.asOf, heirDeathEnd)
         XCTAssertEqual(worksheet.owners.first { $0.id == "rachel-norman-reed" }?.share, got["Rachel Norman Reed"])
         XCTAssertEqual(worksheet.missing, [
             "Rachel Norman Reed's death is not worked out: No spouse or descendant of this person is entered here. "

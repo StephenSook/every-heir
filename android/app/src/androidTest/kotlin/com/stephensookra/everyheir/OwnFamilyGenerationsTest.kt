@@ -3,12 +3,17 @@ package com.stephensookra.everyheir
 import ai.relatedb.Database
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.stephensookra.everyheir.core.Edit
 import com.stephensookra.everyheir.core.Outcome
 import com.stephensookra.everyheir.core.civilDate
 import com.stephensookra.everyheir.engine.BundledStore
+import com.stephensookra.everyheir.engine.CourtExample
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.OwnFamilyEntry
+import com.stephensookra.everyheir.engine.OwnFamilyStatus
+import com.stephensookra.everyheir.engine.StoreQueries
 import com.stephensookra.everyheir.engine.StoreRunner
+import com.stephensookra.everyheir.engine.text
 import java.nio.file.Files
 import org.json.JSONArray
 import org.json.JSONObject
@@ -31,6 +36,56 @@ class OwnFamilyGenerationsTest {
     fun cleanUp() {
         store.close()
         cache.deleteRecursively()
+    }
+
+    @Test
+    fun courtExampleKeepsTheHeirsDeathRange() {
+        val vector = vectors.getJSONObject("cases").getJSONObject("court_example_reed")
+        val people = vector.getJSONArray("entries").objects().filter { it.getString("call") == "add_person" }
+            .map { it.getJSONObject("args") }.associateBy { it.getString("id") }
+        val heirId = "rachel-norman-reed"
+        val span = people.getValue(heirId).getJSONArray("died")
+        val dates = List(span.length()) { span.getString(it) }
+        val election = people.getValue("jj-reed").getString("spouse_election")
+        val form = OwnFamilyEntry().filled(checkNotNull(CourtExample.read(app.assets))).copy(election = election)
+        val eras = store.electionEras()
+        fun deathRange(entry: OwnFamilyEntry): Edit.DateRange {
+            val checked = entry.check(eras) as? OwnFamilyEntry.Checked.Ready
+                ?: throw AssertionError("the court example did not produce entries")
+            val person = checked.calls.entries.filterIsInstance<StoreRunner.Entry.Person>().single { it.person.id == heirId }
+            return checkNotNull(person.person.died)
+        }
+        val range = deathRange(form)
+        assertEquals(dates, listOf(range.from.toString(), range.to.toString()))
+
+        val attempt = store.startOwn(form, eras)
+        val shown = attempt as? FamilyStore.OwnAttempt.Shown ?: throw AssertionError("court_example_reed: $attempt")
+        assertEquals(dates.last(), shown.snapshot.days.last().day.toString())
+        val owners = vector.getJSONObject("owners")
+        val date = "1920-06-01"
+        val unclear = vector.getJSONObject("unclear").getJSONArray(date)
+        val runner = StoreRunner(app.assets)
+        val queries = StoreQueries(app.assets)
+        val tract = OwnFamilyEntry.tractId
+        val working = cache.listFiles().orEmpty().single().resolve("own-family.rl")
+        Database.openReadOnly(working.path).use { db ->
+            db.connect().use { conn ->
+                for (day in owners.keys()) {
+                    val actual = runner.owners(conn, tract, checkNotNull(civilDate(day)))
+                    assertEquals(
+                        day, owners.getJSONObject(day).fractions(), actual.associate { it.id to "${it.num}/${it.den}" },
+                    )
+                }
+                val actual = queries.run(conn, "holdings_unclear", mapOf("tract" to tract, "as_of" to date))
+                    .map { it.text("id") }
+                assertEquals(date, List(unclear.length()) { unclear.getString(it) }, actual)
+                assertEquals(date, listOf(heirId), actual)
+            }
+        }
+        val status = form.copy(death = date).status(eras)?.spouses?.single { it.id == heirId }?.status
+        assertEquals(OwnFamilyStatus.Status.Unclear, status)
+        val exact = deathRange(form.heir(heirId) { it.withDay(date) })
+        assertEquals(listOf(date, date), listOf(exact.from.toString(), exact.to.toString()))
     }
 
     @Test

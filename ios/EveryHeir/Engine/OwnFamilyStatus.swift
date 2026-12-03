@@ -46,11 +46,12 @@ enum OwnFamilyStatus {
             // The page's evidence date is a date input, empty until it holds a whole date: a typed
             // date counts once it is whole.
             let day = heir.day.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil ? heir.day : nil
-            let diedOn = heir.evidence == .died ? day : nil
+            let diedFrom = heir.evidence == .died ? day : nil
             let aliveOn = heir.evidence == .alive ? day : nil
-            // A single death date supplies both ends of the heir's death range.
-            if let diedOn, diedOn < death.from { return .predeceased }
-            if let diedOn, diedOn > death.to { return .survives }
+            if let diedFrom {
+                if (heir.diedTo ?? diedFrom) < death.from { return .predeceased }
+                if diedFrom > death.to { return .survives }
+            }
             if let aliveOn, aliveOn > death.to { return .survives }
             return .unclear
         }

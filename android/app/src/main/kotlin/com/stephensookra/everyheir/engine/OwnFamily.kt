@@ -1,6 +1,5 @@
 package com.stephensookra.everyheir.engine
 
-import com.stephensookra.everyheir.core.CivilDate
 import com.stephensookra.everyheir.core.Edit
 import com.stephensookra.everyheir.core.Settle
 import com.stephensookra.everyheir.core.civilDate
@@ -25,7 +24,16 @@ internal data class OwnFamilyEntry(
 ) {
     enum class Evidence(val wire: String) { Alive("alive"), Died("died") }
 
-    data class Heir(val id: String, val name: String = "", val evidence: Evidence? = null, val day: String = "")
+    data class Heir(
+        val id: String, val name: String = "", val evidence: Evidence? = null, val day: String = "",
+        /** The last day of a death range when it differs from the first. */
+        val diedTo: String? = null,
+    ) {
+        val dateText: String
+            get() = if (diedTo != null && diedTo != day) "between $day and $diedTo" else day
+
+        fun withDay(day: String) = copy(day = day, diedTo = null)
+    }
     /** [sex] is "F", "M", or empty until chosen. */
     data class Marriage(val id: String, val spouse: String = "", val sex: String = "")
     /** [eligible] is the answer to the inheritance question: null until chosen. */
@@ -240,15 +248,16 @@ internal data class OwnFamilyEntry(
         )
         var stop: String? = null
         for (heir in heirs) {
-            val day: CivilDate? = civilDate(heir.day)
-            if (day == null) {
+            val day = civilDate(heir.day)
+            val end = civilDate(heir.diedTo ?: heir.day)
+            if (day == null || end == null) {
                 stop = "bad_value"
                 break
             }
             val sex = marriages.firstOrNull { it.spouse == heir.id }?.sex
             entries += StoreRunner.Entry.Person(
                 if (heir.evidence == Evidence.Alive) Edit.Person(heir.id, heir.name.trim(), aliveOn = day, sex = sex)
-                else Edit.Person(heir.id, heir.name.trim(), died = Edit.DateRange(day, day), sex = sex),
+                else Edit.Person(heir.id, heir.name.trim(), died = Edit.DateRange(day, end), sex = sex),
             )
         }
         if (stop == null) {
