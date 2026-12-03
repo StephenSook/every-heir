@@ -153,6 +153,13 @@ def check_snippets(source: dict[str, Any]) -> list[str]:
     return []
 
 
+def pdf_tool() -> str:
+    """The extractor and its version, as the manifest records it beside each text layer."""
+    run = subprocess.run(["pdftotext", "-v"], capture_output=True, text=True, timeout=30)
+    first = (run.stderr or run.stdout).splitlines()[0].strip()
+    return f"{first.replace(' version ', ' ')} -layout"
+
+
 def pdf_text(body: bytes) -> str:
     """The text layer of a PDF, as `pdftotext -layout` prints it."""
     with tempfile.TemporaryDirectory() as folder:
@@ -165,7 +172,11 @@ def pdf_text(body: bytes) -> str:
 
 
 def check_pdf_text(
-    source: dict[str, Any], body: bytes, write: bool, origin_changed: bool = False
+    source: dict[str, Any],
+    body: bytes,
+    write: bool,
+    origin_changed: bool = False,
+    first_pin: bool = False,
 ) -> list[str]:
     """A PDF source keeps only its text layer in the repo. The manifest pins the PDF's SHA-256 at
     origin (sha256) and the committed text's (text_sha256). The text is written when the source
@@ -173,10 +184,15 @@ def check_pdf_text(
     it, so a different pdftotext can't move it, and it checks the origin bytes and the committed
     text against their pins."""
     path = REPO / source["path"]
+    if first_pin and not write:
+        return [
+            f"{source['id']}: no origin hash pinned yet: run without --check to pin and extract"
+        ]
     if write and (origin_changed or not path.exists()):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(pdf_text(body), encoding="utf-8")
         source["text_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        source["extracted_with"] = pdf_tool()
     if not path.exists():
         return [f"{source['id']}: committed text {source['path']} is missing"]
     if hashlib.sha256(path.read_bytes()).hexdigest() != source.get("text_sha256"):
@@ -192,6 +208,7 @@ def process(source: dict[str, Any], write: bool) -> list[str]:
     check_kind(source, body)
     digest = hashlib.sha256(body).hexdigest()
     # A changed origin, or one never pinned before, needs its extract written fresh.
+    first_pin = not source.get("sha256")
     origin_changed = source.get("sha256") != digest
     if origin_changed and source.get("sha256"):
         was, now = source["sha256"][:12], digest[:12]
@@ -200,7 +217,7 @@ def process(source: dict[str, Any], write: bool) -> list[str]:
     source["bytes"] = len(body)
 
     if source["store"] == "pdf-text":
-        problems += check_pdf_text(source, body, write, origin_changed)
+        problems += check_pdf_text(source, body, write, origin_changed, first_pin)
     elif source["store"] == "whole":
         path = REPO / source["path"]
         if path.exists() and path.read_bytes() != body:

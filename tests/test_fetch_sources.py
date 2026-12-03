@@ -206,3 +206,43 @@ def test_a_first_pdf_pin_extracts_fresh_text_even_over_an_old_file(
     assert fs.process(source, write=True) == []
     assert (tmp_path / "act.txt").read_text() == "AMENDED STATUTE\n"
     assert source["text_sha256"] == hashlib.sha256(b"AMENDED STATUTE\n").hexdigest()
+
+
+def test_check_refuses_a_pdf_source_with_no_origin_pin(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Before the first pin nothing ties the text to the PDF, so --check can't call it ok."""
+    import hashlib
+
+    stale = "FIRST STATUTE\n"
+    (tmp_path / "act.txt").write_text(stale)
+    monkeypatch.setattr(fs, "REPO", tmp_path)
+    monkeypatch.setattr(fs, "fetch", lambda url: b"%PDF-1 AMENDED STATUTE")
+    source = {
+        "id": "act",
+        "url": "https://example.invalid/act.pdf",
+        "content_check": "pdf",
+        "store": "pdf-text",
+        "path": "act.txt",
+        "text_sha256": hashlib.sha256(stale.encode()).hexdigest(),
+    }
+    problems = fs.process(source, write=False)
+    assert problems == ["act: no origin hash pinned yet: run without --check to pin and extract"]
+
+
+def test_an_extraction_records_the_extractor_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(fs, "REPO", tmp_path)
+    monkeypatch.setattr(fs, "fetch", lambda url: b"%PDF-1 STATUTE")
+    monkeypatch.setattr(fs, "pdf_text", lambda body: "STATUTE\n")
+    monkeypatch.setattr(fs, "pdf_tool", lambda: "pdftotext 26.04.0 -layout")
+    source = {
+        "id": "act",
+        "url": "https://example.invalid/act.pdf",
+        "content_check": "pdf",
+        "store": "pdf-text",
+        "path": "act.txt",
+    }
+    assert fs.process(source, write=True) == []
+    assert source["extracted_with"] == "pdftotext 26.04.0 -layout"

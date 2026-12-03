@@ -3759,3 +3759,9 @@ One entry per change: what changed, why, and how it was checked.
   The era tests read this checkout, not the installed package's. A CHANGES row records the engine change.
 - Why: review round 3 on the eras (Astra) found that blanking the six origin hashes rebuilt the old text-only digest, which matched an older check. It also found an unreadable 2026 report crashed a 1920 holdings query, and the parser missed a lowercase row, former numbers and suffixes.
 - Checked: a blank origin hash changes the digest from the text-only one and unverifies the era. An unreadable report is a problem, not a crash. Positive controls: 35-8-8 and 43-14-8.3 in 2025. Every person-checked era keeps its digest.
+
+### The fetcher's check refuses an unpinned PDF, and an extraction records its tool
+
+- What: `fetch_sources.py --check` reports a PDF source with no origin hash pinned yet, instead of calling its text ok. An extraction records the pdftotext version beside the new hashes.
+- Why: review round 3 on the eras (Astra) found `--check` passed stale text before the first pin, and a refresh left `extracted_with` unset.
+- Checked: both new tests failed first. `pdf_tool()` prints "pdftotext 26.04.0 -layout", as the manifest records.
