@@ -3982,3 +3982,9 @@ One entry per change: what changed, why, and how it was checked.
   - refusal codes in another order read as a change;
   - a refusal that became a share was called a changed fraction.
 - Checked: a new test plants all four and failed first. The Payton plant now changes a real baseline row, and a comparator that counts baseline changes fails it. The README line didn't change.
+
+### The AGENTS test reads where the steps sit, not their numbers
+
+- What: the eligibility test compares the positions of the question, "On a yes, call **add_child_link**." and "Call **settle_all**" in the text.
+- Why: review round 1 on #36 (Astra) found the test passed with settle_all moved above the question when the typed step numbers were kept.
+- Checked: that plant now fails the test.
