@@ -76,6 +76,28 @@ def test_left_out_explains_the_widows_dower_in_the_graph_and_cli() -> None:
         assert not any("took nothing" in line for line in lines)
 
 
+def test_left_out_explains_a_widow_who_made_no_election() -> None:
+    with closing(Graph.new()) as graph:
+        day = date(1920, 5, 1)
+        graph.add_person("x", "Husband", died=(day, day), sex="M", spouse_election="none")
+        graph.add_person("w", "Widow", alive_on=LATER, sex="F")
+        graph.add_person("c", "Child", alive_on=LATER)
+        graph.add_marriage("x", "w")
+        graph.add_child("c", "x")
+        result = graph.settle("x")
+        assert isinstance(result, Settlement)
+        assert [s.heir for s in result.shares] == ["c"]
+        left = graph.left_out("x")
+        assert [(p.person, p.reason, p.detail) for p in left] == [("w", "no_election", "")]
+        raw = {"people": [{"id": "x", "name": "Husband", "died": day.isoformat()}]}
+        lines = cli._death_block(raw, "x", result, None, left)
+        assert any(
+            "took nothing: Widow (the record shows she made no election of a child's part)" in line
+            for line in lines
+        )
+        assert not any("does not explain" in line for line in lines)
+
+
 def test_each_simultaneous_spouse_names_the_rule_from_a_read_only_store(tmp_path: Path) -> None:
     path = tmp_path / "family.rl"
     with closing(Graph.new(path=path)) as graph:

@@ -1180,7 +1180,9 @@ class Graph:
             return Scenario.refused(
                 person, "bad_value", f"{person} must be a living owner of {tract} on {day}"
             )
-        newest = max(self.book.eras, key=lambda era: era.start)
+        newest = max(self.book.eras, key=lambda era: era.start, default=None)
+        if newest is None:
+            return Scenario.refused(person, "no_era", "no rule era has been entered")
         if newest.end is not None and day >= newest.end:
             last = newest.end - timedelta(days=1)
             return Scenario.refused(
@@ -1204,19 +1206,12 @@ class Graph:
 
     def _both_orders(self, person: str) -> tuple[Scenario, ...]:
         original = self._settle(person)
-        if isinstance(original, Refusal):
-            if original.has_code("simultaneous_death_rule_unread"):
-                return self._replay_pair(original, self._simultaneous_kin(person))
-            fallback = _scenario(person, original)
-            if not original.has_code("already_settled"):
-                return (fallback,)
-        else:
-            fallback = Scenario.refused(
-                person, "bad_value", f"the rule already settles {person}'s death"
-            )
-
-        # A child's estate can settle even when the parent's estate needs the order.
-        affected = []
+        # Every estate that needs this person's order of death, keyed by its unordered pair, so a
+        # pair of spouses counts once. A child's estate can settle while the parent's needs it.
+        pairs: dict[frozenset[str], tuple[Refusal, set[str]]] = {}
+        if isinstance(original, Refusal) and original.has_code("simultaneous_death_rule_unread"):
+            kin = self._simultaneous_kin(person)
+            pairs[frozenset({person, *kin})] = (original, kin)
         for row in self.query(query("death_partners"), x=person):
             partner = row["id"]
             kin = self._simultaneous_kin(partner)
@@ -1224,10 +1219,18 @@ class Graph:
                 continue
             estate = self._settle(partner)
             if isinstance(estate, Refusal) and estate.has_code("simultaneous_death_rule_unread"):
-                affected.append((estate, kin))
-        if len(affected) == 1:
-            return self._replay_pair(*affected[0])
-        return tuple(_scenario(estate.decedent, estate) for estate, _ in affected) or (fallback,)
+                pairs.setdefault(frozenset({partner, *kin}), (estate, kin))
+        if len(pairs) == 1:
+            ((estate, kin),) = pairs.values()
+            return self._replay_pair(estate, kin)
+        if pairs:
+            # In two pairs with no known order, no one pair answers for this person.
+            return tuple(_scenario(estate.decedent, estate) for estate, _ in pairs.values())
+        if isinstance(original, Refusal):
+            return (_scenario(person, original),)
+        return (
+            Scenario.refused(person, "bad_value", f"the rule already settles {person}'s death"),
+        )
 
     def _replay_pair(self, original: Refusal, partners: set[str]) -> tuple[Scenario, ...]:
         person = original.decedent

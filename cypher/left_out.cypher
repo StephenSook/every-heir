@@ -31,6 +31,7 @@ WITH p, heirs, rules, closer,
         ){1,30}(x)
       }) THEN 'treated_as_died_before'
     WHEN spouse AND era.requires_election AND x.spouse_election = 'dower' THEN 'took_dower'
+    WHEN spouse AND era.requires_election AND x.spouse_election = 'none' THEN 'no_election'
     WHEN descendant AND closer IS NOT NULL THEN 'line_taken_by_closer'
     WHEN parent_or_sibling AND spouse_or_descendants_took THEN 'outside_the_line_that_took'
     ELSE 'unexplained'

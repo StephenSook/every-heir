@@ -31,7 +31,7 @@ from typing import Any, Never
 
 from everyheir import court_check as cc
 from everyheir import export, sealed
-from everyheir.engine import Graph, LeftOut, Refusal, Settlement, unclear_date_message
+from everyheir.engine import Graph, LeftOut, Refusal, Refused, Settlement, unclear_date_message
 from everyheir.explain import explain
 from everyheir.families import FamilyError, build_graph, date_range, family_paths, load_family
 from everyheir.rules import REPO_ROOT, load_rules
@@ -43,6 +43,7 @@ LEFT_OUT_WORDING = {
     "died_before": "died before this death, {}",
     "treated_as_died_before": "treated as dying before this death under {}",
     "took_dower": "took dower, a life interest, in place of a share of the land",
+    "no_election": "the record shows she made no election of a child's part",
     "line_taken_by_closer": "{} took this line's share",
     "outside_the_line_that_took": "the estate went to {}",
     "unexplained": "the graph does not explain why",
@@ -520,7 +521,7 @@ def _what_if_main(argv: list[str], root: Path) -> int:
     args = what.parse_args(argv)
     try:
         code = _what_if(args, root)
-    except (ValueError, KeyError) as error:
+    except (ValueError, KeyError, Refused) as error:
         _hypothetical(str(error))
         code = 2
     _hypothetical("the store was not changed.")

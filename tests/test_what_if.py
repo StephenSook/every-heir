@@ -115,6 +115,70 @@ def test_both_orders_gives_the_same_scenarios_for_either_member(settled_child: b
     assert snapshot(g) == before
 
 
+def test_both_orders_for_a_child_whose_own_estate_refuses_still_replays_the_parent() -> None:
+    """The child has no spouse or children, so its own estate refuses for its own reason. The
+    parent's estate still needs the order, and naming either of them gives its two orders."""
+    g = Graph.new()
+    day = date(1982, 10, 31)
+    for p in ("parent", "child"):
+        g.add_person(p, p, died=(day, day), alive_on=day)
+    g.add_person("sibling", "sibling", alive_on=DAY)
+    g.add_child("child", "parent")
+    g.add_child("sibling", "parent")
+    g.add_simultaneous_death("parent", "child")
+    before = snapshot(g)
+    expected = g.what_if(both_orders="parent").scenarios
+    assert [s.order for s in expected] == [("parent", "child"), ("child", "parent")]
+    assert g.what_if(both_orders="child").scenarios == expected
+    assert snapshot(g) == before
+
+
+def test_both_orders_refuses_a_person_in_two_pairs_with_no_known_order() -> None:
+    """The middle generation died with both its parent and its child. No one pair answers for
+    it, so both estates that need an order are refused. Each end of the chain is in one pair."""
+    g = Graph.new()
+    day = date(1975, 5, 1)
+    g.add_person("parent", "parent", died=(date(1975, 4, 29), date(1975, 5, 3)))
+    g.add_person("middle", "middle", died=(day, day))
+    g.add_person("child", "child", died=(day, day))
+    g.add_person("sibling", "sibling", alive_on=DAY)
+    g.add_person("grandchild", "grandchild", alive_on=DAY)
+    g.add_child("middle", "parent")
+    g.add_child("sibling", "parent")
+    g.add_child("child", "middle")
+    g.add_child("grandchild", "child")
+    g.add_simultaneous_death("parent", "middle")
+    g.add_simultaneous_death("middle", "child")
+    before = snapshot(g)
+    middle = g.what_if(both_orders="middle").scenarios
+    assert all(s.refusal for s in middle)
+    assert {s.refusal.decedent for s in middle if s.refusal} == {"parent", "middle"}
+    for s in middle:
+        assert s.refusal and [r.code for r in s.refusal.reasons] == [
+            "simultaneous_death_rule_unread"
+        ]
+    assert [s.order for s in g.what_if(both_orders="parent").scenarios] == [
+        ("parent", "middle"),
+        ("middle", "parent"),
+    ]
+    assert [s.order for s in g.what_if(both_orders="child").scenarios] == [
+        ("middle", "child"),
+        ("child", "middle"),
+    ]
+    assert snapshot(g) == before
+
+
+def test_dies_tomorrow_with_an_empty_rule_book_refuses_no_era() -> None:
+    from everyheir.rules import RuleBook
+
+    book = load_rules()
+    g = Graph.new(book=RuleBook(eras=(), sha256=book.sha256, survivorship=book.survivorship))
+    g.add_person("owner", "owner", alive_on=date(2013, 1, 1))
+    g.add_holding("owner", "land", "land", 1, 1)
+    (scenario,) = g.what_if(dies_tomorrow="owner", tract="land", on=DAY).scenarios
+    assert scenario.refusal and [r.code for r in scenario.refusal.reasons] == ["no_era"]
+
+
 @pytest.mark.parametrize(
     ("span", "order"),
     [
@@ -393,6 +457,22 @@ def test_what_if_cli_marks_a_dead_co_owner(
     lines = capsys.readouterr().out.splitlines()
     assert "hypothetical: dead holds 1/2" + qualifier in lines
     assert "hypothetical: child holds 1/2" in lines
+
+
+def test_what_if_cli_exits_2_when_the_family_cannot_be_built(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from everyheir.engine import Refused
+
+    def cycle(*_: object) -> Graph:
+        raise Refused("cycle", "'jc-reed' would become their own ancestor")
+
+    monkeypatch.setattr(cli, "build_graph", cycle)
+    args = ["what-if", "--family", "reed-v-norman", "--both-orders", "jc-reed"]
+    assert cli.main(args) == 2
+    out = capsys.readouterr().out
+    assert "hypothetical: cycle: 'jc-reed' would become their own ancestor" in out
+    assert out and all(line.startswith("hypothetical: ") for line in out.splitlines())
 
 
 def test_cli_reports_counts_when_an_earlier_death_refuses(
