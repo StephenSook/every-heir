@@ -9,6 +9,8 @@ import XCTest
 @MainActor
 final class ThreeScreensUITests: XCTestCase {
     private var app: XCUIApplication!
+    private let legalLine = "Georgia only. A worksheet to bring to a lawyer. Not legal advice."
+    private let landLine = "Georgia only. Not legal advice."
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -29,6 +31,9 @@ final class ThreeScreensUITests: XCTestCase {
         let smallest = element("smallest-share")
         XCTAssertTrue(smallest.waitForExistence(timeout: 10))
         XCTAssertEqual(smallest.value as? String, expected.smallest)
+        let legal = app.staticTexts["land-legal-line"]
+        XCTAssertTrue(legal.waitForExistence(timeout: 10))
+        XCTAssertEqual(legal.label, landLine)
     }
 
     func testThePresetChildChangesTheOwnerCount() throws {
@@ -74,7 +79,7 @@ final class ThreeScreensUITests: XCTestCase {
         app.buttons["open-worksheet"].tap()
         let legal = app.staticTexts["legal-line"]
         XCTAssertTrue(legal.waitForExistence(timeout: 30))
-        XCTAssertTrue(legal.label.contains("Not legal advice"), legal.label)
+        XCTAssertEqual(legal.label, legalLine)
         XCTAssertTrue(app.buttons["print-pdf"].exists)
         // Each step's section is a link to its source, labelled with the cite.
         XCTAssertTrue(element("cite-link").waitForExistence(timeout: 10))

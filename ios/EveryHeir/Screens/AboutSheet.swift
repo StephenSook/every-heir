@@ -15,7 +15,7 @@ struct AboutSheet: View {
         ("about-court", "It opens on a real family from a 1924 Georgia court case. You can add a relative the record left out and see every share change."),
         ("about-cleared", "What you add stays on this phone and is cleared the next time the app opens. It leaves the phone only if you share or print the worksheet."),
         ("about-no-data", "The app collects no data. It has no account and sends nothing anywhere."),
-        ("about-legal", Worksheet.legal),
+        ("about-legal", Worksheet.disclaimer),
     ]
 
     var body: some View {

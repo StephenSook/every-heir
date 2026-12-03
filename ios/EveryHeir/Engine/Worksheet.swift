@@ -105,7 +105,10 @@ struct Worksheet: Equatable, Sendable {
     /// A family the person entered, not the court's.
     var own = false
 
-    static let legal = "A worksheet to bring to a lawyer. Not legal advice."
+    static let disclaimer = "A worksheet to bring to a lawyer. Not legal advice."
+    static let legal = "Georgia only. \(disclaimer)"
+    /// The land screen's short line beside the shares.
+    static let landLegal = "Georgia only. Not legal advice."
     static let limit = "Owners under the facts entered here. A lawyer confirms who must sign."
     static let nothingMissing = "None under the facts entered here."
     /// The web's line for a family a person entered.

@@ -315,7 +315,9 @@ final class FamilySessionTests: XCTestCase {
                 }
                 XCTAssertTrue(sheet.text.contains(owner.name))
             }
-            XCTAssertTrue(sheet.text.contains(Worksheet.legal))
+            XCTAssertEqual(
+                sheet.text.split(separator: "\n").last,
+                "Georgia only. A worksheet to bring to a lawyer. Not legal advice.")
             XCTAssertTrue(sheet.text.contains(session.storeHash))
             XCTAssertTrue(sheet.text.contains(moment.asOf.description))
         }

@@ -193,6 +193,11 @@ struct OwnersPanel: View {
                 let plan = LandBarPlan(owners: owners, width: barWidth)
                 headline
                 LandBar(plan: plan, owners: owners.count, width: $barWidth)
+                Text(Worksheet.landLegal)
+                    .font(Typeface.body())
+                    .bold()
+                    .foregroundStyle(Palette.ink)
+                    .accessibilityIdentifier("land-legal-line")
                 list(patterns: plan.patterns)
             }
         }
