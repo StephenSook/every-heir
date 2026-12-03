@@ -4315,3 +4315,17 @@ One entry per change: what changed, why, and how it was checked.
 - What: a line under the title, "Live demo (no install): https://every-heir.vercel.app". The README test pins it as the first paragraph and still reads the pitch right after it.
 - Why: until now only docs/JUDGES.md linked the page, so a reader of the README had to install to see it. The try-it path (`bash scripts/judge-demo.sh`) was already in the first screen, so nothing moved to docs/.
 - Checked: the README and claims tests pass.
+
+### Each holdings verdict has its own exit code
+
+- What: `everyheir holdings` now exits with one code per verdict:
+  - 0: owners printed;
+  - 1: a death on or before the date was refused (the record can't settle it);
+  - 2: an unknown family id or a bad argument;
+  - 3: `as_of_unclear`, a date inside a death range;
+  - 4: a family file the loader refused;
+  - 5: a date before the family file's earliest record.
+
+  The codes live in one table in `cli.py` (`HOLDINGS_EXITS`). docs/refusals.md lists them in a new section, and docs/commands.md and the AGENTS.md exit table follow.
+- Why: from the rival audit. Exit 2 covered an unknown family, a refused file and a too-early date, and exit 1 covered both a refused death and an unclear date, so a script couldn't tell "the record can't settle this death" from other stops.
+- Checked: one test per code. The AGENTS exit probes add 3 and 5, a new test makes the loader refuse and gets 4, and the holdings tests pin 1, 3 and 5. They failed first, then passed. A test checks docs/refusals.md lists every code. The AGENTS, commands, refusals, holdings, README and CLI tests pass (102).

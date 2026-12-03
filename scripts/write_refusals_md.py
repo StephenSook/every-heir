@@ -13,6 +13,10 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from everyheir.cli import HOLDINGS_EXITS  # noqa: E402
+
 SOURCE = ROOT / "docs" / "refusals.json"
 OUTPUT = ROOT / "docs" / "refusals.md"
 # Each value `when` takes, in the order a family meets them, with its heading.
@@ -53,6 +57,16 @@ def render(data: dict[str, Any]) -> str:
             continue
         out += ["", f"## {heading}", "", "| Code | Why | What to do |", "| --- | --- | --- |"]
         out += [f"| `{r['code']}` | {cell(r['reason'])} | {cell(r['fix'])} |" for r in rows]
+    out += [
+        "",
+        "## Exit codes of everyheir holdings",
+        "",
+        "Each verdict has its own exit code, so a script can tell them apart.",
+        "",
+        "| Exit | Meaning |",
+        "| --- | --- |",
+    ]
+    out += [f"| {code} | {cell(meaning)} |" for code, meaning in HOLDINGS_EXITS]
     return "\n".join(out) + "\n"
 
 

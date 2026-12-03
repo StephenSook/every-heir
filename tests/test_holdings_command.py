@@ -163,7 +163,7 @@ def test_a_later_death_is_named_and_not_counted(capsys: pytest.CaptureFixture[st
 
 def test_a_date_inside_a_death_range_has_no_answer(capsys: pytest.CaptureFixture[str]) -> None:
     code, out, _ = run(capsys, "--family", REED, "--asof", "1920-06-01")
-    assert code == 1, out
+    assert code == cli.EXIT_DATE_UNCLEAR == 3, out
     assert "no owners on 1920-06-01" in out
     assert "as_of_unclear" in out and "Rachel Norman Reed" in out
     assert "  total" not in out
@@ -174,7 +174,7 @@ def test_a_refused_death_stops_the_answer_with_its_reasons(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     code, out, _ = run(capsys, "--family", "bell-v-carter", "--asof", "1910-01-01")
-    assert code == 1, out
+    assert code == cli.EXIT_DEATH_UNSETTLED == 1, out
     (refusal,) = settlements("bell-v-carter")
     assert isinstance(refusal, Refusal)
     for reason in refusal.reasons:
@@ -240,7 +240,7 @@ def test_a_date_before_anything_the_family_file_records_is_refused(
     capsys: pytest.CaptureFixture[str], as_of: str
 ) -> None:
     code, out, err = run(capsys, "--family", REED, "--asof", as_of)
-    assert code == 2
+    assert code == cli.EXIT_BEFORE_RECORD == 5
     assert out == ""
     assert err == (
         f"{as_of} is before anything this family file records (its earliest date is"
@@ -265,11 +265,11 @@ def test_every_family_answers_from_its_own_earliest_date(
     first = earliest_in_file(path)
     args = ("--family", path.stem, "--development", "--asof")
     code, out, err = run(capsys, *args, str(first - timedelta(days=1)))
-    assert code == 2
+    assert code == cli.EXIT_BEFORE_RECORD
     assert out == ""
     assert f"(its earliest date is {first})" in err
     code, out, err = run(capsys, *args, str(first))
-    assert code in {0, 1}, err
+    assert code in {cli.EXIT_OWNERS, cli.EXIT_DEATH_UNSETTLED, cli.EXIT_DATE_UNCLEAR}, err
     assert f"owners on {first}" in out
 
 

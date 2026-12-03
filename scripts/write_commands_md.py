@@ -14,6 +14,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from everyheir.cli import HOLDINGS_EXITS  # noqa: E402
+
 OUTPUT = Path("docs/commands.md")
 WRITER = "scripts/write_commands_md.py"
 PYTHON = "uv run --frozen python -I -B"
@@ -90,11 +94,7 @@ COMMANDS = (
         f"{CLI} holdings --family ID --asof YYYY-MM-DD [--development]",
         "Show each tract's owners on a date and the statute lines behind their shares.",
         "Reads the family and rules. It builds the graph in memory.",
-        (
-            (0, "The command printed the owners."),
-            (1, "A death was unsettled or its date range made the owners unclear."),
-            (2, "The family is unknown or invalid, or the arguments are invalid."),
-        ),
+        HOLDINGS_EXITS,
         example=f"{CLI} holdings --family reed-v-norman --asof 1920-12-31",
     ),
     Command(

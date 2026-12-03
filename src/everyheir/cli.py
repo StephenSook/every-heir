@@ -385,22 +385,46 @@ def statute_lines(settled: list[Settlement]) -> list[str]:
     return lines
 
 
+# Each holdings verdict has its own exit code (docs/refusals.md lists them). 2 is argparse's
+# own code for a bad argument, and an unknown family id is one.
+EXIT_OWNERS = 0
+EXIT_DEATH_UNSETTLED = 1
+EXIT_USAGE = 2
+EXIT_DATE_UNCLEAR = 3
+EXIT_FAMILY_REFUSED = 4
+EXIT_BEFORE_RECORD = 5
+HOLDINGS_EXITS = (
+    (EXIT_OWNERS, "The command printed the owners."),
+    (
+        EXIT_DEATH_UNSETTLED,
+        "A death on or before the date was refused: the record can't settle it.",
+    ),
+    (EXIT_USAGE, "The family id is unknown, or the arguments are invalid."),
+    (
+        EXIT_DATE_UNCLEAR,
+        "A death's date range includes the date (as_of_unclear), so no owners print.",
+    ),
+    (EXIT_FAMILY_REFUSED, "The loader refused the family file."),
+    (EXIT_BEFORE_RECORD, "The date is before the family file's earliest record."),
+)
+
+
 def holdings(family: str, as_of: date, development: bool = False, root: Path = REPO_ROOT) -> int:
     paths = family_paths(root)
     path = root / "families" / f"{family}.json"
     if path not in paths or not path.is_file():
         known = ", ".join(sorted(p.stem for p in paths))
         print(f"no family {family} in families/; the families are: {known}", file=sys.stderr)
-        return 2
+        return EXIT_USAGE
     try:
         raw = load_family(path, root)
     except FamilyError as error:
         print(f"family file refused by the loader: {error}", file=sys.stderr)
-        return 2
+        return EXIT_FAMILY_REFUSED
     too_early = _before_the_record(raw, as_of)
     if too_early:
         print(too_early, file=sys.stderr)
-        return 2
+        return EXIT_BEFORE_RECORD
     book = load_rules(root)
     print("Every Heir holdings. Georgia only. Not legal advice.")
     print(raw["opinion"]["cite"])
@@ -433,7 +457,7 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
         unsettled = [p for p, r in counted if not isinstance(r, Settlement)]
         if unsettled:
             print(f"no owners on {as_of}: the death of {unsettled[0]} is not settled")
-            code = 1
+            code = EXIT_DEATH_UNSETTLED
         else:
             lines, reason = _owner_lines(graph, raw, as_of)
             if lines and not counted:
@@ -442,7 +466,7 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
                 print("\n".join(lines))
             if reason:
                 print(f"no owners on {as_of}: {reason}")
-            code = 1 if reason else 0
+            code = EXIT_DATE_UNCLEAR if reason else EXIT_OWNERS
     finally:
         graph.close()
     print()
