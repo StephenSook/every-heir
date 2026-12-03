@@ -258,6 +258,7 @@ License: Apache 2.0 (binary)
 | Georgia Laws (session laws), [Digital Library of Georgia](https://dlg.usg.edu) text layer | 1968 and 1969 | Government edicts | `Quote` nodes for when the rule changed |
 
 Every source's URL, SHA-256 and the lines read from it are in `sources/manifest.json`.
+Find a readable page for each statute quote and each court opinion in [`sources/pages.json`](sources/pages.json) (an Internet Archive scan page, a Code section, a session-law record or a case.law page).
 
 ### Ask the store yourself
 
