@@ -171,6 +171,8 @@ def test_summary_counts_decided_figures_and_families_per_set() -> None:
 def held_out_root(tmp_path: Path) -> tuple[Path, dict[str, Any], list[dict[str, Any]]]:
     for folder in ("rules", "sources", "cypher"):
         shutil.copytree(REPO_ROOT / folder, tmp_path / folder)
+    # This fixture seals a new family under the current rules in its own copy.
+    shutil.copyfile(tmp_path / cc.CURRENT, tmp_path / cc.FROZEN)
     (tmp_path / "families").mkdir()
     raw = reed()
     answers = copy.deepcopy(raw.pop("expected"))
@@ -533,4 +535,4 @@ def test_the_seal_gate_refuses_rules_other_than_the_frozen_rules(tmp_path: Path)
     data = json.loads(frozen.read_text(encoding="utf-8"))
     data["sha256"] = "2" * 64
     frozen.write_text(json.dumps(data), encoding="utf-8")
-    assert any("frozen rules" in p for p in gate(root))
+    assert any("held-out freeze" in p and "rules/frozen.json" in p for p in gate(root))

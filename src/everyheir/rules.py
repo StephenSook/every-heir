@@ -9,7 +9,14 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from everyheir.quotes import SourceFile, check_quote, manifest_files, normalise, reading_text
+from everyheir.quotes import (
+    SNIPPET_LABEL,
+    SourceFile,
+    check_quote,
+    manifest_files,
+    normalise,
+    reading_text,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RULE_SOURCE_KINDS = frozenset({"statute", "session-law"})
@@ -20,11 +27,6 @@ SPOUSE_APPLIES_TO = frozenset({"either", "widow"})
 # courts applied ("court"). Only the last two may rest on a date quote from a note or opinion.
 START_BASES = frozenset({"statute", "coverage", "court"})
 QUOTE_USES = frozenset({"rule", "date"})
-# An era whose statute text has not been read names that text in place of "no quote". Set here,
-# not in rules/georgia.json, so the frozen rules file and its person checks stay as they are.
-UNREAD = {
-    "ga-1982-unread": "the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read",
-}
 PARAMETERS_NEEDING_EVIDENCE = (
     "from",
     "spouse.mode",
@@ -185,7 +187,7 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
         if raw.get("spouse") is not None or raw.get("descendants") is not None:
             problems.append("gap: a gap era holds no rule")
     elif not quotes:
-        problems.append(UNREAD.get(raw.get("id", ""), "no quote from a primary source"))
+        problems.append("no quote from a primary source")
     start_basis = raw.get("start_basis", "statute")
     if start_basis not in START_BASES:
         problems.append(f"start_basis {start_basis!r} is not one of {sorted(START_BASES)}")
@@ -211,6 +213,24 @@ def verify_era(raw: dict[str, Any], root: Path) -> tuple[bool, list[str]]:
                 )
         for problem in check_quote(root, quote["file"], quote["source"], quote["text"]):
             problems.append(f"quote {quote['id']}: {problem}")
+        cite = quote.get("cite")
+        if (
+            entry
+            and entry.is_snippet
+            and not (isinstance(cite, str) and cite.endswith(SNIPPET_LABEL))
+        ):
+            problems.append(f"quote {quote['id']}: cite must end with {SNIPPET_LABEL}")
+        others = quote.get("also_in", [])
+        if not isinstance(others, list):
+            problems.append(f"quote {quote['id']}: also_in must be a list of snippet files")
+        else:
+            for path in others:
+                other = files.get(path) if isinstance(path, str) else None
+                if other is None or not other.is_snippet or other == entry:
+                    problems.append(f"quote {quote['id']}: {path!r} must name another snippet file")
+                    continue
+                for problem in check_quote(root, path, other.source_id, quote["text"]):
+                    problems.append(f"quote {quote['id']}: {problem}")
         (date_text if use == "date" else rule_text)[quote["id"]] = normalise(quote["text"])
         if use == "date" and entry is not None and entry.kind == "session-law":
             session_dates[quote["id"]] = normalise(quote["text"])
@@ -282,6 +302,12 @@ def rule_digest(raw: dict[str, Any], files: dict[str, SourceFile]) -> str:
         {**q, "file_sha256": files[q["file"]].sha256 if q["file"] in files else None}
         for q in raw.get("quotes") or []
     ]
+    for q in body["quotes"]:
+        others = q.get("also_in")
+        if isinstance(others, list):
+            q["also_in_sha256"] = [
+                files[p].sha256 for p in others if isinstance(p, str) and p in files
+            ]
     data = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(data.encode("utf-8")).hexdigest()
 

@@ -4,7 +4,7 @@
 
 Georgia only. This is information, not legal advice.
 
-Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b`.
+Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `d2e80b88da2900cd93e0657666d75347a5f2f7b82295bbf52e08abd45946ecf0`.
 
 Under every era the engine works the same way:
 
@@ -21,7 +21,8 @@ Every refusal code, with a plain reason and a fix, is in [refusals.json](refusal
 | `ga-1863-widow-elects` | 1863-01-01 | 1968-04-08 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. A widow takes it only when the record shows she elected a child's part. After dower, or with no election, the land goes to the descendants. An unknown election is refused (`election_unknown`). The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
 | `ga-1968-gap` | 1968-04-08 | 1969-07-01 | Refuses every death in these dates (`rule_date_disputed`). | Refused: the 1968 act ending the widow's election was approved April 8, 1968 and has no effective-date section, while Seymour v. Presley (1977) applies the old rule to every widow whose husband died before July 1, 1969. |
 | `ga-1969-widow-takes` | 1969-07-01 | 1982-11-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
-| `ga-1982-unread` | 1982-11-01 | 1998-01-01 | Refuses every death in these dates (`unverified_era`). | Not verified: the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read. |
+| `ga-1982-ocga-53-4-2` | 1982-11-01 | 1985-07-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, but no check is recorded yet, so it's refused on the release path. |
+| `ga-1985-ocga-53-4-2` | 1985-07-01 | 1998-01-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/4. With exactly 4 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, but no check is recorded yet, so it's refused on the release path. |
 | `ga-ocga-53-2-1` | 1998-01-01 | 2022-07-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3. | Verified, with a recorded check. |
 
 ## Georgia law before the Code of 1863 (not verified)
@@ -130,13 +131,101 @@ With descendants, the spouse counts as one more child line and takes that share,
 
 [Ga. L. 1969, p. 124](https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text), source file `sources/dlg/ga-laws-1969/act-139-approved.txt`, SHA-256 `93c6b99b19ec662c2d4f1c41281314cdf6d1f64694870062d9a07e64350fdcdb`.
 
-## November 1982 to 1997 (not verified)
+## 1982 Official Code. A widow takes a child's part.
 
-`ga-1982-unread`, from 1982-11-01 until 1998-01-01. Not verified: the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read.
+`ga-1982-ocga-53-4-2`, from 1982-11-01 until 1985-07-01. Verified, but no check is recorded yet, so it's refused on the release path.
 
-The 1982 Official Code wording of the inheritance rules has not been read. The 1985 act (Ga. L. 1985, p. 1257) that gave either spouse a child's part, at least one-fourth, is read, but it only covers deaths that leave a spouse, and the rule for children alone in these years is in the unread 1982 wording. So these deaths are refused until that text is read.
+The 1982 Code text comes from search snippets of two printings, Google Books volumes OBhKAQAAIAAJ and mM9JAQAAIAAJ. No page image was available. Ga. L. 1975, p. 797 and Ga. L. 1977, p. 201 changed adoption only. The engine still refuses adoption cases.
 
-Refuses every death in these dates (`unverified_era`).
+With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares.
+
+> deceased children, the wife shall have a child's part, unless the shares
+
+[O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> the wife shall have a child's part, unless the shares exceed five in number
+
+[O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> in which case the wife shall have one-fifth part of the estate; (3)
+
+[O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> If, upon the death of the husband, there are children or
+
+[O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> (1) Upon the death of the husband without lineal descendants, the wife is his sole heir and upon the
+
+[O.C.G.A. § 53-4-2(1) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> Children shall stand in the first degree from the intestate and inherit
+
+[O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> lineal descendants of children shall stand in the place of their deceased parents
+
+[O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> the distribution is per stirpes and not per capita; (5)
+
+[O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> Upon the death of the wife, the husband is her sole heir and, upon payment of her individual debts, if any, may take possession of her estate without
+
+[O.C.G.A. § 53-4-3 (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> shall take effect on November 1, 1982
+
+[Ga. L. 1981, Ex. Sess., p. 9, Section 5](https://dlg.usg.edu/record/dlg_zlgl_427010381/fulltext.text), source file `sources/dlg/ga-laws-1981-ex/act-1-section-5.txt`, SHA-256 `7cdbf75b64a806f12104aeea8b6e1fe31f0ca31cb2f15bdab6dcdbe342593681`.
+
+## 1985 amendment. Either surviving spouse takes a child's part.
+
+`ga-1985-ocga-53-4-2`, from 1985-07-01 until 1998-01-01. Verified, but no check is recorded yet, so it's refused on the release path.
+
+The 1985 act replaced paragraphs (1) and (2) and repealed the separate rule for a surviving husband. Paragraph (4) still governs descendants.
+
+With descendants, the spouse counts as one more child line and takes that share, but never less than 1/4. With exactly 4 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares.
+
+> (2) If, upon the death of the husband or wife, there are children or representatives of deceased children, the surviving spouse shall have a child's part, unless the shares exceed four in number, in which case the surviving spouse shall have one-fourth part of the estate
+
+[Ga. L. 1985, p. 1258, Section 1 (O.C.G.A. § 53-4-2(2))](https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text), source file `sources/dlg/ga-laws-1985/act-685-section-1.txt`, SHA-256 `160e4fc37a8d9c000449ec39ddd1387b6c6c361c9fff3a4a4bedee76c707a881`.
+
+> (1) Upon the death of the husband or wife without lineal descendants, the surviving spouse is the sole heir and upon payment of that deceased spouse's debts, if any, may take possession of the estate without administration;
+
+[Ga. L. 1985, p. 1258, Section 1 (O.C.G.A. § 53-4-2(1))](https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text), source file `sources/dlg/ga-laws-1985/act-685-section-1.txt`, SHA-256 `160e4fc37a8d9c000449ec39ddd1387b6c6c361c9fff3a4a4bedee76c707a881`.
+
+> No election by the surviving spouse shall be necessary to entitle that spouse to the portion of the estate allowed by this paragraph
+
+[Ga. L. 1985, p. 1258, Section 1 (O.C.G.A. § 53-4-2(2))](https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text), source file `sources/dlg/ga-laws-1985/act-685-section-1.txt`, SHA-256 `160e4fc37a8d9c000449ec39ddd1387b6c6c361c9fff3a4a4bedee76c707a881`.
+
+> is amended by striking paragraphs (1) and (2) of Code Section 53-4-2, relating to heirs upon the death of the husband or wife, and inserting in their place new paragraphs (1) and (2)
+
+[Ga. L. 1985, p. 1258, Section 1](https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text), source file `sources/dlg/ga-laws-1985/act-685-section-1.txt`, SHA-256 `160e4fc37a8d9c000449ec39ddd1387b6c6c361c9fff3a4a4bedee76c707a881`.
+
+> Children shall stand in the first degree from the intestate and inherit
+
+[O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> lineal descendants of children shall stand in the place of their deceased parents
+
+[O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> the distribution is per stirpes and not per capita; (5)
+
+[O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.](https://books.google.com/books?id=OBhKAQAAIAAJ), source file `sources/ga-1982-ocga/OBhKAQAAIAAJ.json`, SHA-256 `86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d`.
+
+> repealing Code Section 53-4-3
+
+[Ga. L. 1985, p. 1258, Section 2](https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text), source file `sources/dlg/ga-laws-1985/act-685-section-2.txt`, SHA-256 `da12c8a40bd940cdd1804bdf0e742b35e61f450265087db88b1e4ab5d63e01a6`.
+
+> This Act shall become effective upon July 1, 1985, and shall apply in all cases in which a person dies intestate on or after July 1, 1985.
+
+[Ga. L. 1985, p. 1259, Section 3](https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text), source file `sources/dlg/ga-laws-1985/act-685-section-3.txt`, SHA-256 `b1ff47f66765e16682c5e1ad712e5d3ae4bfa4a411f8b61a1657326aa55d56cb`.
+
+> Approved April 10, 1985.
+
+[Ga. L. 1985, p. 1259, approval line](https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text), source file `sources/dlg/ga-laws-1985/act-685-approved.txt`, SHA-256 `78de95573e3856f8f6c5a8a7669bf59e4aed63caa55887e02f16e98e9882463e`.
 
 ## O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)
 

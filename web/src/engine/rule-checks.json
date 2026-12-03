@@ -1,5 +1,5 @@
 {
-  "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
+  "rules_sha256": "d2e80b88da2900cd93e0657666d75347a5f2f7b82295bbf52e08abd45946ecf0",
   "checks": {
     "ga-before-1863": {
       "verified": false,
@@ -17,8 +17,12 @@
       "verified": true,
       "person_checked": true
     },
-    "ga-1982-unread": {
-      "verified": false,
+    "ga-1982-ocga-53-4-2": {
+      "verified": true,
+      "person_checked": false
+    },
+    "ga-1985-ocga-53-4-2": {
+      "verified": true,
       "person_checked": false
     },
     "ga-ocga-53-2-1": {
@@ -50,6 +54,26 @@
     "ga-1969-widow-takes/default-date-1969": "Section 1. Unless a different effective date is specified in an Act, any Act approved by the Governor or becoming law without his approval on or after the first day of January and prior to the first day of July of a calendar year, shall become effective on said first day of July, and any Act approved by the Governor or becoming law without out his approval on or after the first day of July and prior to the first day of January of the immediately succeeding calendar year, shall become effective on said first day of January. The provisions of this section shall not apply to local legislation nor to resolutions intended to have the effect of law.",
     "ga-1969-widow-takes/dower-repealer": "Section 3. All laws and parts of laws in conflict with this Act are hereby repealed.",
     "ga-1969-widow-takes/dower-approved": "Approved March 26, 1969.",
+    "ga-1982-ocga-53-4-2/spouse-and-descendants": "deceased children, the wife shall have a child's part, unless the shares",
+    "ga-1982-ocga-53-4-2/five-shares": "the wife shall have a child's part, unless the shares exceed five in number",
+    "ga-1982-ocga-53-4-2/one-fifth": "in which case the wife shall have one-fifth part of the estate; (3)",
+    "ga-1982-ocga-53-4-2/husband-with-children": "If, upon the death of the husband, there are children or",
+    "ga-1982-ocga-53-4-2/spouse-alone": "(1) Upon the death of the husband without lineal descendants, the wife is his sole heir and upon the",
+    "ga-1982-ocga-53-4-2/children-first-degree": "Children shall stand in the first degree from the intestate and inherit",
+    "ga-1982-ocga-53-4-2/deceased-parents": "lineal descendants of children shall stand in the place of their deceased parents",
+    "ga-1982-ocga-53-4-2/per-stirpes": "the distribution is per stirpes and not per capita; (5)",
+    "ga-1982-ocga-53-4-2/surviving-husband": "Upon the death of the wife, the husband is her sole heir and, upon payment of her individual debts, if any, may take possession of her estate without",
+    "ga-1982-ocga-53-4-2/effective-date": "shall take effect on November 1, 1982",
+    "ga-1985-ocga-53-4-2/spouse-and-descendants": "(2) If, upon the death of the husband or wife, there are children or representatives of deceased children, the surviving spouse shall have a child's part, unless the shares exceed four in number, in which case the surviving spouse shall have one-fourth part of the estate",
+    "ga-1985-ocga-53-4-2/spouse-alone": "(1) Upon the death of the husband or wife without lineal descendants, the surviving spouse is the sole heir and upon payment of that deceased spouse's debts, if any, may take possession of the estate without administration;",
+    "ga-1985-ocga-53-4-2/no-election": "No election by the surviving spouse shall be necessary to entitle that spouse to the portion of the estate allowed by this paragraph",
+    "ga-1985-ocga-53-4-2/amended-paragraphs": "is amended by striking paragraphs (1) and (2) of Code Section 53-4-2, relating to heirs upon the death of the husband or wife, and inserting in their place new paragraphs (1) and (2)",
+    "ga-1985-ocga-53-4-2/children-first-degree": "Children shall stand in the first degree from the intestate and inherit",
+    "ga-1985-ocga-53-4-2/deceased-parents": "lineal descendants of children shall stand in the place of their deceased parents",
+    "ga-1985-ocga-53-4-2/per-stirpes": "the distribution is per stirpes and not per capita; (5)",
+    "ga-1985-ocga-53-4-2/husband-rule-repealed": "repealing Code Section 53-4-3",
+    "ga-1985-ocga-53-4-2/effective-date": "This Act shall become effective upon July 1, 1985, and shall apply in all cases in which a person dies intestate on or after July 1, 1985.",
+    "ga-1985-ocga-53-4-2/approved": "Approved April 10, 1985.",
     "ga-ocga-53-2-1/spouse-and-descendants": "If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child\u2019s share, per stirpes; provided, however, that the spouse\u2019s portion shall not be less than a one-third share;",
     "ga-ocga-53-2-1/spouse-alone": "Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir.",
     "ga-ocga-53-2-1/children-first-degree": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;",

@@ -38,6 +38,7 @@ BROKEN_WORD = re.compile(r"[A-Za-z]+- [a-z]+")
 # closed up: no space before , ; : . or ), none after (, and none around a hyphen between two
 # letters. Only spaces change, so the words and the punctuation stay the source's own.
 OCR_SPACING = "google-ocr-spacing"
+SNIPPET_LABEL = "1982 Official Code, read from search snippets of two printings. No page image."
 OCR_SPACE_BEFORE = re.compile(r"\s+(?=[,;:.)])")
 OCR_SPACE_AFTER = re.compile(r"(?<=\()\s+")
 OCR_SPACED_HYPHEN = re.compile(r"(?<=[A-Za-z]) - (?=[A-Za-z])")
@@ -74,6 +75,7 @@ class SourceFile:
     span: str
     title: str
     reading: str = ""
+    is_snippet: bool = False
 
 
 def manifest_files(root: Path) -> dict[str, SourceFile]:
@@ -90,24 +92,22 @@ def manifest_files(root: Path) -> dict[str, SourceFile]:
                 raise ValueError(f"{path}: span {span!r} is not one of {sorted(SPANS)}")
             files[path] = SourceFile(
                 source["id"], source["kind"], source["url"], path, digest, span,
-                source["title"], source.get("reading", ""),
+                source["title"], source.get("reading", ""), source["store"] == "snippets",
             )  # fmt: skip
     return files
 
 
-# A snippet skips text where it prints "...". A quote must sit inside one stretch of a snippet,
-# so the stretches are joined with a mark no quote holds.
+# Each stretch between omissions can support a quote on its own.
 SNIPPET_SKIP = re.compile(r"\.\.\.|\u2026")
-SNIPPET_GAP = " \u241e "
 
 
 @cache
-def _text_of(path: Path, digest: str) -> str:
+def _stretches(path: Path, digest: str) -> tuple[str, ...]:
     raw = path.read_bytes()
     if path.suffix == ".json":
         data = json.loads(raw)
         if "snippets" in data:
-            return SNIPPET_GAP.join(
+            return tuple(
                 normalise(part)
                 for snippet in data["snippets"]
                 for part in SNIPPET_SKIP.split(snippet["text"])
@@ -115,13 +115,14 @@ def _text_of(path: Path, digest: str) -> str:
             )
         body = data["casebody"]
         parts = [body.get("head_matter") or ""] + [o.get("text", "") for o in body["opinions"]]
-        return normalise(" ".join(parts))
-    return normalise(raw.decode("utf-8"))
+        return (normalise(" ".join(parts)),)
+    return (normalise(raw.decode("utf-8")),)
 
 
 def check_quote(root: Path, file: str, source_id: str, text: str) -> list[str]:
-    """Return the problems with one quote; an empty list means it was found verbatim."""
-    if not normalise(text):
+    """Return an empty list if the source contains the whole quote."""
+    phrase = normalise(text)
+    if not phrase:
         return ["the quote is empty, and an empty string is inside every text"]
     files = manifest_files(root)
     entry = files.get(file)
@@ -135,6 +136,6 @@ def check_quote(root: Path, file: str, source_id: str, text: str) -> list[str]:
     actual = sha256_file(path)
     if actual != entry.sha256:
         return [f"{file} sha256 {actual[:12]} does not match the manifest {entry.sha256[:12]}"]
-    if normalise(text) not in _text_of(path, actual):
+    if not any(phrase in stretch for stretch in _stretches(path, actual)):
         return [f"quote not found verbatim in {file}"]
     return []

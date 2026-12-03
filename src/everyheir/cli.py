@@ -211,12 +211,11 @@ def check_opinions(
     except cc.AnswersError as error:
         print(f"held-out answers refused: {error}", file=sys.stderr)
         return 2
-    frozen = cc.frozen_sha256(root)
-    if result.rules_sha256 != frozen:
+    current = cc.current_sha256(root)
+    if result.rules_sha256 != current:
         print(
-            f"rules/georgia.json is {result.rules_sha256}, not the frozen rules {frozen}:"
-            " no score is printed until the rules are re-frozen deliberately"
-            " (scripts/freeze_rules.py)",
+            f"rules/georgia.json has hash {result.rules_sha256}. Expected {current}. "
+            "Run scripts/freeze_rules.py to record the new hash in rules/current.json.",
             file=sys.stderr,
         )
         return 2

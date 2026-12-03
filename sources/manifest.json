@@ -276,6 +276,94 @@
       "bytes": 2394634
     },
     {
+      "id": "dlg-ga-laws-1981-ex",
+      "title": "Georgia Laws 1981, Extraordinary Session (session laws), Digital Library of Georgia text layer",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_427010381/fulltext.text",
+      "page_images": [
+        "https://dlg.usg.edu/record/dlg_zlgl_427010381"
+      ],
+      "license": "Georgia Laws (government edicts); text layer from the Digital Library of Georgia",
+      "kind": "session-law",
+      "content_check": "text-contains",
+      "must_contain": "No. 1  (House Bill No. 2)",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/dlg/ga-laws-1981-ex/act-1-section-5.txt",
+          "span": "statute",
+          "cite": "Ga. L. 1981, Ex. Sess., p. 9 (Act No. 1, Section 5)",
+          "from_text": "No. 1  (House Bill No. 2).",
+          "to_text": "No. 2  (House Bill No. 1).",
+          "inner_from": "Section 5 .",
+          "inner_to": "Section 6 .",
+          "drop_lines_matching": "Page \\d+",
+          "sha256": "7cdbf75b64a806f12104aeea8b6e1fe31f0ca31cb2f15bdab6dcdbe342593681"
+        }
+      ],
+      "sha256": "26a0ba45383efdf305f5aab8aea67e4c24b2d8ae667d1ebf080208601767dc6a",
+      "bytes": 369865
+    },
+    {
+      "id": "dlg-ga-laws-1985",
+      "title": "Georgia Laws 1985, volume I (session laws), Digital Library of Georgia text layer",
+      "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text",
+      "page_images": [
+        "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1"
+      ],
+      "license": "Georgia Laws (government edicts); text layer from the Digital Library of Georgia",
+      "kind": "session-law",
+      "content_check": "text-contains",
+      "must_contain": "No. 685 (House Bill No. 119)",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/dlg/ga-laws-1985/act-685-section-1.txt",
+          "span": "statute",
+          "cite": "Ga. L. 1985, p. 1258 (Act No. 685, Section 1)",
+          "from_text": "No. 685 (House Bill No. 119).",
+          "to_text": "PENAL INSTITUTIONS WORK-RELEASE PROGRAMS; PARTICIPATION; ESCAPE; FUNDS EARNED.",
+          "inner_from": "Section 1.",
+          "inner_to": "Section 2.",
+          "drop_lines_matching": "Page \\d+",
+          "sha256": "160e4fc37a8d9c000449ec39ddd1387b6c6c361c9fff3a4a4bedee76c707a881"
+        },
+        {
+          "path": "sources/dlg/ga-laws-1985/act-685-section-2.txt",
+          "span": "statute",
+          "cite": "Ga. L. 1985, p. 1258 (Act No. 685, Section 2)",
+          "from_text": "No. 685 (House Bill No. 119).",
+          "to_text": "PENAL INSTITUTIONS WORK-RELEASE PROGRAMS; PARTICIPATION; ESCAPE; FUNDS EARNED.",
+          "inner_from": "Section 2.",
+          "inner_to": "Section 3.",
+          "drop_lines_matching": "Page \\d+",
+          "sha256": "da12c8a40bd940cdd1804bdf0e742b35e61f450265087db88b1e4ab5d63e01a6"
+        },
+        {
+          "path": "sources/dlg/ga-laws-1985/act-685-section-3.txt",
+          "span": "statute",
+          "cite": "Ga. L. 1985, p. 1259 (Act No. 685, Section 3)",
+          "from_text": "No. 685 (House Bill No. 119).",
+          "to_text": "PENAL INSTITUTIONS WORK-RELEASE PROGRAMS; PARTICIPATION; ESCAPE; FUNDS EARNED.",
+          "inner_from": "Section 3.",
+          "inner_to": "Section 4.",
+          "drop_lines_matching": "Page \\d+",
+          "sha256": "b1ff47f66765e16682c5e1ad712e5d3ae4bfa4a411f8b61a1657326aa55d56cb"
+        },
+        {
+          "path": "sources/dlg/ga-laws-1985/act-685-approved.txt",
+          "span": "annotation",
+          "cite": "Ga. L. 1985, p. 1259 (Act No. 685, approval line)",
+          "from_text": "No. 685 (House Bill No. 119).",
+          "to_text": "PENAL INSTITUTIONS WORK-RELEASE PROGRAMS; PARTICIPATION; ESCAPE; FUNDS EARNED.",
+          "inner_from": "Approved",
+          "drop_lines_matching": "Page \\d+",
+          "sha256": "78de95573e3856f8f6c5a8a7669bf59e4aed63caa55887e02f16e98e9882463e"
+        }
+      ],
+      "sha256": "25b22e1fbdb6bbcf3252ddacbfe850b17360ab33d054946aca433d4ff479317b",
+      "bytes": 3489463
+    },
+    {
       "id": "cap-ga-239-572",
       "title": "Seymour v. Presley, 239 Ga. 572 (1977), Caselaw Access Project bulk JSON",
       "url": "https://static.case.law/ga/239/cases/0572-01.json",

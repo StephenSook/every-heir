@@ -61,7 +61,7 @@ def test_case_list_ignores_court_check_result(monkeypatch: pytest.MonkeyPatch) -
     assert list(listed.development) == ["reed-v-norman"]
     assert dict(listed.left_out) == {
         "brittain-bros-v-davis": "no court figure to score",
-        "gigger-v-white": "era not verified: ga-1982-unread",
+        "gigger-v-white": "no court figure to score",
         "hughes-v-heard": "no court figure to score",
     }
 
@@ -121,10 +121,29 @@ def test_reed_is_a_development_block_of_court_figures() -> None:
     assert jc.truth_share == Fraction(5, 8)
 
 
-def test_the_committed_scoring_file_is_the_one_the_cases_give() -> None:
+# eval/ is registered, so eval/scoring.json is the case list as it stood when the run was
+# registered. The 1982 and 1985 eras were read later. They verify gigger-v-white's era, so today's
+# case list leaves it out for its other reason. Nothing that is scored changes.
+DRIFT_SINCE_REGISTRATION = {
+    "gigger-v-white": ("era not verified: ga-1982-unread", "no court figure to score"),
+}
+
+
+def test_the_committed_scoring_file_differs_from_todays_cases_only_as_listed() -> None:
     committed = json.loads((REPO_ROOT / cases.SCORING).read_text(encoding="utf-8"))
-    assert committed == cases.scoring_document(REPO_ROOT)
-    assert committed["held_out_targets"] == 7
+    fresh = cases.scoring_document(REPO_ROOT)
+    assert committed["held_out_targets"] == fresh["held_out_targets"] == 7
+    rest = [{k: v for k, v in doc.items() if k != "left_out"} for doc in (committed, fresh)]
+    assert rest[0] == rest[1]
+    old = {e["family"]: e["reason"] for e in committed["left_out"]}
+    new = {e["family"]: e["reason"] for e in fresh["left_out"]}
+    assert old.keys() == new.keys()
+    assert {f: (old[f], new[f]) for f in old if old[f] != new[f]} == DRIFT_SINCE_REGISTRATION
+
+
+def test_a_new_keyed_run_waits_for_a_new_registration_while_the_cases_drift() -> None:
+    problem = f"{cases.SCORING} is not the scoring the cases give"
+    assert problem in command.preflight(REPO_ROOT, load_rules())
 
 
 def all_cases() -> list[cases.Case]:
@@ -962,7 +981,7 @@ def test_a_full_run_writes_records_and_prints_the_headline(
     doc = json.loads((tmp_path / "eval/records/x/summary.json").read_text())
     assert doc["max_usd"] == 25 and doc["not_made"] == []
     assert "held_out arm A run 1: 0 of 3 court figures the facts decide: matched" in out
-    assert "no court figure to score" in out and "era not verified" in out
+    assert "not run: gigger-v-white (no court figure to score)" in out
     assert "Limits:" in out
     assert "frady-v-irvin:1 (the court's own figure): court 1/6; equal split " in out
     assert (
@@ -1056,8 +1075,9 @@ def test_the_printed_limits_are_the_plans() -> None:
         "7 held-out targets in 5 families",
         "never a significance claim",
         "whatever the court check said about it",
-        "Left out because an era is not verified: 1 (gigger-v-white).",
-        "Left out with no court figure to score: 2 (brittain-bros-v-davis, hughes-v-heard).",
+        "Left out because an era is not verified: 0",
+        "Left out with no court figure to score: 3 (brittain-bros-v-davis, gigger-v-white,"
+        " hughes-v-heard).",
         "Reed v. Norman",
     ):
         assert part in text, part

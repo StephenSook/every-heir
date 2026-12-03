@@ -6,13 +6,60 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from typing import Any
 
+import pytest
+
 from everyheir.quotes import OCR_SPACING, manifest_files, reading_text
-from everyheir.rules import REPO_ROOT
+from everyheir.rules import REPO_ROOT, rule_digest, verify_era
 
 LABEL = "1982 Official Code, read from search snippets of two printings. No page image."
 VOLUMES = {"OBhKAQAAIAAJ": 42, "mM9JAQAAIAAJ": 24}
+A = "sources/ga-1982-ocga/OBhKAQAAIAAJ.json"
+B = "sources/ga-1982-ocga/mM9JAQAAIAAJ.json"
+
+
+def snippet_quote() -> dict[str, Any]:
+    return {
+        "id": "husband-with-children",
+        "source": "gb-ocga-1982-official",
+        "file": A,
+        "cite": f"O.C.G.A. § 53-4-2(2) (1982). {LABEL}",
+        "text": "If , upon the death of the husband , there are children",
+    }
+
+
+def test_each_listed_printing_must_hold_the_whole_stretch() -> None:
+    quote = snippet_quote()
+    quote["also_in"] = [B]
+    assert verify_era({"quotes": [quote]}, REPO_ROOT) == (True, [])
+    quote["text"] += " or rep- resentatives"
+    assert verify_era(
+        {"quotes": [{k: v for k, v in quote.items() if k != "also_in"}]}, REPO_ROOT
+    ) == (True, [])
+    verified, problems = verify_era({"quotes": [quote]}, REPO_ROOT)
+    assert not verified
+    assert any(B in p and "not found" in p for p in problems)
+
+
+@pytest.mark.parametrize("cite", ["", 82, "O.C.G.A. § 53-4-2(2) (1982)", LABEL + " More text."])
+def test_a_snippet_citation_must_end_with_the_source_label(cite: object) -> None:
+    quote = {**snippet_quote(), "cite": cite}
+    verified, problems = verify_era({"quotes": [quote]}, REPO_ROOT)
+    assert not verified
+    assert any(quote["id"] in p and "cite" in p for p in problems)
+
+
+def test_the_rule_digest_binds_the_second_printing_and_its_source_hash() -> None:
+    files = manifest_files(REPO_ROOT)
+    quote = snippet_quote()
+    single = rule_digest({"quotes": [quote]}, files)
+    quote["also_in"] = [B]
+    both = rule_digest({"quotes": [quote]}, files)
+    assert both != single
+    files[B] = replace(files[B], sha256="0" * 64)
+    assert rule_digest({"quotes": [quote]}, files) != both
 
 
 def snippet_sources() -> dict[str, dict[str, Any]]:

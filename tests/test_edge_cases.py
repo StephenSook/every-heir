@@ -229,11 +229,11 @@ REFUSED = {
     "day-before-the-1863-code": Refuses(
         lambda: family("1862-12-31", 1, election="child_part"), ("unverified_era",)
     ),
-    # 1982-11-01 to 1997-12-31 stays refused until its wording is read and person-checked.
-    "first-day-of-the-1982-code": Refuses(lambda: family("1982-11-01", 2), ("unverified_era",)),
-    "first-day-of-the-1985-act": Refuses(lambda: family("1985-07-01", 2), ("unverified_era",)),
-    "four-child-lines-1990": Refuses(lambda: family("1990-08-01", 4), ("unverified_era",)),
-    "last-day-before-53-2-1": Refuses(lambda: family("1997-12-31", 3), ("unverified_era",)),
+    # Both eras await a person check before release.
+    "first-day-of-the-1982-code": Refuses(lambda: family("1982-11-01", 2), ("not_person_checked",)),
+    "first-day-of-the-1985-act": Refuses(lambda: family("1985-07-01", 2), ("not_person_checked",)),
+    "four-child-lines-1990": Refuses(lambda: family("1990-08-01", 4), ("not_person_checked",)),
+    "last-day-before-53-2-1": Refuses(lambda: family("1997-12-31", 3), ("not_person_checked",)),
     "first-day-after-release-85": Refuses(lambda: family("2022-07-01", 1), ("no_era",)),
     # "The nearest degree in which there is any survivor": with no child alive, which degree
     # the grandchildren stand in is not settled by a read case.
@@ -245,7 +245,7 @@ REFUSED = {
     "two-surviving-spouses-2002": Refuses(
         lambda: with_(family("2002-05-01", 2), second_spouse), ("two_spouses",)
     ),
-    # Before 1998 the spouse rules entered cover widows. A surviving husband is refused.
+    # The 1896 and 1975 rules cover widows. A surviving husband is refused.
     "widow-remarried-dies-1975": Refuses(widow_remarried, ("spouse_not_covered",)),
     "wife-dies-1896-husband-survives": Refuses(
         lambda: family("1896-05-01", 2, sex="F"), ("spouse_not_covered", "election_unknown")

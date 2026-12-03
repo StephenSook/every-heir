@@ -137,10 +137,10 @@ uv run python scripts/rollback_check.py
 It prints:
 
 ```text
-committed store data/every-heir.rl: 44 nodes, 49 relationships
-copy opened for writing: 44 nodes, 49 relationships
-after one CREATE inside the transaction: 45 nodes, 49 relationships
-after rollback_transaction: 44 nodes, 49 relationships, no rollback-probe node
+committed store data/every-heir.rl: 65 nodes, 69 relationships
+copy opened for writing: 65 nodes, 69 relationships
+after one CREATE inside the transaction: 66 nodes, 69 relationships
+after rollback_transaction: 65 nodes, 69 relationships, no rollback-probe node
 data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
 ```
 
@@ -188,7 +188,7 @@ Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figu
   recomputed from results/held-out-sealed.json and families/held-out-answers.json; the record is byte for byte the file committed at 2da54fc (git blob edb0e8639bc4)
 Rerun with the current engine (not blind): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7
   families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
-  not blind: the engine changed since sealing
+  not blind: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay
 
 J. C. Reed's row from the relate CLI, read-only on data/every-heir.rl:
 {"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
@@ -266,7 +266,7 @@ License: Apache 2.0 (binary)
 | Georgia Laws (session laws), [Digital Library of Georgia](https://dlg.usg.edu) text layer | 1968 and 1969 | Government edicts | `Quote` nodes for when the rule changed |
 
 Every source's URL, SHA-256 and the lines read from it are in `sources/manifest.json`.
-Find a readable page for each statute quote and each court opinion in [`sources/pages.json`](sources/pages.json) (an Internet Archive scan page, a Code section, a session-law record or a case.law page).
+Find a readable page for each statute quote and each court opinion in [`sources/pages.json`](sources/pages.json) (an Internet Archive scan page, a Code section, a session-law record, a Google Books volume or a case.law page).
 
 ### Ask the store yourself
 

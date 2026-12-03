@@ -285,7 +285,7 @@ The text, parsed:
   },
   "Quote": {
     "type": "node",
-    "count": 25,
+    "count": 45,
     "properties": {
       "cite": {
         "type": "String"
@@ -312,7 +312,7 @@ The text, parsed:
   },
   "Rule": {
     "type": "node",
-    "count": 6,
+    "count": 7,
     "properties": {
       "end_before": {
         "type": "Temporal"

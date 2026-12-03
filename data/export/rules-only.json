@@ -5,8 +5,8 @@
   "set": "rules-only",
   "mode": "release",
   "relate_version": "1.5.0",
-  "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b",
-  "engine_sha256": "c705caf2fe5ead734fa7c85201a784ee3f9906cc40288a51ad0c2e37a722dae9",
+  "rules_sha256": "d2e80b88da2900cd93e0657666d75347a5f2f7b82295bbf52e08abd45946ecf0",
+  "engine_sha256": "1d60b0497a3c9f6fb52ffb03501ea8f24c1f48d7f2633c4c88944822837b7782",
   "facts": {
     "people": [],
     "child_of": [],
@@ -1495,22 +1495,57 @@
           "Rule"
         ],
         "properties": {
+          "applies_to": "widow",
+          "descendants": "per_stirpes",
+          "floor_den": 5,
+          "floor_num": 1,
           "gap_reason": "",
-          "id": "ga-1982-unread",
+          "id": "ga-1982-ocga-53-4-2",
           "person_checked": false,
           "person_problems": [
-            "no quotes to check"
+            "no person has checked quotes ['children-first-degree', 'deceased-parents', 'effective-date', 'five-shares', 'husband-with-children', 'one-fifth', 'per-stirpes', 'spouse-alone', 'spouse-and-descendants', 'surviving-husband']"
           ],
-          "problems": [
-            "the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read"
+          "problems": [],
+          "requires_election": false,
+          "spouse_mode": "share_with_child_lines",
+          "title": "1982 Official Code. A widow takes a child's part.",
+          "unsettled_line_counts": [
+            5
           ],
-          "title": "November 1982 to 1997 (not verified)",
-          "unsettled_line_counts": [],
-          "verified": false
+          "verified": true
+        },
+        "dates": {
+          "end_before": "1985-07-01",
+          "start": "1982-11-01"
+        }
+      },
+      {
+        "labels": [
+          "Rule"
+        ],
+        "properties": {
+          "applies_to": "either",
+          "descendants": "per_stirpes",
+          "floor_den": 4,
+          "floor_num": 1,
+          "gap_reason": "",
+          "id": "ga-1985-ocga-53-4-2",
+          "person_checked": false,
+          "person_problems": [
+            "no person has checked quotes ['amended-paragraphs', 'approved', 'children-first-degree', 'deceased-parents', 'effective-date', 'husband-rule-repealed', 'no-election', 'per-stirpes', 'spouse-alone', 'spouse-and-descendants']"
+          ],
+          "problems": [],
+          "requires_election": false,
+          "spouse_mode": "share_with_child_lines",
+          "title": "1985 amendment. Either surviving spouse takes a child's part.",
+          "unsettled_line_counts": [
+            4
+          ],
+          "verified": true
         },
         "dates": {
           "end_before": "1998-01-01",
-          "start": "1982-11-01"
+          "start": "1985-07-01"
         }
       },
       {
@@ -1801,6 +1836,126 @@
           "Quote"
         ],
         "properties": {
+          "cite": "Ga. L. 1981, Ex. Sess., p. 9, Section 5",
+          "file": "sources/dlg/ga-laws-1981-ex/act-1-section-5.txt",
+          "id": "ga-1982-ocga-53-4-2/effective-date",
+          "reading_text": "shall take effect on November 1, 1982",
+          "sha256": "7cdbf75b64a806f12104aeea8b6e1fe31f0ca31cb2f15bdab6dcdbe342593681",
+          "text": "shall take effect on November 1, 1982",
+          "url": "https://dlg.usg.edu/record/dlg_zlgl_427010381/fulltext.text"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "Ga. L. 1985, p. 1258, Section 1 (O.C.G.A. § 53-4-2(1))",
+          "file": "sources/dlg/ga-laws-1985/act-685-section-1.txt",
+          "id": "ga-1985-ocga-53-4-2/spouse-alone",
+          "reading_text": "(1) Upon the death of the husband or wife without lineal descendants, the surviving spouse is the sole heir and upon payment of that deceased spouse's debts, if any, may take possession of the estate without administration;",
+          "sha256": "160e4fc37a8d9c000449ec39ddd1387b6c6c361c9fff3a4a4bedee76c707a881",
+          "text": "(1) Upon the death of the husband or wife without lineal descendants, the surviving spouse is the sole heir and upon payment of that deceased spouse's debts, if any, may take possession of the estate without administration;",
+          "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "Ga. L. 1985, p. 1258, Section 1 (O.C.G.A. § 53-4-2(2))",
+          "file": "sources/dlg/ga-laws-1985/act-685-section-1.txt",
+          "id": "ga-1985-ocga-53-4-2/no-election",
+          "reading_text": "No election by the surviving spouse shall be necessary to entitle that spouse to the portion of the estate allowed by this paragraph",
+          "sha256": "160e4fc37a8d9c000449ec39ddd1387b6c6c361c9fff3a4a4bedee76c707a881",
+          "text": "No election by the surviving spouse shall be necessary to entitle that spouse to the portion of the estate allowed by this paragraph",
+          "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "Ga. L. 1985, p. 1258, Section 1 (O.C.G.A. § 53-4-2(2))",
+          "file": "sources/dlg/ga-laws-1985/act-685-section-1.txt",
+          "id": "ga-1985-ocga-53-4-2/spouse-and-descendants",
+          "reading_text": "(2) If, upon the death of the husband or wife, there are children or representatives of deceased children, the surviving spouse shall have a child's part, unless the shares exceed four in number, in which case the surviving spouse shall have one-fourth part of the estate",
+          "sha256": "160e4fc37a8d9c000449ec39ddd1387b6c6c361c9fff3a4a4bedee76c707a881",
+          "text": "(2) If, upon the death of the husband or wife, there are children or representatives of deceased children, the surviving spouse shall have a child's part, unless the shares exceed four in number, in which case the surviving spouse shall have one-fourth part of the estate",
+          "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "Ga. L. 1985, p. 1258, Section 1",
+          "file": "sources/dlg/ga-laws-1985/act-685-section-1.txt",
+          "id": "ga-1985-ocga-53-4-2/amended-paragraphs",
+          "reading_text": "is amended by striking paragraphs (1) and (2) of Code Section 53-4-2, relating to heirs upon the death of the husband or wife, and inserting in their place new paragraphs (1) and (2)",
+          "sha256": "160e4fc37a8d9c000449ec39ddd1387b6c6c361c9fff3a4a4bedee76c707a881",
+          "text": "is amended by striking paragraphs (1) and (2) of Code Section 53-4-2, relating to heirs upon the death of the husband or wife, and inserting in their place new paragraphs (1) and (2)",
+          "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "Ga. L. 1985, p. 1258, Section 2",
+          "file": "sources/dlg/ga-laws-1985/act-685-section-2.txt",
+          "id": "ga-1985-ocga-53-4-2/husband-rule-repealed",
+          "reading_text": "repealing Code Section 53-4-3",
+          "sha256": "da12c8a40bd940cdd1804bdf0e742b35e61f450265087db88b1e4ab5d63e01a6",
+          "text": "repealing Code Section 53-4-3",
+          "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "Ga. L. 1985, p. 1259, Section 3",
+          "file": "sources/dlg/ga-laws-1985/act-685-section-3.txt",
+          "id": "ga-1985-ocga-53-4-2/effective-date",
+          "reading_text": "This Act shall become effective upon July 1, 1985, and shall apply in all cases in which a person dies intestate on or after July 1, 1985.",
+          "sha256": "b1ff47f66765e16682c5e1ad712e5d3ae4bfa4a411f8b61a1657326aa55d56cb",
+          "text": "This Act shall become effective upon July 1, 1985, and shall apply in all cases in which a person dies intestate on or after July 1, 1985.",
+          "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "Ga. L. 1985, p. 1259, approval line",
+          "file": "sources/dlg/ga-laws-1985/act-685-approved.txt",
+          "id": "ga-1985-ocga-53-4-2/approved",
+          "reading_text": "Approved April 10, 1985.",
+          "sha256": "78de95573e3856f8f6c5a8a7669bf59e4aed63caa55887e02f16e98e9882463e",
+          "text": "Approved April 10, 1985.",
+          "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
           "cite": "O.C.G.A. 53-1-1(b)",
           "file": "sources/ocga/r85/53-1-1.txt",
           "id": "ga-ocga-53-2-1/effective-date",
@@ -1883,6 +2038,186 @@
           "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
           "text": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;",
           "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. § 53-4-2(1) (1982). 1982 Official Code, read from search snippets of two printings. No page image.",
+          "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+          "id": "ga-1982-ocga-53-4-2/spouse-alone",
+          "reading_text": "(1) Upon the death of the husband without lineal descendants, the wife is his sole heir and upon the",
+          "sha256": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d",
+          "text": "( 1 ) Upon the death of the husband without lineal descendants , the wife is his sole heir and upon the",
+          "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image.",
+          "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+          "id": "ga-1982-ocga-53-4-2/five-shares",
+          "reading_text": "the wife shall have a child's part, unless the shares exceed five in number",
+          "sha256": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d",
+          "text": "the wife shall have a child's part , unless the shares exceed five in number",
+          "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image.",
+          "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+          "id": "ga-1982-ocga-53-4-2/husband-with-children",
+          "reading_text": "If, upon the death of the husband, there are children or",
+          "sha256": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d",
+          "text": "If , upon the death of the husband , there are children or",
+          "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image.",
+          "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+          "id": "ga-1982-ocga-53-4-2/one-fifth",
+          "reading_text": "in which case the wife shall have one-fifth part of the estate; (3)",
+          "sha256": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d",
+          "text": "in which case the wife shall have one - fifth part of the estate ; ( 3 )",
+          "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image.",
+          "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+          "id": "ga-1982-ocga-53-4-2/spouse-and-descendants",
+          "reading_text": "deceased children, the wife shall have a child's part, unless the shares",
+          "sha256": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d",
+          "text": "deceased children , the wife shall have a child's part , unless the shares",
+          "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.",
+          "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+          "id": "ga-1982-ocga-53-4-2/children-first-degree",
+          "reading_text": "Children shall stand in the first degree from the intestate and inherit",
+          "sha256": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d",
+          "text": "Children shall stand in the first degree from the intestate and inherit",
+          "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.",
+          "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+          "id": "ga-1982-ocga-53-4-2/deceased-parents",
+          "reading_text": "lineal descendants of children shall stand in the place of their deceased parents",
+          "sha256": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d",
+          "text": "lineal descendants of children shall stand in the place of their deceased parents",
+          "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.",
+          "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+          "id": "ga-1982-ocga-53-4-2/per-stirpes",
+          "reading_text": "the distribution is per stirpes and not per capita; (5)",
+          "sha256": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d",
+          "text": "the distribution is per stirpes and not per capita ; ( 5 )",
+          "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.",
+          "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+          "id": "ga-1985-ocga-53-4-2/children-first-degree",
+          "reading_text": "Children shall stand in the first degree from the intestate and inherit",
+          "sha256": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d",
+          "text": "Children shall stand in the first degree from the intestate and inherit",
+          "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.",
+          "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+          "id": "ga-1985-ocga-53-4-2/deceased-parents",
+          "reading_text": "lineal descendants of children shall stand in the place of their deceased parents",
+          "sha256": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d",
+          "text": "lineal descendants of children shall stand in the place of their deceased parents",
+          "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image.",
+          "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+          "id": "ga-1985-ocga-53-4-2/per-stirpes",
+          "reading_text": "the distribution is per stirpes and not per capita; (5)",
+          "sha256": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d",
+          "text": "the distribution is per stirpes and not per capita ; ( 5 )",
+          "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. § 53-4-3 (1982). 1982 Official Code, read from search snippets of two printings. No page image.",
+          "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+          "id": "ga-1982-ocga-53-4-2/surviving-husband",
+          "reading_text": "Upon the death of the wife, the husband is her sole heir and, upon payment of her individual debts, if any, may take possession of her estate without",
+          "sha256": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d",
+          "text": "Upon the death of the wife , the husband is her sole heir and , upon payment of her individual debts , if any , may take possession of her estate without",
+          "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
         },
         "dates": {}
       },
@@ -2099,6 +2434,186 @@
         "type": "QUOTES",
         "start": "ga-1969-widow-takes",
         "end": "ga-1969-widow-takes/spouse-and-descendants",
+        "properties": {
+          "id": "spouse-and-descendants"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1982-ocga-53-4-2",
+        "end": "ga-1982-ocga-53-4-2/children-first-degree",
+        "properties": {
+          "id": "children-first-degree"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1982-ocga-53-4-2",
+        "end": "ga-1982-ocga-53-4-2/deceased-parents",
+        "properties": {
+          "id": "deceased-parents"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1982-ocga-53-4-2",
+        "end": "ga-1982-ocga-53-4-2/effective-date",
+        "properties": {
+          "id": "effective-date"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1982-ocga-53-4-2",
+        "end": "ga-1982-ocga-53-4-2/five-shares",
+        "properties": {
+          "id": "five-shares"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1982-ocga-53-4-2",
+        "end": "ga-1982-ocga-53-4-2/husband-with-children",
+        "properties": {
+          "id": "husband-with-children"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1982-ocga-53-4-2",
+        "end": "ga-1982-ocga-53-4-2/one-fifth",
+        "properties": {
+          "id": "one-fifth"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1982-ocga-53-4-2",
+        "end": "ga-1982-ocga-53-4-2/per-stirpes",
+        "properties": {
+          "id": "per-stirpes"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1982-ocga-53-4-2",
+        "end": "ga-1982-ocga-53-4-2/spouse-alone",
+        "properties": {
+          "id": "spouse-alone"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1982-ocga-53-4-2",
+        "end": "ga-1982-ocga-53-4-2/spouse-and-descendants",
+        "properties": {
+          "id": "spouse-and-descendants"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1982-ocga-53-4-2",
+        "end": "ga-1982-ocga-53-4-2/surviving-husband",
+        "properties": {
+          "id": "surviving-husband"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1985-ocga-53-4-2",
+        "end": "ga-1985-ocga-53-4-2/amended-paragraphs",
+        "properties": {
+          "id": "amended-paragraphs"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1985-ocga-53-4-2",
+        "end": "ga-1985-ocga-53-4-2/approved",
+        "properties": {
+          "id": "approved"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1985-ocga-53-4-2",
+        "end": "ga-1985-ocga-53-4-2/children-first-degree",
+        "properties": {
+          "id": "children-first-degree"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1985-ocga-53-4-2",
+        "end": "ga-1985-ocga-53-4-2/deceased-parents",
+        "properties": {
+          "id": "deceased-parents"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1985-ocga-53-4-2",
+        "end": "ga-1985-ocga-53-4-2/effective-date",
+        "properties": {
+          "id": "effective-date"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1985-ocga-53-4-2",
+        "end": "ga-1985-ocga-53-4-2/husband-rule-repealed",
+        "properties": {
+          "id": "husband-rule-repealed"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1985-ocga-53-4-2",
+        "end": "ga-1985-ocga-53-4-2/no-election",
+        "properties": {
+          "id": "no-election"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1985-ocga-53-4-2",
+        "end": "ga-1985-ocga-53-4-2/per-stirpes",
+        "properties": {
+          "id": "per-stirpes"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1985-ocga-53-4-2",
+        "end": "ga-1985-ocga-53-4-2/spouse-alone",
+        "properties": {
+          "id": "spouse-alone"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-1985-ocga-53-4-2",
+        "end": "ga-1985-ocga-53-4-2/spouse-and-descendants",
         "properties": {
           "id": "spouse-and-descendants"
         },

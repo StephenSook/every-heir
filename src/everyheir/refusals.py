@@ -212,7 +212,7 @@ WORDING: dict[str, tuple[str, str]] = {
 }
 GAP_FIX = NO_FAMILY_FIX + " The engine does not settle deaths in this period."
 # A gap era's reason comes from its gap_reason in rules/georgia.json unless it is set here.
-# Setting it here changes the screen words without changing the frozen rules file.
+# Setting it here changes the screen words without changing rules/georgia.json or its hash.
 GAP_REASONS: dict[str, str] = {
     "rule_date_disputed": (
         "The start date of this rule is disputed: the 1968 act has no effective date, and"

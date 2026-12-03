@@ -56,10 +56,16 @@ def test_the_pin_is_the_record_at_the_seal_commit() -> None:
     assert sealed.record_problems(REPO_ROOT, sealed.PIN) == ([], "its git blob")
 
 
+# Eras read after the reveal. In release mode a death under one of them still refuses until a
+# person checks the era, so only its figures' refusal code moves. Recording that person check
+# settles these figures, and that commit must update this list.
+CHANGED_SINCE_REVEAL = {"gigger-v-white": (["unverified_era"], ["not_person_checked"])}
+
+
 def test_every_figure_equals_the_reveal_and_the_graph() -> None:
     """Answered from the sealed predictions alone, each held-out figure gets the same share,
-    verdict and codes the reveal got from the engine's graph at 0d6fec7, and the same the
-    current engine gets."""
+    verdict and codes the reveal got from the engine's graph at 0d6fec7. The current engine
+    gets the same, apart from the refusal codes listed in CHANGED_SINCE_REVEAL."""
     result = sealed.recompute(REPO_ROOT)
     mine = recomputed_rows(result)
     reveal = figure_rows(git_json(REVEAL_COMMIT, "results/check-opinions-release.json")["families"])
@@ -67,7 +73,13 @@ def test_every_figure_equals_the_reveal_and_the_graph() -> None:
         json.loads((REPO_ROOT / "results/check-opinions-release.json").read_text())["families"]
     )
     assert len(mine) == 8 and sum(len(v) for v in mine.values()) == 24
-    assert mine == reveal == now
+    assert mine == reveal
+    expected = dict(reveal)
+    for family, (before, after) in CHANGED_SINCE_REVEAL.items():
+        rows = reveal[family]
+        assert rows and all(row[-1] == str(before) for row in rows)
+        expected[family] = [(*row[:-1], str(after)) for row in rows]
+    assert now == expected
 
 
 def test_the_sealed_tally_equals_the_reveal_summary() -> None:

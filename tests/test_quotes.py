@@ -79,6 +79,7 @@ def test_a_snippet_quote_must_sit_inside_one_fragment(tmp_path: Path) -> None:
     assert check_quote(root, path, "snip", "( 1 ) Upon the death of the husband") == []
     across_a_gap = "unless the shares exceed five in number in which case the wife"
     assert check_quote(root, path, "snip", across_a_gap) == missing
+    assert check_quote(root, path, "snip", "five in number \u241e in which case") == missing
     across_snippets = "his sole heir and upon the the wife shall have"
     assert check_quote(root, path, "snip", across_snippets) == missing
     assert check_quote(root, path, "snip", "( 1 ) Upon the death of the wife") == missing

@@ -1,7 +1,6 @@
-"""Re-freeze the rules hash on purpose, with a reason, keeping every earlier freeze on record.
+"""Record a new rules hash and its reason in rules/current.json.
 
-A family encoded after a freeze, under that hash, counts as held out. Changing the rules and
-re-freezing means every earlier family stops counting as held out, so this never runs silently.
+The held-out seal keeps the hash in rules/frozen.json.
 
     uv run python scripts/freeze_rules.py "why the rules changed"
 """
@@ -17,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RULES = ROOT / "rules" / "georgia.json"
 FROZEN = ROOT / "rules" / "frozen.json"
+CURRENT = ROOT / "rules" / "current.json"
 
 
 def main() -> int:
@@ -24,9 +24,10 @@ def main() -> int:
         print('usage: freeze_rules.py "reason"', file=sys.stderr)
         return 2
     digest = hashlib.sha256(RULES.read_bytes()).hexdigest()
-    frozen = json.loads(FROZEN.read_text(encoding="utf-8"))
+    previous = CURRENT if CURRENT.exists() else FROZEN
+    frozen = json.loads(previous.read_text(encoding="utf-8"))
     if frozen["sha256"] == digest:
-        print("rules unchanged since the last freeze; nothing to do")
+        print("Rules match the last freeze.")
         return 0
     history = frozen.get("history", [])
     history.append(
@@ -37,10 +38,10 @@ def main() -> int:
         "sha256": digest,
         "frozen_on": date.today().isoformat(),
         "reason": sys.argv[1].strip(),
-        "note": frozen["note"],
+        "note": "This hash identifies the current rules. The held-out seal uses rules/frozen.json.",
         "history": history,
     }
-    FROZEN.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    CURRENT.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     print(f"froze {digest}")
     return 0
 

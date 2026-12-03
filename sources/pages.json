@@ -1,5 +1,5 @@
 {
-  "note": "One readable page for each statute quote in rules/georgia.json and each opinion the family files quote. An Internet Archive page was found with archive.org's search inside the book, which gives the scan leaf the quote is on, and the item's page_numbers.json, which gives that leaf's page index (the nN in the URL). The reviewer made the five checks below.",
+  "note": "One readable page for each statute quote in rules/georgia.json and each opinion the family files quote. An Internet Archive page was found with archive.org's search inside the book, which gives the scan leaf the quote is on, and the item's page_numbers.json, which gives that leaf's page index (the nN in the URL). A session law links its Digital Library of Georgia record page. A 1982 Official Code quote comes from Google Books search snippets, which have no page image, so it links the volume. The reviewer made the five checks below.",
   "checked": [
     {
       "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c02a01s53-2-1",
@@ -192,6 +192,146 @@
       "file": "sources/dlg/ga-laws-1969/act-139-approved.txt",
       "url": "https://dlg.usg.edu/record/dlg_zlgl_303814975",
       "printed_page": "124"
+    },
+    {
+      "rule": "ga-1982-ocga-53-4-2",
+      "quote": "spouse-and-descendants",
+      "source": "gb-ocga-1982-official",
+      "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+      "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+    },
+    {
+      "rule": "ga-1982-ocga-53-4-2",
+      "quote": "five-shares",
+      "source": "gb-ocga-1982-official",
+      "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+      "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+    },
+    {
+      "rule": "ga-1982-ocga-53-4-2",
+      "quote": "one-fifth",
+      "source": "gb-ocga-1982-official",
+      "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+      "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+    },
+    {
+      "rule": "ga-1982-ocga-53-4-2",
+      "quote": "husband-with-children",
+      "source": "gb-ocga-1982-official",
+      "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+      "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+    },
+    {
+      "rule": "ga-1982-ocga-53-4-2",
+      "quote": "spouse-alone",
+      "source": "gb-ocga-1982-official",
+      "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+      "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+    },
+    {
+      "rule": "ga-1982-ocga-53-4-2",
+      "quote": "children-first-degree",
+      "source": "gb-ocga-1982-official",
+      "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+      "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+    },
+    {
+      "rule": "ga-1982-ocga-53-4-2",
+      "quote": "deceased-parents",
+      "source": "gb-ocga-1982-official",
+      "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+      "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+    },
+    {
+      "rule": "ga-1982-ocga-53-4-2",
+      "quote": "per-stirpes",
+      "source": "gb-ocga-1982-official",
+      "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+      "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+    },
+    {
+      "rule": "ga-1982-ocga-53-4-2",
+      "quote": "surviving-husband",
+      "source": "gb-ocga-1982-official",
+      "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+      "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+    },
+    {
+      "rule": "ga-1982-ocga-53-4-2",
+      "quote": "effective-date",
+      "source": "dlg-ga-laws-1981-ex",
+      "file": "sources/dlg/ga-laws-1981-ex/act-1-section-5.txt",
+      "url": "https://dlg.usg.edu/record/dlg_zlgl_427010381"
+    },
+    {
+      "rule": "ga-1985-ocga-53-4-2",
+      "quote": "spouse-and-descendants",
+      "source": "dlg-ga-laws-1985",
+      "file": "sources/dlg/ga-laws-1985/act-685-section-1.txt",
+      "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1"
+    },
+    {
+      "rule": "ga-1985-ocga-53-4-2",
+      "quote": "spouse-alone",
+      "source": "dlg-ga-laws-1985",
+      "file": "sources/dlg/ga-laws-1985/act-685-section-1.txt",
+      "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1"
+    },
+    {
+      "rule": "ga-1985-ocga-53-4-2",
+      "quote": "no-election",
+      "source": "dlg-ga-laws-1985",
+      "file": "sources/dlg/ga-laws-1985/act-685-section-1.txt",
+      "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1"
+    },
+    {
+      "rule": "ga-1985-ocga-53-4-2",
+      "quote": "amended-paragraphs",
+      "source": "dlg-ga-laws-1985",
+      "file": "sources/dlg/ga-laws-1985/act-685-section-1.txt",
+      "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1"
+    },
+    {
+      "rule": "ga-1985-ocga-53-4-2",
+      "quote": "children-first-degree",
+      "source": "gb-ocga-1982-official",
+      "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+      "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+    },
+    {
+      "rule": "ga-1985-ocga-53-4-2",
+      "quote": "deceased-parents",
+      "source": "gb-ocga-1982-official",
+      "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+      "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+    },
+    {
+      "rule": "ga-1985-ocga-53-4-2",
+      "quote": "per-stirpes",
+      "source": "gb-ocga-1982-official",
+      "file": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json",
+      "url": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+    },
+    {
+      "rule": "ga-1985-ocga-53-4-2",
+      "quote": "husband-rule-repealed",
+      "source": "dlg-ga-laws-1985",
+      "file": "sources/dlg/ga-laws-1985/act-685-section-2.txt",
+      "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1"
+    },
+    {
+      "rule": "ga-1985-ocga-53-4-2",
+      "quote": "effective-date",
+      "source": "dlg-ga-laws-1985",
+      "file": "sources/dlg/ga-laws-1985/act-685-section-3.txt",
+      "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1"
+    },
+    {
+      "rule": "ga-1985-ocga-53-4-2",
+      "quote": "approved",
+      "source": "dlg-ga-laws-1985",
+      "file": "sources/dlg/ga-laws-1985/act-685-approved.txt",
+      "url": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1"
     },
     {
       "rule": "ga-ocga-53-2-1",

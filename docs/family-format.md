@@ -34,7 +34,7 @@ the text fails the load.
 | `id` | Lowercase words joined by hyphens. Must match the file name: `reed-v-norman` is `families/reed-v-norman.json`. |
 | `title` | The case, for people: `Reed v. Norman (Ga. 1924)`. |
 | `set` | `development` or `held-out`. |
-| `seen_before_freeze` | `true` if the builder saw this case's figures before the rules froze. A held-out family must say `false`. |
+| `seen_before_freeze` | `true` if the builder saw this case's figures before the held-out freeze, the rules hash in `rules/frozen.json`. A held-out family must say `false`. |
 | `rules_sha256_at_encoding` | SHA-256 of `rules/georgia.json` when you wrote the file (`shasum -a 256 rules/georgia.json`). |
 | `encoded_by` | Who wrote the file, by role: `builder session`, `held-out agent`. |
 | `opinion` | An object: `source` is the opinion's id in `sources/manifest.json`; `cite` is its citation. |
@@ -190,14 +190,19 @@ A held-out family is written by someone the builder never talks to about the cas
    running `check-opinions`.
 4. The builder seals: `everyheir check-opinions --seal --engine <engine sha256>`. It refuses,
    and writes nothing, unless the mode is release, the family files match their committed
-   digests, the rules are the frozen rules and every family was encoded under them, the
-   engine digest is the one named, and no answers file is present. Then it writes the
-   predictions to `results/held-out-sealed.json`, which is committed before step 5.
+   digests, the rules match the held-out freeze in `rules/frozen.json` and every family was
+   encoded under them, the engine digest is the one named, and no answers file is present.
+   Then it writes the predictions to `results/held-out-sealed.json`, which is committed
+   before step 5.
 5. The answers file is added to the repository. Its SHA-256 must match the committed hash,
    then the figures are compared. A family counts toward the held-out numbers only if its
    comparison is blind: the engine, rules, mode, family file and predictions all still match
    the sealed record. Otherwise it is labelled "rerun, not blind", kept out of the held-out
    counts, and the sealed record is never rewritten. Development families are counted apart.
+
+`rules/frozen.json` keeps the rules hash the held-out seal used, and it never changes.
+Today's rules hash is in `rules/current.json`, with the reason for each change since the
+seal, and `check-opinions` checks the rules against that one.
 
 ## Start your own family from the rules-only store
 

@@ -407,7 +407,7 @@
       "died_to": "1988-12-31",
       "election": null,
       "era_ids": [
-       "ga-1982-unread"
+       "ga-1985-ocga-53-4-2"
       ],
       "id": "gigger-decedent",
       "name": "the decedent (mother of the appellants)",
@@ -419,34 +419,45 @@
      "development": false,
      "eras": [
       {
-       "applies_to": null,
-       "descendants": null,
+       "applies_to": "either",
+       "descendants": "per_stirpes",
        "end_before": "1998-01-01",
-       "floor_den": null,
-       "floor_num": null,
+       "floor_den": 4,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
-       "id": "ga-1982-unread",
+       "id": "ga-1985-ocga-53-4-2",
        "person_checked": false,
        "person_problems": [
-        "no quotes to check"
+        "no person has checked quotes ['amended-paragraphs', 'approved', 'children-first-degree', 'deceased-parents', 'effective-date', 'husband-rule-repealed', 'no-election', 'per-stirpes', 'spouse-alone', 'spouse-and-descendants']"
        ],
-       "problems": [
-        "the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read"
+       "problems": [],
+       "quote_ids": [
+        "amended-paragraphs",
+        "approved",
+        "children-first-degree",
+        "deceased-parents",
+        "effective-date",
+        "husband-rule-repealed",
+        "no-election",
+        "per-stirpes",
+        "spouse-alone",
+        "spouse-and-descendants"
        ],
-       "quote_ids": [],
-       "requires_election": null,
-       "spouse_mode": null,
-       "start": "1982-11-01",
-       "title": "November 1982 to 1997 (not verified)",
-       "unsettled_line_counts": [],
-       "verified": false
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
+       "start": "1985-07-01",
+       "title": "1985 amendment. Either surviving spouse takes a child's part.",
+       "unsettled_line_counts": [
+        4
+       ],
+       "verified": true
       }
      ],
      "refused": [
       {
-       "code": "unverified_era",
-       "message": "rule era ga-1982-unread is not verified: the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read"
+       "code": "not_person_checked",
+       "message": "rule era ga-1985-ocga-53-4-2 has no recorded check that still counts: no person has checked quotes ['amended-paragraphs', 'approved', 'children-first-degree', 'deceased-parents', 'effective-date', 'husband-rule-repealed', 'no-election', 'per-stirpes', 'spouse-alone', 'spouse-and-descendants']"
       }
      ],
      "spouses": null,
@@ -4502,7 +4513,7 @@
       "died_to": "1990-06-01",
       "election": null,
       "era_ids": [
-       "ga-1982-unread"
+       "ga-1985-ocga-53-4-2"
       ],
       "id": "parent",
       "name": "Parent",
@@ -4514,34 +4525,45 @@
      "development": false,
      "eras": [
       {
-       "applies_to": null,
-       "descendants": null,
+       "applies_to": "either",
+       "descendants": "per_stirpes",
        "end_before": "1998-01-01",
-       "floor_den": null,
-       "floor_num": null,
+       "floor_den": 4,
+       "floor_num": 1,
        "gap_code": null,
        "gap_reason": "",
-       "id": "ga-1982-unread",
+       "id": "ga-1985-ocga-53-4-2",
        "person_checked": false,
        "person_problems": [
-        "no quotes to check"
+        "no person has checked quotes ['amended-paragraphs', 'approved', 'children-first-degree', 'deceased-parents', 'effective-date', 'husband-rule-repealed', 'no-election', 'per-stirpes', 'spouse-alone', 'spouse-and-descendants']"
        ],
-       "problems": [
-        "the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read"
+       "problems": [],
+       "quote_ids": [
+        "amended-paragraphs",
+        "approved",
+        "children-first-degree",
+        "deceased-parents",
+        "effective-date",
+        "husband-rule-repealed",
+        "no-election",
+        "per-stirpes",
+        "spouse-alone",
+        "spouse-and-descendants"
        ],
-       "quote_ids": [],
-       "requires_election": null,
-       "spouse_mode": null,
-       "start": "1982-11-01",
-       "title": "November 1982 to 1997 (not verified)",
-       "unsettled_line_counts": [],
-       "verified": false
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
+       "start": "1985-07-01",
+       "title": "1985 amendment. Either surviving spouse takes a child's part.",
+       "unsettled_line_counts": [
+        4
+       ],
+       "verified": true
       }
      ],
      "refused": [
       {
-       "code": "unverified_era",
-       "message": "rule era ga-1982-unread is not verified: the 1982 O.C.G.A. wording of 53-4-2(1)-(2) has not been read"
+       "code": "not_person_checked",
+       "message": "rule era ga-1985-ocga-53-4-2 has no recorded check that still counts: no person has checked quotes ['amended-paragraphs', 'approved', 'children-first-degree', 'deceased-parents', 'effective-date', 'husband-rule-repealed', 'no-election', 'per-stirpes', 'spouse-alone', 'spouse-and-descendants']"
       }
      ],
      "spouses": null,
@@ -19340,7 +19362,7 @@
    "family": "survivorship-unverified"
   }
  ],
- "engine_sha256": "c705caf2fe5ead734fa7c85201a784ee3f9906cc40288a51ad0c2e37a722dae9",
+ "engine_sha256": "1d60b0497a3c9f6fb52ffb03501ea8f24c1f48d7f2633c4c88944822837b7782",
  "generator": "ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py",
  "int64_max": "9223372036854775807",
  "rationals": {
@@ -35835,5 +35857,5 @@
    }
   ]
  },
- "rules_sha256": "b0593d53b97ebab95a629f05dbc67ad2099c934337d5b3603d2e970fe672d48b"
+ "rules_sha256": "d2e80b88da2900cd93e0657666d75347a5f2f7b82295bbf52e08abd45946ecf0"
 }
