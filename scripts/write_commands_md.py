@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shlex
@@ -267,6 +268,14 @@ COMMANDS = (
         "Provide the shared stdio client for the MCP scripts.",
         "Running the file only imports the module. The caller starts the server.",
         ((0, "The module loaded."),),
+        example="",
+    ),
+    python_script(
+        "scripts/mcp_config.py",
+        "",
+        "Print both MCP server configs with absolute paths for this clone.",
+        "Checks that `data/every-heir.rl` exists and prints JSON to stdout.",
+        ((0, "The config was printed."), (1, "The store file is missing.")),
         example="",
     ),
     python_script(
@@ -601,6 +610,10 @@ def section(command: Command) -> str:
             parts.append(
                 "The file count varies by checkout. The output shows `<count>` in its place."
             )
+        elif stdout and command.name == "scripts/mcp_config.py":
+            root_in_json = json.dumps(str(ROOT))[1:-1]
+            stdout = stdout.replace(root_in_json, "<repo>")
+            parts.append("The output shows `<repo>` in place of the absolute repo path.")
         if stdout:
             parts += ["Stdout", block("text", stdout)]
         else:

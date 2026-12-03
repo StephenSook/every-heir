@@ -3379,3 +3379,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `scripts/time_first_answer.py` reads `git status -z` entry by entry and lets through the entry for its `--out` file whatever its status, untracked or modified. Any other changed or untracked path still refuses, and both paths of a rename count.
 - Why: since the record was committed, a warm run rewrote it, git showed it as modified, and the cold run that followed refused with "source repo has uncommitted changes". The 2026-12-03 cold timing had to write to a copy.
 - Checked: built by Codex from a brief, reviewed here. With the previous timer, the new tracked-record test failed (1 failed). With the fix, the timer's 23 tests pass, and so do the commands and benchmarks page tests.
+
+### Print this clone's MCP config with scripts/mcp_config.py
+
+- What: `uv run python scripts/mcp_config.py` prints the two MCP servers the README shows (`every-heir`, the read-only `relate serve`, and `every-heir-entry`, `uv run everyheir mcp`) with this clone's absolute store path and `--directory`, so a client started from any folder works. It exits 1 with a plain message if the store is missing. One README line under the MCP config points at it, and docs/commands.md lists it with this repo's root shown as `<repo>`.
+- Why: D17. The README's config uses a relative store path, which only works when the client starts from the repo root.
+- Checked: built by Codex from a brief, reviewed here (the README line moved to its own paragraph so "Ask it" still means the server). Without the script, tests/test_mcp_config.py failed (2 failed). With it, the test checks valid JSON, an existing absolute store path, this repo as the uv directory, and every other field equal to the README's config. claims_grep, the commands page check, ruff and mypy pass.

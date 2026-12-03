@@ -979,6 +979,63 @@ uv run --frozen python -I -B scripts/mcp_client.py
 
 Stdout was empty.
 
+## `scripts/mcp_config.py`
+
+Print both MCP server configs with absolute paths for this clone.
+
+```bash
+uv run --frozen python -I -B scripts/mcp_config.py
+```
+
+Checks that `data/every-heir.rl` exists and prints JSON to stdout.
+
+- Exit `0` means the config was printed.
+- Exit `1` means the store file is missing.
+
+Observed exit `0`.
+
+```bash
+uv run --frozen python -I -B scripts/mcp_config.py
+```
+
+The output shows `<repo>` in place of the absolute repo path.
+
+Stdout
+
+```text
+{
+  "mcpServers": {
+    "every-heir": {
+      "command": "relate",
+      "args": [
+        "serve",
+        "--mcp",
+        "stdio",
+        "--read-only",
+        "--database",
+        "<repo>/data/every-heir.rl"
+      ],
+      "env": {
+        "DO_NOT_TRACK": "1"
+      }
+    },
+    "every-heir-entry": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "<repo>",
+        "everyheir",
+        "mcp"
+      ],
+      "env": {
+        "DO_NOT_TRACK": "1"
+      }
+    }
+  }
+}
+```
+
 ## `scripts/mcp_session.py`
 
 Record the MCP requests and replies from a scripted session.
@@ -1106,8 +1163,8 @@ Stdout
 13 yes transactions: src/everyheir/engine.py:586 (+1 more)
 14 yes EXPLAIN and PROFILE shown to a user: src/everyheir/explain.py:83 (+0 more)
 15 yes MCP driven by an agent host: web/src/ui/JudgePage.tsx:7 (+0 more)
-16 yes agent skill: README.md:357 (+0 more)
-17 yes Bolt or HTTP: README.md:366 (+1 more)
+16 yes agent skill: README.md:359 (+0 more)
+17 yes Bolt or HTTP: README.md:368 (+1 more)
 18 no  pull and push: -
 19 yes WASM in a page: web/src/engine/edit-facts.ts:1 (+14 more)
 20 no  extensions: -
