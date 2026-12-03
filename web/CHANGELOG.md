@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- The refusal catalogue on the Check page keeps each code and word whole on desktop and phone; codes wrap only after an underscore.
 - The home page's accessibility check also covers the prerendered page a screen-reader user lands on before the scripts run.
 - The offline cache keeps the fonts as woff2 only; the older woff copies are still served to any browser that asks.
 - The link-preview image is no longer copied into the offline cache on a first visit; link previews still fetch it from the server.

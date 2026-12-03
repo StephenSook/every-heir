@@ -166,6 +166,35 @@ test('court_case_deep_link_opens_and_focuses_the_case', async ({ page }) => {
   await expectReady(page);
 });
 
+test('refusal_table_words_never_break_across_lines', async ({ page }) => {
+  await page.goto('./#/check');
+  await expectReady(page);
+  const disclosure = page.getByRole('main').locator('details.record-disclosure')
+    .filter({ has: page.getByText(/^Every refusal and what to do/) });
+  await disclosure.locator('summary').click();
+  const cells = disclosure.locator('tbody :is(th, td)');
+  await expect(cells.first()).toBeVisible();
+  // A code may move to a new line after an underscore and a reason or fix between words, never
+  // inside a word: each word, and each piece of a code between underscores, sits on one line.
+  const broken = await cells.evaluateAll((elements) => elements.flatMap((cell) => {
+    const range = document.createRange();
+    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+    const pieces: string[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const value = node.textContent ?? '';
+      for (const match of value.matchAll(/[^\s_-]+[_-]?/g)) {
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        const lines = new Set([...range.getClientRects()].filter(({ width }) => width > 0).map(({ top }) => Math.round(top)));
+        if (lines.size > 1) pieces.push(match[0]);
+      }
+    }
+    return pieces;
+  }));
+  expect(broken).toEqual([]);
+  expect(await cells.count()).toBeGreaterThan(120);
+});
+
 test('lists every refusal with its reason and fix', async ({ page }) => {
   const { refusals } = JSON.parse(
     readFileSync(new URL('../../../docs/refusals.json', import.meta.url), 'utf8'),

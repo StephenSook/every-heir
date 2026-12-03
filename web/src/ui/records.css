@@ -138,6 +138,12 @@
   display: block;
 }
 
+/* Refusal codes wrap only at the break points after their underscores, and the reasons and
+   fixes only between words, so no column is squeezed narrower than its longest word. */
+.refusal-table :is(th, td) {
+  overflow-wrap: break-word;
+}
+
 .record-action,
 .judge-command button {
   --action-wipe: var(--green);
