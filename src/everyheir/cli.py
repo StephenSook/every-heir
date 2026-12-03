@@ -310,12 +310,13 @@ def _death_block(
 
 
 def _owner_lines(graph: Graph, raw: dict[str, Any], as_of: date) -> tuple[list[str], str]:
-    """Each tract's owners on the date, or why there is no answer."""
+    """Each tract's owners on the date, or why there is no answer. An unclear date on any tract
+    prints no owners at all, so exit 1 never comes with rows."""
     lines: list[str] = []
     for tract, name in sorted({h["tract"]: h["tract_name"] for h in raw["holdings"]}.items()):
         held = graph.holdings(tract, as_of)
         if held.unclear:
-            return lines, f"as_of_unclear: {unclear_date_message(held.unclear, as_of)}"
+            return [], f"as_of_unclear: {unclear_date_message(held.unclear, as_of)}"
         lines.append(f"{name} ({tract}), owners on {as_of}:")
         width = max((len(h.owner) for h in held.owners), default=0)
         paths = graph.owner_paths(tract, as_of)

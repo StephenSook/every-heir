@@ -90,6 +90,14 @@
       "fix": "Check both birth dates."
     },
     {
+      "code": "child_not_eligible",
+      "when": [
+        "entry"
+      ],
+      "reason": "You answered No, so this child isn't counted in the shares.",
+      "fix": "Remove this child's row to work out the shares without them, or answer Yes if they can inherit from this parent."
+    },
+    {
       "code": "cycle",
       "when": [
         "entry"

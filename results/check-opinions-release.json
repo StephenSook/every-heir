@@ -1,6 +1,6 @@
 {
   "rules_sha256": "fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d",
-  "engine_sha256": "cf218da727dad0504295148978818be27dee6cc972ece4b67e7a3b0e636fffc5",
+  "engine_sha256": "96ab9de98b1515ff20a7b8d306afefcf46094b2bfe16d248637887ec0c1f8696",
   "development": false,
   "answers_sha256": "bf201ce37e991cd308e4093aa07b26e470e6c33c827788eca233a79cbce99be2",
   "summary": {
@@ -914,13 +914,6 @@
       "baseline_deaths": [
         {
           "person": "jj-reed",
-          "settled": true,
-          "era": "baseline-equal-split",
-          "person_checked": false,
-          "codes": []
-        },
-        {
-          "person": "rachel-norman-reed",
           "settled": true,
           "era": "baseline-equal-split",
           "person_checked": false,

@@ -4079,3 +4079,57 @@ One entry per change: what changed, why, and how it was checked.
 - What: `ios/project.yml` sets the build number to 9 (version stays 1.1). `docs/mobile-test.md` records build 9's source on Stephen's iPhone 17 Pro, and the review notes end with "Tested on an iPhone 17 Pro with iOS 27.2.1.", with that record as evidence.
 - Why: build 9 carries the eligibility question on both entry paths, the floor citation fix and the launch cleanup notice, and App Review asks which device the build was tested on.
 - Checked: the IPA from `cf6a898` passes check-ipa, scan-binary and the upload pre-checks, and its bundled store, rules, manifest and refusals match the repo byte for byte. On the phone, 12 of 12 UI tests pass in one run. On an erased iPhone SE (3rd generation) Simulator with iOS 26.5, the 8 three-screens UI tests pass. `check_listing.py` passes with 89 sentences.
+
+### Python's replay skips a death that held no share
+
+- What: `court_check.replay` and `export.settle_in_order` skip a listed death of someone who held no share then: not a first holder, and given nothing by an earlier death. The web and phone apps already skip it. A refusal still stops every later death. CHANGES-AFTER-SEAL resolves the previous row to 901b4b4 and adds the new engine digest.
+- Why: from the cross-lane audit (M1). A childless relative who died before inheriting was settled, refused with no_heirs_in_scope, and that refusal stopped the holder's death in Python while the apps worked it out.
+- Checked: the new `tests/test_replay_holders.py` drives both replays (the entry tools' settle_all and the export's settle_in_order) and failed first, then passed. Rebuilt outputs: every release-mode court share, refusal and figure is unchanged. Rachel Norman Reed's baseline death drops out, since she held nothing under the equal split. 5 of 500 random vectors drop a spouse who was given nothing, and in vector-374 the child c1 now settles. Ruff, mypy and pytest (1416) pass.
+
+### A definite No to child eligibility gets its own card
+
+- What: a new entry-time code, `child_not_eligible`. Its reason is "You answered No, so this child isn't counted in the shares." Its fix is "Remove this child's row to work out the shares without them, or answer Yes if they can inherit from this parent." An unknown or missing answer keeps `inheritance_unconfirmed`, unchanged. `docs/family-format.md` now says a No leaves the child out of the shares and the apps won't save that row, while an unknown answer stops the work. docs/refusals.json and refusals.md are regenerated.
+- Why: from the cross-lane audit (H4). AGENTS.md said a No leaves the child out, while the format guide and the apps stopped with inheritance_unconfirmed on anything but yes. Now one meaning holds everywhere, and the apps can show No and Unknown as different cards.
+- Checked: two new tests (the row's exact text, and the guide's two outcomes) failed first, then passed. The refusal, AGENTS, README and commands tests pass.
+
+### Exports and the shared vectors carry each settled death's assumptions
+
+- What: each settled death in `data/export/*.json` gains `"assumptions"`, the engine's own lines in its order. It's optional in `schema.json`, so the web types don't break. `web/tests/fixtures/own-family-vectors.json` gives every case an `"assumptions"` map keyed by death, like `"quotes"`, and adds `widows_dower_1950`, a widow who took dower: the child takes 1/1 and the death says "the land is subject to her dower". `fromempty`'s entry replay now passes `spouse_election`, which the dower case needs.
+- Why: from the cross-lane audit (H2). The web and phone worksheets printed only child-line assumptions. For Reed, Python prints 19 lines the worksheets never showed, such as "birth date is not recorded; treated as born before". The dower qualification was computed by the phone cores and never printed. With Python's lines in the exports and vectors, the clients are held to one list.
+- Checked: two new tests (each export's settled deaths equal the engine's assumptions; the vectors hold them and the dower line) failed first, then passed. Rebuilt exports, export types, MANIFEST and random vectors. The export, export-type, vector and own-family tests pass (87).
+
+### A shared vector for the court-example preset, with each death range kept
+
+- What: `own-family-vectors.json` adds `court_example_reed`, built by the generator from the Reed export the way the preset should build it: J. J. Reed, the tract, his spouse and his child, each death with the range the record gives. A new `"unclear"` key maps a date to the people whose death range makes it unclear, read with the shared `holdings_unclear` Cypher. Rachel Norman Reed died in 1920, day unknown, so 1920-06-01 is unclear. On 1921-01-01, J. C. Reed and Rachel hold 1/2 each, and her estate is unsettled because the preset enters no heirs of hers.
+- Why: from the cross-lane audit (H1). All three clients' presets entered Rachel's death as 1920-01-01 exactly, so a mid-1920 date read as settled where Python says it's unclear. The vector holds every client to the range.
+- Checked: the new test (the range, the unclear date, the owners after it) failed first, then passed. `own-family-vectors.py --check` is current.
+
+### The page's saved family file keeps a death range: died_to
+
+- What: `docs/family-format.md` gains a section on the page's saved file, `every-heir-family.json`. It lists each field `web/src/ui/family-file.ts` reads, plus a new optional `died_to` on an heir who died: `YYYY-MM-DD`, on or after `day`. Without it the death was on `day`, so older files open the same. A `died_to` before `day` refuses with "Heir N's death range must start with the earlier date." The new `web/tests/fixtures/family-file-roundtrip.py` writes `family-file-roundtrip.json` from the Reed export: the court example saved this way, plus one file the page must refuse, with its message.
+- Why: from the cross-lane audit (H1). The saved file keeps one date per heir, so a reopened court example lost Rachel Norman Reed's 1920 range. The Python family files already store `died` as `[from, to]` and need no change. The web lane reads `died_to` in family-file.ts and tests against this fixture.
+- Checked: three new tests (the generator's --check, the saved range and the refused message, the format section) failed first, then passed.
+
+### The store writer checks the relate CLI version exactly
+
+- What: `store.relate_cli` compares the first line of `relate --version` with "Relate v1.5.0" whole, not as a prefix.
+- Why: from the cross-lane audit (L11). "Relate v1.5.0rc1" or "Relate v1.5.01" passed the store writer while the CI guard refused them.
+- Checked: the new test (three near-miss versions refused, 1.5.0 accepted) failed without the fix, then passed. The store and AGENTS tests pass.
+
+### An unclear tract prints no owners for any tract
+
+- What: `everyheir holdings` returns no owner lines when any tract's date is unclear. Before, it had already printed the earlier tracts' owners before the as_of_unclear exit 1.
+- Why: from the cross-lane audit (L2). AGENTS.md says exit 1 prints no owners. No committed family has two tracts, so only a user's own family file could hit this.
+- Checked: the new test (two tracts, the second unclear) failed first, then passed. The holdings command, AGENTS and commands tests pass.
+
+### Two test files wrapped to the lint limit
+
+- What: a 111-character line in `tests/test_inheritance_assumptions.py` is split, and a trailing blank line in `tests/test_own_family_vectors.py` is dropped.
+- Why: CI's lint job failed on 89cc996. I had run pytest on those commits but not ruff over the whole tree.
+- Checked: `ruff check` and `ruff format --check` over src, tests and scripts pass.
+
+### The web parity tests compare deaths without the new assumption lines
+
+- What: `parity.test.ts`, `parity-settle.test.ts` and `verify.e2e.ts` compare the page's deaths with the exports and random vectors, leaving out `assumptions`. The settle test checks that each recorded settled death has an `assumptions` list.
+- Why: CI's web job failed on 89cc996 because Python now records each settled death's assumption lines and the page doesn't work them out yet. The web lane adds them and then compares them.
+- Checked: CI's web job is the check (node isn't available locally).

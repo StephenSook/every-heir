@@ -6,7 +6,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d",
-  "engine_sha256": "cf218da727dad0504295148978818be27dee6cc972ece4b67e7a3b0e636fffc5",
+  "engine_sha256": "96ab9de98b1515ff20a7b8d306afefcf46094b2bfe16d248637887ec0c1f8696",
   "facts": {
     "people": [
       {
@@ -287,6 +287,14 @@
           "den": "3",
           "quote_id": "children-first-degree"
         }
+      ],
+      "assumptions": [
+        "another child of Mollie Nunnally (not named)'s birth date is not recorded; treated as born before Mollie Nunnally died",
+        "another child of Mollie Nunnally (not named)'s birth date is not recorded; treated as born before Mollie Nunnally died",
+        "a daughter of Mollie Nunnally (the wife who died in 1950)'s birth date is not recorded; treated as born before Mollie Nunnally died",
+        "another child of Mollie Nunnally (not named) is treated as a birth child able to inherit from Mollie Nunnally: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "another child of Mollie Nunnally (not named) is treated as a birth child able to inherit from Mollie Nunnally: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+        "a daughter of Mollie Nunnally (the wife who died in 1950) is treated as a birth child able to inherit from Mollie Nunnally: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
       ]
     },
     {
