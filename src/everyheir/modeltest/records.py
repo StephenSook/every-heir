@@ -397,8 +397,21 @@ def command_problems(
     return found
 
 
-# Everything a run reads: the package, the Cypher, the rules, the family files and the lockfiles.
-RUN_INPUTS = ("src", "cypher", "rules", "families", "pyproject.toml", "uv.lock")
+# Everything a run reads besides the registered files, found by tracing a run
+# (tests/trace/run_reads.py): the package, the Cypher, the ontology, the rules and the sources
+# their quotes are checked against, the family files, the sealed held-out record, and the
+# lockfiles uv installs the packages from.
+RUN_INPUTS = (
+    "src",
+    "cypher",
+    "ontology",
+    "rules",
+    "sources",
+    "families",
+    "results/held-out-sealed.json",
+    "pyproject.toml",
+    "uv.lock",
+)
 # The files every record set holds.
 RECORD_FILES = ("runs.json", "summary.json")
 

@@ -1,6 +1,6 @@
 """`model-test --check` binds each record set to the code and data its runs read. Every commit
-that changed a file in the set's folder must have the registration commit's run inputs (the
-package, the Cypher, the rules, the family files and the lockfiles). A commit that adds, rewrites
+that changed a file in the set's folder must have the registration commit's run inputs
+(records.RUN_INPUTS, traced in tests/test_run_inputs.py). A commit that adds, rewrites
 or re-adds a record from other inputs is a problem."""
 
 from __future__ import annotations
