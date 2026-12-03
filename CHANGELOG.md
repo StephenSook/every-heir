@@ -3951,3 +3951,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: web/scripts/court-evidence.py finds its data from its own path instead of the installed package's.
 - Why: review round 2 on #32 (Astra) found its test could read a sibling checkout through a shared virtual environment.
 - Checked: the regenerated court.json is byte for byte the committed one, and its test passes.
+
+### The court table's closing line compares the holdings themselves
+
+- What: a case is named as differing from the seal only when its deaths' eras differ, or its holdings after each death or after the last differ, with each owner list compared in any order. The provisional flag and the equal-split baseline don't count.
+- Why: review round 3 on #32 (Astra) found that a reordered owner list, or only the provisional flag flipping, read as "the same rule eras, different shares", because the line read the replay's reasons rather than the shares.
+- Checked: the new test plants both, with the reasons the replay would give, and failed first. A real share change (Roach v. Roach) is still named. The README line didn't change.

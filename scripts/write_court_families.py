@@ -72,12 +72,17 @@ def _death_record(outcome: cc.DeathOutcome) -> dict[str, Any]:
     return {"settled": outcome.settled, "era": outcome.era_id, "codes": list(outcome.codes)}
 
 
-# The parts of a sealed prediction that are shares, and those that are deaths or shares, as
-# not_blind_because names them. The equal-split baseline is neither.
-SHARES = frozenset(
-    {"holdings_after_each_death", "holdings_after_last_death", "holdings_provisional"}
-)
-PREDICTED_OUTCOMES = SHARES | {"deaths"}
+def _shares(value: Any) -> Any:
+    """Holdings with each owner list sorted, so the same shares in another order compare equal.
+    A tract's value may be a refusal code instead of a list."""
+    if isinstance(value, dict):
+        return {k: _shares(v) for k, v in value.items()}
+    if isinstance(value, list):
+        items = [_shares(v) for v in value]
+        if all(isinstance(v, list) and len(v) == 2 and isinstance(v[0], str) for v in value):
+            return sorted(items)
+        return items
+    return value
 
 
 def closing_line(
@@ -102,27 +107,25 @@ def closing_line(
             if a.figure_kind in cc.DECIDED
         ):
             changed.append(check.cite)
-        moved_keys = {
-            r.removeprefix("the sealed prediction ").removesuffix(" differs from the replay")
-            for r in check.not_blind_because
-            if r.startswith("the sealed prediction ")
-        }
-        # Only the deaths and the shares count. A flag on the equal-split baseline is neither.
-        if moved_keys & PREDICTED_OUTCOMES:
-            then = deaths_cell(record[check.id]["deaths"]).replace("<br>", ", ")
-            now = deaths_cell([_death_record(d) for d in check.deaths]).replace("<br>", ", ")
-            if then != now:
-                what = f"sealed: {then}, today: {now}"
-            elif moved_keys & SHARES:
-                what = "the same rule eras, different shares"
-            else:
-                continue
-            none = (
-                ", which has no figure a court decided"
-                if check.verdict == "no decided figures"
-                else ""
-            )
-            moved.append(f"{check.cite} ({what}){none}")
+        # The deaths' eras and the shares themselves, owners in any order, against the seal.
+        # A flag such as holdings_provisional, or the equal-split baseline, is neither.
+        then = deaths_cell(record[check.id]["deaths"]).replace("<br>", ", ")
+        now = deaths_cell([_death_record(d) for d in check.deaths]).replace("<br>", ", ")
+        replay = cc.family_json(check)
+        shares_moved = any(
+            _shares(record[check.id][key]) != _shares(replay[key])
+            for key in ("holdings_after_last_death", "holdings_after_each_death")
+        )
+        if then != now:
+            what = f"sealed: {then}, today: {now}"
+        elif shares_moved:
+            what = "the same rule eras, different shares"
+        else:
+            continue
+        none = (
+            ", which has no figure a court decided" if check.verdict == "no decided figures" else ""
+        )
+        moved.append(f"{check.cite} ({what}){none}")
     line = (
         "Today's engine, which changed after the seal, gives every held-out case the same result"
         " on the figures a court decided."

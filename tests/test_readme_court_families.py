@@ -128,8 +128,15 @@ def test_the_closing_line_compares_each_decided_figure_and_the_replay() -> None:
             assert check.verdict == "refused"
             return replace(check, figures=tuple(figures))
         if check.id == "roach-v-roach":
+            # A real share change: one owner's fraction halves, as the replay would report it.
+            (tract, owners), *_ = check.holdings.items()
+            changed = ((owners[0][0], owners[0][1] / 2), *owners[1:])
             share = "the sealed prediction holdings_after_last_death differs from the replay"
-            return replace(check, not_blind_because=(*check.not_blind_because, share))
+            return replace(
+                check,
+                holdings={**check.holdings, tract: changed},
+                not_blind_because=(*check.not_blind_because, share),
+            )
         if check.id == "payton-v-johnson":
             # Only the equal-split baseline moved: no share and no era changed.
             flag = "the sealed prediction baseline_deaths differs from the replay"
@@ -150,3 +157,41 @@ def test_the_closing_line_compares_each_decided_figure_and_the_replay() -> None:
     assert "Roach v. Roach, 285 Ga. 389 (2009) (the same rule eras, different shares)" in line
     assert "Bell v. Carter, 138 Ga. 530 (1912)" in head
     assert "Payton v. Johnson" not in line
+
+
+def test_the_closing_line_ignores_owner_order_and_the_provisional_flag() -> None:
+    """The same owners in another order, or only the provisional flag flipped, are the same
+    shares. The replay would still report those keys as different, so the line must compare
+    the holdings themselves."""
+    import importlib.util
+    import json
+    from dataclasses import replace
+
+    spec = importlib.util.spec_from_file_location("write_court_families", SCRIPT)
+    assert spec and spec.loader
+    writer = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(writer)
+    today = cc.run(REPO_ROOT)
+    blind = sealed.recompute(REPO_ROOT)
+    record = json.loads((REPO_ROOT / cc.SEALED_RECORD).read_text(encoding="utf-8"))["families"]
+    reason = "the sealed prediction {} differs from the replay"
+
+    def planted(check: cc.FamilyCheck) -> cc.FamilyCheck:
+        if check.id == "frady-v-irvin":
+            reordered = {t: tuple(reversed(o)) for t, o in check.holdings.items()}
+            assert any(len(o) > 1 for o in reordered.values())
+            why = reason.format("holdings_after_last_death")
+            return replace(
+                check, holdings=reordered, not_blind_because=(*check.not_blind_because, why)
+            )
+        if check.id == "roach-v-roach":
+            why = reason.format("holdings_provisional")
+            return replace(
+                check,
+                holdings_provisional=not check.holdings_provisional,
+                not_blind_because=(*check.not_blind_because, why),
+            )
+        return check
+
+    line = writer.closing_line(tuple(map(planted, today.families)), blind.families, record)
+    assert "Frady v. Irvin" not in line and "Roach v. Roach" not in line, line
