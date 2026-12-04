@@ -130,3 +130,161 @@ test('when the restart cannot bring the graph back, the engine stays stopped', a
   expect(await stopped).toEqual({ kind: 'ask_error', code: 'stopped', message: engineStoppedMessage });
   await expect(engine.send(simple)).rejects.toThrow(engineStoppedMessage);
 });
+
+// A worker that refuses the second replay it is sent, the way the real worker refuses a family
+// that cites a missing quote and keeps the graph it has.
+const refusal = 'Missing rule or quote ga-1863-widow-elects/missing-quote.';
+function refusingSecondReplay(reply: WorkerResponse = { kind: 'fatal', message: refusal }): Answer {
+  let replays = 0;
+  return (message) => message.kind === 'replay' && ++replays === 2 ? reply : healthy(message);
+}
+
+async function refuseAReplay(engine: ReturnType<typeof connectWorker>, expected: WorkerResponse) {
+  await loadFamily(engine);
+  expect(await engine.send({ kind: 'load_family', export: '{}' })).toEqual(ok('loaded'));
+  expect(await engine.send({ kind: 'replay' })).toEqual(expected);
+  expect(await engine.send({ kind: 'holdings', asof: '1920-12-31' })).toEqual(ok('holdings_done'));
+}
+
+test('a request the worker refused is refused again on restart, and the graph is ready', async () => {
+  const { engine, restart, workers } = setUp(refusingSecondReplay(), refusingSecondReplay());
+  await refuseAReplay(engine, { kind: 'fatal', message: refusal });
+  const running = engine.send(heavy);
+  expect(await engine.send({ kind: 'ask_stop' })).toEqual({ kind: 'ask_stopped' });
+  expect(await running).toEqual({ kind: 'ask_error', code: 'stopped', message: askStoppedMessages.stop });
+  expect(restart).toHaveBeenCalledTimes(1);
+  // The restarted worker gets the refused replay too, so it ends up holding what the first one held.
+  expect(workers[1].posted.filter(({ kind }) => kind === 'replay')).toHaveLength(2);
+  expect(await engine.send(simple)).toEqual(result);
+  expect(await engine.send({ kind: 'holdings', asof: '1920-12-31' })).toEqual(ok('holdings_done'));
+});
+
+test('a request refused the first time but taken on restart stops the engine', async () => {
+  const { engine } = setUp(refusingSecondReplay(), healthy);
+  await refuseAReplay(engine, { kind: 'fatal', message: refusal });
+  const running = engine.send(heavy);
+  await engine.send({ kind: 'ask_stop' });
+  expect(await running).toEqual({ kind: 'ask_error', code: 'stopped', message: engineStoppedMessage });
+  await expect(engine.send(simple)).rejects.toThrow(engineStoppedMessage);
+});
+
+test('a request the stopped engine answered stops recovery, even when a new worker would take it', async () => {
+  // The first worker stops on the second replay and answers every later request with the stop
+  // message, as the real worker does. Whether that replay changed it first is unknown.
+  const trap: WorkerResponse = { kind: 'fatal', message: engineStoppedMessage };
+  let replays = 0;
+  let dead = false;
+  const stopping: Answer = (message) => {
+    if (dead) return trap;
+    if (message.kind === 'replay' && ++replays === 2) {
+      dead = true;
+      return trap;
+    }
+    return healthy(message);
+  };
+  const { engine, workers, restart } = setUp(stopping, healthy);
+  await loadFamily(engine);
+  expect(await engine.send({ kind: 'load_family', export: '{}' })).toEqual(ok('loaded'));
+  expect(await engine.send({ kind: 'replay' })).toEqual(trap);
+  // The next query gets the stop message too, which starts a recovery.
+  expect(await engine.send(simple)).toEqual({ kind: 'ask_error', code: 'stopped', message: engineStoppedMessage });
+  expect(restart).toHaveBeenCalledTimes(1);
+  expect(workers[1].posted.filter(({ kind }) => kind === 'replay')).toHaveLength(1);
+  await expect(engine.send(simple)).rejects.toThrow(engineStoppedMessage);
+});
+
+const duplicate = {
+  kind: 'refused', code: 'duplicate_person', reason: 'r', fix: 'f',
+  reasons: [{ code: 'duplicate_person', reason: 'r', fix: 'f' }],
+  detail: { message: 'm', death: null, codes: ['duplicate_person'] },
+} as WorkerResponse;
+const lateHeir: WorkerRequest = { kind: 'edit', asof: '1920-12-31', changes: [] };
+
+test('an edit the worker refused with its reasons is refused again on restart, and the graph is ready', async () => {
+  const refusing: Answer = (message) => message.kind === 'edit' ? duplicate : healthy(message);
+  const { engine } = setUp(refusing, refusing);
+  await loadFamily(engine);
+  expect(await engine.send(lateHeir)).toEqual(duplicate);
+  const running = engine.send(heavy);
+  await engine.send({ kind: 'ask_stop' });
+  expect(await running).toEqual({ kind: 'ask_error', code: 'stopped', message: askStoppedMessages.stop });
+  expect(await engine.send(simple)).toEqual(result);
+});
+
+test('an edit refused with its reasons but taken on restart stops the engine', async () => {
+  const refusing: Answer = (message) => message.kind === 'edit' ? duplicate : healthy(message);
+  const { engine } = setUp(refusing, healthy);
+  await loadFamily(engine);
+  expect(await engine.send(lateHeir)).toEqual(duplicate);
+  const running = engine.send(heavy);
+  await engine.send({ kind: 'ask_stop' });
+  expect(await running).toEqual({ kind: 'ask_error', code: 'stopped', message: engineStoppedMessage });
+});
+
+test('a restart replays each request as it was sent, even when the caller reuses the object', async () => {
+  const { engine, workers } = setUp();
+  await loadFamily(engine);
+  const request = { kind: 'load_family', export: '{"family": "first"}' } as WorkerRequest & { export: string };
+  await engine.send(request);
+  request.export = '{"family": "second"}';
+  await engine.send(request);
+  const running = engine.send(heavy);
+  await engine.send({ kind: 'ask_stop' });
+  expect(await running).toEqual({ kind: 'ask_error', code: 'stopped', message: askStoppedMessages.stop });
+  const loads = workers[1].posted.flatMap((message) => message.kind === 'load_family' ? [message.export] : []);
+  expect(loads.slice(-2)).toEqual(['{"family": "first"}', '{"family": "second"}']);
+});
+
+const outOfRange = {
+  ...duplicate, code: 'share_arithmetic_out_of_range',
+  reasons: [{ code: 'share_arithmetic_out_of_range', reason: 'r', fix: 'f' }],
+  detail: { message: 'm', death: null, codes: ['share_arithmetic_out_of_range'] },
+} as WorkerResponse;
+
+test('an edit refused for one reason and refused for another on restart stops the engine', async () => {
+  const { engine } = setUp((message) => message.kind === 'edit' ? duplicate : healthy(message),
+    (message) => message.kind === 'edit' ? outOfRange : healthy(message));
+  await loadFamily(engine);
+  expect(await engine.send(lateHeir)).toEqual(duplicate);
+  const running = engine.send(heavy);
+  await engine.send({ kind: 'ask_stop' });
+  expect(await running).toEqual({ kind: 'ask_error', code: 'stopped', message: engineStoppedMessage });
+});
+
+test('an entry step taken the first time and refused on restart stops the engine', async () => {
+  const step: WorkerRequest = { kind: 'own_call', step: { call: 'settle_all' } };
+  const taken = { kind: 'own_step', outcome: { ok: true } } as WorkerResponse;
+  const refused = { kind: 'own_step', outcome: { refused_codes: ['duplicate_person'] }, refusal: duplicate } as WorkerResponse;
+  const { engine } = setUp((message) => message.kind === 'own_call' ? taken : healthy(message),
+    (message) => message.kind === 'own_call' ? refused : healthy(message));
+  await loadFamily(engine);
+  expect(await engine.send(step)).toEqual(taken);
+  const running = engine.send(heavy);
+  await engine.send({ kind: 'ask_stop' });
+  expect(await running).toEqual({ kind: 'ask_error', code: 'stopped', message: engineStoppedMessage });
+});
+
+test('a request is read once, so a field that changes reaches the worker and the log the same way', async () => {
+  const { engine, workers } = setUp();
+  await loadFamily(engine);
+  let reads = 0;
+  const view = { kind: 'own_view', asof: '1920-12-31', get commit() { reads += 1; return reads > 1; } } as unknown as WorkerRequest;
+  await engine.send(view);
+  const running = engine.send(heavy);
+  await engine.send({ kind: 'ask_stop' });
+  expect(await running).toEqual({ kind: 'ask_error', code: 'stopped', message: askStoppedMessages.stop });
+  const commits = (worker: FakeWorker) => worker.posted.filter((message) => message.kind === 'own_view' && message.commit === true).length;
+  expect(commits(workers[1])).toBe(commits(workers[0]));
+});
+
+test('a request sent while another is being copied is refused, and neither waits forever', async () => {
+  const { engine } = setUp();
+  await loadFamily(engine);
+  let nested: Promise<WorkerResponse> | undefined;
+  const load = { kind: 'load_family', get export() {
+    nested ??= engine.send({ kind: 'holdings', asof: '1920-12-31' });
+    return '{}';
+  } } as unknown as WorkerRequest;
+  await expect(engine.send(load)).rejects.toThrow('Wait for the current Relate request.');
+  expect(await nested).toEqual(ok('holdings_done'));
+});

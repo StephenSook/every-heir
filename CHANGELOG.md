@@ -5380,3 +5380,20 @@ One entry per change: what changed, why, and how it was checked.
 - What: `web/tests/e2e/ask.e2e.ts` gets back the `});` that closes "the Ask results keep each cell on one line and scroll sideways on a phone".
 - Why: merging main into this branch put two tests that ended with the same line on either side of one conflict, and the resolution kept that line once. The orchestrator's typecheck stopped at line 172 with `'}' expected`, and Playwright with a syntax error, before any test ran.
 - Checked: a bracket count of the whole file with strings, comments and regular expressions stripped gives braces 75 and 75, parentheses 255 and 255, and six top-level tests that end at depth 0. No e2e file holds a conflict marker.
+
+### Restart the worker into the graph it had, refused changes included
+
+- What: `web/src/engine/client.ts` copies each request before reading it, routes, sends and logs that one copy, and keeps for each state-changing request what its first answer said about the worker: taken (its kind), refused with a message, refused with its reason codes, or the own-family step's outcome. When a stopped or runaway Ask query restarts the worker, every logged request must answer the same way again. A request answered differently stops the engine. So does one the stopped engine first answered, since nothing can tell whether it changed the worker before it stopped.
+- Why: Codex round 2 on the path steps. The worker refuses a family that cites a missing quote and keeps the graph it has. The client logged the refused replay, saw it refused again on restart, and stopped the engine, so stopping an Ask query after a refused replay needed a reload. Leaving the refused request out of the log wouldn't mirror the worker either, because a refused replay still uses up the family loaded for it. A Codex review of the first version of this fix found four more gaps: a request the stopped engine had answered was replayed and taken, a refusal with reason codes wasn't compared, a caller reusing a request object changed what a restart replayed, and this entry said the failure status names the family. A second review found a request object that read differently when logged and when sent, a test whose stopped worker still answered reads, and no test that a refusal's reasons are compared. A third found a request whose `commit` read differently to the client and the worker, and a request sent from a getter while another was being copied, which waited forever.
+- A related edge stays as it is. Switching court families closes the old worker before the new family is checked. Only a broken build, or an export the browser can't fetch, reaches it, and the page then says Did not verify with the family in its address.
+- Checked: ten new tests in `web/src/engine/client.test.ts`:
+  - A refused replay is refused again on restart, the restarted worker gets both replays, and Ask and holdings answer afterwards.
+  - A replay refused the first time but taken on restart stops the engine.
+  - A request the stopped engine answered stops recovery even when the new worker would take it. The stopped worker answers every later request with the stop message, and the next query starts the recovery.
+  - An edit refused with its reasons is refused again and the graph comes back.
+  - The same edit taken on restart stops the engine.
+  - A reused request object replays as it was first sent.
+  - An edit refused for one reason and refused for another on restart stops the engine.
+  - An entry step taken the first time and refused on restart stops the engine.
+  - A `commit` that changes between reads reaches the worker and the log the same way, so a restart commits as often as the first worker did.
+  - A request sent from a getter while another is being copied is answered, and the outer one is refused, so nothing waits forever.
