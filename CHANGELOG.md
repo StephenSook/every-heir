@@ -5477,3 +5477,9 @@ One entry per change: what changed, why, and how it was checked.
   - The deaths read gives same-day deaths by name when the ids run the other way.
   - The vector's run stops at the first child by name.
   - No court family has two deaths with the same date range, and the exports, court results, random vectors and iOS vectors changed only in their digest.
+
+### Show each bar label's full names and shares on hover
+
+- What: `planLandLabels` in `web/src/ui/land-layout.ts` returns, with each label, every owner's full name and share it stands for. `web/src/ui/LandBar.tsx` gives the label that text as its title. Nothing on the bar changes: a label too narrow for its owner's name still shows the share alone, and now a hover shows who holds it.
+- Why: the orchestrator noticed that the middle 1/8 on the 1920 desktop bar reads only "1/8", because "a son of Rachel Norman Reed by her first marriage" doesn't fit. The bar is hidden from screen readers by design, since the owner list under it names every owner with their share, so the title is for pointer users and adds no accessible name.
+- Checked: a test in `web/src/ui/landbar.test.ts` reads Reed in 1920 at 1392 px and 342 px. Every label carries its owners' full names and shares, and a folded label lists each owner it folds. At 1392 px at least one label shows a bare share while its title holds the name.

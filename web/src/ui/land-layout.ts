@@ -117,6 +117,8 @@ export function planLandLabels({ denominator, segments }: ReturnType<typeof layo
     const left = Math.max(right, Math.min((start + end - size) / 2, width - remaining));
     right = left + size;
     remaining -= size;
-    return { start, end, left, right, text, folded, owners: rows.map(({ owner }) => owner) };
+    // Each owner's full name and share, for a hover title where the bar shows less.
+    const full = rows.map((row) => `${names.get(row.owner) ?? row.owner} ${fraction(row)}`).join(', ');
+    return { start, end, left, right, text, folded, full, owners: rows.map(({ owner }) => owner) };
   });
 }
