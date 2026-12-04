@@ -5493,3 +5493,9 @@ One entry per change: what changed, why, and how it was checked.
   - `docs/fact-sheet.md` gains a row for the nodes and relationships the page's Under the hood panel counts for Reed in the tab: 21 and 32, read from the line in `web/src/engine/hood.test.ts` that pins them. That's beside the 76 and 79 in `data/every-heir.rl`, so the film can cite whichever it shows.
 - Why: the final read of the judge-facing docs after today's merges. `docs/refusals.md` said it listed all 49 codes while the entry server gave four more. `docs/family-format.md` predated the same-day order. The fact-sheet row is from the orchestrator.
 - Checked: `tests/test_refusals.py`, `tests/test_fact_sheet.py`, `tests/test_mcp_repeat_marriage.py` and `tests/test_readme.py` pass. The fact sheet's `sed` command prints `21 and 32`. `write_refusals.py`, `write_refusals_md.py` and `write_fact_sheet.py` have each been run again.
+
+### Check that verify leaves the store's bytes as it found them
+
+- What: `scripts/verify.py` hashes `data/every-heir.rl` before it works anything out and again at the end. It prints `PASS store data/every-heir.rl stayed <sha256> from start to end`, or fails with both hashes when they differ, or says the store is missing. The README's judge step says so.
+- Why: rigor item 1. Verify reopens the store to work the facts out again, and the check proves that run wrote nothing to it.
+- Checked: `tests/test_verify.py` covers all three. A store that stays passes and prints its hash. A `collect` that rewrites the store mid-run fails with both hashes, which is the negative control. A missing store fails. Both new tests failed before the change. The full-repo run still ends `verify: PASS (0 failed)`.
