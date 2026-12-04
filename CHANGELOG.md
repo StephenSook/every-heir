@@ -5958,3 +5958,17 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: FACTS, the fact sheet and the command guide are rebuilt on b72f96e. `relate.capability_families` is now 16 (13 in code).
 - Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Read a named-era what-if from one death-context query, and pin it in a vector
+
+- What:
+  - `cypher/what_if_death_context.cypher` is `death_context.cypher` with the era chosen by id: the era `everyheir what-if --death X --era E` names. It returns the same fields, so a client settles a named-era question with the same code as a real death. An unknown id gives no era, refused `no_era`.
+  - `Graph.what_if` reads the named era from it (`_settle_using` takes the context query to read), in place of `cypher/what_if_era.cypher`, which is removed.
+  - `vectors/what-if-era.json`, written by `python -m everyheir.what_if_vectors` (with `--check`), pins the query's row and the Python engine's answer for J. J. Reed's death in Reed v. Norman under three eras:
+    - `ga-1969-widow-takes`: Rachel Norman Reed and J. C. Reed take 1/2 each;
+    - `ga-1968-gap`: `rule_date_disputed`;
+    - `no-such-era`: `no_era`.
+- Why: the web page can port a named-era settle mode against one query and one vector.
+- Checked:
+  - `tests/test_what_if_context.py`: the named era comes back whatever the death date, with the same fields as `death_context`; an unknown id gives none; `what_if` answers from it; the vector file is a fresh build covering a settle, a refusal and an unknown era.
+  - `tests/test_what_if.py` and the README what-if blocks pass unchanged.

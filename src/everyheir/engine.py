@@ -1181,9 +1181,15 @@ class Graph:
         return self._settle_using(x, self._era_for)
 
     def _settle_using(
-        self, x: str, choose: Callable[[dict[str, Any]], RuleEra | Reason]
+        self,
+        x: str,
+        choose: Callable[[dict[str, Any]], RuleEra | Reason],
+        context: str = "death_context",
+        **params: Any,
     ) -> Settlement | Refusal:
-        rows = self.query(query("death_context"), x=x)
+        """Settle x under the era `choose` picks from the death's context: death_context, or,
+        for a what-if question, what_if_death_context with the era it names."""
+        rows = self.query(query(context), x=x, **params)
         if not rows:
             raise KeyError(x)
         ctx = rows[0]
@@ -1684,12 +1690,11 @@ class Graph:
                 self.query(query("what_if_clear_estates"), ids=[death])
 
                 def named_era(ctx: dict[str, Any]) -> RuleEra | Reason:
-                    rows = self.query(query("what_if_era"), id=era)
-                    if not rows:
+                    if not ctx["eras"]:
                         return Reason("no_era", f"no rule era has the id {era!r}")
-                    return self._checked_era(rows[0], f"the assumed era for {ctx['name']}")
+                    return self._checked_era(ctx["eras"][0], f"the assumed era for {ctx['name']}")
 
-                result = self._settle_using(death, named_era)
+                result = self._settle_using(death, named_era, "what_if_death_context", era=era)
                 scenarios = (_scenario(death, result),)
         finally:
             try:
