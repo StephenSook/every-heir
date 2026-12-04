@@ -5241,3 +5241,13 @@ One entry per change: what changed, why, and how it was checked.
   - `?family=roach-v-roach&asof=1997-12-31` landed on Roach's start date and lost its date.
   - The arrow keys stepped from the start's earlier date (1897), so ArrowRight asked for 1898, the start again, and the slider and the replay stability test never moved on.
 - Checked: `court_family_and_asof_params_work_together` now also checks the land names December 31, 1997. The path and unclear-date tests check the start's label and J. J. Reed's whole share after Home, and the CLI match test still compares 1898, 1900 and 1921 with the engine.
+
+### Check an opened file's election against its widows, and keep it through a blocked save
+
+- What: when a family file opens, its election answer is kept only if the widows `electionFor` names are the opened family's widows. The check runs the first time the first holder's status can be read. While her status can't be read (a date being typed, or one of her marriages entered twice), a save keeps the answer with the widows it was chosen for, as long as each is still an heir.
+- Why: Codex's fourth and last review, at 2c8c1f7, found:
+  - (high) a hand-edited `electionFor` naming someone who isn't a widow kept the answer, which then applied if that person was later entered as the widow;
+  - (medium) saving while one of the first holder's marriages was entered twice wrote a blank answer, so the reopened family refused `election_unknown` after the duplicate was removed.
+
+  This was the last review round under the cap.
+- Checked: Playwright opens the 1899 court family with `electionFor` edited to J. C. Reed. It shows "Unknown", and still "Unknown" after he's entered as the first holder's widow. It also saves a family whose earlier wife's marriage is entered twice: the file holds `dower` for heir 2, and the reopened family shows `dower` once the duplicate is removed.

@@ -74,6 +74,9 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
   const formRef = useRef<HTMLFormElement>(null);
   const election = useRef<HTMLSelectElement>(null);
   const focusedExample = useRef(0);
+  // Set when a file opens: its answer is checked against the opened family's widows the first time
+  // the first holder's status can be read, and dropped unless they are the widows it names.
+  const checkOpenedAnswer = useRef(false);
   const busy = pending !== undefined;
   useLayoutEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => {
@@ -108,6 +111,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     .map(({ id }) => id).sort();
   const widowKey = qualifyingWidowIds.length ? JSON.stringify(qualifyingWidowIds) : '';
   const electionAnswer = widowKey && electionChoice.widows === widowKey ? electionChoice.answer : '';
+  const statusKnown = status !== undefined;
 
   // The heirs a refusal block could mean, by the name the block shows. Two heirs can share a
   // name, so each case below picks among them.
@@ -170,6 +174,14 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
 
 
   useLayoutEffect(() => {
+    // A file that names someone other than the opened family's widows keeps no answer, so the answer
+    // can't pass to that person if they become a widow later.
+    if (!checkOpenedAnswer.current || !statusKnown) return;
+    checkOpenedAnswer.current = false;
+    if (electionChoice.widows !== widowKey) setElectionChoice({ answer: '', widows: '' });
+  }, [statusKnown, widowKey, electionChoice]);
+
+  useLayoutEffect(() => {
     if (focusedExample.current === exampleLoads || !election.current) return;
     election.current.focus();
     focusedExample.current = exampleLoads;
@@ -194,10 +206,17 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     try {
       const heirNumbers = new Map(heirs.map(({ id }, index) => [id, index + 1]));
       const heirNumber = (id: string) => heirNumbers.get(id) ?? 0;
+      // The answer and the widows it was given for, so it opens only for them. While the first
+      // holder's status can't be read (a date being typed, one of her marriages entered twice), the
+      // answer is kept with the widows it was chosen for, as long as each is still an heir.
+      const chosenWidows = electionChoice.widows ? JSON.parse(electionChoice.widows) as string[] : [];
+      const keepChosen = chosenWidows.length > 0 && chosenWidows.every((id) => heirNumbers.has(id));
+      const saved = statusKnown
+        ? { answer: electionAnswer, widows: qualifyingWidowIds }
+        : { answer: keepChosen ? electionChoice.answer : '', widows: chosenWidows };
       const text = serializeFamilyFile({
-        holder, tract, share, death, electionAnswer,
-        // The widows the answer was given for, so it opens only for them.
-        ...(electionAnswer ? { electionFor: qualifyingWidowIds.map(heirNumber) } : {}),
+        holder, tract, share, death, electionAnswer: saved.answer,
+        ...(saved.answer ? { electionFor: saved.widows.map(heirNumber) } : {}),
         heirs: heirs.map(savedHeir),
         marriages: savedMarriages(marriages, holderId, heirNumber),
         children: children.map(({ child, parent, eligible }) => ({
@@ -249,6 +268,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       // The saved answer belongs to the widows the file names. A file that names none opens with no answer.
       const widows = values.electionFor?.map(heirId).sort();
       setElectionChoice({ answer: widows ? values.electionAnswer : '', widows: widows ? JSON.stringify(widows) : '' });
+      checkOpenedAnswer.current = !!widows;
       focusedExample.current = 0;
       setExampleLoads(0);
       setExampleYear('');

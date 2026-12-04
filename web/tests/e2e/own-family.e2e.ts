@@ -780,3 +780,59 @@ test('a refusal card leaves when a date changes', async ({ page }) => {
   await page.getByRole('group', { name: 'Heir 1', exact: true }).getByLabel('Evidence date').fill('2015-01-02');
   await expect(card).toHaveCount(0);
 });
+
+test("a file whose election names someone who isn't a widow opens with no answer", async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  // The 1899 court family, hand-edited to say the answer was J. C. Reed's (row 2), not the widow's.
+  const shared = JSON.parse(readFileSync(new URL('../fixtures/family-file-roundtrip.json', import.meta.url), 'utf8')) as {
+    file: Record<string, unknown>;
+  };
+  const edited = { ...shared.file, electionFor: [2] };
+  await page.getByLabel('Open family file').setInputFiles({ name: 'every-heir-family.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(edited)) });
+  const election = page.getByRole('combobox', { name: "Widow's election" });
+  await expect(election.locator('option:checked')).toHaveText('Unknown');
+  // Even if that person is then entered as the first holder's widow, nobody answered for them.
+  const marriage = page.getByRole('group', { name: 'Marriage 1', exact: true });
+  await marriage.getByLabel('Surviving spouse').selectOption({ label: 'J. C. Reed' });
+  await marriage.getByLabel("Spouse's sex").selectOption('F');
+  await expect(election.locator('option:checked')).toHaveText('Unknown');
+});
+
+test("a widow's election survives a save while one of the first holder's marriages is entered twice", async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  await page.getByLabel('Date of death or range').fill('1950-05-01');
+  await eligibility.selectOption('yes');
+  const election = page.getByRole('combobox', { name: "Widow's election" });
+  await election.selectOption('dower');
+  const heirs = page.getByRole('group', { name: 'Heirs', exact: true });
+  await heirs.getByRole('button', { name: 'Add an heir' }).click();
+  const earlier = heirs.getByRole('group', { name: 'Heir 3', exact: true });
+  await earlier.getByLabel('Name or role').fill('Earlier wife');
+  await earlier.getByRole('combobox', { name: 'Survival evidence' }).selectOption('died');
+  await earlier.getByLabel('Evidence date').fill('1940-01-01');
+  for (const number of [2, 3]) {
+    await page.getByRole('button', { name: 'Add a marriage' }).click();
+    const row = page.getByRole('group', { name: `Marriage ${number}`, exact: true });
+    await row.getByLabel('Surviving spouse').selectOption({ label: 'Earlier wife' });
+    await row.getByLabel("Spouse's sex").selectOption('F');
+  }
+  await expect(election).toHaveCount(0);
+  const [download] = await Promise.all([page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Save family file' }).click()]);
+  const contents = await readFile(await download.path());
+  const saved = JSON.parse(contents.toString('utf8')) as { electionAnswer: string; electionFor?: number[] };
+  // The answer was the widow's, heir 2.
+  expect([saved.electionAnswer, saved.electionFor]).toEqual(['dower', [2]]);
+
+  await page.reload();
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  await page.getByLabel('Open family file').setInputFiles({ name: 'every-heir-family.json', mimeType: 'application/json', buffer: contents });
+  await page.getByRole('group', { name: 'Marriage 3', exact: true }).getByRole('button', { name: 'Remove marriage' }).click();
+  await expect(election).toHaveValue('dower');
+});
