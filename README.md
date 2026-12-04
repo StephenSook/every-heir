@@ -654,8 +654,8 @@ The 1982 and 1985 eras were read after the test was registered, so today's case 
 - Death order is checked against each death's earliest date, not a day someone was known to be alive, so the engine can refuse an order the record proves.
 - A what-if settles every recorded death before its date first, so the earlier death of someone who never held the land can stop it.
 - On Windows, run the quick start in WSL. Its pip fallback looks for `.venv-pip/bin`, which Windows Python doesn't make.
-- The page's own-family form asks the widow's election only for the first holder's death. An heir's death before April 8, 1968 that leaves a widow and a child line is refused as `election_unknown` and named, and the land still opens on the deaths before it.
-- The iPhone and Android apps marry every spouse you enter to the first holder, so enter only the first holder's spouse there. The page takes a spouse for any heir.
+- The own-family forms on the page and in both phone apps ask the widow's election only for the first holder's death. An heir's death before April 8, 1968 that leaves a widow and a child line is refused as `election_unknown` and named, and the land still opens on the deaths before it.
+- iPhone version 1.1 on the App Store marries every spouse to the first holder, so enter only the first holder's spouse there. The phone code in this repository has the "Married to" picker.
 
 ### License
 
