@@ -834,6 +834,37 @@ J. C. Reed's row from the relate CLI, read-only on data/every-heir.rl:
 {"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
 ```
 
+## `scripts/judge_monitor.py`
+
+Check the live page and the README's links the way a judge would open them.
+
+```bash
+uv run --frozen python -I -B scripts/judge_monitor.py
+```
+
+Reads PAGE_URL, or the README's live demo line, and fetches the page and every README link. The project's own links fail on a temporary redirect, a 401 or a 403. Other sites' links are only noted. After 2026-12-18 it checks nothing.
+
+- Exit `0` means every check passed, or the monitor has retired.
+- Exit `1` means the page or one of the project's own links failed.
+
+Not run for this page: it fetches the live page and the README's links.
+
+## `scripts/judge_path_check.py`
+
+Check what the quick start printed against the README.
+
+```bash
+uv run --frozen python -I -B scripts/judge_path_check.py OUTPUT_FILE
+```
+
+Reads the README and the file holding `bash scripts/judge-demo.sh`'s output. With the relate CLI on PATH, the output must end with the README's last lines.
+
+- Exit `0` means the output holds the README's lines.
+- Exit `1` means a README line is missing from the output.
+- Exit `2` means the arguments are invalid.
+
+Not run for this page: it reads a quick start's output from a file.
+
 ## `scripts/main_green.py`
 
 Ask GitHub whether the required checks passed for a commit.

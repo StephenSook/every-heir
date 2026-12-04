@@ -1,0 +1,138 @@
+name: Public
+
+# What a judge's own clone exercises: the browser suite, the README's quick start from a clean
+# Python image with no uv, and the uv path on Windows. They wait for the repo to be public, where
+# Actions minutes are free. To run them on the private repo, start this workflow by hand with
+# run_public_jobs (billed minutes, and Windows minutes count double).
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      run_public_jobs:
+        description: "Run these jobs on the private repo too (billed minutes)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    name: e2e
+    if: github.event.repository.private == false || inputs.run_public_jobs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      DO_NOT_TRACK: "1"
+      RELATE_TELEMETRY: "off"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          version: "0.11.17"
+          enable-cache: true
+          python-version: "3.13"
+
+      - name: Install (locked)
+        run: uv sync --frozen
+
+      - name: Install the relate CLI 1.5.0 (checksum-pinned)
+        run: |
+          bash scripts/install-relate.sh "$RUNNER_TEMP/relate-bin"
+          echo "$RUNNER_TEMP/relate-bin" >> "$GITHUB_PATH"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22.14.0"
+
+      - name: Install the page (locked)
+        run: npm --prefix web ci
+
+      - name: Install the test browsers (chromium, webkit, firefox)
+        run: npm --prefix web exec -- playwright install --with-deps chromium webkit firefox
+
+      - name: Build
+        run: npm --prefix web run build
+
+      - name: Browser suite
+        run: npm --prefix web run e2e
+
+  judge-path:
+    name: judge path (no uv)
+    if: github.event.repository.private == false || inputs.run_public_jobs
+    runs-on: ubuntu-24.04
+    # A clean Python 3.13 with no uv, as a judge's own machine might be.
+    container: python:3.13-bookworm
+    timeout-minutes: 20
+    env:
+      DO_NOT_TRACK: "1"
+      RELATE_TELEMETRY: "off"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Install the relate CLI 1.5.0 (the README's step 3)
+        run: |
+          bash scripts/install-relate.sh "$RUNNER_TEMP/relate-bin"
+          echo "$RUNNER_TEMP/relate-bin" >> "$GITHUB_PATH"
+
+      - name: The quick start with Python alone (the README's step 1)
+        run: bash scripts/judge-demo.sh > "$RUNNER_TEMP/demo.txt"
+
+      - name: What it printed
+        if: always()
+        run: cat "$RUNNER_TEMP/demo.txt"
+
+      - name: It printed the README's lines
+        run: python3 -I scripts/judge_path_check.py "$RUNNER_TEMP/demo.txt"
+
+      - name: Verify with Python alone (the README's step 2)
+        run: .venv-pip/bin/python -I scripts/verify.py
+
+  judge-path-windows:
+    name: judge path (Windows, uv)
+    if: github.event.repository.private == false || inputs.run_public_jobs
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      DO_NOT_TRACK: "1"
+      RELATE_TELEMETRY: "off"
+      PYTHONUTF8: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The pinned hashes are of the committed bytes, so no line-ending conversion.
+      - name: Keep committed line endings
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          version: "0.11.17"
+          enable-cache: true
+          python-version: "3.13"
+
+      - name: The quick start (the README's step 1)
+        run: bash scripts/judge-demo.sh > "$RUNNER_TEMP/demo.txt"
+
+      - name: What it printed
+        if: always()
+        run: cat "$RUNNER_TEMP/demo.txt"
+
+      - name: It printed the README's expected line
+        run: uv run --frozen python -I scripts/judge_path_check.py "$RUNNER_TEMP/demo.txt"
+
+      - name: Verify (the README's step 2)
+        run: uv run --frozen python -I scripts/verify.py
