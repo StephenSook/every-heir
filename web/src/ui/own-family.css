@@ -67,3 +67,6 @@
   .own-family fieldset { padding-inline: var(--s-3); }
 }
 .own-range { margin: var(--s-2) 0 0; font-size: var(--fs-label); }
+/* A problem with what was typed: words beside the fields, and a thicker border on each marked field. */
+.own-error { margin: var(--s-3) 0 0; color: var(--stop); font-weight: 600; }
+.own-family [aria-invalid="true"] { border: 2px solid var(--stop); }

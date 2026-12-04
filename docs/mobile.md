@@ -5,7 +5,7 @@ with the shared statements in `cypher/` and a port of the settle logic in `src/e
 
 ## Pinned parts
 
-`ios/project.yml` sets the iPhone app to 1.1 (10). `android/app/build.gradle.kts` sets the Android
+`ios/project.yml` sets the iPhone app to 1.2 (11). `android/app/build.gradle.kts` sets the Android
 app to 1.0.0 (1). See [the phone test record](mobile-test.md) for the source tested in each run.
 
 | Part | Version | Where it is pinned | How to check |
@@ -469,6 +469,7 @@ These are the builds recorded on December 2, 2026.
 | 1.1 | 8 | 2026-12-03. The 1982, 1985 and 2022 to 2027 eras, every-death settling and the unclear-date card. `upload-ios.sh` matched the archive UUID `3A933435` and checked the IPA it sent, SHA-256 `2b23bfb00a3c05807cc4a15a8031e9e59e1706899fa499b8b565d41364a429ca`. The binary check passed. | `processingState` VALID |
 | 1.1 | 9 | 2026-12-03. Source `cf6a898`. The floor clause cited when a spouse's floor beats a child's part, the spouse step before Work out shares and the inheritance question on the Add a relative sheet. `upload-ios.sh` matched the archive UUID `AC5595F5` and checked the IPA it sent, SHA-256 `76b739b0b0b19f9d073d3acc94a99aff8bf41e676e75f6f0ab1a2bcc20c6cace`. The binary check passed. | `processingState` VALID |
 | 1.1 | 10 | 2026-12-03. Source `919c6b7`. A death that waited for its share settles once it gets one, a definite No gets its own stop card, the worksheet shows assumption lines and owner living status, and the app says what you add stays only on the phone. `upload-ios.sh` matched the archive UUID `10FF703E` and checked the IPA it sent, SHA-256 `66125347ce51667e2b252d8609fa405bb12c7b9fd5f4af45075ee3103ade0c1b`. The binary check passed. | `processingState` VALID |
+| 1.2 | 11 | 2026-12-04. Source `a17ccb1` (main `54d3d0b` with the 1.2 (11) bump, What's New and the retaken stop-card screenshot). "Married to" on each marriage row, an heir's widow taking from that heir's death, the worksheet's no-spouse line, the stop card clearing on a change, and same-day deaths in name order. `upload-ios.sh` matched the archive UUID `A9828938` and checked the IPA it sent, SHA-256 `c1e6f70f4ba02d39ccf9c212bb107f3de6635a226d9dd1d02363ba1d168eb450`. The binary check passed. See [the build 11 audit](mobile-test.md#build-11-12-pre-submission-audit). | `processingState` VALID |
 
 Build 6, the build Apple approved, came from `85fd9cc` with engine `7b49e1c`.
 The archive was created at 08:52:40 EST. The next commit, `bafa4b4`, was at 08:54:36 EST.
@@ -482,6 +483,11 @@ Apple approved build 10 on December 4, 2026, and the manual release was requeste
 App Store Connect read back on December 4, 2026 at 03:02 EST: one App Store version, 1.1, with build 10 attached,
 `appStoreState` `READY_FOR_SALE`, `appVersionState` `READY_FOR_DISTRIBUTION`, release type `MANUAL`,
 and review submission 11c5d58f `COMPLETE`.
+
+Build 11 was submitted to App Review on December 4, 2026 at 4:40 PM ET (review submission f883ac5a), set for manual release.
+`asc_version.py prepare 11 --path A --submit` created version 1.2 and read every write back before the submit.
+`asc_version.py survey` then read version 1.2 as `WAITING_FOR_REVIEW`, release type `MANUAL`, with the four
+screenshots `COMPLETE` and its app info `WAITING_FOR_REVIEW`.
 
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
 Uploading delivers a build for processing. Review submission is a separate App Store Connect
@@ -542,14 +548,16 @@ and uses the name `EveryHeir-<version>-<build>` for the archive and export folde
     uv run --with pyjwt --with cryptography python -I ios/scripts/asc_version.py \
         <key> prepare <build> [--dry-run] [--replace-screenshots]
 
-`survey` reads the App Store version named by `MARKETING_VERSION`. `prepare` finds or creates its
+`survey` reads the App Store version named by `MARKETING_VERSION`, from draft through App Review.
+`prepare` finds or creates its
 draft and attaches a valid build for that version. It checks `listing.json` and the generated
 copies before it writes. It sets the en-US listing, including What's New for an update, manual
 release, review contact and notes, free pricing and availability. It reads the changes back.
 The review contact comes from TestFlight and its values are masked in the output.
 
 `--dry-run` reads App Store Connect and prints planned writes with placeholders for new records.
-Use `--path A` to prepare an update after version 1.0 reaches `READY_FOR_DISTRIBUTION`.
+Use `--path A` to prepare an update once the version before it (1.0 for 1.1, 1.1 for 1.2)
+reaches `READY_FOR_DISTRIBUTION`.
 Use `--path B` after version 1.0 reaches `DEVELOPER_REJECTED`.
 Path B renames that record to `MARKETING_VERSION` and omits What's New for the first release.
 A dry run of either path shows the required manual step while version 1.0 awaits release.

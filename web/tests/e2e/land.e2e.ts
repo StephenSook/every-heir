@@ -102,7 +102,7 @@ test('a_refused_court_family_shows_an_accessible_stop_card', async ({ page }, te
   await expectAccessible(page, testInfo);
 });
 
-test('unknown_court_family_stops_before_loading_the_engine', async ({ page }) => {
+test('unknown_court_family_stops_before_loading_the_engine', async ({ page }, testInfo) => {
   const requests: string[] = [];
   const errors: string[] = [];
   page.on('request', (request) => requests.push(new URL(request.url()).pathname));
@@ -112,6 +112,14 @@ test('unknown_court_family_stops_before_loading_the_engine', async ({ page }) =>
   const back = page.getByRole('link', { name: 'Back to Reed' });
   await expect(back).toHaveAttribute('href', '#/');
   await expect(page.locator('.land-stage')).toHaveCount(0);
+  // It lists the nine court families, each a link to its land with its verdict, and keeps the menu.
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  const links = page.locator('.unknown-families a');
+  await expect(links).toHaveCount(9);
+  await expect(links.filter({ hasText: 'Bell v. Carter' })).toHaveAttribute('href', '#/?family=bell-v-carter');
+  await expect(links.filter({ hasText: 'Reed v. Norman' })).toHaveAttribute('href', '#/');
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true })).toHaveCount(1);
+  await expectAccessible(page, testInfo);
   expect(requests.filter((path) => /\/exports\/|relate\.worker-|\.wasm$/.test(path))).toEqual([]);
   expect(page.workers()).toHaveLength(0);
   expect(errors).toEqual([]);
