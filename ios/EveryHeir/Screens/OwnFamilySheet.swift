@@ -12,7 +12,7 @@ struct OwnFamilySheet: View {
     @State private var card: StopCard?
     @State private var message = ""
     @State private var privacyExpanded = false
-    /// "Work out shares" pressed with a spouse in two marriages: the line under the fields shows
+    /// "Work out shares" pressed with a marriage entered twice: the line under the fields shows
     /// the form's current duplicate until there is none, as the page's does.
     @State private var duplicateShown = false
     @FocusState private var typing: Bool
@@ -109,6 +109,9 @@ struct OwnFamilySheet: View {
                         duplicateShown = false
                     }
                 }
+                // Any change to the form takes a stop card away: it described the facts as they
+                // were, and the page clears it on a marriage, sex, name or date change.
+                .onChange(of: entry) { _ in card = nil }
                 .onChange(of: exampleLoads) { _ in showElection(scroller) }
                 .onChange(of: electionShown) { _ in showElection(scroller) }
             }
@@ -207,6 +210,9 @@ struct OwnFamilySheet: View {
             ForEach(Array(entry.marriages.enumerated()), id: \.element.id) { index, marriage in
                 row("Marriage \(index + 1)") {
                     choice(
+                        "Married to", "marriage-\(index + 1)-partner",
+                        Binding(get: { marriage.partner }, set: { entry.marry(marriage.id, partner: $0) }), partners)
+                    choice(
                         "Surviving spouse", "marriage-\(index + 1)-spouse",
                         Binding(get: { marriage.spouse }, set: { entry.marry(marriage.id, spouse: $0) }),
                         [("", "Choose a person")] + people(includeHolder: false))
@@ -266,6 +272,15 @@ struct OwnFamilySheet: View {
                 .buttonStyle(EdgeButtonStyle())
                 .accessibilityIdentifier("add-link")
         }
+    }
+
+    /// "Married to": the first holder, the default, then every heir. Before the first holder's name
+    /// is typed the page offers "First holder"; a holder and an heir who share a name are numbered,
+    /// as in the parent picker.
+    private var partners: [(String, String)] {
+        entry.holder.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? [(OwnFamilyEntry.holderID, "First holder")] + people(includeHolder: false)
+            : people(includeHolder: true)
     }
 
     private var electionShown: Bool {
@@ -336,7 +351,7 @@ struct OwnFamilySheet: View {
         typing = false
         card = nil
         message = ""
-        // A spouse in two marriages stops here, before anything reaches the engine.
+        // A marriage entered twice stops here, before anything reaches the engine.
         if entry.duplicateMarriage != nil {
             duplicateShown = true
             return

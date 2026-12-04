@@ -87,7 +87,7 @@ class OwnFamilyTest {
             e = e.rename(id, name).heir(id) { it.copy(evidence = Evidence.Alive, day = "1955-01-01") }
         }
         e = e.addMarriage()
-        e = e.marry(e.marriages[0].id, e.heirs[0].id).sex(e.marriages[0].id, "F").copy(election = election)
+        e = e.marry(e.marriages[0].id, e.heirs[0].id).sex(e.marriages[0].id, "F").elect(election)
         e = e.addChildLink()
         return e.relink(e.children[0].id, child = e.heirs[1].id, parent = OwnFamilyEntry.holderId).answer(e.children[0].id, true)
     }
@@ -217,7 +217,7 @@ class OwnFamilyTest {
         assertFalse("the era starts after the death", e.electionNeeded(listOf(OwnFamilyEntry.ElectionEra("2010-05-02", null))))
         assertFalse("the era ended", e.electionNeeded(listOf(OwnFamilyEntry.ElectionEra("1900-01-01", "2010-05-01"))))
         assertFalse("no wife survives", e.sex(e.marriages[0].id, "M").electionNeeded(era))
-        val dower = e.copy(election = "dower")
+        val dower = e.elect("dower")
         val holder = (ready(dower, era).entries[0] as StoreRunner.Entry.Person).person
         assertEquals("dower", holder.spouseElection)
         val unasked = (ready(dower).entries[0] as StoreRunner.Entry.Person).person
@@ -225,35 +225,35 @@ class OwnFamilyTest {
     }
 
     /**
-     * The web e2e's fillOwnFamily, each edit through [OwnFamilyEntry.edited] as the form's are:
+     * The web e2e's fillOwnFamily, each edit made one at a time as the form makes them:
      * Parent, Home tract, 1/1, died 2010-05-01; Child and Spouse known alive on 2015-01-01; Spouse
      * married to Parent, female; Child linked to Parent, its question not yet answered.
      */
     private fun webFamily(): OwnFamilyEntry {
-        var e = OwnFamilyEntry().edited { it.rename(OwnFamilyEntry.holderId, "Parent") }
-            .edited { it.copy(tract = "Home tract") }.edited { it.copy(share = "1/1") }.edited { it.copy(death = "2010-05-01") }
+        var e = OwnFamilyEntry().let { it.rename(OwnFamilyEntry.holderId, "Parent") }
+            .let { it.copy(tract = "Home tract") }.let { it.copy(share = "1/1") }.let { it.copy(death = "2010-05-01") }
         for (name in listOf("Child", "Spouse")) e = withHeir(e, name, Evidence.Alive, "2015-01-01")
-        e = e.edited { it.addMarriage() }
+        e = e.let { it.addMarriage() }
         val marriage = e.marriages[0].id
         val spouse = id(e, "Spouse")
-        e = e.edited { it.marry(marriage, spouse) }.edited { it.sex(marriage, "F") }.edited { it.addChildLink() }
+        e = e.let { it.marry(marriage, spouse) }.let { it.sex(marriage, "F") }.let { it.addChildLink() }
         val link = e.children[0].id
         val child = id(e, "Child")
-        return e.edited { it.relink(link, child = child, parent = OwnFamilyEntry.holderId) }
+        return e.let { it.relink(link, child = child, parent = OwnFamilyEntry.holderId) }
     }
 
     /** Adds an heir and fills the row in the page's order: name, survival evidence, date. */
     private fun withHeir(e: OwnFamilyEntry, name: String, evidence: Evidence, day: String): OwnFamilyEntry {
-        val added = e.edited { it.addHeir() }
+        val added = e.let { it.addHeir() }
         val id = added.heirs.last().id
-        return added.edited { it.rename(id, name) }.edited { it.heir(id) { h -> h.copy(evidence = evidence) } }
-            .edited { it.heir(id) { h -> h.copy(day = day) } }
+        return added.let { it.rename(id, name) }.let { it.heir(id) { h -> h.copy(evidence = evidence) } }
+            .let { it.heir(id) { h -> h.copy(day = day) } }
     }
 
     private fun id(e: OwnFamilyEntry, name: String) = e.heirs.first { it.name == name }.id
 
     /** The child link's question answered yes. */
-    private fun yes(e: OwnFamilyEntry) = e.edited { it.answer(it.children[0].id, true) }
+    private fun yes(e: OwnFamilyEntry) = e.let { it.answer(it.children[0].id, true) }
 
     private fun day(attempt: FamilyStore.OwnAttempt?): String =
         ((attempt as? FamilyStore.OwnAttempt.Shown)?.snapshot ?: throw AssertionError("not shown: $attempt")).days.single().day.toString()
@@ -265,15 +265,15 @@ class OwnFamilyTest {
     @Test
     fun theElectionIsNotAskedWhenTheEngineWillRefuseSurvivorship() {
         val eras = store.electionEras()
-        var e = webFamily().edited { it.copy(death = "1950-01-01 to 1950-12-31") }
+        var e = webFamily().let { it.copy(death = "1950-01-01 to 1950-12-31") }
         val child = id(e, "Child")
-        e = yes(e.edited { it.heir(child) { h -> h.copy(evidence = Evidence.Died) } }.edited { it.heir(child) { h -> h.copy(day = "1950-06-01") } })
+        e = yes(e.let { it.heir(child) { h -> h.copy(evidence = Evidence.Died) } }.let { it.heir(child) { h -> h.copy(day = "1950-06-01") } })
         val wife = id(e, "Spouse")
-        e = e.edited { it.rename(wife, "Wife") }.edited { it.heir(wife) { h -> h.copy(day = "1960-01-01") } }
-        e = withHeir(e, "Grandchild", Evidence.Alive, "1960-01-01").edited { it.addChildLink() }
+        e = e.let { it.rename(wife, "Wife") }.let { it.heir(wife) { h -> h.copy(day = "1960-01-01") } }
+        e = withHeir(e, "Grandchild", Evidence.Alive, "1960-01-01").let { it.addChildLink() }
         val link = e.children[1].id
         val grandchild = id(e, "Grandchild")
-        e = e.edited { it.relink(link, child = grandchild, parent = child) }.edited { it.answer(link, true) }
+        e = e.let { it.relink(link, child = grandchild, parent = child) }.let { it.answer(link, true) }
 
         assertTrue(e.submittable)
         assertFalse(e.electionNeeded(eras))
@@ -289,17 +289,18 @@ class OwnFamilyTest {
         val eras = store.electionEras()
         var e = webFamily()
         val wife = id(e, "Spouse")
-        e = yes(e.edited { it.rename(wife, "Wife") }.edited { it.copy(death = "1950-05-01") })
+        e = yes(e.let { it.rename(wife, "Wife") }.let { it.copy(death = "1950-05-01") })
         val first = e.marriages[0].id
-        e = e.edited { it.sex(first, "M") }.edited { it.addMarriage() }
+        e = e.let { it.sex(first, "M") }.let { it.addMarriage() }
         val second = e.marriages[1].id
-        e = e.edited { it.marry(second, wife) }.edited { it.sex(second, "F") }
+        e = e.let { it.marry(second, wife) }.let { it.sex(second, "F") }
 
-        val message = "Wife is in more than one marriage. Enter each marriage once."
+        // The page's words since 7ca398b: the two people in the marriage, the partner first.
+        val message = "Parent and Wife are in more than one marriage row. Enter each marriage once."
         assertEquals(message, e.duplicateMarriage)
         assertFalse("no election is asked", e.electionNeeded(eras))
         assertEquals(Checked.Message(message), e.check(eras))
-        val empty = e.edited { it.copy(tract = "") }
+        val empty = e.let { it.copy(tract = "") }
         assertFalse(empty.complete)
         assertTrue("the press reports it even with a field empty, as the page does", empty.submittable)
         assertEquals(Checked.Message(message), empty.check(eras))
@@ -308,7 +309,7 @@ class OwnFamilyTest {
         assertEquals(FamilyStore.OwnAttempt.Message(message), store.startOwn(e, eras))
         assertEquals("nothing reaches the engine", before, files())
 
-        e = e.edited { it.sex(first, "F") }.edited { it.removeMarriage(second) }
+        e = e.let { it.sex(first, "F") }.let { it.removeMarriage(second) }
         assertNull(e.duplicateMarriage)
         assertTrue(e.electionNeeded(eras))
     }
@@ -317,16 +318,16 @@ class OwnFamilyTest {
     @Test
     fun theWidowsElectionStaysWhileADateIsRetyped() {
         val eras = store.electionEras()
-        var e = yes(webFamily().edited { it.copy(death = "1950-05-01") })
-        e = e.edited { it.copy(election = "dower") }
-        e = e.edited { it.copy(death = "1950-05-0") }
+        var e = yes(webFamily().let { it.copy(death = "1950-05-01") })
+        e = e.elect("dower")
+        e = e.let { it.copy(death = "1950-05-0") }
         assertFalse(e.electionNeeded(eras))
-        e = e.edited { it.copy(death = "1950-05-02") }
+        e = e.let { it.copy(death = "1950-05-02") }
         assertTrue(e.electionNeeded(eras))
         assertEquals("dower", e.election)
         // The same while the widow's evidence date is cleared and typed again.
         val wife = id(e, "Spouse")
-        for (day in listOf("", "2", "2015-01-0", "2015-01-01")) e = e.edited { it.heir(wife) { h -> h.copy(day = day) } }
+        for (day in listOf("", "2", "2015-01-0", "2015-01-01")) e = e.let { it.heir(wife) { h -> h.copy(day = day) } }
         assertEquals("dower", e.election)
 
         store.open()
@@ -337,18 +338,18 @@ class OwnFamilyTest {
     @Test
     fun theWidowsElectionStaysWhenASpouseWhoNeverQualifiedChanges() {
         val eras = store.electionEras()
-        var e = yes(webFamily().edited { it.copy(death = "1950-05-01") })
+        var e = yes(webFamily().let { it.copy(death = "1950-05-01") })
         val wife = id(e, "Spouse")
-        e = e.edited { it.rename(wife, "Wife") }.edited { it.heir(wife) { h -> h.copy(day = "1960-01-01") } }
-        e = withHeir(e, "Husband", Evidence.Died, "1940-01-01").edited { it.addMarriage() }
+        e = e.let { it.rename(wife, "Wife") }.let { it.heir(wife) { h -> h.copy(day = "1960-01-01") } }
+        e = withHeir(e, "Husband", Evidence.Died, "1940-01-01").let { it.addMarriage() }
         val husband = id(e, "Husband")
         val second = e.marriages[1].id
-        e = e.edited { it.marry(second, husband) }.edited { it.sex(second, "M") }
+        e = e.let { it.marry(second, husband) }.let { it.sex(second, "M") }
 
-        e = e.edited { it.copy(election = "dower") }
-        e = e.edited { it.heir(husband) { h -> h.copy(day = "1945-01-01") } }
+        e = e.elect("dower")
+        e = e.let { it.heir(husband) { h -> h.copy(day = "1945-01-01") } }
         assertEquals("dower", e.election)
-        e = e.edited { it.copy(death = "1950-06-01") }
+        e = e.let { it.copy(death = "1950-06-01") }
         assertEquals("dower", e.election)
 
         store.open()
@@ -359,19 +360,19 @@ class OwnFamilyTest {
     @Test
     fun theWidowsElectionClearsWhenTheSpouseChanges() {
         val eras = store.electionEras()
-        var e = yes(webFamily().edited { it.copy(death = "1950-05-01") })
+        var e = yes(webFamily().let { it.copy(death = "1950-05-01") })
         e = withHeir(e, "Second spouse", Evidence.Alive, "1951-01-01")
         val first = e.marriages[0].id
-        e = withHeir(e, "Other spouse", Evidence.Died, "1949-01-01").edited { it.addMarriage() }
+        e = withHeir(e, "Other spouse", Evidence.Died, "1949-01-01").let { it.addMarriage() }
         val second = e.marriages[1].id
         val other = id(e, "Other spouse")
-        e = e.edited { it.marry(second, other) }.edited { it.sex(second, "F") }
-        e = e.edited { it.copy(election = "dower") }
+        e = e.let { it.marry(second, other) }.let { it.sex(second, "F") }
+        e = e.elect("dower")
 
         val replacement = id(e, "Second spouse")
-        e = e.edited { it.marry(first, replacement) }
+        e = e.let { it.marry(first, replacement) }
         assertFalse(e.electionNeeded(eras))
-        e = e.edited { it.sex(first, "F") }
+        e = e.let { it.sex(first, "F") }
         assertTrue(e.electionNeeded(eras))
         assertEquals("", e.election)
         store.open()
@@ -382,27 +383,133 @@ class OwnFamilyTest {
     @Test
     fun theWidowsElectionClearsWhenADifferentSpouseQualifies() {
         val eras = store.electionEras()
-        var e = yes(webFamily().edited { it.copy(death = "1950-05-01") })
+        var e = yes(webFamily().let { it.copy(death = "1950-05-01") })
         val firstWife = id(e, "Spouse")
-        e = e.edited { it.rename(firstWife, "First wife") }
-        e = withHeir(e, "Second spouse", Evidence.Died, "1949-01-01").edited { it.addMarriage() }
+        e = e.let { it.rename(firstWife, "First wife") }
+        e = withHeir(e, "Second spouse", Evidence.Died, "1949-01-01").let { it.addMarriage() }
         val secondSpouse = id(e, "Second spouse")
         val second = e.marriages[1].id
-        e = e.edited { it.marry(second, secondSpouse) }.edited { it.sex(second, "F") }
+        e = e.let { it.marry(second, secondSpouse) }.let { it.sex(second, "F") }
 
-        e = e.edited { it.copy(election = "dower") }
-        e = e.edited { it.copy(tract = "Updated tract") }.edited { it.rename(firstWife, "First wife renamed") }
+        e = e.elect("dower")
+        e = e.let { it.copy(tract = "Updated tract") }.let { it.rename(firstWife, "First wife renamed") }
         assertEquals("dower", e.election)
 
-        e = e.edited { it.heir(firstWife) { h -> h.copy(day = "1949-01-01") } }
-            .edited { it.heir(firstWife) { h -> h.copy(evidence = Evidence.Died) } }
+        e = e.let { it.heir(firstWife) { h -> h.copy(day = "1949-01-01") } }
+            .let { it.heir(firstWife) { h -> h.copy(evidence = Evidence.Died) } }
         assertFalse(e.electionNeeded(eras))
-        e = e.edited { it.heir(secondSpouse) { h -> h.copy(evidence = Evidence.Alive) } }
-            .edited { it.heir(secondSpouse) { h -> h.copy(day = "1951-01-01") } }
+        e = e.let { it.heir(secondSpouse) { h -> h.copy(evidence = Evidence.Alive) } }
+            .let { it.heir(secondSpouse) { h -> h.copy(day = "1951-01-01") } }
         assertTrue(e.electionNeeded(eras))
         assertEquals("", e.election)
         store.open()
         assertEquals("election_unknown", refused(store.startOwn(e, eras)).code)
+    }
+
+    /**
+     * The web's "Married to" (9af67cf): a new row is married to the first holder, a marriage to an
+     * heir is sent with that heir, and the first holder's own death counts only their marriages.
+     */
+    @Test
+    fun aMarriageToAnHeirIsSentWithThatHeirAndLeftOutOfTheFirstHoldersDeath() {
+        var e = withHeir(yes(webFamily()), "Child's widow", Evidence.Alive, "2015-01-01").addMarriage()
+        val row = e.marriages[1].id
+        assertEquals("a new row is married to the first holder", OwnFamilyEntry.holderId, e.marriages[1].partner)
+        e = e.partner(row, id(e, "Child")).marry(row, id(e, "Child's widow")).sex(row, "F")
+        assertEquals(listOf(id(e, "Spouse")), e.status(emptyList())?.spouses?.map { it.id })
+        assertEquals(
+            listOf(
+                StoreRunner.Entry.Marriage(OwnFamilyEntry.holderId, id(e, "Spouse")),
+                StoreRunner.Entry.Marriage(id(e, "Child"), id(e, "Child's widow")),
+            ),
+            ready(e).entries.filterIsInstance<StoreRunner.Entry.Marriage>(),
+        )
+    }
+
+    /**
+     * The web's duplicate check (7ca398b): the two people in a marriage, in either order. One person
+     * can be in two marriages to different people, such as a widow of two husbands.
+     */
+    @Test
+    fun aMarriageIsEnteredTwiceOnlyWhenTheSameTwoPeopleAreInIt() {
+        var e = withHeir(webFamily(), "Second husband", Evidence.Died, "2005-01-01").addMarriage()
+        e = e.partner(e.marriages[1].id, id(e, "Second husband")).marry(e.marriages[1].id, id(e, "Spouse"))
+            .sex(e.marriages[1].id, "F")
+        assertNull("a widow of two husbands is in two marriages", e.duplicateMarriage)
+        e = e.addMarriage()
+        e = e.partner(e.marriages[2].id, id(e, "Spouse")).marry(e.marriages[2].id, id(e, "Second husband"))
+        assertEquals(
+            "Spouse and Second husband are in more than one marriage row. Enter each marriage once.", e.duplicateMarriage,
+        )
+        e = e.removeMarriage(e.marriages[2].id).rename(OwnFamilyEntry.holderId, "").addMarriage()
+        e = e.marry(e.marriages[2].id, id(e, "Spouse"))
+        assertEquals(
+            "an unnamed first holder is the page's \"First holder\"",
+            "First holder and Spouse are in more than one marriage row. Enter each marriage once.", e.duplicateMarriage,
+        )
+    }
+
+    /** The page's "Choose the same sex for <name> in each marriage." (7ca398b). */
+    @Test
+    fun aSpouseInTwoMarriagesHasTheSameSexInBoth() {
+        var e = withHeir(yes(webFamily()), "Second husband", Evidence.Died, "2005-01-01").addMarriage()
+        val row = e.marriages[1].id
+        e = e.partner(row, id(e, "Second husband")).marry(row, id(e, "Spouse")).sex(row, "M")
+        assertEquals(Checked.Message("Choose the same sex for Spouse in each marriage."), e.check(emptyList()))
+        assertTrue("the same sex did not check", e.sex(row, "F").check(emptyList()) is Checked.Ready)
+    }
+
+    /** The page's "A marriage needs two different people." (9af67cf). */
+    @Test
+    fun aMarriageNeedsTwoDifferentPeople() {
+        val e = yes(webFamily()).let { it.partner(it.marriages[0].id, id(it, "Spouse")) }
+        assertEquals(Checked.Message("A marriage needs two different people."), e.check(emptyList()))
+    }
+
+    /** Removing an heir removes the marriages they are in on either side, as the page does. */
+    @Test
+    fun removingAnHeirRemovesEveryMarriageTheyAreIn() {
+        var e = withHeir(webFamily(), "Child's widow", Evidence.Alive, "2015-01-01").addMarriage()
+        e = e.partner(e.marriages[1].id, id(e, "Child")).marry(e.marriages[1].id, id(e, "Child's widow"))
+        assertEquals(listOf(id(e, "Spouse")), e.removeHeir(id(e, "Child")).marriages.map { it.spouse })
+    }
+
+    /**
+     * The web's 2c8c1f7: an heir's marriage entered twice doesn't hide the first holder's widow or
+     * the election question, though the form still stops before working out shares.
+     */
+    @Test
+    fun anHeirsMarriageEnteredTwiceLeavesTheFirstHoldersElectionAsked() {
+        val eras = store.electionEras()
+        var e = withHeir(yes(webFamily().copy(death = "1950-05-01")), "Child's wife", Evidence.Alive, "1960-01-01")
+        repeat(2) {
+            e = e.addMarriage()
+            val row = e.marriages.last().id
+            e = e.partner(row, id(e, "Child")).marry(row, id(e, "Child's wife")).sex(row, "F")
+        }
+        val message = "Child and Child's wife are in more than one marriage row. Enter each marriage once."
+        assertEquals(message, e.duplicateMarriage)
+        assertTrue(e.electionNeeded(eras))
+        assertEquals(Checked.Message(message), e.check(eras))
+    }
+
+    /**
+     * The web's 40ef0b5: a second row whose spouse is chosen before its "Married to" gives the first
+     * holder two widows for a moment. The answer comes back once the row is the heir's.
+     */
+    @Test
+    fun theWidowsElectionStaysWhileASecondRowIsTheFirstHoldersForAMoment() {
+        val eras = store.electionEras()
+        var e = yes(webFamily().copy(death = "1950-05-01")).elect("dower")
+        e = withHeir(e, "Child's wife", Evidence.Alive, "1960-01-01").addMarriage()
+        val row = e.marriages[1].id
+        e = e.marry(row, id(e, "Child's wife")).sex(row, "F")
+        assertFalse("two widows: the engine refuses two_spouses", e.electionNeeded(eras))
+        e = e.partner(row, id(e, "Child"))
+        assertTrue(e.electionNeeded(eras))
+        assertEquals("dower", e.election)
+        store.open()
+        assertEquals("1950-05-01", day(store.startOwn(e, eras)))
     }
 
     /** The eras the app reads with election_eras are the shipped rules-only store's Rule nodes that need one. */

@@ -106,6 +106,9 @@ def test_test_function_counts_match_the_sources() -> None:
     ):
         row = rf"\| `{re.escape(directory)}` \| (\d+) \|"
         assert one(row, text) == (count(pattern, directory, glob),), directory
+    # The sentence under the table names the iPhone UI count again.
+    ui = count(swift, "ios/EveryHeirUITests", "*.swift")
+    assert one(r"One of the (\d+) iPhone UI functions", text) == (ui,)
 
 
 def test_the_record_names_the_versions_the_build_files_set() -> None:

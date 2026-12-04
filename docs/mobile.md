@@ -291,11 +291,29 @@ The phones check that each typed evidence date has the form YYYY-MM-DD. A date w
 form is checked at its own call. A backwards death range is `bad_date_range` at the first
 holder's call. An heir's evidence date that is not a real day is `bad_value` at that heir's call.
 
+Each marriage row has **Married to**, **Surviving spouse** and **Spouse's sex**, as the page's
+rows have since `9af67cf`. "Married to" is the first holder by default, or any heir. The spouse
+is always an heir. The app enters each marriage between those two people, so an heir's widow is
+married to that heir and takes from that heir's death, not the first holder's. The form stops
+before any call on these entry errors, in the page's words:
+
+- two rows with the same two people, in either order: "<name> and <name> are in more than one
+  marriage row. Enter each marriage once.";
+- a row with the same person twice: "A marriage needs two different people.";
+- a spouse given two sexes: "Choose the same sex for <name> in each marriage."
+
+One person can be in two marriages to different people, such as a widow of two husbands. In an
+entered family, the settled death of an heir who is in no marriage gets one more line on the
+worksheet, before the engine's assumptions: "No surviving spouse was entered for <name>. This
+assumes none survived." The engine settles that death as if no spouse survived, so the
+worksheet says so. App Store build 1.1 (10) came from `919c6b7`, before this change. It marries
+every spouse to the first holder.
+
 `StoreSettle.settleAll` on iPhone and `StoreRunner.settleAll` on Android work through recorded
 deaths in date order. They settle a death when the person held an original share or received one
 from an earlier settlement. The first refusal stops the replay. An entry refusal or a refusal
 before any death settles shows the stop card under "Shares stopped" and keeps the family on
-screen. A later refusal leaves the earlier settlements available. The timeline includes the
+screen. Any change to the form removes the card, since it described the facts as they were. A later refusal leaves the earlier settlements available. The timeline includes the
 refused death and explains the stop. The family opens at its latest settled date. If an opening
 share does not fit 64 bits, `share_arithmetic_out_of_range` stops the form.
 
@@ -303,9 +321,14 @@ On success, the engine cell includes `RULES VERIFIED ON THIS PHONE`. The workshe
 child-link sentence on its share path. **Back to court family** checks the shipped store again.
 
 The widow's election appears when a rule era that needs it spans the first holder's death and
-both a wife and a child line survive. It stays hidden when an earlier check, such as unclear
-survivorship or a descent beyond the limit, would stop the settlement. A different qualifying
-widow clears the previous answer. The apps read the rule eras with `cypher/election_eras.cypher`
+both the first holder's wife and a child line survive. It counts only the first holder's own
+marriages. Only one of those marriages entered twice hides it, not a duplicate among the heirs' marriages. It
+stays hidden when an earlier check, such as unclear survivorship or a descent beyond the limit,
+would stop the settlement. The answer stays with the widows it was given for, as the page's does
+since `40ef0b5`. It reads as "Unknown" while a different widow qualifies, or two widows qualify
+for a moment, and it comes back when the same widow qualifies again. The form asks the election
+only for the first holder's death. An heir's death before April 8, 1968 that leaves a widow and
+a child line is refused as `election_unknown`. The apps read the rule eras with `cypher/election_eras.cypher`
 from the rules-only store opened read-only. **Work out shares** stays off until that read ends.
 A test compares the eras with the rules-only store's export
 (`data/export/rules-only.json`, its Rule nodes with `requires_election`), and a test enters a

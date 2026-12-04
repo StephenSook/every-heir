@@ -16,11 +16,10 @@ internal data class OwnFamilyEntry(
     val heirs: List<Heir> = emptyList(),
     val marriages: List<Marriage> = emptyList(),
     val children: List<ChildLink> = emptyList(),
-    /** The widow's election: empty for Unknown, or child_part, dower, none. */
-    val election: String = "",
     private val made: Int = 0,
-    /** The last qualifying widows the form saw, as [edited] records them; never empty once set. */
-    private val lastWidowKey: List<String> = emptyList(),
+    /** The widow's election as last chosen ([elect]), and the first holder's qualifying widows it was chosen for. */
+    private val chosenElection: String = "",
+    private val electionFor: List<String> = emptyList(),
 ) {
     enum class Evidence(val wire: String) { Alive("alive"), Died("died") }
 
@@ -34,8 +33,12 @@ internal data class OwnFamilyEntry(
 
         fun withDay(day: String) = copy(day = day, diedTo = null)
     }
-    /** [sex] is "F", "M", or empty until chosen. */
-    data class Marriage(val id: String, val spouse: String = "", val sex: String = "")
+    /**
+     * A marriage between [partner], the person under "Married to" (the first holder by default, or
+     * any heir), and [spouse], who is always an heir, as the page's rows are since 9af67cf. [sex] is
+     * "F", "M", or empty until chosen.
+     */
+    data class Marriage(val id: String, val spouse: String = "", val sex: String = "", val partner: String = holderId)
     /** [eligible] is the answer to the inheritance question: null until chosen. */
     data class ChildLink(val id: String, val child: String = "", val parent: String = "", val eligible: Boolean? = null)
     /** A rule era that needs the widow's election, as election_eras reads it. */
@@ -69,10 +72,10 @@ internal data class OwnFamilyEntry(
     fun addMarriage() = copy(marriages = marriages + Marriage("marriage-${made + 1}"), made = made + 1)
     fun addChildLink() = copy(children = children + ChildLink("link-${made + 1}"), made = made + 1)
 
-    /** Removing an heir removes their marriages and child links, as the web does. */
+    /** Removing an heir removes every marriage they are in, on either side, and their child links, as the web does. */
     fun removeHeir(id: String) = copy(
         heirs = heirs.filter { it.id != id },
-        marriages = marriages.filter { it.spouse != id },
+        marriages = marriages.filter { it.spouse != id && it.partner != id },
         children = children.filter { it.child != id && it.parent != id },
     )
 
@@ -98,38 +101,37 @@ internal data class OwnFamilyEntry(
         copy(children = children.map { if (it.id == id) it.copy(eligible = eligible) else it })
 
     /**
-     * A changed spouse clears the spouse's sex, as the web does. [edited] asks the widow's election
-     * again once a different widow qualifies.
+     * A changed spouse clears the spouse's sex, as the web does. The widow's election reads as
+     * Unknown once a different widow qualifies ([election]).
      */
     fun marry(id: String, spouse: String) =
         copy(marriages = marriages.map { if (it.id == id) it.copy(spouse = spouse, sex = "") else it })
 
+    /** The person under "Married to": the first holder or an heir. The spouse's sex stays, as the page keeps it. */
+    fun partner(id: String, partner: String) =
+        copy(marriages = marriages.map { if (it.id == id) it.copy(partner = partner) else it })
+
     fun sex(id: String, sex: String) = copy(marriages = marriages.map { if (it.id == id) it.copy(sex = sex) else it })
 
     /**
-     * The qualifying widows, as the web keys the widow's election (ca7bef9 and 3c02e6c on
-     * lane/web): the chosen spouses who are female and survive the death, by id. Empty while the
-     * death date is unfinished or a spouse is in two marriages.
+     * The first holder's qualifying widows: their own spouses who are female and survive their death, by
+     * id. Empty while the death date is unfinished or one of their own marriages is entered twice.
      */
     private val widowKey: List<String>
         get() = status(emptyList())?.spouses.orEmpty()
             .filter { it.sex == "F" && it.status == OwnFamilyStatus.Status.Survives }.map { it.id }.sorted()
 
     /**
-     * [change] applied as the form applies every edit. The widow's election keeps its answer until
-     * the set of qualifying widows changes from one set to a different one, as the web's does: a
-     * spouse who never qualified, a moved death date that keeps the same widow, names and the
-     * tract leave it, and a moment with no qualifying widow (a date being retyped) leaves it too.
+     * The widow's election: empty for Unknown, or child_part, dower, none. It is tied to the first
+     * holder's qualifying widows at the moment it was chosen, as the page's is since 40ef0b5, and
+     * reads as Unknown while they are not the first holder's qualifying widows: a different widow, two widows for a
+     * moment, or none while a date is retyped. The answer comes back when they are again.
      */
-    fun edited(change: (OwnFamilyEntry) -> OwnFamilyEntry): OwnFamilyEntry {
-        val next = change(this)
-        val key = next.widowKey
-        return when {
-            key.isEmpty() -> next
-            next.lastWidowKey.isNotEmpty() && next.lastWidowKey != key -> next.copy(election = "", lastWidowKey = key)
-            else -> next.copy(lastWidowKey = key)
-        }
-    }
+    val election: String
+        get() = if (electionFor.isNotEmpty() && electionFor == widowKey) chosenElection else ""
+
+    /** The widow's election chosen for the first holder's qualifying widows as they are now. */
+    fun elect(answer: String) = copy(chosenElection = answer, electionFor = widowKey)
 
     /**
      * The form filled from the court family's [example], replacing what was entered, as the web's
@@ -141,11 +143,9 @@ internal data class OwnFamilyEntry(
         var made = made
         val marriages = example.marriages.map { (spouse, sex) -> Marriage("marriage-${++made}", spouse, sex) }
         val children = example.children.map { ChildLink("link-${++made}", it, holderId, eligible = true) }
-        val next = OwnFamilyEntry(
-            example.holder, example.tract, example.share, example.death, example.heirs, marriages, children,
-            election = "", made = made,
+        return OwnFamilyEntry(
+            example.holder, example.tract, example.share, example.death, example.heirs, marriages, children, made = made,
         )
-        return next.copy(lastWidowKey = next.widowKey.ifEmpty { lastWidowKey })
     }
 
     // What the form shows
@@ -174,27 +174,44 @@ internal data class OwnFamilyEntry(
             return from to match.groupValues[2].ifEmpty { from }
         }
 
+    /** A person's name as the marriage messages give it: an unnamed first holder is "First holder". */
+    private fun personName(id: String): String =
+        if (id == holderId) holder.trim().ifEmpty { "First holder" } else name(id).orEmpty()
+
     /**
-     * The same spouse in two marriage rows, in the web's words (cbe14c6 on lane/web): an entry
-     * error, shown beside the marriage rows and on "Work out shares", with no election asked and
-     * nothing sent to the engine. Null when each spouse is in one marriage.
+     * A marriage entered twice, in the web's words (7ca398b on main): an entry error, shown beside
+     * the marriage rows and on "Work out shares", with nothing sent to the engine. Null when no two
+     * rows marry the same two people.
      */
     val duplicateMarriage: String?
+        get() = repeatedMarriage(marriages)?.let {
+            "${personName(it.partner)} and ${personName(it.spouse)} are in more than one marriage row. Enter each marriage once."
+        }
+
+    /** The first holder's own marriages: the ones their death counts. */
+    private val holderMarriages: List<Marriage> get() = marriages.filter { it.partner == holderId }
+
+    /** A spouse entered with two different sexes in two marriages, by id, as the page's `sexConflict` finds it. */
+    private val sexConflict: String?
         get() {
-            val seen = mutableSetOf<String>()
-            val repeated = marriages.firstOrNull { it.spouse.isNotEmpty() && !seen.add(it.spouse) } ?: return null
-            return heirs.firstOrNull { it.id == repeated.spouse }?.let { duplicateMarriageMessage(it.name.trim()) }
+            val sexes = mutableMapOf<String, String>()
+            return marriages.firstOrNull { row ->
+                if (row.spouse.isEmpty() || row.sex.isEmpty()) return@firstOrNull false
+                val known = sexes.getOrPut(row.spouse) { row.sex }
+                known != row.sex
+            }?.spouse
         }
 
     /**
-     * Who outlived the first holder and whether the election is asked ([OwnFamilyStatus]), when the
-     * death date is whole and no spouse is in two marriages.
+     * Who outlived the first holder and whether the election is asked ([OwnFamilyStatus]), from
+     * their own marriages, when the death date is whole and none of those is entered twice. A
+     * duplicate among the heirs' marriages doesn't touch it, as on the page since 2c8c1f7.
      */
     fun status(eras: List<ElectionEra>): OwnFamilyStatus.Result? {
         val (from, to) = deathSpan ?: return null
-        if (duplicateMarriage != null) return null
+        if (repeatedMarriage(holderMarriages) != null) return null
         val eraNeedsElection = eras.any { it.start <= from && (it.end == null || to < it.end) }
-        return OwnFamilyStatus.of(holderId, from to to, eraNeedsElection, heirs, marriages, children)
+        return OwnFamilyStatus.of(holderId, from to to, eraNeedsElection, heirs, holderMarriages, children)
     }
 
     /** Whether the widow's election is asked: only when the engine would read the answer. */
@@ -206,18 +223,18 @@ internal data class OwnFamilyEntry(
     val complete: Boolean
         get() = listOf(holder, tract, share, death).none { it.isEmpty() } &&
             heirs.all { it.name.isNotEmpty() && it.evidence != null && it.day.isNotEmpty() } &&
-            marriages.all { it.spouse.isNotEmpty() && it.sex.isNotEmpty() } &&
+            marriages.all { it.partner.isNotEmpty() && it.spouse.isNotEmpty() && it.sex.isNotEmpty() } &&
             children.all { it.child.isNotEmpty() && it.parent.isNotEmpty() }
 
     /**
-     * Whether "Work out shares" can be pressed: every required field has a value, or a spouse is in
-     * two marriages, which the page reports on the press even with a field still empty.
+     * Whether "Work out shares" can be pressed: every required field has a value, or a marriage is
+     * entered twice, which the page reports on the press even with a field still empty.
      */
     val submittable: Boolean
         get() = complete || duplicateMarriage != null
 
     /**
-     * The web's checks in the web's order, then the calls. A spouse in two marriages is reported
+     * The web's checks in the web's order, then the calls. A marriage entered twice is reported
      * first, before an empty field, as the page reports it. A date in the right shape that is not
      * a real day is refused as bad_value at its own call, as the engine refuses it there: the
      * first holder's dates at the first call, an heir's at that heir's call ([Calls.stop]), so a
@@ -230,6 +247,8 @@ internal data class OwnFamilyEntry(
         val (fromText, toText) = deathSpan ?: return Checked.Message(deathMessage)
         val parts = sharePattern.matchEntire(share.trim()) ?: return Checked.Message(shareMessage)
         if (heirs.any { !dayPattern.matches(it.day) }) return Checked.Message(dayMessage)
+        if (marriages.any { it.partner == it.spouse }) return Checked.Message(twoPeopleMessage)
+        sexConflict?.let { return Checked.Message("Choose the same sex for ${personName(it)} in each marriage.") }
         if (children.any { it.eligible == false }) return Checked.Refused(childNotEligible)
         if (children.any { it.eligible == null }) return Checked.Refused(inheritanceUnconfirmed)
         val from = civilDate(fromText) ?: return Checked.Refused("bad_value")
@@ -262,7 +281,7 @@ internal data class OwnFamilyEntry(
             )
         }
         if (stop == null) {
-            entries += marriages.map { StoreRunner.Entry.Marriage(holderId, it.spouse) }
+            entries += marriages.map { StoreRunner.Entry.Marriage(it.partner, it.spouse) }
             entries += children.map { StoreRunner.Entry.Child(it.child, it.parent) }
         }
         return Checked.Ready(Calls(entries, children.map { Settle.ChildLink(it.child, it.parent) }, stop))
@@ -285,7 +304,16 @@ internal data class OwnFamilyEntry(
         /** The line shown once the court example is loaded, in the web's words. */
         const val courtExampleLine = "Filled from the 1899 court record. Answer the widow's election, then work out shares."
 
-        fun duplicateMarriageMessage(name: String) = "$name is in more than one marriage. Enter each marriage once."
+        const val twoPeopleMessage = "A marriage needs two different people."
+
+        /**
+         * The first row whose two people an earlier row already married, in either order, as the
+         * page's `repeatedMarriage` finds it. One person can be in two marriages to different people.
+         */
+        private fun repeatedMarriage(rows: List<Marriage>): Marriage? {
+            val seen = mutableSetOf<Set<String>>()
+            return rows.firstOrNull { it.partner.isNotEmpty() && it.spouse.isNotEmpty() && !seen.add(setOf(it.partner, it.spouse)) }
+        }
 
         fun eligibilityQuestion(child: String, parent: String) =
             "Is $child a birth child able to inherit from $parent: not adopted out, not born outside the marriage" +

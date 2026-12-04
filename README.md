@@ -84,6 +84,7 @@ Relate walks the family and keeps every share. Python splits one estate at a tim
 | How does the estate split? | Writes each share as a `PASSED_TO` edge inside one transaction and adds the shares up exactly ([write_shares.cypher](cypher/write_shares.cypher), [sum_shares.cypher](cypher/sum_shares.cypher)) | Decides whether the spouse takes, from the era and any election (`spouse_takes`). Works out each share: the spouse's first (the larger of a child's part and the era's floor), then equal parts down each surviving line (`plan_shares`). Rolls back unless the shares add up to 1 |
 | Is the family possible? | Refuses a child link that closes a loop of up to 30 links, and a marriage inside one line within 30 generations ([guard_add_child.cypher](cypher/guard_add_child.cypher), [guard_add_marriage.cypher](cypher/guard_add_marriage.cypher)). A longer loop is refused when a death in it settles | Refuses a family file that breaks the format (`load_family`) |
 | Who owns what on a date? | Follows every share path, multiplies the fractions along it, adds the paths up, and names each death whose date range covers that date ([holdings.cypher](cypher/holdings.cypher), [holdings_unclear.cypher](cypher/holdings_unclear.cypher)) | Prints each owner, and the statute line behind each share that passed at a death (`holdings`) |
+| Why does each owner hold that share? | Finds every path from an original holder to the owner along `HELD` and `PASSED_TO`, with each step's share, rule, quote and death range ([owner_path_steps.cypher](cypher/owner_path_steps.cypher), [path_citations.cypher](cypher/path_citations.cypher), [owner_paths.cypher](cypher/owner_paths.cypher)) | Prints each owner's paths in `everyheir holdings` (`_owner_lines`). The page multiplies along each line it reads and checks the line count and sum against holdings. The Android app attaches each step from the `PASSED_TO` edges and checks the count and sum against Relate's. The iPhone builds its lines from the settlement plans |
 
 <!-- FLAT-LOOKUP:START -->
 In Reed v. Norman, a one-level lookup of the first holder's heirs finds 1 of the 8 owners and gives J. C. Reed 1/2. Following every death finds all 8 and gives him 5/8 by two paths. The other four settled court families have one settled death each, so one level is enough there.
@@ -681,8 +682,8 @@ The 1982 and 1985 eras were read after the test was registered, so today's case 
 - Death order is checked against each death's earliest date, not a day someone was known to be alive, so the engine can refuse an order the record proves.
 - A what-if settles every recorded death before its date first, so the earlier death of someone who never held the land can stop it.
 - On Windows, run the quick start in WSL. Its pip fallback looks for `.venv-pip/bin`, which Windows Python doesn't make.
-- The page's own-family form asks the widow's election only for the first holder's death. An heir's death before April 8, 1968 that leaves a widow and a child line is refused as `election_unknown` and named, and the land still opens on the deaths before it.
-- The iPhone and Android apps marry every spouse you enter to the first holder, so enter only the first holder's spouse there. The page takes a spouse for any heir.
+- The own-family forms on the page and in both phone apps ask the widow's election only for the first holder's death. An heir's death before April 8, 1968 that leaves a widow and a child line is refused as `election_unknown` and named, and the land still opens on the deaths before it.
+- iPhone version 1.1 on the App Store marries every spouse to the first holder, so enter only the first holder's spouse there. The phone code in this repository has the "Married to" picker.
 
 ### License
 
