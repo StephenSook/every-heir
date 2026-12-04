@@ -7,8 +7,8 @@ app to 1.0.0 (1). The run records below apply to the builds and commits named in
 
 | Source directory | Test functions defined |
 |---|---:|
-| `ios/EveryHeirTests` | 117 |
-| `ios/EveryHeirUITests` | 14 |
+| `ios/EveryHeirTests` | 128 |
+| `ios/EveryHeirUITests` | 15 |
 | `android/app/src/androidTest` | 122 |
 | `android/core/src/test` | 27 |
 

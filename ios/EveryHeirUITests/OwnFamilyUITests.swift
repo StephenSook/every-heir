@@ -173,10 +173,10 @@ final class OwnFamilyUITests: XCTestCase {
         XCTAssertTrue(element("owner-heir-2").exists)
     }
 
-    /// The same spouse in two marriages is an entry error, as on the page (cbe14c6 on lane/web): the
-    /// line shows beside the marriage rows, the widow's election is not asked, "Work out shares"
+    /// A marriage entered twice is an entry error, as on the page (cbe14c6, then 7ca398b's words):
+    /// the line shows beside the marriage rows, the widow's election is not asked, "Work out shares"
     /// shows the same line and the form stays open, and fixing the rows clears both lines.
-    func testTheSameSpouseInTwoMarriagesIsAnEntryError() throws {
+    func testAMarriageEnteredTwiceIsAnEntryError() throws {
         let cell = app.staticTexts["engine-cell"]
         XCTAssertTrue(cell.waitForExistence(timeout: 30))
         wait(for: cell, "label CONTAINS[c] %@", "verified on this phone")
@@ -204,7 +204,7 @@ final class OwnFamilyUITests: XCTestCase {
         choose("marriage-2-spouse", "Wife")
         choose("marriage-2-sex", "Female")
 
-        let message = "Wife is in more than one marriage. Enter each marriage once."
+        let message = "Parent and Wife are in more than one marriage row. Enter each marriage once."
         let line = element("marriage-duplicate")
         XCTAssertTrue(line.waitForExistence(timeout: 10), "no line beside the marriages")
         XCTAssertEqual(line.label, message)
@@ -222,6 +222,56 @@ final class OwnFamilyUITests: XCTestCase {
         waitForExpectations(timeout: 10)
         XCTAssertFalse(element("own-message").exists)
         XCTAssertTrue(app.buttons["own-election"].waitForExistence(timeout: 10), "no election question")
+    }
+
+    /// "Married to", as on the page since 9af67cf: a widow married to a child takes from that child's
+    /// death, not the first holder's, and the worksheet says when a child's death had no marriage
+    /// entered.
+    func testAWidowMarriedToAChildTakesFromThatChildsDeath() throws {
+        let cell = app.staticTexts["engine-cell"]
+        XCTAssertTrue(cell.waitForExistence(timeout: 30))
+        wait(for: cell, "label CONTAINS[c] %@", "verified on this phone")
+
+        app.buttons["start-own-family"].tap()
+        XCTAssertTrue(app.staticTexts["Start your own family"].waitForExistence(timeout: 10))
+        type("own-holder", "a first holder")
+        type("own-tract", "the home place")
+        type("own-share", "1/1")
+        type("own-death", "2001-03-01")
+        for (n, name, evidence, day) in [
+            (1, "child b", "Died on", "2005-06-01"), (2, "widow of child b", "Known alive on", "2012-01-01"),
+            (3, "grandchild b1", "Known alive on", "2012-01-01"), (4, "child c", "Died on", "2003-01-01"),
+            (5, "grandchild c1", "Known alive on", "2012-01-01"),
+        ] {
+            app.buttons["add-heir"].tap()
+            type("heir-\(n)-name", name)
+            choose("heir-\(n)-evidence", evidence)
+            type("heir-\(n)-day", day)
+        }
+        app.buttons["add-marriage"].tap()
+        choose("marriage-1-partner", "child b")
+        choose("marriage-1-spouse", "widow of child b")
+        choose("marriage-1-sex", "Female")
+        for (n, child, parent) in [
+            (1, "child b", "a first holder"), (2, "grandchild b1", "child b"), (3, "child c", "a first holder"),
+            (4, "grandchild c1", "child c"),
+        ] {
+            app.buttons["add-link"].tap()
+            choose("link-\(n)-child", child)
+            choose("link-\(n)-parent", parent)
+            choose("link-\(n)-eligible", "Yes")
+        }
+        snap("own-married-to-child")
+
+        app.buttons["work-out-shares"].tap()
+        XCTAssertTrue(element("owner-heir-2").waitForExistence(timeout: 30), "the child's widow owns no share")
+        XCTAssertEqual(app.staticTexts["headline"].label, "3 owners")
+
+        app.buttons["open-worksheet"].tap()
+        let line = "No surviving spouse was entered for child c. This assumes none survived."
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@", line)).firstMatch.waitForExistence(timeout: 30))
+        let married = "No surviving spouse was entered for child b. This assumes none survived."
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label == %@", married)).firstMatch.exists)
     }
 
     /// "Try the 1899 court death" fills the form from the court family's export, as the page's

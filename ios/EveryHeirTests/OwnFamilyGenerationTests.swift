@@ -176,6 +176,41 @@ final class OwnFamilyGenerationTests: XCTestCase {
         XCTAssertEqual(plan.shares.first { $0.heir == "w" }?.quote, "spouse-and-descendants")
     }
 
+    func testAFirstHoldersWidowMatchesTheSharedVector() async throws {
+        let (session, _) = try await verify("holders_widow")
+        let plan = try XCTUnwrap(session.snapshot?.plans.first)
+        XCTAssertEqual(plan.shares.first { $0.heir == "w" }?.quote, "spouse-and-descendants")
+    }
+
+    /// The heir's widow is married to the heir, so she takes from the heir's death, not the first
+    /// holder's.
+    func testAnHeirsWidowTakesFromThatHeirAsTheSharedVectorSays() async throws {
+        let (session, _) = try await verify("heirs_widow")
+        let plans = try XCTUnwrap(session.snapshot?.plans)
+        let holder = try XCTUnwrap(plans.first { $0.decedent == OwnFamilyEntry.holderID })
+        XCTAssertFalse(holder.shares.contains { $0.heir == "bw" })
+        let heir = try XCTUnwrap(plans.first { $0.decedent == "b" })
+        XCTAssertEqual(heir.shares.first { $0.heir == "bw" }?.share.description, "1/2")
+    }
+
+    func testBothWidowsMatchTheSharedVector() async throws {
+        let (session, _) = try await verify("both_widows")
+        XCTAssertEqual(session.moment?.asOf.description, "2005-06-01")
+    }
+
+    /// An heir's death with no marriage entered settles as if no spouse survived, and the worksheet
+    /// says so on that death, in the page's words, before the engine's assumptions.
+    func testAnHeirWithNoSpouseEnteredSaysSoOnTheWorksheet() async throws {
+        let (session, _) = try await verify("heir_no_spouse_entered")
+        let read = try await session.worksheet(asOf: try XCTUnwrap(CivilDate(iso: "2005-06-01")))
+        let sheet = try XCTUnwrap(read)
+        let steps = sheet.owners.flatMap(\.lines).flatMap(\.steps)
+        XCTAssertEqual(
+            steps.first { $0.from == "child b" }?.noSpouse,
+            "No surviving spouse was entered for child b. This assumes none survived.")
+        XCTAssertNil(steps.first { $0.from == "first holder" }?.noSpouse, "never on the first holder's death")
+    }
+
     func testWorksheetAssumptionsMatchEverySharedVector() async throws {
         let vectors = try load()
         let labels = vectors.cases.keys.sorted()
@@ -201,9 +236,19 @@ final class OwnFamilyGenerationTests: XCTestCase {
                 let read = try await session.worksheet(asOf: day)
                 sheets.append(try XCTUnwrap(read, "\(label) on \(date)"))
             }
+            // The page's line for a settled death of anyone but the first holder who is in no
+            // marriage row (web/src/ui/marriages.ts, noSpouseLines).
+            let holder = vector.entries.first { $0.call == .holding }?.args.person
+            let married = Set(vector.entries.filter { $0.call == .marriage }.flatMap { [$0.args.a, $0.args.b] }.compactMap { $0 })
+            let namesByID = Dictionary(uniqueKeysWithValues: names.map { ($0.1, $0.0) })
+            let noSpouse = Dictionary(uniqueKeysWithValues: try vector.settled.filter {
+                $0.refused_codes == nil && $0.person != holder && !married.contains($0.person)
+            }.map { death in
+                (death.person, "No surviving spouse was entered for \(try XCTUnwrap(namesByID[death.person])). This assumes none survived.")
+            })
             try assertAssumptions(
-                in: sheets, expected: vector.assumptions, idsByName: Dictionary(uniqueKeysWithValues: names),
-                label: label)
+                in: sheets, expected: vector.assumptions, noSpouse: noSpouse,
+                idsByName: Dictionary(uniqueKeysWithValues: names), label: label)
         }
     }
 
@@ -219,7 +264,9 @@ final class OwnFamilyGenerationTests: XCTestCase {
         let snapshot = try XCTUnwrap(session.snapshot)
         let read = try await session.worksheet()
         let names = Dictionary(uniqueKeysWithValues: snapshot.people.map { ($0.name, $0.id) })
-        try assertAssumptions(in: [XCTUnwrap(read)], expected: expected, idsByName: names, label: "court family")
+        // The court family is not one the person entered, so no death there gets the no-spouse line.
+        try assertAssumptions(
+            in: [XCTUnwrap(read)], expected: expected, noSpouse: [:], idsByName: names, label: "court family")
     }
 
     func testWorksheetFollowUpsMatchTheOwnerRecord() async throws {
@@ -237,8 +284,11 @@ final class OwnFamilyGenerationTests: XCTestCase {
         XCTAssertTrue(last.text.contains("Rachel Norman Reed's death is not worked out:"))
     }
 
+    /// Each step's engine assumptions are the expected ones, and its no-spouse line is the one
+    /// `noSpouse` names for that death (none when it names none), shown first in the text.
     private func assertAssumptions(
-        in sheets: [Worksheet], expected: [String: [String]], idsByName: [String: String], label: String
+        in sheets: [Worksheet], expected: [String: [String]], noSpouse: [String: String], idsByName: [String: String],
+        label: String
     ) throws {
         var seen: Set<String> = []
         for sheet in sheets {
@@ -248,8 +298,10 @@ final class OwnFamilyGenerationTests: XCTestCase {
                 let lines = try XCTUnwrap(expected[id], "\(label): \(id)")
                 seen.insert(id)
                 XCTAssertEqual(step.assumptions, lines, "\(label): \(id)")
-                if !lines.isEmpty {
-                    let block = lines.map { "      \($0)" }.joined(separator: "\n")
+                XCTAssertEqual(step.noSpouse, noSpouse[id], "\(label): \(id) no-spouse line")
+                let shown = (noSpouse[id].map { [$0] } ?? []) + lines
+                if !shown.isEmpty {
+                    let block = shown.map { "      \($0)" }.joined(separator: "\n")
                     XCTAssertTrue(sheet.text.contains("\n\(block)\n"), "\(label): \(id) in the text")
                 }
             }
@@ -322,6 +374,7 @@ final class OwnFamilyGenerationTests: XCTestCase {
         form.tract = try XCTUnwrap(holding.tract_name)
         form.share = "\(try XCTUnwrap(holding.num))/\(try XCTUnwrap(holding.den))"
         var sexes: [String: String] = [:]
+        var election = ""
         for (index, entry) in vector.entries.enumerated() {
             if entry.call == .person, let id = entry.args.id, let sex = entry.args.sex { sexes[id] = sex }
             let args = entry.args
@@ -331,7 +384,7 @@ final class OwnFamilyGenerationTests: XCTestCase {
                 let name = try XCTUnwrap(args.name)
                 if id == holder {
                     form.holder = name
-                    form.election = args.spouse_election ?? ""
+                    election = args.spouse_election ?? ""
                     let dates = try XCTUnwrap(args.died)
                     form.death = dates.first == dates.last ? try XCTUnwrap(dates.first) : dates.joined(separator: " to ")
                 } else if let dates = args.died {
@@ -347,15 +400,19 @@ final class OwnFamilyGenerationTests: XCTestCase {
                     id: "link-\(index)", child: try XCTUnwrap(args.child),
                     parent: parent == holder ? OwnFamilyEntry.holderID : parent, eligible: true))
             case .marriage:
-                // The form records a marriage to the first holder by its spouse alone.
-                let pair = [try XCTUnwrap(args.a), try XCTUnwrap(args.b)]
-                XCTAssertTrue(pair.contains(holder))
-                let spouse = try XCTUnwrap(pair.first { $0 != holder })
-                form.marriages.append(.init(id: "marriage-\(index)", spouse: spouse, sex: sexes[spouse] ?? ""))
+                // "Married to" is the first holder or an heir; "Surviving spouse" is always an heir.
+                let partner = try XCTUnwrap(args.a)
+                let spouse = try XCTUnwrap(args.b)
+                XCTAssertNotEqual(spouse, holder, "the form's spouse picker offers heirs only")
+                form.marriages.append(.init(
+                    id: "marriage-\(index)", partner: partner == holder ? OwnFamilyEntry.holderID : partner,
+                    spouse: spouse, sex: sexes[spouse] ?? ""))
             case .holding:
                 continue
             }
         }
+        // The widow's election is answered last, as a person answers it once the widow is entered.
+        form.election = election
         return (form, holder)
     }
 
