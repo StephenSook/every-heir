@@ -61,6 +61,15 @@ jobs:
       - name: Build
         run: npm --prefix web run build
 
+      # The worksheet test reads the PDF's text with pdftotext (poppler-utils), which the runner
+      # image doesn't carry. The test fails, never skips, when it's missing.
+      - name: Install pdftotext for the worksheet PDF check
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+          command -v pdftotext
+          pdftotext -v 2>&1 || true
+
       - name: Browser suite
         run: npm --prefix web run e2e
 
