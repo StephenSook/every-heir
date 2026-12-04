@@ -517,6 +517,7 @@ Stdout
 data/export is current
 store is current
 rules-only store is current
+court families store is current
 manifest is current
 ```
 
@@ -1143,7 +1144,7 @@ Stdout
 ```text
  1 yes embedded open: src/everyheir/engine.py
  2 yes CLI with JSON output: README.md
- 3 yes committed single-file store: scripts/judge-demo.sh
+ 3 yes committed single-file store: cypher/court/eras_across_families.cypher
  4 yes constraints and indexes: cypher/store_constraints.cypher
  5 yes graph types (the ontology, applied): cypher/ontology_apply.cypher
  6 yes multi-hop and quantified paths: cypher/baseline_descendants.cypher

@@ -5641,3 +5641,19 @@ One entry per change: what changed, why, and how it was checked.
 - `everyheir holdings` on a `families/` folder with no family files says `which holds no family files`, instead of an empty list after "the families are:".
 - Why: rigor item 5. The missing-store cases were covered. These empty inputs weren't, and the MCP one got through.
 - Checked: `tests/test_mcp_blank_ids.py` covers 12 blank values across six tools, a refused person that is never entered, and an empty death list that still settles. 13 of its 14 tests failed before the change. `tests/test_mcp_server.py` still replays every recorded arm B run unchanged. A new case in `tests/test_cli_family_paths.py` covers the empty folder. The CLI already refused an empty, `null`, `[]` or `{}` family file with a named reason and no traceback.
+
+### Put all nine court families in one store, and ask across them
+
+- What: `data/court-families.rl` holds all nine court families in one Relate store.
+  - Built by `src/everyheir/court_store.py`: every family's people, links and holdings go into one graph, then each family's deaths settle in its file's order, as its own export settles them. No person or tract id is shared between two families.
+  - `cypher/court/eras_across_families.cypher` asks which rule eras divided an estate across all of them, on how many tracts and how many deaths. The README's new "Ask across the court families" section gives the read-only relate line and what it prints.
+  - `scripts/build_store.py` builds and checks the store like the other two: each family's owners at every as-of date against its export, and what it holds against a rebuild. `data/MANIFEST.sha256` pins it as built.
+  - `data/every-heir.rl` and `data/rules-only.rl` are untouched.
+- The engine digest doesn't move. `court_store.py` and `cypher/court/` sit outside it, since no settlement reads them, so the phones' bundles stay current. `tests/test_ontology.py` now also checks the labels and properties in `cypher/court/`.
+- Why: queue item 6. A store holding every family lets one query answer across the court cases.
+- Checked: `tests/test_court_store.py` passes.
+  - `court_store.enter` makes exactly the graph `families.build_graph` makes, for each of the nine families.
+  - The committed store holds all 65 people and every tract, and each family answers the same as its export at every date.
+  - The cross-family query returns what the nine exports add up to: per era, the tracts and deaths reached down each family's chain of settled shares. Its rows come in era start order.
+  - The README's relate line prints the README's block.
+  - `build_store.py --check` reports the new store current.

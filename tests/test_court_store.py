@@ -1,0 +1,125 @@
+"""data/court-families.rl holds all nine court families in one store. Each family in it answers
+exactly as its own export does, its entries are the ones families.build_graph makes, and the
+cross-family query cypher/court/eras_across_families.cypher returns what the nine exports add up
+to."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from collections import defaultdict
+from typing import Any
+
+import pytest
+import relate
+
+from everyheir import court_store, export
+from everyheir.cypher import query
+from everyheir.engine import Graph
+from everyheir.families import build_graph, family_paths, load_family
+from everyheir.rules import REPO_ROOT, load_rules
+
+STORE = court_store.COURT_STORE
+
+
+def families() -> list[dict[str, Any]]:
+    return [load_family(p) for p in family_paths(REPO_ROOT)]
+
+
+def docs() -> list[dict[str, Any]]:
+    return [
+        json.loads((REPO_ROOT / "data" / "export" / f"{raw['id']}.json").read_text("utf-8"))
+        for raw in families()
+    ]
+
+
+def read(statement: str) -> list[dict[str, Any]]:
+    db = relate.Database(str(STORE), read_only=True)
+    try:
+        rows: list[dict[str, Any]] = db.execute(statement).data
+    finally:
+        db.close()
+    return rows
+
+
+def test_there_are_nine_court_families() -> None:
+    assert len(families()) == 9
+
+
+@pytest.mark.parametrize("raw", families(), ids=lambda raw: raw["id"])
+def test_enter_makes_the_same_graph_as_build_graph(raw: dict[str, Any]) -> None:
+    book = load_rules()
+    built = build_graph(raw, book)
+    entered = Graph.new(book=book)
+    try:
+        court_store.enter(entered, raw)
+        assert export.graph_content(entered) == export.graph_content(built)
+    finally:
+        built.close()
+        entered.close()
+
+
+def test_the_store_holds_every_family_and_answers_each_as_its_export() -> None:
+    assert STORE.is_file()
+    people = sum(len(raw["people"]) for raw in families())
+    tracts = sum(len(doc["facts"]["tracts"]) for doc in docs())
+    assert read("MATCH (p:Person) RETURN count(p) AS n")[0]["n"] == people
+    assert read("MATCH (t:Tract) RETURN count(t) AS n")[0]["n"] == tracts
+    assert court_store.problems(STORE, docs()) == []
+
+
+def expected_eras() -> dict[str, tuple[int, int]]:
+    """Per era, the tracts its settled deaths sit on and how many deaths it settled, worked out
+    from the nine exports: a death sits on a tract when it is the tract's holder or an heir
+    down the chain of settled shares."""
+    tracts: dict[str, set[str]] = defaultdict(set)
+    deaths: dict[str, set[str]] = defaultdict(set)
+    for doc in docs():
+        heirs: dict[str, set[str]] = defaultdict(set)
+        settled = [d for d in doc["deaths"] if d["settled"]]
+        for death in settled:
+            heirs[death["person"]] |= {share["heir"] for share in death["shares"]}
+        era_of = {death["person"]: death["era"] for death in settled}
+        for held in doc["facts"]["held"]:
+            seen, todo = set(), [held["person"]]
+            while todo:
+                person = todo.pop()
+                if person in seen:
+                    continue
+                seen.add(person)
+                todo += heirs[person]
+            for person in seen & era_of.keys():
+                tracts[era_of[person]].add(held["tract"])
+                deaths[era_of[person]].add(person)
+    return {era: (len(tracts[era]), len(deaths[era])) for era in deaths}
+
+
+def test_the_cross_family_query_adds_up_the_nine_exports() -> None:
+    rows = read(query("court/eras_across_families"))
+    got = {row["era"]: (row["tracts"], row["deaths"]) for row in rows}
+    assert got == expected_eras()
+    assert len(got) >= 2
+    assert sum(tracts for tracts, _ in got.values()) >= 2
+
+
+def test_the_cross_family_query_lists_eras_by_start_date() -> None:
+    eras = json.loads((REPO_ROOT / "rules" / "georgia.json").read_text("utf-8"))["eras"]
+    start = {era["id"]: era["from"] for era in eras}
+    order = [row["era"] for row in read(query("court/eras_across_families"))]
+    assert order == sorted(order, key=lambda era: (start[era], era))
+
+
+def test_the_readme_line_prints_the_readme_block() -> None:
+    from test_readme import fence_after
+
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("### Ask across the court families", 1)[1].split("\n### ", 1)[0]
+    command = fence_after(section, "One read-only line").strip()
+    assert command.startswith("DO_NOT_TRACK=1 relate --database data/court-families.rl --read-only")
+    printed = fence_after(section, "It prints:")
+    if shutil.which("relate") is None:
+        pytest.skip("The relate CLI is not on PATH. CI installs it.")
+    run = subprocess.run(["bash", "-c", command], cwd=REPO_ROOT, capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr
+    assert run.stdout == printed
