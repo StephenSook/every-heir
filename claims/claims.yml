@@ -794,6 +794,14 @@
   in: ["tests/test_readme_ai_use.py"]
   test: "tests/test_readme_ai_use.py::test_core_paths_do_not_use_anthropic"
   status: WIRED
+- id: ai-use-held-out-model
+  surface: "README.md"
+  says: "A separate Claude Code agent on Claude Opus 5.5 found the eight held-out Georgia court cases and encoded their facts from the opinions."
+  technology: "held-out family encoding"
+  proof: "\"encoded_by\": \"held-out agent\""
+  in: ["families/bell-v-carter.json"]
+  untested: "The model is from the orchestrator session log, verified 2026-12-04: every reply of the held-out agent names claude-opus-5-5. The family files record only that a held-out agent encoded them, which tests/test_readme.py::test_how_i_used_ai_says_who_encoded_the_held_out_families checks."
+  status: WIRED
 - id: ai-use-model-call
   surface: "README.md"
   says: "The shares come from the engine, and the only model call is the optional model test."

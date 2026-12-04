@@ -278,8 +278,9 @@ def test_every_phone_apps_sentence_is_a_wired_readme_claim() -> None:
 
 def test_only_claims_no_test_can_check_go_untested() -> None:
     """Every literal in the README's CLAIMS block names a test. The rows with none are store
-    records, runs on real phones, the Docker page and one guard branch with
-    no planted control: adding another needs this list changed on purpose."""
+    records, runs on real phones, the Docker page, one guard branch with no planted control and
+    the held-out agent's model, read from a session log: adding another needs this list changed
+    on purpose."""
     cg = load_claims_grep()
     rows = cg.parse_ledger((ROOT / "claims" / "claims.yml").read_text(encoding="utf-8"))
     literals = set(cg.read_claims(ROOT / "README.md"))
@@ -292,4 +293,5 @@ def test_only_claims_no_test_can_check_go_untested() -> None:
         "phone-ios-device",
         "phone-android-devices",
         "phone-apk-internet-fails",
+        "ai-use-held-out-model",
     }
