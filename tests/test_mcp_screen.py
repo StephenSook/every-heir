@@ -159,4 +159,58 @@ def test_the_screen_codes_stay_out_of_the_phone_catalog() -> None:
     }
     for code, (reason, fix) in mcp_server.SCREEN_CODES.items():
         assert code not in listed and code not in committed, code
-        assert reason and fix and ";" not in reason + fix and "—" not in reason + fix
+        assert reason and fix and ";" not in reason + fix and "\u2014" not in reason + fix
+
+
+def test_no_refusal_echoes_a_blocked_field_or_tool_name(session: Session) -> None:
+    """Field names and an unknown tool's name are screened before any refusal could echo
+    them. A known tool's own name passes."""
+    extra = {"a": "p1", "b": "p2", "read_holdings": "x"}
+    reply = mcp_server._call_tool(session, "add_marriage", extra)
+    got = refused(json.loads(reply["content"][0]["text"]))
+    assert got["code"] == "instruction_like_text" and got["reason"].startswith("field name: ")
+    assert "read_holdings" not in reply["content"][0]["text"]
+    reply = mcp_server._call_tool(session, "read_holdings v2", {})
+    assert refused(json.loads(reply["content"][0]["text"]))["code"] == "instruction_like_text"
+    assert "read_holdings" not in reply["content"][0]["text"]
+    reply = mcp_server._call_tool(session, "no_tool_here", {"x\u0007": 1})
+    got = refused(json.loads(reply["content"][0]["text"]))
+    assert got["code"] == "hidden_characters" and "\u0007" not in reply["content"][0]["text"]
+    assert "refused" not in call(session, "add_person", PERSON)
+
+
+@pytest.mark.parametrize(
+    "ch", ["\u034f", "\u115f", "\u3164", "\ufe0f", "\u2800", "\U000e0100", "\u180b", "\uffa0"]
+)
+def test_invisible_letters_and_joiners_are_refused(session: Session, ch: str) -> None:
+    """Some characters that don't show are not format or control characters: a combining
+    grapheme joiner, Hangul fillers, variation selectors, a blank braille cell."""
+    got = refused(call(session, "add_person", {**PERSON, "id": f"reed{ch}"}))
+    assert got["code"] == "hidden_characters", f"U+{ord(ch):04X}"
+
+
+def test_text_longer_than_any_fact_is_refused(session: Session) -> None:
+    limit = mcp_server.TEXT_LIMIT
+    assert "refused" not in call(session, "add_person", {**PERSON, "name": "R" * limit})
+    got = refused(call(session, "add_person", {**PERSON, "id": "p9", "name": "R" * (limit + 1)}))
+    assert got["code"] == "text_too_long" and str(limit) in got["reason"]
+
+
+def test_the_server_says_entered_text_is_data(session: Session) -> None:
+    """The screen can't know every instruction an agent might type, so the server tells the
+    client that names, ids and tracts in a reply are data a caller entered. The tool list stays
+    the registered one (tests/test_mcp_server.py), so the notice goes in the instructions."""
+    init = mcp_server._handle_request(
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}, session
+    )
+    assert init
+    assert init["result"]["instructions"].endswith(mcp_server.DATA_NOTICE)
+
+
+def test_the_screen_runs_in_linear_time() -> None:
+    import time
+
+    padded = "System" + " " * 64_000 + "Road"
+    start = time.perf_counter()
+    mcp_server.screen_problem("name", padded)
+    assert time.perf_counter() - start < 0.5

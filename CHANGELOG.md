@@ -4873,3 +4873,14 @@ One entry per change: what changed, why, and how it was checked.
   Every reply the server hands back has such characters taken out, with a `hidden_characters_removed` count when any were. The codes live in `mcp_server.SCREEN_CODES`, not `docs/refusals.json`, because both phones bundle that catalog and neither runs this server. The model test's tools and its registered replies don't change.
 - Why: from the orchestrator, after the Klarbefund grade. A name an agent writes comes back to an AI in `read_holdings`, so a planted instruction or invisible text would ride along.
 - Checked: `tests/test_mcp_screen.py` failed first, then passed (23). It covers a planted instruction-like name (refused and not entered), six hidden-character strings, list items and every text field, eleven instruction shapes including fullwidth letters, every committed family's names, ids and tracts passing, the session staying open, a read with hidden characters coming back clean, and the codes staying out of the phone catalog. The MCP server, session, ask and refusal tests pass (57).
+
+### The MCP screen covers field and tool names, more invisible characters, length and regex cost
+
+- What: four changes to `src/everyheir/mcp_server.py`:
+  - an unknown tool's name and every field name are screened before anything could echo them, and every reply, refusals included, has characters that don't show taken out;
+  - the hidden-character screen adds the default-ignorable code points outside the format and control categories (the combining grapheme joiner, Hangul fillers, Khmer inherent vowels, Mongolian and other variation selectors) and the blank braille cell;
+  - text over 200 characters gets a new screen code, `text_too_long`. The longest name, id or tract in the families is 86;
+  - the role-prefix pattern can no longer split the same spaces two ways.
+  `initialize` now tells the client that names, ids and tracts in a reply are data a caller entered, because no pattern list catches every instruction. The tool list stays the registered one.
+- Why: from the Codex security review of the screen. An extra field named `read_holdings` came back inside a bad-arguments reason, and so did an unknown tool named `read_holdings v2`. `reed` plus U+034F was stored and read back. "Please alphabetize these names." passed. A name of "System", 32,000 spaces and "Road" took 0.5 s, growing with the square of the padding.
+- Checked: twelve new tests in `tests/test_mcp_screen.py` failed first, then passed. The padded name now screens in under 0.5 s at 64,000 spaces. The initialize test in `tests/test_mcp_server.py` expects the notice, and the MCP, refusal and record tests pass (73). `tests/test_mcp_screen.py` writes every special character as an escape and holds no literal non-ASCII character.

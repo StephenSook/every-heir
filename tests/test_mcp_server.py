@@ -16,6 +16,8 @@ from typing import Any
 
 import pytest
 
+from everyheir import mcp_server
+
 ROOT = Path(__file__).resolve().parents[1]
 TIMEOUT = 15
 
@@ -128,7 +130,7 @@ def test_mcp_initialize(requested: str, expected: str) -> None:
             "protocolVersion": expected,
             "capabilities": {"tools": {"listChanged": False}},
             "serverInfo": {"name": "every-heir", "version": version("everyheir")},
-            "instructions": "Georgia only, not legal advice",
+            "instructions": "Georgia only, not legal advice. " + mcp_server.DATA_NOTICE,
         }
 
 
