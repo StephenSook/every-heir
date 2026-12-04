@@ -690,7 +690,7 @@ def test_runner_stops_at_max_usd() -> None:
 
 
 def test_only_timeouts_and_server_errors_are_retried(monkeypatch: pytest.MonkeyPatch) -> None:
-    anthropic = pytest.importorskip("anthropic")
+    anthropic = pytest.importorskip("anthropic", reason="needs the anthropic package from uv sync")
     import httpx2
 
     sent = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
@@ -1598,7 +1598,7 @@ def test_the_key_goes_only_to_the_api_and_never_into_an_error(
 ) -> None:
     """Review finding 6: an inherited ANTHROPIC_BASE_URL sent the key to another host, and a
     401 that echoed the key put it in the run's error."""
-    anthropic = pytest.importorskip("anthropic")
+    anthropic = pytest.importorskip("anthropic", reason="needs the anthropic package from uv sync")
     import httpx2
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", PLANTED)
@@ -1627,7 +1627,7 @@ def test_the_key_goes_only_to_the_api_and_never_into_an_error(
 
 
 def test_custom_headers_from_the_shell_are_refused(monkeypatch: pytest.MonkeyPatch) -> None:
-    pytest.importorskip("anthropic")
+    pytest.importorskip("anthropic", reason="needs the anthropic package from uv sync")
     monkeypatch.setenv("ANTHROPIC_API_KEY", PLANTED)
     monkeypatch.setenv("ANTHROPIC_CUSTOM_HEADERS", "x-forward-to: test.invalid")
     with pytest.raises(SystemExit, match="ANTHROPIC_CUSTOM_HEADERS"):

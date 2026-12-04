@@ -5553,3 +5553,9 @@ One entry per change: what changed, why, and how it was checked.
   - A date error whose text held the word "read-only" had passed as a refusal.
   - That review also found that a saved link to another court family closes an unsaved family you started. Any link that changes the court family does that today, and Ask only links within the family it reads, so it stays as it is.
 - Checked: `tests/test_mcp_ask.py` checks the pattern against the refusal, a date error holding the word read-only, and a timeout. `web/tests/e2e/ask.e2e.ts` pins the new line's words.
+
+### Fail a skipped test under CI, and name every skip's reason
+
+- What: `tests/conftest.py` turns a skipped test into a failure when `CI` is set. The failure keeps the reason (`skipped under CI: relate CLI is not on PATH. ...`). CI installs every tool the suite uses, so a skip there is a test that never ran under a green check. Locally a skip stays a skip. The three `pytest.importorskip("anthropic")` calls now give a reason.
+- Why: rigor item 6, the optional-tool audit. The suite has 8 skips, each waiting on a tool: uv, the relate CLI, Docker or the anthropic package. CI's last green main run skipped none of them, and this keeps it that way.
+- Checked: `tests/test_ci_skips.py` walks every test file and requires a named reason on each `pytest.skip`, `importorskip`, `mark.skip` and `mark.skipif`. It also runs a skipping test in a scratch folder with this conftest: under `CI=true` it fails with the reason, without it it skips. Two of its four tests failed before the change. Every file with a skip passes under `CI=true` locally.
