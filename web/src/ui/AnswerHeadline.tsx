@@ -1,9 +1,13 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Holding } from '../engine/verify';
 import { answerText, dateText, unclearAnswer } from './answer';
 
-export function AnswerHeadline({ title, asof, beforeDeaths = false, rows, unclear, editStopped }: {
+export function AnswerHeadline({ title, asof, beforeDeaths = false, rows, unclear, editStopped, chip }: {
   title: string; asof?: string; rows: Holding[]; unclear: boolean; editStopped: boolean;
+  // Shown on the date line on a desktop and on its own line under the answer on a phone. CSS
+  // hides one copy at each width, so a screen reader meets one link.
+  chip?: ComponentChildren;
   // The replay's first step: the first holding, before any recorded death, with no date named.
   beforeDeaths?: boolean;
 }) {
@@ -28,6 +32,7 @@ export function AnswerHeadline({ title, asof, beforeDeaths = false, rows, unclea
     <div class="land-case">
       <p class="case-label">{title}</p>
       <p class="case-label">{asof && !beforeDeaths ? <>As of <time dateTime={asof}>{dateText(asof)}</time></> : 'Before any recorded death'}</p>
+      {chip && <div class="case-chip-desktop">{chip}</div>}
     </div>
     <h1 class={asof ? 'land-answer' : undefined} tabIndex={-1}>
       {asof && <span class="land-answer-sizer" aria-hidden="true" data-label={unclearAnswer} />}
@@ -35,5 +40,6 @@ export function AnswerHeadline({ title, asof, beforeDeaths = false, rows, unclea
     </h1>
     {editStopped && <p class="land-stopped-band">Not updated. Shares unchanged.</p>}
     <p class="visually-hidden" aria-live="polite">{!unclear && announced}</p>
+    {chip && <div class="case-chip-phone">{chip}</div>}
   </>;
 }

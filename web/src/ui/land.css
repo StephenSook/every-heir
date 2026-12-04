@@ -435,3 +435,19 @@ main p.land-stopped-band {
 .court-chip:hover {
   background: var(--soft);
 }
+
+/* On a desktop the chip sits on the date line, at the date's size, so it adds no line under the
+   answer. A phone keeps it on its own line under the answer, at full tap height. One copy shows
+   at each width. */
+.case-chip-desktop { display: none; }
+
+@media (min-width: 900px) {
+  .case-chip-desktop { display: block; }
+  .case-chip-phone { display: none; }
+  .case-chip-desktop .court-chip {
+    min-height: 24px;
+    margin: 0;
+    padding: 0 var(--s-2);
+    font: 500 var(--fs-micro) / 1.5 var(--mono);
+  }
+}
