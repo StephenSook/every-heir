@@ -158,6 +158,7 @@ Each row is a question the CLI, the page or the apps ask the store, the pattern 
 | `begin_transaction`, `commit_transaction`, `rollback_transaction` | [engine.py](src/everyheir/engine.py) | Each death settles all or nothing. An edit to a family replays every settled death, or it rolls back whole. |
 | `db.ontology.set`, `db.ontology.apply()` | [ontology_set.cypher](cypher/ontology_set.cypher), [ontology_apply.cypher](cypher/ontology_apply.cypher) | Loads the ontology into the store and turns it into the graph type and its constraints. |
 | `EXISTS { MATCH ANY SHORTEST (p)-[:CHILD_OF]->{1,30}(c) }` | [guard_add_child.cypher](cypher/guard_add_child.cypher) | Refuses a child link that would make someone their own ancestor. |
+| `CREATE FULLTEXT INDEX`, `db.index.fulltext.queryNodes` | [quote_text_index.cypher](cypher/quote_text_index.cypher), [search_quotes.cypher](cypher/search_quotes.cypher) | Indexes every quote's text with the English analyzer, so the law can be [searched by its own words](#search-the-law). |
 | `EXISTS { MATCH ANY SHORTEST (a)-[:CHILD_OF]->{1,30}(b) }` | [guard_add_marriage.cypher](cypher/guard_add_marriage.cypher) | Refuses a marriage inside one line, which would let one person inherit twice from one death. |
 | `(x)<-[:CHILD_OF]-{1,30}(d:Person)`, `all(k IN nodes(p)[1..-1]` | [descendants.cypher](cypher/descendants.cypher) | Finds every descendant who could take a share through people who died first, so a grandchild steps into a dead parent's place. |
 | `(g)-[:PASSED_TO]->{0,30}(o:Person)`, `relationships(p)`, `date($as_of)` | [holdings.cypher](cypher/holdings.cypher) | Follows each share from the first holder through every death by a date, multiplies the fractions along each path, and adds up the paths that end at the same person. |
@@ -176,6 +177,8 @@ Each row is a question the CLI, the page or the apps ask the store, the pattern 
 - `db.ontology.set`
 - `db.ontology.apply()`
 - `EXISTS { MATCH ANY SHORTEST (p)-[:CHILD_OF]->{1,30}(c) }`
+- `CREATE FULLTEXT INDEX`
+- `db.index.fulltext.queryNodes`
 - `EXISTS { MATCH ANY SHORTEST (a)-[:CHILD_OF]->{1,30}(b) }`
 - `(x)<-[:CHILD_OF]-{1,30}(d:Person)`
 - `all(k IN nodes(p)[1..-1]`
@@ -197,14 +200,14 @@ uv run python scripts/rollback_check.py
 It prints:
 
 ```text
-committed store data/every-heir.rl: 76 nodes, 79 relationships
-copy opened for writing: 76 nodes, 79 relationships
-after one CREATE inside the transaction: 77 nodes, 79 relationships
-after rollback_transaction: 76 nodes, 79 relationships, no rollback-probe node
+committed store data/every-heir.rl: 94 nodes, 97 relationships
+copy opened for writing: 94 nodes, 97 relationships
+after one CREATE inside the transaction: 95 nodes, 97 relationships
+after rollback_transaction: 94 nodes, 97 relationships, no rollback-probe node
 data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
 ```
 
-`scripts/relate_footprint.py` finds 15 of Relate's 24 capability families on the judged path: 12 in the code, and 3 only in README commands a test runs (agent skill, Bolt or HTTP, and pull and push). The 9 it doesn't find are vector search, full-text search, hybrid retrieval, geospatial, extensions, markdown vault, Arrow or pandas handoff, read-only follower and safe mode used on purpose. The engine follows exact family links instead of matching text, and a tract is a named record with no map position. Each copy of the store is one committed file, so there's no follower to keep in step, and nothing on the judged path needs the other four.
+`scripts/relate_footprint.py` finds 16 of Relate's 24 capability families on the judged path: 13 in the code, and 3 only in README commands a test runs (agent skill, Bolt or HTTP, and pull and push). The 8 it doesn't find are vector search, hybrid retrieval, geospatial, extensions, markdown vault, Arrow or pandas handoff, read-only follower and safe mode used on purpose. The engine follows exact family links instead of matching meaning, the law is looked up only by its own words, and a tract is a named record with no map position. Each copy of the store is one committed file, so there's no follower to keep in step, and nothing on the judged path needs the other four.
 
 ## Setup and run
 
@@ -528,11 +531,11 @@ It prints:
 hypothetical: jj-reed settled under ga-1969-widow-takes
 hypothetical: rachel-norman-reed receives 1/2 [spouse-and-descendants] https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text
 hypothetical: jc-reed receives 1/2 [children-first-degree] https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt
-hypothetical: graph before 76 nodes 67 relationships, during 76 nodes 70 relationships, after 76 nodes 67 relationships
+hypothetical: graph before 94 nodes 85 relationships, during 94 nodes 88 relationships, after 94 nodes 85 relationships
 hypothetical: the store was not changed.
 ```
 
-Under the 1969 rule the widow takes a child's part with no election, so Rachel Norman Reed and J. C. Reed would each take half. The counts show the rollback: 67 relationships before, 70 while the settlement was in, and 67 after. The question starts from the family with no death settled, so it counts 12 fewer relationships than the committed store's 79, which holds both settled deaths.
+Under the 1969 rule the widow takes a child's part with no election, so Rachel Norman Reed and J. C. Reed would each take half. The counts show the rollback: 85 relationships before, 88 while the settlement was in, and 85 after. The question starts from the family with no death settled, so it counts 12 fewer relationships than the committed store's 97, which holds both settled deaths.
 
 `--dies-tomorrow` asks the same about a living owner who dies tomorrow.
 A death dated on or after 2027-01-01, where the newest rule era in `rules/georgia.json` ends, is refused with `no_era`.
@@ -544,12 +547,18 @@ uv run everyheir what-if --family reed-v-norman --dies-tomorrow jc-reed --tract 
 On 2026-12-03 it printed:
 
 ```text
-hypothetical: jc-reed: no_heirs_in_scope: no spouse or descendant survived J. C. Reed. other relatives are not covered
-hypothetical: graph before 76 nodes 67 relationships, during 76 nodes 79 relationships, after 76 nodes 67 relationships
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether a son of Rachel Norman Reed by her first marriage outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether Pranthia Robinson outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether Fannie Middleton outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether Ruth Davis outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether Roland Reed outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether Norman Reed outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether J. B. Norman outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: graph before 94 nodes 85 relationships, during 94 nodes 97 relationships, after 94 nodes 85 relationships
 hypothetical: the store was not changed.
 ```
 
-The record names no spouse or child for J. C. Reed, so it refuses instead of guessing. The counts show the rollback again: 67, 79 and 67.
+The record names no spouse or child for J. C. Reed. In the 2022 era his nearest relatives would take, and the record gives seven of them no date that places them alive or dead after his death, so it refuses instead of guessing. The counts show the rollback again: 85, 97 and 85.
 
 ### Enter a family with MCP
 
@@ -598,6 +607,23 @@ refused, exit 6
 - The first line passes J. C. Reed's id as `$id` and follows his `CHILD_OF` links to both parents. That's why his share comes down two paths.
 - The second line lists each death the store settled and the rule era it was settled under.
 - The third line tries to rename J. C. Reed. The same statement works on a copy opened for writing, but a read-only open refuses it with exit code 6 (`WriteOnReadOnlyAccessDatabase`), and the store file stays byte for byte the same.
+
+### Search the law
+
+Every store keeps a full-text index over the text of every quote it holds, from the statutes and from the court opinions the rules quote. So you can look a rule up by its own words. The index uses Relate's English analyzer, so a word also finds its plural. This line needs the relate CLI 1.5.0 and runs from the repo root:
+
+```bash
+DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --param q=widow "$(cat cypher/search_quotes.cypher)"
+```
+
+It prints:
+
+```text
+{"quote":"seymour-date","era":"ga-1968-gap","cite":"Seymour v. Presley, 239 Ga. 572 (1977)","source":"https://static.case.law/ga/239/cases/0572-01.json"}
+{"quote":"seymour-date","era":"ga-1969-widow-takes","cite":"Seymour v. Presley, 239 Ga. 572 (1977)","source":"https://static.case.law/ga/239/cases/0572-01.json"}
+```
+
+No quote says "widow". Seymour v. Presley says "widows", and the two eras that quote it come back, each with its cite and source page. The query is `cypher/search_quotes.cypher`, and `q=half-blood` finds the O.C.G.A. 53-2-1(b)(2) quote in the 1998 and 2022 eras.
 
 ### Copy the graph with pull and push, over loopback
 

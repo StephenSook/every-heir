@@ -4,13 +4,13 @@
 
 Georgia only. This is information, not legal advice.
 
-Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d`.
+Every Heir settles each death under the Georgia rule in force on the day of death. This page lists each rule era the engine knows, what it does under that era, and the statute text the era rests on, quoted word for word from the source. It's written from `rules/georgia.json`, SHA-256 `71a5502524f1b10e157c6bf154673cba1ba580e21695c95a77198505054181f9`.
 
 Under every era the engine works the same way:
 
 - With no descendants, a surviving spouse takes the whole estate when the era's rule covers them. An era that covers widows only refuses a husband (`spouse_not_covered`).
 - What's left after the spouse's share splits equally among the child lines. A child who died first but left descendants is still a line, and that line's share passes down to them the same way.
-- When every child died first and no spouse survived, the death is refused. It's `all_children_predeceased` when a child's descendants survive, because the statute's nearest-degree rule for that case isn't modeled, and `no_heirs_in_scope` when no descendant survives, because other relatives aren't covered.
+- When every child died first and no spouse survived: if a child's descendants survive, the death is refused (`all_children_predeceased`), because the statute's rule for that case isn't modeled. If no descendant survives, an era that quotes the nearest-degree rule (`ga-ocga-53-2-1`, `ga-ocga-53-2-1-2022`) settles it on the nearest relatives by degree ([one page per rule](remote-heirs/README.md)), and an earlier era that settles deaths refuses it (`no_heirs_in_scope`), because it covers only a spouse and descendants.
 - The shares of each death must add up to exactly 1, or the death rolls back.
 
 Every refusal code, with a plain reason and a fix, is on [refusals.md](refusals.md) (data: [refusals.json](refusals.json)).
@@ -23,8 +23,8 @@ Every refusal code, with a plain reason and a fix, is on [refusals.md](refusals.
 | `ga-1969-widow-takes` | 1969-07-01 | 1982-11-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
 | `ga-1982-ocga-53-4-2` | 1982-11-01 | 1985-07-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/5. The rule covers widows only, so a husband is refused (`spouse_not_covered`). With exactly 5 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
 | `ga-1985-ocga-53-4-2` | 1985-07-01 | 1998-01-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/4. With exactly 4 child lines and a spouse who takes, the death is refused (`shares_count_unsettled`): whether the statute's count of shares includes the spouse isn't settled, and the two readings give different shares. | Verified, with a recorded check. |
-| `ga-ocga-53-2-1` | 1998-01-01 | 2022-07-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3. | Verified, with a recorded check. |
-| `ga-ocga-53-2-1-2022` | 2022-07-01 | 2027-01-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3. | Verified, with a recorded check. |
+| `ga-ocga-53-2-1` | 1998-01-01 | 2022-07-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3. With no spouse and no line of descent, the nearest relatives take by degree: the parents, then the siblings and their lines, then the grandparents, then the uncles and aunts and their children, then the fewest steps up and down. | Verified, with a recorded check. |
+| `ga-ocga-53-2-1-2022` | 2022-07-01 | 2027-01-01 | With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3. With no spouse and no line of descent, the nearest relatives take by degree: the parents, then the siblings and their lines, then the grandparents, then the uncles and aunts and their children, then the fewest steps up and down. | Verified, with a recorded check. |
 
 ## Georgia law before the Code of 1863 (not verified)
 
@@ -230,11 +230,11 @@ With descendants, the spouse counts as one more child line and takes that share,
 
 ## O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)
 
-`ga-ocga-53-2-1`, from 1998-01-01 until 2022-07-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-02. Stephen Sookra also read every quote except the O.C.G.A. 53-1-1(b) one, on 2026-12-02.
+`ga-ocga-53-2-1`, from 1998-01-01 until 2022-07-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-04. Stephen Sookra also read the O.C.G.A. 53-2-1(b)(2), O.C.G.A. 53-2-1(c)(2), O.C.G.A. 53-2-1(c)(4), O.C.G.A. 53-2-1(c)(5), O.C.G.A. 53-2-1(c)(6), O.C.G.A. 53-2-1(c)(7), O.C.G.A. 53-2-1(c)(8) quotes, on 2026-12-04. Before the era's quotes changed on 2026-12-04, the O.C.G.A. 53-2-1(c)(1), O.C.G.A. 53-2-1(c)(3), O.C.G.A. 53-2-1(b)(1), O.C.G.A. 53-1-1(b) quotes were cross-checked by a Claude session Stephen delegated the check to, on 2026-12-02, and Stephen Sookra read the O.C.G.A. 53-2-1(c)(1), O.C.G.A. 53-2-1(c)(3), O.C.G.A. 53-2-1(b)(1) quotes, on 2026-12-02.
 
 The Code text checked here is release 85, dated 2022.07. Deaths from 2022-07-01 settle under ga-ocga-53-2-1-2022, which carries the same text on release 86.
 
-With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3.
+With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3. With no spouse and no line of descent, the nearest relatives take by degree: the parents, then the siblings and their lines, then the grandparents, then the uncles and aunts and their children, then the fewest steps up and down.
 
 > If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child’s share, per stirpes; provided, however, that the spouse’s portion shall not be less than a one-third share;
 
@@ -252,17 +252,53 @@ With descendants, the spouse counts as one more child line and takes that share,
 
 [O.C.G.A. 53-2-1(b)(1)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
 
+> The half-blood, whether on the maternal or paternal side, are considered equally with the whole-blood, so that the children of any common parent are treated as brothers and sisters to each other.
+
+[O.C.G.A. 53-2-1(b)(2)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> If the decedent is not survived by a spouse, the heirs shall be those relatives, as provided in this Code section, who are in the nearest degree to the decedent in which there is any survivor;
+
+[O.C.G.A. 53-2-1(c)(2)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Parents of the decedent are in the second degree, and those who survive the decedent shall share the estate equally;
+
+[O.C.G.A. 53-2-1(c)(4)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Siblings of the decedent are in the third degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased sibling taking, per stirpes, the share that sibling would have taken if in life;
+
+[O.C.G.A. 53-2-1(c)(5)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no sibling survives the decedent, the nieces and nephews who survive the decedent shall take the estate in equal shares, with the descendants of any deceased niece or nephew taking, per stirpes, the share that niece or nephew would have taken if in life;
+
+[O.C.G.A. 53-2-1(c)(5)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Grandparents of the decedent are in the fourth degree, and those who survive the decedent shall share the estate equally;
+
+[O.C.G.A. 53-2-1(c)(6)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Uncles and aunts of the decedent are in the fifth degree, and those who survive the decedent shall share the estate equally, with the children of any deceased uncle or aunt taking, per stirpes, the share that uncle or aunt would have taken if in life;
+
+[O.C.G.A. 53-2-1(c)(7)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no uncle or aunt of the decedent survives the decedent, the first cousins who survive the decedent shall share the estate equally;
+
+[O.C.G.A. 53-2-1(c)(7)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> The more remote degrees of kinship shall be determined by counting the number of steps in the chain from the relative to the closest common ancestor of the relative and decedent and the number of steps in the chain from the common ancestor to the decedent. The sum of the steps in the two chains shall be the degree of kinship, and the surviving relatives with the lowest sum shall be in the nearest degree and shall share the estate equally.
+
+[O.C.G.A. 53-2-1(c)(8)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
 > Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired.
 
 [O.C.G.A. 53-1-1(b)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html), source file `sources/ocga/r85/53-1-1.txt`, SHA-256 `8fb93d551cea36289587bed86ea6119eee373bfa95621cffaf49ad07c9eb9bc4`.
 
 ## O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 86 (2022.11), checked against the acts of 2023 to 2026
 
-`ga-ocga-53-2-1-2022`, from 2022-07-01 until 2027-01-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-03.
+`ga-ocga-53-2-1-2022`, from 2022-07-01 until 2027-01-01. Verified, and every quote was cross-checked by a Claude session Stephen delegated the check to, on 2026-12-04. Stephen Sookra also read the O.C.G.A. 53-2-1(b)(2), O.C.G.A. 53-2-1(c)(2), O.C.G.A. 53-2-1(c)(4), O.C.G.A. 53-2-1(c)(5), O.C.G.A. 53-2-1(c)(6), O.C.G.A. 53-2-1(c)(7), O.C.G.A. 53-2-1(c)(8) quotes, on 2026-12-04. Before the era's quotes changed on 2026-12-04, the O.C.G.A. 53-2-1(c)(1), O.C.G.A. 53-2-1(c)(3), O.C.G.A. 53-2-1(b)(1), O.C.G.A. 53-1-1(b), Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-27(b), Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(1), Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(2)(A)(vi), Ga. L. 2025, HB 327, Section 34, Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(2)(A) quotes were cross-checked by a Claude session Stephen delegated the check to, on 2026-12-03.
 
 HB 327 (2025), effective July 1, 2025, rewrote 53-2-2 to 53-2-5 and added 53-2-9: when a child born out of wedlock inherits, how a father is proved, and children from assisted reproduction. It doesn't change 53-2-1, and it says 53-2-1(b)(1) still applies. The engine doesn't model those sections. It states each child's eligibility as an assumption. SB 135 (2023) changed paternity testing standards, which bear on proof, not on shares.
 
-With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3.
+With descendants, the spouse counts as one more child line and takes that share, but never less than 1/3. With no spouse and no line of descent, the nearest relatives take by degree: the parents, then the siblings and their lines, then the grandparents, then the uncles and aunts and their children, then the fewest steps up and down.
 
 > If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child’s share, per stirpes; provided, however, that the spouse’s portion shall not be less than a one-third share;
 
@@ -279,6 +315,42 @@ With descendants, the spouse counts as one more child line and takes that share,
 > Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;
 
 [O.C.G.A. 53-2-1(b)(1)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> The half-blood, whether on the maternal or paternal side, are considered equally with the whole-blood, so that the children of any common parent are treated as brothers and sisters to each other.
+
+[O.C.G.A. 53-2-1(b)(2)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> If the decedent is not survived by a spouse, the heirs shall be those relatives, as provided in this Code section, who are in the nearest degree to the decedent in which there is any survivor;
+
+[O.C.G.A. 53-2-1(c)(2)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Parents of the decedent are in the second degree, and those who survive the decedent shall share the estate equally;
+
+[O.C.G.A. 53-2-1(c)(4)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Siblings of the decedent are in the third degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased sibling taking, per stirpes, the share that sibling would have taken if in life;
+
+[O.C.G.A. 53-2-1(c)(5)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no sibling survives the decedent, the nieces and nephews who survive the decedent shall take the estate in equal shares, with the descendants of any deceased niece or nephew taking, per stirpes, the share that niece or nephew would have taken if in life;
+
+[O.C.G.A. 53-2-1(c)(5)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Grandparents of the decedent are in the fourth degree, and those who survive the decedent shall share the estate equally;
+
+[O.C.G.A. 53-2-1(c)(6)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> Uncles and aunts of the decedent are in the fifth degree, and those who survive the decedent shall share the estate equally, with the children of any deceased uncle or aunt taking, per stirpes, the share that uncle or aunt would have taken if in life;
+
+[O.C.G.A. 53-2-1(c)(7)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no uncle or aunt of the decedent survives the decedent, the first cousins who survive the decedent shall share the estate equally;
+
+[O.C.G.A. 53-2-1(c)(7)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
+
+> The more remote degrees of kinship shall be determined by counting the number of steps in the chain from the relative to the closest common ancestor of the relative and decedent and the number of steps in the chain from the common ancestor to the decedent. The sum of the steps in the two chains shall be the degree of kinship, and the surviving relatives with the lowest sum shall be in the nearest degree and shall share the estate equally.
+
+[O.C.G.A. 53-2-1(c)(8)](https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html), source file `sources/ocga/r86/53-2-1.txt`, SHA-256 `218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d`.
 
 > Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired.
 

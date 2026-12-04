@@ -248,17 +248,20 @@ SETTLED = {
 REFUSED = {
     # No quote says what one heir takes through two lines; the engine doesn't pick.
     "one-heir-through-two-lines": Refuses(two_lines, ("two_lines_of_descent",)),
-    # The ten-month and 120-hour tests are not modeled, and "ten months" is not settled.
+    # Whether the ten-month anniversary day itself is "within ten months" is not settled, so a
+    # birth on it is refused (Nov 30 is the anniversary of Jan 31, the month being shorter).
     "after-born-at-ten-months": Refuses(
         lambda: with_(family("2000-01-31", 1), after_born("2000-11-30")), ("posthumous_child",)
     ),
+    # The twin alive later counts under O.C.G.A. 53-2-1(b)(1). The twin who died within four
+    # days isn't shown to have lived 120 hours, so the death is refused.
     "after-born-twins": Refuses(
         lambda: with_(
             family("2001-01-15", 1),
             after_born("2001-03-01", "2001-03-05"),
             after_born("2001-03-01"),
         ),
-        ("posthumous_child", "posthumous_child"),
+        ("posthumous_child",),
     ),
     "born-a-year-after-the-death": Refuses(
         lambda: with_(family("2012-06-01", 0), after_born("2013-06-01")), ("posthumous_child",)
