@@ -368,7 +368,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       // An own family's stopped death says who each reason is about.
       const about = 'about' in death && Array.isArray(death.about) ? death.about as (string | null)[] : [];
       return [...new Set(codes)].flatMap((code) => {
-        const who = [...new Set(codes.flatMap((other, index) => other === code && about[index] ? [about[index]!] : []))];
+        const who = codes.flatMap((other, index) => other === code && about[index] ? [about[index]!] : []);
         return [
           <p key={`${person}/${code}`}>{deathNotWorkedOut(names.get(person) ?? person, code, !!privateFamily)}</p>,
           ...(who.length ? [<p key={`${person}/${code}/about`} class="refusal-about">About {who.join(', ')}</p>] : []),

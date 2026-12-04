@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
+import { useId, useMemo, useRef, useState } from 'preact/hooks';
 import { questions } from 'virtual:readme-facts';
 import type { AskRequest, AskResponse, WorkerResponse } from '../engine/protocol';
 import './ask-graph.css';
@@ -26,22 +26,18 @@ function cellText(value: unknown): string {
 export function AskGraph({ defaults, send, scope = '' }: {
   defaults: Readonly<Record<string, string | undefined>>;
   send: (request: AskRequest) => Promise<WorkerResponse>;
-  // The family and date the graph holds. When it changes, the last result goes (it was read
-  // from another graph), and a reply still on its way for the old one is dropped. The question
-  // stays, so it can be run again.
+  // The family and date the graph holds. A result shows only for the scope it was read in, so a
+  // new family or date never shows rows from another graph, not even for one render, and a reply
+  // still on its way for the old scope never shows. The question stays, so it can be run again.
   scope?: string;
 }) {
   const id = useId();
   const [statement, setStatement] = useState('');
   const [overrides, setOverrides] = useState<Record<string, string>>({});
-  const [result, setResult] = useState<AskResponse>();
+  const [read, setRead] = useState<{ scope: string; reply: AskResponse }>();
+  const result = read?.scope === scope ? read.reply : undefined;
   const [running, setRunning] = useState(false);
   const names = useMemo(() => queryParameters(statement), [statement]);
-  const current = useRef(scope);
-  useEffect(() => {
-    current.current = scope;
-    setResult(undefined);
-  }, [scope]);
   const fields = names.map((name) => ({
     name,
     value: Object.hasOwn(overrides, name) ? overrides[name] : Object.hasOwn(defaults, name) ? defaults[name] ?? '' : '',
@@ -50,7 +46,8 @@ export function AskGraph({ defaults, send, scope = '' }: {
   const chosen = useRef('');
   async function select(file: string) {
     chosen.current = file;
-    setResult(undefined);
+    setRead(undefined);
+    const asked = scope;
     try {
       const reply = await send({ kind: 'ask_preset', file });
       if (chosen.current !== file) return;
@@ -59,24 +56,25 @@ export function AskGraph({ defaults, send, scope = '' }: {
       setOverrides({});
     } catch (error) {
       if (chosen.current !== file) return;
-      setResult({ kind: 'ask_error', code: 'query_error', message: error instanceof Error ? error.message : String(error) });
+      setRead({ scope: asked, reply: { kind: 'ask_error', code: 'query_error',
+        message: error instanceof Error ? error.message : String(error) } });
     }
   }
 
   async function run() {
     if (running || !statement.trim()) return;
-    setResult(undefined);
+    setRead(undefined);
     setRunning(true);
     const asked = scope;
     try {
       const reply = await send({
         kind: 'ask', statement, parameters: Object.fromEntries(fields.map(({ name, value }) => [name, value])),
       });
-      if (current.current !== asked) return;
-      if (reply.kind === 'ask_result' || reply.kind === 'ask_error') setResult(reply);
+      if (reply.kind === 'ask_result' || reply.kind === 'ask_error') setRead({ scope: asked, reply });
       else throw new Error(reply.kind === 'fatal' ? reply.message : 'The query did not return a result.');
     } catch (error) {
-      setResult({ kind: 'ask_error', code: 'query_error', message: error instanceof Error ? error.message : String(error) });
+      setRead({ scope: asked, reply: { kind: 'ask_error', code: 'query_error',
+        message: error instanceof Error ? error.message : String(error) } });
     } finally {
       setRunning(false);
     }
@@ -95,7 +93,7 @@ export function AskGraph({ defaults, send, scope = '' }: {
         spellcheck={false} autoCapitalize="off" autoCorrect="off" onInput={(event) => {
           chosen.current = '';
           setStatement(event.currentTarget.value);
-          setResult(undefined);
+          setRead(undefined);
         }} />
       {fields.length > 0 && <div class="ask-fields">
         {fields.map(({ name, value }) => <label key={name}>
@@ -104,7 +102,7 @@ export function AskGraph({ defaults, send, scope = '' }: {
             onInput={(event) => {
               const next = event.currentTarget.value;
               setOverrides((previous) => ({ ...previous, [name]: next }));
-              setResult(undefined);
+              setRead(undefined);
             }} />
         </label>)}
       </div>}

@@ -4676,3 +4676,15 @@ One entry per change: what changed, why, and how it was checked.
   - A read of a tract carries it only when that person owned part of the tract on the day before their earliest possible death day, read with `Graph.holdings` by person id, not by name.
 - Why: the Codex round on 8dfcd2f found four cases that were labelled wrongly: two holders named Alex on different tracts, a 1950 widow with no descendants (who takes all whatever she elects), a death refused with `era_span`, and a death skipped after an earlier refusal.
 - Checked: four new tests failed first, then passed. The MCP replay of every recorded arm B run now checks that labels fall only on deaths with an entered election. The records check passes (28 with the label tests).
+
+### The Ask box, the land notice and the family form, after the second review
+
+- What:
+  - `AskGraph` keeps each result with the scope it was read in and shows it only for that scope. A new date never renders the old rows, not even for one render, and a late reply or error for the old scope never shows. The e2e checks it reached Roach v. Roach before going back to Judge. A family switch still starts a fresh question, since the ids belong to the other family.
+  - The land lists every name a refusal is about, so two heirs with one name show as two.
+  - In the family form, "Fix this" picks among heirs who share a name: for an unclear survival, the one the family's status marks unclear, and for an eligibility card, the link of the child that is unanswered.
+  - A duplicate marriage still blocks the submit, but no longer hides the other problems.
+  - A zero denominator and an evidence date not written YYYY-MM-DD are reported with the rest.
+  - Removing an heir clears a card that could name them.
+- Why: the Codex round on 8dfcd2f found each of these.
+- Checked: the e2e changes are in `ask.e2e.ts`. The rest runs in CI (typecheck, lint, vitest) and in the e2e after a build, with Node, which is blocked here.

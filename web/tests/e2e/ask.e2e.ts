@@ -83,6 +83,7 @@ test('the Judge box drops its rows when the date or the family changes', async (
   // A new family, opened from the land: nothing from Reed's graph is on the Judge page.
   await page.evaluate(() => { location.hash = '#/?family=roach-v-roach'; });
   await expectReady(page);
+  await expect(page.locator('#land').getByText('Roach v. Roach (Ga. 2009)', { exact: true })).toBeVisible();
   await page.evaluate(() => { location.hash = '#/judge'; });
   await expect(ask).toBeVisible();
   await expect(rows).toHaveCount(0);
