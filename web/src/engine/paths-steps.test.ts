@@ -40,7 +40,7 @@ test("every Reed path line comes from Relate's typed steps and matches the expor
 // so the changed copy can be sent back as JSON.
 type RawExport = {
   facts: { people: { id: string; died_from: string | null }[]; held: { person: string; tract: string }[] };
-  deaths: { person: string; shares: { heir: string; quote_id: string }[] }[];
+  deaths: { person: string; shares: { heir: string; num: string; den: string; quote_id: string }[] }[];
 };
 
 const refusals: [string, (family: RawExport) => string][] = [
@@ -62,9 +62,17 @@ const refusals: [string, (family: RawExport) => string][] = [
     family.facts.held.push({ ...first });
     return `Expected one holding of ${first.tract} by ${first.person}.`;
   }],
+  ['splits one share into two to the same heir', (family) => {
+    const death = family.deaths.find(({ person }) => person === 'rachel-norman-reed');
+    const share = death?.shares.find(({ heir }) => heir === 'dj-norman');
+    if (!death || !share) throw new Error('No share from Rachel Norman Reed to dj-norman.');
+    share.den = String(Number(share.den) * 2);
+    death.shares.push({ ...share });
+    return 'Expected one share from rachel-norman-reed to dj-norman.';
+  }],
 ];
 
-test.each(refusals)('a family that %s is refused, and the graph on screen keeps serving', async (_, change) => {
+test.each(refusals)('a family that %s is refused, and the same worker keeps serving the graph it had', async (_, change) => {
   const source = readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8');
   const tampered = JSON.parse(source) as RawExport;
   const message = change(tampered);

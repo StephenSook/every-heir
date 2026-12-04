@@ -51,7 +51,7 @@ type CitationRow = {
 // Every citation and death range is checked when the reader is made, so a replay citing a missing
 // rule or quote, or recording a share with no death range, is refused before the worker drops the
 // graph it has. The lines are checked against owner_paths.cypher and the holdings row before they
-// show, and a path read twice (one holder entered twice for a tract) is refused.
+// show, and two paths through the same people (a holding or a share entered twice) are refused.
 export function ownerPathsReader(db: RelateDb, exported: ExportQuote[], edited: boolean) {
   const exportQuotes = new Map(exported.map((quote) => [`${quote.era}/${quote.id}`, quote]));
   const citations = new Map<string, Pick<PathStep, 'statute' | 'era'>>();
@@ -92,9 +92,9 @@ export function ownerPathsReader(db: RelateDb, exported: ExportQuote[], edited: 
     const seen = new Set<string>();
     for (const row of rows) {
       if (row.steps.length !== row.ids.length - 1) throw new Error(`A path for ${row.owner} has a step missing.`);
-      // Two rows through the same people mean one holder was entered twice for this tract.
+      // Two rows through the same people mean a holding or a share was entered twice.
       const chain = JSON.stringify(row.ids);
-      if (seen.has(chain)) throw new Error(`Expected one holding of ${tract} by ${row.start}.`);
+      if (seen.has(chain)) throw new Error(`Two paths to ${row.owner} on ${tract} run through the same people.`);
       seen.add(chain);
       const steps = row.steps.map((step, index) => toStep(row.ids[index], row.ids[index + 1], step));
       const initial = { num: BigInt(row.held_num), den: BigInt(row.held_den) };

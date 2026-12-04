@@ -144,6 +144,12 @@ export class Replay {
             || death.shares.some(({ heir }) => !peopleById.has(heir))) {
           throw new Error(`Invalid recorded settlement: ${death.person}`);
         }
+        // Two shares to one heir would make two paths through the same people.
+        const heirs = new Set<string>();
+        for (const { heir } of death.shares) {
+          if (heirs.has(heir)) throw new Error(`Expected one share from ${death.person} to ${heir}.`);
+          heirs.add(heir);
+        }
         if (!eras.has(death.era)) {
           query(db, 'load_rule', ruleParameters(death.era, { verified: true, person_checked: true }));
           eras.add(death.era);

@@ -5392,9 +5392,26 @@ One entry per change: what changed, why, and how it was checked.
   - The engine digest moved (`docs/CHANGES-AFTER-SEAL.md`), so everything that records it is regenerated. The exports, the manifest, the court results, the vectors and the iOS vectors changed only in their digest. The store files' contents didn't change, so `build_store.py` kept both `.rl` files. FACTS and the fact sheet also record the new build commit, and the fact sheet counts 53 Cypher files where main had 51.
 - Why: from the orchestrator, after the walks audit. A Neo4j engineer reading `paths.ts` would see the host walk and the untyped relationship read, on a criterion worth 30 points.
   - Codex round 1 on the first version found the statute fields repeated on every step: a 19-person family read 7.27 MB of step rows in 2.24 seconds. It also found a missing quote that dropped the working graph before failing, and a source test that read a comment. Reading each citation once fixed the first two. Round 2 measured 0.88 seconds on the same family against 0.75 on main.
-  - Round 2 found the old reader's other checks missing from the new one. A share with no death range, and a holder entered twice, now refuse the replay as they did before.
+  - Round 2 found the old reader's other checks missing from the new one. A share with no death range refused the replay before, and refuses it again. A holder entered twice used to pass the replay and fail the next holdings read. It now refuses the replay.
 - Checked:
-  - `tests/test_owner_path_steps.py` runs both reads on every court family's recorded dates. The step rows are `owner_paths`' rows in order, each owner's steps multiply and add up to the holdings share and path count, and every step's share, rule, quote and death range equal the export's. Every cited rule's title and quote text equal the export's, and no citation names an undated decedent. A planted store citing `missing-quote` gets that citation back with no text. A plain database holding a share with no `died_from` names its decedent. Both reads use typed links only.
-  - `web/src/engine/paths-steps.test.ts` runs Reed through the real worker on every recorded date and checks each line against the export, which also shows both reads run in Relate WASM. Three more worker tests load Reed, then a copy that cites `missing-quote`, drops Rachel's `died_from`, or enters the holder twice. Each checks the replay's exact refusal and that the holdings on screen don't change. A last test checks the query names `paths.ts` passes.
+  - `tests/test_owner_path_steps.py` runs both reads on every court family's recorded dates. The step rows are `owner_paths`' rows in order, each owner's steps multiply and add up to the holdings share and path count, and every step's share, rule, quote and death range equal the export's. Every cited rule's title equals the rule book's and its quote text the export's, and no citation names an undated decedent. A planted store citing `missing-quote` gets that citation back with no text. A plain database holding a share with no `died_from` names its decedent. Both reads use typed links only.
+  - `web/src/engine/paths-steps.test.ts` runs Reed through the real worker on every recorded date and checks each line against the export, which also shows both reads run in Relate WASM. Three more worker tests load Reed, then a copy that cites `missing-quote`, drops Rachel's `died_from`, or enters the holder twice. Each checks the replay's exact refusal and that the same worker's holdings don't change. Switching to another court family still starts a new worker (`web/src/main.tsx`), which this change doesn't touch. A last test checks the query names `paths.ts` passes.
   - Each regenerated export, result and vector file equals main's once the digest is swapped back.
+  - The full Python gate passes.
+
+### Refuse a share split in two, and say where each quote's text comes from
+
+- What:
+  - `web/src/engine/replay.ts` refuses a recorded death with two shares to one heir and names the pair.
+  - The reader's check for two paths through the same people now says that, instead of blaming the first holder's holding.
+  - `cypher/owner_path_steps.cypher`'s header says the page takes each rule's title and source file SHA-256 from `path_citations.cypher`, and the quote text from the family's export (from the store for an edited or typed-in family).
+  - That comment moves the engine digest, so the files that record it are regenerated. The exports, court results and vectors changed only in their digest.
+  - The previous entry is corrected in three places: when the old code refused a repeated holding, where the Python test takes rule titles from, and which worker keeps serving.
+- Why: Codex round 3 on the path steps.
+  - Splitting Rachel Norman Reed's 1/4 share to D. J. Norman into two 1/8 shares replayed. The next holdings read then failed and blamed J. J. Reed's holding, which appears once.
+  - The header said the quote text came from `path_citations.cypher`. A court family's comes from its export.
+  - The entry overstated the parent's behavior and the tests' reach.
+- Checked:
+  - A fourth worker case in `web/src/engine/paths-steps.test.ts` splits that share and expects the replay refused with `Expected one share from rachel-norman-reed to dj-norman.`, and the same worker's holdings unchanged.
+  - No court export repeats an heir within one death.
   - The full Python gate passes.
