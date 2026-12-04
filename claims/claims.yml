@@ -668,7 +668,7 @@
   status: WIRED
 - id: csv-every-family-vs-engine
   surface: "README.md"
-  says: "A test imports every court family this way and checks its owners against the engine's on the day before each death, the last day each death could have happened, and each date the export records."
+  says: "`tests/test_csv_import.py` imports every court family this way and checks its owners against the engine's on the day before each death, the last day each death could have happened, and each date the export records."
   technology: "relate import"
   proof: "def test_an_imported_family_owns_what_the_engine_says"
   in: ["tests/test_csv_import.py"]

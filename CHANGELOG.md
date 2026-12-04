@@ -5153,3 +5153,16 @@ One entry per change: what changed, why, and how it was checked.
 - What: `everyheir mcp` refuses `add_marriage` for two people already entered as married, in either order, with the code `already_married` ("These two people are already entered as married." / "Enter each marriage once."). The code lives in `ENTRY_CODES` beside the screen codes, outside `docs/refusals.json`.
 - Why: from the orchestrator, group C. The engine took the second marriage and counted the one widow twice, so the death refused `two_spouses`. It never doubled a share, but it refused a family that settles. The orchestrator chose client guards over an engine change, which would move the sealed engine digest. The MCP tool is the one door a person can reach this through: the web Edit family sheet has no marriage entry, its "Marry a parent" preset sends one fixed pair, and the own-family form refuses a repeated pair itself. A hand-written family file still reaches the engine as written.
 - Checked: `tests/test_mcp_repeat_marriage.py` enters a widow's marriage, then the same marriage again and reversed. Both are refused with `already_married`, the death still settles, and the widow and the child hold 1/2 each. Before the change the repeat was accepted. The MCP server tests, the replay of every registered arm B run included, still pass.
+
+### Name the check behind each README verification line
+
+- What: five README lines that said something is checked, pinned or sealed now name the file or command that does it:
+  - `everyheir check-opinions`, which `bash scripts/judge-demo.sh` runs;
+  - `scripts/relate_version_assert.py`, which fails CI unless the package and the CLI are 1.5.0;
+  - `tests/test_readme_questions.py`;
+  - `tests/test_csv_import.py`;
+  - `results/held-out-sealed.json`.
+
+  The claims row for the CSV sentence follows its new wording.
+- Why: from the orchestrator, after the Exhibit Relay grade: every verification word should name what does the checking. The sweep found these five without one. The "How I used AI" sentence about checking each review finding stays as it is, since no file stands behind a review process.
+- Checked: `tests/test_readme.py::test_each_verification_line_names_its_check` finds each sentence and the file it names. `scripts/verify.py` and the claims ledger pass.

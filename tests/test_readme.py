@@ -558,3 +558,36 @@ def test_the_limits_name_what_the_engine_and_the_page_dont_do_yet() -> None:
     limits = " ".join(text().split("### Limits", 1)[1].split("\n### ", 1)[0].split())
     for line in LIMIT_LINES:
         assert line in limits, line
+
+
+@pytest.mark.parametrize(
+    ("sentence", "named"),
+    [
+        (
+            "`everyheir check-opinions` (which `bash scripts/judge-demo.sh` runs) checks the result"
+            " against court cases",
+            "scripts/judge-demo.sh",
+        ),
+        (
+            "In CI, `scripts/relate_version_assert.py` fails unless both are 1.5.0.",
+            "scripts/relate_version_assert.py",
+        ),
+        (
+            "`tests/test_readme_questions.py` runs each one read-only on `data/every-heir.rl` and"
+            " checks its answer for Reed v. Norman.",
+            "tests/test_readme_questions.py",
+        ),
+        (
+            "`tests/test_csv_import.py` imports every court family this way",
+            "tests/test_csv_import.py",
+        ),
+        (
+            "The court check and the sealed digests in `results/held-out-sealed.json` catch edits.",
+            "results/held-out-sealed.json",
+        ),
+    ],
+)
+def test_each_verification_line_names_its_check(sentence: str, named: str) -> None:
+    text = " ".join((REPO_ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert sentence in text
+    assert (REPO_ROOT / named).is_file()
