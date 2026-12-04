@@ -4929,3 +4929,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `openingAsOf` in `web/src/ui/own-family-steps.ts` takes a settled heir's `dayTo` when the record gives the death as a range, and the exact day otherwise, as both phones do.
 - Why: from the orchestrator, after a Gemini pass. With J. C. Reed linked to Rachel Norman Reed in the 1899 court example, the page opened on January 1, 1920, inside her death range, and showed "Shares are not known on this date" instead of the settled owners.
 - Checked: the vitest case added in the previous commit failed in CI with "expected '1920-01-01' to be '1920-12-31'" (run 47299103293). It passes with this change. The orchestrator's build runs the matching e2e.
+
+### The page calls an heir predeceased only when the whole death range comes first
+
+- What: `classify` in `web/src/ui/own-family-status.ts` reads the heir's `dayTo`. An heir counts as predeceased only when the last day of the death range is before the decedent's death begins, and as surviving only when the first day is after it ends. Anything between is unclear. That's `OwnFamilyStatus.swift` and `OwnFamilyStatus.kt`'s rule.
+- Why: from the orchestrator, after a Gemini pass. A range that began before the death and ended after it counted as predeceased on the page, so it could ask the widow's election question where the phones don't.
+- Checked: the straddling-range vitest case added two commits back failed in CI (run 47299103293). It passes with this change, and the three other range cases hold.

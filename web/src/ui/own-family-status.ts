@@ -1,6 +1,6 @@
 import type { Heir } from './court-example';
 
-type HeirEvidence = Pick<Heir, 'id' | 'evidence' | 'day'>;
+type HeirEvidence = Pick<Heir, 'id' | 'evidence' | 'day' | 'dayTo'>;
 type Status = 'predeceased' | 'survives' | 'unclear';
 type Descendant = { id: string; parent: string; depth: number; status: Status };
 const maxDescentDepth = 30;
@@ -13,13 +13,15 @@ export function ownFamilyStatus({ decedent, death: [diedFrom, diedTo], eraNeedsE
   marriages: readonly { spouse: string; sex: '' | 'F' | 'M' }[];
   children: readonly { child: string; parent: string }[];
 }) {
-  function classify({ evidence, day }: HeirEvidence): Status {
+  function classify({ evidence, day, dayTo }: HeirEvidence): Status {
     // The Cypher queries also handle birth dates and simultaneous deaths. The form has neither.
-    const diedOn = evidence === 'died' && day;
+    // A single death date supplies both ends of the heir's death range. A range from the record
+    // counts as predeceased only when its last day comes before the death begins, as the phones do.
+    const diedFirst = evidence === 'died' && day;
+    const diedLast = evidence === 'died' && (dayTo ?? day);
     const aliveOn = evidence === 'alive' && day;
-    // A single death date supplies both ends of the heir's death range.
-    if (diedOn && diedOn < diedFrom) return 'predeceased';
-    if (diedOn && diedOn > diedTo) return 'survives';
+    if (diedLast && diedLast < diedFrom) return 'predeceased';
+    if (diedFirst && diedFirst > diedTo) return 'survives';
     if (aliveOn && aliveOn > diedTo) return 'survives';
     return 'unclear';
   }
