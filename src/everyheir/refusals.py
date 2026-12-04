@@ -206,7 +206,8 @@ WORDING: dict[str, tuple[str, str]] = {
     ),
     "posthumous_child": (
         "A child was born after this person died. From 1998 on such a child counts when the"
-        " record shows the birth within ten months of the death and 120 hours of life after it."
+        " record shows the birth before the ten-month anniversary of the death and the child"
+        " alive at least seven days after the birth, the engine's test for 120 hours of life."
         " For an earlier death that case is not built yet.",
         "Check the child's birth date, and add a day the child was known to be alive.",
     ),

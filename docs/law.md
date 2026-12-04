@@ -10,7 +10,7 @@ Under every era the engine works the same way:
 
 - With no descendants, a surviving spouse takes the whole estate when the era's rule covers them. An era that covers widows only refuses a husband (`spouse_not_covered`).
 - What's left after the spouse's share splits equally among the child lines. A child who died first but left descendants is still a line, and that line's share passes down to them the same way.
-- When every child died first and no spouse survived: if a child's descendants survive, the death is refused (`all_children_predeceased`), because the statute's rule for that case isn't modeled. If no descendant survives, an era that quotes the nearest-degree rule (`ga-ocga-53-2-1`, `ga-ocga-53-2-1-2022`) settles it on the nearest relatives by degree ([one page per rule](remote-heirs/README.md)), and an earlier era refuses it (`no_heirs_in_scope`), because it covers only a spouse and descendants.
+- When every child died first and no spouse survived: if a child's descendants survive, the death is refused (`all_children_predeceased`), because the statute's rule for that case isn't modeled. If no descendant survives, an era that quotes the nearest-degree rule (`ga-ocga-53-2-1`, `ga-ocga-53-2-1-2022`) settles it on the nearest relatives by degree ([one page per rule](remote-heirs/README.md)), and an earlier era that settles deaths refuses it (`no_heirs_in_scope`), because it covers only a spouse and descendants.
 - The shares of each death must add up to exactly 1, or the death rolls back.
 
 Every refusal code, with a plain reason and a fix, is on [refusals.md](refusals.md) (data: [refusals.json](refusals.json)).

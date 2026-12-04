@@ -285,7 +285,7 @@ def test_a_child_born_within_ten_months_and_alive_after_settles_as_a_child() -> 
     assert shares(result) == {"s": Fraction(1, 3), "c1": Fraction(1, 3), "c2": Fraction(1, 3)}
     assert isinstance(result, Settlement)
     assert any(
-        a.startswith("child 2 was born after decedent died. The record shows the birth within")
+        a.startswith("child 2 was born after decedent died. The record shows the birth before")
         and "conception before the death is assumed, which a family has no field to record. So"
         " under O.C.G.A. 53-2-1(b)(1) child 2 is treated as a child in being at the death"
         in a
@@ -333,8 +333,9 @@ def test_a_child_born_after_the_death_outside_the_quoted_terms_is_refused(
     assert codes(result) == {"posthumous_child"}
     assert isinstance(result, Refusal)
     assert result.reasons[0].message == (
-        "child 2 was born after decedent died, and the record does not show the birth within ten"
-        " months of the death and 120 hours of life after it"
+        "child 2 was born after decedent died, and the record does not show the birth before"
+        " the ten-month anniversary of the death and a day child 2 was alive at least seven days"
+        " after the birth, the engine's test for 120 hours of life"
     )
 
 
@@ -907,3 +908,30 @@ def test_clearing_derived_edges_touches_no_fact_and_the_replay_matches() -> None
     again = g.settle("x")
     assert isinstance(again, Settlement)
     assert shares(again) == shares(first)
+
+
+def test_a_day_the_decedent_was_alive_moves_the_ten_months_later() -> None:
+    """Died between January 1 and February 1, 2010, and alive on January 31: the death was on
+    January 31 at the earliest, so a birth on November 1 is within ten months."""
+    g = Graph.new()
+    g.add_person(
+        "x", "decedent", died=(date(2010, 1, 1), date(2010, 2, 1)), alive_on=date(2010, 1, 31)
+    )
+    g.add_person(
+        "c", "child", born=(date(2010, 11, 1), date(2010, 11, 1)), alive_on=date(2010, 11, 15)
+    )
+    g.add_child("c", "x")
+    assert shares(g.settle("x")) == {"c": Fraction(1)}
+
+
+def test_a_date_past_the_last_day_a_date_can_hold_is_refused_not_a_crash() -> None:
+    g = Graph.new()
+    g.add_person("x", "decedent", died=(date(9999, 3, 1), date(9999, 3, 1)))
+    g.add_person(
+        "c", "child", born=(date(9999, 12, 25), date(9999, 12, 25)), died=(date(9999, 12, 31),) * 2
+    )
+    g.add_child("c", "x")
+    result = g.what_if(death="x", era="ga-ocga-53-2-1")
+    (scenario,) = result.scenarios
+    assert scenario.refusal is not None
+    assert [r.code for r in scenario.refusal.reasons] == ["posthumous_child"]

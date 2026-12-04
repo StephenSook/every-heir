@@ -244,6 +244,18 @@ def test_a_superseded_check_must_still_say_who_read_what_and_when(field: str) ->
     assert any(p.startswith("the superseded check by") and field in p for p in problems)
 
 
+@pytest.mark.parametrize(("field", "value"), [("superseded", True), ("quotes", 1)])
+def test_a_superseded_check_of_the_wrong_type_is_a_problem_not_a_crash(
+    field: str, value: object
+) -> None:
+    broken = copy.deepcopy(current_era_raw())
+    earlier = next(c for c in broken["person_checks"] if c.get("superseded"))
+    earlier[field] = value
+    checked, problems = check_people(broken)
+    assert not checked
+    assert any(p.startswith("the superseded check by") for p in problems)
+
+
 def test_the_law_page_names_who_read_what_before_the_quotes_changed() -> None:
     from everyheir import law
 

@@ -11,9 +11,11 @@ WHERE NOT x IN nodes(down)
 RETURN r.id AS id, r.name AS name, a.id AS ancestor, length(up) AS up, length(down) AS down,
   [n IN nodes(up) | n.id] AS up_path, [n IN nodes(down) | n.id] AS down_path,
   CASE
-    WHEN r.born_from IS NOT NULL AND r.born_from > x.died_to THEN 'born_after'
-    WHEN r.born_to IS NOT NULL AND r.born_to >= x.died_from THEN 'birth_unclear'
     WHEN r.died_to IS NOT NULL AND r.died_to < x.died_from THEN 'predeceased'
+    WHEN r.born_from IS NOT NULL AND r.born_from > x.died_to THEN 'born_after'
+    // A day alive before the death shows the birth came first, whatever the birth range says.
+    WHEN r.born_to IS NOT NULL AND r.born_to >= x.died_from
+         AND (r.alive_on IS NULL OR r.alive_on >= x.died_from) THEN 'birth_unclear'
     WHEN r.died_from IS NOT NULL AND r.died_from > x.died_to THEN 'survives'
     WHEN r.alive_on IS NOT NULL AND r.alive_on > x.died_to THEN 'survives'
     WHEN EXISTS { (r)-[:DIED_WITH]-(x) } THEN 'simultaneous'

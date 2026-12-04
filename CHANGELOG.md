@@ -5894,3 +5894,26 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: `facts/FACTS.json`, `docs/FACTS.md` and `docs/fact-sheet.md` are rebuilt on 9106b8a: the store now holds 94 nodes and 97 relationships. `docs/commands.md` is written fresh on that tree.
 - Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Fix the remote heirs findings from the second Codex review
+
+- What:
+  - **Status order** (`cypher/descendants.cypher`, `cypher/baseline_descendants.cypher`, `cypher/remote_kin.cypher`): a person known to have died before the decedent, or seen alive on a day before the death, is placed by that fact, not held up as `birth_unclear` by a birth range that overlaps the death. Every client reads these statuses from the same files.
+  - **Depth guard** (`cypher/kin_over_bound.cypher`): asks by the shortest route. An ancestor 31 steps up by its shortest route, or a descendant 31 steps below an ancestor in reach. A long route to someone a short one reaches no longer refuses, and a family with many routes to one person stays fast (15 ms at 32 generations of shared parents).
+  - **Store quotes:** compared by text too, since a quote's SHA-256 is its source file's. `cypher/what_if_era.cypher` returns the text.
+  - **Two lines:** refuse only when a share could reach the relative.
+  - **Assumptions:** a share's assumptions name the links of the line it passes down, not the first path the query returned.
+  - **After-born:**
+    - The ten months count from a day the decedent was known alive when the record has one.
+    - The refusal and the assumption line now state the actual test: before the ten-month anniversary, and alive at least seven days after the birth, read on one clock. The decedent's dates are read only when an after-born child exists.
+    - A date past the last a date can hold refuses instead of raising.
+  - **Superseded checks:** one whose `superseded` isn't a YYYY-MM-DD date, or any check whose `quotes` isn't a list of ids, is a problem, not a crash.
+  - **Law page:** says "an earlier era that settles deaths".
+- Why:
+  - Codex round 2 (gpt-6.2-astra, max effort) reported 13 findings. Ten are fixed here.
+  - Its first high finding, the starter store refusing, was the stores at 2c008be before 9106b8a rebuilt them.
+  - Its web mismatch is the pending web port.
+  - Its time-zone case (born in American Samoa, died in Samoa) is outside the engine's one-clock reading of dates, which the after-born page now states.
+- Checked:
+  - New tests in `tests/test_remote_heirs.py`, `tests/test_engine.py`, `tests/test_rules.py` and `tests/test_law.py`, each from a Codex reproduction. Each failed before its fix.
+  - The depth guard was timed on 12, 20, 31 and 32 generations of shared parents.

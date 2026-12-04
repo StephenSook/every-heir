@@ -76,6 +76,15 @@ def _add_months(day: date, months: int) -> date:
     return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
 
 
+def _before_anniversary(day: date, start: date, months: int) -> bool:
+    """Is `day` before the `months`-month anniversary of `start`? When the anniversary falls
+    past the last date a date can hold, every date is before it."""
+    try:
+        return day < _add_months(start, months)
+    except ValueError:
+        return True
+
+
 SPOUSE_WITH_DESCENDANTS = "spouse-and-descendants"
 SPOUSE_ALONE = "spouse-alone"
 DESCENDANTS = "children-first-degree"
@@ -450,8 +459,15 @@ def plan_by_degree(decedent: str, who: str, rows: list[KinRow]) -> DegreePlan | 
         p: {r.down[0] for r in rows if r.rise == 2 and r.fall == 1 and r.id == p} for p in parents
     }
 
+    def counted(heir: str) -> KinRow:
+        """The row a share passes down: the first, in the query's order, whose people between
+        the common ancestor and the heir all died first."""
+        lines = (r for r in rows if r.id == heir)
+        through = (r for r in lines if all(status[p] == "predeceased" for p in r.down[1:-1]))
+        return next(through, first[heir])
+
     def done(shares: list[PlannedShare], half: dict[str, tuple[str, str]]) -> DegreePlan:
-        return DegreePlan(tuple(shares), {s.heir: first[s.heir] for s in shares}, half)
+        return DegreePlan(tuple(shares), {s.heir: counted(s.heir) for s in shares}, half)
 
     # (c)(4) parents.
     if blocked := _blocked(parents, status, names, who):
@@ -482,10 +498,26 @@ def plan_by_degree(decedent: str, who: str, rows: list[KinRow]) -> DegreePlan | 
         for kin, seen in below.items():
             if kin in heads:
                 seen.add("")
+
+        def reachable(kin: str) -> bool:
+            """Could a share reach kin or pass through them: kin isn't known to have died first,
+            or, where the tree goes on below kin, someone below them through people who all
+            died first isn't either."""
+            if status[kin] != "predeceased":
+                return True
+            if deepest is not None and kin not in heads:
+                return False
+            return any(
+                status[r.id] != "predeceased"
+                and all(status[p] == "predeceased" for p in r.down[r.down.index(kin) : -1])
+                for r in rows
+                if kin in r.down[1:-1]
+            )
+
         reasons = [
             Reason("two_lines_of_descent", f"{names[kin]} descends from {who}'s kin by two lines")
             for kin, parents_seen in sorted(below.items())
-            if len(parents_seen) > 1
+            if len(parents_seen) > 1 and reachable(kin)
         ]
         for kin, (parent,) in ((k, tuple(p)) for k, p in below.items() if len(p) == 1):
             children.setdefault(parent, []).append(Kin(kin, names[kin], status[kin], parent=parent))
@@ -1334,6 +1366,11 @@ class Graph:
         more after the latest possible birth day. A family has no field for conception before
         the death, so it's assumed, and the result says so."""
         quote = next(q for q in era.quotes if q.id == AFTER_BORN)
+        if not any(k.status == "born_after" and k.depth == 1 for k in descendants):
+            return descendants, []
+        # A day the decedent was alive inside the death range moves the earliest death day.
+        (own,) = self.query(query("person_dates"), id=ctx["id"])
+        earliest = max(d for d in (ctx["died_from"], own["alive_on"]) if d is not None)
         out: list[Kin] = []
         lines: list[str] = []
         for kin in descendants:
@@ -1347,17 +1384,18 @@ class Graph:
             )
             if (
                 born_to is not None
-                and born_to < _add_months(ctx["died_from"], 10)
+                and _before_anniversary(born_to, earliest, 10)
                 and alive_until is not None
-                and alive_until >= born_to + timedelta(days=AFTER_BIRTH_DAYS)
+                and (alive_until - born_to).days >= AFTER_BIRTH_DAYS
             ):
                 out.append(replace(kin, status="survives"))
                 lines.append(
-                    f"{kin.name} was born after {name} died. The record shows the birth within ten"
-                    " months of the death and 120 hours of life after it, and conception before"
-                    " the death is assumed, which a family has no field to record. So under"
-                    f" {quote.cite} {kin.name} is treated as a child in being at the death:"
-                    f' "{quote.text}" ({quote.url})'
+                    f"{kin.name} was born after {name} died. The record shows the birth before the"
+                    f" ten-month anniversary of the death and {kin.name} alive at least seven days"
+                    " after the birth, so 120 hours of life with every date on one clock, and"
+                    " conception before the death is assumed, which a family has no field to"
+                    f" record. So under {quote.cite} {kin.name} is treated as a child in being at"
+                    f' the death: "{quote.text}" ({quote.url})'
                 )
             else:
                 out.append(kin)
@@ -1577,8 +1615,8 @@ class Graph:
         era = self.book.era(found["id"])
         if era.gap_code is not None:
             return Reason(era.gap_code, f"{span} falls in {era.title}: {era.gap_reason}")
-        stored = sorted((q["id"], q["sha256"]) for q in found["quotes"])
-        if stored != sorted((q.id, q.sha256) for q in era.quotes):
+        stored = sorted((q["id"], q["sha256"], q["text"]) for q in found["quotes"])
+        if stored != sorted((q.id, q.sha256, q.text) for q in era.quotes):
             return Reason(
                 "unverified_era",
                 f"rule era {era.id} in this store quotes other text than rules/georgia.json, so"
@@ -1926,7 +1964,8 @@ def check_family(
                 Reason(
                     "posthumous_child",
                     f"{kin.name} was born after {name} died, and the record does not show the birth"
-                    " within ten months of the death and 120 hours of life after it",
+                    f" before the ten-month anniversary of the death and a day {kin.name} was alive"
+                    " at least seven days after the birth, the engine's test for 120 hours of life",
                 )
             )
         elif kin.status == "born_after" and kin.depth == 1:

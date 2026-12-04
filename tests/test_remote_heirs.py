@@ -399,3 +399,107 @@ def test_a_store_whose_quotes_differ_from_the_rule_book_is_refused() -> None:
     assert isinstance(result, Refusal)
     assert [r.code for r in result.reasons] == ["unverified_era"]
     assert "rules/georgia.json" in result.reasons[0].message
+
+
+def test_a_store_whose_quote_text_differs_from_the_rule_book_is_refused() -> None:
+    """Each quote's SHA-256 is its source file's, shared by every quote from that file, so the
+    check compares the text too."""
+    g = graph()
+    alive(g, "mother")
+    link(g, "x", "mother")
+    g.query(
+        "MATCH (:Rule {id: 'ga-ocga-53-2-1'})-[:QUOTES {id: 'parents-second-degree'}]->(q:Quote)"
+        " SET q.text = 'other words'"
+    )
+    result = g.settle("x")
+    assert isinstance(result, Refusal)
+    assert [r.code for r in result.reasons] == ["unverified_era"]
+
+
+@pytest.mark.parametrize(
+    ("died", "alive_on", "expected"),
+    [
+        ((date(2010, 4, 30), date(2010, 4, 30)), None, {"aunt": Fraction(1)}),
+        ((date(2012, 1, 1), date(2012, 1, 1)), date(2010, 4, 30), None),
+    ],
+    ids=["cousin-died-first", "cousin-seen-alive-before-the-death"],
+)
+def test_facts_that_place_a_cousin_beat_a_birth_range_that_overlaps_the_death(
+    died: tuple[date, date], alive_on: date | None, expected: dict[str, Fraction] | None
+) -> None:
+    """The cousin's birth range runs past the death, but a death before it, or a day alive
+    before it, shows the cousin was born first."""
+    g = graph()
+    parents(g)
+    dead(g, "grandmother")
+    link(g, "father", "grandmother")
+    alive(g, "aunt", "grandmother")
+    dead(g, "uncle", "grandmother")
+    g.add_person(
+        "cousin",
+        "cousin",
+        born=(date(2009, 1, 1), date(2010, 12, 31)),
+        died=died,
+        alive_on=alive_on,
+    )
+    link(g, "cousin", "uncle")
+    shares = {heir: f for heir, (f, _) in split(settled(g)).items()}
+    assert shares == (expected or {"aunt": Fraction(1, 2), "cousin": Fraction(1, 2)})
+
+
+def test_two_lines_to_a_dead_relative_who_left_nobody_dont_block() -> None:
+    """z is a half-sibling through the father and the child of d, a half-sibling through the
+    mother. Both died first and z left no one, so neither line can pass a share."""
+    g = graph()
+    parents(g)
+    dead(g, "stepfather")
+    alive(g, "s", "mother", "father")
+    dead(g, "d", "mother", "stepfather")
+    dead(g, "z", "father", "d")
+    assert split(settled(g)) == {"s": (Fraction(1), SIBLINGS)}
+
+
+def test_the_links_named_are_the_ones_the_share_passes_through() -> None:
+    """n is the child of a living half-sibling l and a dead half-sibling d. n takes d's half,
+    so the result names n's link to d, not to l."""
+    g = graph()
+    dead(g, "a")
+    dead(g, "b")
+    link(g, "x", "a", "b")
+    dead(g, "other-1")
+    dead(g, "other-2")
+    alive(g, "l", "a", "other-1")
+    dead(g, "d", "b", "other-2")
+    alive(g, "n", "l", "d")
+    result = settled(g)
+    assert split(result) == {"l": (Fraction(1, 2), SIBLINGS), "n": (Fraction(1, 2), SIBLINGS)}
+    assert any(a.startswith("n is treated as a birth child of d:") for a in result.assumptions)
+    assert not any(a.startswith("n is treated as a birth child of l:") for a in result.assumptions)
+
+
+def test_a_long_route_to_an_ancestor_reached_by_a_short_one_isnt_past_the_bound() -> None:
+    """The common ancestor is three steps up through the father and four through the mother,
+    with 27 more above it: 30 by the short route, 31 by the long one. Every relative is within
+    30 steps by its shortest route, so the mother takes."""
+    g = graph()
+    alive(g, "mother")
+    dead(g, "father")
+    link(g, "x", "mother", "father")
+    dead(
+        g,
+        "p1",
+    )
+    link(g, "father", "p1")
+    dead(g, "m1")
+    link(g, "mother", "m1")
+    dead(g, "m2")
+    link(g, "m1", "m2")
+    dead(g, "common")
+    link(g, "p1", "common")
+    link(g, "m2", "common")
+    child = "common"
+    for n in range(1, 28):
+        dead(g, f"top{n}")
+        link(g, child, f"top{n}")
+        child = f"top{n}"
+    assert split(settled(g)) == {"mother": (Fraction(1), PARENTS)}

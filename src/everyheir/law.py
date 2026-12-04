@@ -257,7 +257,8 @@ def render(book: RuleBook) -> str:
         " the death is refused (`all_children_predeceased`), because the statute's rule for that"
         " case isn't modeled. If no descendant survives, an era that quotes the nearest-degree"
         f" rule ({degree}) settles it on the nearest relatives by degree ([one page per"
-        " rule](remote-heirs/README.md)), and an earlier era refuses it (`no_heirs_in_scope`),"
+        " rule](remote-heirs/README.md)), and an earlier era that settles deaths refuses it"
+        " (`no_heirs_in_scope`),"
         " because it covers only a spouse and descendants.",
         "- The shares of each death must add up to exactly 1, or the death rolls back.",
         "",

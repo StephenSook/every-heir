@@ -4,4 +4,4 @@
 MATCH (r:Rule {id: $id})
 RETURN r.id AS id, r.verified AS verified, r.person_checked AS person_checked,
        COLLECT { MATCH (r)-[l:QUOTES]->(q:Quote)
-                 RETURN {id: l.id, sha256: q.sha256} ORDER BY l.id } AS quotes
+                 RETURN {id: l.id, sha256: q.sha256, text: q.text} ORDER BY l.id } AS quotes

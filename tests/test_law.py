@@ -233,4 +233,4 @@ def test_the_summary_names_the_code_the_engine_gives_when_every_child_died_first
         " (`ga-ocga-53-2-1`, `ga-ocga-53-2-1-2022`) settles it on the nearest relatives by degree"
         in page
     )
-    assert "an earlier era refuses it (`no_heirs_in_scope`)" in page
+    assert "an earlier era that settles deaths refuses it (`no_heirs_in_scope`)" in page
