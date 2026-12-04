@@ -59,3 +59,33 @@ test('the Judge box reads the land graph, recovers from an error and refuses a w
   await expect(land).toHaveAttribute('data-holdings-asof', date);
   await expect(landRows).toHaveCount(count);
 });
+
+test('the Judge box drops its rows when the date or the family changes', async ({ page }) => {
+  await page.goto('./#/judge');
+  await expectReady(page);
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  const query = ask.getByRole('textbox', { name: 'Cypher query', exact: true });
+  const rows = ask.getByRole('region', { name: 'Results', exact: true }).getByRole('row');
+  const run = ask.getByRole('button', { name: 'Run', exact: true });
+  await ask.getByRole('button', { name: /^Who owns what share/ }).click();
+  await run.click();
+  await expect(rows.filter({ hasText: 'J. C. Reed' })).not.toHaveCount(0);
+  const question = await query.inputValue();
+
+  // A new date: the rows read for the old date go, the question stays, and it reads the new date.
+  await page.evaluate(() => { location.hash = '#/judge?asof=1919-12-31'; });
+  await expect(rows).toHaveCount(0);
+  await expect(query).toHaveValue(question);
+  await expect(ask.getByLabel('$as_of', { exact: true })).toHaveValue('1919-12-31');
+  await run.click();
+  await expect(rows.filter({ hasText: 'J. C. Reed' })).not.toHaveCount(0);
+
+  // A new family, opened from the land: nothing from Reed's graph is on the Judge page.
+  await page.evaluate(() => { location.hash = '#/?family=roach-v-roach'; });
+  await expectReady(page);
+  await expect(page.locator('#land').getByText('Roach v. Roach (Ga. 2009)', { exact: true })).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/judge'; });
+  await expect(ask).toBeVisible();
+  await expect(rows).toHaveCount(0);
+  await expect(ask.getByText('J. C. Reed')).toHaveCount(0);
+});

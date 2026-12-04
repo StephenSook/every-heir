@@ -102,11 +102,19 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     .map(({ id }) => id).sort();
   const widowKey = qualifyingWidowIds.length ? JSON.stringify(qualifyingWidowIds) : '';
 
-  function refusalField(code: string) {
+  // The heirs a refusal block could mean, by the name the block shows. Two heirs can share a
+  // name, so each case below picks among them.
+  function named(about?: string) {
+    return about ? heirs.filter(({ name }) => name.trim() === about) : [];
+  }
+
+  function refusalField(code: string, about?: string) {
     switch (code) {
       case 'inheritance_unconfirmed':
       case 'child_not_eligible': {
-        const link = children.find(({ child, parent, eligible }) => child && parent && eligibilityRefusal(eligible) === code);
+        const candidates = named(about);
+        const link = children.find(({ child, parent, eligible }) => child && parent && eligibilityRefusal(eligible) === code
+          && (!candidates.length || candidates.some(({ id }) => id === child)));
         return link ? `eligibility-${link.id}` : undefined;
       }
       case 'election_unknown':
@@ -117,7 +125,13 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
         return marriage ? `spouse-sex-${marriage.id}` : undefined;
       }
       case 'survivorship_unclear': {
-        const heir = status && [...status.spouses, ...status.descendants].find(({ status }) => status === 'unclear');
+        const unclear = status ? [...status.spouses, ...status.descendants].filter(({ status }) => status === 'unclear') : [];
+        const candidates = named(about);
+        // Prefer the named heir the form also sees as unclear. The form reads only a range's
+        // first day, so an heir whose death range spans the holder's death can look predeceased
+        // here: then the name alone picks the field.
+        const heir = unclear.find(({ id }) => !candidates.length || candidates.some((candidate) => candidate.id === id))
+          ?? candidates[0];
         return heir ? `evidence-date-${heir.id}` : 'death';
       }
       case 'no_death_date':
@@ -132,7 +146,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     }
   }
 
-  const fieldName = refusal?.reasons.map(({ code }) => refusalField(code)).find(Boolean);
+  const fieldName = refusal?.reasons.map(({ code, about }) => refusalField(code, about)).find(Boolean);
 
   function focusField(name: string) {
     const field = formRef.current?.elements.namedItem(name);
@@ -165,6 +179,8 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
 
   function changeLink(id: string, change: Partial<ChildLink>) {
     setChildren(children.map((link) => link.id === id ? { ...link, eligible: '', ...change } : link));
+    // A card naming the child a link used to point at would now be wrong.
+    if (change.child !== undefined || change.parent !== undefined) setRefusal(undefined);
   }
 
   function clearConsent(person: string) {
@@ -267,24 +283,44 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     if (busy || !electionEras) return;
     setFileError('');
     setRefusal(undefined);
-    if (duplicateMarriageError) { setError(duplicateMarriage); return; }
     setError('');
     const form = new FormData(event.currentTarget);
     const tract = String(form.get('tract') ?? '').trim();
     const share = shareParts(String(form.get('share') ?? ''));
-    if (!holder.trim() || !tract || heirs.some(({ name }) => !name.trim())) {
-      setError('Enter a name or role for each person and a name for the tract.');
+    // Every problem with what was typed, at once, so the person fixes them in one pass. The
+    // form skips the browser's own check, which would stop at the first empty field.
+    const problems = [
+      ...(!holder.trim() || !tract || heirs.some(({ name }) => !name.trim())
+        ? ['Enter a name or role for each person and a name for the tract.'] : []),
+      ...(dates ? [] : [deathDateMessage]),
+      ...(share && BigInt(share[2]) > 0n ? [] : [shareMessage]),
+      ...(heirs.some(({ evidence, day }) => !evidence || !/^\d{4}-\d{2}-\d{2}$/.test(day))
+        ? ['Choose the survival evidence and its date for each heir.'] : []),
+      ...(marriages.some(({ spouse, sex }) => !spouse || !sex)
+        ? ['Choose the surviving spouse and their sex for each marriage.'] : []),
+      ...(children.some(({ child, parent }) => !child || !parent)
+        ? ['Choose the child and the parent for each child link.'] : []),
+    ];
+    // One block for each child link not answered yes, naming the child, shown beside them.
+    const unconfirmed = children.flatMap(({ child, parent, eligible }) => {
+      const code = child && parent ? eligibilityRefusal(eligible) : undefined;
+      if (!code) return [];
+      const { reason, fix } = refusalCopy(code) ?? { reason: '', fix: '' };
+      const who = heirs.find(({ id }) => id === child)?.name.trim();
+      return [{ code, reason, fix, ...(who ? { about: who } : {}) }];
+    });
+    if (unconfirmed.length) {
+      const [first] = unconfirmed;
+      setRefusal({ kind: 'refused', code: first.code, reason: first.reason, fix: first.fix, reasons: unconfirmed,
+        detail: { message: first.reason, death: null, codes: unconfirmed.map(({ code }) => code) } });
+    }
+    // A duplicate marriage has its own alert beside the marriages; it blocks the submit, and the
+    // other problems still show with it.
+    if (problems.length || !dates || !share || duplicateMarriageError) {
+      setError(problems.length ? problems.join(' ') : duplicateMarriage);
       return;
     }
-    if (!dates) { setError(deathDateMessage); return; }
-    if (!share) { setError(shareMessage); return; }
-    const unconfirmed = children.map(({ eligible }) => eligibilityRefusal(eligible)).find(Boolean);
-    if (unconfirmed) {
-      const { reason, fix } = refusalCopy(unconfirmed) ?? { reason: '', fix: '' };
-      setRefusal({ kind: 'refused', code: unconfirmed, reason, fix, reasons: [{ code: unconfirmed, reason, fix }],
-        detail: { message: reason, death: null, codes: [unconfirmed] } });
-      return;
-    }
+    if (unconfirmed.length) return;
 
     setPending('shares');
     try {
@@ -349,7 +385,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     {exampleYear && <p>{`Filled from the ${exampleYear} court record. ${
       electionNeeded ? "Answer the widow's election, then work out shares." : 'Work out shares.'
     }`}</p>}
-    <form ref={formRef} autoComplete="off" noValidate={!!duplicateMarriageError}
+    <form ref={formRef} autoComplete="off" noValidate
       onInput={() => { setFileError(''); onDraftInput?.(); }} onSubmit={(event) => { void submit(event); }}>
       <div class="own-actions">
         {courtFacts && <button type="button" disabled={busy} onClick={() => loadCourtExample(courtExample(courtFacts))}>
@@ -400,6 +436,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
             </p>}
             <button type="button" onClick={() => {
               setHeirs(heirs.filter(({ id }) => id !== heir.id));
+              setRefusal(undefined);
               setMarriages(marriages.filter(({ spouse }) => spouse !== heir.id));
               setChildren(children.filter(({ child, parent }) => child !== heir.id && parent !== heir.id));
             }}>Remove heir</button>

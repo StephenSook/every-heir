@@ -4606,3 +4606,97 @@ One entry per change: what changed, why, and how it was checked.
 - What: the CHANGES-AFTER-SEAL row and the spouse_born_after CHANGELOG entry say the old spouse check ignored birth dates, so such a spouse counted as any other spouse. They used to say the spouse took a share.
 - Why: the Codex review on b9b2298 ran the 1950 dower case with the widow born in 1951, where the old engine gave the child 1/1 and the widow nothing. Five of the 12 changed random vectors had already refused that death under the old engine.
 - Checked: the CHANGES-AFTER-SEAL tests pass. Wording only.
+
+### The entry tools label an election the caller entered
+
+- What: `record_election` takes no source quote, so its reply now carries `entered_by_caller`: "the widow's election at <name>'s death, <election>, is taken as entered, with no source quote". The `settle_all` entry for that death and every `read_holdings` on or after that death carry the same label. MCP gets it too, since the server serves these tools. AGENTS.md tells an agent to pass it on.
+- Why: from a rival grade's check. A settled share that rested on an entered election read the same as one resting on the record.
+- Checked: a new test failed first, then passed. It covers the reply, the settle entry and a later read, plus a control where a read before the death or a family with no election has no label. The MCP replay of every recorded arm B run still matches the recorded replies once the labels are taken out, and the labels land on exactly the deaths whose runs entered an election. The tool definitions the model test registered are unchanged.
+
+### The Judge page's Ask the graph box clears when the date changes
+
+- What: JudgePage keys `AskGraph` on the family and the date the graph holds (a new `family` field in its ask context), so a change remounts the box and its last result goes.
+- Why: from a rival grade's check. On `#/judge`, an `?asof=` change moves the land's date while the page stays open, and the box kept rows read for the old date. A family change already re-rendered the whole tree.
+- Checked: a new e2e in `web/tests/e2e/ask.e2e.ts` runs the owners question, moves the date to 1919-12-31 and expects the rows gone, then expects the next question to read the new date. It then switches to Roach v. Roach and expects no Reed row left. It runs with Node after a build, which is blocked in this workspace. CI runs typecheck and lint.
+
+### Each refusal block on the page names the person it is about
+
+- What: the web settle (`settle.ts`) records who each family reason is about: the spouse for `spouse_born_after`, `survivorship_unclear`, `spouse_not_covered` and `election_unknown`, the heir for `survivorship_unclear`, `born_after`, `posthumous_child`, `birth_unclear` and `two_lines_of_descent`, and both names for `two_spouses`. `ReplayRefusal` carries that list beside its codes. The own-family settle passes it on as `refused_about`. The worker adds `about` to each reason block, and the refusal card prints "About <name>" under the code. The codes and their order are unchanged, so parity with the Python engine still compares the same lists.
+- Why: item 8b of the rival audit. Two unclear heirs showed as two identical blocks, and nothing said which heir each one meant.
+- Checked: a new vitest case, `web/src/engine/refusal-about.test.ts`, drives the worker with two children last known alive before the death and expects `refused_about` and the two blocks to name First child and Second child, in that order. The Python engine gives the same two codes in the same order for that family. It runs in CI, since Node is blocked here.
+
+### The family form shows every problem and every unconfirmed child at once
+
+- What: two changes to "Work out shares" in the own-family form.
+  - It gathers every problem with what was typed (a missing name or tract, the death date, the share) into one message, where it used to stop at the first.
+  - Every child link not answered yes gets its own refusal block naming the child, where only the first one used to show.
+- Why: item 8c of the rival audit.
+- Checked: a new e2e, `web/tests/e2e/own-family-all-reasons.e2e.ts`, covers three cases. A bad share and a bad date show both messages together. Two unanswered child links show two `inheritance_unconfirmed` blocks, each naming its child. Two heirs last known alive before the death show `survivorship_unclear` blocks naming the spouse and the child. It runs with Node after a build, which is blocked here.
+
+### The entered-election label lives in the MCP server, so the model-test tools stay as registered
+
+- What: the `entered_by_caller` label moved from the tools session into `mcp_server.py` (`_label_entered`). The session gains two read-only helpers, `entered` and `entered_before`. Its replies to `record_election`, `settle_all` and `read_holdings` are back to the ones the model test registered, and MCP still adds the label to the same three replies.
+- Why: `model-test --check` replays every recorded arm B tool call with the current tools, and the label made 30 replies differ. AGENTS.md says the entry tools are fixed for the model test.
+- Checked: the label tests now go through the MCP server, and a new test shows the session's own replies carry no label. The records check, the MCP replay of every arm B run (labels taken out) and the offline model-test tests pass (132).
+
+### The MCP election label goes only where the election decides something
+
+- What: three changes. The `record_election` reply still always carries `entered_by_caller`. A later result carries it only when the election could decide it:
+  - Only when the rule era in force at that death reads an election (`entered_read`), so a 2010 death leaves it off.
+  - A `read_holdings` carries it only for a settled death on a path to an owner of that tract (`entered_in_read`, through `owner_paths`), so another tract or an unknown tract leaves it off.
+  - A `read_holdings` that a refused death stops now carries the label of that death (`entered_in_stops`), where the refusal used to drop it.
+- Why: the Codex review on 12f21ad showed three cases. An election on tract A labelled a read of tract B. A `dower` election labelled a 2010 settlement that gave the same shares without it. A 1950 `child_part` election that left five lines unsettled lost its label on the refused read.
+- Checked: three new tests failed first, then passed. They cover the other tract and the unknown tract, the 2010 era, and the 1950 refused read. The MCP replay of every recorded arm B run and the records check still pass (24 with the label tests).
+
+### The Ask the graph box keeps the question when the date changes
+
+- What: `AskGraph` takes a `scope` (the family and date) instead of a remount key. A new scope clears only the last result and drops a reply still on its way for the old one. The typed question and its parameters stay, and an untouched `$as_of` shows the new date. The e2e now switches families the way a person can, by opening Roach v. Roach from the land and coming back to `#/judge`.
+- Why: the Codex review on 12f21ad found two problems. The remount erased a hand-written query on a date change. And the family-switch step couldn't pass, because `#/judge` doesn't read `?family=`.
+- Checked: the e2e expects the rows gone, the question kept, `$as_of` at the new date, and no Reed row after the family change. It runs with Node after a build, and CI runs typecheck and lint.
+
+### A refusal after a settled death keeps who it is about on the land
+
+- What: the own family's stopped death now carries `about`, the names beside its codes. The land prints each refusal line once, as before, and under it "About <names>" for the people that code is about.
+- Why: the Codex review on 12f21ad ran a family where Alex dies, Blair inherits and dies, and Blair's two children were last known alive before that death. The page showed one generic line and neither child's name.
+- Checked: a new vitest case drives that family and expects `refused_about` on the reply and `about: ['Casey', 'Devon']` on the stopped death in the family's view. The own-family e2e still matches the refusal line exactly, since the names are on their own line. CI runs it.
+
+### The family form checks every field at once and focuses the person a card names
+
+- What: three changes to the own-family form.
+  - It skips the browser's own required-field check (`noValidate`), which stopped at the first empty field. It checks every field itself and lists every problem in one message, now also covering an heir's evidence and date, a marriage's spouse and sex, and a link's child and parent. A link not answered yes gets its card at the same time, not after a second submit.
+  - "Fix this" finds the field by the name the card shows: the heir's evidence date for `survivorship_unclear`, and that child's question for an eligibility card. Before, it used the first unclear-looking heir, which picked the wrong one for a death range.
+  - Changing a link's child or parent clears the card, which named the old child.
+- Why: the Codex review on 12f21ad found each of these: problems hidden until a second submit, focus on the wrong person, and a stale name.
+- Checked: the first e2e in `own-family-all-reasons.e2e.ts` now clears the first holder too, and expects the name, date and share messages in one alert beside the unanswered child's card. It runs with Node after a build, and CI runs typecheck and lint.
+
+### The MCP election label follows what the engine did, by person id
+
+- What: two changes to where a later result carries `entered_by_caller`.
+  - It now goes only where the election decided the outcome: a death settled under an era that reads an election, with a surviving spouse and a living line (the engine's own `live_lines` over the `spouses` and `descendants` reads), or a death refused with `shares_count_unsettled`.
+  - A read of a tract carries it only when that person owned part of the tract on the day before their earliest possible death day, read with `Graph.holdings` by person id, not by name.
+- Why: the Codex round on 8dfcd2f found four cases that were labelled wrongly: two holders named Alex on different tracts, a 1950 widow with no descendants (who takes all whatever she elects), a death refused with `era_span`, and a death skipped after an earlier refusal.
+- Checked: four new tests failed first, then passed. The MCP replay of every recorded arm B run now checks that labels fall only on deaths with an entered election. The records check passes (28 with the label tests).
+
+### The Ask box, the land notice and the family form, after the second review
+
+- What:
+  - `AskGraph` keeps each result with the scope it was read in and shows it only for that scope. A new date never renders the old rows, not even for one render, and a late reply or error for the old scope never shows. The e2e checks it reached Roach v. Roach before going back to Judge. A family switch still starts a fresh question, since the ids belong to the other family.
+  - The land lists every name a refusal is about, so two heirs with one name show as two.
+  - In the family form, "Fix this" picks among heirs who share a name: for an unclear survival, the one the family's status marks unclear, and for an eligibility card, the link of the child that is unanswered.
+  - A duplicate marriage still blocks the submit, but no longer hides the other problems.
+  - A zero denominator and an evidence date not written YYYY-MM-DD are reported with the rest.
+  - Removing an heir clears a card that could name them.
+- Why: the Codex round on 8dfcd2f found each of these.
+- Checked: the e2e changes are in `ask.e2e.ts`. The rest runs in CI (typecheck, lint, vitest) and in the e2e after a build, with Node, which is blocked here.
+
+### The last review round on the election label and the form's focus
+
+- What:
+  - Each `settle_all` entry is labelled from its own outcome (`entered_for`), so a repeated death that is refused `already_settled` doesn't copy the first settlement's label.
+  - A death refused with `shares_count_unsettled` is labelled only when the era in force at that death reads an election. A 1990 refusal, under an era that gives the widow a share with no election, now has none.
+  - In the family form, "Fix this" falls back to the heir the card names when the form's own status reads that heir's death range as predeceased.
+- Why: Codex round 3 on 0b421ff, the last round the cap allows.
+- Checked: two new tests failed first, then passed: the 1990 refusal and the repeated death. The label tests, the MCP replay and the records check pass (30).
+- Known limits, accepted with reasons. Both make the label go missing and never make a wrong one appear:
+  - A read can miss a label when the heir whose election split a share had a death range covering the day they inherited, because the holdings read on that day is itself unclear.
+  - A stopped read doesn't name an election that decided it indirectly, through an earlier settled death.

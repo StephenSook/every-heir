@@ -319,7 +319,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const hood = { facts, snapshot, send, privateFamily: !!privateFamily };
   // Ask the graph reads the court family's graph, so it is offered only while one is on screen.
   if (routePath === '/judge') return <>{menu}<JudgePage revealHood={params.get('section') === 'under-the-hood'} live={hood}
-    ask={privateFamily ? undefined : { send, asof: snapshot.asof, facts }} /></>;
+    ask={privateFamily ? undefined : { send, family: family.family_id ?? family.title, asof: snapshot.asof, facts }} /></>;
   if (routePath === '/check') return <>{menu}<article class="record-page">
     <h1 tabIndex={-1}>Court check</h1>
     <CourtCheckTable caseId={params.get('case')} />
@@ -363,10 +363,18 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     {menu}
     <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={displayDate}
       rows={rows} unclear={unclear} editStopped={notices.length > 0 && !replayMode} />
-    {deaths.filter(({ settled }) => !settled).flatMap(({ person, codes }) =>
-      [...new Set(codes)].map((code) => <p key={`${person}/${code}`}>
-        {deathNotWorkedOut(names.get(person) ?? person, code, !!privateFamily)}
-      </p>))}
+    {deaths.filter(({ settled }) => !settled).flatMap((death) => {
+      const { person, codes } = death;
+      // An own family's stopped death says who each reason is about.
+      const about = 'about' in death && Array.isArray(death.about) ? death.about as (string | null)[] : [];
+      return [...new Set(codes)].flatMap((code) => {
+        const who = codes.flatMap((other, index) => other === code && about[index] ? [about[index]!] : []);
+        return [
+          <p key={`${person}/${code}`}>{deathNotWorkedOut(names.get(person) ?? person, code, !!privateFamily)}</p>,
+          ...(who.length ? [<p key={`${person}/${code}/about`} class="refusal-about">About {who.join(', ')}</p>] : []),
+        ];
+      });
+    })}
     {privateFamily && <p class="own-tract">{facts.tracts[0].name}</p>}
     {(!phone || firstYear !== undefined) && <div class="edit-actions">
       {firstYear !== undefined && <ActionBlock class="replay-action" onClick={() => {

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import sys
+from datetime import date
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any, Never
@@ -56,12 +57,44 @@ def _refusal(code: str, reason: str, fix: str) -> dict[str, Any]:
     return _tool_result({"refused": [{"code": code, "reason": reason, "fix": fix}]})
 
 
+def _label_entered(
+    session: Session, name: str, arguments: dict[str, Any], reply: dict[str, Any]
+) -> dict[str, Any]:
+    """Mark an election entered through record_election, which no source quote backs, in its
+    reply and in every reply that rests on it. The tools stay as the model test registered them;
+    this door adds the label."""
+    if name == "read_holdings" and session.graph is not None:
+        try:
+            as_of = date.fromisoformat(str(arguments.get("as_of")))
+        except ValueError:
+            return reply
+        if "refused" in reply:
+            labels = session.entered_in_stops(as_of)
+        else:
+            labels = session.entered_in_read(reply["tract"], as_of)
+        return {**reply, "entered_by_caller": labels} if labels else reply
+    if "refused" in reply:
+        return reply
+    if name == "record_election":
+        return {**reply, "entered_by_caller": session.entered(arguments["decedent"])}
+    if name == "settle_all":
+        # Each entry with its own outcome: a listed death can repeat, and a repeat is refused.
+        deaths = [
+            {**death, "entered_by_caller": [label]}
+            if (label := session.entered_for(outcome))
+            else death
+            for death, outcome in zip(reply["deaths"], session.outcomes, strict=True)
+        ]
+        return {**reply, "deaths": deaths}
+    return reply
+
+
 def _call_tool(session: Session, name: str, arguments: Any) -> dict[str, Any]:
     try:
         schema = SCHEMAS.get(name)
         if schema is not None and (problem := _argument_problem(arguments, schema)) is not None:
             return _refusal("bad_arguments", problem, "Use the tool schema from tools/list.")
-        return _tool_result(session.call(name, arguments))
+        return _tool_result(_label_entered(session, name, arguments, session.call(name, arguments)))
     except Exception as error:
         return _refusal(
             "tool_error",

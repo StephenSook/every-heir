@@ -9,8 +9,9 @@ export function RefusalToast({ refusal, name, dismiss, heading = 'Edit stopped',
       <button type="button" onClick={dismiss}>Dismiss</button>
     </div>
     {name && <p>Death of {name}</p>}
-    {refusal.reasons.map(({ code, reason, fix }, index) => <div key={index}>
+    {refusal.reasons.map(({ code, reason, fix, about }, index) => <div key={index}>
       <code>{code}</code>
+      {about && <p class="refusal-about">About {about}</p>}
       <p>{reason}</p>
       <p>{fix}</p>
     </div>)}

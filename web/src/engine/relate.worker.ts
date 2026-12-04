@@ -37,7 +37,13 @@ function reportFailure(error: unknown): WorkerResponse {
   const message = error instanceof Error ? error.message : String(error);
   const codes = error instanceof ReplayRefusal ? error.codes
     : message.includes('integer out of range') ? ['share_arithmetic_out_of_range'] : [];
-  const reasons = codes.flatMap((code) => wordingByCode.get(code) ?? []);
+  const about = error instanceof ReplayRefusal ? error.about : [];
+  // Each block keeps the catalogue's reason and fix, and names the person it is about.
+  const reasons = codes.flatMap((code, index) => {
+    const wording = wordingByCode.get(code);
+    const who = about[index];
+    return wording ? [who ? { ...wording, about: who } : wording] : [];
+  });
   if (reasons.length && reasons.length === codes.length) {
     const death = error instanceof ReplayRefusal ? error.death : null;
     return { kind: 'refused', ...reasons[0], reasons, detail: { message, death, codes } };
@@ -162,7 +168,9 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     if (!ownDraft) throw new Error('Start a family before entering facts.');
     const outcome = ownDraft.call(data.step, data.eligible);
     const codes = 'refused' in outcome ? [outcome.refused] : 'refused_codes' in outcome ? outcome.refused_codes : [];
-    const refusal = codes.length ? reportFailure(new ReplayRefusal('death' in outcome ? outcome.death : null, codes)) : undefined;
+    const about = 'refused_about' in outcome ? outcome.refused_about ?? [] : [];
+    const refusal = codes.length
+      ? reportFailure(new ReplayRefusal('death' in outcome ? outcome.death : null, codes, about)) : undefined;
     return { kind: 'own_step', outcome, ...(refusal?.kind === 'refused' ? { refusal } : {}) };
   }
   if (data.kind === 'hood') {
