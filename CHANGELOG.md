@@ -5600,3 +5600,13 @@ One entry per change: what changed, why, and how it was checked.
   - It checks nothing while the repo is private, unless it's started by hand with a `page_url`. A wrong URL must fail, which proves it can.
 - Why: the CI-for-public item. A login wall or a private link would otherwise sit unnoticed through judging.
 - Checked: `tests/test_judge_monitor.py` covers link extraction, which links are ours, a 301 followed, 302, 401, 403, 404 and a redirect loop, the page title, a wrong URL failing the run, another site's 403 only noted, and retirement. All without the network. One run by hand today failed exactly as expected while the repo is private: the page's 302 to Vercel's login, and 404s on the repo and both raw links.
+
+### Run the browser suite and the judge's path once the repo is public
+
+- What: `.github/workflows/public.yml` has three jobs that run on every push once the repo is public, where Actions minutes are free. Started by hand with `run_public_jobs`, they also run on the private repo, at billed minutes.
+  - **e2e** builds the page and runs the Playwright suite in chromium, webkit and firefox.
+  - **judge path (no uv)** runs the README's steps in a clean `python:3.13-bookworm` container: the quick start with Python alone, then `verify.py` from `.venv-pip`, with the relate CLI installed for step 3. `scripts/judge_path_check.py` checks that the output holds the README's expected line and ends with its "The last lines it prints" block.
+  - **judge path (Windows, uv)** runs the quick start and `verify.py` with uv on `windows-2025`. Line-ending conversion is off, so the pinned hashes see the committed bytes, and output is UTF-8.
+- `tests/test_ci_config.py` now allows `windows-2025` in this workflow only, and never a `-latest` image.
+- Why: the CI-for-public item. A judge's own clone is the path that has to work.
+- Checked: `tests/test_public_workflows.py` checks the three jobs, their gate, the by-hand input, every browser `playwright.config.ts` names, the judge path's order on its clean image, and the Windows settings. `tests/test_judge_path_check.py` covers the checker, and it passed on a real quick start run here. Both workflows parse as YAML. The jobs haven't run on GitHub yet: they wait for the repo to go public.
