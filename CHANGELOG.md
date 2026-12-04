@@ -4688,3 +4688,15 @@ One entry per change: what changed, why, and how it was checked.
   - Removing an heir clears a card that could name them.
 - Why: the Codex round on 8dfcd2f found each of these.
 - Checked: the e2e changes are in `ask.e2e.ts`. The rest runs in CI (typecheck, lint, vitest) and in the e2e after a build, with Node, which is blocked here.
+
+### The last review round on the election label and the form's focus
+
+- What:
+  - Each `settle_all` entry is labelled from its own outcome (`entered_for`), so a repeated death that is refused `already_settled` doesn't copy the first settlement's label.
+  - A death refused with `shares_count_unsettled` is labelled only when the era in force at that death reads an election. A 1990 refusal, under an era that gives the widow a share with no election, now has none.
+  - In the family form, "Fix this" falls back to the heir the card names when the form's own status reads that heir's death range as predeceased.
+- Why: Codex round 3 on 0b421ff, the last round the cap allows.
+- Checked: two new tests failed first, then passed: the 1990 refusal and the repeated death. The label tests, the MCP replay and the records check pass (30).
+- Known limits, accepted with reasons. Both make the label go missing and never make a wrong one appear:
+  - A read can miss a label when the heir whose election split a share had a death range covering the day they inherited, because the holdings read on that day is itself unclear.
+  - A stopped read doesn't name an election that decided it indirectly, through an earlier settled death.

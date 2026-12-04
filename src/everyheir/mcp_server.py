@@ -78,11 +78,12 @@ def _label_entered(
     if name == "record_election":
         return {**reply, "entered_by_caller": session.entered(arguments["decedent"])}
     if name == "settle_all":
+        # Each entry with its own outcome: a listed death can repeat, and a repeat is refused.
         deaths = [
             {**death, "entered_by_caller": [label]}
-            if (label := session.entered_read(death["person"]))
+            if (label := session.entered_for(outcome))
             else death
-            for death in reply["deaths"]
+            for death, outcome in zip(reply["deaths"], session.outcomes, strict=True)
         ]
         return {**reply, "deaths": deaths}
     return reply

@@ -127,7 +127,11 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       case 'survivorship_unclear': {
         const unclear = status ? [...status.spouses, ...status.descendants].filter(({ status }) => status === 'unclear') : [];
         const candidates = named(about);
-        const heir = unclear.find(({ id }) => !candidates.length || candidates.some((candidate) => candidate.id === id));
+        // Prefer the named heir the form also sees as unclear. The form reads only a range's
+        // first day, so an heir whose death range spans the holder's death can look predeceased
+        // here: then the name alone picks the field.
+        const heir = unclear.find(({ id }) => !candidates.length || candidates.some((candidate) => candidate.id === id))
+          ?? candidates[0];
         return heir ? `evidence-date-${heir.id}` : 'death';
       }
       case 'no_death_date':

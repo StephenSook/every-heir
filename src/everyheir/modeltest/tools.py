@@ -322,16 +322,26 @@ class Session:
             ],
         }
 
-    def entered_read(self, pid: str) -> str | None:
-        """The label, when the entered election decided this death's outcome: it settled under an
+    def entered_for(self, outcome: cc.DeathOutcome) -> str | None:
+        """The label, when the entered election decided this outcome: the death settled under an
         era that reads an election, with a surviving spouse and a living line, or it was refused
-        because the election left a split the rule doesn't settle."""
+        because, under such an era, the election left a split the rule doesn't settle."""
+        pid = outcome.person
         label = self.entered(pid)
-        outcome = next((o for o in self.outcomes if o.person == pid), None)
-        if label is None or outcome is None or self.graph is None:
+        if label is None or self.graph is None:
             return None
         if not outcome.settled:
-            return label if "shares_count_unsettled" in outcome.codes else None
+            if "shares_count_unsettled" not in outcome.codes:
+                return None
+            died = self._died()[pid]
+            reads = any(
+                era.spouse is not None
+                and era.spouse.requires_election
+                and era.start <= died[1]
+                and (era.end is None or died[0] < era.end)
+                for era in self.book.eras
+            )
+            return label if reads else None
         era = self.book.era(outcome.era_id) if outcome.era_id else None
         if era is None or era.spouse is None or not era.spouse.requires_election:
             return None
@@ -351,7 +361,7 @@ class Session:
         for o in self.outcomes:
             if not o.settled or died[o.person][0] > as_of:
                 continue
-            label = self.entered_read(o.person)
+            label = self.entered_for(o)
             if label is None:
                 continue
             try:
@@ -369,9 +379,7 @@ class Session:
         return [
             label
             for o in self.outcomes
-            if not o.settled
-            and died[o.person][0] <= as_of
-            and (label := self.entered_read(o.person))
+            if not o.settled and died[o.person][0] <= as_of and (label := self.entered_for(o))
         ]
 
     def _stops(self, as_of: date) -> list[tuple[str, str]]:

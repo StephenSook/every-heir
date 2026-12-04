@@ -290,3 +290,35 @@ def test_a_death_skipped_after_an_earlier_refusal_does_not_carry_the_label() -> 
         assert "refused" in read and "entered_by_caller" not in read
     finally:
         s.close()
+
+
+def test_a_refusal_under_an_era_that_reads_no_election_carries_no_label() -> None:
+    """1990: the era gives the widow a share with no election, so dower decides nothing."""
+    s = tools.Session(load_rules())
+    try:
+        kids = [{"id": f"c{n}", "name": f"child {n}", "alive_on": "1995-01-01"} for n in range(4)]
+        widow = {"id": "w", "name": "widow", "sex": "F", "alive_on": "1995-01-01"}
+        enter(
+            s, [holder("x", "holder", "1990-06-01"), widow, *kids], [(k["id"], "x") for k in kids]
+        )
+        assert call(s, "add_marriage", {"a": "x", "b": "w"}) == {"ok": True}
+        own(s, "x", "t")
+        call(s, "record_election", {"decedent": "x", "election": "dower"})
+        (death,) = call(s, "settle_all", {"deaths": ["x"]})["deaths"]
+        assert [r["code"] for r in death["refused"]] == ["shares_count_unsettled"]
+        assert "entered_by_caller" not in death
+        read = call(s, "read_holdings", {"tract": "t", "as_of": "1991-01-01"})
+        assert "refused" in read and "entered_by_caller" not in read
+    finally:
+        s.close()
+
+
+def test_a_repeated_death_takes_its_own_outcome_not_the_first() -> None:
+    s, _ = session("child_part")
+    try:
+        first, again = call(s, "settle_all", {"deaths": ["x", "x"]})["deaths"]
+        assert first["settled"] is True and first["entered_by_caller"] == [LABEL]
+        assert [r["code"] for r in again["refused"]] == ["already_settled"]
+        assert "entered_by_caller" not in again
+    finally:
+        s.close()
