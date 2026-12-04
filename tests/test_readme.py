@@ -106,7 +106,6 @@ TEMPLATE = (
     "### License",
 )
 HELD = {
-    "### AI use and earlier work",
     "### What changed porting to Relate",
     "### Run the page without the host",
     "### Browser support",
@@ -423,9 +422,9 @@ def test_judge_facing_text_makes_no_promise_about_later() -> None:
     assert not found
 
 
-def test_how_i_used_ai_says_who_encoded_the_held_out_families() -> None:
+def test_the_ai_use_section_says_who_encoded_the_held_out_families() -> None:
     """The held-out families' files say a separate agent encoded them, and the README says so."""
-    section = text().split("### How I used AI", 1)[1].split("\n### ", 1)[0]
+    section = text().split("### AI use and earlier work", 1)[1].split("\n### ", 1)[0]
     encoded = [
         p.stem
         for p in sorted((REPO_ROOT / "families").glob("*.json"))

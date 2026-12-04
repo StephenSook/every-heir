@@ -6038,3 +6038,18 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: FACTS, the fact sheet and the command guide are rebuilt on 18a64139.
 - Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Put the model test with the graph story, add earlier work and porting to the README
+
+- What:
+  - **Limits:** the first screen points at them.
+  - **Model test:** "The model test" moves up beside J. C. Reed's two paths.
+  - **Repetition:** two bullets under "Where Relate runs" that repeated "Why this mode" are cut.
+  - **AI use and earlier work:** "How I used AI" becomes the organizers' template heading and moves before the phone apps, as the template orders it. The approved paragraph is unchanged. A second paragraph gives the contest window from the Official Rules, says the repository starts with commit `81dc777` on December 2, 2026 with no history before it, and points at what I didn't write: the packages, the sources and the idea.
+  - **Porting:** a short "Port it to another state" section names the rules file, the quote ids the engine keys on, the scripts that fetch sources and record checks, and the court check.
+- Why: the rules ask entries to disclose earlier work, and the template has a heading for it. The template's order also keeps Limits near the end, so the first screen links to them.
+- Checked:
+  - `tests/test_contest_window.py` checks the window against the Official Rules' dates, and that the history has one first commit, the one the README names, dated as it says, with no commit before the window.
+  - `tests/test_readme_porting.py` checks every file, function, quote id and script the porting steps name against the code.
+  - `tests/test_readme.py` and `tests/test_readme_ai_use.py` follow the renamed section.
+  - The full suite, `claims_grep.py` and `verify.py` pass.
