@@ -5995,3 +5995,9 @@ One entry per change: what changed, why, and how it was checked.
   - "+ -", "a" and an empty box send nothing.
 - Why: the web builder's probe found Relate's parser (Python and WASM alike) refuses an escaped hyphen, quoted phrases, parentheses and the `+` and `-` modifiers, and reads `word:x` as a field. The rule keeps runs of letters and digits two or more long. An apostrophe ends a word, because "widow's" sent whole matches the "s" in nearly every quote.
 - Checked: `tests/test_search_quotes.py` checks the vector file is a fresh build, and that "half-blood", "blood:x" and "+ -" search as described.
+
+### Rebuild the outputs for the what-if and third-round engine digest
+
+- What: the engine digest moved to `86ca4f64`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt. The stores are unchanged.
+- Results: no share, refusal or holding changed. Every export's deaths and every vector's outcomes are the same, and only digests moved.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
