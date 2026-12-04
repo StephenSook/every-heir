@@ -1,0 +1,29 @@
+.store-downloads .store-files {
+  display: grid;
+  gap: var(--s-2);
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+/* The hash breaks anywhere rather than pushing the page sideways on a phone. */
+.store-downloads .store-sha {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+/* The relate line stays on one line: its box scrolls sideways instead. */
+.store-downloads .store-command {
+  overflow-x: auto;
+  min-width: 0;
+  max-inline-size: 100%;
+}
+
+.store-downloads .store-command pre {
+  margin: 0;
+  width: max-content;
+}
+
+.store-downloads .store-command:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
