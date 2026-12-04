@@ -4414,6 +4414,26 @@ One entry per change: what changed, why, and how it was checked.
 - Why: build 10's land list and worksheet changed (M6, H2), and the listing's screenshots must come from the build under review.
 - Checked: `make_screenshots.sh` on the lane's iPhone 17 Pro Max Simulator (1320 x 2868), then `check_listing.py` (90 sentences). The court family's worksheet has no "Private." line, as intended.
 
+### The App Store script can replace the build of a version already in review
+
+- What: `ios/scripts/asc_version.py prepare <build> --path B` now also works once version 1.0 has been renamed. A version in review needs `--cancel-submission <id>`. The cancel is the first write, the script then waits at most 40 reads 15 seconds apart for the version to leave WAITING_FOR_REVIEW, and stops with "Nothing else was changed" if it doesn't. Then come the app info check, the build swap (the first version write), the text, the review notes and the screenshots, each read back. With `--replace-screenshots` and matching file names, only the files whose contents changed are replaced, and the set is put back in listing order. A separate `--submit` run creates the review submission, adds the version and submits it, only after every read-back in that run passed. It is refused together with `--cancel-submission`. Release stays MANUAL.
+- Why: build 10 replaces build 9 in App Review. The first path B only renamed version 1.0, so its dry run stopped with "version 1.0 was not found". The orchestrator chose the tested script over hand-made API calls.
+- Checked: 10 new tests were written first, and all failed on the old script. They cover a version in review needing its submission named, the cancel as the first write and the build swap as the second, a cancel that never lands stopping before any other write, a submission not WAITING_FOR_REVIEW being refused, the dry-run plan, submit after read-backs with release MANUAL, no submit when a read-back fails, submit and cancel refused together, and changed-only screenshots. Two existing screenshot tests now expect changed-only replacement. `tests/test_asc_version.py` passes 53 of 53. ruff, ruff format, mypy (176 files) and pytest (1476) pass.
+
+### The App Store script's cancel, screenshot and submit steps check what they act on
+
+- What: from the second-model review of the release tool (Codex, which said to hold the live run), one fix round in `ios/scripts/asc_version.py`:
+  - `--cancel-submission` cancels only a WAITING_FOR_REVIEW iOS submission of this app that holds exactly the version being prepared, checked before the cancel.
+  - Screenshot replacement uploads and confirms each new file before deleting the old one, and keeps any current file by name. A failed reservation leaves the old set whole, and a rerun after a failed reorder only reorders.
+  - An upload counts only when its `sourceFileChecksum` reads back as the file's MD5.
+  - Before `--submit` sends anything, the version is read again (state, release MANUAL, build) and every screenshot must match the files. The submission's items are read back, exactly this version, before `submitted: true`.
+  - The version state is read again before each write batch, and the run stops if someone else changed it.
+  - A partial submit (version READY_FOR_REVIEW) resumes with its draft submission instead of starting another.
+  - Page reads stop at 50 pages or on a repeated next link.
+  - A failed availability read in the final survey fails the run. Only a 404 reads as none.
+- Why: the review found the cancel could hit the wrong submission, a failed upload could leave the set short, and the submit trusted COMPLETE and ids without reading back checksums or items. Every finding was checked against the source first. The ownership check follows the live API's shape (read-only GETs of the items endpoint and the filtered submission list).
+- Checked: 15 new tests were written first and all failed on the old script (one would have looped forever, so it now stops itself after 500 reads). Three existing screenshot tests expect the new upload-then-delete order. `tests/test_asc_version.py` passes 68 of 68. ruff, ruff format, mypy (176 files) and pytest (1491) pass.
+
 ### The README opens with the live demo link
 
 - What: a line under the title, "Live demo (no install): https://every-heir.vercel.app". The README test pins it as the first paragraph and still reads the pitch right after it.
