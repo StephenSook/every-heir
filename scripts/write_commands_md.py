@@ -121,7 +121,7 @@ COMMANDS = (
         (
             (0, "The plan was printed."),
             (1, "Relate failed or timed out, or its plan could not be read."),
-            (2, "The relate CLI is not on PATH, or the arguments are invalid."),
+            (2, "The relate CLI isn't on PATH, there's no such tract, or the arguments are bad."),
         ),
         skip="its per-operator timings change on every run, so its output can't be pasted exactly.",
         help_command=f"{CLI} explain --help",

@@ -5135,3 +5135,15 @@ One entry per change: what changed, why, and how it was checked.
   - a share to someone who died first.
 
   Relate itself refused a wrong property type, a missing required property, a repeated key and a wrong endpoint label.
+
+### Name an unknown tract in what-if and explain
+
+- What: `everyheir what-if --tract` with a tract the family doesn't hold now exits 2 with "no tract X in FAMILY. Its tracts are: ...". Before, the engine answered "jc-reed must be a living owner of X", which read as if the tract existed. `everyheir explain --tract` with a tract the store doesn't hold now exits 2 with "no tract X in data/every-heir.rl. Its tracts are: reed-premises". Before, it exited 0 with a plan for zero rows. `docs/commands.md` lists the new reason for exit 2.
+- Why: from the orchestrator, group C: every CLI command that takes an id must name an unknown one and exit non-zero, never with a traceback. A sweep of every id-taking command found these two short.
+- Checked: `tests/test_cli_unknown_ids.py` runs every case and checks its exit code and named message, with no traceback:
+  - an unknown family in `holdings` and `what-if`;
+  - an unknown person in `--dies-tomorrow` and `--death`;
+  - an unknown tract in `what-if` and `explain`;
+  - an unknown era.
+
+  The two tract cases failed before the change. Two older tests changed with it: `test_explain_passes_tract_and_date` now uses two real dates instead of an absent tract, and two what-if tests give their fake or real family the tract they name.

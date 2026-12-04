@@ -454,7 +454,8 @@ def test_cli_uses_tomorrow_at_each_call(
             return cls.current
 
     monkeypatch.setattr(cli, "date", Clock)
-    monkeypatch.setattr(cli, "load_family", lambda *_: {"deaths": []})
+    family = {"deaths": [], "holdings": [{"tract": "land"}]}
+    monkeypatch.setattr(cli, "load_family", lambda *_: family)
     monkeypatch.setattr(cli, "build_graph", lambda *_: owners())
     args = ["what-if", "--family", "reed-v-norman", "--dies-tomorrow", "owner", "--tract", "land"]
     assert cli.main(args) == 0
@@ -531,7 +532,15 @@ def test_what_if_cli_exits_2_on_a_family_of_the_wrong_shape(
 def test_cli_reports_counts_when_an_earlier_death_refuses(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    args = ["what-if", "--family", "bell-v-carter", "--dies-tomorrow", "owner", "--tract", "land"]
+    args = [
+        "what-if",
+        "--family",
+        "bell-v-carter",
+        "--dies-tomorrow",
+        "owner",
+        "--tract",
+        "carter-152-acres",
+    ]
     assert cli.main(args) == 1
     out = capsys.readouterr().out
     assert "survivorship_unclear" in out and "hypothetical: graph before " in out

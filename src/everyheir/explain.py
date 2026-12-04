@@ -70,6 +70,33 @@ def explain(tract: str, as_of: date, root: Path) -> int:
         return 2
 
     try:
+        # An unknown tract would profile a query that finds nothing and print a plan as if it
+        # had answered, so name it first.
+        listed = subprocess.run(
+            [
+                cli,
+                "--database",
+                str(root / _STORE),
+                "--read-only",
+                "--mode",
+                "jsonl",
+                "MATCH (t:Tract) RETURN t.id AS tract ORDER BY tract",
+            ],
+            capture_output=True,
+            text=True,
+            env={**os.environ, "DO_NOT_TRACK": "1"},
+            timeout=_TIMEOUT_SECONDS,
+        )
+        if listed.returncode != 0:
+            sys.stderr.write(listed.stderr)
+            return 1
+        tracts = [json.loads(line)["tract"] for line in listed.stdout.splitlines() if line]
+        if tract not in tracts:
+            print(
+                f"no tract {tract} in {_STORE}. Its tracts are: {', '.join(tracts)}",
+                file=sys.stderr,
+            )
+            return 2
         query = (root / _QUERY).read_text(encoding="utf-8")
         run = subprocess.run(
             [
