@@ -5,7 +5,7 @@ with the shared statements in `cypher/` and a port of the settle logic in `src/e
 
 ## Pinned parts
 
-`ios/project.yml` sets the iPhone app to 1.1 (8). `android/app/build.gradle.kts` sets the Android
+`ios/project.yml` sets the iPhone app to 1.1 (10). `android/app/build.gradle.kts` sets the Android
 app to 1.0.0 (1). See [the phone test record](mobile-test.md) for the source tested in each run.
 
 | Part | Version | Where it is pinned | How to check |
@@ -558,6 +558,13 @@ From `ios/scripts/scan-binary.sh` on the build 2 archive:
   Only the "Line 1 of 2" and "Line 2 of 2" labels of tied lines can swap.
 - The phones show one tract, the one with the lowest id. Every family the app ships, and every
   family you enter on a phone, has one tract, so no shipped data has a second tract to miss.
+- A spouse born after the person died is refused with `spouse_born_after`, as the engine does.
+  No phone screen can enter a spouse's birth date. A marriage comes only from the own-family
+  form, which takes one alive or death date per person. The Add relative sheet takes a birth
+  year, but only for a new child it links to a parent. The phones' tests enter such a spouse
+  below the form, with the engine's own calls. Store build 1.1 (10) came from `919c6b7`, before
+  this rule: its engine is `cedbca13` and its `cypher/spouses.cypher` has no `born_after` line.
+  No phone user can enter a spouse birth, so build 10 has no way to reach the case.
 - On Android 12L and earlier, the recent-apps card can show the last screen. Android 13 and later
   get a blank card (`setRecentsScreenshotEnabled(false)`), and the iPhone a plain cover. The app
   does not set `FLAG_SECURE`, which would also block screenshots and screen recording.
