@@ -45,7 +45,7 @@ def tool_uses(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def answer() -> str:
-    texts = [
+    texts: list[str] = [
         part["text"]
         for event in stream()
         if event.get("type") == "assistant"
