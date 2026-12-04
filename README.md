@@ -335,7 +335,7 @@ Find a readable page for each statute quote and each court opinion in [`sources/
 
 | Surface | What leaves | To whom | Where it's checked |
 | --- | --- | --- | --- |
-| Web page | GET requests for the page's own files, such as the Relate WASM, a court family's export and its source-page list. A family you type in or open stays in the tab, and so do edits. | The host that serves the page, for those files only. | `web/tests/e2e/network.e2e.ts`, and `connect-src 'self'` in `vercel.json` |
+| Web page | GET requests for the page's own files, such as the Relate WASM, a court family's export and its source-page list. A family you type in or open stays in the tab, and so do edits. | The host that serves the page, for those files only. | `web/tests/e2e/network.e2e.ts` in the browser suite, which runs before each merge (CI doesn't run it yet), and `connect-src 'self'` in `vercel.json` |
 | iPhone app | Nothing. The app makes no network call. | Nobody | `ios/scripts/guards.py` |
 | Android app | Nothing. The app makes no network call, and the release check fails an APK that asks for the internet permission. | Nobody | `android/scripts/check-apk.sh`, and the same guard as the iPhone |
 | MCP servers | Every name, date and share an agent enters or reads. | The agent's model provider, which may keep the conversation. The servers run on your machine, and the config sets `DO_NOT_TRACK=1`. | `src/everyheir/mcp_server.py`, and `.mcp.json` |

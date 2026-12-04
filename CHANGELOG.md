@@ -5519,3 +5519,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `facts/FACTS.json` and `docs/FACTS.md` are built again on the commit before this one, and `docs/commands.md` is written after them.
 - Why: the facts were built while the first commit of this change was still being amended, so they named a commit that no longer exists, and `make_facts.py --check` failed. A commit the facts were built on must not be amended afterwards.
 - Checked: `make_facts.py --check` and `write_commands_md.py --check` pass.
+
+### Say the page's network check runs before each merge, not in CI
+
+- What: the README's "What leaves this device" table says the web page's check, `web/tests/e2e/network.e2e.ts`, is in the browser suite, which runs before each merge, and that CI doesn't run it yet.
+- Why: the plan audit found the row read as if CI ran it, and no CI job runs the browser suite.
+- Checked: `tests/test_readme.py` passes, so the paths the table names still exist.
