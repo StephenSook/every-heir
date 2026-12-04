@@ -445,6 +445,12 @@ The archive predates engine `a63ae0a6` and its child-link sentences.
 Build 6 was submitted to App Review on December 2, 2026 at 12:52 PM ET (review submission ee034054), set for manual release.
 Apple approved build 6 on December 3, 2026. App Store Connect then read version 1.0 as `PENDING_DEVELOPER_RELEASE`, with manual release.
 
+Build 10 was submitted to App Review on December 3, 2026 at 8:46 PM ET (review submission 11c5d58f), set for manual release.
+Apple approved build 10 on December 4, 2026, and the manual release was requested that morning.
+App Store Connect read back on December 4, 2026 at 03:02 EST: one App Store version, 1.1, with build 10 attached,
+`appStoreState` `READY_FOR_SALE`, `appVersionState` `READY_FOR_DISTRIBUTION`, release type `MANUAL`,
+and review submission 11c5d58f `COMPLETE`.
+
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
 Uploading delivers a build for processing. Review submission is a separate App Store Connect
 action.
