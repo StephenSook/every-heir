@@ -4982,3 +4982,18 @@ One entry per change: what changed, why, and how it was checked.
 - What: `classify` in `web/src/ui/own-family-status.ts` reads the heir's `dayTo`. An heir counts as predeceased only when the last day of the death range is before the decedent's death begins, and as surviving only when the first day is after it ends. Anything between is unclear. That's `OwnFamilyStatus.swift` and `OwnFamilyStatus.kt`'s rule.
 - Why: from the orchestrator, after a Gemini pass. A range that began before the death and ended after it counted as predeceased on the page, so it could ask the widow's election question where the phones don't.
 - Checked: the straddling-range vitest case added two commits back failed in CI (run 47299103293). It passes with this change, and the three other range cases hold.
+
+### The MCP server survives an array, then bad JSON, and still lists its tools
+
+- What: a new test in `tests/test_mcp_server.py` sends `[]`, a one-item batch array and a line that isn't JSON to one `everyheir mcp` session, then calls `tools/list`. Each bad line gets one error with a null id: invalid request for the arrays, parse error for the JSON. The same session then lists all seven tools.
+- Why: from the orchestrator's queue: check that a malformed request can't end the session, in that order. The existing test sent bad JSON before an array and then a ping.
+- Checked: the test passes on the server as it stands, so nothing needed a fix. The MCP server tests pass (9).
+
+### The README says what a one-level lookup misses, counted from the exports
+
+- What: README.md's "What Relate decides, what Python decides" section gains a generated sentence between `FLAT-LOOKUP` markers: "In Reed v. Norman, a one-level lookup of the first holder's heirs finds 1 of the 8 owners and gives J. C. Reed 1/2. Following every death finds all 8 and gives him 5/8 by two paths. The other four settled court families have one death each, so one level is enough there."
+  - `scripts/make_facts.py` counts each number from `data/export/*.json` into seven new `flat.*` keys in `facts/FACTS.json`. It stops if Reed v. Norman has other than one owner on more than one path, or another settled family has more than one settled death.
+  - `scripts/write_readme_results.py` renders the sentence from those keys, and its `--check` covers this block too.
+  - The fact sheet gains a section for it.
+- Why: from the orchestrator's queue (Klarbefund), with the wording it approved. It leads with the family where the graph matters, because a total over five families blurs the point when four have one death each.
+- Checked: `tests/test_flat_lookup.py` recounts everything from the exports, independently of `make_facts.py`, and checks the FACTS keys, the rendered block and the exact sentence. It failed first, then passed. `verify.py` exits 0, and the results-block, facts, fact-sheet and README tests pass (86).
