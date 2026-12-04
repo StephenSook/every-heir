@@ -192,3 +192,13 @@ def test_a_family_id_used_twice_is_refused(tmp_path: Path) -> None:
     with pytest.raises(store.StoreError, match="is used twice"):
         court_store.build_folder([first, renamed, *rest], load_rules(), tmp_path / "store")
     assert not (tmp_path / "store").exists()
+
+
+def test_no_families_is_a_problem_and_builds_nothing(tmp_path: Path) -> None:
+    assert court_store.replay_problems({}, [], []) == ["holds no court family"]
+    if shutil.which("relate") is None:
+        pytest.skip("The relate CLI is not on PATH. CI installs it.")
+    dest = tmp_path / "court.rl"
+    with pytest.raises(store.StoreError, match="holds no court family"):
+        court_store.build([], load_rules(), dest, [])
+    assert not dest.exists()

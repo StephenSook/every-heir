@@ -97,8 +97,11 @@ def replay_problems(
     docs: list[dict[str, Any]],
     families: list[dict[str, Any]],
 ) -> list[str]:
-    """How a build's replayed deaths differ from the exports: a family with no export or an
-    export with no family, or a family whose deaths, refusal codes included, differ."""
+    """How a build's replayed deaths differ from the exports: no family at all, a family with no
+    export or an export with no family, or a family whose deaths, refusal codes included,
+    differ."""
+    if not families:
+        return ["holds no court family"]
     ids = sorted(str(raw["id"]) for raw in families)
     exported = sorted(str(doc["family_id"]) for doc in docs)
     found = [f"{id} has no export" for id in sorted(set(ids) - set(exported))]

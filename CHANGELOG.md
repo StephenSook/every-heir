@@ -5694,3 +5694,9 @@ One entry per change: what changed, why, and how it was checked.
   - `shared_ids` refuses a family id used twice, which would have merged two families' tracts and kept one death list.
 - Why: round 2 of the Codex review found all three, each with a planted input.
 - Checked: new tests in `tests/test_court_store.py` cover a family whose export is left out (named), a build whose replay differs from an export (refused, with no store written), and a family id used twice (refused before any store is written).
+
+### Refuse an empty court store
+
+- What: `court_store.replay_problems` reports "holds no court family" when it is given no family, so `court_store.build` writes nothing for an empty list instead of a store holding only the rules.
+- Why: round 3 of the Codex review found that `replay_problems({}, [], [])` returned no problem.
+- Checked: a new test in `tests/test_court_store.py` covers it, and `build` with no families raises before any store is written.
