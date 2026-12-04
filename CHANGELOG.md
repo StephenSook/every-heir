@@ -4632,3 +4632,9 @@ One entry per change: what changed, why, and how it was checked.
   - Every child link not answered yes gets its own refusal block naming the child, where only the first one used to show.
 - Why: item 8c of the rival audit.
 - Checked: a new e2e, `web/tests/e2e/own-family-all-reasons.e2e.ts`, covers three cases. A bad share and a bad date show both messages together. Two unanswered child links show two `inheritance_unconfirmed` blocks, each naming its child. Two heirs last known alive before the death show `survivorship_unclear` blocks naming the spouse and the child. It runs with Node after a build, which is blocked here.
+
+### The entered-election label lives in the MCP server, so the model-test tools stay as registered
+
+- What: the `entered_by_caller` label moved from the tools session into `mcp_server.py` (`_label_entered`). The session gains two read-only helpers, `entered` and `entered_before`. Its replies to `record_election`, `settle_all` and `read_holdings` are back to the ones the model test registered, and MCP still adds the label to the same three replies.
+- Why: `model-test --check` replays every recorded arm B tool call with the current tools, and the label made 30 replies differ. AGENTS.md says the entry tools are fixed for the model test.
+- Checked: the label tests now go through the MCP server, and a new test shows the session's own replies carry no label. The records check, the MCP replay of every arm B run (labels taken out) and the offline model-test tests pass (132).

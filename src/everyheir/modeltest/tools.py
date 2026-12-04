@@ -273,10 +273,11 @@ class Session:
         if a.get("election") not in ELECTIONS:
             raise _Refuse(("bad_value", f"unknown election {a.get('election')!r}"))
         person["spouse_election"] = a["election"]
-        return {"ok": True, "entered_by_caller": self._entered(a["decedent"])}
+        return {"ok": True}
 
-    def _entered(self, pid: str) -> str | None:
-        """The label for an election entered with record_election, which no source quote backs."""
+    def entered(self, pid: str) -> str | None:
+        """The label for an election entered with record_election, which no source quote backs.
+        The replies here stay as the model test registered them; the MCP server adds the label."""
         person = next(p for p in self.raw["people"] if p["id"] == pid)
         election = person.get("spouse_election")
         if not election:
@@ -307,18 +308,27 @@ class Session:
             self._person(person)
         self.raw["deaths"] = deaths
         self.graph, self.outcomes = cc.replay(self.raw, self.book, development=False)
-        deaths = []
-        for o in self.outcomes:
-            death: dict[str, Any] = {
-                "person": o.person,
-                "settled": o.settled,
-                "era": o.era_id,
-                "refused": self._reply(*zip(o.codes, o.messages, strict=True))["refused"],
-            }
-            if label := self._entered(o.person):
-                death["entered_by_caller"] = [label]
-            deaths.append(death)
-        return {"ok": True, "deaths": deaths}
+        return {
+            "ok": True,
+            "deaths": [
+                {
+                    "person": o.person,
+                    "settled": o.settled,
+                    "era": o.era_id,
+                    "refused": self._reply(*zip(o.codes, o.messages, strict=True))["refused"],
+                }
+                for o in self.outcomes
+            ],
+        }
+
+    def entered_before(self, as_of: date) -> list[str]:
+        """The entered-election labels of each settled death on or before as_of."""
+        died = self._died()
+        return [
+            label
+            for o in self.outcomes
+            if o.settled and died[o.person][0] <= as_of and (label := self.entered(o.person))
+        ]
 
     def _stops(self, as_of: date) -> list[tuple[str, str]]:
         died = self._died()
@@ -344,17 +354,10 @@ class Session:
         if held.unclear:
             names = ", ".join(held.unclear)
             raise _Refuse(("as_of_unclear", f"the record does not show whether {names} died yet"))
-        died = self._died()
-        labels = [
-            label
-            for o in self.outcomes
-            if o.settled and died[o.person][0] <= as_of and (label := self._entered(o.person))
-        ]
         return {
             "ok": True,
             "tract": a["tract"],
             "as_of": as_of.isoformat(),
-            **({"entered_by_caller": labels} if labels else {}),
             "owners": [
                 {
                     "owner": h.owner,
