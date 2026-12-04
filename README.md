@@ -41,7 +41,7 @@ Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scrip
 
 [docs/JUDGES.md](docs/JUDGES.md) has the same walk with links into the page, and where each judging criterion is answered.
 
-The shares aren't typed in. Each death is replayed under the Georgia rule in force that day, and the result is checked against court cases. For eight of them, the engine's predictions were committed before the court's answer file was added to the repo.
+The shares aren't typed in. Each death is replayed under the Georgia rule in force that day, and `everyheir check-opinions` (which `bash scripts/judge-demo.sh` runs) checks the result against court cases. For eight of them, the engine's predictions were committed before the court's answer file was added to the repo.
 
 ## Use case
 
@@ -71,7 +71,7 @@ flowchart LR
   R -- "QUOTES" --> Q
 ```
 
-It's pinned to Relate 1.5.0: the `relate-db` Python package runs the engine, and the `relate` CLI writes the stores.
+It's pinned to Relate 1.5.0: the `relate-db` Python package runs the engine, and the `relate` CLI writes the stores. In CI, `scripts/relate_version_assert.py` fails unless both are 1.5.0.
 
 ### What Relate decides, what Python decides
 
@@ -123,7 +123,7 @@ flowchart LR
 
 ### Questions the graph answers
 
-Each row is a question the CLI, the page or the apps ask the store, the pattern at its heart, and the file it lives in. Every file only reads. A test runs each one read-only on `data/every-heir.rl` and checks its answer for Reed v. Norman.
+Each row is a question the CLI, the page or the apps ask the store, the pattern at its heart, and the file it lives in. Every file only reads. `tests/test_readme_questions.py` runs each one read-only on `data/every-heir.rl` and checks its answer for Reed v. Norman.
 
 | Question | Pattern | File |
 | --- | --- | --- |
@@ -614,7 +614,7 @@ They print:
 ```
 
 - Shares import as whole-number numerators and denominators, and death dates as dates, so the fractions stay exact.
-- A test imports every court family this way and checks its owners against the engine's on the day before each death, the last day each death could have happened, and each date the export records. It also checks every stored value and type against the engine's own store.
+- `tests/test_csv_import.py` imports every court family this way and checks its owners against the engine's on the day before each death, the last day each death could have happened, and each date the export records. It also checks every stored value and type against the engine's own store.
 - Each line runs only if the one before it worked, so a failed temp folder or import stops the block.
 - `python3 scripts/write_csv.py` writes the files from `data/export`, and `--check` fails if they've drifted.
 
@@ -668,7 +668,7 @@ The 1982 and 1985 eras were read after the test was registered, so today's case 
 
 ### Limits
 
-- A family file's facts aren't machine-bound to their quotes. The court check and the sealed digests catch edits.
+- A family file's facts aren't machine-bound to their quotes. The court check and the sealed digests in `results/held-out-sealed.json` catch edits.
 - Adoption isn't modeled. Every child link is treated as a birth child, and the apps ask [one question](docs/family-format.md#before-each-child-link-required) before every child link you add. The court example fills Yes from the court record.
 - The eligibility question also refuses a child born outside the marriage who's linked to the mother, though Georgia lets that child inherit from the mother. That rule's text isn't encoded yet.
 - It assumes no heir renounced their share. Georgia lets an heir renounce within nine months in most cases (O.C.G.A. 53-1-20, and Act 685 for a spouse from 1985 to 1997), and that isn't modeled.

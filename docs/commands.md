@@ -301,7 +301,7 @@ Reads `data/every-heir.rl` read-only through the relate CLI.
 
 - Exit `0` means the plan was printed.
 - Exit `1` means relate failed or timed out, or its plan could not be read.
-- Exit `2` means the relate CLI is not on PATH, or the arguments are invalid.
+- Exit `2` means the relate CLI isn't on PATH, there's no such tract, or the arguments are bad.
 
 Not run for this page: its per-operator timings change on every run, so its output can't be pasted exactly.
 

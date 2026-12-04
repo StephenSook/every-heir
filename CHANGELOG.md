@@ -5311,3 +5311,72 @@ One entry per change: what changed, why, and how it was checked.
 - What: under each court family's answer, the land shows one linked line, "Sealed court check: 3 of 7 court figures matched, 0 wrong, 4 refused", which opens `#/check`. The counts come from `web/src/evidence/court.json`, which `web/scripts/court-evidence.py` writes from the committed results, so the line says nothing the court check page doesn't. A private family shows no chip.
 - Why: from the orchestrator, after the Shelter Desk grade. The court check is the project's strongest evidence, and the first screen didn't point to it.
 - Checked: a vitest builds the expected line from `court.json` and checks the counts add up. Playwright finds the link on the Reed land with that exact name, follows it to the "Sealed court check" heading, and the chip keeps the phone's 44 px target.
+
+### Check each committed store against the ontology it carries, and its dates against each share
+
+- What: `tests/test_store_conformance.py` reads the ontology each committed store carries (`db.ontology.get()`) with a small reader that refuses any YAML form it doesn't know. It checks every node and relationship of `data/every-heir.rl` and `data/rules-only.rl` against it:
+  - one label the ontology names;
+  - a relationship type it names, joining the labels it gives;
+  - only declared properties, each of its declared type;
+  - every required property present;
+  - unique keys.
+
+  A second check reads every PASSED_TO in the committed store. Each must name a rule its decedent was settled under and a quote that rule holds, record its decedent's own death window, and pass to someone whose death didn't start by that window's last day, so every path of shares runs forward in time.
+- Why: from the orchestrator, group C, after the Causeway grade.
+- Checked: both stores pass, with the 10 shares of the committed store read. A copy of the store with five planted breaks of the kinds Relate's own constraints let through got every one named:
+  - an undeclared property;
+  - an extra label (which also breaks the two relationships at that person);
+  - a relationship type the ontology doesn't have;
+  - a share citing a quote its rule doesn't hold;
+  - a share to someone who died first.
+
+  Relate itself refused a wrong property type, a missing required property, a repeated key and a wrong endpoint label.
+
+### Name an unknown tract in what-if and explain
+
+- What: `everyheir what-if --tract` with a tract the family doesn't hold now exits 2 with "no tract X in FAMILY. Its tracts are: ...". Before, the engine answered "jc-reed must be a living owner of X", which read as if the tract existed. `everyheir explain --tract` with a tract the store doesn't hold now exits 2 with "no tract X in data/every-heir.rl. Its tracts are: reed-premises". Before, it exited 0 with a plan for zero rows. `docs/commands.md` lists the new reason for exit 2.
+- Why: from the orchestrator, group C: every CLI command that takes an id must name an unknown one and exit non-zero, never with a traceback. A sweep of every id-taking command found these two short.
+- Checked: `tests/test_cli_unknown_ids.py` runs every case and checks its exit code and named message, with no traceback:
+  - an unknown family in `holdings` and `what-if`;
+  - an unknown person in `--dies-tomorrow` and `--death`;
+  - an unknown tract in `what-if` and `explain`;
+  - an unknown era.
+
+  The two tract cases failed before the change. Two older tests changed with it: `test_explain_passes_tract_and_date` now uses two real dates instead of an absent tract, and two what-if tests give their fake or real family the tract they name.
+
+### Refuse a marriage entered twice through the MCP entry server
+
+- What: `everyheir mcp` refuses `add_marriage` for two people already entered as married, in either order, with the code `already_married` ("These two people are already entered as married." / "Enter each marriage once."). The code lives in `ENTRY_CODES` beside the screen codes, outside `docs/refusals.json`.
+- Why: from the orchestrator, group C. The engine took the second marriage and counted the one widow twice, so the death refused `two_spouses`. It never doubled a share, but it refused a family that settles. The orchestrator chose client guards over an engine change, which would move the sealed engine digest. The MCP tool is the one door a person can reach this through: the web Edit family sheet has no marriage entry, its "Marry a parent" preset sends one fixed pair, and the own-family form refuses a repeated pair itself. A hand-written family file still reaches the engine as written.
+- Checked: `tests/test_mcp_repeat_marriage.py` enters a widow's marriage, then the same marriage again and reversed. Both are refused with `already_married`, the death still settles, and the widow and the child hold 1/2 each. Before the change the repeat was accepted. The MCP server tests, the replay of every registered arm B run included, still pass.
+
+### Name the check behind each README verification line
+
+- What: five README lines that said something is checked, pinned or sealed now name the file or command that does it:
+  - `everyheir check-opinions`, which `bash scripts/judge-demo.sh` runs;
+  - `scripts/relate_version_assert.py`, which fails CI unless the package and the CLI are 1.5.0;
+  - `tests/test_readme_questions.py`;
+  - `tests/test_csv_import.py`;
+  - `results/held-out-sealed.json`.
+
+  The claims row for the CSV sentence follows its new wording.
+- Why: from the orchestrator, after the Exhibit Relay grade: every verification word should name what does the checking. The sweep found these five without one. The "How I used AI" sentence about checking each review finding stays as it is, since no file stands behind a review process.
+- Checked: `tests/test_readme.py::test_each_verification_line_names_its_check` finds each sentence and the file it names. `scripts/verify.py` and the claims ledger pass.
+
+### Check an Ask result from before an edit doesn't show after it
+
+- What: a Playwright test runs the holdings preset on the judge page (8 rows), adds the late heir on the land (9 owners), and goes back to the judge page. It checks that no result from the old graph shows there, and that a new run gives 9 rows. Undo restoring the land was already checked by `edit.e2e.ts::undo_restores`.
+- Why: from the orchestrator, after the Evidence Atlas grade. Every answer on screen must recompute after an edit or be marked stale, never show the old one as current. By the code, the land, path, worksheet and signature list read the new snapshot, and an edit closes the path. The Ask box is the one place with its own result, so it gets the test.
+- Checked: Node is blocked on my machine. The orchestrator runs this test.
+
+### Exempt the MCP entry server's own codes from the catalog check by name
+
+- What: `tests/test_refusals.py` takes `mcp_server.ENTRY_CODES` and `mcp_server.SCREEN_CODES` out of the codes it expects in `docs/refusals.json`, and asserts they stay out of it.
+- Why: the full suite failed on `already_married`, which the test read as a shipped code missing from the catalog. The entry server's codes stay out of that catalog because both phones bundle it and neither runs the server. The screen codes were only missed by the test's scanner, since they're passed through a variable. Naming the exception makes it a decision the test checks, not something the scanner happens not to see.
+- Checked: `tests/test_refusals.py` and `tests/test_mcp_repeat_marriage.py` pass.
+
+### Close the phone-width Ask test the merge left open
+
+- What: `web/tests/e2e/ask.e2e.ts` gets back the `});` that closes "the Ask results keep each cell on one line and scroll sideways on a phone".
+- Why: merging main into this branch put two tests that ended with the same line on either side of one conflict, and the resolution kept that line once. The orchestrator's typecheck stopped at line 172 with `'}' expected`, and Playwright with a syntax error, before any test ran.
+- Checked: a bracket count of the whole file with strings, comments and regular expressions stripped gives braces 75 and 75, parentheses 255 and 255, and six top-level tests that end at depth 0. No e2e file holds a conflict marker.
