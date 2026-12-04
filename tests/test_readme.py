@@ -569,12 +569,19 @@ def test_the_limits_name_what_the_engine_and_the_page_dont_do_yet() -> None:
     ios = (REPO_ROOT / "ios" / "EveryHeir" / "Engine" / "OwnFamily.swift").read_text(
         encoding="utf-8"
     )
-    assert ios.count("spouseElection:") == 1 and "id: Self.holderID, name: trim(holder)" in ios
+    # The one election argument sits on the first holder's own person call.
+    holder_ios = (
+        r"id: Self\.holderID, name: trim\(holder\), died: Edit\.DateRange\(from: from, to: to\),"
+    )
+    assert ios.count("spouseElection:") == 1
+    assert re.search(holder_ios + r"\s+spouseElection:", ios)
     assert ".marriage(a: $0.partner, b: $0.spouse)" in ios
     android = (
         REPO_ROOT / "android/app/src/main/kotlin/com/stephensookra/everyheir/engine/OwnFamily.kt"
     ).read_text(encoding="utf-8")
-    assert android.count("spouseElection =") == 1 and "holderId, holder.trim(), died =" in android
+    holder_android = r"holderId, holder\.trim\(\), died = Edit\.DateRange\(from, to\),"
+    assert android.count("spouseElection =") == 1
+    assert re.search(holder_android + r"\s+spouseElection =", android)
     assert "StoreRunner.Entry.Marriage(it.partner, it.spouse)" in android
     limits = " ".join(text().split("### Limits", 1)[1].split("\n### ", 1)[0].split())
     for line in LIMIT_LINES:
