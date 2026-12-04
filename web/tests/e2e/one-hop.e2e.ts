@@ -108,7 +108,7 @@ test('the comparison stays on screen through a replay', async ({ page }) => {
 
   // Sample every frame of the replay: the comparison never leaves, and the start (the first holding,
   // before any death) is its own one owner.
-  const frames = await page.evaluate(async (replayLabel) => {
+  const { frames, ended } = await page.evaluate(async (replayLabel) => {
     const button = document.querySelector<HTMLButtonElement>('.replay-action')!;
     const seen: { year: string; shown: boolean; text: string }[] = [];
     button.click();
@@ -123,8 +123,10 @@ test('the comparison stays on screen through a replay', async ({ page }) => {
       });
       finished = button.textContent === replayLabel && seen.length > 10;
     } while (!finished && seen.length < 2000);
-    return seen;
+    return { frames: seen, ended: finished };
   }, replayLabel);
+  // The replay ran to its end: the button reads its first label again.
+  expect(ended).toBe(true);
   expect(frames.length).toBeGreaterThan(10);
   expect(frames.filter(({ shown }) => !shown)).toEqual([]);
   // Each reading names its own date: the first holding has one owner, a date before Rachel Norman
