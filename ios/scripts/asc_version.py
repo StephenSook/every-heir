@@ -847,14 +847,16 @@ def renamed_version(
                 "Run --submit to finish it."
             )
             raise SystemExit(1)
-    elif state == REJECTED:
+    elif state in (REJECTED, DRAFT):
+        # App Store Connect can show a cancelled, re-built version as either state.
         if cancel_submission:
-            say(f"FAIL version {version_string} is {REJECTED}: there is no submission to cancel")
+            say(f"FAIL version {version_string} is {state}: there is no submission to cancel")
             raise SystemExit(1)
     else:
         say(
             f"FAIL version {version_string} is {state or 'in an unknown state'}. "
-            f"Preparing it again needs {IN_REVIEW}, {REJECTED} or (to finish a submit) {READY}."
+            f"Preparing it again needs {IN_REVIEW}, {REJECTED}, {DRAFT} or (to finish a submit) "
+            f"{READY}."
         )
         raise SystemExit(1)
     say(f"read: version {version_string} was renamed from 1.0 and is {state}")
