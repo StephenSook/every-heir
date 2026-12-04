@@ -4,6 +4,7 @@ import { holdingsParameters } from './holdings-parameters';
 import { reducedShare, type Share } from './rational';
 import type { FamilyExport } from './export-types';
 import type { Holding } from './verify';
+import { DataError } from './trap';
 
 // A row of cypher/store_relationships.cypher, which the replay still reads for each death's shares.
 export type StoreLink =
@@ -58,21 +59,21 @@ export function ownerPathsReader(db: RelateDb, exported: ExportQuote[], edited: 
   for (const row of query<CitationRow>(db, 'path_citations')) {
     const { rule, quote, undated, title, verified, sha256 } = row;
     const key = `${rule}/${quote}`;
-    if (undated.length) throw new Error(`Missing death range for ${undated[0]}.`);
+    if (undated.length) throw new DataError(`Missing death range for ${undated[0]}.`);
     // Edits can cite a rule that none of the original shares used, so its text comes from the store.
     const display = exportQuotes.get(key) ?? (edited ? row : undefined);
     if (!verified || !sha256 || !display?.cite || !display.url || !display.text || !display.reading_text) {
-      throw new Error(`Missing rule or quote ${key}.`);
+      throw new DataError(`Missing rule or quote ${key}.`);
     }
-    if (typeof title !== 'string' || !title.trim()) throw new Error(`Missing rule title for ${rule}.`);
+    if (typeof title !== 'string' || !title.trim()) throw new DataError(`Missing rule title for ${rule}.`);
     const { cite, text, url, reading_text } = display;
     citations.set(key, { statute: { key, rule, cite, text, url, reading_text, sha256 }, era: { id: rule, title } });
   }
 
   function toStep(from: string, to: string, step: StepRow['steps'][number]): PathStep {
     const cited = citations.get(`${step.rule}/${step.quote}`);
-    if (!cited) throw new Error(`Missing rule or quote ${step.rule}/${step.quote}.`);
-    if (!step.died_from || !step.died_to) throw new Error(`Missing death range for ${from}.`);
+    if (!cited) throw new DataError(`Missing rule or quote ${step.rule}/${step.quote}.`);
+    if (!step.died_from || !step.died_to) throw new DataError(`Missing death range for ${from}.`);
     return {
       from, to, share: { num: BigInt(step.num), den: BigInt(step.den) },
       ...cited,
@@ -86,15 +87,15 @@ export function ownerPathsReader(db: RelateDb, exported: ExportQuote[], edited: 
     const named = query<{ owner: string; path: string[] }>(db, 'owner_paths', parameters);
     if (rows.length !== named.length || rows.some((row, index) =>
       row.owner !== named[index].owner || JSON.stringify(row.path) !== JSON.stringify(named[index].path))) {
-      throw new Error(`The path steps did not match owner_paths for ${tract} on ${asof}.`);
+      throw new DataError(`The path steps did not match owner_paths for ${tract} on ${asof}.`);
     }
     const linesByOwner = new Map<string, PathLine[]>();
     const seen = new Set<string>();
     for (const row of rows) {
-      if (row.steps.length !== row.ids.length - 1) throw new Error(`A path for ${row.owner} has a step missing.`);
+      if (row.steps.length !== row.ids.length - 1) throw new DataError(`A path for ${row.owner} has a step missing.`);
       // Two rows through the same people mean a holding or a share was entered twice.
       const chain = JSON.stringify(row.ids);
-      if (seen.has(chain)) throw new Error(`Two paths to ${row.owner} on ${tract} run through the same people.`);
+      if (seen.has(chain)) throw new DataError(`Two paths to ${row.owner} on ${tract} run through the same people.`);
       seen.add(chain);
       const steps = row.steps.map((step, index) => toStep(row.ids[index], row.ids[index + 1], step));
       const initial = { num: BigInt(row.held_num), den: BigInt(row.held_den) };
@@ -102,14 +103,14 @@ export function ownerPathsReader(db: RelateDb, exported: ExportQuote[], edited: 
         reducedShare(part.num * share.num, part.den * share.den), initial);
       linesByOwner.set(row.owner, [...linesByOwner.get(row.owner) ?? [], { start: row.start, initial, steps, product }]);
     }
-    if (linesByOwner.size !== holdings.length) throw new Error(`Paths did not match holdings for ${tract} on ${asof}.`);
+    if (linesByOwner.size !== holdings.length) throw new DataError(`Paths did not match holdings for ${tract} on ${asof}.`);
 
     return holdings.map(({ owner, num, den, paths }) => {
       const lines = linesByOwner.get(owner) ?? [];
       const sum = lines.reduce((total, { product }) =>
         reducedShare(total.num * product.den + product.num * total.den, total.den * product.den), { num: 0n, den: 1n });
       if (BigInt(lines.length) !== paths || sum.num * den !== num * sum.den) {
-        throw new Error(`Paths did not match the holding for ${owner} on ${asof}.`);
+        throw new DataError(`Paths did not match the holding for ${owner} on ${asof}.`);
       }
       return { owner, tract, lines };
     });

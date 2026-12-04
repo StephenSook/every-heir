@@ -1,5 +1,5 @@
 import { RelateDb } from '@relate/relate-wasm';
-import { isWasmTrap } from '@relate/relate-wasm/trap.js';
+import { isWasmTrap } from './trap.ts';
 import { parseExactJson } from './rational.ts';
 
 export function readRelateVersion(statement: string): string {

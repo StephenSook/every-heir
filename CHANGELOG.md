@@ -5456,3 +5456,9 @@ One entry per change: what changed, why, and how it was checked.
   - An entry step taken the first time and refused on restart stops the engine.
   - A `commit` that changes between reads reaches the worker and the log the same way, so a restart commits as often as the first worker did.
   - A request sent from a getter while another is being copied is answered, and the outer one is refused, so nothing waits forever.
+
+### Keep the worker running when a data error's ids read like a trap
+
+- What: `web/src/engine/trap.ts` adds `DataError`, for errors this app throws about the family's data or a store answer, and its own `isWasmTrap`, which rules a `DataError` out before it asks the bundle's helper. The worker, the replay, the own-family store, the rules store and the version read all use it. `query()` throws Relate's error text as a `DataError`, `ReplayRefusal` is one, and the path and replay checks whose messages name ids throw one.
+- Why: the bundle's `isWasmTrap` matches trap words anywhere in an Error's message. A family whose share cited a quote with the id `unreachable` was refused with a message holding that word, so the worker marked itself stopped and the next holdings read failed. A Codex review of the client fix found it, and the orchestrator asked for it as its own small change.
+- Checked: `web/src/engine/trap.test.ts` checks that a `DataError` carrying trap words is never a trap, that a `RuntimeError` or a plain Error with a trap's words still is, and that `query()` throws Relate's error as a `DataError`. A new case in `web/src/engine/paths-steps.test.ts` loads Reed, then a copy citing a quote with the id `unreachable`. It checks that the replay is refused with that quote named and that the same worker's holdings don't change.

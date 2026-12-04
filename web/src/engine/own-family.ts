@@ -1,4 +1,4 @@
-import { isWasmTrap } from '@relate/relate-wasm/trap.js';
+import { isWasmTrap } from './trap';
 import type { RelateDb } from '@relate/relate-wasm';
 import type { FamilyExport } from './export-types';
 import { applyChange, date, type EditChange } from './edit-facts';
