@@ -360,3 +360,20 @@ def test_the_without_relate_sentence_comes_from_the_facts() -> None:
     held_out = "model_test.full.held_out"
     assert facts[f"{held_out}.A.open_total"]["value"] == facts[f"{held_out}.B.open_total"]["value"]
     assert " ".join(decides_section().split()).count(verify.relate_sentence(facts)) == 1
+
+
+def test_the_limits_line_names_every_era_with_an_unsettled_line_count() -> None:
+    """Each era the rules give an unsettled line count must fall inside a year range the README's
+    shares_count_unsettled bullet names."""
+    rules = json.loads((REPO_ROOT / "rules" / "georgia.json").read_text(encoding="utf-8"))
+    (bullet,) = [
+        line
+        for line in text().splitlines()
+        if "`shares_count_unsettled`" in line and line.startswith("- ")
+    ]
+    ranges = [(int(a), int(b)) for a, b in re.findall(r"(\d{4}) to (\d{4})", bullet)]
+    for era in rules["eras"]:
+        if not (era.get("spouse") or {}).get("unsettled_line_counts"):
+            continue
+        first, last = int(era["from"][:4]), int(era["to"][:4]) - (era["to"][5:] == "01-01")
+        assert any(a <= first and last <= b for a, b in ranges), (era["id"], ranges)

@@ -4711,3 +4711,9 @@ One entry per change: what changed, why, and how it was checked.
   It builds on FACTS.json and claims.yml rather than copying them. Proofs are commands, not line numbers, so an edit elsewhere doesn't make it stale. docs/commands.md lists it.
 - Why: the orchestrator asked for one code-audited sheet the film, README and Devpost all draw from, with no figure from memory.
 - Checked: `tests/test_fact_sheet.py` runs `--check`, checks every CLAIMS literal has a row, and checks that a count whose command disagrees, or a missing FACTS key, stops the build. Each proof command, run by hand, printed the value on the sheet.
+
+### The README's limits line names every era with an unsettled line count
+
+- What: the shares_count_unsettled limit now reads "five child lines from 1863 to 1968 and from 1969 to 1985, four from 1985 to 1997", where it named only 1982 to 1997.
+- Why: from the claims pass. rules/georgia.json sets `unsettled_line_counts` [5] for ga-1863-widow-elects and ga-1969-widow-takes too, and a 1950 widow with five children who takes a child's part is refused this way.
+- Checked: a new README test failed first, then passed. It reads every era with an unsettled line count from the rules file and checks the bullet's year ranges cover it, so a new era can't be left out.
