@@ -280,6 +280,20 @@ COMMANDS = (
         example="bash scripts/judge-demo.sh",
     ),
     python_script(
+        "scripts/loopback_copy.py",
+        "",
+        "Copy the graph with relate pull and relate push over loopback HTTP, with no Neo4j.",
+        "Serves a copy of `data/every-heir.rl` read-only on 127.0.0.1, pulls its passed-to "
+        "subgraph, dry-runs a push into a second local server, pushes, and reads J. C. Reed's "
+        "share back. Both servers stop before it exits. Needs the relate CLI 1.5.0.",
+        (
+            (0, "Every step passed."),
+            (1, "A step failed, or the relate CLI is missing."),
+            BAD_ARGS,
+        ),
+        skip="it starts two local relate servers.",
+    ),
+    python_script(
         "scripts/main_green.py",
         "SHA [--runs N] [--branch BRANCH]",
         "Ask GitHub whether the required checks passed for a commit.",

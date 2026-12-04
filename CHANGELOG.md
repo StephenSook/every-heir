@@ -5656,3 +5656,16 @@ One entry per change: what changed, why, and how it was checked.
   - Workbox never precaches `downloads/`, and `web/scripts/size-check.mjs` counts it as on demand and fails if it is ever precached. The 156 KB store stays out of the offline budget.
 - Why: rigor item 6. A judge on the page can take the exact store to the relate CLI and check its hash without cloning.
 - Checked: `web/src/ui/store-downloads.test.ts` checks that the shown hash is the manifest's pin and the hash of the committed bytes, and that each download is a committed file. The e2e test in `web/tests/e2e/check.e2e.ts` fetches both downloads from the built page. The store's SHA-256, computed in the browser, must equal the hash shown and the manifest line, the query must be byte for byte `cypher/holdings.cypher`, and the section must pass axe. Node is blocked on this machine, so vitest, the build and the e2e suite run in CI and in the orchestrator's web checks.
+
+### Copy the graph with relate pull and relate push, over loopback
+
+- What: `scripts/loopback_copy.py` runs a pull and push round trip on this machine, with no Neo4j server. `relate serve --http` speaks the HTTP Query API v2 that both commands use.
+  - It serves a copy of `data/every-heir.rl` read-only on 127.0.0.1, and `relate pull` copies its passed-to subgraph into a new store.
+  - It serves an empty store writable on 127.0.0.1. `relate push --dry-run` sends nothing, so the target still holds 0 nodes.
+  - `relate push` copies the pulled store in, and J. C. Reed's 1/2 from J. J. Reed is read back and compared with the export.
+  - Both servers use `--auth none` on 127.0.0.1 only, and both stop before it exits. The committed store is only copied.
+- Found on the way: in Relate 1.5.0, `relate push` from `data/every-heir.rl` stops with `a SHOW CONSTRAINTS row is missing list column "properties"`. The ontology's 16 relationship endpoint constraints carry no properties. Pull skips that kind of constraint, so the script pushes the pulled copy. A test pins the failure, so it flips when Relate fixes it.
+- The README has a section for it, and `docs/commands.md` an entry.
+- `scripts/relate_footprint.py` now finds pull and push in the README's commands, so the README and `docs/relate-notes.md` say 15 of Relate's 24 capability families are used: 12 in the code, and 3 only in README commands a test runs. The fact `relate.capability_families` moves from 14 to 15, and the README no longer gives "nothing to sync" as the reason pull and push go unused.
+- Why: queue item 7.
+- Checked: `tests/test_loopback_copy.py` runs the round trip. It checks every step's line against the README's block, that the committed store's bytes are unchanged, and that a push from a copy of the store fails with Relate's message. No `relate serve` process is left after the tests.

@@ -486,6 +486,15 @@ def test_the_mcp_screen_sentence_claims_shapes_not_every_instruction() -> None:
     assert "A list of shapes can't catch every instruction" in section
 
 
+def listed(names: list[str]) -> str:
+    """Names as a sentence lists them: "a", "a and b", "a, b, and c"."""
+    return (
+        names[0]
+        if len(names) == 1
+        else (", ".join(names[:-1]) + (", and " if len(names) > 2 else " and ") + names[-1])
+    )
+
+
 def test_the_unused_relate_families_are_the_ones_the_footprint_finds_unused() -> None:
     """The README names each Relate capability family the judged path doesn't use, and only
     those, as scripts/relate_footprint.py finds them in the code."""
@@ -511,9 +520,8 @@ def test_the_unused_relate_families_are_the_ones_the_footprint_finds_unused() ->
     total = len(footprint.FAMILIES)
     assert flat.startswith(
         f"`scripts/relate_footprint.py` finds {len(used)} of Relate's {total} capability families"
-        f" on the judged path: {len(code)} in the code, and {len(commands)}, "
-        + " and ".join(commands)
-        + ", only in README commands a test runs."
+        f" on the judged path: {len(code)} in the code, and {len(commands)} only in README"
+        f" commands a test runs ({listed(commands)})."
     )
     assert len(unused) == total - len(used) and unused
     for name in unused:
