@@ -5115,3 +5115,23 @@ One entry per change: what changed, why, and how it was checked.
   - on Windows the quick start needs WSL, because the pip fallback looks for `.venv-pip/bin`.
 - Why: from the Codex whole-repo pass on 50da4d5, items 11 and 15 to 18. The orchestrator chose limits lines over engine changes for these, so the engine digest stays the same.
 - Checked: a new test in `tests/test_readme.py` checks the code each line rests on (the `DESCENDANTS` tag in `engine.py`, `x.died_from` in `descendants.cypher`, `.venv-pip/bin/python` in `judge-demo.sh`) and requires all five lines. It failed first, then passed. `verify.py` exits 0.
+
+### Check each committed store against the ontology it carries, and its dates against each share
+
+- What: `tests/test_store_conformance.py` reads the ontology each committed store carries (`db.ontology.get()`) with a small reader that refuses any YAML form it doesn't know. It checks every node and relationship of `data/every-heir.rl` and `data/rules-only.rl` against it:
+  - one label the ontology names;
+  - a relationship type it names, joining the labels it gives;
+  - only declared properties, each of its declared type;
+  - every required property present;
+  - unique keys.
+
+  A second check reads every PASSED_TO in the committed store. Each must name a rule its decedent was settled under and a quote that rule holds, record its decedent's own death window, and pass to someone whose death didn't start by that window's last day, so every path of shares runs forward in time.
+- Why: from the orchestrator, group C, after the Causeway grade.
+- Checked: both stores pass, with the 10 shares of the committed store read. A copy of the store with five planted breaks of the kinds Relate's own constraints let through got every one named:
+  - an undeclared property;
+  - an extra label (which also breaks the two relationships at that person);
+  - a relationship type the ontology doesn't have;
+  - a share citing a quote its rule doesn't hold;
+  - a share to someone who died first.
+
+  Relate itself refused a wrong property type, a missing required property, a repeated key and a wrong endpoint label.
