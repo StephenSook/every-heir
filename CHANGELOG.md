@@ -4743,3 +4743,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the Judge page's fourth step says "Press Try the 1899 court death, or enter a family." It used to say "Use the 1899 court death button", while the button reads "Try the 1899 court death".
 - Why: from the claims pass.
 - Checked: `tests/test_web_copy.py` reads the button's label from OwnFamilyForm.tsx and checks the Judge page names it exactly. It failed first, then passed.
+
+### The no-Play-Store test checks where the signed APK stands today
+
+- What: `tests/test_no_play_store_claims.py` now checks that the phone paragraph says "The signed APK isn't published yet.", where it used to require the APK ship on the release.
+- Why: it follows the earlier wording change. The release link is added at the flip.
+- Checked: the test passes on the README as it stands.

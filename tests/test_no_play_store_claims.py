@@ -70,14 +70,15 @@ def test_judge_facing_text_has_no_play_store_claims() -> None:
     assert len(scanned) >= 10, f"The scan read only {len(scanned)} text files."
 
 
-def test_readme_says_the_android_apk_ships_on_the_release() -> None:
+def test_readme_says_where_the_android_apk_stands() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     paragraphs = re.split(r"\n[ \t]*\n", readme)
     start = "The iPhone app is SwiftUI"
     paragraph = next((text for text in paragraphs if text.startswith(start)), "")
     phone_apps = " ".join(paragraph.split())
-    assert re.search(r"\bAndroid app\b.*\bsigned APK\b.*\brelease\b", phone_apps), (
-        "The phone apps paragraph must say the signed Android APK ships on the release."
+    # Until the repository goes public it isn't published; the flip adds the release link.
+    assert re.search(r"\bAndroid app\b.*\bThe signed APK isn't published yet\.", phone_apps), (
+        "The phone apps paragraph must say where the signed Android APK stands."
     )
 
 
