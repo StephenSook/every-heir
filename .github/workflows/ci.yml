@@ -17,7 +17,7 @@ jobs:
   checks:
     name: checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       # The relate CLI sends no usage metrics from CI.
       DO_NOT_TRACK: "1"
@@ -51,7 +51,7 @@ jobs:
         run: uv run mypy
 
       - name: Tests
-        run: uv run pytest
+        run: uv run pytest -n auto
 
       - name: The tests left data/ as committed
         run: scripts/data_unchanged.sh
@@ -86,7 +86,7 @@ jobs:
   web:
     name: web
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
