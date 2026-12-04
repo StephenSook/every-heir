@@ -4474,3 +4474,13 @@ One entry per change: what changed, why, and how it was checked.
   The docs say it "changes no tracked file" instead of "writes nothing", because a child process it starts still caches bytecode in ignored folders.
 - Why: the Codex review on 89f8405 showed verify passing with a README number changed from 15 to 99, a fact's unit and source changed, and three warm timing samples changed while their stored median stayed 1.0. It also found that a shared virtual environment could load another checkout's engine.
 - Checked: the verify tests cover a row field change, drifted README numbers and the import path. They and a new facts test for the stale median failed first, then passed. The second-machine timing test now gives its copied runs a matching median. verify on the repo prints 157 facts, 3 pages and 116 claims, `verify: PASS (0 failed)`. Accepted, not fixed: verify can't see a ledger row once it's deleted. The deletion shows in git, and the README's CLAIMS literals still need their rows.
+
+### The Relate and Python table says exactly what each side does
+
+- What: four rows of "What Relate decides, what Python decides" now match the code.
+  - The heir walk also passes through people who died together with the person and labels a birth after the death.
+  - Relate adds the shares up, while Python rolls back unless they make 1, and Python decides whether the spouse takes (`spouse_takes`, from the era and any election).
+  - The loop and marriage guards reach 30 links, and a longer loop is refused when a death settles.
+  - The statute line belongs to each share that passed at a death, not to an original holder.
+- Why: the Codex review on 89f8405 ran each case. A child born the day after the death came back `born_after`. A single 1/2 share passed through the Cypher and was refused by Python. A 31-link loop entered. Reed on 1890-12-31 printed J. J. Reed as original holder with no statute line.
+- Checked: the README table tests still find every linked Cypher file and every named Python function, including `spouse_takes` (2 passed).
