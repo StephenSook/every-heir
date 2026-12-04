@@ -56,6 +56,8 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
     .toHaveText([of('A', 'open_refused', 'open_total'), of('B', 'open_refused', 'open_total')]);
   await expect(cells(/^Gave a figure/)).toHaveText([fact('A.stated_where_undecided'), fact('B.stated_where_undecided')]);
   await expect(main.getByText(`On those ${fact('A.stated_where_undecided')}, Claude alone gave the court's own figure`)).toBeVisible();
+  await expect(main.getByText("so the right answer was to stop")).toBeVisible();
+  await expect(main.getByText('by assuming')).toHaveCount(0);
   await expect(main.getByText('Not run yet')).toHaveCount(0);
   await main.getByText('Compare court figures', { exact: true }).click();
   await expect(main.getByRole('table', { name: /Figures from Reed v\. Norman/ })).toBeVisible();
