@@ -31,34 +31,35 @@ export type BuildReceipt = {
 
 export const reedFamilyId = 'reed-v-norman';
 
-async function fetchBytes(path: string, base: string): Promise<ArrayBuffer> {
-  const response = await fetch(new URL(path, base), { redirect: 'error' });
+async function fetchBytes(path: string, base: string, signal?: AbortSignal): Promise<ArrayBuffer> {
+  const response = await fetch(new URL(path, base), { redirect: 'error', signal });
   if (!response.ok) throw new Error(`${path} returned HTTP ${response.status}.`);
   return response.arrayBuffer();
 }
 
-// Reads the body chunk by chunk and reports the bytes received so far. A browser without a
-// readable body stream reads it in one piece.
-async function fetchCounted(path: string, base: string, progress: (received: number) => void): Promise<ArrayBuffer> {
-  const response = await fetch(new URL(path, base), { redirect: 'error' });
+// Reads the body chunk by chunk into one buffer of the size the build receipt names, and reports the
+// bytes received so far. The download never holds two copies, and a body longer than the receipt
+// stops at its first extra chunk. A browser without a readable body stream reads it in one piece.
+export async function fetchCounted(path: string, base: string, total: number,
+  progress: (received: number) => void, signal?: AbortSignal): Promise<ArrayBuffer> {
+  const response = await fetch(new URL(path, base), { redirect: 'error', signal });
   if (!response.ok) throw new Error(`${path} returned HTTP ${response.status}.`);
   const reader = response.body?.getReader();
   if (!reader) return response.arrayBuffer();
-  const chunks: Uint8Array[] = [];
+  const bytes = new Uint8Array(total);
   let received = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
-    chunks.push(value);
+    if (received + value.byteLength > total) {
+      void reader.cancel();
+      throw new Error(`${path} is longer than the build receipt says.`);
+    }
+    bytes.set(value, received);
     received += value.byteLength;
     progress(received);
   }
-  const bytes = new Uint8Array(received);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
+  if (received !== total) throw new Error(`${path} is shorter than the build receipt says.`);
   return bytes.buffer;
 }
 
@@ -77,9 +78,11 @@ export async function sha256Hex(bytes: BufferSource): Promise<string> {
 
 export type EngineDownload = (received: number, total: number) => void;
 
-export async function verifiedAssets(base: string, buildSha: string, familyId: string, download?: EngineDownload) {
+// signal stops every download, for a page that has moved on to another family.
+export async function verifiedAssets(base: string, buildSha: string, familyId: string, download?: EngineDownload,
+  signal?: AbortSignal) {
   const decoder = new TextDecoder('utf-8', { fatal: true });
-  const receipt = parseExactJson(decoder.decode(await fetchBytes('build.json', base))) as BuildReceipt;
+  const receipt = parseExactJson(decoder.decode(await fetchBytes('build.json', base, signal))) as BuildReceipt;
   if (!/^[a-f0-9]{40}$/.test(buildSha) || receipt.build_sha !== buildSha) throw new Error('Build SHA mismatch.');
   const exportPath = `exports/${familyId}.json`;
   if (!/^[a-z0-9-]+$/.test(familyId) || !Object.hasOwn(receipt.exports, exportPath)) return;
@@ -91,12 +94,26 @@ export async function verifiedAssets(base: string, buildSha: string, familyId: s
   const size: unknown = receipt.engine_wasm.bytes;
   const total = typeof size === 'bigint' && size > 0n && size <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(size) : 0;
   if (!total) throw new Error('Invalid Relate WASM size.');
+  // When one download fails, or the page moves on, the other one stops too.
+  const both = new AbortController();
+  const stop = () => both.abort();
+  signal?.addEventListener('abort', stop, { once: true });
+  if (signal?.aborted) both.abort();
   download?.(0, total);
-  const [exportBytes, wasm] = await Promise.all([
-    checkBytes(exportPath, receipt.exports[exportPath], base),
-    checkBytes(enginePath, receipt.engine_wasm.sha256, base,
-      () => fetchCounted(enginePath, base, (received) => download?.(received, total))),
-  ]);
+  let exportBytes: ArrayBuffer;
+  let wasm: ArrayBuffer;
+  try {
+    [exportBytes, wasm] = await Promise.all([
+      checkBytes(exportPath, receipt.exports[exportPath], base, () => fetchBytes(exportPath, base, both.signal)),
+      checkBytes(enginePath, receipt.engine_wasm.sha256, base,
+        () => fetchCounted(enginePath, base, total, (received) => download?.(received, total), both.signal)),
+    ]);
+  } catch (error) {
+    both.abort();
+    throw error;
+  } finally {
+    signal?.removeEventListener('abort', stop);
+  }
   if (wasm.byteLength !== total) throw new Error('Relate WASM size did not match the build receipt.');
   const source = decoder.decode(exportBytes);
   const family = parseExport(source);

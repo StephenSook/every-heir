@@ -68,7 +68,7 @@ function setConnection() {
 window.addEventListener('online', setConnection);
 window.addEventListener('offline', setConnection);
 
-type FamilyLoad = { id: string; engine?: ReturnType<typeof connectWorker> };
+type FamilyLoad = { id: string; downloads: AbortController; engine?: ReturnType<typeof connectWorker> };
 let active: FamilyLoad | undefined;
 
 // The engine download, shown from its first byte. The first visit shows it in the intro loader. A
@@ -103,7 +103,8 @@ async function start(load: FamilyLoad) {
   const download = engineDownload(load);
   try {
     const sha = document.querySelector<HTMLMetaElement>('meta[name="every-heir-build"]')?.content ?? '';
-    const assets = await verifiedAssets(document.baseURI, sha, load.id, download.progress).finally(download.end);
+    const assets = await verifiedAssets(document.baseURI, sha, load.id, download.progress, load.downloads.signal)
+      .finally(download.end);
     if (load !== active) return;
     if (!assets) {
       status.value = undefined;
@@ -195,6 +196,7 @@ function syncFamily() {
   if (active) {
     showIntro = false;
     removeLoader();
+    active.downloads.abort();
     active.engine?.close();
     window.scrollTo(0, 0);
   }
@@ -204,7 +206,7 @@ function syncFamily() {
     landRoot.replaceChildren();
   }
   status.value = { state: 'checking' };
-  active = { id };
+  active = { id, downloads: new AbortController() };
   void start(active);
 }
 
