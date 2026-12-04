@@ -725,8 +725,11 @@ final class OwnFamilyTests: XCTestCase {
         let v = try vector()
         var names: [String: String] = [:]
         for step in v.steps where step.call == "add_person" { names[step.args.id!] = step.args.name! }
-        guard let settle = v.steps.first(where: { $0.call == "settle" }), case .text(let era)? = settle.expect["era"],
-            let last = v.steps.last(where: { $0.call == "holdings" }), case .map(let owners)? = last.expect["owners"]
+        // The holdings step right after the settle: the home tract once x has settled. The vector's
+        // later steps enter a second family on another tract.
+        guard let at = v.steps.firstIndex(where: { $0.call == "settle" }), case .text(let era)? = v.steps[at].expect["era"],
+            let last = v.steps[(at + 1)...].first(where: { $0.call == "holdings" }),
+            case .map(let owners)? = last.expect["owners"]
         else { return XCTFail("the vector has no settle and holdings") }
 
         let (session, root) = session()

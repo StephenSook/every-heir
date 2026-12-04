@@ -1,5 +1,9 @@
 # Web changes
 
+## 2026-12-04
+
+- A family tree file (GEDCOM 5.5.1 or 7.0) can be read into a draft family: `parseGedcom` keeps people, parent links, marriages and death dates, refuses by name what the family form can't hold (adoption, a will, overlapping marriages and 19 more), and asks only what the file doesn't say: the first holder, the land's name, the starting share, and the day each living person was last known alive. `completeGedcomFamily` fills in the answers and returns a family that passes the family file's own check. Not yet on the page.
+
 ## 2026-12-03
 
 - The court example keeps a court record's death range for an heir (Rachel Norman Reed, some time in 1920) instead of entering the first day; a date inside the range refuses as_of_unclear.
