@@ -4914,3 +4914,12 @@ One entry per change: what changed, why, and how it was checked.
 - What: the role-prefix pattern in `src/everyheir/mcp_server.py` takes a run of any length of spaces, underscores or hyphens. That's still linear, because one run is followed by at most one space. README.md's screen sentence now says the server refuses text with the common shapes of an instruction (a role prefix, "ignore the previous instructions", a chat tag, a link or a tool name). It adds that a list of shapes can't catch every instruction, which is why the server also tells the client that entered text is data. The `family-entry-screen` ledger row follows.
 - Why: from the Codex security review round 3, the last round. Five underscores between `system` and `prompt` passed. The README said the server refuses text that reads like an instruction, but "Please alphabetize these names." passes.
 - Checked: two new instruction shapes and a 64,000-underscore timing case in `tests/test_mcp_screen.py`. A new test in `tests/test_readme.py` holds the narrowed wording and confirms the plain instruction still passes the screen. The new tests failed first, then passed. The screen, README and ledger tests pass (97). The fact sheet, `verify.py` and the command reference are current.
+
+### Red tests for heir deaths given as a range on the web page
+
+- What: `openingAsOf` in `web/src/ui/own-family-steps.ts` holds the opening-date choice that sat inline in `OwnFamilyForm.tsx`, with no change in behaviour. New tests, which fail before the fixes that follow:
+  - a vitest case in `own-family-steps.test.ts`: a settled heir whose death the record gives as a range opens on the range's last day;
+  - vitest cases in `own-family-status.test.ts`: a child whose death range straddles the decedent's death is unclear, not predeceased;
+  - an e2e in `web/tests/e2e/own-family.e2e.ts`: the 1899 court death with J. C. Reed linked to Rachel Norman Reed settles her death and opens on December 31, 1920 with J. C. Reed's row, not the unclear notice.
+- Why: from the orchestrator, after a Gemini whole-repo pass on main e2a7088. Both phones open on an heir's died_to and call an heir predeceased only when the range ends before the death begins. The page used the range's first day for both.
+- Checked: Node is blocked here, so CI's unit-test step runs the vitest cases, and the orchestrator's build runs the e2e. This commit is pushed alone to show them fail.

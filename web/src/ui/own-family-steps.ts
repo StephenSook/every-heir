@@ -1,5 +1,19 @@
 import type { OwnStep } from '../engine/own-family';
 import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
+import type { Heir } from './court-example';
+
+/** The day the land opens on: the last day of the latest settled death, the first holder's or an
+ * heir's, as a court family opens on its latest date. */
+export function openingAsOf(
+  settled: readonly { person: string }[],
+  holder: { id: string; died: readonly [string, string] },
+  heirs: readonly Pick<Heir, 'id' | 'day' | 'dayTo'>[],
+): string {
+  return settled.reduce((latest, { person }) => {
+    const day = person === holder.id ? holder.died[1] : heirs.find(({ id }) => id === person)?.day ?? latest;
+    return day > latest ? day : latest;
+  }, holder.died[1]);
+}
 
 export async function runOwnSteps(
   send: (request: WorkerRequest) => Promise<WorkerResponse>, steps: OwnStep[],
