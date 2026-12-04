@@ -5,6 +5,7 @@ import type { FamilyExport } from './export-types';
 import {
   originalHoldingsDate, type AskRequest, type AskResponse, type Snapshot, type WorkerRequest, type WorkerResponse,
 } from './protocol';
+import { unboundedPath, unboundedPathMessage } from './ask-guard';
 import { parseExactJson } from './rational';
 import { loadCypher, loadedCypherFiles } from './queries';
 import { Replay } from './replay';
@@ -103,6 +104,8 @@ function procedureCalls(plan: Plan): string[] {
 
 function askGraph(db: Pick<RelateDb, 'execute'>, { statement, parameters }: Extract<AskRequest, { kind: 'ask' }>): AskResponse {
   const refused: AskResponse = { kind: 'ask_error', code: 'read_only', message: 'This box is read-only.' };
+  // A path with no upper bound can run until the engine stops, so it never reaches Relate.
+  if (unboundedPath(statement)) return { kind: 'ask_error', code: 'unbounded_path', message: unboundedPathMessage };
   const bindings = JSON.stringify(parameters);
   const execute = (text: string) => parseExactJson(db.execute(text, bindings)) as QueryResult;
 
