@@ -32,6 +32,20 @@ SCREEN_CODES: dict[str, tuple[str, str]] = {
 # The engine takes a marriage twice and later counts the one spouse twice (two_spouses). The model
 # test's tools are frozen as registered, so this door refuses the repeat.
 ENTRY_CODES: dict[str, tuple[str, str]] = {"already_married": refusals.WORDING["already_married"]}
+# The fields that name a person or a tract. The engine and the frozen model test's tools take an
+# empty or blank one, so this door refuses it by field.
+NAMED_FIELDS = (
+    "id",
+    "name",
+    "a",
+    "b",
+    "child",
+    "parent",
+    "person",
+    "tract",
+    "tract_name",
+    "deaths",
+)
 # The longest name, id or tract in the committed families is 86 characters.
 TEXT_LIMIT = 200
 DATA_NOTICE = (
@@ -179,6 +193,23 @@ def _screen(arguments: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
+def _blank(arguments: dict[str, Any]) -> dict[str, Any] | None:
+    """bad_value for the first name or id that is empty or only whitespace, or None."""
+    for field in NAMED_FIELDS:
+        value = arguments.get(field)
+        items = (
+            [(f"{field}[{i}]", v) for i, v in enumerate(value)]
+            if isinstance(value, list)
+            else [(field, value)]
+        )
+        for label, item in items:
+            if isinstance(item, str) and not item.strip():
+                return _refusal(
+                    "bad_value", f"{label}: is empty.", refusals.WORDING["bad_value"][1]
+                )
+    return None
+
+
 def _strip_hidden(value: Any) -> tuple[Any, int]:
     """The value with every character that doesn't show taken out of its strings, and how many
     were taken out."""
@@ -259,6 +290,8 @@ def _call_tool(session: Session, name: str, arguments: Any) -> dict[str, Any]:
         schema = SCHEMAS.get(name)
         if schema is not None and (problem := _argument_problem(arguments, schema)) is not None:
             return _refusal("bad_arguments", problem, "Use the tool schema from tools/list.")
+        if isinstance(arguments, dict) and (blank := _blank(arguments)) is not None:
+            return blank
         if isinstance(arguments, dict) and (screened := _screen(arguments)) is not None:
             return screened
         if name == "add_marriage" and _married_already(session, arguments):

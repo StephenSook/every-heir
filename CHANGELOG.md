@@ -5616,6 +5616,32 @@ One entry per change: what changed, why, and how it was checked.
 - Why: a Codex review of the change above. It found the wrapped phrase, a whole-file exemption that would also have hidden a refusal message, the web build's stale store pin and the Android test's stale hash.
 - Checked: `tests/test_check_wording.py` (with a wrapped-line case) and `tests/test_web_store_evidence.py` pass.
 
+### Check that verify leaves the store's bytes as it found them
+
+- What: `scripts/verify.py` hashes `data/every-heir.rl` before it works anything out and again at the end. It prints `PASS store data/every-heir.rl stayed <sha256> from start to end`, or fails with both hashes when they differ, or says the store is missing. The README's judge step says so.
+- Why: rigor item 1. Verify reopens the store to work the facts out again, and the check proves that run wrote nothing to it.
+- Checked: `tests/test_verify.py` covers all three. A store that stays passes and prints its hash. A `collect` that rewrites the store mid-run fails with both hashes, which is the negative control. A missing store fails. Both new tests failed before the change. The full-repo run still ends `verify: PASS (0 failed)`.
+
+### Take --family as an id, never a path
+
+- What: `everyheir holdings` matches `--family` against the family files by name, as `what-if` already did, instead of joining it onto `families/`. Before, `holdings --family ./reed-v-norman` settled Reed's family, because pathlib reads `./x` as `x`. It never left `families/`, but it accepted a path as an id.
+- `tests/test_cli_family_paths.py` runs both commands with values that climb out of `families/` (`../facts/FACTS`), encode the climb (`..%2Ffacts%2FFACTS`), take a detour back in (`../families/reed-v-norman`, `./reed-v-norman`), give an absolute path, or name the sealed answers (`held-out-answers`). Each one is refused as an unknown family, exit 2, before any file is opened. The plain id still works.
+- Why: rigor item 3. The traversal and encoded-path cases had no test.
+- Checked: with the name match swapped back to a path join, 5 of the 14 cases fail. The encoded value names no file, so it is refused either way. With the match in place, all 14 pass, and so do the existing CLI, holdings and what-if tests.
+
+### Put the judging criteria at a glance in the README
+
+- What: the README has a "Judging criteria at a glance" table before the use case. It lists the Official Rules' five criteria with their points, each pointing at the README section or repo file that answers it, the same map `docs/JUDGES.md` gives.
+- Why: rigor item 4. A judge reading only the README now meets the map near the top.
+- Checked: `tests/test_readme_criteria.py` checks the table comes before the use case, holds the five criteria in order with their points (the list `tests/test_judges.py` pins), and that every anchor is a README heading and every repo link a file. It failed before the table was added. Each pointer's claim is already on the page it points to.
+
+### Refuse an empty name or id at the MCP door, and say when families/ is empty
+
+- What: `everyheir mcp` refuses a person, tract, spouse, child, parent or death id, a name or a tract name that is empty or only whitespace, as `bad_value` naming the field (`id: is empty.`), before the graph sees it. Before, `add_person` took `""` or `"  "` as an id or name, and `set_first_owner` took an empty person and tract. The check lives in `src/everyheir/mcp_server.py`, since the engine and the model test's tools are frozen. The README's MCP section says so.
+- `everyheir holdings` on a `families/` folder with no family files says `which holds no family files`, instead of an empty list after "the families are:".
+- Why: rigor item 5. The missing-store cases were covered. These empty inputs weren't, and the MCP one got through.
+- Checked: `tests/test_mcp_blank_ids.py` covers 12 blank values across six tools, a refused person that is never entered, and an empty death list that still settles. 13 of its 14 tests failed before the change. `tests/test_mcp_server.py` still replays every recorded arm B run unchanged. A new case in `tests/test_cli_family_paths.py` covers the empty folder. The CLI already refused an empty, `null`, `[]` or `{}` family file with a named reason and no traceback.
+
 ### Fail a skipped test under CI, and name every skip's reason
 
 - What: `tests/conftest.py` turns a skipped test into a failure when `CI` is set. The failure keeps the reason (`skipped under CI: relate CLI is not on PATH. ...`). CI installs every tool the suite uses, so a skip there is a test that never ran under a green check. Locally a skip stays a skip. The three `pytest.importorskip("anthropic")` calls now give a reason.
