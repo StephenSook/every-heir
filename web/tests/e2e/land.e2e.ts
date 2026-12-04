@@ -77,6 +77,8 @@ test('court_family_and_asof_params_work_together', async ({ page }) => {
   await expectReady(page);
   await expect(page.locator('#land').getByText('Roach v. Roach (Ga. 2009)', { exact: true })).toBeVisible();
   await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', '1997-12-31');
+  // The address names a date, so the land names it, though the replay's start is the same day.
+  await expect(page.locator('.land-case time')).toHaveAttribute('datetime', '1997-12-31');
 });
 
 test('unknown_court_family_stops_before_loading_the_engine', async ({ page }) => {
@@ -272,7 +274,10 @@ finally:
     const year = Number(date.slice(0, 4));
     const current = Number(await slider.inputValue());
     const forward = year > current;
-    for (let i = 0; i < Math.abs(year - current); i++) await slider.press(forward ? 'ArrowRight' : 'ArrowLeft');
+    // The slider's first year is the start, before any recorded death, so December 31 of that
+    // year is asked for by address, as a reader would link it.
+    if (year === first - 1) await page.evaluate((stamp) => { location.hash = `#/?asof=${stamp}`; }, date);
+    else for (let i = 0; i < Math.abs(year - current); i++) await slider.press(forward ? 'ArrowRight' : 'ArrowLeft');
     const list = page.locator(`[data-holdings-asof="${date}"]`);
     await expect(list).toBeVisible();
     const code = page.getByText('as_of_unclear', { exact: true });

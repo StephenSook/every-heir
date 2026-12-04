@@ -65,10 +65,11 @@ test('an unclear date refuses shares on Land and the worksheet', async ({ page, 
     const path = main.locator('[data-share-path]');
     await expect(path).toBeVisible();
     await slider.press('Home');
-    await expect(card).toBeVisible();
+    // The first year is the start, before any recorded death, with no unclear date to refuse.
+    await expect(main.locator('.land-case').getByText('Before any recorded death', { exact: true })).toBeVisible();
+    await expect(card).toHaveCount(0);
     await expect(path).toHaveCount(0);
     await expect(slider).toBeFocused();
-    await expect(main).not.toContainText(fraction);
   }
 
   // The worksheet for the unclear date shows the same card and prints no shares.

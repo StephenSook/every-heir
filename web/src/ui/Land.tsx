@@ -124,6 +124,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const editing = useRef(false);
   const nextNotice = useRef(0);
   const wanted = useRef(initial.asof);
+  // Whether the wanted date is the replay's start, chosen by the slider or the replay. A date from
+  // the address is always shown as that date, even on the same day.
+  const wantedStart = useRef(false);
+  const [startShown, setStartShown] = useState(false);
   const reading = useRef(false);
   const people = new Map(facts.people.map((person) => [person.id, person]));
   const names = new Map(facts.people.map(({ id, name }) => [id, name]));
@@ -136,7 +140,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const firstYear = ticks.length ? ticks[0].year - 1 : undefined;
   const startDate = useMemo(() => firstYear === undefined ? undefined : replayStart(firstYear, facts), [firstYear, facts]);
   // The replay's first step: the first holding, before any recorded death.
-  const atStart = startDate !== undefined && snapshot.asof === startDate;
+  const atStart = startShown && startDate !== undefined && snapshot.asof === startDate;
   const year = atStart ? firstYear! : Number(snapshot.asof.slice(0, 4));
   const lastTick = ticks.at(-1);
   const shownDate = firstYear === undefined ? undefined : snapshot.asof;
@@ -234,10 +238,15 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     if (editing.current) return;
     setCrossing(undefined);
     const activeDate = reading.current ? wanted.current : snapshot.asof;
-    const nextYear = typeof year === 'number' ? year : year(Number(activeDate.slice(0, 4)));
-    const asof = linkedDate ?? (nextYear === firstYear && startDate ? startDate : asofForYear(nextYear, ticksByYear));
+    // The year the slider shows: the start reads as the first year, though its date is earlier.
+    const activeStart = reading.current ? wantedStart.current : atStart;
+    const activeYear = activeStart && firstYear !== undefined ? firstYear : Number(activeDate.slice(0, 4));
+    const nextYear = typeof year === 'number' ? year : year(activeYear);
+    const start = !linkedDate && nextYear === firstYear && startDate !== undefined;
+    const asof = linkedDate ?? (start && startDate ? startDate : asofForYear(nextYear, ticksByYear));
     if (asof !== activeDate) setNotices([]);
     wanted.current = asof;
+    wantedStart.current = start;
     if (reading.current) return;
     reading.current = true;
     try {
@@ -255,6 +264,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         if (next.unclear.length) setSelected(undefined);
         setFailed(false);
         setSnapshot(next);
+        setStartShown(wantedStart.current);
         if (date !== snapshot.asof) setComparison(undefined);
         onRead(next);
         break;

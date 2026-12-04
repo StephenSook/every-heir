@@ -109,8 +109,9 @@ test('jc_reed_has_two_lines_summing_to_five_eighths', async ({ page, viewport },
   await panel.getByRole('button', { name: 'Close path' }).click();
 
   await page.getByRole('slider', { name: 'Year' }).press('Home');
-  // The engine refuses an unclear date.
-  await expect(page.getByText('as_of_unclear', { exact: true })).toBeVisible();
+  // The first year is the start, before any recorded death: J. J. Reed holds the whole tract.
+  await expect(page.locator('.land-case').getByText('Before any recorded death', { exact: true })).toBeVisible();
+  await expect(shareButton(page, 'jj-reed')).toHaveText('J. J. Reed1/1');
   await expect(panel).toHaveCount(0);
   await expect(panel.locator('[data-path-step]')).toHaveCount(0);
 });

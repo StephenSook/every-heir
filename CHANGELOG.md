@@ -5233,3 +5233,11 @@ One entry per change: what changed, why, and how it was checked.
   - a card leaves on a death date change and on an evidence date change.
 
   `web/tests/fixtures/family-file-roundtrip.py --check` is current, and the 1899 save and reopen test compares with the regenerated fixture.
+
+### Keep an address date as a date, and step the slider on from the replay start
+
+- What: the land shows "Before any recorded death" only when the slider or the replay chose the first year, never when the address names a date that falls on the same day. The arrow keys step from the year the slider shows, so ArrowRight from the start goes to the first death's year. Three tests checked the old first year, an unclear December 31, by pressing Home or stepping down to it. They now find the start there, and `asof_1898_1900_1921_match_cli` asks for December 31, 1898 by address, where it still refuses as `as_of_unclear` as the CLI does.
+- Why: the orchestrator's full Playwright run on 40ef0b5, 39 failures from six tests, all from b957ca3.
+  - `?family=roach-v-roach&asof=1997-12-31` landed on Roach's start date and lost its date.
+  - The arrow keys stepped from the start's earlier date (1897), so ArrowRight asked for 1898, the start again, and the slider and the replay stability test never moved on.
+- Checked: `court_family_and_asof_params_work_together` now also checks the land names December 31, 1997. The path and unclear-date tests check the start's label and J. J. Reed's whole share after Home, and the CLI match test still compares 1898, 1900 and 1921 with the engine.
