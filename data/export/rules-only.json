@@ -5,8 +5,8 @@
   "set": "rules-only",
   "mode": "release",
   "relate_version": "1.5.0",
-  "rules_sha256": "fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d",
-  "engine_sha256": "3f1d0210abd952ddbfed7aa2aa3b421c13565bb0fcfd65f755385421014197b6",
+  "rules_sha256": "71a5502524f1b10e157c6bf154673cba1ba580e21695c95a77198505054181f9",
+  "engine_sha256": "db240a5be94bcf2ee3879d0042eef0e6e020cba2d4c44e906c4c2a19285d1011",
   "facts": {
     "people": [],
     "child_of": [],
@@ -2127,6 +2127,36 @@
           "Quote"
         ],
         "properties": {
+          "cite": "O.C.G.A. 53-2-1(b)(2)",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "id": "ga-ocga-53-2-1/half-blood",
+          "reading_text": "The half-blood, whether on the maternal or paternal side, are considered equally with the whole-blood, so that the children of any common parent are treated as brothers and sisters to each other.",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "The half-blood, whether on the maternal or paternal side, are considered equally with the whole-blood, so that the children of any common parent are treated as brothers and sisters to each other.",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-2-1(b)(2)",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "id": "ga-ocga-53-2-1-2022/half-blood",
+          "reading_text": "The half-blood, whether on the maternal or paternal side, are considered equally with the whole-blood, so that the children of any common parent are treated as brothers and sisters to each other.",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "The half-blood, whether on the maternal or paternal side, are considered equally with the whole-blood, so that the children of any common parent are treated as brothers and sisters to each other.",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
           "cite": "O.C.G.A. 53-2-1(c)(1)",
           "file": "sources/ocga/r85/53-2-1.txt",
           "id": "ga-ocga-53-2-1/spouse-alone",
@@ -2187,6 +2217,36 @@
           "Quote"
         ],
         "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(2)",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "id": "ga-ocga-53-2-1/nearest-degree",
+          "reading_text": "If the decedent is not survived by a spouse, the heirs shall be those relatives, as provided in this Code section, who are in the nearest degree to the decedent in which there is any survivor;",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "If the decedent is not survived by a spouse, the heirs shall be those relatives, as provided in this Code section, who are in the nearest degree to the decedent in which there is any survivor;",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(2)",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "id": "ga-ocga-53-2-1-2022/nearest-degree",
+          "reading_text": "If the decedent is not survived by a spouse, the heirs shall be those relatives, as provided in this Code section, who are in the nearest degree to the decedent in which there is any survivor;",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "If the decedent is not survived by a spouse, the heirs shall be those relatives, as provided in this Code section, who are in the nearest degree to the decedent in which there is any survivor;",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
           "cite": "O.C.G.A. 53-2-1(c)(3)",
           "file": "sources/ocga/r85/53-2-1.txt",
           "id": "ga-ocga-53-2-1/children-first-degree",
@@ -2208,6 +2268,216 @@
           "reading_text": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;",
           "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
           "text": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(4)",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "id": "ga-ocga-53-2-1/parents-second-degree",
+          "reading_text": "Parents of the decedent are in the second degree, and those who survive the decedent shall share the estate equally;",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "Parents of the decedent are in the second degree, and those who survive the decedent shall share the estate equally;",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(4)",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "id": "ga-ocga-53-2-1-2022/parents-second-degree",
+          "reading_text": "Parents of the decedent are in the second degree, and those who survive the decedent shall share the estate equally;",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "Parents of the decedent are in the second degree, and those who survive the decedent shall share the estate equally;",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(5)",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "id": "ga-ocga-53-2-1/nieces-and-nephews",
+          "reading_text": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no sibling survives the decedent, the nieces and nephews who survive the decedent shall take the estate in equal shares, with the descendants of any deceased niece or nephew taking, per stirpes, the share that niece or nephew would have taken if in life;",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no sibling survives the decedent, the nieces and nephews who survive the decedent shall take the estate in equal shares, with the descendants of any deceased niece or nephew taking, per stirpes, the share that niece or nephew would have taken if in life;",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(5)",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "id": "ga-ocga-53-2-1/siblings-third-degree",
+          "reading_text": "Siblings of the decedent are in the third degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased sibling taking, per stirpes, the share that sibling would have taken if in life;",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "Siblings of the decedent are in the third degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased sibling taking, per stirpes, the share that sibling would have taken if in life;",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(5)",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "id": "ga-ocga-53-2-1-2022/nieces-and-nephews",
+          "reading_text": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no sibling survives the decedent, the nieces and nephews who survive the decedent shall take the estate in equal shares, with the descendants of any deceased niece or nephew taking, per stirpes, the share that niece or nephew would have taken if in life;",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no sibling survives the decedent, the nieces and nephews who survive the decedent shall take the estate in equal shares, with the descendants of any deceased niece or nephew taking, per stirpes, the share that niece or nephew would have taken if in life;",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(5)",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "id": "ga-ocga-53-2-1-2022/siblings-third-degree",
+          "reading_text": "Siblings of the decedent are in the third degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased sibling taking, per stirpes, the share that sibling would have taken if in life;",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "Siblings of the decedent are in the third degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased sibling taking, per stirpes, the share that sibling would have taken if in life;",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(6)",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "id": "ga-ocga-53-2-1/grandparents-fourth-degree",
+          "reading_text": "Grandparents of the decedent are in the fourth degree, and those who survive the decedent shall share the estate equally;",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "Grandparents of the decedent are in the fourth degree, and those who survive the decedent shall share the estate equally;",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(6)",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "id": "ga-ocga-53-2-1-2022/grandparents-fourth-degree",
+          "reading_text": "Grandparents of the decedent are in the fourth degree, and those who survive the decedent shall share the estate equally;",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "Grandparents of the decedent are in the fourth degree, and those who survive the decedent shall share the estate equally;",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(7)",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "id": "ga-ocga-53-2-1/first-cousins",
+          "reading_text": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no uncle or aunt of the decedent survives the decedent, the first cousins who survive the decedent shall share the estate equally;",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no uncle or aunt of the decedent survives the decedent, the first cousins who survive the decedent shall share the estate equally;",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(7)",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "id": "ga-ocga-53-2-1/uncles-and-aunts-fifth-degree",
+          "reading_text": "Uncles and aunts of the decedent are in the fifth degree, and those who survive the decedent shall share the estate equally, with the children of any deceased uncle or aunt taking, per stirpes, the share that uncle or aunt would have taken if in life;",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "Uncles and aunts of the decedent are in the fifth degree, and those who survive the decedent shall share the estate equally, with the children of any deceased uncle or aunt taking, per stirpes, the share that uncle or aunt would have taken if in life;",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(7)",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "id": "ga-ocga-53-2-1-2022/first-cousins",
+          "reading_text": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no uncle or aunt of the decedent survives the decedent, the first cousins who survive the decedent shall share the estate equally;",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no uncle or aunt of the decedent survives the decedent, the first cousins who survive the decedent shall share the estate equally;",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(7)",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "id": "ga-ocga-53-2-1-2022/uncles-and-aunts-fifth-degree",
+          "reading_text": "Uncles and aunts of the decedent are in the fifth degree, and those who survive the decedent shall share the estate equally, with the children of any deceased uncle or aunt taking, per stirpes, the share that uncle or aunt would have taken if in life;",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "Uncles and aunts of the decedent are in the fifth degree, and those who survive the decedent shall share the estate equally, with the children of any deceased uncle or aunt taking, per stirpes, the share that uncle or aunt would have taken if in life;",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(8)",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "id": "ga-ocga-53-2-1/remote-degrees",
+          "reading_text": "The more remote degrees of kinship shall be determined by counting the number of steps in the chain from the relative to the closest common ancestor of the relative and decedent and the number of steps in the chain from the common ancestor to the decedent. The sum of the steps in the two chains shall be the degree of kinship, and the surviving relatives with the lowest sum shall be in the nearest degree and shall share the estate equally.",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "The more remote degrees of kinship shall be determined by counting the number of steps in the chain from the relative to the closest common ancestor of the relative and decedent and the number of steps in the chain from the common ancestor to the decedent. The sum of the steps in the two chains shall be the degree of kinship, and the surviving relatives with the lowest sum shall be in the nearest degree and shall share the estate equally.",
+          "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+        },
+        "dates": {}
+      },
+      {
+        "labels": [
+          "Quote"
+        ],
+        "properties": {
+          "cite": "O.C.G.A. 53-2-1(c)(8)",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "id": "ga-ocga-53-2-1-2022/remote-degrees",
+          "reading_text": "The more remote degrees of kinship shall be determined by counting the number of steps in the chain from the relative to the closest common ancestor of the relative and decedent and the number of steps in the chain from the common ancestor to the decedent. The sum of the steps in the two chains shall be the degree of kinship, and the surviving relatives with the lowest sum shall be in the nearest degree and shall share the estate equally.",
+          "sha256": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d",
+          "text": "The more remote degrees of kinship shall be determined by counting the number of steps in the chain from the relative to the closest common ancestor of the relative and decedent and the number of steps in the chain from the common ancestor to the decedent. The sum of the steps in the two chains shall be the degree of kinship, and the surviving relatives with the lowest sum shall be in the nearest degree and shall share the estate equally.",
           "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
         },
         "dates": {}
@@ -2829,6 +3099,33 @@
       {
         "type": "QUOTES",
         "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/first-cousins",
+        "properties": {
+          "id": "first-cousins"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/grandparents-fourth-degree",
+        "properties": {
+          "id": "grandparents-fourth-degree"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/half-blood",
+        "properties": {
+          "id": "half-blood"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
         "end": "ga-ocga-53-2-1-2022/hb327-chapter-2-starts-at-53-2-2",
         "properties": {
           "id": "hb327-chapter-2-starts-at-53-2-2"
@@ -2874,6 +3171,51 @@
       {
         "type": "QUOTES",
         "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/nearest-degree",
+        "properties": {
+          "id": "nearest-degree"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/nieces-and-nephews",
+        "properties": {
+          "id": "nieces-and-nephews"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/parents-second-degree",
+        "properties": {
+          "id": "parents-second-degree"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/remote-degrees",
+        "properties": {
+          "id": "remote-degrees"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/siblings-third-degree",
+        "properties": {
+          "id": "siblings-third-degree"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
         "end": "ga-ocga-53-2-1-2022/spouse-alone",
         "properties": {
           "id": "spouse-alone"
@@ -2886,6 +3228,15 @@
         "end": "ga-ocga-53-2-1-2022/spouse-and-descendants",
         "properties": {
           "id": "spouse-and-descendants"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1-2022",
+        "end": "ga-ocga-53-2-1-2022/uncles-and-aunts-fifth-degree",
+        "properties": {
+          "id": "uncles-and-aunts-fifth-degree"
         },
         "dates": {}
       },
@@ -2919,6 +3270,78 @@
       {
         "type": "QUOTES",
         "start": "ga-ocga-53-2-1",
+        "end": "ga-ocga-53-2-1/first-cousins",
+        "properties": {
+          "id": "first-cousins"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1",
+        "end": "ga-ocga-53-2-1/grandparents-fourth-degree",
+        "properties": {
+          "id": "grandparents-fourth-degree"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1",
+        "end": "ga-ocga-53-2-1/half-blood",
+        "properties": {
+          "id": "half-blood"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1",
+        "end": "ga-ocga-53-2-1/nearest-degree",
+        "properties": {
+          "id": "nearest-degree"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1",
+        "end": "ga-ocga-53-2-1/nieces-and-nephews",
+        "properties": {
+          "id": "nieces-and-nephews"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1",
+        "end": "ga-ocga-53-2-1/parents-second-degree",
+        "properties": {
+          "id": "parents-second-degree"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1",
+        "end": "ga-ocga-53-2-1/remote-degrees",
+        "properties": {
+          "id": "remote-degrees"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1",
+        "end": "ga-ocga-53-2-1/siblings-third-degree",
+        "properties": {
+          "id": "siblings-third-degree"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1",
         "end": "ga-ocga-53-2-1/spouse-alone",
         "properties": {
           "id": "spouse-alone"
@@ -2931,6 +3354,15 @@
         "end": "ga-ocga-53-2-1/spouse-and-descendants",
         "properties": {
           "id": "spouse-and-descendants"
+        },
+        "dates": {}
+      },
+      {
+        "type": "QUOTES",
+        "start": "ga-ocga-53-2-1",
+        "end": "ga-ocga-53-2-1/uncles-and-aunts-fifth-degree",
+        "properties": {
+          "id": "uncles-and-aunts-fifth-degree"
         },
         "dates": {}
       }

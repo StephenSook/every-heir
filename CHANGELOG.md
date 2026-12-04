@@ -5873,3 +5873,19 @@ One entry per change: what changed, why, and how it was checked.
   - New tests in `tests/test_remote_heirs.py`, `tests/test_engine.py` (the clock change), `tests/test_rules.py`, `tests/test_law.py` and `tests/test_descent_bound.py`. Each failed before the fix.
   - `tests/test_edge_cases.py` was updated: the twin alive later now counts, and the twin who died within four days still refuses.
   - `tests/test_death_context.py` now scans `survivorship_lines` as well.
+
+### Rebuild everything the remote heirs engine digest moves
+
+- What:
+  - The engine digest moved from `3f1d0210` to `db240a5b`, and the rules hash to `71a55025`, so everything that records them is rebuilt: the three stores and the manifest, the ten exports, both court results, the random, from-empty and remote heirs vectors, both iOS vector files, the own-family vectors, the web store evidence and rule checks, the MCP session page, and the README's rollback and what-if output.
+  - The stores each gain the 18 new quote nodes (nine quotes in each of two eras) and their QUOTES links: 94 nodes and 97 relationships in `data/every-heir.rl`.
+  - `sources/pages.json` gains a readable page row for each new quote.
+  - `docs/CHANGES-AFTER-SEAL.md` names 85783bf, 7933ff7, d5e63c6 and 2c008be with the digest each leaves.
+- Results:
+  - No court family's deaths changed: each export differs only in its two digests.
+  - The core vector `1998-posthumous-child` now settles, half to each child, under the after-born rule.
+  - In `vectors/from-empty.json`, c4's death refuses `survivorship_unclear`, since the record doesn't show the sibling c3 outlived c4.
+  - The README's dies-tomorrow example for J. C. Reed (2022 era) now refuses `survivorship_unclear`: the record gives seven of the relatives who'd take no date after his death. `docs/mobile.md` says 29 settle and 31 refuse across 22 codes, with 221 settled shares.
+- Checked:
+  - The full suite, except the FACTS checks, which the next commit rebuilds.
+  - `scripts/build_store.py --check` passes.

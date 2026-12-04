@@ -197,10 +197,10 @@ uv run python scripts/rollback_check.py
 It prints:
 
 ```text
-committed store data/every-heir.rl: 76 nodes, 79 relationships
-copy opened for writing: 76 nodes, 79 relationships
-after one CREATE inside the transaction: 77 nodes, 79 relationships
-after rollback_transaction: 76 nodes, 79 relationships, no rollback-probe node
+committed store data/every-heir.rl: 94 nodes, 97 relationships
+copy opened for writing: 94 nodes, 97 relationships
+after one CREATE inside the transaction: 95 nodes, 97 relationships
+after rollback_transaction: 94 nodes, 97 relationships, no rollback-probe node
 data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
 ```
 
@@ -528,11 +528,11 @@ It prints:
 hypothetical: jj-reed settled under ga-1969-widow-takes
 hypothetical: rachel-norman-reed receives 1/2 [spouse-and-descendants] https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text
 hypothetical: jc-reed receives 1/2 [children-first-degree] https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt
-hypothetical: graph before 76 nodes 67 relationships, during 76 nodes 70 relationships, after 76 nodes 67 relationships
+hypothetical: graph before 94 nodes 85 relationships, during 94 nodes 88 relationships, after 94 nodes 85 relationships
 hypothetical: the store was not changed.
 ```
 
-Under the 1969 rule the widow takes a child's part with no election, so Rachel Norman Reed and J. C. Reed would each take half. The counts show the rollback: 67 relationships before, 70 while the settlement was in, and 67 after. The question starts from the family with no death settled, so it counts 12 fewer relationships than the committed store's 79, which holds both settled deaths.
+Under the 1969 rule the widow takes a child's part with no election, so Rachel Norman Reed and J. C. Reed would each take half. The counts show the rollback: 85 relationships before, 88 while the settlement was in, and 85 after. The question starts from the family with no death settled, so it counts 12 fewer relationships than the committed store's 97, which holds both settled deaths.
 
 `--dies-tomorrow` asks the same about a living owner who dies tomorrow.
 A death dated on or after 2027-01-01, where the newest rule era in `rules/georgia.json` ends, is refused with `no_era`.
@@ -544,12 +544,18 @@ uv run everyheir what-if --family reed-v-norman --dies-tomorrow jc-reed --tract 
 On 2026-12-03 it printed:
 
 ```text
-hypothetical: jc-reed: no_heirs_in_scope: no spouse or descendant survived J. C. Reed. other relatives are not covered
-hypothetical: graph before 76 nodes 67 relationships, during 76 nodes 79 relationships, after 76 nodes 67 relationships
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether a son of Rachel Norman Reed by her first marriage outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether Pranthia Robinson outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether Fannie Middleton outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether Ruth Davis outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether Roland Reed outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether Norman Reed outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether J. B. Norman outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: graph before 94 nodes 85 relationships, during 94 nodes 97 relationships, after 94 nodes 85 relationships
 hypothetical: the store was not changed.
 ```
 
-The record names no spouse or child for J. C. Reed, so it refuses instead of guessing. The counts show the rollback again: 67, 79 and 67.
+The record names no spouse or child for J. C. Reed. In the 2022 era his nearest relatives would take, and the record gives seven of them no date that places them alive or dead after his death, so it refuses instead of guessing. The counts show the rollback again: 85, 97 and 85.
 
 ### Enter a family with MCP
 

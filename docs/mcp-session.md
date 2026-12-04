@@ -285,7 +285,7 @@ The text, parsed:
   },
   "Quote": {
     "type": "node",
-    "count": 55,
+    "count": 73,
     "properties": {
       "cite": {
         "type": "String"

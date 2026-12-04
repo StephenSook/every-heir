@@ -4,8 +4,8 @@
   "store": "data/rules-only.rl",
   "mode": "release",
   "relate_version": "1.5.0",
-  "rules_sha256": "fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d",
-  "engine_sha256": "3f1d0210abd952ddbfed7aa2aa3b421c13565bb0fcfd65f755385421014197b6",
+  "rules_sha256": "71a5502524f1b10e157c6bf154673cba1ba580e21695c95a77198505054181f9",
+  "engine_sha256": "db240a5be94bcf2ee3879d0042eef0e6e020cba2d4c44e906c4c2a19285d1011",
   "steps": [
     {
       "call": "add_person",
@@ -304,7 +304,7 @@
       "args": {},
       "expect": {
         "refused_codes": [
-          "no_heirs_in_scope"
+          "survivorship_unclear"
         ],
         "death": "c4",
         "settled": [
