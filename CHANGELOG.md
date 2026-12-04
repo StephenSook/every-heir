@@ -4647,3 +4647,9 @@ One entry per change: what changed, why, and how it was checked.
   - A `read_holdings` that a refused death stops now carries the label of that death (`entered_in_stops`), where the refusal used to drop it.
 - Why: the Codex review on 12f21ad showed three cases. An election on tract A labelled a read of tract B. A `dower` election labelled a 2010 settlement that gave the same shares without it. A 1950 `child_part` election that left five lines unsettled lost its label on the refused read.
 - Checked: three new tests failed first, then passed. They cover the other tract and the unknown tract, the 2010 era, and the 1950 refused read. The MCP replay of every recorded arm B run and the records check still pass (24 with the label tests).
+
+### The Ask the graph box keeps the question when the date changes
+
+- What: `AskGraph` takes a `scope` (the family and date) instead of a remount key. A new scope clears only the last result and drops a reply still on its way for the old one. The typed question and its parameters stay, and an untouched `$as_of` shows the new date. The e2e now switches families the way a person can, by opening Roach v. Roach from the land and coming back to `#/judge`.
+- Why: the Codex review on 12f21ad found two problems. The remount erased a hand-written query on a date change. And the family-switch step couldn't pass, because `#/judge` doesn't read `?family=`.
+- Checked: the e2e expects the rows gone, the question kept, `$as_of` at the new date, and no Reed row after the family change. It runs with Node after a build, and CI runs typecheck and lint.

@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { questions } from 'virtual:readme-facts';
 import type { AskRequest, AskResponse, WorkerResponse } from '../engine/protocol';
 import './ask-graph.css';
@@ -23,9 +23,13 @@ function cellText(value: unknown): string {
   return JSON.stringify(value, (_key, item: unknown) => typeof item === 'bigint' ? item.toString() : item);
 }
 
-export function AskGraph({ defaults, send }: {
+export function AskGraph({ defaults, send, scope = '' }: {
   defaults: Readonly<Record<string, string | undefined>>;
   send: (request: AskRequest) => Promise<WorkerResponse>;
+  // The family and date the graph holds. When it changes, the last result goes (it was read
+  // from another graph), and a reply still on its way for the old one is dropped. The question
+  // stays, so it can be run again.
+  scope?: string;
 }) {
   const id = useId();
   const [statement, setStatement] = useState('');
@@ -33,6 +37,11 @@ export function AskGraph({ defaults, send }: {
   const [result, setResult] = useState<AskResponse>();
   const [running, setRunning] = useState(false);
   const names = useMemo(() => queryParameters(statement), [statement]);
+  const current = useRef(scope);
+  useEffect(() => {
+    current.current = scope;
+    setResult(undefined);
+  }, [scope]);
   const fields = names.map((name) => ({
     name,
     value: Object.hasOwn(overrides, name) ? overrides[name] : Object.hasOwn(defaults, name) ? defaults[name] ?? '' : '',
@@ -58,10 +67,12 @@ export function AskGraph({ defaults, send }: {
     if (running || !statement.trim()) return;
     setResult(undefined);
     setRunning(true);
+    const asked = scope;
     try {
       const reply = await send({
         kind: 'ask', statement, parameters: Object.fromEntries(fields.map(({ name, value }) => [name, value])),
       });
+      if (current.current !== asked) return;
       if (reply.kind === 'ask_result' || reply.kind === 'ask_error') setResult(reply);
       else throw new Error(reply.kind === 'fatal' ? reply.message : 'The query did not return a result.');
     } catch (error) {
