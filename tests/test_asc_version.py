@@ -53,6 +53,12 @@ def item(kind: str, item_id: str, **attributes: Any) -> Body:
 class StoreFixture:
     def __init__(self, listing: Body) -> None:
         self.listing = listing
+        # An app info App Store Connect adds when a version is created, when a test models that.
+        self.app_info_on_new_version: Body | None = None
+        # The builds query the script must send: build 8 of version 1.1 unless a test says other.
+        self.builds_query = (
+            "filter[app]=test-app&filter[version]=8&filter[preReleaseVersion.version]=1.1"
+        )
         paths = [ROOT / shot["file"] for shot in listing["screenshots"]]
         self.screenshot_files = {path.name: path.read_bytes() for path in paths}
         self.checksums = {
@@ -260,9 +266,7 @@ class StoreFixture:
             if route.startswith("/v1/reviewSubmissions/") and route.endswith("/items"):
                 return 200, self.submission_item_rows(route.split("/")[3])
             if route == "/v1/builds":
-                assert query == (
-                    "filter[app]=test-app&filter[version]=8&filter[preReleaseVersion.version]=1.1"
-                )
+                assert query == self.builds_query
                 return 200, {"data": deepcopy(self.builds)}
             response = self.reads[route]
             return (404, {}) if response is None else (200, deepcopy(response))
@@ -334,6 +338,10 @@ class StoreFixture:
             version = self.add_version(
                 sent["attributes"]["versionString"], "PREPARE_FOR_SUBMISSION"
             )
+            if self.app_info_on_new_version is not None:
+                infos = self.reads[f"{APP}/appInfos"]
+                assert infos is not None
+                infos["data"].append(deepcopy(self.app_info_on_new_version))
             return 201, {"data": deepcopy(version)}
         if method == "POST" and route == "/v1/appStoreReviewDetails":
             if self.review_error:
@@ -370,6 +378,16 @@ class StoreFixture:
                 self.set_version_states("DEVELOPER_REJECTED", "WAITING_FOR_REVIEW")
                 self.set_version_states("READY_FOR_REVIEW", "WAITING_FOR_REVIEW")
                 self.set_version_states("PREPARE_FOR_SUBMISSION", "WAITING_FOR_REVIEW")
+                # App Store Connect locks the submitted version's app info with it.
+                infos = self.reads[f"{APP}/appInfos"]
+                assert infos is not None
+                for info in infos["data"]:
+                    if info["attributes"].get("state") in (
+                        None,
+                        "PREPARE_FOR_SUBMISSION",
+                        "DEVELOPER_REJECTED",
+                    ):
+                        info["attributes"]["state"] = "WAITING_FOR_REVIEW"
             else:
                 pytest.fail(f"Unexpected review submission change: {sent['attributes']}")
             return 200, deepcopy(stored_submission)
@@ -415,6 +433,9 @@ def release(monkeypatch: pytest.MonkeyPatch) -> tuple[ModuleType, StoreFixture]:
 
     monkeypatch.setattr(script.urllib.request, "urlopen", store.open_upload)
     monkeypatch.setattr(script, "call", store.call)
+    # The fixture's App Store world is built around version 1.1 (1.0 before it), so the script
+    # reads 1.1 here whatever version ios/project.yml ships next.
+    monkeypatch.setattr(script, "marketing_version", lambda: "1.1")
     return script, store
 
 
@@ -662,6 +683,107 @@ def test_a_real_run_still_needs_an_editable_app_info(
     assert stopped.value.code == 1
     assert store.writes == []
     assert "FAIL want one editable app info, found ['PENDING_RELEASE']" in capsys.readouterr().out
+
+
+def test_path_a_prepares_the_update_after_the_latest_released_version(
+    release: tuple[ModuleType, StoreFixture],
+    planned_writes: list[tuple[str, str, Body | None]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Path A reads the version just before MARKETING_VERSION, not always 1.0: 1.2 follows a
+    released 1.1."""
+    script, store = release
+    store.add_version("1.0", "READY_FOR_SALE")
+    store.add_version("1.1", "READY_FOR_DISTRIBUTION")
+    monkeypatch.setattr(script, "marketing_version", lambda: "1.2")
+    store.builds_query = (
+        "filter[app]=test-app&filter[version]=11&filter[preReleaseVersion.version]=1.2"
+    )
+    store.builds.clear()
+
+    assert (
+        script.main(["asc_version.py", "test-key", "prepare", "11", "--path", "A", "--dry-run"])
+        == 0
+    )
+    assert store.writes == []
+    created = next(
+        body
+        for method, path, body in planned_writes
+        if (method, path) == ("POST", "/v1/appStoreVersions")
+    )
+    assert created is not None and created["data"]["attributes"]["versionString"] == "1.2"
+    assert "plan: create iOS version 1.2" in capsys.readouterr().out.splitlines()
+
+
+def test_path_a_reads_the_app_info_after_creating_the_version(
+    release: tuple[ModuleType, StoreFixture],
+) -> None:
+    """App Store Connect makes a new version's editable app info only once the version exists,
+    so path A creates the version first and then reads the app info."""
+    script, store = release
+    store.add_version("1.0", "READY_FOR_DISTRIBUTION")
+    store.reads[f"{APP}/appInfos"] = {
+        "data": [item("appInfos", "released-info", state="READY_FOR_DISTRIBUTION")]
+    }
+    store.app_info_on_new_version = item("appInfos", "test-info", state="PREPARE_FOR_SUBMISSION")
+
+    assert script.main(["asc_version.py", "test-key", "prepare", "8", "--path", "A"]) == 0
+    assert store.writes[0][:2] == ("POST", "/v1/appStoreVersions")
+    assert not any("released-info" in path for _, path, _ in store.calls)
+
+
+def test_path_a_submit_reads_back_the_locked_app_info(
+    release: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """After the submit, the new version's app info is WAITING_FOR_REVIEW beside the live one,
+    and the read-back reads that one instead of failing."""
+    script, store = release
+    store.add_version("1.0", "READY_FOR_DISTRIBUTION")
+    store.reads[f"{APP}/appInfos"] = {
+        "data": [item("appInfos", "released-info", state="READY_FOR_DISTRIBUTION")]
+    }
+    store.app_info_on_new_version = item("appInfos", "test-info", state="PREPARE_FOR_SUBMISSION")
+
+    args = ["asc_version.py", "test-key", "prepare", "8", "--path", "A", "--submit"]
+    assert script.main(args) == 0
+    out = capsys.readouterr().out
+    assert "submitted for review: test-submission-new is WAITING_FOR_REVIEW" in out
+    assert "app info test-info: state WAITING_FOR_REVIEW" in out
+
+
+@pytest.mark.parametrize(
+    ("state", "info_state"),
+    [
+        ("WAITING_FOR_REVIEW", "WAITING_FOR_REVIEW"),
+        ("IN_REVIEW", "IN_REVIEW"),
+        ("PENDING_DEVELOPER_RELEASE", "PENDING_RELEASE"),
+        ("REJECTED", "REJECTED"),
+    ],
+)
+def test_survey_reads_a_version_in_review(
+    release: tuple[ModuleType, StoreFixture],
+    capsys: pytest.CaptureFixture[str],
+    state: str,
+    info_state: str,
+) -> None:
+    """survey only reads, so it reports a version while App Review has it, with the app info
+    that goes with it rather than the live one."""
+    script, store = release
+    store.add_version("1.0", "READY_FOR_DISTRIBUTION")
+    store.add_version("1.1", state)
+    store.reads[f"{APP}/appInfos"] = {
+        "data": [
+            item("appInfos", "released-info", state="READY_FOR_DISTRIBUTION"),
+            item("appInfos", "test-info", state=info_state),
+        ]
+    }
+
+    assert script.main(["asc_version.py", "test-key", "survey"]) == 0
+    assert store.writes == []
+    out = capsys.readouterr().out
+    assert f"version 1.1 (test-version-1.1): state {state}" in out
+    assert f"app info test-info: state {info_state}" in out
 
 
 def test_path_a_refuses_until_current_version_is_released(

@@ -615,52 +615,25 @@
   "whats_new": [
     [
       {
-        "text": "New: start your own family.",
-        "evidence": [{"file": "ios/EveryHeir/Screens/LandView.swift", "has": "\"Start your own family\""}]
+        "text": "New: a \"Married to\" choice on each marriage in your own family.",
+        "evidence": [{"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Married to\", \"marriage-"}]
       },
       {
-        "text": "Enter who first held the land, the heirs, their marriages and their child links, and the app works out each share under Georgia law.",
+        "text": "Marry a spouse to the first holder or to any heir, so an heir's widow takes her share from that heir's death.",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "section(\"Land and first holder\")"},
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "section(\"Marriage links\")"},
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "section(\"Child links\")"},
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Work out shares\""},
-          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It covers Georgia law only."}
+          {"file": "ios/EveryHeir/Engine/OwnFamily.swift", "has": ".marriage(a: $0.partner, b: $0.spouse)"},
+          {"file": "ios/EveryHeirTests/OwnFamilyGenerationTests.swift", "has": "func testAnHeirsWidowTakesFromThatHeirAsTheSharedVectorSays("}
         ]
       },
       {
-        "text": "If the law at that death needs a widow's election, the form asks for it.",
-        "evidence": [
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Widow's election\""},
-          {"file": "cypher/election_eras.cypher", "has": "(r:Rule {requires_election: true})"},
-          {"file": "ios/EveryHeirTests/OwnFamilyTests.swift", "has": "func testAWidowsElectionGoesToTheEngine()"}
-        ]
-      },
-      {
-        "text": "The worksheet says which child links it takes as you entered them.",
-        "evidence": [{"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Settle.swift", "has": "is treated as a birth child able to inherit from"}]
-      },
-      {
-        "text": "Each worksheet step now shows who died, when they died, and which rule era applies.",
-        "evidence": [
-          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "var deathText: String"},
-          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "return \"\\(from) died \\(date). \\(era.title).\""},
-          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Text(step.deathText)"}
-        ]
-      },
-      {
-        "text": "The app writes a worksheet PDF only when you tap Share or Print.",
-        "evidence": [
-          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Button(\"Share\")"},
-          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Button(\"Print\")"},
-          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "let url = try session.writePDF(sheet)"}
-        ]
+        "text": "When an heir dies with no spouse entered, the worksheet says the shares assume none survived.",
+        "evidence": [{"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "This assumes none survived."}]
       }
     ],
     [
       {
-        "text": "Buttons you can't press yet now look dimmed.",
-        "evidence": [{"file": "ios/EveryHeir/Design/Components.swift", "has": "private struct DimmedWhenDisabled: ViewModifier"}]
+        "text": "A \"Shares stopped\" card now goes away as soon as you change the form.",
+        "evidence": [{"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": ".onChange(of: entry) { _ in card = nil }"}]
       }
     ]
   ],
