@@ -3,9 +3,7 @@ himself; the other eras' quotes were cross-checked by a Claude session he delega
 (docs/law.md). So public text says an era has "a recorded check", never that "a person has
 checked" it or that it is "person-checked".
 
-The allowlist holds what this change can't reword yet, each with its reason. The ontology, the
-engine's reason text and the phones' copies of it sit inside the engine digest and the committed
-stores, and change in the next engine change. The rest are records that must stay as they were."""
+The allowlist holds records that must stay as they were, each with its reason."""
 
 from __future__ import annotations
 
@@ -15,16 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CLAIM = re.compile(r"a person has checked|person-checked", re.IGNORECASE)
-PHONE_COPY = "the phone's copy of the engine's reason text"
 ALLOWED = {
-    # Inside the engine digest and the committed stores: reworded with the next store rebuild.
-    "ontology/every-heir.yaml": "the ontology, inside the engine digest and both .rl files",
-    "data/export/rules-only.json": "carries the ontology's text",
-    "src/everyheir/engine.py": "the engine's reason text, inside the engine digest",
-    "tests/test_engine.py": "pins the engine's reason text",
-    "android/core/src/main/kotlin/com/stephensookra/everyheir/core/Settle.kt": PHONE_COPY,
-    "ios/EveryHeirCore/Sources/EveryHeirCore/Settle.swift": PHONE_COPY,
-    # Records that stay as they were.
     "docs/mcp-session-real.md": "a recorded real session, kept word for word",
     "ios/EveryHeirCore/Tests/Vectors/core-vectors.json": "vector family names the phones key on",
     "ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py": "writes those vector family names",

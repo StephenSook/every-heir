@@ -67,7 +67,7 @@ public enum Settle {
             ])
         }
         if !found.personChecked && !development {
-            let problems = joinedOr(found.personProblems, "not person-checked")
+            let problems = joinedOr(found.personProblems, "no recorded check")
             return .refused([
                 Reason(
                     "not_person_checked",
@@ -259,7 +259,7 @@ public enum Settle {
             ])
         }
         if !rule.personChecked && !development {
-            let problems = joinedOr(rule.personProblems, "not person-checked")
+            let problems = joinedOr(rule.personProblems, "no recorded check")
             return .refused([
                 Reason(
                     "not_person_checked",

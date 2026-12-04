@@ -413,7 +413,7 @@ def quotes_digest(quotes: list[dict[str, Any]], ids: list[str]) -> str:
 
 
 def check_people(raw: dict[str, Any], root: Path = REPO_ROOT) -> tuple[bool, list[str]]:
-    """Has a person checked every quote of this era, against the era it carries now?
+    """Does a recorded check cover every quote of this era, against the era it carries now?
 
     A check names who, when, how, in whose words, which quotes, the digest of those quotes, and
     the digest of the whole executable era (rule_digest) at the time. A check whose digests no
@@ -433,24 +433,24 @@ def check_people(raw: dict[str, Any], root: Path = REPO_ROOT) -> tuple[bool, lis
         if not (check.get("words") or check.get("delegation_words")):
             missing.append("words")
         if missing:
-            problems.append(f"person check by {who} lacks {', '.join(missing)}")
+            problems.append(f"the check by {who} lacks {', '.join(missing)}")
             continue
         unknown = [q for q in check["quotes"] if q not in known]
         if unknown:
-            problems.append(f"person check by {who} names unknown quotes {unknown}")
+            problems.append(f"the check by {who} names unknown quotes {unknown}")
             continue
         if quotes_digest(quotes, check["quotes"]) != check["quotes_sha256"]:
-            problems.append(f"person check by {who}: the quotes changed since it was recorded")
+            problems.append(f"the check by {who}: the quotes changed since it was recorded")
             continue
         if check["rule_sha256"] != current_rule:
             problems.append(
-                f"person check by {who}: the era's rule values changed since it was recorded"
+                f"the check by {who}: the era's rule values changed since it was recorded"
             )
             continue
         covered.update(check["quotes"])
     uncovered = sorted(known - covered)
     if uncovered:
-        problems.append(f"no person has checked quotes {uncovered}")
+        problems.append(f"no recorded check covers quotes {uncovered}")
     return not problems, problems
 
 

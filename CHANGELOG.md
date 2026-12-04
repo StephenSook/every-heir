@@ -5533,3 +5533,15 @@ One entry per change: what changed, why, and how it was checked.
   - `scripts/write_commands_md.py` drops the footprint's file count where the line now goes on past it.
 - Why: changing the code's wording changed the prompts the model test sends, and the registration checks caught it. The footprint's new line ran on past the file count, so the command guide kept a count that changes with the checkout.
 - Checked: `tests/test_modeltest_offline.py`, `tests/test_run_inputs.py`, `tests/test_record_schedule.py`, `tests/test_what_if.py`, `tests/test_commands_doc_stability.py`, `tests/test_check_wording.py` and `tests/test_refusals.py` pass.
+
+### Say a recorded check in the ontology, the engine and the phones too
+
+- What: the rest of the wording, inside the engine digest and the committed stores.
+  - `ontology/every-heir.yaml` says a rule era is used in release once its quotes carry a recorded check. `person_checked` reads "Every quote carries a recorded check", and `person_problems` "What no recorded check covers yet". The property names stay.
+  - `src/everyheir/engine.py`'s reason text says "no recorded check". `src/everyheir/rules.py`'s check problems say "the check by" and "no recorded check covers quotes".
+  - `data/export/rules-only.json`'s note, written by `src/everyheir/export.py`, says a client settles in release only under eras with a recorded check.
+  - The phones' copies of the engine's reason text in `android/core/.../Settle.kt` and `ios/EveryHeirCore/.../Settle.swift` say the same. That's strings only, and the mobile lane's re-bundle leaves them alone.
+  - The engine digest moved (`docs/CHANGES-AFTER-SEAL.md`), and both store files are rebuilt, because the ontology lives inside them. `data/every-heir.rl`'s SHA-256 changes once, here, and the phones re-pin it in their re-bundle.
+  - `tests/test_check_wording.py`'s allowlist now holds only records kept as they were: the recorded MCP session, the vector family names, the rules hash logs, this changelog and the test itself. The refusal code `not_person_checked` keeps its name, and the pattern doesn't match an underscore.
+- Why: part B of the plan audit's fix. The ontology and the engine still read as a person checking each era.
+- Checked: `tests/test_check_wording.py` passes with the shorter allowlist. No share, refusal code or holding changed: the exports, court results and vectors moved only in their digest, except the ontology text in `rules-only.json` and two messages in `core-vectors.json`.
