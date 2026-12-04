@@ -188,7 +188,20 @@ def test_no_refusal_echoes_a_blocked_field_or_tool_name(session: Session) -> Non
 
 
 @pytest.mark.parametrize(
-    "ch", ["\u034f", "\u115f", "\u3164", "\ufe0f", "\u2800", "\U000e0100", "\u180b", "\uffa0"]
+    "ch",
+    [
+        "\u034f",
+        "\u115f",
+        "\u3164",
+        "\ufe0f",
+        "\u2800",
+        "\U000e0100",
+        "\u180b",
+        "\u2065",
+        "\ufff0",
+        "\ufff8",
+        "\uffa0",
+    ],
 )
 def test_invisible_letters_and_joiners_are_refused(session: Session, ch: str) -> None:
     """Some characters that don't show are not format or control characters: a combining

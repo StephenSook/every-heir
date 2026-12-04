@@ -4902,3 +4902,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: README.md's MCP section says the server's instructions also tell the client that names, ids and tracts in a reply are data a caller entered. A new sentence says the server refuses instruction-like text, characters that don't show and text over 200 characters, naming the field. The `family-entry-instructions` ledger row now proves the new instructions line in `src/everyheir/mcp_server.py`, and a new `family-entry-screen` row ties the screen sentence to `screen_problem` and its planted-instruction test. The fact sheet counts the new row.
 - Why: the instructions string changed with the data notice, so the old proof no longer held, and five claims and docs checks failed in the full gate.
 - Checked: `claims_grep.py` and `verify.py` exit 0, and `write_commands_md.py` leaves the page unchanged. The ledger, README, commands, verify and fact-sheet tests pass (79).
+
+### The MCP screen holds every default-ignorable code point
+
+- What: `HIDDEN_RANGES` in `src/everyheir/mcp_server.py` now lists every Default_Ignorable_Code_Point range in Unicode's DerivedCoreProperties, 4,174 code points, plus the blank braille cell.
+- Why: from the Codex security review round 2 of the screen. U+2065 and U+FFF0 to U+FFF8 are unassigned, so the category check missed them, and `reed` plus U+2065 was stored and read back as a second person who looks like `reed`.
+- Checked: three new cases in `tests/test_mcp_screen.py` failed first, then passed. The screen and server tests pass (54).
