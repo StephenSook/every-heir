@@ -8,6 +8,8 @@ export const askPresets = questions;
 
 // What a preset's answer on this page leaves out, shown with the loaded query.
 export const presetNotes: Readonly<Record<string, string>> = {
+  // The land runs holdings_unclear beside holdings; this preset runs holdings alone, as the README's relate line does.
+  'holdings.cypher': "This query doesn't check for a death whose date range covers the date. The next question does.",
   // The page replays one family, loading only the eras its recorded deaths settled under.
   'election_eras.cypher': "This page holds only the rule eras this family's deaths were settled under. The full store in the repo holds every era.",
 };

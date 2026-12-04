@@ -108,3 +108,20 @@ test("the rule-era question says the page holds only this family's eras", async 
   await query.fill('RETURN 1 AS one');
   await expect(ask.getByText(note, { exact: true })).toHaveCount(0);
 });
+
+test("the holdings question says it doesn't check a death's date range", async ({ page }) => {
+  const note = "This query doesn't check for a death whose date range covers the date. The next question does.";
+  await page.goto('./#/judge');
+  await expectReady(page);
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  const query = ask.getByRole('textbox', { name: 'Cypher query', exact: true });
+  await ask.getByRole('button', { name: /^Who owns what share/ }).click();
+  await expect(query).toHaveValue(/PASSED_TO/);
+  await expect(query).toHaveAccessibleDescription(note);
+  // The next preset is the date-range check itself.
+  const presets = ask.getByRole('list', { name: 'Preset questions' }).getByRole('button');
+  await expect(presets.nth(1)).toHaveText(/^Whose death may or may not have happened by that date/);
+  await presets.nth(1).click();
+  await expect(query).toHaveValue(/died_to/);
+  await expect(ask.getByText(note, { exact: true })).toHaveCount(0);
+});
