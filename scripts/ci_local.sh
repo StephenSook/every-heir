@@ -34,7 +34,7 @@ step sync uv sync --frozen
 step lint uv run ruff check
 step format uv run ruff format --check
 step types uv run mypy
-step tests uv run pytest
+step tests uv run pytest -n auto
 step data scripts/data_unchanged.sh
 step version uv run python -I scripts/relate_version_assert.py --cli relate
 step trailers scripts/no_ai_trailers.sh
