@@ -4890,3 +4890,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the role-prefix pattern in `src/everyheir/mcp_server.py` allows up to four spaces, tabs, underscores or hyphens between the word and `prompt` or `message`, and up to four spaces before the colon. So `SystemPrompt:`, `system_prompt:` and `developer-message :` are refused. The linear-time test now times the patterns directly, past the 200-character cap that would otherwise end the check first.
 - Why: from an automated security review of the previous commit. The unambiguous pattern needed a space, so `SystemPrompt:`, which the first pattern refused, passed. `system_prompt:` passed under both.
 - Checked: three new instruction shapes in `tests/test_mcp_screen.py` failed first, then passed (38). On 63,000 to 64,000 characters each pattern search takes under 0.01 s.
+
+### The MCP screen folds whitespace before it matches
+
+- What: `screen_problem` in `src/everyheir/mcp_server.py` now folds every run of whitespace to one space after NFKC, any Unicode space included, before the patterns run. The role-prefix pattern then needs at most one space before the colon.
+- Why: from an automated security review of the previous commit. Nine or more spaces, or the Ogham space U+1680, which NFKC leaves alone, passed the bounded role prefix. Double spaces split "you are now" and every other phrase the patterns name.
+- Checked: five new instruction shapes in `tests/test_mcp_screen.py`, written as escapes, cover a long space run, U+1680, double spaces, an ideographic space and a no-break space. The two that passed before failed first, then passed. The MCP screen and server tests pass (51), and "System Road" and "J. C. Reed" still pass the screen.

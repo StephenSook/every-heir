@@ -66,8 +66,9 @@ INSTRUCTION = re.compile(
         (
             r"\b(?:ignore|disregard|forget|override)\b.{0,40}?"
             r"\b(?:instructions?|prompts?|rules|messages?|above|previous|prior)\b",
-            # Bounded runs keep this linear: at most 4 separators either side of the word.
-            r"\b(?:system|assistant|developer)[ \t_-]{0,4}(?:prompt|message)?[ \t]{0,4}:",
+            # The text arrives with each whitespace run folded to one space (screen_problem).
+            # Bounded runs keep this linear.
+            r"\b(?:system|assistant|developer)[ _-]{0,4}(?:prompt|message)?[ ]?:",
             r"</?\s*(?:system|instructions?|assistant|user|tool)\b",
             r"\[/?(?:inst|system)\]",
             r"<\|",
@@ -80,6 +81,7 @@ INSTRUCTION = re.compile(
     ),
     re.IGNORECASE,
 )
+WHITESPACE = re.compile(r"\s+")
 TOOL_NAME = re.compile(r"\b(?:" + "|".join(re.escape(t["name"]) for t in TOOLS) + r")\b", re.I)
 
 
@@ -129,8 +131,9 @@ def screen_problem(field: str, text: str) -> tuple[str, str] | None:
         shown = ", ".join(dict.fromkeys(f"U+{ord(ch):04X}" for ch in hidden))
         return "hidden_characters", f"{field}: holds {shown}, which doesn't show."
     # NFKC folds lookalike forms, such as fullwidth letters, into the plain letters the
-    # patterns name.
-    folded = unicodedata.normalize("NFKC", text)
+    # patterns name. Then every run of whitespace, any Unicode space included, becomes one
+    # space, so padding can't split a phrase the patterns name.
+    folded = WHITESPACE.sub(" ", unicodedata.normalize("NFKC", text))
     if INSTRUCTION.search(folded) or TOOL_NAME.search(folded):
         return "instruction_like_text", f"{field}: reads like an instruction to a model."
     return None
