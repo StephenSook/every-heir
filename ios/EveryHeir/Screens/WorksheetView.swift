@@ -178,6 +178,12 @@ struct WorksheetView: View {
                 .tint(Palette.ink)
                 .accessibilityIdentifier("exact-words")
             }
+            if let line = step.noSpouse {
+                Text(line)
+                    .font(Typeface.body(13, relativeTo: .footnote))
+                    .foregroundStyle(Palette.ink)
+                    .accessibilityIdentifier("link-no-spouse")
+            }
             ForEach(step.assumptions, id: \.self) { line in
                 Text(line)
                     .font(Typeface.body(13, relativeTo: .footnote))

@@ -505,10 +505,12 @@ final class FamilySession: ObservableObject {
         guard case .ready = stage, let database, let snapshot, let asOf = requestedDate ?? moment?.asOf else { return nil }
         let started = generation
         let tract = snapshot.tract
-        let (owners, ranges): ([OwnerRow], [String]) = try await database.read { tx in
+        let own = isOwn
+        let (owners, ranges, noSpouse): ([OwnerRow], [String], [String: String]) = try await database.read { tx in
+            let noSpouse = own ? try Self.noSpouseLines(tx, snapshot: snapshot) : [:]
             let ranges = try Self.unclearRanges(tx, tract: tract, asOf: asOf, people: snapshot.people)
-            guard ranges.isEmpty else { return ([], ranges) }
-            return (try StoreHoldings.owners(of: tract, asOf: asOf.description, in: tx), ranges)
+            guard ranges.isEmpty else { return ([], ranges, noSpouse) }
+            return (try StoreHoldings.owners(of: tract, asOf: asOf.description, in: tx), ranges, noSpouse)
         }
         #if DEBUG
             // Tests run an edit here, while the read's results wait, to prove the check below.
@@ -518,7 +520,27 @@ final class FamilySession: ObservableObject {
         let courtAssumptions = !isOwn && committed.isEmpty ? Self.courtAssumptions : [:]
         return try Worksheet.build(
             snapshot: snapshot, owners: owners, unclearRanges: ranges, asOf: asOf, made: made,
-            version: version, storeHash: storeHash, own: isOwn, courtAssumptions: courtAssumptions, refusals: refusals)
+            version: version, storeHash: storeHash, own: isOwn, courtAssumptions: courtAssumptions, refusals: refusals,
+            noSpouse: noSpouse)
+    }
+
+    /// The page's line for each settled death of an entered family's heir who is in no marriage
+    /// (web/src/ui/marriages.ts, `noSpouseLines`): the engine settles that death as if no spouse
+    /// survived, so the worksheet says so. A first holder's death never gets it.
+    nonisolated private static func noSpouseLines(_ tx: Relate.Transaction, snapshot: Snapshot) throws
+        -> [String: String]
+    {
+        let holders = Set(snapshot.holders.map(\.person))
+        var lines: [String: String] = [:]
+        for plan in snapshot.plans where !holders.contains(plan.decedent) {
+            let spouses = try tx.run(BundledCypher.statement(named: "spouses", ["x": .string(plan.decedent)]))
+                .decode(SpouseRow.self)
+            if spouses.isEmpty {
+                lines[plan.decedent] =
+                    "No surviving spouse was entered for \(snapshot.name(plan.decedent)). This assumes none survived."
+            }
+        }
+        return lines
     }
 
     private func adopt(_ opened: Opened) {
