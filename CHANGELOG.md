@@ -4624,3 +4624,11 @@ One entry per change: what changed, why, and how it was checked.
 - What: the web settle (`settle.ts`) records who each family reason is about: the spouse for `spouse_born_after`, `survivorship_unclear`, `spouse_not_covered` and `election_unknown`, the heir for `survivorship_unclear`, `born_after`, `posthumous_child`, `birth_unclear` and `two_lines_of_descent`, and both names for `two_spouses`. `ReplayRefusal` carries that list beside its codes. The own-family settle passes it on as `refused_about`. The worker adds `about` to each reason block, and the refusal card prints "About <name>" under the code. The codes and their order are unchanged, so parity with the Python engine still compares the same lists.
 - Why: item 8b of the rival audit. Two unclear heirs showed as two identical blocks, and nothing said which heir each one meant.
 - Checked: a new vitest case, `web/src/engine/refusal-about.test.ts`, drives the worker with two children last known alive before the death and expects `refused_about` and the two blocks to name First child and Second child, in that order. The Python engine gives the same two codes in the same order for that family. It runs in CI, since Node is blocked here.
+
+### The family form shows every problem and every unconfirmed child at once
+
+- What: two changes to "Work out shares" in the own-family form.
+  - It gathers every problem with what was typed (a missing name or tract, the death date, the share) into one message, where it used to stop at the first.
+  - Every child link not answered yes gets its own refusal block naming the child, where only the first one used to show.
+- Why: item 8c of the rival audit.
+- Checked: a new e2e, `web/tests/e2e/own-family-all-reasons.e2e.ts`, covers three cases. A bad share and a bad date show both messages together. Two unanswered child links show two `inheritance_unconfirmed` blocks, each naming its child. Two heirs last known alive before the death show `survivorship_unclear` blocks naming the spouse and the child. It runs with Node after a build, which is blocked here.

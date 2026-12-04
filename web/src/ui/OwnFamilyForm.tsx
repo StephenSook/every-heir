@@ -272,17 +272,26 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     const form = new FormData(event.currentTarget);
     const tract = String(form.get('tract') ?? '').trim();
     const share = shareParts(String(form.get('share') ?? ''));
-    if (!holder.trim() || !tract || heirs.some(({ name }) => !name.trim())) {
-      setError('Enter a name or role for each person and a name for the tract.');
-      return;
-    }
-    if (!dates) { setError(deathDateMessage); return; }
-    if (!share) { setError(shareMessage); return; }
-    const unconfirmed = children.map(({ eligible }) => eligibilityRefusal(eligible)).find(Boolean);
-    if (unconfirmed) {
-      const { reason, fix } = refusalCopy(unconfirmed) ?? { reason: '', fix: '' };
-      setRefusal({ kind: 'refused', code: unconfirmed, reason, fix, reasons: [{ code: unconfirmed, reason, fix }],
-        detail: { message: reason, death: null, codes: [unconfirmed] } });
+    // Every problem with what was typed, at once, so the person fixes them in one pass.
+    const problems = [
+      ...(!holder.trim() || !tract || heirs.some(({ name }) => !name.trim())
+        ? ['Enter a name or role for each person and a name for the tract.'] : []),
+      ...(dates ? [] : [deathDateMessage]),
+      ...(share ? [] : [shareMessage]),
+    ];
+    if (problems.length || !dates || !share) { setError(problems.join(' ')); return; }
+    // One block for each child link not answered yes, naming the child.
+    const unconfirmed = children.flatMap(({ child, eligible }) => {
+      const code = eligibilityRefusal(eligible);
+      if (!code) return [];
+      const { reason, fix } = refusalCopy(code) ?? { reason: '', fix: '' };
+      const who = heirs.find(({ id }) => id === child)?.name.trim();
+      return [{ code, reason, fix, ...(who ? { about: who } : {}) }];
+    });
+    if (unconfirmed.length) {
+      const [first] = unconfirmed;
+      setRefusal({ kind: 'refused', code: first.code, reason: first.reason, fix: first.fix, reasons: unconfirmed,
+        detail: { message: first.reason, death: null, codes: unconfirmed.map(({ code }) => code) } });
       return;
     }
 
