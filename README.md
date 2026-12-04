@@ -325,6 +325,7 @@ License: Apache 2.0 (binary)
 ## Where the data lives
 
 - The committed store is `data/every-heir.rl`, one Relate 1.5.0 file holding Reed v. Norman with every death that passes a share settled. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family.
+- `data/court-families.rl` holds all nine court families in one store, so one query can [ask across them](#ask-across-the-court-families).
 - Inspect it with `uv run python scripts/store_opens.py data/every-heir.rl`, or with the lines in [Ask the store yourself](#ask-the-store-yourself).
 - Rebuild it with `uv run python scripts/build_store.py`, as in [Rebuild the data](#rebuild-the-data).
 
@@ -485,6 +486,25 @@ J. J. Reed -> Rachel Norman Reed -> J. C. Reed
 ```
 
 Writes fail because the store is loaded read-only, and Ctrl-C stops the server.
+
+### Ask across the court families
+
+`data/court-families.rl` holds all nine court families in one store, each settled the way its own export is. One read-only line asks which rule eras divided an estate across all of them, on how many tracts and how many deaths:
+
+```bash
+DO_NOT_TRACK=1 relate --database data/court-families.rl --read-only --mode jsonl --max-rows 0 "$(cat cypher/court/eras_across_families.cypher)"
+```
+
+It prints:
+
+```text
+{"era":"ga-1863-widow-elects","title":"Code of 1863 through the Code of 1933: the widow elects a child's part or dower","tracts":2,"deaths":3}
+{"era":"ga-1969-widow-takes","title":"1969 to 1982: the widow takes a child's part with no election","tracts":1,"deaths":1}
+{"era":"ga-1985-ocga-53-4-2","title":"1985 amendment. Either surviving spouse takes a child's part.","tracts":1,"deaths":1}
+{"era":"ga-ocga-53-2-1","title":"O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)","tracts":1,"deaths":1}
+```
+
+`tests/test_court_store.py` checks that every family in this store answers the same as its own export, and that this query returns what the nine exports add up to.
 
 ### Ask what one death would change
 

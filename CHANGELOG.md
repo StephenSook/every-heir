@@ -5679,6 +5679,50 @@ One entry per change: what changed, why, and how it was checked.
   - Locally the full suite passes with 4 workers (1769 passed in 212 s) and with 8 (1769 passed in 161 s), against about 440 s on one, and `scripts/data_unchanged.sh` passes after each.
   - `tests/test_ci_config.py` checks both 30-minute caps, the parallel command and the pinned plugin.
 
+### Put all nine court families in one store, and ask across them
+
+- What: `data/court-families.rl` holds all nine court families in one Relate store.
+  - Built by `src/everyheir/court_store.py`: every family's people, links and holdings go into one graph, then each family's deaths settle in its file's order, as its own export settles them. No person or tract id is shared between two families.
+  - `cypher/court/eras_across_families.cypher` asks which rule eras divided an estate across all of them, on how many tracts and how many deaths. The README's new "Ask across the court families" section gives the read-only relate line and what it prints.
+  - `scripts/build_store.py` builds and checks the store like the other two: each family's owners at every as-of date against its export, and what it holds against a rebuild. `data/MANIFEST.sha256` pins it as built.
+  - `data/every-heir.rl` and `data/rules-only.rl` are untouched.
+- The engine digest doesn't move. `court_store.py` and `cypher/court/` sit outside it, since no settlement reads them, so the phones' bundles stay current. `tests/test_ontology.py` now also checks the labels and properties in `cypher/court/`.
+- Why: queue item 6. A store holding every family lets one query answer across the court cases.
+- Checked: `tests/test_court_store.py` passes.
+  - `court_store.enter` makes exactly the graph `families.build_graph` makes, for each of the nine families.
+  - The committed store holds all 65 people and every tract, and each family answers the same as its export at every date.
+  - The cross-family query returns what the nine exports add up to: per era, the tracts and deaths reached down each family's chain of settled shares. Its rows come in era start order.
+  - The README's relate line prints the README's block.
+  - `build_store.py --check` reports the new store current.
+
+### Refuse a shared id, and check every family's refusals in the court store
+
+- What:
+  - `court_store.build_folder` refuses to start when two families share a person or tract id, naming the id and both families. In one graph a shared tract would merge, and a shared person is refused as `duplicate_person`.
+  - The court store's check now compares each family's replayed deaths, refusal codes included, with its export, as well as its owners at every as-of date. A refusal leaves the graph as it was, and four families have no as-of dates, so owners alone couldn't show a skipped refusal.
+  - `tests/test_changes_after_seal.py` counts a commit as an engine change by the files the engine digest covers (`cypher/*.cypher`, not folders under `cypher/`). Before, it counted `cypher/court/` too.
+- Why: a Codex review of the court store found both gaps by planting a shared tract id and by dropping Brittain's `election_unknown` death from the replay. Both passed the old check. The full gate found the digest mismatch.
+- Checked: new tests in `tests/test_court_store.py`.
+  - The combined graph settles all nine families exactly as their exports do, refusals included.
+  - A rebuild that settles a family differently is named.
+  - A shared tract or person id is refused before any store is written.
+  - Over the history before this branch, the glob finds the same 17 engine commits as the folder pathspec did.
+
+### Require one export per family, and write no court store that settles a family differently
+
+- What:
+  - The court store's check names a family with no export, an export with no family, and an export given twice, as well as a family whose deaths differ. Before, leaving a family's export out skipped its comparison.
+  - `court_store.build` compares the build's replayed deaths with the exports before `relate clone`, and writes nothing when they differ. A detected mismatch could still be staged before.
+  - `shared_ids` refuses a family id used twice, which would have merged two families' tracts and kept one death list.
+- Why: round 2 of the Codex review found all three, each with a planted input.
+- Checked: new tests in `tests/test_court_store.py` cover a family whose export is left out (named), a build whose replay differs from an export (refused, with no store written), and a family id used twice (refused before any store is written).
+
+### Refuse an empty court store
+
+- What: `court_store.replay_problems` reports "holds no court family" when it is given no family, so `court_store.build` writes nothing for an empty list instead of a store holding only the rules.
+- Why: round 3 of the Codex review found that `replay_problems({}, [], [])` returned no problem.
+- Checked: a new test in `tests/test_court_store.py` covers it, and `build` with no families raises before any store is written.
+
 ### Watch the judge's links every day through judging
 
 - What: `.github/workflows/judge-monitor.yml` runs `scripts/judge_monitor.py` daily. The live page must open with its title. Every README link to this project's own page, repo, raw files or app listing must answer without a temporary redirect, a 401 or a 403, which is what a login wall or a private repo looks like. A permanent redirect is followed. Other sites' links are reported, never failed, since some refuse CI runners and archive.org answers a 302 to its mirrors. The monitor retires after 2026-12-18.
