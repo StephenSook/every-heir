@@ -45,6 +45,16 @@ Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scrip
 
 The shares aren't typed in. Each death is replayed under the Georgia rule in force that day, and `everyheir check-opinions` (which `bash scripts/judge-demo.sh` runs) checks the result against court cases. For eight of them, the engine's predictions were committed before the court's answer file was added to the repo.
 
+### Judging criteria at a glance
+
+| Criterion | Where to look |
+| --- | --- |
+| Relate and connected context (30) | [How it uses Relate](#how-it-uses-relate) and the [Relate primitives](#relate-primitives) table, which names each primitive and the file that uses it. Every client runs its queries from the same [cypher/](cypher/holdings.cypher) files on [data/every-heir.rl](data/every-heir.rl). |
+| Functionality and completeness (25) | The [live demo](https://every-heir.vercel.app) loads every recorded death into a live graph. Steps 1 and 2 above check the shares against the court cases from a fresh clone. |
+| Usefulness (20) | [Use case](#use-case): who owns a piece today, how small it is, and the path and facts behind it, ready to print. |
+| Documentation and reproducibility (15) | Steps 1 and 2 above and [Rebuild the data](#rebuild-the-data). [docs/law.md](docs/law.md) has each rule era and its statute text, and [docs/CHANGES-AFTER-SEAL.md](docs/CHANGES-AFTER-SEAL.md) lists every engine change since the seal. |
+| Creativity (10) | [J. C. Reed's two paths](#j-c-reeds-two-paths). Each share follows the rule in force on the day of each death, and one owner can hold land through two lines of descent. |
+
 ## Use case
 
 Heirs' property is land passed down with no will. Each time an owner dies, their share splits among the heirs the law names on that date. After a few generations it's hard to say who owns what, and a sale, a loan or a clear title needs that answer. A 2023 USDA Forest Service paper estimated how much there is from parcel records: "The method estimated 444,172 heirs’ parcels for the U.S., not including territories." ([Dobbs and Johnson Gaither, 2023](https://research.fs.usda.gov/treesearch/66881))
