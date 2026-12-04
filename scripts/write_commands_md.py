@@ -213,6 +213,17 @@ COMMANDS = (
         ((0, "The claims check or self-test passed."), (1, "A check failed."), BAD_ARGS),
         example="",
     ),
+    Command(
+        "scripts/data_unchanged.sh",
+        "bash scripts/data_unchanged.sh",
+        "Check that nothing under `data/` differs from the commit.",
+        "Reads Git status for `data/`. CI runs it after the whole test suite.",
+        (
+            (0, "`data/` matches the commit."),
+            (1, "A file under `data/` changed, was deleted, or is new."),
+        ),
+        example="bash scripts/data_unchanged.sh",
+    ),
     python_script(
         "scripts/fetch_sources.py",
         "[--check]",
@@ -338,6 +349,18 @@ COMMANDS = (
             (2, "The arguments are invalid. This can also be a grep error."),
         ),
         example="bash scripts/no_ai_trailers.sh",
+    ),
+    python_script(
+        "scripts/publish_guard.py",
+        "",
+        "Check that a public repo carries the hackathon's topics.",
+        "Reads REPO_PRIVATE, GITHUB_REPOSITORY and GITHUB_TOKEN. Once the repo is public, it "
+        "reads the repo's topics from the GitHub API.",
+        (
+            (0, "The repo is private, or public with every required topic."),
+            (1, "The repo is public without a required topic, or the topics couldn't be read."),
+        ),
+        example="",
     ),
     python_script(
         "scripts/record_person_check.py",

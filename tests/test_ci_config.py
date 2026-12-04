@@ -98,3 +98,50 @@ def test_the_local_gate_skips_web_steps_only_when_told_to_and_says_so(tmp_path: 
     assert "failed=1 skipped=0" in run("1", "tests", "false")
     assert "failed=1 skipped=0" in run("yes", "webtests", "false")
     assert "NOT RUN" in text[text.index("\n}\n", start) :]
+
+
+def test_ci_checks_the_suite_left_data_unchanged_right_after_the_tests() -> None:
+    commands = ci_commands()
+    assert commands[commands.index("uv run pytest") + 1] == "scripts/data_unchanged.sh"
+
+
+def test_the_data_check_fails_on_a_changed_or_new_file_under_data(tmp_path: Path) -> None:
+    script = ROOT / "scripts" / "data_unchanged.sh"
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+    def git(*args: str) -> None:
+        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True, env=env)
+
+    def run() -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["bash", str(script)],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
+
+    git("init", "-q")
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "store.rl").write_text("committed\n", encoding="utf-8")
+    git("add", "data/store.rl")
+    git(
+        "-c",
+        "user.name=Kit Control",
+        "-c",
+        "user.email=control@example.invalid",
+        "commit",
+        "-q",
+        "--no-gpg-sign",
+        "-m",
+        "Add fixture",
+    )
+    assert run().returncode == 0
+    (tmp_path / "data" / "store.rl").write_text("changed by a test\n", encoding="utf-8")
+    changed = run()
+    assert changed.returncode == 1 and "differ from the commit" in changed.stderr
+    git("checkout", "--", "data/store.rl")
+    (tmp_path / "data" / "left-behind.json").write_text("{}\n", encoding="utf-8")
+    left = run()
+    assert left.returncode == 1 and "data/left-behind.json" in left.stderr
