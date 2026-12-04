@@ -12,6 +12,7 @@
 - The menu lists all nine court families with their court-check verdict (matched, refused, no decided figures) and marks the one on screen; typing a verdict word filters them. A typed-in family's menu still lists only itself.
 - Each line of a share path shows its chain in the graph's notation under its heading, for example (the premises)<-[:HELD 1/1]-(J. J. Reed)-[:PASSED_TO 1/2]->(J. C. Reed), not only inside the closed "How the graph worked this out".
 - The browser tests take their first port from E2E_PORT (default 4173; the static servers use the next two), so two checkouts can run the suite at once.
+- Test: the repeat-visit and reduced-motion loader check allows the engine download notice and nothing else. A repeat visit shows that notice by design when the download is still running after a second, which a busy machine can take even with the engine cached; the intro steps must still be absent and the loader gone when the page is ready.
 - Test: the land's 1898/1900/1921 check runs its axe check from the top of the page. Opening the path scrolls the bar under the sticky header, and axe read the Replay button the header half covered mid-scroll as a small target (1 of 3 runs on static-subpath).
 - The page links its manifest with crossorigin="use-credentials", so Chrome can fetch it from a preview behind a login and offer to install the app.
 - In a desktop window too short for the bar and the start of the path together, choosing an owner scrolls to the path instead of the bar.
