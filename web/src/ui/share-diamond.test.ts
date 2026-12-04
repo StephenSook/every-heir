@@ -35,6 +35,11 @@ test('wrapWords keeps whole words to 22 characters and cuts only a longer word',
   expect(wrapWords('A son of Rachel Norman Reed by her first marriage'))
     .toEqual(['A son of Rachel Norman', 'Reed by her first', 'marriage']);
   expect(wrapWords('abcdefghijklmnopqrstuvwxyz')).toEqual(['abcdefghijklmnopqrstuv', 'wxyz']);
+  // Characters outside the Basic Multilingual Plane count as one and are never cut in half.
+  const name = `A${'\u{20BB7}'.repeat(25)}`;
+  const lines = wrapWords(name);
+  expect(lines.join('')).toBe(name);
+  expect(lines.map((line) => Array.from(line).length)).toEqual([22, 4]);
 });
 
 test('the Reed diamond: two lines from J. J. Reed meet at J. C. Reed', async () => {
@@ -76,11 +81,11 @@ test('every court family owner with a line of descent lays out cleanly on each r
       const source = readFileSync(new URL(file, exports), 'utf8');
       const family = parseExport(source);
       expect(await send({ kind: 'load_family', export: source })).toMatchObject({ kind: 'loaded' });
-      if ((await send({ kind: 'replay' })).kind !== 'replayed') continue;
+      expect((await send({ kind: 'replay' })).kind, file).toBe('replayed');
       const names = new Map(family.facts.people.map(({ id, name }) => [id, name]));
       for (const asof of Object.keys(family.expected)) {
         const snapshot = await send({ kind: 'holdings', asof });
-        if (snapshot.kind !== 'holdings') continue;
+        if (snapshot.kind !== 'holdings') throw new Error(`${file} ${asof}: ${snapshot.kind}`);
         for (const holding of snapshot.rows) {
           const { lines } = snapshot.paths.find(({ owner, tract }) => owner === holding.owner && tract === holding.tract)!;
           if (!lines.some(({ steps }) => steps.length > 0)) continue;

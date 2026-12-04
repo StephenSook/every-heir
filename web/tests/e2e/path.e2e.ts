@@ -573,6 +573,8 @@ test('the share diamond draws J. C. Reed\'s two lines meeting at him', async ({ 
   expect(drawing!.y + drawing!.height).toBeLessThanOrEqual(firstLine!.y);
   expect(drawing!.x + drawing!.width).toBeLessThanOrEqual(box!.x + box!.width);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  // On a phone the path is a dialog with its own scroll: nothing in it scrolls sideways either.
+  expect(await panel.evaluate((dialog) => dialog.scrollWidth - dialog.clientWidth)).toBe(0);
   await settleScroll(page);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expectAccessible(page, testInfo);

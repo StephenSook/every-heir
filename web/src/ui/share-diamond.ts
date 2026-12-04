@@ -16,22 +16,31 @@ const maxChars = 22;
 export type DiamondNode = { id: string; x: number; y: number; width: number; height: number; text: string[];
   kind: 'tract' | 'person' | 'owner' };
 export type DiamondEdge = { from: string; to: string; label: string; held: boolean; points: Point[];
-  labelX: number; labelY: number };
+  labelX: number; labelY: number; labelWidth: number };
 export type Diamond = { width: number; height: number; nodes: DiamondNode[]; edges: DiamondEdge[] };
 
-// Words onto lines of at most maxChars, a longer word cut to fit.
+// Characters, not UTF-16 code units, so a name outside the Basic Multilingual Plane is never cut
+// in half.
+const chars = (text: string) => Array.from(text);
+
+// Words onto lines of at most maxChars characters, a longer word cut to fit.
 export function wrapWords(text: string) {
+  const words = text.split(/\s+/).filter(Boolean).flatMap((word) => {
+    const letters = chars(word);
+    return Array.from({ length: Math.ceil(letters.length / maxChars) },
+      (_, index) => letters.slice(index * maxChars, (index + 1) * maxChars).join(''));
+  });
   const lines: string[] = [];
-  for (const word of text.split(/\s+/).filter(Boolean).flatMap((part) => part.match(new RegExp(`.{1,${maxChars}}`, 'g'))!)) {
+  for (const word of words) {
     const last = lines.at(-1);
-    if (last !== undefined && last.length + 1 + word.length <= maxChars) lines[lines.length - 1] = `${last} ${word}`;
+    if (last !== undefined && chars(last).length + 1 + chars(word).length <= maxChars) lines[lines.length - 1] = `${last} ${word}`;
     else lines.push(word);
   }
   return lines;
 }
 
 function box(text: string[]) {
-  return { width: Math.max(...text.map((line) => line.length)) * charWidth + 2 * pad, height: text.length * lineHeight + pad };
+  return { width: Math.max(...text.map((line) => chars(line).length)) * charWidth + 2 * pad, height: text.length * lineHeight + pad };
 }
 
 // The tract's node id cannot be a person id: person ids never hold a NUL.
@@ -60,7 +69,7 @@ export function layoutDiamond({ tract, owner, total, lines, names }: {
     const key = JSON.stringify([from, to]);
     if (edges.has(key)) return;
     edges.set(key, { from, to, label, held });
-    graph.setEdge(from, to, { width: label.length * charWidth + 4, height: lineHeight, labelpos: 'c' });
+    graph.setEdge(from, to, { width: chars(label).length * charWidth + 4, height: lineHeight, labelpos: 'c' });
   }
   for (const { start, initial, steps } of lines) {
     node(start, name(start), 'person');
@@ -82,7 +91,7 @@ export function layoutDiamond({ tract, owner, total, lines, names }: {
     }),
     edges: [...edges.values()].map((entry) => {
       const { points, x, y } = graph.edge(entry.from, entry.to)!;
-      return { ...entry, points: points ?? [], labelX: x!, labelY: y! };
+      return { ...entry, points: points ?? [], labelX: x!, labelY: y!, labelWidth: chars(entry.label).length * charWidth + 4 };
     }),
   };
 }

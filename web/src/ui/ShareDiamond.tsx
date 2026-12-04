@@ -24,11 +24,11 @@ export function ShareDiamond({ tract, owner, total, lines, names }: {
     [tract, owner, total, lines, names]);
   return <svg class="share-diamond" data-share-diamond viewBox={`0 0 ${width} ${height}`} width={width}
     aria-hidden="true" focusable="false">
-    {edges.map(({ from, to, label, held, points, labelX, labelY }) => <g key={`${from}>${to}`}
+    {edges.map(({ from, to, label, held, points, labelX, labelY, labelWidth }) => <g key={`${from}>${to}`}
       data-diamond-edge={held ? `held ${to}` : `${from} ${to}`} class={held ? 'diamond-held' : 'diamond-passed'}>
       <polyline points={points.map(({ x, y }) => `${x},${y}`).join(' ')} />
       {!held && <polygon points={arrowhead(points)} />}
-      <rect class="diamond-label-bg" x={labelX - (label.length * 3.6 + 2)} y={labelY - 8} width={label.length * 7.2 + 4} height={16} />
+      <rect class="diamond-label-bg" x={labelX - labelWidth / 2} y={labelY - 8} width={labelWidth} height={16} />
       <text x={labelX} y={labelY + 4}>{label}</text>
     </g>)}
     {nodes.map(({ id, x, y, width, height, text, kind }) => <g key={id} class={`diamond-${kind}`}
