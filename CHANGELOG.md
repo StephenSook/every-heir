@@ -5092,3 +5092,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: README.md's MCP privacy line now ends "If you don't want that for your own family, enter it in the web page or a phone app." It used to add "or run `everyheir holdings` on a family file". The CLI privacy note drops its opening "On your own family," for the same reason.
 - Why: from the Codex whole-repo pass on 50da4d5. A family file holds one court opinion's family (`docs/family-format.md`), and `families.py` refuses one whose opinion isn't in `sources/manifest.json`. So the CLI can't read a person's own family, and the web save format is a different file.
 - Checked: a new test in `tests/test_readme.py` requires the loader's refusal, rejects both phrases, and requires the new ending. It failed first, then passed. The README and ledger tests pass, and `claims_grep.py` exits 0.
+
+### The judge itinerary gives the no-uv forms of its later steps
+
+- What: `docs/JUDGES.md` adds "Without uv, run `.venv-pip/bin/python scripts/verify.py` after step 2." to the verifier paragraph, and "Without uv, use `.venv-pip/bin/everyheir` in place of `uv run everyheir`." to step 3.
+- Why: from the Codex whole-repo pass on 50da4d5. Step 2 asks only for bash and Python 3.12, and `judge-demo.sh` builds `.venv-pip` when uv is missing, but steps 2 and 3 then went on with `uv run`.
+- Checked: a scratch venv with only what the fallback installs (`relate-db` 1.5.0 and the project, no uv) ran `scripts/verify.py` to "verify: PASS (0 failed)" and `everyheir holdings --family reed-v-norman --asof 1920-12-31` to J. C. Reed's rows. A new test in `tests/test_judges.py` requires both sentences. It failed first, then passed.

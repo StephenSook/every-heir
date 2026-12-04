@@ -27,7 +27,7 @@ Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figu
 
 Eight court cases were held out. Their facts were encoded and the engine's predictions were committed in `2da54fc`. Only after that was the court's answer file, `families/held-out-answers.json`, added, in `0d6fec7`. The opinion texts, which state the holdings, were already in `sources/`. A refusal means the record can't settle that death, so the engine names the reason instead of guessing. The [court check page](https://every-heir.vercel.app/#/check) shows the sealed check and the last lines of `everyheir check-opinions`.
 
-To re-run every published claim with Python alone (no Node, no `relate` CLI), run `uv run python scripts/verify.py`. It works out each fact in `facts/FACTS.json` again, checks the README and `docs/FACTS.md` numbers against them, checks each row of `claims/claims.yml`, prints one PASS line for each, and ends with `verify: PASS (0 failed)`.
+To re-run every published claim with Python alone (no Node, no `relate` CLI), run `uv run python scripts/verify.py`. It works out each fact in `facts/FACTS.json` again, checks the README and `docs/FACTS.md` numbers against them, checks each row of `claims/claims.yml`, prints one PASS line for each, and ends with `verify: PASS (0 failed)`. Without uv, run `.venv-pip/bin/python scripts/verify.py` after step 2.
 
 ## 3. Ask the store yourself (about a minute)
 
@@ -36,7 +36,7 @@ uv run everyheir holdings --family reed-v-norman --asof 1920-12-31
 DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --max-rows 0 --param tract=reed-premises --param 'as_of="1920-12-31"' "$(cat cypher/holdings.cypher)"
 ```
 
-The `relate` line needs the relate CLI 1.5.0. It runs the engine's own holdings query on the committed store, read-only. To point your own agent at the same store, use the MCP config in [Ask the store yourself](../README.md#ask-the-store-yourself).
+Without uv, use `.venv-pip/bin/everyheir` in place of `uv run everyheir`. The `relate` line needs the relate CLI 1.5.0. It runs the engine's own holdings query on the committed store, read-only. To point your own agent at the same store, use the MCP config in [Ask the store yourself](../README.md#ask-the-store-yourself).
 
 ## Where each criterion is answered
 
