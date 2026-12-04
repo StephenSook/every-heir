@@ -320,7 +320,8 @@ final class OwnFamilyTests: XCTestCase {
         e.marry(e.marriages[1].id, spouse: wife)
         e.marriages[1].sex = "F"
 
-        let message = "Wife is in more than one marriage. Enter each marriage once."
+        // The page's words since 7ca398b: the two people in the marriage, the partner first.
+        let message = "Parent and Wife are in more than one marriage row. Enter each marriage once."
         XCTAssertEqual(e.duplicateMarriage, message)
         XCTAssertFalse(e.electionNeeded(eras: eras), "no election is asked")
         XCTAssertEqual(e.check(electionEras: eras), .message(message))
@@ -446,6 +447,135 @@ final class OwnFamilyTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: root) }
         guard case .refused(let card)? = await session.startOwn(e, eras: eras) else { return XCTFail("not refused") }
         XCTAssertEqual(card.code, "election_unknown")
+    }
+
+    /// The marriage calls only, in order.
+    private func marriages(_ calls: OwnFamilyEntry.Calls) -> [StoreEntry.Call] {
+        calls.entries.filter {
+            if case .marriage = $0 { return true }
+            return false
+        }
+    }
+
+    /// The web's "Married to" (9af67cf): a new row is married to the first holder, a marriage to
+    /// an heir is sent with that heir, and the first holder's own death counts only their marriages.
+    func testAMarriageToAnHeirIsSentWithThatHeirAndLeftOutOfTheFirstHoldersDeath() {
+        var e = webFamily()
+        e.answer(e.children[0].id, eligible: true)
+        addHeir(&e, "Child's widow", .alive, "2015-01-01")
+        e.addMarriage()
+        let row = e.marriages[1].id
+        XCTAssertEqual(e.marriages[1].partner, OwnFamilyEntry.holderID, "a new row is married to the first holder")
+        e.marry(row, partner: id(e, "Child"))
+        e.marry(row, spouse: id(e, "Child's widow"))
+        e.marriages[1].sex = "F"
+        XCTAssertEqual(e.status(eras: [])?.spouses.map(\.id), [id(e, "Spouse")])
+        guard case .ready(let calls) = e.check(electionEras: []) else { return XCTFail("did not check") }
+        XCTAssertEqual(marriages(calls), [
+            .marriage(a: OwnFamilyEntry.holderID, b: id(e, "Spouse")),
+            .marriage(a: id(e, "Child"), b: id(e, "Child's widow")),
+        ])
+    }
+
+    /// The web's duplicate check (7ca398b): the two people in a marriage, in either order. One
+    /// person can be in two marriages to different people, such as a widow of two husbands.
+    func testAMarriageIsEnteredTwiceOnlyWhenTheSameTwoPeopleAreInIt() {
+        var e = webFamily()
+        addHeir(&e, "Second husband", .died, "2005-01-01")
+        e.addMarriage()
+        e.marry(e.marriages[1].id, partner: id(e, "Second husband"))
+        e.marry(e.marriages[1].id, spouse: id(e, "Spouse"))
+        e.marriages[1].sex = "F"
+        XCTAssertNil(e.duplicateMarriage, "a widow of two husbands is in two marriages")
+        e.addMarriage()
+        e.marry(e.marriages[2].id, partner: id(e, "Spouse"))
+        e.marry(e.marriages[2].id, spouse: id(e, "Second husband"))
+        XCTAssertEqual(
+            e.duplicateMarriage, "Spouse and Second husband are in more than one marriage row. Enter each marriage once.")
+        e.removeMarriage(e.marriages[2].id)
+        e.rename(OwnFamilyEntry.holderID, to: "")
+        e.addMarriage()
+        e.marry(e.marriages[2].id, spouse: id(e, "Spouse"))
+        XCTAssertEqual(
+            e.duplicateMarriage, "First holder and Spouse are in more than one marriage row. Enter each marriage once.",
+            "an unnamed first holder is the page's \"First holder\"")
+    }
+
+    /// The page's "Choose the same sex for <name> in each marriage." (7ca398b).
+    func testASpouseInTwoMarriagesHasTheSameSexInBoth() {
+        var e = webFamily()
+        e.answer(e.children[0].id, eligible: true)
+        addHeir(&e, "Second husband", .died, "2005-01-01")
+        e.addMarriage()
+        e.marry(e.marriages[1].id, partner: id(e, "Second husband"))
+        e.marry(e.marriages[1].id, spouse: id(e, "Spouse"))
+        e.marriages[1].sex = "M"
+        XCTAssertEqual(e.check(electionEras: []), .message("Choose the same sex for Spouse in each marriage."))
+        e.marriages[1].sex = "F"
+        guard case .ready = e.check(electionEras: []) else { return XCTFail("the same sex did not check") }
+    }
+
+    /// The page's "A marriage needs two different people." (9af67cf).
+    func testAMarriageNeedsTwoDifferentPeople() {
+        var e = webFamily()
+        e.answer(e.children[0].id, eligible: true)
+        e.marry(e.marriages[0].id, partner: id(e, "Spouse"))
+        XCTAssertEqual(e.check(electionEras: []), .message("A marriage needs two different people."))
+    }
+
+    /// Removing an heir removes the marriages they are in on either side, as the page does.
+    func testRemovingAnHeirRemovesEveryMarriageTheyAreIn() {
+        var e = webFamily()
+        addHeir(&e, "Child's widow", .alive, "2015-01-01")
+        e.addMarriage()
+        e.marry(e.marriages[1].id, partner: id(e, "Child"))
+        e.marry(e.marriages[1].id, spouse: id(e, "Child's widow"))
+        e.removeHeir(id(e, "Child"))
+        XCTAssertEqual(e.marriages.map(\.spouse), [id(e, "Spouse")])
+    }
+
+    /// The web's 2c8c1f7: an heir's marriage entered twice doesn't hide the first holder's widow
+    /// or the election question, though the form still stops before working out shares.
+    func testAnHeirsMarriageEnteredTwiceLeavesTheFirstHoldersElectionAsked() async throws {
+        let eras = try await FamilySession.electionEras()
+        var e = webFamily()
+        e.death = "1950-05-01"
+        e.answer(e.children[0].id, eligible: true)
+        addHeir(&e, "Child's wife", .alive, "1960-01-01")
+        for _ in 0..<2 {
+            e.addMarriage()
+            let row = e.marriages[e.marriages.count - 1].id
+            e.marry(row, partner: id(e, "Child"))
+            e.marry(row, spouse: id(e, "Child's wife"))
+            e.marriages[e.marriages.count - 1].sex = "F"
+        }
+        let message = "Child and Child's wife are in more than one marriage row. Enter each marriage once."
+        XCTAssertEqual(e.duplicateMarriage, message)
+        XCTAssertTrue(e.electionNeeded(eras: eras))
+        XCTAssertEqual(e.check(electionEras: eras), .message(message))
+    }
+
+    /// The web's 40ef0b5: a second row whose spouse is chosen before its "Married to" gives the
+    /// first holder two widows for a moment. The answer comes back once the row is the heir's.
+    func testTheWidowsElectionStaysWhileASecondRowIsTheFirstHoldersForAMoment() async throws {
+        let eras = try await FamilySession.electionEras()
+        var e = webFamily()
+        e.death = "1950-05-01"
+        e.answer(e.children[0].id, eligible: true)
+        e.election = "dower"
+        addHeir(&e, "Child's wife", .alive, "1960-01-01")
+        e.addMarriage()
+        let row = e.marriages[1].id
+        e.marry(row, spouse: id(e, "Child's wife"))
+        e.marriages[1].sex = "F"
+        XCTAssertFalse(e.electionNeeded(eras: eras), "two widows: the engine refuses two_spouses")
+        e.marry(row, partner: id(e, "Child"))
+        XCTAssertTrue(e.electionNeeded(eras: eras))
+        XCTAssertEqual(e.election, "dower")
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let shown = await session.startOwn(e, eras: eras)
+        XCTAssertEqual(shown, .shown)
     }
 
     /// The eras the app reads with election_eras are the shipped rules-only store's Rule nodes that

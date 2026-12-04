@@ -87,6 +87,7 @@ private fun StringBuilder.appendOwnership(snapshot: FamilySnapshot, land: Land) 
                 appendLine("      \"${quote.readingText}\"")
                 val source = listOf(quote.cite, quote.url).filter { it.isNotEmpty() }.joinToString(", ")
                 if (source.isNotEmpty()) appendLine("      Source: $source")
+                snapshot.noSpouse(transfer)?.let { appendLine("      $it") }
                 for (line in snapshot.assumptions(transfer)) appendLine("      $line")
             }
             appendLine("    ${path.arithmetic.equation()}")

@@ -69,6 +69,9 @@ struct Worksheet: Equatable, Sendable {
         let source: String
         /// What the engine assumed for this death, in the engine's order.
         var assumptions: [String] = []
+        /// The page's line for an entered family's heir who died in no marriage row: the death
+        /// settles as if no spouse survived. Shown before the engine's assumptions.
+        var noSpouse: String? = nil
 
         var rule: String { era.title }
 
@@ -144,12 +147,14 @@ struct Worksheet: Equatable, Sendable {
 
     static func build(
         snapshot: Snapshot, owners: [OwnerRow], unclearRanges: [String], asOf: CivilDate, made: Date,
-        version: String, storeHash: String, own: Bool, courtAssumptions: [String: [String]], refusals: Refusals?
+        version: String, storeHash: String, own: Bool, courtAssumptions: [String: [String]], refusals: Refusals?,
+        noSpouse: [String: String] = [:]
     ) throws -> Worksheet {
         let refusal = AsOfRefusal(ranges: unclearRanges, refusals: refusals)
         let readableOwners = refusal == nil ? owners : []
         let sheetOwners = try readableOwners.map { row in
-            let paths = try lines(to: row.owner, in: snapshot, asOf: asOf, courtAssumptions: courtAssumptions)
+            let paths = try lines(
+                to: row.owner, in: snapshot, asOf: asOf, courtAssumptions: courtAssumptions, noSpouse: noSpouse)
             let aliveOn = snapshot.people.first { $0.id == row.owner }?.alive_on?.civil
             let status = OwnerStatus(row, aliveOn: aliveOn, asOf: asOf)
             var missing: [String] = []
@@ -184,7 +189,8 @@ struct Worksheet: Equatable, Sendable {
     /// Shortest line first, as the page orders them (web/src/engine/paths.ts); ties keep the walk's
     /// order.
     static func lines(
-        to owner: String, in snapshot: Snapshot, asOf: CivilDate, courtAssumptions: [String: [String]] = [:]
+        to owner: String, in snapshot: Snapshot, asOf: CivilDate, courtAssumptions: [String: [String]] = [:],
+        noSpouse: [String: String] = [:]
     ) throws -> [Line] {
         let plans = Dictionary(snapshot.plans.map { ($0.decedent, $0) }, uniquingKeysWith: { a, _ in a })
         let people = Dictionary(snapshot.people.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -212,7 +218,7 @@ struct Worksheet: Equatable, Sendable {
                             readingText: cited?.reading_text ?? words?.text ?? "",
                             exactText: cited?.text ?? words?.text ?? "", cite: cited?.cite ?? "",
                             source: cited?.url ?? words?.url ?? "",
-                            assumptions: courtAssumptions[person] ?? plan.assumptions)
+                            assumptions: courtAssumptions[person] ?? plan.assumptions, noSpouse: noSpouse[person])
                         try walk(share.heir, path + [step], initial, givers + [(giver.name, share.share)])
                     }
                     return
@@ -263,6 +269,7 @@ struct Worksheet: Equatable, Sendable {
                     if !step.readingText.isEmpty { out.append("      \"\(step.readingText)\"") }
                     let source = [step.cite, step.source].filter { !$0.isEmpty }.joined(separator: ", ")
                     if !source.isEmpty { out.append("      Source: \(source)") }
+                    if let noSpouse = step.noSpouse { out.append("      \(noSpouse)") }
                     out += step.assumptions.map { "      \($0)" }
                 }
                 out.append("    \(line.arithmetic.equation())")
