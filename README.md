@@ -6,7 +6,7 @@ Families who inherited land with no will add each relative and watch the land sp
 
 Built for the Relate by Neo4j Hackathon (Devpost), December 2026.
 
-Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era and the statute text behind it is in [docs/law.md](docs/law.md).
+Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era and the statute text behind it is in [docs/law.md](docs/law.md). The rules that keep it to information and never advice, with the code and test behind each, are in [docs/LEGAL_DESIGN.md](docs/LEGAL_DESIGN.md). How they line up with Georgia's practice-of-law statute is in [docs/UPL-NOTE.md](docs/UPL-NOTE.md), a draft for a Georgia lawyer to review.
 
 <!-- RESULTS:START -->
 ### Answers the recorded facts support

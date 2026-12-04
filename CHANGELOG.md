@@ -5615,3 +5615,14 @@ One entry per change: what changed, why, and how it was checked.
   - `web/src/evidence/store.json` and Android's `StoreParityTest` pin the rebuilt store's SHA-256.
 - Why: a Codex review of the change above. It found the wrapped phrase, a whole-file exemption that would also have hidden a refusal message, the web build's stale store pin and the Android test's stale hash.
 - Checked: `tests/test_check_wording.py` (with a wrapped-line case) and `tests/test_web_store_evidence.py` pass.
+
+### Add the legal design and the practice-of-law note
+
+- What: `docs/LEGAL_DESIGN.md` and `docs/UPL-NOTE.md`, drafts for review dated 2026-12-04, move into the repo on Stephen's go-ahead.
+  - `LEGAL_DESIGN.md` lists the rules that keep Every Heir to information, not advice, each with the code that does it and the test that fails if it stops.
+  - `UPL-NOTE.md` lines each design choice up with the words of O.C.G.A. 15-19-50 to 15-19-52 and says where the line is closest. It is not a legal opinion.
+  - Their substance is unchanged. The note drops one citation of a private planning file, and both say "in this repo" where they said "on origin/main". Every Justia link stays labelled unofficial.
+- The README's Georgia line links both.
+- Seven rows in `claims/claims.yml` tie the docs' strongest code claims to their code and tests. Those claims are the CLI and MCP disclaimers, the lawyer-question prefix, the privacy notice, `connect-src 'self'`, the open-law refusal and the worksheet's owners line. The fact sheet's ledger count moves from 122 to 129.
+- Why: the docs name code and tests as evidence, so they need checks that keep those names from rotting.
+- Checked: `tests/test_legal_docs.py` checks that every path the docs cite exists, that every test they name (in either list form) is in the file named, and that every refusal code they cite is in `docs/refusals.json`. It also checks the 53 codes and their split by stage, the sealed 3 of 7, 0 and 4 against `facts/FACTS.json`, that every Justia line says unofficial, and that the README links both. `claims_grep` passes all seven new rows.
