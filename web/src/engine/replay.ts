@@ -136,6 +136,14 @@ export class Replay {
     return new Replay(family, undefined, changes);
   }
 
+  // A what-if: one change to one death, on a copy. A what-if that takes a worked-out death away
+  // also takes it out of the recorded deaths, which an edit never does: an edit that would drop a
+  // worked-out death is refused (no_death_date). Every other death is worked out again.
+  whatIf(change: Extract<EditChange, { kind: 'move_dates' }>) {
+    const deaths = change.died === null ? this.deaths.filter(({ person }) => person !== change.id) : this.deaths;
+    return new Replay({ ...this.family, facts: structuredClone(this.family.facts), deaths }, undefined, [change]);
+  }
+
   private replayRecorded(db: RelateDb, mustSettle: ReadonlySet<string>,
     peopleById: ReadonlyMap<string, FamilyExport['facts']['people'][number]>): Death[] {
       const eras = new Set<string>();
