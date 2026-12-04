@@ -12,6 +12,11 @@ function compare(page: Page) {
   return page.getByRole('region', { name: 'One hop against every hop', exact: true });
 }
 
+// The one-hop count, a status that stays mounted while One hop is on.
+function count(page: Page) {
+  return page.locator('.one-hop').getByRole('status');
+}
+
 test('one hop only shows what holdings.cypher finds at {0,1} above the real bar', async ({ page }, testInfo) => {
   expect(holdings.split(every)).toHaveLength(2);
   await page.goto('./#/?asof=1920-12-31');
@@ -24,7 +29,7 @@ test('one hop only shows what holdings.cypher finds at {0,1} above the real bar'
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   const section = compare(page);
   // One hop finds J. C. Reed's first half; every other share passed on again and goes unfound.
-  await expect(section.getByRole('status')).toHaveText('On December 31, 1920, one hop finds 1 of 8 owners.');
+  await expect(count(page)).toHaveText('On December 31, 1920, one hop finds 1 of 8 owners.');
   await expect(section.locator('[data-one-hop-owner]')).toHaveText(['J. C. Reed 1/2']);
   await expect(section.locator('[data-one-hop-missing]')).toHaveText('Not found 1/2');
   // The two patterns differ by the quantifier only, and the every-hop one is holdings.cypher's.
@@ -52,8 +57,10 @@ test('one hop only reads the date and the family on screen', async ({ page }) =>
   await page.goto('./#/?asof=1920-12-31');
   await expectReady(page);
   await page.getByRole('button', { name: 'One hop only', exact: true }).click();
-  const status = compare(page).getByRole('status');
+  const status = count(page);
   await expect(status).toHaveText('On December 31, 1920, one hop finds 1 of 8 owners.');
+  // Marks the status element, to show below that an edit keeps the same element (so it is announced).
+  await status.evaluate((element) => { element.setAttribute('data-kept', ''); });
 
   // Before the 1920 death only the first death has happened, so one hop finds every owner.
   await page.getByRole('slider', { name: 'Year' }).press('ArrowLeft');
@@ -67,6 +74,7 @@ test('one hop only reads the date and the family on screen', async ({ page }) =>
   await page.getByRole('dialog', { name: 'Add a late heir' }).getByRole('button', { name: 'Yes', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('9 owners');
   await expect(status).toHaveText('On December 31, 1920, one hop finds 1 of 9 owners.');
+  await expect(status).toHaveAttribute('data-kept', '');
 });
 
 test('one hop only compares nothing on a date the land refuses, and a family with no worked-out death has none', async ({ page }) => {
@@ -81,7 +89,7 @@ test('one hop only compares nothing on a date the land refuses, and a family wit
   await expect(page.getByRole('alert').filter({ hasText: 'one-hop' })).toHaveCount(0);
   // A clear date reads it.
   await page.getByRole('slider', { name: 'Year' }).press('End');
-  await expect(compare(page).getByRole('status')).toHaveText('On December 31, 1921, one hop finds 1 of 8 owners.');
+  await expect(count(page)).toHaveText('On December 31, 1921, one hop finds 1 of 8 owners.');
 
   await page.goto('./#/?family=bell-v-carter');
   await expectReady(page);
@@ -95,7 +103,7 @@ test('the comparison stays on screen through a replay', async ({ page }) => {
   await page.goto('./#/?asof=1920-12-31');
   await expectReady(page);
   await page.getByRole('button', { name: 'One hop only', exact: true }).click();
-  await expect(compare(page).getByRole('status')).toHaveText('On December 31, 1920, one hop finds 1 of 8 owners.');
+  await expect(count(page)).toHaveText('On December 31, 1920, one hop finds 1 of 8 owners.');
   const replayLabel = await page.locator('.replay-action').textContent();
 
   // Sample every frame of the replay: the comparison never leaves, and the start (the first holding,
@@ -111,7 +119,7 @@ test('the comparison stays on screen through a replay', async ({ page }) => {
       seen.push({
         year: document.querySelector('.date-slider label strong')?.textContent ?? '',
         shown: !!section,
-        text: section?.querySelector('[role="status"]')?.textContent ?? '',
+        text: document.querySelector('.one-hop [role="status"]')?.textContent ?? '',
       });
       finished = button.textContent === replayLabel && seen.length > 10;
     } while (!finished && seen.length < 2000);
@@ -124,6 +132,9 @@ test('the comparison stays on screen through a replay', async ({ page }) => {
   const texts = new Set(frames.map(({ text }) => text));
   expect(texts).toContain('Before any death, one hop finds the one owner.');
   expect(texts).toContain('On December 31, 1920, one hop finds 1 of 8 owners.');
+  // A dated reading between the two, and the 1920 reading once the replay has ended.
+  expect([...texts].filter((text) => text.endsWith('one hop finds all 2 owners.')).length).toBeGreaterThan(0);
+  expect(frames.at(-1)!.text).toBe('On December 31, 1920, one hop finds 1 of 8 owners.');
   for (const text of texts) {
     const year = /^On \w+ \d+, (\d{4}), one hop finds /.exec(text)?.[1];
     if (text === 'Before any death, one hop finds the one owner.') continue;
