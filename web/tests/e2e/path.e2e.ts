@@ -207,6 +207,35 @@ test('desktop path shows the arithmetic without moving the land bar', async ({ p
   }
 });
 
+test('a_click_on_the_bar_opens_that_owners_path', async ({ page, viewport }, testInfo) => {
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  await expect(page.locator('[data-holdings-asof="1920-12-31"]')).toBeVisible();
+  const strip = page.locator('.land-stage > .land-strip');
+  const segment = strip.locator('[data-segment-owners=\'["jc-reed"]\']');
+  await expect(segment).toHaveCSS('cursor', 'pointer');
+  await segment.click();
+  const panel = page.getByRole('dialog', { name: 'J. C. Reed', exact: true });
+  await expect(panel.locator('[data-path-sum]')).toHaveText('1/2 + 1/8 = 5/8');
+  await expect(segment).toHaveClass(/land-selected/);
+  const row = shareButton(page, 'jc-reed');
+  await expect(row).toHaveAttribute('aria-expanded', 'true');
+  await expectAccessible(page, testInfo);
+  // Close returns focus to the owner row, the control the bar stands in for.
+  if (viewport && viewport.width <= 899) await page.keyboard.press('Escape');
+  else await panel.getByRole('button', { name: 'Close path' }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(row).toBeFocused();
+
+  // On a desktop a second click on the chosen segment closes the path, as the owner row does. A
+  // phone's path is a modal sheet over the bar.
+  if (viewport && viewport.width <= 899) return;
+  await segment.click();
+  await expect(panel).toBeVisible();
+  await segment.click();
+  await expect(panel).toHaveCount(0);
+});
+
 function committedStatutes() {
   const code = `
 import json

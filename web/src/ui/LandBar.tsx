@@ -26,6 +26,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
 }) {
   const strip = useRef<HTMLDivElement>(null);
   const rail = useRef<HTMLDivElement>(null);
+  const ownerRail = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const detailStrip = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -78,6 +79,13 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
     if (detailStrip.current) detailStrip.current.style.gridTemplateColumns = detailColumns;
   }, [openTail, detailColumns]);
 
+  // A click on the bar chooses the same owner as the owner list. The list stays the keyboard and
+  // screen reader control: it holds the button the path's Close returns focus to.
+  function chooseFromBar(owner: string) {
+    const button = ownerRail.current?.querySelector<HTMLButtonElement>(`[data-owner="${CSS.escape(owner)}"] button`);
+    if (button) select(owner, button);
+  }
+
   return <>
     <div class="land-stage" aria-hidden="true">
       <div class={refusal ? 'land-strip land-strip-empty' : 'land-strip'} ref={strip}>
@@ -90,7 +98,8 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
           return <span key={owner ?? segment.kind} data-segment={segment.kind}
             data-pattern={pattern} data-segment-owners={JSON.stringify(owners)}
             data-new-heir={owner !== undefined && owner === newHeir || undefined}
-            class={owner && owner === selected ? 'land-selected' : ''} />;
+            class={owner && owner === selected ? 'land-selected' : ''}
+            onClick={owner ? () => chooseFromBar(owner) : segment.kind === 'tail' ? () => setOpenTail(!openTail) : undefined} />;
         })}
       </div>
       <div class="land-motion" ref={overlay} />
@@ -108,10 +117,12 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
     {tail && <button type="button" class="tail-toggle" aria-expanded={openTail}
       onClick={() => setOpenTail(!openTail)}>{tail.members.length} small {tail.members.length === 1 ? 'share' : 'shares'}</button>}
     {tail && openTail && <div class="land-strip land-strip-detail" ref={detailStrip} aria-hidden="true">
-      {tail.members.map(({ row }) => <span key={row.owner} data-segment="owner" data-pattern={patterns.get(row.owner)} />)}
+      {tail.members.map(({ row }) => <span key={row.owner} data-segment="owner" data-pattern={patterns.get(row.owner)}
+        data-segment-owners={JSON.stringify([row.owner])} class={row.owner === selected ? 'land-selected' : ''}
+        onClick={() => chooseFromBar(row.owner)} />)}
     </div>}
     <div class="land-details">
-      <div class="land-rail">
+      <div class="land-rail" ref={ownerRail}>
         {path}
         {signatures}
         {refusal ?? <ol class="land-owners" role="list" aria-label={asof ? `Owners of the tract on ${dateText(asof)}` : 'Original owners of the tract'}
