@@ -5593,3 +5593,10 @@ One entry per change: what changed, why, and how it was checked.
   - A date error whose text held the word "read-only" had passed as a refusal.
   - That review also found that a saved link to another court family closes an unsaved family you started. Any link that changes the court family does that today, and Ask only links within the family it reads, so it stays as it is.
 - Checked: `tests/test_mcp_ask.py` checks the pattern against the refusal, a date error holding the word read-only, and a timeout. `web/tests/e2e/ask.e2e.ts` pins the new line's words.
+
+### Watch the judge's links every day through judging
+
+- What: `.github/workflows/judge-monitor.yml` runs `scripts/judge_monitor.py` daily. The live page must open with its title. Every README link to this project's own page, repo, raw files or app listing must answer without a temporary redirect, a 401 or a 403, which is what a login wall or a private repo looks like. A permanent redirect is followed. Other sites' links are reported, never failed, since some refuse CI runners and archive.org answers a 302 to its mirrors. The monitor retires after 2026-12-18.
+  - It checks nothing while the repo is private, unless it's started by hand with a `page_url`. A wrong URL must fail, which proves it can.
+- Why: the CI-for-public item. A login wall or a private link would otherwise sit unnoticed through judging.
+- Checked: `tests/test_judge_monitor.py` covers link extraction, which links are ours, a 301 followed, 302, 401, 403, 404 and a redirect loop, the page title, a wrong URL failing the run, another site's 403 only noted, and retirement. All without the network. One run by hand today failed exactly as expected while the repo is private: the page's 302 to Vercel's login, and 404s on the repo and both raw links.
