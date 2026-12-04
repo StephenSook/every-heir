@@ -83,6 +83,21 @@ test('a what-if that moves a death within the same law changes no share, and sho
   await expect(result.locator('[data-what-if-step]')).toHaveCount(8);
 });
 
+test('a what-if that leaves land with someone whose estate the record does not work out says so', async ({ page }) => {
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  await whatIf(page).locator('summary').click();
+  // Dying in 1900, Rachel Norman Reed leaves a share to her daughter Elizabeth, who died in 1902.
+  // The court record works out only J. J. Reed's and Rachel's estates, so Elizabeth's stays open.
+  await tryIt(page, 'Rachel Norman Reed (1920)', ['1900-06-01']);
+  const result = whatIf(page).getByRole('region', { name: 'What-if result' });
+  await expect(result.getByRole('status')).toHaveText('6 owners change on December 31, 1920. 1 estate is not worked out.');
+  const elizabeth = result.locator('[data-what-if-owner="elizabeth-norman-reed"]');
+  await expect(elizabeth.locator('td')).toHaveText(['None', '1/8']);
+  await expect(elizabeth.locator('.what-if-tag')).toHaveText(['Changed', 'Estate not worked out']);
+  await expect(result.locator('.what-if-tag', { hasText: 'Estate not worked out' })).toHaveCount(1);
+});
+
 test('a what-if the law cannot work out is refused, with its reason', async ({ page }, testInfo) => {
   await page.goto('./#/?asof=1920-12-31');
   await expectReady(page);

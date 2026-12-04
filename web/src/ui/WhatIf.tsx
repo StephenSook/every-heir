@@ -1,9 +1,10 @@
 import { useState } from 'preact/hooks';
-import type { FamilyExport } from '../engine/export-types';
+import type { FamilyExport, Person } from '../engine/export-types';
 import type { GraphSize, Refusal, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import type { Holding } from '../engine/verify';
 import { aliveWithoutDeath } from '../engine/what-if';
 import { dateText } from './answer';
+import { AsOfRefusal } from './AsOfRefusal';
 import { RefusalToast } from './RefusalToast';
 import './what-if.css';
 
@@ -16,6 +17,8 @@ type Outcome =
   | { asked: Asked; failed: true };
 
 const fraction = (row?: Holding) => row ? `${row.num}/${row.den}` : 'None';
+// A typed date the browser allows but no calendar date matches (a five-digit year) stays as typed.
+const longDate = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && !Number.isNaN(Date.parse(iso)) ? dateText(iso) : iso;
 
 // Every owner in either reading, in the order the family's own reading lists them, then any new owner.
 function compareRows(before: Holding[], after: Holding[]) {
@@ -29,10 +32,10 @@ function compareRows(before: Holding[], after: Holding[]) {
   });
 }
 
-// The date both readings are compared on: after every worked-out death, and after the moved one.
-function compareDate(facts: Facts, deaths: Deaths, died: [string, string] | null) {
-  const settled = new Set(deaths.filter(({ settled }) => settled).map(({ person }) => person));
-  const ends = facts.people.flatMap(({ id, died_to }) => settled.has(id) && died_to ? [died_to] : []);
+// The date both readings are compared on: the end of every recorded death range, the moved one
+// included, so no death range covers it.
+function compareDate(facts: Facts, died: [string, string] | null) {
+  const ends = facts.people.flatMap(({ died_to }) => died_to ? [died_to] : []);
   return [...ends, ...(died ? [died[1]] : [])].sort().at(-1)!;
 }
 
@@ -59,7 +62,7 @@ export function WhatIf({ facts, deaths, names, send }: {
     if (!person) return;
     const from = String(form.get('date') ?? '');
     const died: [string, string] | null = moving ? [from, String(form.get('end') ?? '') || from] : null;
-    const asked: Asked = { person: person.id, died, asof: compareDate(facts, deaths, died), deaths };
+    const asked: Asked = { person: person.id, died, asof: compareDate(facts, died), deaths };
     const alive = died ? undefined : aliveWithoutDeath(person);
     setPending(true);
     try {
@@ -91,17 +94,18 @@ export function WhatIf({ facts, deaths, names, send }: {
         <option value="move">Died on another date</option>
       </select></label>
       {moving && <div class="what-if-dates">
-        <label>Date of death <input type="date" name="date" required /></label>
-        <label>End of range (optional) <input type="date" name="end" /></label>
+        <label>Date of death <input type="date" name="date" required max="9999-12-31" /></label>
+        <label>End of range (optional) <input type="date" name="end" max="9999-12-31" /></label>
       </div>}
       <button class="what-if-try" type="submit" aria-disabled={pending}>{pending ? 'Working it out' : 'Try it'}</button>
     </form>
-    {shown && <WhatIfOutcome outcome={shown} names={names} dismiss={() => setOutcome(undefined)} />}
+    {shown && <WhatIfOutcome outcome={shown} people={facts.people} names={names} dismiss={() => setOutcome(undefined)} />}
   </details>;
 }
 
-function WhatIfOutcome({ outcome, names, dismiss }: {
+function WhatIfOutcome({ outcome, people, names, dismiss }: {
   outcome: Outcome;
+  people: Person[];
   names: ReadonlyMap<string, string>;
   dismiss: () => void;
 }) {
@@ -109,7 +113,7 @@ function WhatIfOutcome({ outcome, names, dismiss }: {
   const name = names.get(asked.person) ?? asked.person;
   const [from, to] = asked.died ?? [];
   const heading = !asked.died ? `If ${name} had no recorded death`
-    : from === to ? `If ${name} died on ${dateText(from!)}` : `If ${name} died between ${dateText(from!)} and ${dateText(to!)}`;
+    : from === to ? `If ${name} died on ${longDate(from!)}` : `If ${name} died between ${longDate(from!)} and ${longDate(to!)}`;
   if ('failed' in outcome) return <p class="what-if-result" role="alert">The what-if did not run.</p>;
   if ('refusal' in outcome) {
     return <div class="what-if-result">
@@ -119,8 +123,21 @@ function WhatIfOutcome({ outcome, names, dismiss }: {
     </div>;
   }
   const { before, after, graph } = outcome;
+  // A date a death range covers has no shares to compare: show the land's own refusal, with the
+  // moved death's range where it is the one.
+  const unclear = after.unclear.length ? after : before.unclear.length ? before : undefined;
+  if (unclear) {
+    const dated = new Map(people.map((person) => [person.id, unclear === after && person.id === asked.person
+      ? { ...person, died_from: from ?? null, died_to: to ?? null } : person]));
+    return <div class="what-if-result">
+      <h3 class="what-if-asked">{heading}</h3>
+      <AsOfRefusal snapshot={unclear} people={dated} />
+    </div>;
+  }
   const rows = compareRows(before.rows, after.rows);
   const changed = rows.filter((row) => row.changed).length;
+  // An owner who died with an estate this family's record does not work out, as on the land bar.
+  const unsettled = rows.filter(({ a, b }) => a?.died_unsettled || b?.died_unsettled).length;
   // The worked-out estate's steps, with the statute line and source each one cites.
   const seen = new Set<string>();
   const steps = after.paths.flatMap(({ lines }) => lines.flatMap(({ steps }) => steps))
@@ -131,12 +148,14 @@ function WhatIfOutcome({ outcome, names, dismiss }: {
       <button type="button" aria-label="Hide what-if result" onClick={dismiss}>Hide</button>
     </div>
     <p class="what-if-count" role="status">{changed === 0 ? `No share changes on ${dateText(asked.asof)}.`
-      : `${changed} ${changed === 1 ? 'owner changes' : 'owners change'} on ${dateText(asked.asof)}.`}</p>
+      : `${changed} ${changed === 1 ? 'owner changes' : 'owners change'} on ${dateText(asked.asof)}.`}
+      {unsettled > 0 && ` ${unsettled === 1 ? '1 estate is' : `${unsettled} estates are`} not worked out.`}</p>
     <table>
       <caption class="visually-hidden">Shares before and in the what-if</caption>
       <thead><tr><th scope="col">Owner</th><th scope="col">Before</th><th scope="col">What if</th></tr></thead>
       <tbody>{rows.map(({ owner, a, b, changed }) => <tr key={owner} data-what-if-owner={owner} data-changed={changed || undefined}>
-        <th scope="row">{names.get(owner) ?? owner}{changed && <span class="what-if-tag">Changed</span>}</th>
+        <th scope="row">{names.get(owner) ?? owner}{changed && <span class="what-if-tag">Changed</span>}
+          {(a?.died_unsettled || b?.died_unsettled) && <span class="what-if-tag">Estate not worked out</span>}</th>
         <td>{fraction(a)}</td><td>{fraction(b)}</td>
       </tr>)}</tbody>
     </table>
