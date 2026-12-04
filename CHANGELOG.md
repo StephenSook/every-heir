@@ -4407,3 +4407,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `docs/mobile-test.md` records build 10's source (`919c6b7`) on the iPhone 17 Pro with iOS 27.2.1: 13 of 13 UI tests in one run, read back as 1.1 (10). The review notes' "Tested on an iPhone 17 Pro with iOS 27.2.1." now cites that record.
 - Why: build 10 replaces build 9 in App Review, and the notes' device line must name a run of the build being reviewed.
 - Checked: `check_listing.py` passes with 90 sentences. A first run doesn't count and is recorded as such: a picture-in-picture video from another app covered the top of the screen. The rerun's screenshots show no overlay.
+
+### The App Store screenshots are retaken from build 10
+
+- What: `1-land.png` now shows each owner's living status, and `4-worksheet.png` the engine's assumption lines under each step. `2-add-a-relative.png` and `3-stop-card.png` came out byte-identical.
+- Why: build 10's land list and worksheet changed (M6, H2), and the listing's screenshots must come from the build under review.
+- Checked: `make_screenshots.sh` on the lane's iPhone 17 Pro Max Simulator (1320 x 2868), then `check_listing.py` (90 sentences). The court family's worksheet has no "Private." line, as intended.
