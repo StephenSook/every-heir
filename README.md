@@ -334,7 +334,7 @@ DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --m
 
 On your own family, `everyheir holdings` prints names and exact shares to the terminal, and `everyheir what-if` takes person and tract ids as arguments. The output can stay in a terminal recording or a file you send it to, and the arguments in your shell history.
 
-- `holdings` replays one family and prints who owns each tract on that date, with the statute line and source behind every share. If `holdings` reports an unknown family id, pick an id from the list it prints. A date before the earliest date in the family file is refused with exit 2. Before the first death it still answers, with an `assumed:` line saying the file doesn't date when that holding began.
+- `holdings` replays one family and prints who owns each tract on that date, with the statute line and source behind every share. If `holdings` reports an unknown family id, pick an id from the list it prints. A date before the earliest date in the family file is refused with exit 5. Before the first death it still answers, with an `assumed:` line saying the file doesn't date when that holding began.
 - `store_opens.py` opens the committed store read-only with no `RELATE_PREVIEW` set. It checks the file's SHA-256 against `data/MANIFEST.sha256` and checks that its owners on both dates equal `data/export/reed-v-norman.json`.
 - The `relate` line needs the relate CLI 1.5.0 ([install it](#install-the-relate-cli)). It runs the engine's own holdings query on the store, read-only, and prints one JSON row per owner. J. C. Reed's row:
 

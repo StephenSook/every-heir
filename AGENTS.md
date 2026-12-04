@@ -68,10 +68,10 @@ Read the exit code first. For an error in a query, `relate` with `--mode jsonl` 
 | `relate` | 6 | Validation error, such as a write, a syntax error or a safe-mode refusal. | Do not retry. This store is read-only. Never send a write. Fix a syntax error before asking again. |
 | `relate` | 7 | The query timed out. | Ask a narrower question or set a longer `--timeout`. Retry at most once. |
 | `everyheir holdings` | 0 | Owners printed. | Report the rows. |
-| `everyheir holdings` | 1 | No owners are printed. A death on or before the date was refused: the record can't settle it. | Report the refusal code and its fix from [docs/refusals.md](docs/refusals.md). Never guess a share. |
+| `everyheir holdings` | 1 | No owners are printed. A death on or before the date was refused: the record can't settle it. A refused death counts from the first day it could have happened, so this wins over 3. | Report the refusal code and its fix from [docs/refusals.md](docs/refusals.md). Never guess a share. |
 | `everyheir holdings` | 2 | Unknown family id or bad date. | For an unknown family id, use the list the command prints. Use `YYYY-MM-DD` for the date. |
 | `everyheir holdings` | 3 | No owners are printed. A death's date range includes the date (`as_of_unclear`). | Ask about a date before that death's range starts or on or after its last day. Never guess a share. |
-| `everyheir holdings` | 4 | The family file was refused by the loader. | Report the loader's message. Don't retry the same command. |
+| `everyheir holdings` | 4 | The family file can't be used: it doesn't parse, the loader refused it, a fact in it can't be entered, or a share doesn't fit in 64 bits. | Report the message. Don't retry the same command. |
 | `everyheir holdings` | 5 | The date is before the family file's earliest record. | Use the earliest date shown or a later date. |
 
 For a refusal such as `election_unknown`, report its code, reason and fix as written in [docs/refusals.md](docs/refusals.md). Never guess a share.

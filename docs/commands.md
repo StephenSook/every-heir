@@ -171,11 +171,11 @@ uv run --frozen everyheir holdings --family ID --asof YYYY-MM-DD [--development]
 
 Reads the family and rules. It builds the graph in memory.
 
-- Exit `0` means the command printed the owners.
-- Exit `1` means a death on or before the date was refused: the record can't settle it.
+- Exit `0` means the command printed the owners (none when the family file records no holding).
+- Exit `1` means a death on or before the date was refused: the record can't settle it. A refused death counts from the first day it could have happened, so this wins over 3.
 - Exit `2` means the family id is unknown, or the arguments are invalid.
 - Exit `3` means a death's date range includes the date (as_of_unclear), so no owners print.
-- Exit `4` means the loader refused the family file.
+- Exit `4` means the family file can't be used: it doesn't parse, the loader refused it, a fact in it can't be entered, or a share it gives doesn't fit in 64 bits.
 - Exit `5` means the date is before the family file's earliest record.
 
 Observed exit `0`.

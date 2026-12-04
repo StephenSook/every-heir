@@ -4451,3 +4451,13 @@ One entry per change: what changed, why, and how it was checked.
 - What: a new README section, "What Relate decides, what Python decides", with a five-row table. Each row names a question (who could inherit, which rule applies, how the estate splits, whether the family is possible, who owns what on a date), the Cypher files that answer its part in Relate and the Python functions that answer the rest. One measured sentence follows: without the graph, Claude alone gave a figure on 15 of the 20 held-out answers the recorded facts don't decide, and entering the same facts into the Relate graph it stopped on 20 of 20.
 - Why: from the rival audit. A judge couldn't see at a glance which part Relate carries.
 - Checked: two new README tests failed first, then passed. One checks every linked Cypher file exists and every Python name in the table is a `def` in engine.py, families.py or cli.py. The other builds the sentence from facts/FACTS.json (`model_test.full.held_out` A and B), so the numbers can't drift. The README and claims ledger tests pass (44).
+
+### Holdings exit codes: close the gaps a Codex review found
+
+- What: four fixes.
+  - A family file that doesn't parse, a fact that can't be entered (a repeated child link) or a share too big to read now exit 4 with a message, instead of crashing with a traceback and exit 1.
+  - The exit table says a refused death wins over an unclear date (1 over 3), because it counts from the first day it could have happened. It also says 0 can print no owners when the file records no holding.
+  - The README and its ledger row said a too-early date exits 2. Both now say 5, and the row's proof is `EXIT_BEFORE_RECORD = 5`, so the claim fails if the code changes.
+  - `web/tests/e2e/asof-unclear.e2e.ts` expected exit 1 for an unclear date and now expects 3. AGENTS.md, docs/refusals.md and docs/commands.md follow.
+- Why: the review on 89f8405 ran each input. Bad JSON and a repeated link both exited 1, the code meant for a refused death. The README and ledger still said exit 2, and the claims check passed because its proof was the message text.
+- Checked: three new holdings tests (bad JSON, repeated link, share overflow) failed first, then passed. A fourth pins Bell v. Carter on 1909-07-02 at exit 1. The holdings, AGENTS, commands, refusals, README and claims tests pass (119). The e2e spec runs only locally with Node, which is blocked here.

@@ -212,9 +212,9 @@
   status: WIRED
 - id: holdings-refuses-before-the-record
   surface: "README.md"
-  says: "A date before the earliest date in the family file is refused with exit 2"
+  says: "A date before the earliest date in the family file is refused with exit 5"
   technology: "everyheir CLI"
-  proof: "is before anything this family file records"
+  proof: "EXIT_BEFORE_RECORD = 5"
   in: ["src/everyheir/cli.py"]
   test: "tests/test_holdings_command.py::test_a_date_before_anything_the_family_file_records_is_refused"
   status: WIRED

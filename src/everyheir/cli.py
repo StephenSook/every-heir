@@ -31,9 +31,17 @@ from typing import Any, Never
 
 from everyheir import court_check as cc
 from everyheir import export, sealed
-from everyheir.engine import Graph, LeftOut, Refusal, Refused, Settlement, unclear_date_message
+from everyheir.engine import (
+    Graph,
+    LeftOut,
+    Refusal,
+    Refused,
+    Settlement,
+    ShareRangeError,
+    unclear_date_message,
+)
 from everyheir.explain import explain
-from everyheir.families import FamilyError, build_graph, date_range, family_paths, load_family
+from everyheir.families import build_graph, date_range, family_paths, load_family
 from everyheir.rules import REPO_ROOT, load_rules
 
 RELEASE = "release (only eras a person has checked)"
@@ -394,17 +402,22 @@ EXIT_DATE_UNCLEAR = 3
 EXIT_FAMILY_REFUSED = 4
 EXIT_BEFORE_RECORD = 5
 HOLDINGS_EXITS = (
-    (EXIT_OWNERS, "The command printed the owners."),
+    (EXIT_OWNERS, "The command printed the owners (none when the family file records no holding)."),
     (
         EXIT_DEATH_UNSETTLED,
-        "A death on or before the date was refused: the record can't settle it.",
+        "A death on or before the date was refused: the record can't settle it. A refused death"
+        " counts from the first day it could have happened, so this wins over 3.",
     ),
     (EXIT_USAGE, "The family id is unknown, or the arguments are invalid."),
     (
         EXIT_DATE_UNCLEAR,
         "A death's date range includes the date (as_of_unclear), so no owners print.",
     ),
-    (EXIT_FAMILY_REFUSED, "The loader refused the family file."),
+    (
+        EXIT_FAMILY_REFUSED,
+        "The family file can't be used: it doesn't parse, the loader refused it, a fact in it"
+        " can't be entered, or a share it gives doesn't fit in 64 bits.",
+    ),
     (EXIT_BEFORE_RECORD, "The date is before the family file's earliest record."),
 )
 
@@ -418,7 +431,7 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
         return EXIT_USAGE
     try:
         raw = load_family(path, root)
-    except FamilyError as error:
+    except ValueError as error:  # FamilyError, or JSON that doesn't parse
         print(f"family file refused by the loader: {error}", file=sys.stderr)
         return EXIT_FAMILY_REFUSED
     too_early = _before_the_record(raw, as_of)
@@ -430,7 +443,13 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
     print(raw["opinion"]["cite"])
     mode = DEVELOPMENT if development else RELEASE
     print(f"rules {book.sha256[:12]}  engine {cc.engine_sha256()[:12]}  mode: {mode}")
-    graph = build_graph(raw, book, development)
+    try:
+        graph = build_graph(raw, book, development)
+    except Refused as error:
+        print(f"family file refused: a fact can't be entered: {error}", file=sys.stderr)
+        print()
+        print("Georgia only. Not legal advice.")
+        return EXIT_FAMILY_REFUSED
     try:
         results = export.settle_in_order(graph, raw)
         counted = [(p, r) for p, r in results if _span(raw, p)[0] <= as_of]
@@ -455,18 +474,27 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
             print("\n".join(lines))
         print()
         unsettled = [p for p, r in counted if not isinstance(r, Settlement)]
+        code: int | None = None
         if unsettled:
             print(f"no owners on {as_of}: the death of {unsettled[0]} is not settled")
             code = EXIT_DEATH_UNSETTLED
         else:
-            lines, reason = _owner_lines(graph, raw, as_of)
+            try:
+                lines, reason = _owner_lines(graph, raw, as_of)
+            except ShareRangeError as error:
+                print(
+                    f"no owners on {as_of}: share_arithmetic_out_of_range: {error}", file=sys.stderr
+                )
+                lines, reason = [], None
+                code = EXIT_FAMILY_REFUSED
             if lines and not counted:
                 lines.append(_undated_holding(raw))
             if lines:
                 print("\n".join(lines))
             if reason:
                 print(f"no owners on {as_of}: {reason}")
-            code = EXIT_DATE_UNCLEAR if reason else EXIT_OWNERS
+            if code is None:
+                code = EXIT_DATE_UNCLEAR if reason else EXIT_OWNERS
     finally:
         graph.close()
     print()

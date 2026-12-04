@@ -88,9 +88,9 @@ Each verdict has its own exit code, so a script can tell them apart.
 
 | Exit | Meaning |
 | --- | --- |
-| 0 | The command printed the owners. |
-| 1 | A death on or before the date was refused: the record can't settle it. |
+| 0 | The command printed the owners (none when the family file records no holding). |
+| 1 | A death on or before the date was refused: the record can't settle it. A refused death counts from the first day it could have happened, so this wins over 3. |
 | 2 | The family id is unknown, or the arguments are invalid. |
 | 3 | A death's date range includes the date (as_of_unclear), so no owners print. |
-| 4 | The loader refused the family file. |
+| 4 | The family file can't be used: it doesn't parse, the loader refused it, a fact in it can't be entered, or a share it gives doesn't fit in 64 bits. |
 | 5 | The date is before the family file's earliest record. |
