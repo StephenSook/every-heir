@@ -4808,3 +4808,9 @@ One entry per change: what changed, why, and how it was checked.
   - the proof column says "checked by", not "re-run by".
 - Why: from the Codex review of PR #55. Five of nine proofs accepted a wrong value. Six eras were called a "person's check" when five carry a delegated Claude check. The ledger row said each row has a test when five are marked untested, and a reordered row undercounted.
 - Checked: three new tests in `tests/test_fact_sheet.py` failed first, then passed. One sets each count to WRONG and expects a failure, one checks the ledger counts against the parsed rows, and one checks the labels. `docs/fact-sheet.md` is regenerated.
+
+### The command reference runs the fact-sheet example once
+
+- What: the `scripts/write_fact_sheet.py` entry in `scripts/write_commands_md.py` gives `--check` as its example, and `docs/commands.md` is regenerated. It now shows exit 0 and "docs/fact-sheet.md is current".
+- Why: from the Codex review of PR #55. The example already held the Python command, which the generator adds, so the page showed the command twice and exit 2.
+- Checked: a new test in `tests/test_fact_sheet.py` checks that the section names the script twice (usage and example) and shows exit 0. It failed first, then passed.

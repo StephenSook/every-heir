@@ -450,7 +450,7 @@ COMMANDS = (
             (1, "With --check, the page is stale."),
             BAD_ARGS,
         ),
-        example=f"{PYTHON} scripts/write_fact_sheet.py --check",
+        example="--check",
     ),
     python_script(
         "scripts/verify.py",

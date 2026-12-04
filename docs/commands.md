@@ -1369,13 +1369,17 @@ Reads `facts/FACTS.json`, `claims/claims.yml`, the README's CLAIMS list and the 
 - Exit `1` means with --check, the page is stale.
 - Exit `2` means the arguments are invalid.
 
-Observed exit `2`.
+Observed exit `0`.
 
 ```bash
-uv run --frozen python -I -B scripts/write_fact_sheet.py uv run --frozen python -I -B scripts/write_fact_sheet.py --check
+uv run --frozen python -I -B scripts/write_fact_sheet.py --check
 ```
 
-Stdout was empty.
+Stdout
+
+```text
+docs/fact-sheet.md is current
+```
 
 ## `scripts/verify.py`
 

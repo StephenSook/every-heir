@@ -88,3 +88,9 @@ def test_the_labels_say_only_what_the_proofs_show() -> None:
     ):
         assert f"`{key}`" in page, key
 
+
+def test_the_command_reference_example_runs_the_script_once() -> None:
+    reference = (ROOT / "docs" / "commands.md").read_text(encoding="utf-8")
+    section = reference.split("## `scripts/write_fact_sheet.py`", 1)[1].split("\n## ", 1)[0]
+    assert section.count("scripts/write_fact_sheet.py") == 2, section
+    assert "Observed exit `0`" in section, section
