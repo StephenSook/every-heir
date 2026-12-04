@@ -5533,3 +5533,63 @@ One entry per change: what changed, why, and how it was checked.
   - `scripts/write_commands_md.py` drops the footprint's file count where the line now goes on past it.
 - Why: changing the code's wording changed the prompts the model test sends, and the registration checks caught it. The footprint's new line ran on past the file count, so the command guide kept a count that changes with the checkout.
 - Checked: `tests/test_modeltest_offline.py`, `tests/test_run_inputs.py`, `tests/test_record_schedule.py`, `tests/test_what_if.py`, `tests/test_commands_doc_stability.py`, `tests/test_check_wording.py` and `tests/test_refusals.py` pass.
+
+### Make each Ask person link open the person it names
+
+- What:
+  - `personLink` in `web/src/ui/AskGraph.tsx` names the family in the link when it isn't Reed's, the family the page opens on: `#/owner/<id>?family=<family>&asof=<date>`.
+  - The link's date is the one the query read, unless the land can't show it. A date after the land's last year becomes that year's December 31, and a line under the results says the links open the land on its last date, where the shares are the same. A date before the land's first year is left out, and so is any date for a family with no recorded death, whose land has no dates. `web/src/ui/Land.tsx` passes the land's years through `web/src/ui/JudgePage.tsx`.
+  - `Land.tsx` checks a linked owner against the family on screen, with any edit, where it checked the family as first loaded.
+  - `web/src/ui/FamilyEntry.tsx` shows the court family's land for a link to a court owner's paths, even while a family you started is open. That family stays and shows again on the next visit to the land.
+- Why: three findings from the Codex review on #72 and #76, checked against the code first.
+  - A link from Roach or Frady had no family, so the page fell back to Reed, where that person isn't.
+  - A holdings question asked for a date after the record linked to that date while the land stayed on its old one.
+  - After Edit family added the late heir, Ask linked them, but the land cleared the selection.
+  - A Codex review of the first fix showed that letting the land take any later date left its slider's arrow keys jumping back a century, and a family with no dates still ignored the link, so the link now asks only for dates the land can show. It also found the private-family case.
+  - A link opened in the moment an edit is still replying can still lose its selection. That race is open to any link, not only Ask's, and is left as it is.
+- Checked:
+  - `web/src/ui/ask-graph.test.ts` checks `personLink` with and without a family, and `linkDate` inside, after and before the land's years and for a family with none.
+  - Four tests in `web/tests/e2e/ask.e2e.ts`:
+    - A Roach link opens Roach's land on that person's paths.
+    - A 2026 link opens the land on its last date, and the line under the results names that date.
+    - A link to the late heir after Edit family opens their paths.
+    - A Roach link opens the court land while a family you started is open, and that family is back on the next visit to the land.
+
+### Try GQL's INSERT on every read-only door
+
+- What: GQL's `INSERT` writes in Relate 1.5.0 the way `CREATE` does, so each read-only door is now tried with it: a node form and a `MATCH ... INSERT` relationship form.
+  - `tests/test_gql_insert_refused.py` shows the read-only Python open and the read-only relate CLI refuse both with `WriteOnReadOnlyAccessDatabase` (the CLI exits 6), and the store's SHA-256 stays the same. As a control, both forms change a copy opened for writing, so the refusal is the read-only open's, not a parse error.
+  - `scripts/mcp_ask.py` asks the MCP server's `read_cypher` for both and fails unless each is refused. Its SHA-256 check covers them, and its printed lines don't change.
+  - The page's Ask box test in `web/src/engine/ask.test.ts` adds both to its list of writes it must refuse with the graph unchanged.
+- Why: a rival's "read-only" tool took a GQL `INSERT`. Ours never had it tried.
+- Checked: the six tests in `tests/test_gql_insert_refused.py` pass, `scripts/mcp_ask.py` passes with the new probes (`tests/test_mcp_ask.py`), and Relate's subquery check refuses `INSERT` inside `EXISTS` ("writes are not allowed in subquery expressions"), the error the page's guard turns into "This box is read-only".
+
+### Say only where an Ask link opens, and leave private families as they were
+
+- What:
+  - The line under Ask's results now says only where the person links open: "The person links open the land on December 31, 1921, its last date." When the query read a date before the land's first year, it says "The land starts in 1898, so the person links open it on the date it shows now."
+  - `linkDate` leaves out anything that isn't a real calendar date, such as February 31, as the land would ignore it.
+  - `web/src/ui/FamilyEntry.tsx` is back as it was, and so is the page's behavior with a family you started open: a link to a court owner shows your family.
+- Why: a second Codex review.
+  - The line had also said no later death was recorded, so the shares were the same. Jones v. Alexander records a 1950 death the graph refused to settle.
+  - The FamilyEntry change showed the court land for an owner link, but the land's own worksheet and close buttons then went back to your family, which is a mix of the two.
+  - How the page moves between a family you started and a court family is the web builder's family-menu work, so this change leaves it alone.
+  - A saved link to another court family still closes a family you started, as any link that changes the court family does today.
+- Checked: `web/src/ui/ask-graph.test.ts` adds the calendar case. `web/tests/e2e/ask.e2e.ts` pins Reed's link to `1921-12-31`, the line's exact words, the land's date and the slider's top year. A new test follows a Bell v. Carter link, which names the family and no date, to Mary A. Carter's paths. The private-family test is gone with the change it covered.
+
+### Count only the read-only refusal, and probe a copy of the store
+
+- What: `scripts/mcp_ask.py` accepts an `INSERT` as refused only when the answer is the read-only refusal ("Only MATCH queries are allowed", `WriteOnReadOnlyAccessDatabase` or "read-only"). A timeout or another error now fails the check. `tests/test_gql_insert_refused.py` sends each probe to a fresh copy of the committed store and checks the copy's SHA-256, so a door that stopped refusing writes could never change the real file.
+- Why: the second Codex review found the check counted any error as a refusal, and the probes ran on `data/every-heir.rl` itself.
+- Checked: `tests/test_gql_insert_refused.py` and `tests/test_mcp_ask.py` pass.
+
+### Say what an Ask link asks for, and count only Relate's own refusal
+
+- What:
+  - The lines under Ask's results now say what the person links carry, not where the page lands: "The person links ask for December 31, 1921, the land's last date", or "The land starts in 1898, so the person links carry no date".
+  - `scripts/mcp_ask.py` counts an `INSERT` as refused only on the MCP server's own refusal, "Only MATCH queries are allowed", which Relate 1.5.0 gives for both forms.
+- Why: the third Codex review.
+  - With a family you started open, or in a new tab, the page can land somewhere other than the line promised.
+  - A date error whose text held the word "read-only" had passed as a refusal.
+  - That review also found that a saved link to another court family closes an unsaved family you started. Any link that changes the court family does that today, and Ask only links within the family it reads, so it stays as it is.
+- Checked: `tests/test_mcp_ask.py` checks the pattern against the refusal, a date error holding the word read-only, and a timeout. `web/tests/e2e/ask.e2e.ts` pins the new line's words.
