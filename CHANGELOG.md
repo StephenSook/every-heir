@@ -5641,3 +5641,18 @@ One entry per change: what changed, why, and how it was checked.
 - `everyheir holdings` on a `families/` folder with no family files says `which holds no family files`, instead of an empty list after "the families are:".
 - Why: rigor item 5. The missing-store cases were covered. These empty inputs weren't, and the MCP one got through.
 - Checked: `tests/test_mcp_blank_ids.py` covers 12 blank values across six tools, a refused person that is never entered, and an empty death list that still settles. 13 of its 14 tests failed before the change. `tests/test_mcp_server.py` still replays every recorded arm B run unchanged. A new case in `tests/test_cli_family_paths.py` covers the empty folder. The CLI already refused an empty, `null`, `[]` or `{}` family file with a named reason and no traceback.
+
+### Fail a skipped test under CI, and name every skip's reason
+
+- What: `tests/conftest.py` turns a skipped test into a failure when `CI` is set. The failure keeps the reason (`skipped under CI: relate CLI is not on PATH. ...`). CI installs every tool the suite uses, so a skip there is a test that never ran under a green check. Locally a skip stays a skip. The three `pytest.importorskip("anthropic")` calls now give a reason.
+- Why: rigor item 6, the optional-tool audit. The suite has 8 skips, each waiting on a tool: uv, the relate CLI, Docker or the anthropic package. CI's last green main run skipped none of them, and this keeps it that way.
+- Checked: `tests/test_ci_skips.py` walks every test file and requires a named reason on each `pytest.skip`, `importorskip`, `mark.skip` and `mark.skipif`. It also runs a skipping test in a scratch folder with this conftest: under `CI=true` it fails with the reason, without it it skips. Two of its four tests failed before the change. Every file with a skip passes under `CI=true` locally.
+
+### Offer the store, its SHA-256 and the holdings query on the court check
+
+- What: the page's court check (`#/check`) ends with "Ask the store yourself". It links `data/every-heir.rl` with the SHA-256 that `data/MANIFEST.sha256` pins beside it, links `cypher/holdings.cypher`, and shows the README's relate line that reads them.
+  - `web/plugins/build-json.ts` copies both files to `downloads/` beside the page, after its existing check that the store matches its pin. The dev server serves them too.
+  - One list, `web/src/ui/download-paths.ts`, feeds both the links and the copies.
+  - Workbox never precaches `downloads/`, and `web/scripts/size-check.mjs` counts it as on demand and fails if it is ever precached. The 156 KB store stays out of the offline budget.
+- Why: rigor item 6. A judge on the page can take the exact store to the relate CLI and check its hash without cloning.
+- Checked: `web/src/ui/store-downloads.test.ts` checks that the shown hash is the manifest's pin and the hash of the committed bytes, and that each download is a committed file. The e2e test in `web/tests/e2e/check.e2e.ts` fetches both downloads from the built page. The store's SHA-256, computed in the browser, must equal the hash shown and the manifest line, the query must be byte for byte `cypher/holdings.cypher`, and the section must pass axe. Node is blocked on this machine, so vitest, the build and the e2e suite run in CI and in the orchestrator's web checks.
