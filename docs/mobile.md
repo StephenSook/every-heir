@@ -154,9 +154,11 @@ directory explicitly.
 
 `StoreSettle` (`ios/EveryHeir/Engine/StoreSettle.swift`) settles one death the way
 `Graph._settle` does, in one write transaction. It reads `death_context`, then
-`descent_over_bound` when `Settle.era` asks for it, then `spouses` and `descendants`, and
-`survivorship_rule` only when the record cannot show whether a spouse or descendant died before
-the decedent. The core decides. The app then runs `write_shares` and `sum_shares`, whose total
+`descent_over_bound` when `Settle.era` asks for it, then `spouses` and `descendants`. The core's
+`Settle.Reads` asks for the rest, each only where the engine reads it: `survivorship_rule` when the
+record cannot show whether someone died before the decedent, `person_dates` for a child born
+after the death, `kin_over_bound` and then `remote_kin` for a death with no spouse and no line of
+descent, and `quotes_cited` for the after-born and half-blood sentences. The core decides. The app then runs `write_shares` and `sum_shares`, whose total
 must be exactly 1/1 as the engine's `wire_int` reads it, and `chain_over_bound`, which refuses a
 chain longer than 30 deaths (`Settle.chainBound`, read from the `cypher/` files by a test).
 Relate's "integer out of range" while writing or summing becomes
@@ -183,8 +185,13 @@ after the SHA-256 check:
   rules. Of their 34 deaths, 22 settle and 12 are refused across 6 refusal codes, with owners
   at 22 dates. Every class of the rule settles at least one family, from parents to the more
   remote degrees.
-- A control: a changed share, a settled death shown as refused, a changed owner row, a missing
-  date and a missing death are each reported as one difference.
+- A control: a changed share, a settled death shown as refused, a changed assumption line, a
+  changed owner row, a missing date and a missing death are each reported as one difference.
+
+Android does the same in `StoreRunner` (`android/app/src/main/kotlin/com/stephensookra/everyheir/engine/StoreRunner.kt`)
+with the Kotlin core's `Settle.Reads` and `Degree.planByDegree`. `StoreParityTest` replays the
+same nine exports, the 500 seeded families and the 33 remote-heirs families on the emulator, with
+the same comparisons, plus the quotes each settled share cites.
 
 Count the deaths:
 
