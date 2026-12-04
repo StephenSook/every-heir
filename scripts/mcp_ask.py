@@ -21,6 +21,7 @@ from everyheir.cypher import query
 
 CLIENT = Path(__file__).with_name("mcp_client.py")
 ASK = {"tract": "reed-premises", "as_of": "1920-12-31"}
+EXPORT = store.STORE.parent / "export" / "reed-v-norman.json"
 PROTOCOL = "2025-06-18"
 WRITE = "CREATE (:Person {id: 'mcp-ask-probe'}) RETURN 1 AS one"
 
@@ -30,21 +31,18 @@ class Failed(Exception):
 
 
 def expected_row(owner: str) -> dict[str, Any] | None:
-    """The owner's row as the engine reads it from the same pinned store, read-only: what the
-    MCP server's answer must equal. None when the owner holds nothing on that date."""
-    from datetime import date
-
-    from everyheir.engine import Graph
-
-    graph = Graph.open(store.STORE)
-    try:
-        held = graph.holdings(ASK["tract"], date.fromisoformat(ASK["as_of"]))
-    finally:
-        graph.close()
-    rows = [h for h in held.owners if h.owner == owner]
+    """The owner's row on ASK's date in the committed export, which build_store.py --check ties to
+    the store: what the MCP server's answer must equal. The store isn't read here, so a changed
+    query can't move both sides at once. None when the owner holds nothing on that date."""
+    export = json.loads(EXPORT.read_text(encoding="utf-8"))
+    rows = [
+        row
+        for row in export["expected"].get(ASK["as_of"], [])
+        if row["tract"] == ASK["tract"] and row["owner"] == owner
+    ]
     if not rows:
         return None
-    return {"num": str(rows[0].num), "den": str(rows[0].den), "paths": rows[0].paths}
+    return {key: rows[0][key] for key in ("num", "den", "paths")}
 
 
 def check() -> list[str]:

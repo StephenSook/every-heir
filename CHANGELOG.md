@@ -4779,3 +4779,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `tests/test_readme_ai_use.py` pins the approved text of README.md's "How I used AI", and that text now carries the sentence on who encoded the held-out families.
 - Why: it follows the earlier README change, which the orchestrator approved.
 - Checked: the AI-use tests pass (6).
+
+### mcp_ask checks J. C. Reed's row against the committed export
+
+- What: `expected_row` in `scripts/mcp_ask.py` now reads J. C. Reed's row on the README's date from `data/export/reed-v-norman.json`. The day before, it ran the same holdings query as the server.
+- Why: from the Codex review of PR #55. Both sides ran `holdings.cypher`, so a query that changed the path count to 1 changed both and passed. `build_store.py --check` ties the committed export to the store, so it's an independent reading.
+- Checked: a new test fails `Graph.open` and still gets 5/8 by 2 paths, then gets nothing for 1890. It failed first, then passed. The MCP-ask tests pass (4).
