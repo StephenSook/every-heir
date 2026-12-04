@@ -12,7 +12,8 @@ export function query<Row>(db: RelateDb, name: string, params: Record<string, Pa
 }
 
 export class ReplayRefusal extends Error {
-  constructor(readonly death: string | null, readonly codes: string[]) {
+  // about[i] names the person codes[i] is about, where one person is (null where none is).
+  constructor(readonly death: string | null, readonly codes: string[], readonly about: readonly (string | null)[] = []) {
     super(`Replay refused${death ? ` ${death}` : ''}: ${codes.join(', ')}`);
   }
 }

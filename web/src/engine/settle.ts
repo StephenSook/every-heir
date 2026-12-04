@@ -20,12 +20,16 @@ type Era = {
 type Context = { name: string; died_from: string; died_to: string; election: string | null; eras: Era[] };
 type Kin = { id: string; name: string; status: string; sex: string | null };
 type Descendant = Kin & { parent: string; depth: bigint; birth_unrecorded: boolean };
+type Named = { code: string; about: string | null };
 type SurvivorshipRule = { verified: boolean; person_checked: boolean; cite: string; quote: { text: string; url: string } };
 const i64Max = (1n << 63n) - 1n;
 
 // This is the release engine's settlement order. Graph reads use the same Cypher.
 export function settle(db: RelateDb, x: string): Death {
   function refuse(...codes: string[]): never { throw new ReplayRefusal(x, codes); }
+  function refuseAll(list: Named[]): never {
+    throw new ReplayRefusal(x, list.map(({ code }) => code), list.map(({ about }) => about));
+  }
   const [{ name, died_from, died_to, election, eras }] = query<Context>(db, 'death_context', { x });
   // The same order as engine.py and the phones: a death with no date is refused before its
   // descendants are counted.
@@ -54,21 +58,25 @@ export function settle(db: RelateDb, x: string): Death {
   }
 
   // A spouse born after the death, then one whose survival is unclear, in the engine's order.
-  const reasons = spouses.flatMap(({ status }) => status === 'born_after' ? ['spouse_born_after']
-    : status === 'unclear' ? ['survivorship_unclear'] : []);
+  // Each reason names the person it is about, so the page can say who to look at.
+  const reasons: Named[] = spouses.flatMap(({ status, name: who }) => status === 'born_after'
+    ? [{ code: 'spouse_born_after', about: who }]
+    : status === 'unclear' ? [{ code: 'survivorship_unclear', about: who }] : []);
   const survivingSpouses = spouses.filter(({ status }) => status === 'survives');
-  if (survivingSpouses.length > 1) reasons.push('two_spouses');
+  if (survivingSpouses.length > 1) {
+    reasons.push({ code: 'two_spouses', about: survivingSpouses.map(({ name: who }) => who).join(', ') });
+  }
   const counts = new Map<string, number>();
   for (const { id } of descendants) counts.set(id, (counts.get(id) ?? 0) + 1);
   for (const id of [...counts.keys()].sort()) {
-    if (counts.get(id)! > 1) reasons.push('two_lines_of_descent');
+    if (counts.get(id)! > 1) reasons.push({ code: 'two_lines_of_descent', about: descendants.find((kin) => kin.id === id)!.name });
   }
-  for (const { status, depth } of descendants) {
-    if (status === 'born_after') reasons.push(depth === 1n ? 'posthumous_child' : 'born_after');
-    if (status === 'birth_unclear') reasons.push('birth_unclear');
-    if (status === 'unclear') reasons.push('survivorship_unclear');
+  for (const { status, depth, name: who } of descendants) {
+    if (status === 'born_after') reasons.push({ code: depth === 1n ? 'posthumous_child' : 'born_after', about: who });
+    if (status === 'birth_unclear') reasons.push({ code: 'birth_unclear', about: who });
+    if (status === 'unclear') reasons.push({ code: 'survivorship_unclear', about: who });
   }
-  if (reasons.length) refuse(...reasons);
+  if (reasons.length) refuseAll(reasons);
 
   const children = new Map<string, Descendant[]>();
   for (const kin of descendants) {
@@ -86,11 +94,13 @@ export function settle(db: RelateDb, x: string): Death {
   if (!spouse && !lines.length) refuse('no_heirs_in_scope');
   if (!spouse && !children.get(x)?.some(({ status }) => status === 'survives')) refuse('all_children_predeceased');
   if (spouse) {
-    if (era.applies_to === 'widow' && spouse.sex !== 'F') reasons.push('spouse_not_covered');
-    if (era.requires_election && lines.length && !election) reasons.push('election_unknown');
-    if (spouseTakes && era.unsettled_line_counts.includes(BigInt(lines.length))) reasons.push('shares_count_unsettled');
+    if (era.applies_to === 'widow' && spouse.sex !== 'F') reasons.push({ code: 'spouse_not_covered', about: spouse.name });
+    if (era.requires_election && lines.length && !election) reasons.push({ code: 'election_unknown', about: spouse.name });
+    if (spouseTakes && era.unsettled_line_counts.includes(BigInt(lines.length))) {
+      reasons.push({ code: 'shares_count_unsettled', about: null });
+    }
   }
-  if (reasons.length) refuse(...reasons);
+  if (reasons.length) refuseAll(reasons);
 
   const shares: Death['shares'] = [];
   function give(heir: string, { num, den }: Share, quote_id: string) {

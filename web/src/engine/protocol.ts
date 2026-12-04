@@ -51,7 +51,8 @@ export type Refusal = {
   code: string;
   reason: string;
   fix: string;
-  reasons: { code: string; reason: string; fix: string }[];
+  // about names the person a reason is about, where one person is.
+  reasons: { code: string; reason: string; fix: string; about?: string }[];
   detail: { message: string; death: string | null; codes: string[] };
 };
 
