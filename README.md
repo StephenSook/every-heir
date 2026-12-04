@@ -27,7 +27,7 @@ Claude Opus 5.5 (`claude-opus-5-5`) on 5 of those held-out families (7 court fig
 | Cost of the held-out runs | $0.51 | $1.82 |
 | Median seconds per run | 4.2 | 21.9 |
 
-On those 15, Claude alone gave the court's own figure. The facts it was given don't say who died first, so the right answer was to stop. With the graph it stopped on all 20 and named the reason.
+On those 15, Claude alone gave the court's own figure. The facts it was given don't say who died first, so the right answer was to stop. With the graph, Claude entered the facts and the graph stopped on all 20 and named the reason.
 
 Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scripts/write_readme_results.py`, and its `--check` fails when they drift. The model test was registered in `d897c19` before any held-out call ([eval/PREREG.md](eval/PREREG.md)), and `uv run everyheir model-test --check` checks the committed records.
 <!-- RESULTS:END -->
@@ -89,7 +89,7 @@ Relate walks the family and keeps every share. Python splits one estate at a tim
 In Reed v. Norman, a one-level lookup of the first holder's heirs finds 1 of the 8 owners and gives J. C. Reed 1/2. Following every death finds all 8 and gives him 5/8 by two paths. The other four settled court families have one settled death each, so one level is enough there.
 <!-- FLAT-LOOKUP:END -->
 
-Without the graph, the model test above shows what breaks. On the 20 held-out answers the recorded facts don't decide, Claude alone gave a figure 15 times. Entering the same facts into the Relate graph, it stopped 20 times out of 20 and named the reason.
+Without the graph, the model test above shows what breaks. On the 20 held-out answers the recorded facts don't decide, Claude alone gave a figure 15 times. When Claude entered the same facts into the Relate graph, the graph stopped 20 times out of 20 and named the reason.
 
 ### Where Relate runs
 

@@ -5080,3 +5080,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `page_lines` in `scripts/verify.py` renders the README's one-level lookup block from facts/FACTS.json, as well as the results block, and prints a PASS or FAIL line for it.
 - Why: from the Codex whole-repo pass on 50da4d5. A README edit that changed "gives him 5/8 by two paths" to 7/8 passed `verify.py`, because the block that sentence sits in was added after the verifier was written. `write_readme_results.py --check` caught it, and `verify.py`, the judge's one-command check, didn't.
 - Checked: a new test in `tests/test_verify.py` plants 7/8 and expects exactly "README one-level lookup block does not match facts/FACTS.json". It failed first, then passed. `verify.py` on the repo prints the new PASS line and ends "verify: PASS (0 failed)", and the command reference is current.
+
+### The README credits the graph with the model test's refusals
+
+- What: the generated model-test line now says "With the graph, Claude entered the facts and the graph stopped on all 20 and named the reason." The sentence on what breaks without the graph (README.md, built by `verify.relate_sentence`) says "When Claude entered the same facts into the Relate graph, the graph stopped 20 times out of 20 and named the reason." Both used to say "it stopped".
+- Why: from the Codex whole-repo pass on 50da4d5. In the graph arm Claude enters the facts and the scorer reads the graph's answer (`Session.answer`), so the refusal belongs to the graph.
+- Checked: a new test in `tests/test_readme_results.py` requires both new sentences and neither old phrase. It failed first, then passed. `verify.py` exits 0, and the results, verify, README and ledger tests pass (72).
