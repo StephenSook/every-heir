@@ -5014,3 +5014,13 @@ One entry per change: what changed, why, and how it was checked.
 - What: README.md's phone paragraph adds "The web worksheet ends with questions for a lawyer, and the phone worksheets don't." A new `phone-worksheet-no-questions` ledger row ties it to `web/src/ui/lawyer-questions.ts`, and the fact sheet counts it.
 - Why: the phones run the App Store build, which is frozen, so they don't have the questions. The orchestrator asked for that to be written down.
 - Checked: a new test in `tests/test_web_copy.py` requires the questions in the web code and none in any phone source (Swift, Kotlin, XML, JSON and strings files under the four app folders), and requires the README sentence. It failed on the missing sentence first, then passed. The ledger, README and fact-sheet tests pass (69).
+
+### Measured times for the Ask runaway fix (#63)
+
+- What: the orchestrator's build ran `ask-runaway.e2e.ts`, the ask spec and the judge spec on #63's head 7d82e77, on all six projects: 66 passed, 0 failed.
+  - An unbounded `[*]` path is refused in 32 to 71 ms.
+  - The four-way cartesian count answers in 123 to 228 ms (194,481 rows).
+  - The seven-way count recovers everywhere. Chromium desktop and phone hit the 8 s limit (8389 and 8398 ms). WebKit and Firefox stop the engine first and restart, in 3368 to 4376 ms.
+  - The simple query after works in every case.
+- Why: these are the times the fix was checked against. They go here so #63's head, which the run covered, stays unchanged.
+- Checked: read from the orchestrator's run log.
