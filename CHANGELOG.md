@@ -5145,3 +5145,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `docs/fact-sheet.md` counts 122 claims rows, 114 with a named test, after the two rows eded3f4 added.
 - Why: eded3f4 added the rows without regenerating the fact sheet, and the full suite caught it (`tests/test_fact_sheet.py`).
 - Checked: `scripts/write_fact_sheet.py --check` reports the page current.
+
+### Fail CI when the tests leave data/ changed
+
+- What: `scripts/data_unchanged.sh` fails when anything under `data/` differs from the commit: a changed or deleted tracked file, or a new file git doesn't ignore. CI runs it right after the whole test suite, as "The tests left data/ as committed", and `scripts/ci_local.sh` runs the same step in the same place. `docs/commands.md` documents it.
+- Why: from the orchestrator, group B. No test may leave the committed store, the exports or the manifest changed. Before this, nothing would notice one that did.
+- Checked: `tests/test_ci_config.py` checks the step comes right after the tests, and runs the script on a scratch repo: it passes clean, fails on a changed file and fails on a new file. On this branch I planted a test that appends a newline to `data/export/schema.json` (not committed). The planted test passed, the script exited 1 naming the file, and after removing the plant it exited 0. The full suite left `data/` as committed.

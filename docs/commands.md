@@ -590,6 +590,31 @@ Stdout
 WIRED rows: <count> name their test, <count> say why no test can check them
 ```
 
+## `scripts/data_unchanged.sh`
+
+Check that nothing under `data/` differs from the commit.
+
+```bash
+bash scripts/data_unchanged.sh
+```
+
+Reads Git status for `data/`. CI runs it after the whole test suite.
+
+- Exit `0` means `data/` matches the commit.
+- Exit `1` means a file under `data/` changed, was deleted, or is new.
+
+Observed exit `0`.
+
+```bash
+bash scripts/data_unchanged.sh
+```
+
+Stdout
+
+```text
+PASS: data/ matches the commit
+```
+
 ## `scripts/fetch_sources.py`
 
 Fetch source documents and check the extracts against them.

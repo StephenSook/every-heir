@@ -53,6 +53,9 @@ jobs:
       - name: Tests
         run: uv run pytest
 
+      - name: The tests left data/ as committed
+        run: scripts/data_unchanged.sh
+
       - name: Relate version is 1.5.0 (package and CLI)
         run: uv run python -I scripts/relate_version_assert.py --cli relate
 

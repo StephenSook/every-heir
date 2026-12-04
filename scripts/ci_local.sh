@@ -35,6 +35,7 @@ step lint uv run ruff check
 step format uv run ruff format --check
 step types uv run mypy
 step tests uv run pytest
+step data scripts/data_unchanged.sh
 step version uv run python -I scripts/relate_version_assert.py --cli relate
 step trailers scripts/no_ai_trailers.sh
 step leakguard scripts/research_leak_guard.sh

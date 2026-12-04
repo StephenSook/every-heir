@@ -213,6 +213,17 @@ COMMANDS = (
         ((0, "The claims check or self-test passed."), (1, "A check failed."), BAD_ARGS),
         example="",
     ),
+    Command(
+        "scripts/data_unchanged.sh",
+        "bash scripts/data_unchanged.sh",
+        "Check that nothing under `data/` differs from the commit.",
+        "Reads Git status for `data/`. CI runs it after the whole test suite.",
+        (
+            (0, "`data/` matches the commit."),
+            (1, "A file under `data/` changed, was deleted, or is new."),
+        ),
+        example="bash scripts/data_unchanged.sh",
+    ),
     python_script(
         "scripts/fetch_sources.py",
         "[--check]",
