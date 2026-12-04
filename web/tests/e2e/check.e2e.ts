@@ -307,3 +307,26 @@ test("the land's court chip gives the sealed check's counts and opens the court 
   await chip.click();
   await expect(page.getByRole('heading', { name: 'Sealed court check', exact: true })).toBeVisible();
 });
+
+test('the check page serves the store with its SHA-256 and the holdings query', async ({ page }, testInfo) => {
+  await page.goto('./#/check');
+  await expectReady(page);
+  const section = page.locator('[data-store-downloads]');
+  await expect(section.getByRole('heading', { level: 2 })).toHaveText('Ask the store yourself');
+  const shown = (await section.locator('[data-store-sha]').textContent()) ?? '';
+  const pins = readFileSync(new URL('../../../data/MANIFEST.sha256', import.meta.url), 'utf8');
+  expect(pins).toContain(`${shown}  data/every-heir.rl\n`);
+  const storeHref = await section.getByRole('link', { name: 'data/every-heir.rl' }).getAttribute('href');
+  const digest = await page.evaluate(async (href) => {
+    const response = await fetch(href ?? '', { cache: 'no-store' });
+    if (!response.ok) throw new Error(`${href} answered ${response.status}`);
+    const hash = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
+    return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  }, storeHref);
+  expect(digest).toBe(shown);
+  const queryHref = await section.getByRole('link', { name: 'cypher/holdings.cypher' }).getAttribute('href');
+  const query = await page.evaluate(async (href) => (await fetch(href ?? '', { cache: 'no-store' })).text(), queryHref);
+  expect(query).toBe(readFileSync(new URL('../../../cypher/holdings.cypher', import.meta.url), 'utf8'));
+  await expect(section.locator('pre code')).toHaveText(/^DO_NOT_TRACK=1 relate --database data\/every-heir\.rl .*cypher\/holdings\.cypher/);
+  await expectAccessible(page, testInfo);
+});

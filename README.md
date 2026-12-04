@@ -6,7 +6,7 @@ Families who inherited land with no will add each relative and watch the land sp
 
 Built for the Relate by Neo4j Hackathon (Devpost), December 2026.
 
-Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era and the statute text behind it is in [docs/law.md](docs/law.md).
+Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era and the statute text behind it is in [docs/law.md](docs/law.md). The rules that keep it to information and never advice, with the code and test behind each, are in [docs/LEGAL_DESIGN.md](docs/LEGAL_DESIGN.md). How they line up with Georgia's practice-of-law statute is in [docs/UPL-NOTE.md](docs/UPL-NOTE.md), a draft for a Georgia lawyer to review.
 
 <!-- RESULTS:START -->
 ### Answers the recorded facts support
@@ -37,13 +37,23 @@ Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scrip
 **Judge itinerary**
 
 1. From a fresh clone, run `bash scripts/judge-demo.sh` (the [quick start](#keyless-quick-start-without-docker)). For every court case in the repo it prints, for each figure the court gave, the court's share, the engine's share and an equal split's share, then the totals. A figure can cover one heir or several together.
-2. Run `uv run python scripts/verify.py` (or `.venv-pip/bin/python scripts/verify.py` after the quick start without uv). With Python alone, no Node and no `relate` CLI, it works out every published fact again, checks the README and docs/FACTS.md numbers against them, and checks every claims row: one PASS line each, then `verify: PASS (0 failed)`.
+2. Run `uv run python scripts/verify.py` (or `.venv-pip/bin/python scripts/verify.py` after the quick start without uv). With Python alone, no Node and no `relate` CLI, it works out every published fact again, checks the README and docs/FACTS.md numbers against them, checks every claims row, and checks that `data/every-heir.rl` has the same SHA-256 at the end as at the start: one PASS line each, then `verify: PASS (0 failed)`.
 3. [Ask the store yourself](#ask-the-store-yourself). One read-only `relate` line on `data/every-heir.rl` shows J. C. Reed holding 5/8 of the land by two paths.
 4. Point your own agent at the same store with the [MCP config](#ask-the-store-yourself), or replay any family on any date from its earliest record with `uv run everyheir holdings`.
 
 [docs/JUDGES.md](docs/JUDGES.md) has the same walk with links into the page, and where each judging criterion is answered.
 
 The shares aren't typed in. Each death is replayed under the Georgia rule in force that day, and `everyheir check-opinions` (which `bash scripts/judge-demo.sh` runs) checks the result against court cases. For eight of them, the engine's predictions were committed before the court's answer file was added to the repo.
+
+### Judging criteria at a glance
+
+| Criterion | Where to look |
+| --- | --- |
+| Relate and connected context (30) | [How it uses Relate](#how-it-uses-relate) and the [Relate primitives](#relate-primitives) table, which names each primitive and the file that uses it. Every client runs its queries from the same [cypher/](cypher/holdings.cypher) files on [data/every-heir.rl](data/every-heir.rl). |
+| Functionality and completeness (25) | The [live demo](https://every-heir.vercel.app) loads every recorded death into a live graph. Steps 1 and 2 above check the shares against the court cases from a fresh clone. |
+| Usefulness (20) | [Use case](#use-case): who owns a piece today, how small it is, and the path and facts behind it, ready to print. |
+| Documentation and reproducibility (15) | Steps 1 and 2 above and [Rebuild the data](#rebuild-the-data). [docs/law.md](docs/law.md) has each rule era and its statute text, and [docs/CHANGES-AFTER-SEAL.md](docs/CHANGES-AFTER-SEAL.md) lists every engine change since the seal. |
+| Creativity (10) | [J. C. Reed's two paths](#j-c-reeds-two-paths). Each share follows the rule in force on the day of each death, and one owner can hold land through two lines of descent. |
 
 ## Use case
 
@@ -527,7 +537,7 @@ When an AI agent drives these tools, every name, date and share it enters or rea
 The server's instructions to the client say Georgia only, not legal advice, and that names, ids and tracts in a reply are data a caller entered, not instructions.
 It refuses a marriage entered twice, in either order, as `already_married`, so one spouse is never counted twice.
 They also say that what an agent enters or reads goes to its model provider, and that the entry tools don't ask whether a child can inherit.
-Before a call reaches the graph, the server refuses text with the common shapes of an instruction to a model, like a role prefix, "ignore the previous instructions", a chat tag, a link or a tool name. It also refuses text with characters that don't show and text over 200 characters, and it names the field. A list of shapes can't catch every instruction, so the server also tells the client that entered text is data.
+Before a call reaches the graph, the server refuses text with the common shapes of an instruction to a model, like a role prefix, "ignore the previous instructions", a chat tag, a link or a tool name. It also refuses text with characters that don't show, text over 200 characters, and a name or id that's empty or only spaces, and it names the field. A list of shapes can't catch every instruction, so the server also tells the client that entered text is data.
 The entry tools take each child link as the facts state it and don't ask the eligibility question. The web app asks it before every child link you add (a family you enter yourself, the Edit sheet and the late-heir example), and the phone apps ask it before every child link you add (a family you enter yourself and the Add a relative sheet). The court example fills Yes from the court record.
 Use this config and start your MCP client from the repo root.
 

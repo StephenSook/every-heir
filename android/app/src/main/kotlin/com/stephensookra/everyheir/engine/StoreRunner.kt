@@ -37,7 +37,6 @@ class StoreRunner(assets: AssetManager) {
     /** Settles a newly entered family in the order of the deaths query. */
     internal fun settleAll(db: Database, tract: String): List<Death> = db.connect().use { conn ->
         val deaths = deaths(conn)
-        check(deaths.none { it.settled })
         val holders = queries.run(conn, "tract_holders", mapOf("tract" to tract))
             .mapTo(mutableSetOf()) { it.text("person") }
         buildList {
@@ -47,6 +46,8 @@ class StoreRunner(assets: AssetManager) {
             // Someone who died before inheriting never gets one, so their death is left out.
             val waiting = mutableListOf<String>()
             deaths@ for (death in deaths) {
+                // A death already settled is skipped, as on the iPhone and in the engine's settle_all.
+                if (death.settled) continue
                 if (death.id !in holders) {
                     waiting += death.id
                     continue

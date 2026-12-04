@@ -257,7 +257,7 @@ class FromEmptyTest {
         assertEquals("release", vector.text("mode"))
         assertEquals("1.5.0", vector.text("relate_version"))
         val steps = vector.getJSONArray("steps").objects()
-        assertEquals(16, steps.size)
+        assertEquals(26, steps.size)
         assertTrue(
             "the part past Long was not read exactly",
             steps.any { it.getJSONObject("args").optString("den") == "9223372036854775808" },
@@ -299,6 +299,34 @@ class FromEmptyTest {
                             plan.shares.associate { it.heir to it.share.toString() },
                         )
                     }
+                    "settle_all" -> {
+                        // The engine settles every death holding a share in cypher/deaths.cypher's
+                        // order; the phone's settleAll does it for one tract, so it runs for each
+                        // tract entered, until one stops.
+                        val tracts = steps.filter {
+                            it.text("call") == "add_holding" && !it.getJSONObject("expect").has("refused")
+                        }.map { it.getJSONObject("args").text("tract") }
+                        val deaths = mutableListOf<StoreRunner.Death>()
+                        for (tract in tracts) {
+                            deaths += runner.settleAll(db, tract)
+                            if (deaths.lastOrNull()?.outcome is Outcome.Refused) break
+                        }
+                        val settled = deaths.mapNotNull { death ->
+                            (death.outcome as? Outcome.Ok)?.value?.let { plan ->
+                                listOf(death.person, plan.eraId, plan.shares.associate { it.heir to it.share.toString() })
+                            }
+                        }
+                        val expected = expect.getJSONArray("settled").objects().map {
+                            listOf(it.text("person"), it.text("era"), it.getJSONObject("shares").fractions())
+                        }
+                        assertEquals(label, expected, settled)
+                        val stopped = deaths.lastOrNull()?.takeIf { it.outcome is Outcome.Refused }
+                        assertEquals(label, expect.optional("death"), stopped?.person)
+                        assertEquals(
+                            label, expect.optJSONArray("refused_codes")?.let { a -> List(a.length()) { a.getString(it) } },
+                            (stopped?.outcome as? Outcome.Refused)?.reasons?.map { it.code },
+                        )
+                    }
                     "holdings" -> {
                         val owners = db.connect().use { conn ->
                             runner.owners(conn, args.text("tract"), requireNotNull(civilDate(args.text("as_of"))))
@@ -310,7 +338,10 @@ class FromEmptyTest {
             }
         }
         assertEquals(
-            mapOf("add_person" to 5, "add_holding" to 3, "add_marriage" to 2, "add_child" to 3, "holdings" to 2, "settle" to 1),
+            mapOf(
+                "add_person" to 9, "add_holding" to 4, "add_marriage" to 2, "add_child" to 6, "holdings" to 3,
+                "settle" to 1, "settle_all" to 1,
+            ),
             counts,
         )
         assertEquals(
@@ -325,7 +356,7 @@ class FromEmptyTest {
         val steps = vector().getJSONArray("steps").objects()
         withRulesOnlyCopy { db ->
             val entries = acceptedEntries(steps)
-            assertEquals(10, entries.size)
+            assertEquals(18, entries.size)
             for (step in entries) {
                 val reason = runner.enter(db, requireNotNull(step.entry()))
                 assertNull("${step.text("call")}: ${reason?.message}", reason)
@@ -333,7 +364,7 @@ class FromEmptyTest {
             assertTrue(runner.settle(db, "x") is Outcome.Ok)
             val before = state(db)
             val late = listOf(
-                StoreRunner.Entry.Person(Edit.Person("c3", "child 3", aliveOn = civilDate("2015-01-01"))),
+                StoreRunner.Entry.Person(Edit.Person("c5", "child 5", aliveOn = civilDate("2015-01-01"))),
                 StoreRunner.Entry.Child("g1", "c1"),
                 StoreRunner.Entry.Marriage("c1", "g1"),
                 StoreRunner.Entry.Holding(Edit.Holding("s", "other", "the other place", "1", "2")),

@@ -7,6 +7,7 @@ is checked against its surface, proof file and test. One PASS or FAIL line each,
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import subprocess
@@ -177,3 +178,59 @@ def test_a_wrong_fraction_in_the_one_level_lookup_sentence_fails() -> None:
     assert planted != readme
     failed = [text for ok, text in verify.page_lines(ROOT, facts, readme=planted) if not ok]
     assert failed == ["README one-level lookup block does not match facts/FACTS.json"]
+
+
+def _quiet_run(verify: Any, root: Path, collect: Any) -> int:
+    def ledger(_root: Path, _ledger: Path, _readme: Path) -> tuple[list[str], list[str]]:
+        return [], []
+
+    def pages(_root: Path, _facts: dict[str, Any]) -> list[tuple[bool, str]]:
+        return []
+
+    return int(verify.run(root, collect=collect, committed={}, ledger=ledger, pages=pages))
+
+
+def test_verify_prints_the_store_hash_it_read_and_passes_when_it_stays(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    verify = load()
+    store = tmp_path / "data" / "every-heir.rl"
+    store.parent.mkdir()
+    store.write_bytes(b"the store")
+    digest = hashlib.sha256(b"the store").hexdigest()
+
+    assert _quiet_run(verify, tmp_path, lambda _root: {}) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert f"PASS store data/every-heir.rl stayed {digest} from start to end" in lines
+    assert lines[-1] == "verify: PASS (0 failed)"
+
+
+def test_verify_fails_when_the_store_changes_during_the_run(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    verify = load()
+    store = tmp_path / "data" / "every-heir.rl"
+    store.parent.mkdir()
+    store.write_bytes(b"before")
+
+    def collect(root: Path) -> dict[str, Any]:
+        (root / "data" / "every-heir.rl").write_bytes(b"after")
+        return {}
+
+    assert _quiet_run(verify, tmp_path, collect) == 1
+    lines = capsys.readouterr().out.splitlines()
+    before = hashlib.sha256(b"before").hexdigest()
+    after = hashlib.sha256(b"after").hexdigest()
+    assert (
+        f"FAIL store data/every-heir.rl was {before} at the start and {after} at the end" in lines
+    )
+    assert lines[-1] == "verify: FAIL (1 failed)"
+
+
+def test_verify_fails_when_the_store_is_missing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    verify = load()
+    assert _quiet_run(verify, tmp_path, lambda _root: {}) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert "FAIL store data/every-heir.rl is missing" in lines
