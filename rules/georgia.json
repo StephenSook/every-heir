@@ -881,31 +881,45 @@
         {
           "checked_by": "Claude orchestrator (delegated by Stephen)",
           "delegation_words": "Do this yourself. Have confidence in yourself.",
-          "checked_at": "2026-12-02",
-          "method": "Independent verbatim cross-check of each quote's wording against a second copy of the Code (FindLaw, current as of March 28, 2024), not the committed release-85 file the machine check uses. Quotes 1 to 4 matched exactly. The first effective-date quote was found to be an editor's note and was replaced with O.C.G.A. 53-1-1(b), whose wording matched. FindLaw prints a straight apostrophe where the committed source prints a curly one. Changes after March 28, 2024 are not verified.",
+          "checked_at": "2026-12-04",
+          "method": "Independent check by the orchestrator's own script at lane/remote-heirs 382bf74: every quote in the era an exact substring of its committed file, found once; the earlier quotes byte for byte unchanged from main 1777875, where their second-source checks stand. The nine 53-2-1 quotes added for the nearest-degree rule were also found word for word, once each, in an independent copy of Code release 70, and their subsection cites were confirmed against FindLaw's numbered copy. Report CROSSCHECK-53-2-1c-remote, kept outside the repo.",
           "quotes": [
             "spouse-and-descendants",
             "spouse-alone",
             "children-first-degree",
             "after-born-children",
-            "effective-date"
+            "effective-date",
+            "half-blood",
+            "nearest-degree",
+            "parents-second-degree",
+            "siblings-third-degree",
+            "nieces-and-nephews",
+            "grandparents-fourth-degree",
+            "uncles-and-aunts-fifth-degree",
+            "first-cousins",
+            "remote-degrees"
           ],
-          "quotes_sha256": "68e2b3efacc87ad15845ea469b9ede9c8a1cbc278b6f8ee74f3ed99ca409a50f",
-          "rule_sha256": "9faabadcda2312b86bcd37fb620c6097e6459f2596cc3fa5081af1c0a1aef1ba"
+          "quotes_sha256": "4d165c82d7918a376b1999d6608d41867d94776c36ecfc5993db1356fe009c2d",
+          "rule_sha256": "5fc6f81a091003d4ca4a5616f4f0ee52e145ff7a5b8aec447351f13d02e30405"
         },
         {
           "checked_by": "Stephen Sookra",
-          "words": "oh i also read them and they were good",
-          "checked_at": "2026-12-02",
-          "method": "Read the quotes himself, as relayed by the orchestrator session. Covers the four 53-2-1 quotes only, not the replacement effective-date quote.",
+          "words": "checked",
+          "checked_at": "2026-12-04",
+          "method": "Read the exact text of the nine quotes added for the nearest-degree rule himself, as the orchestrator session showed them and relayed his word verbatim, at 16:21 EST. Covers those nine quotes only.",
           "quotes": [
-            "spouse-and-descendants",
-            "spouse-alone",
-            "children-first-degree",
-            "after-born-children"
+            "half-blood",
+            "nearest-degree",
+            "parents-second-degree",
+            "siblings-third-degree",
+            "nieces-and-nephews",
+            "grandparents-fourth-degree",
+            "uncles-and-aunts-fifth-degree",
+            "first-cousins",
+            "remote-degrees"
           ],
-          "quotes_sha256": "9b37fa87581e15533a06f54f4028e46a8d3f6ab77356cd5eca1f547affe42e04",
-          "rule_sha256": "9faabadcda2312b86bcd37fb620c6097e6459f2596cc3fa5081af1c0a1aef1ba"
+          "quotes_sha256": "14e8077f9979dd59816dc255cafd3dba2dfe76ca463acf09b5fa04a4c4db5d78",
+          "rule_sha256": "5fc6f81a091003d4ca4a5616f4f0ee52e145ff7a5b8aec447351f13d02e30405"
         }
       ]
     },
@@ -1118,10 +1132,9 @@
       "person_checks": [
         {
           "checked_by": "Claude orchestrator (delegated by Stephen)",
-          "words": "All ten quotes are exact in their files, and release 86's 53-1-1, 53-2-1 and 53-10-2 are byte for byte release 85's. The share values equal the 1998 era's. HB 327 names 53-2-1 twice, in the revised 53-2-3(3), where the children of a deceased child born out of wedlock represent that child in the manner 53-2-1 provides, and in 53-2-27(b), which keeps its after-born rule. Neither amends 53-2-1. An earlier version of this check said once; my search missed a line break. The official 2025 Code supplement prints 53-2-1 with annotations only, so its text did not change from the 2021 edition through the 2025 session, and it carries the new 53-2-3 and 53-2-27(b) text quoted here. A child born out of wedlock still inherits from the father only with proof, so the eligibility assumption holds on both sides of July 1, 2025. Coverage ends January 1, 2027 because acts of the 2027 session are unread. I did not read the 2023 Legislative Counsel table the era now cites; my 2023 coverage rests on the supplement. The committed text's match to the signed PDF rests on the PDF hash pinned in the manifest; the Governor's site refused my download with HTTP 503.",
           "delegation_words": "Do this yourself. Have confidence in yourself.",
-          "checked_at": "2026-12-03",
-          "method": "Independent check by the orchestrator's own script on rules and sources exported at lane/eras 1a48545: each quote an exact substring of its file; release 85 and 86 files compared by SHA-256; era values compared with ga-ocga-53-2-1; HB 327 searched for 53-2-1 with a whitespace-tolerant pattern. Second copies downloaded from www.legis.ga.gov and converted with pdftotext 26.04.0 -layout: the 2025 O.C.G.A. Supplement, Volume 40, in which hb327-keeps-after-born-rule, hb327-father-side, hb327-father-proof and hb327-mother-side were found and 53-2-1 has annotations only; and HB 327 as introduced, 25 LC 48 1418, in which all five hb327- quotes were found, including hb327-chapter-2-starts-at-53-2-2. Report PERSONCHECK-2022-2026-12-03 with its correction section, kept outside the repo.",
+          "checked_at": "2026-12-04",
+          "method": "Independent check by the orchestrator's own script at lane/remote-heirs 382bf74: every quote in the era an exact substring of its committed file, found once; the earlier quotes byte for byte unchanged from main 1777875, where their second-source checks stand. The nine 53-2-1 quotes added for the nearest-degree rule were also found word for word, once each, in an independent copy of Code release 70, and their subsection cites were confirmed against FindLaw's numbered copy. Report CROSSCHECK-53-2-1c-remote, kept outside the repo.",
           "quotes": [
             "spouse-and-descendants",
             "spouse-alone",
@@ -1132,10 +1145,38 @@
             "hb327-mother-side",
             "hb327-father-proof",
             "hb327-chapter-2-starts-at-53-2-2",
-            "hb327-father-side"
+            "hb327-father-side",
+            "half-blood",
+            "nearest-degree",
+            "parents-second-degree",
+            "siblings-third-degree",
+            "nieces-and-nephews",
+            "grandparents-fourth-degree",
+            "uncles-and-aunts-fifth-degree",
+            "first-cousins",
+            "remote-degrees"
           ],
-          "quotes_sha256": "3d714e575a9d49d2df6c3f3a2202d7c3abced7e8a00bcd54b3854bd6e80815b0",
-          "rule_sha256": "e9f48f182c6ef9058c130e03e94b4760a51f337eeb7e73853e1d6c4176ea0151"
+          "quotes_sha256": "27099b2f507c79d04f1e9b19f55d42c20e848fac601c2820bcfd0fe45d30bf1e",
+          "rule_sha256": "4392d1fcf26d8a8342d17560deabde67b4be0e074b9a66267e89a1e94c103549"
+        },
+        {
+          "checked_by": "Stephen Sookra",
+          "words": "checked",
+          "checked_at": "2026-12-04",
+          "method": "Read the exact text of the nine quotes added for the nearest-degree rule himself, as the orchestrator session showed them and relayed his word verbatim, at 16:21 EST. Covers those nine quotes only.",
+          "quotes": [
+            "half-blood",
+            "nearest-degree",
+            "parents-second-degree",
+            "siblings-third-degree",
+            "nieces-and-nephews",
+            "grandparents-fourth-degree",
+            "uncles-and-aunts-fifth-degree",
+            "first-cousins",
+            "remote-degrees"
+          ],
+          "quotes_sha256": "337b038fe6946e8e4a5f23fac224aa21c4a62ca794b250e4a90f187308d54c1e",
+          "rule_sha256": "4392d1fcf26d8a8342d17560deabde67b4be0e074b9a66267e89a1e94c103549"
         }
       ]
     }

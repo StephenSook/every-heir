@@ -5685,3 +5685,12 @@ One entry per change: what changed, why, and how it was checked.
 - Both eras' recorded checks bind the era's digest, so they no longer count until the new checks are recorded in the next commits. Release mode refuses these eras' deaths in between, on this branch only.
 - Why: remote heirs need the statute text each share rests on.
 - Checked: both eras still verify against their sources. The orchestrator's delegated cross-check of all nine texts passed (exact and once in r85, r86 and an independent r70 copy, with cites confirmed against a numbered copy).
+
+### Record the checks of the nearest-degree quotes
+
+- What: both eras that now quote the nearest-degree rule carry new recorded checks, bound to their new rule digests.
+  - Stephen's own check of the nine new quotes, his word relayed verbatim by the orchestrator: "checked".
+  - The orchestrator's delegated check of every quote in each era (14 in `ga-ocga-53-2-1`, 19 in `ga-ocga-53-2-1-2022`), under Stephen's delegation words of 2026-12-02.
+  - The earlier checks named the old digests, so they no longer counted and are replaced. Git history and `rules/current.json` keep them.
+- Why: an era settles in release mode only when a recorded check covers every quote, and adding quotes changed both digests.
+- Checked: `load_rules()` reads both eras as verified and checked with no problems. Replayed in release mode, Roach v. Roach, Gigger v. White and Frady v. Irvin settle exactly as their committed exports do.
