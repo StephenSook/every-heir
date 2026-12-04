@@ -244,6 +244,15 @@ test('laptop_path_opens_in_view_from_the_bar_and_the_owner_route', async ({ page
   // axe counts controls half under the sticky header as too small, so it reads the page from the top.
   await page.evaluate(() => window.scrollTo(0, 0));
   await expectAccessible(page, testInfo);
+
+  // An owner link followed from an unclear date opens the panel only when the clear date's holdings
+  // arrive, and still brings it into view.
+  await page.goto('./#/?asof=1898-12-31');
+  await expect(page.locator('[data-holdings-asof="1898-12-31"]')).toBeVisible();
+  await expect(page.locator('[data-share-path]')).toHaveCount(0);
+  await page.goto('./#/owner/jc-reed?asof=1920-12-31');
+  await expect(page.locator('[data-share-path]').getByRole('heading', { name: 'J. C. Reed', exact: true })).toBeVisible();
+  await expectPathInView(page);
 });
 
 test('a_click_on_the_bar_opens_that_owners_path', async ({ page, viewport }, testInfo) => {

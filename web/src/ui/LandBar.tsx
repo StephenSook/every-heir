@@ -94,11 +94,13 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   useLayoutEffect(() => {
     if (detailStrip.current) detailStrip.current.style.gridTemplateColumns = detailColumns;
   }, [openTail, detailColumns]);
-  // Runs after the path panel has opened (a child's layout effect runs first).
+  // Runs after the path panel has opened (a child's layout effect runs first): when an owner is
+  // chosen, or when a chosen owner's panel first shows (an owner link opened on an unclear date).
+  const pathShown = !!path;
   useLayoutEffect(() => {
     const panel = selected ? ownerRail.current?.querySelector<HTMLElement>('[data-share-path]') : undefined;
     if (panel) bringPathIntoView(stage.current!, panel);
-  }, [selected]);
+  }, [selected, pathShown]);
 
   // A click on the bar chooses the same owner as the owner list. The list stays the keyboard and
   // screen reader control: it holds the button the path's Close returns focus to.
