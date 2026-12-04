@@ -510,6 +510,8 @@ def plan_by_degree(decedent: str, who: str, rows: list[KinRow]) -> DegreePlan | 
             return any(
                 status[r.id] != "predeceased"
                 and all(status[p] == "predeceased" for p in r.down[r.down.index(kin) : -1])
+                # Where the tree stops at the heads' children, only a head's own child counts.
+                and (deepest is None or r.down[-2] == kin)
                 for r in rows
                 if kin in r.down[1:-1]
             )
@@ -1432,6 +1434,17 @@ class Graph:
             for r in self.query(query("remote_kin"), x=x)
         ]
         together = sorted({r.id: r.name for r in rows if r.status == "simultaneous"}.items())
+        if together:
+            # Whichever died first, the same shares: then no simultaneous-death rule is needed.
+            first = [
+                replace(r, status="predeceased") if r.status == "simultaneous" else r for r in rows
+            ]
+            after = [
+                replace(r, status="survives") if r.status == "simultaneous" else r for r in rows
+            ]
+            either = plan_by_degree(x, name, first)
+            if either == plan_by_degree(x, name, after):
+                rows, together = first, []
         if together:
             if survivorship is None:
                 found = self._survivorship_for(ctx, name, [n for _, n in together])

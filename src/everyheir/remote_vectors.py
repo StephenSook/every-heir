@@ -173,6 +173,23 @@ def families() -> list[tuple[str, str, Family]]:
         f.parent_of(child, f"ancestor-{n}")
         child = f"ancestor-{n}"
     add("relative-past-the-bound", "a relative 31 generations up, refused", f)
+    for links in (30, 31):
+        f = _parents(Family()).alive("b", "mother", "father").dead("line-1", "mother", "father")
+        for n in range(2, links):
+            f.dead(f"line-{n}", f"line-{n - 1}")
+        f.alive("h", "b", f"line-{links - 1}")
+        add(f"long-line-{links}", f"a share carried down a line {links} links long", f)
+    f = Family(died=["2010-06-01", "2010-06-01"])
+    f.person("c", "a", born=["2010-05-31", "2010-06-02"], alive_on="2010-05-01")
+    f.people[-1]["died"] = ["2010-06-03", "2010-06-03"]
+    add("sighting-before-birth", "a day alive before every possible birth, refused", f)
+    f = Family().alive("mother").parent_of("a", "mother")
+    f.person("s", "mother", died=DIED, alive_on="1990-01-01", born=["1980-01-01", "2010-12-31"])
+    f.together.append({"people": ["a", "s"]})
+    add("died-together-same-either-way", "a sibling who died together, the same either way", f)
+    f = _grandmother(Family()).alive("aunt", "grandmother").dead("u1", "grandmother")
+    f.dead("u", "grandmother", "u1").dead("u-child", "u").alive("u-grandchild", "u-child")
+    add("uncle-grandchild", "a dead uncle's grandchild, not a second line", f)
     f = Family()
     f.person("s", alive_on=ALIVE_ON, sex="F")
     f.marriages.append({"a": "a", "b": "s"})

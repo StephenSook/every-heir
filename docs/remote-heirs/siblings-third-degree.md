@@ -17,3 +17,4 @@ O.C.G.A. 53-2-1(c)(5):
 - `remote-two-lines`
 - `remote-sibling-also-niece`
 - `remote-half-siblings-child`
+- `remote-long-line-30`

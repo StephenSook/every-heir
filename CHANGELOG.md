@@ -5972,3 +5972,16 @@ One entry per change: what changed, why, and how it was checked.
 - Checked:
   - `tests/test_what_if_context.py`: the named era comes back whatever the death date, with the same fields as `death_context`; an unknown id gives none; `what_if` answers from it; the vector file is a fresh build covering a settle, a refusal and an unknown era.
   - `tests/test_what_if.py` and the README what-if blocks pass unchanged.
+
+### Fix the remote heirs findings from the third Codex review
+
+- What:
+  - **Depth guard:** `cypher/kin_over_bound.cypher` refuses on any route of 31 steps again. The round-two shortest-route guard let a 31-link line of people who died first go unread when a short route through a living sibling reached the same heir, and gave that sibling everything. Its exact count makes a long route to someone a short one reaches refuse, the safe side.
+  - **Status order** (`cypher/descendants.cypher`, `cypher/baseline_descendants.cypher`, `cypher/remote_kin.cypher`): a day alive that comes before the earliest possible birth contradicts the birth range and no longer shows the birth came before the death.
+  - **Death together:** when the shares come out the same whichever died first, no simultaneous-death rule is needed and none is cited.
+  - **Uncle tree:** only a head's own child counts as a second line, since an uncle's grandchild can't take under (c)(7).
+  - **Vectors:** `vectors/remote-heirs.json` gains 5 families, one per fix, and the spec page says each rule.
+- Why: Codex round 3 (gpt-6.2-astra, max effort), the last round, found 2 high and 5 medium issues, each reproduced.
+  - The two highs were wrong shares and are fixed, with two of the mediums.
+  - Three mediums are left as limits, each a refusal, never a wrong share: the path count `remote_kin.cypher` reads grows fast on a family where many generations share the same parents, and a sighting of the decedent or of an after-born child doesn't yet narrow the other's dates.
+- Checked: new tests in `tests/test_remote_heirs.py` from the Codex reproductions, each failing before its fix. The round-two depth test now expects the refusal.

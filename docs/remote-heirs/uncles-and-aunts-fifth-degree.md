@@ -16,3 +16,4 @@ O.C.G.A. 53-2-1(c)(7):
 - `remote-uncles-and-aunts`
 - `remote-cousin-unclear`
 - `remote-cousins-two-lines-below`
+- `remote-uncle-grandchild`

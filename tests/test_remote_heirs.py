@@ -477,10 +477,10 @@ def test_the_links_named_are_the_ones_the_share_passes_through() -> None:
     assert not any(a.startswith("n is treated as a birth child of l:") for a in result.assumptions)
 
 
-def test_a_long_route_to_an_ancestor_reached_by_a_short_one_isnt_past_the_bound() -> None:
+def test_a_route_past_the_bound_refuses_even_when_a_short_route_reaches_the_same_person() -> None:
     """The common ancestor is three steps up through the father and four through the mother,
-    with 27 more above it: 30 by the short route, 31 by the long one. Every relative is within
-    30 steps by its shortest route, so the mother takes."""
+    with 27 more above it: 30 by the short route, 31 by the long one. A long route can be the one
+    a share passes down (the next test), so any route past the reads refuses."""
     g = graph()
     alive(g, "mother")
     dead(g, "father")
@@ -502,4 +502,80 @@ def test_a_long_route_to_an_ancestor_reached_by_a_short_one_isnt_past_the_bound(
         dead(g, f"top{n}")
         link(g, child, f"top{n}")
         child = f"top{n}"
-    assert split(settled(g)) == {"mother": (Fraction(1), PARENTS)}
+    assert refused(g) == {"descent_too_deep"}
+
+
+@pytest.mark.parametrize(("links", "expected"), [(30, "split"), (31, "refused")])
+def test_a_share_carried_down_a_long_line_is_never_cut_off(links: int, expected: str) -> None:
+    """h is the living child of b, a living sibling, two links below the parents, and the end of
+    a line from a, a dead sibling, `links` links below them, everyone between a and h dead. h
+    takes a's half. At 31 links the relative reads can't follow a's line, so it refuses rather
+    than give b everything."""
+    g = graph()
+    parents(g)
+    alive(g, "b", "mother", "father")
+    dead(g, "a", "mother", "father")
+    above = "a"
+    for n in range(1, links - 1):
+        dead(g, f"line{n}", above)
+        above = f"line{n}"
+    alive(g, "h", "b", above)
+    if expected == "split":
+        assert split(settled(g)) == {
+            "b": (Fraction(1, 2), SIBLINGS),
+            "h": (Fraction(1, 2), SIBLINGS),
+        }
+    else:
+        assert refused(g) == {"descent_too_deep"}
+
+
+def test_a_day_alive_before_every_possible_birth_proves_nothing() -> None:
+    """Born between May 31 and June 2, 2010, seen alive on May 1 and dead on June 3: the sighting
+    contradicts the birth range, so the birth still overlaps the death on June 1."""
+    g = Graph.new()
+    g.add_person("x", "decedent", died=(date(2010, 6, 1), date(2010, 6, 1)))
+    g.add_person(
+        "c",
+        "child",
+        born=(date(2010, 5, 31), date(2010, 6, 2)),
+        alive_on=date(2010, 5, 1),
+        died=(date(2010, 6, 3), date(2010, 6, 3)),
+    )
+    g.add_child("c", "x")
+    assert refused(g) == {"birth_unclear"}
+
+
+def test_a_death_together_that_cant_change_the_shares_needs_no_survivorship_rule() -> None:
+    """x and a sibling died together in 1997, asked under the 1998 era. No simultaneous-death
+    rule covers 1997, but the living parent takes everything whichever died first."""
+    g = Graph.new()
+    g.add_person("x", "decedent", died=(date(1997, 6, 1), date(1997, 6, 1)))
+    alive(g, "mother")
+    link(g, "x", "mother")
+    g.add_person(
+        "s",
+        "sibling",
+        born=(date(1980, 1, 1), date(1997, 12, 31)),
+        alive_on=date(1990, 1, 1),
+        died=(date(1997, 6, 1), date(1997, 6, 1)),
+    )
+    link(g, "s", "mother")
+    g.add_simultaneous_death("x", "s")
+    (scenario,) = g.what_if(death="x", era="ga-ocga-53-2-1").scenarios
+    ((marked,),) = [scenario.settlements]
+    assert {(s.heir, s.num, s.den) for s in marked.value.shares} == {("mother", 1, 1)}
+
+
+def test_a_dead_uncles_grandchild_doesnt_count_as_a_second_line() -> None:
+    """u is an uncle and the child of another uncle. Both uncles and u's only child died first;
+    u's living grandchild can't take under (c)(7), so the aunt still takes."""
+    g = graph()
+    parents(g)
+    dead(g, "grandmother")
+    link(g, "father", "grandmother")
+    alive(g, "aunt", "grandmother")
+    dead(g, "u1", "grandmother")
+    dead(g, "u", "grandmother", "u1")
+    dead(g, "u-child", "u")
+    alive(g, "u-grandchild", "u-child")
+    assert split(settled(g)) == {"aunt": (Fraction(1), UNCLES_AND_AUNTS)}
