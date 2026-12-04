@@ -13,9 +13,18 @@ function shareButton(page: Page, owner: string) {
   return page.locator(`[data-owner="${owner}"]`).getByRole('button');
 }
 
+// Waits until a smooth scroll has stopped, so a check reads where the page ends up, not where it began.
+async function settleScroll(page: Page) {
+  await page.waitForFunction(() => new Promise((resolve) => {
+    const y = window.scrollY;
+    setTimeout(() => resolve(window.scrollY === y), 200);
+  }));
+}
+
 // On a desktop, choosing an owner brings the bar to just under the header, with the chosen segment
 // and the path's sum in the same view.
 async function expectPathInView(page: Page) {
+  await settleScroll(page);
   const strip = page.locator('.land-stage > .land-strip');
   await expect(page.locator('[data-share-path] [data-path-sum]')).toBeInViewport({ ratio: 1 });
   await expect(strip.locator('.land-selected')).toBeInViewport({ ratio: 1 });
@@ -211,7 +220,9 @@ test('desktop path brings the arithmetic into view under the land bar', async ({
 test('laptop_path_opens_in_view_from_the_bar_and_the_owner_route', async ({ page, viewport }, testInfo) => {
   test.skip(!viewport || viewport.width < 900, 'Desktop path only');
   // The size where the panel used to open below the fold. The owner list starts below the fold
-  // here, so the test chooses from the bar, which is on screen.
+  // here, so the test chooses from the bar, which is on screen. Reduced motion makes the scroll
+  // instant, so each check reads where the page ends up.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('./#/?asof=1920-12-31');
   await expectReady(page);
@@ -225,13 +236,11 @@ test('laptop_path_opens_in_view_from_the_bar_and_the_owner_route', async ({ page
   await expectPathInView(page);
 
   // With the bar already under the header, another owner opens in the same place: no jump.
-  await page.waitForFunction(() => new Promise((resolve) => {
-    const y = window.scrollY;
-    setTimeout(() => resolve(window.scrollY === y), 200);
-  }));
   const scrollY = await page.evaluate(() => window.scrollY);
   const other = reed.expected[asof].map(({ owner }) => owner).find((owner) => owner !== 'jc-reed')!;
-  await segment(other).click();
+  // A mouse click where the segment is: locator.click() scrolls the page itself before clicking.
+  const box = (await segment(other).boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page.getByRole('dialog', { name: names.get(other), exact: true }).locator('.path-result')).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
 
@@ -253,6 +262,26 @@ test('laptop_path_opens_in_view_from_the_bar_and_the_owner_route', async ({ page
   await page.goto('./#/owner/jc-reed?asof=1920-12-31');
   await expect(page.locator('[data-share-path]').getByRole('heading', { name: 'J. C. Reed', exact: true })).toBeVisible();
   await expectPathInView(page);
+});
+
+test('a_short_desktop_window_shows_the_path_rather_than_the_bar', async ({ page, viewport }) => {
+  test.skip(!viewport || viewport.width < 900, 'Desktop path only');
+  // Too short for the bar and the start of the path together.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 360 });
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  await expect(page.locator('[data-holdings-asof="1920-12-31"]')).toBeVisible();
+  // The keyboard path: the owner row's button, pressed with Enter.
+  await shareButton(page, 'jc-reed').focus();
+  await page.keyboard.press('Enter');
+  const panel = page.getByRole('dialog', { name: 'J. C. Reed', exact: true });
+  const title = panel.getByRole('heading', { name: 'J. C. Reed', exact: true });
+  await expect(title).toBeFocused();
+  await settleScroll(page);
+  await expect(panel.locator('[data-path-sum]')).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => title.evaluate((heading) =>
+    heading.getBoundingClientRect().top >= document.querySelector('.site-header')!.getBoundingClientRect().bottom)).toBe(true);
 });
 
 test('a_click_on_the_bar_opens_that_owners_path', async ({ page, viewport }, testInfo) => {

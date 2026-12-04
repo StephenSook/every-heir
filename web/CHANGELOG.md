@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- In a desktop window too short for the bar and the start of the path together, choosing an owner scrolls to the path instead of the bar.
 - An owner link followed from a date whose shares are unclear brings the path into view when the clear date's holdings arrive.
 - The loader goes when the engine fails to start. On a repeat visit it goes when the engine has arrived, not when the family file has.
 - When the page moves to another family, or one of its two downloads fails, the engine download stops. The engine is read into one buffer of the size build.json names, and a longer or shorter download is refused.

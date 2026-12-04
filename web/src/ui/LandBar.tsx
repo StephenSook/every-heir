@@ -17,8 +17,11 @@ function bringPathIntoView(stage: HTMLElement, panel: HTMLElement) {
   const top = panel.getBoundingClientRect().top;
   const header = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0;
   if (top >= header && top <= innerHeight - panelInView) return;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  stage.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  // In a window too short for the bar and the start of the path together, show the path.
+  const margin = parseFloat(getComputedStyle(stage).scrollMarginBlockStart) || 0;
+  const fits = header + margin + top - stage.getBoundingClientRect().top + panelInView <= innerHeight;
+  (fits ? stage : panel).scrollIntoView({ block: 'start', behavior });
 }
 
 export function LandBar({ rows, asof, names, selected, select, family, path, signatures, children, newHeir,
