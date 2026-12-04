@@ -415,6 +415,9 @@ def release(monkeypatch: pytest.MonkeyPatch) -> tuple[ModuleType, StoreFixture]:
 
     monkeypatch.setattr(script.urllib.request, "urlopen", store.open_upload)
     monkeypatch.setattr(script, "call", store.call)
+    # The fixture's App Store world is built around version 1.1 (1.0 before it), so the script
+    # reads 1.1 here whatever version ios/project.yml ships next.
+    monkeypatch.setattr(script, "marketing_version", lambda: "1.1")
     return script, store
 
 
