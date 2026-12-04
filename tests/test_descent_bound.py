@@ -77,10 +77,13 @@ def test_no_cypher_file_walks_child_of_without_the_bound() -> None:
         "loop_path.cypher",
         "married_link_path.cypher",
         "descent_over_bound.cypher",
+        "remote_kin.cypher",
     }
     for name, q in quantified:
         if name == "married_link_path.cypher":
             assert q == "{0,30}", (name, q)
+        elif name == "remote_kin.cypher":
+            assert q in ("{1,30}", "{0,30}"), (name, q)
         else:
             assert q in ("{1,30}", "{31}"), (name, q)
     assert len(walks) > len(quantified), "the scan saw no single-step CHILD_OF at all"

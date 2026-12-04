@@ -5704,3 +5704,19 @@ One entry per change: what changed, why, and how it was checked.
   - Stephen's new check gives the time from the orchestrator's log stamp, about 16:15 EST, with the relay at 16:20 and the record at 16:21.
 - Why: the previous commit dropped those checks, and the law page builds its line from checks, so it would have lost his first read.
 - Checked: `tests/test_rules.py` shows that a superseded check neither counts nor blocks (dropping them changes nothing, and alone they cover nothing). It also checks that the law page names the earlier reads with their dates. Both eras still read as verified and checked.
+
+### Settle remote heirs by degree, and a child born after the death under the after-born rule
+
+- What: the engine (`src/everyheir/engine.py`, `cypher/remote_kin.cypher`) settles a death that left no surviving spouse and no line of descent, in an era that quotes the nearest-degree rule (the 1998 and 2022 eras), by O.C.G.A. 53-2-1(c). The classes go in order, and each share names its quote:
+  - the parents equally (`parents-second-degree`);
+  - else the siblings equally, with a dead sibling's descendants taking its share per stirpes (`siblings-third-degree`), or, when no sibling survives, the nieces and nephews in equal shares, with a dead niece's or nephew's descendants per stirpes (`nieces-and-nephews`);
+  - else the grandparents equally (`grandparents-fourth-degree`);
+  - else the uncles and aunts equally, with only a dead uncle's or aunt's children taking his or her share (`uncles-and-aunts-fifth-degree`), or, when none survives, the first cousins equally (`first-cousins`);
+  - else the surviving relatives with the fewest steps up to a common ancestor and down (`remote-degrees`).
+  - The half-blood count as the whole-blood, and the line says so and quotes (b)(2). A relative the record can't place, or one reached by two lines, refuses with the existing codes. A relative who died with the decedent follows the simultaneous-death rule.
+  - Every CHILD_OF link a share uses, and each parent's not having abandoned the decedent as a minor, is printed as an assumption.
+- With no relative at all, the refusal stays `no_heirs_in_scope`, worded "no spouse, descendant or other relative in the record survived" in those two eras. Older eras keep "other relatives are not covered".
+- A child born after the death, in an era that quotes `after-born-children`, settles as a child in being at the death when the record shows the birth within ten months of the earliest possible death day and the child alive at least six days after its latest possible birth day (so 120 hours or more, whatever the hours). Conception before the death is taken as entered, and said so. Outside those terms it stays `posthumous_child`, with a message saying what the record doesn't show. Older eras keep "not modeled".
+- The settle path's checks and write now sit in one `_finish` that both paths use, unchanged.
+- Why: queue item 10, before submit.
+- Checked: `tests/test_remote_heirs.py` (19 tests) covers each class, the per stirpes and per capita splits, half-blood, the remote degree, survivorship, two lines, an older era, a spouse still taking alone, and the shares written and read back as holdings. `tests/test_engine.py` covers the after-born terms and the two no-heirs wordings, and the existing engine tests pass unchanged.

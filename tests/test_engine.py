@@ -275,11 +275,60 @@ def test_an_heir_whose_death_range_overlaps_the_decedents_is_refused() -> None:
     assert codes(g.settle("x")) == {"survivorship_unclear"}
 
 
-def test_a_posthumous_child_is_refused() -> None:
+def test_a_child_born_within_ten_months_and_alive_after_settles_as_a_child() -> None:
+    """O.C.G.A. 53-2-1(b)(1): born after the death, within ten months of it and alive 120 hours
+    or more after birth, so a child in being at the death; conception is taken as entered."""
     g = family(spouse=True, children=1)
     g.add_person("c2", "child 2", born=(date(2010, 9, 1), date(2010, 9, 1)), alive_on=ALIVE_LATER)
     g.add_child("c2", "x")
-    assert codes(g.settle("x")) == {"posthumous_child"}
+    result = g.settle("x")
+    assert shares(result) == {"s": Fraction(1, 3), "c1": Fraction(1, 3), "c2": Fraction(1, 3)}
+    assert isinstance(result, Settlement)
+    assert any(
+        a.startswith("child 2 was born after decedent died and is treated as a child in being")
+        and "conceived before it, as entered, under O.C.G.A. 53-2-1(b)(1)" in a
+        for a in result.assumptions
+    )
+
+
+@pytest.mark.parametrize(
+    ("born", "alive_on", "died"),
+    [
+        # Eleven months after the death.
+        ((date(2011, 4, 1), date(2011, 4, 1)), ALIVE_LATER, None),
+        # Within ten months, but died three days after birth.
+        ((date(2010, 9, 1), date(2010, 9, 1)), None, (date(2010, 9, 4), date(2010, 9, 4))),
+        # Within ten months, with nothing to show it lived 120 hours.
+        ((date(2010, 9, 1), date(2010, 9, 1)), None, None),
+    ],
+    ids=["eleven-months", "died-after-three-days", "life-not-shown"],
+)
+def test_a_child_born_after_the_death_outside_the_quoted_terms_is_refused(
+    born: tuple[date, date], alive_on: date | None, died: tuple[date, date] | None
+) -> None:
+    g = family(spouse=True, children=1)
+    g.add_person("c2", "child 2", born=born, alive_on=alive_on, died=died)
+    g.add_child("c2", "x")
+    result = g.settle("x")
+    assert codes(result) == {"posthumous_child"}
+    assert isinstance(result, Refusal)
+    assert result.reasons[0].message == (
+        "child 2 was born after decedent died, and the record does not show the birth within ten"
+        " months of the death and 120 hours of life after it"
+    )
+
+
+def test_a_posthumous_child_is_refused_where_no_after_born_rule_is_quoted() -> None:
+    g = Graph.new()
+    g.add_person("x", "decedent", died=(date(1990, 5, 1), date(1990, 5, 1)), sex="M")
+    g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
+    g.add_child("c1", "x")
+    g.add_person("c2", "child 2", born=(date(1990, 9, 1), date(1990, 9, 1)), alive_on=ALIVE_LATER)
+    g.add_child("c2", "x")
+    result = g.settle("x")
+    assert codes(result) == {"posthumous_child"}
+    assert isinstance(result, Refusal)
+    assert result.reasons[0].message == "child 2 was born after decedent died; not modeled"
 
 
 def test_a_birth_range_overlapping_the_death_is_refused() -> None:
@@ -297,9 +346,26 @@ def test_two_surviving_spouses_are_refused() -> None:
 
 
 def test_no_spouse_and_no_descendant_is_refused_as_out_of_scope() -> None:
+    """Before 1998 no era quotes the nearest-degree rule, so other relatives aren't covered."""
+    g = Graph.new()
+    g.add_person("x", "decedent", died=(date(1990, 5, 1), date(1990, 5, 1)))
+    result = g.settle("x")
+    assert codes(result) == {"no_heirs_in_scope"}
+    assert isinstance(result, Refusal)
+    assert result.reasons[0].message == (
+        "no spouse or descendant survived decedent; other relatives are not covered"
+    )
+
+
+def test_no_relative_at_all_is_refused_under_the_nearest_degree_rule() -> None:
     g = Graph.new()
     g.add_person("x", "decedent", died=DIED)
-    assert codes(g.settle("x")) == {"no_heirs_in_scope"}
+    result = g.settle("x")
+    assert codes(result) == {"no_heirs_in_scope"}
+    assert isinstance(result, Refusal)
+    assert result.reasons[0].message == (
+        "no spouse, descendant or other relative in the record survived decedent"
+    )
 
 
 def test_no_spouse_and_every_child_predeceased_is_refused() -> None:
