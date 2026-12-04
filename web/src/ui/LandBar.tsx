@@ -95,9 +95,11 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
       </div>
       <div class="land-motion" ref={overlay} />
       <div class="land-labels" aria-hidden="true" data-labels-asof={asof} ref={rail}>
-        {labels.map(({ start, end, left, right, text, folded, owners }) => <div key={owners[0]}>
+        {labels.map(({ start, end, left, right, text, folded, full, owners }) => <div key={owners[0]}>
           {folded && <span class="land-label-range" style={{ insetInlineStart: start, inlineSize: end - start }} />}
-          <span class="land-label" data-label-owners={JSON.stringify(owners)}
+          {/* The bar is hidden from screen readers, and the owner list names everyone. The title
+              shows each owner's full name and share on hover where the label shows less. */}
+          <span class="land-label" data-label-owners={JSON.stringify(owners)} title={full}
             style={{ insetInlineStart: left, inlineSize: right - left }}>{text}</span>
         </div>)}
       </div>
