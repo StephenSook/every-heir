@@ -145,3 +145,28 @@ test('the Ask results keep each cell on one line and scroll sideways on a phone'
     expect(box.right).toBeLessThanOrEqual(box.page);
   }
 });
+
+test('an Ask result from before an edit is gone after it, and a new run reads the edited graph', async ({ page }) => {
+  await page.goto('./#/judge');
+  await expectReady(page);
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  const status = ask.getByRole('region', { name: 'Results', exact: true }).getByRole('status');
+  await ask.getByRole('button', { name: /^Who owns what share/ }).click();
+  await ask.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(status).toHaveText('8 rows shown.');
+
+  // Edit the family on the land: a late heir makes nine owners.
+  await page.evaluate(() => { location.hash = '#/'; });
+  await page.getByRole('button', { name: 'Add a late heir' }).click();
+  await page.getByRole('dialog', { name: 'Add a late heir' }).getByRole('button', { name: 'Yes', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('9 owners');
+
+  // Back on the judge page, no row from the old graph shows as current.
+  await page.evaluate(() => { location.hash = '#/judge'; });
+  await expect(ask).toBeVisible();
+  await expect(status).not.toHaveText('8 rows shown.');
+  await expect(ask.getByRole('group', { name: 'Query result table' })).toHaveCount(0);
+  await ask.getByRole('button', { name: /^Who owns what share/ }).click();
+  await ask.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(status).toHaveText('9 rows shown.');
+});

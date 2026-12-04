@@ -542,6 +542,11 @@ def _what_if(args: argparse.Namespace, root: Path) -> int:
     if (args.era is not None) != (args.death is not None):
         raise ValueError("give --era with --death")
     raw = load_family(path, root)
+    tracts = sorted({h["tract"] for h in raw["holdings"]})
+    if args.tract is not None and args.tract not in tracts:
+        raise ValueError(
+            f"no tract {args.tract} in {args.family}. Its tracts are: {', '.join(tracts)}"
+        )
     with closing(build_graph(raw, load_rules(root), args.development)) as graph:
         day = date.today() + timedelta(days=1) if args.dies_tomorrow is not None else None
         answer = graph.what_if(

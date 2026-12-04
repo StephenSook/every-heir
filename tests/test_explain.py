@@ -106,7 +106,8 @@ def test_readme_matches_the_profile_shape(relate_on_path: None) -> None:
 
 @pytest.mark.parametrize(
     ("tract", "as_of", "count"),
-    [("reed-premises", "1900-01-01", 2), ("absent-tract", "1920-12-31", 0)],
+    # An unknown tract is named and refused: tests/test_cli_unknown_ids.py.
+    [("reed-premises", "1900-01-01", 2), ("reed-premises", "1920-12-31", 8)],
 )
 def test_explain_passes_tract_and_date(
     relate_on_path: None, tract: str, as_of: str, count: int
