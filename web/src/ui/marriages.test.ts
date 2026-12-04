@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
 import { parseFamilyFile, serializeFamilyFile } from './family-file';
-import { holderMarriages, marriageCalls, noSpouseLines, openedMarriages, savedMarriages } from './marriages';
+import {
+  holderMarriages, marriageCalls, noSpouseLines, openedMarriages, repeatedMarriage, savedMarriages, sexConflict,
+} from './marriages';
 
 const holder = 'holder';
 const rows = [
@@ -55,4 +57,20 @@ test("a saved file keeps the first holder's marriage and an heir's marriage, and
   expect(opened).toEqual(marriages);
   // The first holder's own death still sees only the first holder's widow.
   expect(holderMarriages(opened, holder)).toEqual([{ spouse: 'w', sex: 'F' }]);
+});
+
+test('the same two people entered twice, in either order, are one marriage entered twice', () => {
+  const row = (id: string, partner: string, spouse: string, sex: 'F' | 'M' = 'F') => ({ id, partner, spouse, sex });
+  expect(repeatedMarriage([row('m1', holder, 'w'), row('m2', holder, 'w')])?.id).toBe('m2');
+  expect(repeatedMarriage([row('m1', 'a', 'w'), row('m2', 'w', 'a', 'M')])?.id).toBe('m2');
+  // A widow of two heirs who died one after the other was in two marriages, both real.
+  expect(repeatedMarriage([row('m1', 'a', 'w'), row('m2', 'b', 'w')])).toBeUndefined();
+  expect(repeatedMarriage([row('m1', holder, ''), row('m2', holder, '')])).toBeUndefined();
+});
+
+test('a spouse in two marriages keeps one sex', () => {
+  const row = (id: string, partner: string, sex: '' | 'F' | 'M') => ({ id, partner, spouse: 'w', sex });
+  expect(sexConflict([row('m1', 'a', 'F'), row('m2', 'b', 'F')])).toBeUndefined();
+  expect(sexConflict([row('m1', 'a', 'F'), row('m2', 'b', 'M')])).toBe('w');
+  expect(sexConflict([row('m1', 'a', 'F'), row('m2', 'b', '')])).toBeUndefined();
 });

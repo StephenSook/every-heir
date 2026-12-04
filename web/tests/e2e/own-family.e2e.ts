@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import copy from '../../../docs/refusals.json' with { type: 'json' };
 import type { WorkerRequest } from '../../src/engine/protocol';
@@ -440,7 +441,7 @@ test('refuses the same spouse in two marriages before working out shares', async
   await secondMarriage.getByLabel('Surviving spouse').selectOption({ label: 'Wife' });
   await secondMarriage.getByLabel("Spouse's sex").selectOption('F');
 
-  const message = 'Wife is in more than one marriage. Enter each marriage once.';
+  const message = 'Parent and Wife are in more than one marriage row. Enter each marriage once.';
   const election = page.getByRole('combobox', { name: "Widow's election" });
   const marriageAlert = marriages.getByRole('alert');
   await expect(marriageAlert).toBeVisible();
@@ -601,4 +602,44 @@ test('clears the widow election when a different spouse qualifies', async ({ pag
 
   await page.getByRole('button', { name: 'Work out shares' }).click();
   await expect(page.getByRole('alert')).toContainText('election_unknown');
+});
+
+test('the Married to picker tells a first holder and an heir with the same name apart', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await fillOwnFamily(page);
+  await page.getByLabel('First holder', { exact: true }).fill('Alex');
+  await page.getByRole('group', { name: 'Heir 1', exact: true }).getByLabel('Name or role').fill('Alex');
+  const picker = page.getByRole('group', { name: 'Marriage 1', exact: true }).getByLabel('Married to');
+  const labels = (await picker.locator('option').allTextContents()).map((text) => text.trim());
+  expect(labels.filter((text) => text.startsWith('Alex'))).toEqual(['Alex (1)', 'Alex (2)']);
+  await expect(picker.locator('option:checked')).toHaveText('Alex (1)');
+});
+
+test("a widow's election is not saved once no widow of the first holder is entered", async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  await page.getByLabel('Date of death or range').fill('1940-05-01');
+  await eligibility.selectOption('yes');
+  const election = page.getByRole('combobox', { name: "Widow's election" });
+  await election.selectOption('dower');
+  // The widow is married to the child instead, so the first holder's death has no widow.
+  await page.getByRole('group', { name: 'Marriage 1', exact: true }).getByLabel('Married to').selectOption({ label: 'Child' });
+  await expect(election).toHaveCount(0);
+  const [download] = await Promise.all([page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Save family file' }).click()]);
+  const saved = JSON.parse(await readFile(await download.path(), 'utf8')) as { electionAnswer: string };
+  expect(saved.electionAnswer).toBe('');
+});
+
+test('a refusal card leaves when a marriage changes', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await fillOwnFamily(page);
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  const card = page.getByRole('alert').filter({ hasText: 'inheritance_unconfirmed' });
+  await expect(card).toBeVisible();
+  await page.getByRole('group', { name: 'Marriage 1', exact: true }).getByLabel('Married to').selectOption({ label: 'Child' });
+  await expect(card).toHaveCount(0);
 });

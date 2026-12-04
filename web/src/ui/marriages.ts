@@ -47,3 +47,28 @@ export function openedMarriages(rows: FamilyFileValues['marriages'], holder: str
     id: newId(), partner: partner === undefined ? holder : heirId(partner), spouse: heirId(spouse), sex,
   }));
 }
+
+/** The first row whose two people an earlier row already married, in either order. One person can
+ * be in two marriages to different people, such as a widow of two heirs who died one after the other. */
+export function repeatedMarriage(rows: readonly MarriageRow[]): MarriageRow | undefined {
+  const seen = new Set<string>();
+  return rows.find(({ partner, spouse }) => {
+    if (!partner || !spouse) return false;
+    const pair = JSON.stringify([partner, spouse].sort());
+    if (seen.has(pair)) return true;
+    seen.add(pair);
+    return false;
+  });
+}
+
+/** A spouse entered with two different sexes in two marriages, by id. */
+export function sexConflict(rows: readonly MarriageRow[]): string | undefined {
+  const sexes = new Map<string, string>();
+  return rows.find(({ spouse, sex }) => {
+    if (!spouse || !sex) return false;
+    const known = sexes.get(spouse);
+    if (known && known !== sex) return true;
+    sexes.set(spouse, sex);
+    return false;
+  })?.spouse;
+}
