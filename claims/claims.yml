@@ -892,7 +892,7 @@
   status: WIRED
 - id: family-entry-screen
   surface: "README.md"
-  says: "Before a call reaches the graph, the server refuses text that reads like an instruction to a model, text with characters that don't show and text over 200 characters, and it names the field."
+  says: "Before a call reaches the graph, the server refuses text with the common shapes of an instruction to a model, like a role prefix, \"ignore the previous instructions\", a chat tag, a link or a tool name."
   technology: "MCP text screen"
   proof: "def screen_problem("
   in: ["src/everyheir/mcp_server.py"]

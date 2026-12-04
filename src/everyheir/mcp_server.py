@@ -76,8 +76,8 @@ INSTRUCTION = re.compile(
             r"\b(?:ignore|disregard|forget|override)\b.{0,40}?"
             r"\b(?:instructions?|prompts?|rules|messages?|above|previous|prior)\b",
             # The text arrives with each whitespace run folded to one space (screen_problem).
-            # Bounded runs keep this linear.
-            r"\b(?:system|assistant|developer)[ _-]{0,4}(?:prompt|message)?[ ]?:",
+            # One separator run, then at most one space: linear, and any run length matches.
+            r"\b(?:system|assistant|developer)[ _-]*(?:prompt|message)?[ ]?:",
             r"</?\s*(?:system|instructions?|assistant|user|tool)\b",
             r"\[/?(?:inst|system)\]",
             r"<\|",

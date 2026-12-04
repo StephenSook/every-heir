@@ -4908,3 +4908,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `HIDDEN_RANGES` in `src/everyheir/mcp_server.py` now lists every Default_Ignorable_Code_Point range in Unicode's DerivedCoreProperties, 4,174 code points, plus the blank braille cell.
 - Why: from the Codex security review round 2 of the screen. U+2065 and U+FFF0 to U+FFF8 are unassigned, so the category check missed them, and `reed` plus U+2065 was stored and read back as a second person who looks like `reed`.
 - Checked: three new cases in `tests/test_mcp_screen.py` failed first, then passed. The screen and server tests pass (54).
+
+### The role prefix takes any separator run, and the README claims shapes, not every instruction
+
+- What: the role-prefix pattern in `src/everyheir/mcp_server.py` takes a run of any length of spaces, underscores or hyphens. That's still linear, because one run is followed by at most one space. README.md's screen sentence now says the server refuses text with the common shapes of an instruction (a role prefix, "ignore the previous instructions", a chat tag, a link or a tool name). It adds that a list of shapes can't catch every instruction, which is why the server also tells the client that entered text is data. The `family-entry-screen` ledger row follows.
+- Why: from the Codex security review round 3, the last round. Five underscores between `system` and `prompt` passed. The README said the server refuses text that reads like an instruction, but "Please alphabetize these names." passes.
+- Checked: two new instruction shapes and a 64,000-underscore timing case in `tests/test_mcp_screen.py`. A new test in `tests/test_readme.py` holds the narrowed wording and confirms the plain instruction still passes the screen. The new tests failed first, then passed. The screen, README and ledger tests pass (97). The fact sheet, `verify.py` and the command reference are current.
