@@ -130,6 +130,9 @@ button[aria-disabled="true"] {
 .refusal-toast p { margin-block: var(--s-2); }
 .refusal-toast code { color: var(--lime); }
 .refusal-heading { margin-block-end: var(--s-2); }
+/* A death the engine could not work out, on the land from the start. */
+.land-stop { max-width: 46rem; }
+.land-stop-reason + .land-stop-reason { margin-block-start: var(--s-3); padding-block-start: var(--s-3); border-block-start: 1px solid var(--slate); }
 .refusal-heading span { margin-inline-end: var(--s-2); }
 
 .replay-change {

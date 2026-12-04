@@ -1,5 +1,9 @@
 # Web changes
 
+## 2026-12-04
+
+- A court family none of whose deaths can be worked out (Bell v. Carter, Brittain Bros. Co. v. Davis, Hughes v. Heard, Payton v. Johnson) no longer counts its first holders in the headline. It says "Shares are not worked out.", and each stopped death shows a stop card with its refusal code, the reason and the fix from docs/refusals.json.
+
 ## 2026-12-03
 
 - The court example keeps a court record's death range for an heir (Rachel Norman Reed, some time in 1920) instead of entering the first day; a date inside the range refuses as_of_unclear.

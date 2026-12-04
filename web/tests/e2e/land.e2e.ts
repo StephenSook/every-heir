@@ -11,14 +11,15 @@ const dates = Object.keys(reed.expected).sort();
 const first = Number(dates[0].slice(0, 4));
 const last = Number(dates.at(-1)!.slice(0, 4));
 
-test('court_family_param_opens_each_export', async ({ page }) => {
+test('court_family_param_opens_each_export', async ({ page }, testInfo) => {
   test.slow();
   const dist = new URL('../../dist/', import.meta.url);
   const receipt = JSON.parse(readFileSync(new URL('build.json', dist), 'utf8')) as BuildReceipt;
   const catalogue = JSON.parse(readFileSync(new URL('../../../docs/refusals.json', import.meta.url), 'utf8')) as {
-    refusals: { code: string; reason: string }[];
+    refusals: { code: string; reason: string; fix: string }[];
   };
   const reasons = new Map(catalogue.refusals.map(({ code, reason }) => [code, reason]));
+  const fixes = new Map(catalogue.refusals.map(({ code, fix }) => [code, fix]));
   const paths = Object.keys(receipt.exports);
   expect(paths).toHaveLength(9);
   const withoutSettledDeaths: string[] = [];
@@ -40,7 +41,9 @@ test('court_family_param_opens_each_export', async ({ page }) => {
       const rows = latest ? expectedHoldings(family, latest) : family.facts.held.map(parseShare);
       const smallest = rows.reduce((a, b) => a.num * b.den <= b.num * a.den ? a : b);
       const owners = rows.length === 1 ? '1 owner' : `${rows.length} owners`;
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${owners}. Smallest share ${smallest.num}/${smallest.den}.`);
+      // A family none of whose deaths is worked out never counts its first holders as an answer.
+      await expect(page.getByRole('heading', { level: 1 }))
+        .toHaveText(latest ? `${owners}. Smallest share ${smallest.num}/${smallest.den}.` : 'Shares are not worked out.');
       await expect(page.locator('.land-stage .land-strip')).toBeVisible();
       await expect(page.locator('.family button[data-person]').first()).toBeVisible();
       await expect(page.getByRole('button', { name: 'Edit family', exact: true })).toBeVisible();
@@ -62,6 +65,15 @@ test('court_family_param_opens_each_export', async ({ page }) => {
       const notices = page.getByText(/'s death is not worked out:/);
       await expect(notices).toHaveCount(refusalLines.length);
       if (refusalLines.length) await expect(notices).toHaveText(refusalLines);
+      // Each stopped death is one stop card: every code with its catalogue fix.
+      const stopped = family.deaths.filter(({ settled }) => !settled);
+      await expect(page.locator('[data-stopped-death]')).toHaveCount(stopped.length);
+      for (const { person, codes } of stopped) {
+        const card = page.locator(`[data-stopped-death="${person}"]`);
+        await expect(card.locator('code')).toHaveText([...new Set(codes)]);
+        for (const code of new Set(codes)) await expect(card).toContainText(fixes.get(code)!);
+      }
+      if (id === 'brittain-bros-v-davis') await expectAccessible(page, testInfo);
       expect(errors).toEqual([]);
     });
   }

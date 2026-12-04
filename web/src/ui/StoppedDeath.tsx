@@ -1,0 +1,25 @@
+import { deathNotWorkedOut, deathRefusalFix } from './refusal-text';
+
+// One dark stop card per death the engine could not work out: each refusal code, the reason from
+// docs/refusals.json and its fix. It is on the page from the start, so it is not an alert.
+export function StoppedDeath({ person, name, codes, about, typedIn }: {
+  person: string;
+  name: string;
+  codes: string[];
+  // An own family's stopped death says who each reason is about, index for index with codes.
+  about: (string | null)[];
+  typedIn: boolean;
+}) {
+  return <article class="refusal-toast land-stop" data-stopped-death={person}>
+    {[...new Set(codes)].map((code) => {
+      const who = codes.flatMap((other, index) => other === code && about[index] ? [about[index]!] : []);
+      const fix = deathRefusalFix(code, typedIn);
+      return <div key={code} class="land-stop-reason">
+        <code>{code}</code>
+        <p>{deathNotWorkedOut(name, code, typedIn)}</p>
+        {who.length > 0 && <p class="refusal-about">About {who.join(', ')}</p>}
+        {fix && <p>{fix}</p>}
+      </div>;
+    })}
+  </article>;
+}
