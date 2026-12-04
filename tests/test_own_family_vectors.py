@@ -69,3 +69,14 @@ def test_a_child_whose_death_range_starts_first_settles_after_the_parent() -> No
     assert case["settled"][1]["shares"] == {"g": "1/1"}
     assert case["owners"]["2013-01-01"] == {"g": "1/1"}
     assert case["unclear"] == {"2011-06-01": ["c"]}
+
+
+def test_a_spouse_born_after_the_death_is_refused_in_the_vectors() -> None:
+    """The page and both phones replay this case and must refuse the death the same way."""
+    import json
+
+    doc = json.loads((SCRIPT.parent / "own-family-vectors.json").read_text(encoding="utf-8"))
+    case = doc["cases"]["spouse_born_after"]
+    spouse = next(e["args"] for e in case["entries"] if e["args"].get("id") == "s")
+    assert spouse["born"] == ["2011-01-01", "2011-01-01"]
+    assert case["settled"] == [{"person": "x", "refused_codes": ["spouse_born_after"]}]

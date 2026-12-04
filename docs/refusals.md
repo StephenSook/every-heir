@@ -1,6 +1,6 @@
 # Refusals
 
-Every Heir stops and names the reason when the record can't settle a question, instead of guessing. This page lists all 48 refusal codes. Each code has a reason and a step to take.
+Every Heir stops and names the reason when the record can't settle a question, instead of guessing. This page lists all 49 refusal codes. Each code has a reason and a step to take.
 
 It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and `--check` fails when it's stale. Not legal advice.
 
@@ -55,6 +55,7 @@ A death is checked in steps. A missing death date, a problem with its rule era, 
 | `shares_count_unsettled` | The law is not settled on whether the spouse counts as one of the shares here, and the two readings give different shares. | Nothing you can add changes this. The engine will not pick a reading. |
 | `shares_do_not_sum` | The shares for this death do not add up to exactly 1. | Nothing you can add changes this. This is the engine checking its own work. |
 | `simultaneous_death_rule_unread` | No evidence shows who died first, and no rule for deaths in that order has been read for this date. | Nothing you can add changes this. A rule for this period has to be read first. |
+| `spouse_born_after` | A spouse's recorded birth comes after this person died, so they can't have been married at the death. The engine does not settle it. | Check the spouse's birth date and the marriage. |
 | `spouse_not_covered` | This era's rule covers widows only, and this spouse is not recorded as one. | Check the spouse's sex in the record. |
 | `survivorship_unclear` | The record does not show whether someone outlived the person who died. | Add a date when they were known to be alive, if the record shows one. |
 | `two_lines_of_descent` | Someone descends from this person by more than one line. That case is not built yet. | Nothing you can add changes this. This case is not built yet. |

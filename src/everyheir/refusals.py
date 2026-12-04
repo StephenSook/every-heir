@@ -65,6 +65,11 @@ WORDING: dict[str, tuple[str, str]] = {
         " built yet, so the engine does not settle this death.",
         "Check the birth date.",
     ),
+    "spouse_born_after": (
+        "A spouse's recorded birth comes after this person died, so they can't have been married"
+        " at the death. The engine does not settle it.",
+        "Check the spouse's birth date and the marriage.",
+    ),
     "chain_too_deep": (
         "A share would pass through more than 30 deaths in a row, more than the engine follows.",
         NO_FAMILY_FIX + " The engine stops rather than cut a share's path short.",

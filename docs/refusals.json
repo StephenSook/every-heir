@@ -298,6 +298,14 @@
       "fix": "Nothing you can add changes this. A rule for this period has to be read first."
     },
     {
+      "code": "spouse_born_after",
+      "when": [
+        "settle"
+      ],
+      "reason": "A spouse's recorded birth comes after this person died, so they can't have been married at the death. The engine does not settle it.",
+      "fix": "Check the spouse's birth date and the marriage."
+    },
+    {
       "code": "spouse_not_covered",
       "when": [
         "settle"

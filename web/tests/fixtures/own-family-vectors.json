@@ -1191,6 +1191,82 @@
           "rachel-norman-reed"
         ]
       }
+    },
+    "spouse_born_after": {
+      "entries": [
+        {
+          "call": "add_person",
+          "args": {
+            "id": "x",
+            "name": "first holder",
+            "died": [
+              "2010-01-01",
+              "2010-01-01"
+            ],
+            "sex": "M"
+          }
+        },
+        {
+          "call": "add_holding",
+          "args": {
+            "person": "x",
+            "tract": "tract",
+            "tract_name": "the home place",
+            "num": 1,
+            "den": 1
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "s",
+            "name": "spouse",
+            "born": [
+              "2011-01-01",
+              "2011-01-01"
+            ],
+            "alive_on": "2012-01-01",
+            "sex": "F"
+          }
+        },
+        {
+          "call": "add_marriage",
+          "args": {
+            "a": "x",
+            "b": "s"
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "c",
+            "name": "child c",
+            "alive_on": "2012-01-01"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "c",
+            "parent": "x"
+          }
+        }
+      ],
+      "settled": [
+        {
+          "person": "x",
+          "refused_codes": [
+            "spouse_born_after"
+          ]
+        }
+      ],
+      "owners": {
+        "2011-01-01": {
+          "x": "1/1"
+        }
+      },
+      "quotes": {},
+      "assumptions": {}
     }
   }
 }
