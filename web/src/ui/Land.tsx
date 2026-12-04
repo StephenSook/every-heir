@@ -19,9 +19,9 @@ import { LateHeirReplay, lateHeirId } from './LateHeirReplay';
 import { ModelTestTable } from './ModelTestTable';
 import { PathView } from './PathView';
 import { RefusalCatalog } from './RefusalCatalog';
-import { deathNotWorkedOut } from './refusal-text';
 import { RefusalToast } from './RefusalToast';
 import { SignatureList, WorksheetHref } from './SignatureList';
+import { StoppedDeath } from './StoppedDeath';
 import { StoreDownloads } from './StoreDownloads';
 import { restoreFocusLater } from './focus';
 import { UnderTheHood } from './UnderTheHood';
@@ -139,6 +139,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const { dates, ticksByYear, ticks } = useMemo(() => deathTimeline(facts, deaths, !!privateFamily), [facts, deaths, privateFamily]);
   const unclear = snapshot.unclear.length > 0;
   const rows = unclear ? [] : snapshot.rows;
+  // A court family none of whose deaths could be worked out: the land shows the first holding, and
+  // the headline says the shares are not worked out instead of counting the first holders.
+  const stoppedFamily = !privateFamily && deaths.length > 0 && deaths.every(({ settled }) => !settled);
   const firstYear = ticks.length ? ticks[0].year - 1 : undefined;
   const startDate = useMemo(() => firstYear === undefined ? undefined : replayStart(firstYear, facts), [firstYear, facts]);
   // The replay's first step: the first holding, before any recorded death.
@@ -401,20 +404,15 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   return <>
     {menu}
     <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={shownDate} beforeDeaths={atStart}
-      rows={rows} unclear={unclear} editStopped={notices.length > 0 && !replayMode}
+      rows={rows} unclear={unclear} stopped={stoppedFamily} editStopped={notices.length > 0 && !replayMode}
       // The sealed court check's counts, one tap from the first screen. A private family has none.
       chip={privateFamily ? undefined : <a class="court-chip" href="#/check">{courtChip}</a>} />
-    {deaths.filter(({ settled }) => !settled).flatMap((death) => {
+    {deaths.filter(({ settled }) => !settled).map((death) => {
       const { person, codes } = death;
       // An own family's stopped death says who each reason is about.
       const about = 'about' in death && Array.isArray(death.about) ? death.about as (string | null)[] : [];
-      return [...new Set(codes)].flatMap((code) => {
-        const who = codes.flatMap((other, index) => other === code && about[index] ? [about[index]!] : []);
-        return [
-          <p key={`${person}/${code}`}>{deathNotWorkedOut(names.get(person) ?? person, code, !!privateFamily)}</p>,
-          ...(who.length ? [<p key={`${person}/${code}/about`} class="refusal-about">About {who.join(', ')}</p>] : []),
-        ];
-      });
+      return <StoppedDeath key={person} person={person} name={names.get(person) ?? person} codes={codes}
+        about={about} typedIn={!!privateFamily} />;
     })}
     {privateFamily && <p class="own-tract">{facts.tracts[0].name}</p>}
     {(!phone || firstYear !== undefined) && <div class="edit-actions">

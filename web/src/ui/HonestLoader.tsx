@@ -1,6 +1,10 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
-export type LoaderSteps = { engineBytes?: number; deaths?: number; shares?: number };
+// download: bytes of the engine received so far and its size from the build receipt, shown from
+// the first byte until the engine has started and reports its own size.
+export type LoaderSteps = { download?: { received: number; total: number }; engineBytes?: number; deaths?: number; shares?: number };
+
+const megabytes = (bytes: number) => (bytes / 1_000_000).toFixed(1);
 
 export function HonestLoader({ steps, dock, target, done }: {
   steps: LoaderSteps;
@@ -34,9 +38,12 @@ export function HonestLoader({ steps, dock, target, done }: {
     };
   }, [dock, target, done]);
 
-  if (steps.engineBytes === undefined) return null;
+  const { download, engineBytes } = steps;
+  if (engineBytes === undefined && !download) return null;
   return <div class="honest-loader" data-honest-loader="" role="status" ref={item}>
-    <span data-loader-step="engine">Engine {(steps.engineBytes / 1_000_000).toFixed(1)} MB</span>
+    {engineBytes === undefined
+      ? <span key="download" data-loader-step="download">Downloading engine {megabytes(download!.received)} of {megabytes(download!.total)} MB</span>
+      : <span key="engine" data-loader-step="engine">Engine {megabytes(engineBytes)} MB</span>}
     {steps.deaths !== undefined && <span data-loader-step="replayed">Replayed {steps.deaths} {steps.deaths === 1 ? 'death' : 'deaths'}</span>}
     {steps.shares !== undefined && <span data-loader-step="holdings">Checked {steps.shares} {steps.shares === 1 ? 'share' : 'shares'}</span>}
   </div>;

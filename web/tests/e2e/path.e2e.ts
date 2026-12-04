@@ -13,6 +13,28 @@ function shareButton(page: Page, owner: string) {
   return page.locator(`[data-owner="${owner}"]`).getByRole('button');
 }
 
+// Waits until a smooth scroll has stopped, so a check reads where the page ends up, not where it began.
+async function settleScroll(page: Page) {
+  await page.waitForFunction(() => new Promise((resolve) => {
+    const y = window.scrollY;
+    setTimeout(() => resolve(window.scrollY === y), 200);
+  }));
+}
+
+// On a desktop, choosing an owner brings the bar to just under the header, with the chosen segment
+// and the path's sum in the same view.
+async function expectPathInView(page: Page) {
+  await settleScroll(page);
+  const strip = page.locator('.land-stage > .land-strip');
+  await expect(page.locator('[data-share-path] [data-path-sum]')).toBeInViewport({ ratio: 1 });
+  await expect(strip.locator('.land-selected')).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => strip.evaluate((bar) => {
+    const header = document.querySelector('.site-header')!.getBoundingClientRect().bottom;
+    const top = bar.getBoundingClientRect().top;
+    return top >= header - 1 && top <= header + 40;
+  })).toBe(true);
+}
+
 test('every Reed owner path shows the same lines as the holdings CLI', async ({ page }) => {
   const date = '1920-12-31';
   const output = execFileSync('uv', ['run', '--frozen', 'everyheir', 'holdings', '--family', 'reed-v-norman', '--asof', date], {
@@ -95,6 +117,11 @@ test('jc_reed_has_two_lines_summing_to_five_eighths', async ({ page, viewport },
   await expect(panel.locator('[data-path-sum]')).toHaveText('1/2 + 1/8 = 5/8');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   expect(errors).toEqual([]);
+  // Opening the path can scroll the page smoothly. Once it settles, the buttons above the bar sit
+  // off the top and under the sticky header, and axe counts the off-screen part as a visible strip
+  // too small to tap, so it reads the page from the top.
+  await settleScroll(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
   await expectAccessible(page, testInfo);
   if (viewport && viewport.width <= 899) await page.keyboard.press('Escape');
   else await panel.getByRole('button', { name: 'Close path' }).click();
@@ -116,38 +143,26 @@ test('jc_reed_has_two_lines_summing_to_five_eighths', async ({ page, viewport },
   await expect(panel.locator('[data-path-step]')).toHaveCount(0);
 });
 
-test('desktop path shows the arithmetic without moving the land bar', async ({ page, viewport }) => {
+test('desktop path brings the arithmetic into view under the land bar', async ({ page, viewport }) => {
   test.skip(!viewport || viewport.width < 900, 'Desktop path only');
   const transfers = ["× 1/2 of J. J. Reed's 1/1", "× 1/4 of Rachel Norman Reed's 1/2"];
   const product = '1/1 × 1/2 × 1/4 = 1/8';
   await page.goto('./#/?asof=1920-12-31');
   await expectReady(page);
   await expect(page.locator('[data-holdings-asof="1920-12-31"]')).toBeVisible();
-  // Open from the owner row, which is on screen at the top of the page, so the test never scrolls.
   const row = page.locator('.land-owners [data-owner="jc-reed"] button');
   await expect(row).toBeInViewport();
-  const scrollY = await page.evaluate(() => window.scrollY);
-  expect(scrollY).toBe(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await row.click();
 
   const panel = page.locator('[data-share-path]');
   const title = panel.getByRole('heading', { name: 'J. C. Reed', exact: true });
   await expect(title).toBeFocused();
   await expect(title).toBeInViewport();
-  expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
-  const sumBox = await panel.locator('[data-path-sum]').evaluate((bar) => {
-    const { top, bottom } = bar.getBoundingClientRect();
-    return { top, bottom };
-  });
-  expect(sumBox.top).toBeGreaterThanOrEqual(0);
-  expect(sumBox.bottom).toBeLessThanOrEqual(viewport!.height);
+  await expectPathInView(page);
   const landBar = page.locator('.land-stage > .land-strip');
-  const top = await landBar.evaluate((bar) => bar.getBoundingClientRect().top);
-  expect(top).toBeGreaterThanOrEqual(0);
-  expect(top).toBeLessThan(viewport!.height);
   const selected = landBar.locator('.land-selected');
   await expect(selected).toHaveAttribute('data-segment-owners', '["jc-reed"]');
-  await expect(selected).toBeInViewport();
   await expect(page.locator('.land-rail')).toHaveCSS('position', 'sticky');
 
   const lines = panel.locator('.path-line');
@@ -205,6 +220,106 @@ test('desktop path shows the arithmetic without moving the land bar', async ({ p
     expect(await reading.textContent()).toBe(quote.reading_text);
     expect(await reading.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
   }
+});
+
+test('laptop_path_opens_in_view_from_the_bar_and_the_owner_route', async ({ page, viewport }, testInfo) => {
+  test.skip(!viewport || viewport.width < 900, 'Desktop path only');
+  // The size where the panel used to open below the fold. The owner list starts below the fold
+  // here, so the test chooses from the bar, which is on screen. Reduced motion makes the scroll
+  // instant, so each check reads where the page ends up.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  await expect(page.locator('[data-holdings-asof="1920-12-31"]')).toBeVisible();
+  const strip = page.locator('.land-stage > .land-strip');
+  const segment = (owner: string) => strip.locator(`[data-segment-owners='["${owner}"]']`);
+  await expect(segment('jc-reed')).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await segment('jc-reed').click();
+  await expect(page.locator('[data-share-path]').getByRole('heading', { name: 'J. C. Reed', exact: true })).toBeFocused();
+  await expectPathInView(page);
+
+  // With the bar already under the header, another owner opens in the same place: no jump.
+  const scrollY = await page.evaluate(() => window.scrollY);
+  const other = reed.expected[asof].map(({ owner }) => owner).find((owner) => owner !== 'jc-reed')!;
+  // A mouse click where the segment is: locator.click() scrolls the page itself before clicking.
+  const box = (await segment(other).boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.getByRole('dialog', { name: names.get(other), exact: true }).locator('.path-result')).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+
+  // The judge path's step 2 link opens the owner route, which also brings the path into view.
+  await page.goto('./#/judge');
+  await expectReady(page);
+  await page.goto('./#/owner/jc-reed?asof=1920-12-31');
+  await expect(page.locator('[data-share-path]').getByRole('heading', { name: 'J. C. Reed', exact: true })).toBeVisible();
+  await expectPathInView(page);
+  // axe counts controls half under the sticky header as too small, so it reads the page from the top.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expectAccessible(page, testInfo);
+
+  // An owner link followed from an unclear date opens the panel only when the clear date's holdings
+  // arrive, and still brings it into view.
+  await page.goto('./#/?asof=1898-12-31');
+  await expect(page.locator('[data-holdings-asof="1898-12-31"]')).toBeVisible();
+  await expect(page.locator('[data-share-path]')).toHaveCount(0);
+  await page.goto('./#/owner/jc-reed?asof=1920-12-31');
+  await expect(page.locator('[data-share-path]').getByRole('heading', { name: 'J. C. Reed', exact: true })).toBeVisible();
+  await expectPathInView(page);
+});
+
+test('a_short_desktop_window_shows_the_path_rather_than_the_bar', async ({ page, viewport }) => {
+  test.skip(!viewport || viewport.width < 900, 'Desktop path only');
+  // Too short for the bar and the start of the path together.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 360 });
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  await expect(page.locator('[data-holdings-asof="1920-12-31"]')).toBeVisible();
+  // The keyboard path: the owner row's button, pressed with Enter.
+  await shareButton(page, 'jc-reed').focus();
+  await page.keyboard.press('Enter');
+  const panel = page.getByRole('dialog', { name: 'J. C. Reed', exact: true });
+  const title = panel.getByRole('heading', { name: 'J. C. Reed', exact: true });
+  await expect(title).toBeFocused();
+  await settleScroll(page);
+  await expect(panel.locator('[data-path-sum]')).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => title.evaluate((heading) =>
+    heading.getBoundingClientRect().top >= document.querySelector('.site-header')!.getBoundingClientRect().bottom)).toBe(true);
+});
+
+test('a_click_on_the_bar_opens_that_owners_path', async ({ page, viewport }, testInfo) => {
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  await expect(page.locator('[data-holdings-asof="1920-12-31"]')).toBeVisible();
+  const strip = page.locator('.land-stage > .land-strip');
+  const segment = strip.locator('[data-segment-owners=\'["jc-reed"]\']');
+  await expect(segment).toHaveCSS('cursor', 'pointer');
+  await segment.click();
+  const panel = page.getByRole('dialog', { name: 'J. C. Reed', exact: true });
+  await expect(panel.locator('[data-path-sum]')).toHaveText('1/2 + 1/8 = 5/8');
+  await expect(segment).toHaveClass(/land-selected/);
+  const row = shareButton(page, 'jc-reed');
+  await expect(row).toHaveAttribute('aria-expanded', 'true');
+  // The click brings the bar under the header with a smooth scroll; axe reads the settled page from
+  // the top (the buttons above the bar end off-screen and under the header, which axe misreads).
+  await settleScroll(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expectAccessible(page, testInfo);
+  // Close returns focus to the owner row, the control the bar stands in for.
+  if (viewport && viewport.width <= 899) await page.keyboard.press('Escape');
+  else await panel.getByRole('button', { name: 'Close path' }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(row).toBeFocused();
+
+  // On a desktop a second click on the chosen segment closes the path, as the owner row does. A
+  // phone's path is a modal sheet over the bar.
+  if (viewport && viewport.width <= 899) return;
+  await segment.click();
+  await expect(panel).toBeVisible();
+  await segment.click();
+  await expect(panel).toHaveCount(0);
 });
 
 function committedStatutes() {

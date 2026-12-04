@@ -6,6 +6,24 @@ import { playLandCrossing, type LandCrossing } from '../motion/land-motion';
 import { dateText } from './answer';
 import { landPattern, layoutLandBar, orderLandRows, planLandLabels, segmentRows, type LandPattern } from './land-layout';
 
+// On a desktop the share path opens in the right column under the bar and the slider, which can
+// start near the bottom of a laptop screen. When less than this much of the panel is in the window,
+// bring the bar to just under the header, so the bar, the chosen segment and the start of the path
+// (its total and sum) are in one view. A phone opens the path as a full sheet instead.
+const panelInView = 240;
+
+function bringPathIntoView(stage: HTMLElement, panel: HTMLElement) {
+  if (matchMedia('(max-width: 899px)').matches) return;
+  const top = panel.getBoundingClientRect().top;
+  const header = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0;
+  if (top >= header && top <= innerHeight - panelInView) return;
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  // In a window too short for the bar and the start of the path together, show the path.
+  const margin = parseFloat(getComputedStyle(stage).scrollMarginBlockStart) || 0;
+  const fits = header + margin + top - stage.getBoundingClientRect().top + panelInView <= innerHeight;
+  (fits ? stage : panel).scrollIntoView({ block: 'start', behavior });
+}
+
 export function LandBar({ rows, asof, names, selected, select, family, path, signatures, children, newHeir,
   crossing, childLinks, lightLines, finishCrossing, refusal }: {
   rows: Holding[];
@@ -24,8 +42,10 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   lightLines: (owners: string[]) => void;
   finishCrossing: (crossing: LandCrossing) => void;
 }) {
+  const stage = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const rail = useRef<HTMLDivElement>(null);
+  const ownerRail = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const detailStrip = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -77,9 +97,23 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   useLayoutEffect(() => {
     if (detailStrip.current) detailStrip.current.style.gridTemplateColumns = detailColumns;
   }, [openTail, detailColumns]);
+  // Runs after the path panel has opened (a child's layout effect runs first): when an owner is
+  // chosen, or when a chosen owner's panel first shows (an owner link opened on an unclear date).
+  const pathShown = !!path;
+  useLayoutEffect(() => {
+    const panel = selected ? ownerRail.current?.querySelector<HTMLElement>('[data-share-path]') : undefined;
+    if (panel) bringPathIntoView(stage.current!, panel);
+  }, [selected, pathShown]);
+
+  // A click on the bar chooses the same owner as the owner list. The list stays the keyboard and
+  // screen reader control: it holds the button the path's Close returns focus to.
+  function chooseFromBar(owner: string) {
+    const button = ownerRail.current?.querySelector<HTMLButtonElement>(`[data-owner="${CSS.escape(owner)}"] button`);
+    if (button) select(owner, button);
+  }
 
   return <>
-    <div class="land-stage" aria-hidden="true">
+    <div class="land-stage" aria-hidden="true" ref={stage}>
       <div class={refusal ? 'land-strip land-strip-empty' : 'land-strip'} ref={strip}>
         {/* With no shares to draw, one plain line instead of an empty box. The stop card beside or
             below the bar gives the reason, so this stays out of the reading order. */}
@@ -90,7 +124,8 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
           return <span key={owner ?? segment.kind} data-segment={segment.kind}
             data-pattern={pattern} data-segment-owners={JSON.stringify(owners)}
             data-new-heir={owner !== undefined && owner === newHeir || undefined}
-            class={owner && owner === selected ? 'land-selected' : ''} />;
+            class={owner && owner === selected ? 'land-selected' : ''}
+            onClick={owner ? () => chooseFromBar(owner) : segment.kind === 'tail' ? () => setOpenTail(!openTail) : undefined} />;
         })}
       </div>
       <div class="land-motion" ref={overlay} />
@@ -108,10 +143,12 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
     {tail && <button type="button" class="tail-toggle" aria-expanded={openTail}
       onClick={() => setOpenTail(!openTail)}>{tail.members.length} small {tail.members.length === 1 ? 'share' : 'shares'}</button>}
     {tail && openTail && <div class="land-strip land-strip-detail" ref={detailStrip} aria-hidden="true">
-      {tail.members.map(({ row }) => <span key={row.owner} data-segment="owner" data-pattern={patterns.get(row.owner)} />)}
+      {tail.members.map(({ row }) => <span key={row.owner} data-segment="owner" data-pattern={patterns.get(row.owner)}
+        data-segment-owners={JSON.stringify([row.owner])} class={row.owner === selected ? 'land-selected' : ''}
+        onClick={() => chooseFromBar(row.owner)} />)}
     </div>}
     <div class="land-details">
-      <div class="land-rail">
+      <div class="land-rail" ref={ownerRail}>
         {path}
         {signatures}
         {refusal ?? <ol class="land-owners" role="list" aria-label={asof ? `Owners of the tract on ${dateText(asof)}` : 'Original owners of the tract'}
