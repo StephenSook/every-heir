@@ -107,6 +107,7 @@ export function AskGraph({ defaults, send, scope = '' }: {
         </label>)}
       </div>}
       <button class="record-action" type="submit" disabled={!statement.trim()} aria-disabled={running}>Run</button>
+      {running && <button type="button" onClick={() => { void send({ kind: 'ask_stop' }); }}>Stop</button>}
     </form>
     <section aria-labelledby={`${id}-results`}>
       <h3 id={`${id}-results`}>Results</h3>

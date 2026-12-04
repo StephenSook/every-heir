@@ -5019,3 +5019,13 @@ One entry per change: what changed, why, and how it was checked.
   Only when the replay fails does the engine stay stopped, with "The engine stopped. Reload to start it again."
 - Why: from the orchestrator's measurement. A heavy query that stopped or hung the worker left the Ask box dead until a reload, in all six projects.
 - Checked: `web/src/engine/client.test.ts` drives a fake worker. It covers a timeout replaying only the state-changing requests with the engine bytes intact, a query that answers in time, a fatal reply, Stop during a query and with none running, and a replay that fails. CI runs the vitest cases.
+
+### The Ask box has a Stop button, and the page restarts the worker it needs
+
+- What: `web/src/main.tsx` hands `connectWorker` a factory for the same worker file, so the client can start a new one, and sends `ask_stop` straight to the client, past the queue the running query holds. `web/src/ui/AskGraph.tsx` shows a Stop button while a query runs. `web/tests/e2e/ask-runaway.e2e.ts` gains three cases on top of the two it already measured:
+  - an unbounded path is refused within 2 s with the fix;
+  - a seven-way cartesian count (about 1.8 billion rows on the 21-node graph) shows "The graph is ready again." within 20 s;
+  - Stop on that query shows "You stopped that query. The graph is ready again."
+  Each case then runs a simple query in the same page.
+- Why: from the orchestrator's measurement on 4ecc2ac. The Ask box stayed dead until a reload after a heavy query in all six projects.
+- Checked: the orchestrator's build runs `ask-runaway.e2e.ts` with the ask and judge specs on all six projects, because Node is blocked here.

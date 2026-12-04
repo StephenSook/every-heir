@@ -83,7 +83,9 @@ async function start(load: FamilyLoad) {
     }
     const { family, source, wasm } = assets;
     offlineSetup ??= startOffline((apply) => { applyUpdate.value = apply; });
-    const engine = connectWorker(new Worker(new URL('./engine/relate.worker.ts', import.meta.url), { type: 'module' }));
+    // A runaway Ask query ends this worker, and the client starts another from the same file.
+    const makeWorker = () => new Worker(new URL('./engine/relate.worker.ts', import.meta.url), { type: 'module' });
+    const engine = connectWorker(makeWorker(), { restart: makeWorker });
     load.engine = engine;
     const ready = await engine.send({ kind: 'init', wasm });
     if (ready.kind !== 'ready') {
@@ -125,6 +127,8 @@ async function start(load: FamilyLoad) {
     const client = engine;
     let pending: Promise<unknown> = Promise.resolve();
     const send: typeof client.send = (request) => {
+      // Stop goes straight to the client, because the query it stops is still at the head of the queue.
+      if (request.kind === 'ask_stop') return client.send(request);
       const reply = pending.then(() => client.send(request));
       pending = reply.catch(() => undefined);
       return reply;
