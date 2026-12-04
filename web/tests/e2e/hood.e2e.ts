@@ -203,3 +203,25 @@ test('hood_file_paths_break_only_after_a_slash', async ({ page }) => {
     for (const line of lines.slice(0, -1)) expect(line.endsWith('/'), lines.join(' | ')).toBe(true);
   }
 });
+
+test('hood_query_plan_scrolls_sideways_on_a_phone', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 900, 'The plan fits a desktop column.');
+  await page.goto('./');
+  await expectReady(page);
+  const hood = page.getByRole('region', { name: 'Under the hood' });
+  await hood.getByText('Under the hood', { exact: true }).click();
+  const live = hood.locator('.hood-live').filter({ has: page.getByRole('heading', { name: 'Live in this tab', exact: true }) });
+  await live.getByText('Query plan from Relate', { exact: true }).click();
+  const plan = live.locator('pre');
+  await expect(plan).toBeVisible();
+  const box = await plan.evaluate((pre) => {
+    const wider = pre.scrollWidth > pre.clientWidth;
+    pre.scrollLeft = pre.scrollWidth;
+    return { wider, scrolled: pre.scrollLeft > 0, right: pre.getBoundingClientRect().right,
+      page: document.documentElement.clientWidth, focusable: pre.tabIndex === 0 };
+  });
+  // The plan's last column is reached by scrolling the plan, by touch or keyboard, inside the page.
+  expect(box).toEqual({ wider: true, scrolled: true, right: expect.any(Number), page: expect.any(Number), focusable: true });
+  expect(box.right).toBeLessThanOrEqual(box.page);
+  await expect(plan).toContainText('DB hits');
+});

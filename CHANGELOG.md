@@ -5137,3 +5137,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: each file path in Under the hood (`cypher/store_constraints.cypher` and the rest) gets a break chance after each slash, so a path too long for a phone line breaks there first.
 - Why: the orchestrator's capture stills of 50da4d5 at 390 by 844. `cypher/store_constraints.cypher` put its last letter on a line of its own.
 - Checked: Playwright opens each Under the hood row and reads the lines the browser draws for its path. The text is unchanged, and every line but the last ends with a slash.
+
+### Pin the query plan's sideways scroll on a phone
+
+- What: a Playwright test for the Under the hood query plan at phone width. The plan's box is wider inside than out, scrolls to its last column, ends inside the page, takes keyboard focus, and holds the "DB hits" column. No page code changed: the plan's `<pre>` already scrolls (`overflow: auto`, `tabIndex={0}`).
+- Why: the orchestrator's capture stills of 50da4d5 at 390 by 844 show the plan cut at "DB hi". A still can't show a scroll box, and the box scrolls, so this pins the behaviour instead of changing it.
+- Checked: the test itself, at the phone project. It skips on desktop, where the plan fits its column.
