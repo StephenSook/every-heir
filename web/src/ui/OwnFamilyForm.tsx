@@ -121,10 +121,9 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
   // now. The form skips the browser's own check, which would stop at the first empty field.
   const shareFraction = shareParts(share);
   const shareOk = !!shareFraction && BigInt(shareFraction[2]) > 0n;
-  const holderOrTractMissing = !holder.trim() || !tract.trim();
   const problems = {
-    names: holderOrTractMissing || heirs.some(({ name }) => !name.trim())
-      ? 'Enter a name or role for each person and a name for the tract.' : '',
+    names: !holder.trim() || !tract.trim() ? 'Enter a name or role for the first holder and a name for the tract.' : '',
+    heirNames: heirs.some(({ name }) => !name.trim()) ? 'Enter a name or role for each heir.' : '',
     death: dates ? '' : deathDateMessage,
     share: shareOk ? '' : shareMessage,
     evidence: heirs.some(({ evidence, day }) => !evidence || !/^\d{4}-\d{2}-\d{2}$/.test(day))
@@ -138,8 +137,6 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
   };
   type Problem = keyof typeof problems;
   const hasProblems = Object.values(problems).some(Boolean);
-  // The names message sits with the first holder and tract when one of them is empty, else with the heirs.
-  const namesAt = holderOrTractMissing ? 'land' : 'heirs';
   const problemNote = (key: Problem) => checked && problems[key]
     ? <p class="own-error" id={`own-error-${key}`} role="alert"><span aria-hidden="true">! </span>{problems[key]}</p> : null;
   const marked = (bad: boolean, key: Problem) => checked && bad && problems[key]
@@ -462,7 +459,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
           <label>Date of death or range <input name="death" value={death} required maxLength={familyFieldLimits.death} placeholder="YYYY-MM-DD or two dates"
             {...marked(true, 'death')} onInput={(event) => { setDeath(event.currentTarget.value); setRefusal(undefined); }} /></label>
         </div>
-        {namesAt === 'land' && problemNote('names')}
+        {problemNote('names')}
         {problemNote('death')}
         {problemNote('share')}
       </fieldset>
@@ -474,7 +471,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
             <legend>Heir {index + 1}</legend>
             <div class="own-fields">
               <label>Name or role <input required maxLength={familyFieldLimits.name} value={heir.name} {...privateText}
-                {...marked(!heir.name.trim(), 'names')} onInput={(event) => { update({ name: event.currentTarget.value }); clearConsent(heir.id); setRefusal(undefined); }} /></label>
+                {...marked(!heir.name.trim(), 'heirNames')} onInput={(event) => { update({ name: event.currentTarget.value }); clearConsent(heir.id); setRefusal(undefined); }} /></label>
               <label>Survival evidence <select required value={heir.evidence} {...marked(!heir.evidence, 'evidence')}
                 onChange={(event) => {
                   update({ evidence: event.currentTarget.value as Heir['evidence'], dayTo: undefined });
@@ -497,7 +494,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
             }}>Remove heir</button>
           </fieldset>;
         })}
-        {namesAt === 'heirs' && problemNote('names')}
+        {problemNote('heirNames')}
         {problemNote('evidence')}
         <button type="button" onClick={() => setHeirs([...heirs, { id: crypto.randomUUID(), name: '', evidence: '', day: '' }])}>Add an heir</button>
       </fieldset>

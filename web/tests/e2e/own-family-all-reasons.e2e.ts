@@ -20,14 +20,23 @@ test('the form shows every problem with what was typed at once', async ({ page }
   await page.getByLabel('First holder', { exact: true }).fill('');
   await page.getByLabel('First holder share').fill('half');
   await page.getByLabel('Date of death or range').fill('last spring');
+  const heir = page.getByRole('group', { name: 'Heir 2' }).getByLabel('Name or role');
+  const heirName = await heir.inputValue();
+  await heir.fill('');
   await page.getByRole('button', { name: 'Work out shares' }).click();
+  // An empty heir name is named beside the heirs, not with the first holder.
+  const heirsGroup = page.getByRole('group', { name: 'Heirs', exact: true });
+  const heirAlert = heirsGroup.getByRole('alert').filter({ hasText: 'Enter a name or role for each heir.' });
+  await expect(heirAlert).toHaveCount(1);
+  await expect(heir).toHaveAttribute('aria-invalid', 'true');
+  await expect(heir).toHaveAccessibleDescription('Enter a name or role for each heir.');
   // One submit shows the empty name, the bad date and the bad share, each beside its field, and the
   // child link that hasn't been answered.
   const land = page.getByRole('group', { name: 'Land and first holder' });
   const holder = page.getByLabel('First holder', { exact: true });
   const share = page.getByLabel('First holder share');
   const death = page.getByLabel('Date of death or range');
-  const names = land.getByRole('alert').filter({ hasText: 'Enter a name or role for each person and a name for the tract.' });
+  const names = land.getByRole('alert').filter({ hasText: 'Enter a name or role for the first holder and a name for the tract.' });
   const dateAlert = land.getByRole('alert').filter({ hasText: deathDateMessage });
   const shareAlert = land.getByRole('alert').filter({ hasText: shareMessage });
   for (const alert of [names, dateAlert, shareAlert]) await expect(alert).toHaveCount(1);
@@ -50,7 +59,11 @@ test('the form shows every problem with what was typed at once', async ({ page }
   await expect(dateAlert).toHaveCount(1);
   await death.fill('2010-05-01');
   await expect(dateAlert).toHaveCount(0);
+  await heir.fill(heirName);
+  await expect(heirAlert).toHaveCount(0);
   await expect(page.getByText('Fix the marked fields above.')).toHaveCount(0);
+  // Filling the form scrolls a field under the sticky header, which axe reads as a small target.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await expectAccessible(page, testInfo);
 });
 
