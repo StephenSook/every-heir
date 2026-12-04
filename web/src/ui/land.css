@@ -376,6 +376,8 @@ main p.land-stopped-band {
 .path-sum { padding: var(--s-3); background: var(--lime); }
 
 @media (min-width: 900px) {
+  /* Choosing an owner scrolls the bar to just under the header (html's scroll padding). */
+  .land-stage { scroll-margin-block-start: var(--s-3); }
   .land-rail {
     position: sticky;
     inset-block-start: calc(var(--bar) + var(--s-3));

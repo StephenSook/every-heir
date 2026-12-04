@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- On a desktop, choosing an owner (from the bar, the owner list, a family card or a #/owner link) scrolls the bar to just under the header when less than 240 px of the path panel is in view, so the bar, the chosen segment and the path's sum show together on a 1280 x 720 laptop. A phone still opens the path as a full sheet.
 - A click on a segment of the share bar opens that owner's path, the same as the owner list, which stays the keyboard and screen reader control. A second click closes it.
 - On a slow first load the loader shows from the start of the engine download, with the megabytes received out of the engine's size, which build.json now records. A repeat visit or reduced motion has no intro, so it shows the download only when it takes longer than a second.
 - A court family none of whose deaths can be worked out (Bell v. Carter, Brittain Bros. Co. v. Davis, Hughes v. Heard, Payton v. Johnson) no longer counts its first holders in the headline. It says "Shares are not worked out.", and each stopped death shows a stop card with its refusal code, the reason and the fix from docs/refusals.json.

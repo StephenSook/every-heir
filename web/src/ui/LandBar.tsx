@@ -6,6 +6,21 @@ import { playLandCrossing, type LandCrossing } from '../motion/land-motion';
 import { dateText } from './answer';
 import { landPattern, layoutLandBar, orderLandRows, planLandLabels, segmentRows, type LandPattern } from './land-layout';
 
+// On a desktop the share path opens in the right column under the bar and the slider, which can
+// start near the bottom of a laptop screen. When less than this much of the panel is in the window,
+// bring the bar to just under the header, so the bar, the chosen segment and the start of the path
+// (its total and sum) are in one view. A phone opens the path as a full sheet instead.
+const panelInView = 240;
+
+function bringPathIntoView(stage: HTMLElement, panel: HTMLElement) {
+  if (matchMedia('(max-width: 899px)').matches) return;
+  const top = panel.getBoundingClientRect().top;
+  const header = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0;
+  if (top >= header && top <= innerHeight - panelInView) return;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  stage.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+}
+
 export function LandBar({ rows, asof, names, selected, select, family, path, signatures, children, newHeir,
   crossing, childLinks, lightLines, finishCrossing, refusal }: {
   rows: Holding[];
@@ -24,6 +39,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   lightLines: (owners: string[]) => void;
   finishCrossing: (crossing: LandCrossing) => void;
 }) {
+  const stage = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const rail = useRef<HTMLDivElement>(null);
   const ownerRail = useRef<HTMLDivElement>(null);
@@ -78,6 +94,11 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   useLayoutEffect(() => {
     if (detailStrip.current) detailStrip.current.style.gridTemplateColumns = detailColumns;
   }, [openTail, detailColumns]);
+  // Runs after the path panel has opened (a child's layout effect runs first).
+  useLayoutEffect(() => {
+    const panel = selected ? ownerRail.current?.querySelector<HTMLElement>('[data-share-path]') : undefined;
+    if (panel) bringPathIntoView(stage.current!, panel);
+  }, [selected]);
 
   // A click on the bar chooses the same owner as the owner list. The list stays the keyboard and
   // screen reader control: it holds the button the path's Close returns focus to.
@@ -87,7 +108,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   }
 
   return <>
-    <div class="land-stage" aria-hidden="true">
+    <div class="land-stage" aria-hidden="true" ref={stage}>
       <div class={refusal ? 'land-strip land-strip-empty' : 'land-strip'} ref={strip}>
         {/* With no shares to draw, one plain line instead of an empty box. The stop card beside or
             below the bar gives the reason, so this stays out of the reading order. */}
