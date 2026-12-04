@@ -5320,3 +5320,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `tests/test_refusals.py` takes `mcp_server.ENTRY_CODES` and `mcp_server.SCREEN_CODES` out of the codes it expects in `docs/refusals.json`, and asserts they stay out of it.
 - Why: the full suite failed on `already_married`, which the test read as a shipped code missing from the catalog. The entry server's codes stay out of that catalog because both phones bundle it and neither runs the server. The screen codes were only missed by the test's scanner, since they're passed through a variable. Naming the exception makes it a decision the test checks, not something the scanner happens not to see.
 - Checked: `tests/test_refusals.py` and `tests/test_mcp_repeat_marriage.py` pass.
+
+### Close the phone-width Ask test the merge left open
+
+- What: `web/tests/e2e/ask.e2e.ts` gets back the `});` that closes "the Ask results keep each cell on one line and scroll sideways on a phone".
+- Why: merging main into this branch put two tests that ended with the same line on either side of one conflict, and the resolution kept that line once. The orchestrator's typecheck stopped at line 172 with `'}' expected`, and Playwright with a syntax error, before any test ran.
+- Checked: a bracket count of the whole file with strings, comments and regular expressions stripped gives braces 75 and 75, parentheses 255 and 255, and six top-level tests that end at depth 0. No e2e file holds a conflict marker.

@@ -144,6 +144,7 @@ test('the Ask results keep each cell on one line and scroll sideways on a phone'
     expect(box.wider).toBe(true);
     expect(box.right).toBeLessThanOrEqual(box.page);
   }
+});
 
 test('an Ask result from before an edit is gone after it, and a new run reads the edited graph', async ({ page }) => {
   await page.goto('./#/judge');
