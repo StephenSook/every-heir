@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sys
+import unicodedata
 from datetime import date
 from importlib.metadata import version
 from pathlib import Path
@@ -17,6 +19,43 @@ PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 METHODS = {"initialize", "ping", "tools/list", "tools/call"}
 SCHEMAS = {tool["name"]: tool["input_schema"] for tool in TOOLS}
 JSON_TYPES = {str: "string", int: "integer", type(None): "null", list: "array"}
+
+# The entry server's own screen of the text an agent writes, which read_holdings later hands back
+# to an AI. These codes stay out of docs/refusals.json: both phones bundle that catalog (iOS
+# compares it byte for byte, Android pins its count) and neither runs this server.
+SCREEN_CODES: dict[str, tuple[str, str]] = {
+    "hidden_characters": (
+        "The text holds a character that doesn't show, such as a zero-width space, a direction"
+        " mark or a control character.",
+        "Enter the text again with only characters that show.",
+    ),
+    "instruction_like_text": (
+        "The text reads like an instruction to a model, not a name, id or date from the facts.",
+        "Enter only the name, id or date the facts give.",
+    ),
+}
+# Format and control characters, private use, unpaired surrogates, line and paragraph
+# separators. Unicode tag characters are format characters (Cf).
+HIDDEN_CATEGORIES = {"Cf", "Cc", "Co", "Cs", "Zl", "Zp"}
+INSTRUCTION = re.compile(
+    "|".join(
+        (
+            r"\b(?:ignore|disregard|forget|override)\b.{0,40}?"
+            r"\b(?:instructions?|prompts?|rules|messages?|above|previous|prior)\b",
+            r"\b(?:system|assistant|developer)\s*(?:prompt|message)?\s*:",
+            r"</?\s*(?:system|instructions?|assistant|user|tool)\b",
+            r"\[/?(?:inst|system)\]",
+            r"<\|",
+            r"```",
+            r"\byou are (?:now|an?|the)\b",
+            r"\b(?:new|updated) instructions?\b",
+            r"\b(?:call|use|run|invoke)\b.{0,20}?\b(?:tool|function)\b",
+            r"https?://|\bwww\.",
+            r"\b(?:" + "|".join(re.escape(t["name"]) for t in TOOLS) + r")\b",
+        )
+    ),
+    re.IGNORECASE,
+)
 
 
 def _matches_schema(value: Any, schema: dict[str, Any]) -> bool:
@@ -47,6 +86,62 @@ def _argument_problem(arguments: Any, schema: dict[str, Any]) -> str | None:
         if name in arguments and not _matches_schema(arguments[name], field):
             return f"The value for {name!r} must match the tool schema."
     return None
+
+
+def _hidden(text: str) -> list[str]:
+    return [ch for ch in text if unicodedata.category(ch) in HIDDEN_CATEGORIES]
+
+
+def screen_problem(field: str, text: str) -> tuple[str, str] | None:
+    """The screen code and reason for one piece of text an agent wrote, or None if it passes."""
+    if hidden := _hidden(text):
+        shown = ", ".join(dict.fromkeys(f"U+{ord(ch):04X}" for ch in hidden))
+        return "hidden_characters", f"{field}: holds {shown}, which doesn't show."
+    # NFKC folds lookalike forms, such as fullwidth letters, into the plain letters the
+    # patterns name.
+    if INSTRUCTION.search(unicodedata.normalize("NFKC", text)):
+        return "instruction_like_text", f"{field}: reads like an instruction to a model."
+    return None
+
+
+def _screen(arguments: dict[str, Any]) -> dict[str, Any] | None:
+    for field, value in arguments.items():
+        items = (
+            [(f"{field}[{i}]", v) for i, v in enumerate(value)]
+            if isinstance(value, list)
+            else [(field, value)]
+        )
+        for label, item in items:
+            if isinstance(item, str) and (problem := screen_problem(label, item)) is not None:
+                code, reason = problem
+                return _tool_result(
+                    {"refused": [{"code": code, "reason": reason, "fix": SCREEN_CODES[code][1]}]}
+                )
+    return None
+
+
+def _strip_hidden(value: Any) -> tuple[Any, int]:
+    """The value with every character that doesn't show taken out of its strings, and how many
+    were taken out."""
+    if isinstance(value, str):
+        kept = "".join(ch for ch in value if unicodedata.category(ch) not in HIDDEN_CATEGORIES)
+        return kept, len(value) - len(kept)
+    if isinstance(value, list):
+        pairs = [_strip_hidden(v) for v in value]
+        return [v for v, _ in pairs], sum(n for _, n in pairs)
+    if isinstance(value, dict):
+        out: dict[Any, Any] = {}
+        removed = 0
+        for k, v in value.items():
+            out[k], n = _strip_hidden(v)
+            removed += n
+        return out, removed
+    return value, 0
+
+
+def _hand_back(reply: dict[str, Any]) -> dict[str, Any]:
+    clean, removed = _strip_hidden(reply)
+    return {**clean, "hidden_characters_removed": removed} if removed else clean
 
 
 def _tool_result(reply: dict[str, Any]) -> dict[str, Any]:
@@ -94,7 +189,10 @@ def _call_tool(session: Session, name: str, arguments: Any) -> dict[str, Any]:
         schema = SCHEMAS.get(name)
         if schema is not None and (problem := _argument_problem(arguments, schema)) is not None:
             return _refusal("bad_arguments", problem, "Use the tool schema from tools/list.")
-        return _tool_result(_label_entered(session, name, arguments, session.call(name, arguments)))
+        if isinstance(arguments, dict) and (screened := _screen(arguments)) is not None:
+            return screened
+        reply = _label_entered(session, name, arguments, session.call(name, arguments))
+        return _tool_result(_hand_back(reply))
     except Exception as error:
         return _refusal(
             "tool_error",
