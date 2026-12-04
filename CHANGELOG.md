@@ -5062,3 +5062,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: step 3 of `docs/JUDGES.md` adds "It ends with questions for your lawyer." A new `judges-worksheet-questions` ledger row ties it to the "Questions for your lawyer" heading in `web/src/ui/Worksheet.tsx` and to the e2e test, renamed `worksheet_ends_with_questions_for_a_lawyer` to match the other ledger-named tests. The fact sheet counts the new row.
 - Why: the worksheet now lists those questions, so the itinerary would otherwise leave them out.
 - Checked: `claims_grep.py` exits 0, and the judges, ledger, fact-sheet, README and freeze-wording tests pass (76).
+
+### The judge criteria table says every client runs its queries from the same Cypher files
+
+- What: the "Relate and connected context" row of `docs/JUDGES.md` now says "every client runs its queries from the same cypher/ files". It used to say every client runs the same Cypher.
+- Why: from the final read of the judge-facing pages, approved by the orchestrator. The phones bundle 36 to 39 of the 51 files in `cypher/` (`docs/mobile.md`), so the old wording read wider than true. The fact sheet got the same change earlier tonight.
+- Checked: no ledger row or test pins that sentence. `claims_grep.py` exits 0, and the judges and freeze-wording tests pass.
