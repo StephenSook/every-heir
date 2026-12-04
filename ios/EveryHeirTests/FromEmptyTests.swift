@@ -79,12 +79,23 @@ final class FromEmptyTests: XCTestCase {
     }
 
     private struct Expect: Decodable {
+        /// One death settle_all settled.
+        struct Settled: Decodable, Equatable {
+            let person: String
+            let era: String
+            let shares: [String: String]
+        }
+
         var ok: Bool?
         var refused: String?
         var unchanged: Bool?
         var owners: [String: String]?
         var era: String?
         var shares: [String: String]?
+        /// settle_all: what it settled, and the death and codes it stopped at.
+        var settled: [Settled]?
+        var death: String?
+        var refused_codes: [String]?
     }
 
     private final class Marker {}
@@ -334,6 +345,25 @@ final class FromEmptyTests: XCTestCase {
                 XCTAssertEqual(
                     Dictionary(uniqueKeysWithValues: plan.shares.map { ($0.heir, $0.share.description) }),
                     step.expect.shares, label)
+            case "settle_all":
+                // The engine settles every death holding a share in cypher/deaths.cypher's order;
+                // the phone's settleAll does it for one tract, so it runs for each tract entered.
+                let tracts = vector.steps.filter { $0.call == "add_holding" && $0.expect.refused == nil }
+                    .compactMap(\.args.tract)
+                var settled: [Expect.Settled] = []
+                var stopped: StoreSettle.StoppedDeath?
+                for tract in tracts where stopped == nil {
+                    let result = try await StoreSettle.settleAll(of: tract, on: db)
+                    settled += result.plans.map { plan in
+                        Expect.Settled(
+                            person: plan.decedent, era: plan.eraID,
+                            shares: Dictionary(uniqueKeysWithValues: plan.shares.map { ($0.heir, $0.share.description) }))
+                    }
+                    stopped = result.stopped
+                }
+                XCTAssertEqual(settled, try XCTUnwrap(step.expect.settled), label)
+                XCTAssertEqual(stopped?.person, step.expect.death, label)
+                XCTAssertEqual(stopped?.reasons.map(\.code), step.expect.refused_codes, label)
             case "holdings":
                 let tract = try XCTUnwrap(step.args.tract)
                 let asOf = try XCTUnwrap(step.args.as_of)
@@ -345,10 +375,13 @@ final class FromEmptyTests: XCTestCase {
                 XCTFail("\(label): a call the test does not know")
             }
         }
-        XCTAssertEqual(vector.steps.count, 16)
+        XCTAssertEqual(vector.steps.count, 26)
         XCTAssertEqual(
             counts,
-            ["add_person": 5, "add_holding": 3, "add_marriage": 2, "add_child": 3, "holdings": 2, "settle": 1])
+            [
+                "add_person": 9, "add_holding": 4, "add_marriage": 2, "add_child": 6, "holdings": 3, "settle": 1,
+                "settle_all": 1,
+            ])
         XCTAssertEqual(vector.steps.compactMap(\.expect.refused), ["bad_value", "unknown_person", "married_in_line"])
     }
 
@@ -358,7 +391,7 @@ final class FromEmptyTests: XCTestCase {
         let vector = try vector()
         let db = try rulesOnlyCopy()
         let entries = acceptedEntries(vector)
-        XCTAssertEqual(entries.count, 10)
+        XCTAssertEqual(entries.count, 18)
         for step in entries {
             let entry = try XCTUnwrap(try call(step.call, args: step.args))
             let reason = try await StoreEntry.enter(entry, on: db)
@@ -367,7 +400,7 @@ final class FromEmptyTests: XCTestCase {
         guard case .ok = try await StoreSettle.settle("x", on: db) else { return XCTFail("x did not settle") }
         let before = try await state(db)
         let late: [StoreEntry.Call] = [
-            .person(Edit.Person(id: "c3", name: "child 3", aliveOn: CivilDate(iso: "2015-01-01"))),
+            .person(Edit.Person(id: "c5", name: "child 5", aliveOn: CivilDate(iso: "2015-01-01"))),
             .child(child: "g1", parent: "c1"),
             .marriage(a: "c1", b: "g1"),
             .holding(Edit.Holding(person: "s", tract: "other", tractName: "the other place", num: "1", den: "2")),
