@@ -205,41 +205,35 @@ test("a person link from another court family opens that family's land, not Reed
   await expect(page.locator('[data-share-path]').getByRole('heading', { name: 'his son who signed the December 1993 deed', exact: true })).toBeVisible();
 });
 
-test("a person link for a date after the last recorded death opens the land's last date and says so", async ({ page }) => {
+test("a person link for a date after the land's last year opens that year's end and says so", async ({ page }) => {
   await page.goto('./#/judge');
   await expectReady(page);
   const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
   await ask.getByRole('button', { name: /^Who owns what share/ }).click();
   await ask.getByRole('textbox', { name: '$as_of', exact: true }).fill('2026-12-31');
   await ask.getByRole('button', { name: 'Run', exact: true }).click();
+  // Reed's slider runs to 1921, the year after the last settled death.
   const link = ask.getByRole('group', { name: 'Query result table' }).getByRole('link', { name: 'jc-reed', exact: true });
-  const href = await link.getAttribute('href');
-  const date = /^#\/owner\/jc-reed\?asof=(\d{4})-12-31$/.exec(href ?? '');
-  expect(date, href ?? '').not.toBeNull();
-  expect(Number(date![1])).toBeLessThan(2026);
-  const last = `${date![1]}-12-31`;
-  await expect(ask.getByText(/^The person links open the land on December 31, \d{4}, its last date\./)).toBeVisible();
+  await expect(link).toHaveAttribute('href', '#/owner/jc-reed?asof=1921-12-31');
+  await expect(ask.getByText('The person links open the land on December 31, 1921, its last date.', { exact: true })).toBeVisible();
   await link.click();
-  await expect(page.locator('.land-case time')).toHaveAttribute('datetime', last);
+  await expect(page.locator('.land-case time')).toHaveAttribute('datetime', '1921-12-31');
+  await expect(page.getByRole('slider', { name: 'Year' })).toHaveAttribute('max', '1921');
   await expect(page.locator('[data-share-path]').getByRole('heading', { name: 'J. C. Reed', exact: true })).toBeVisible();
 });
 
-test("a person link opens the court family's land while a family you started is open", async ({ page }) => {
-  const roach = page.locator('#land').getByText('Roach v. Roach (Ga. 2009)', { exact: true });
-  await page.goto('./#/?family=roach-v-roach');
+test('a person link from a family with no recorded death names the family and no date', async ({ page }) => {
+  await page.goto('./#/?family=bell-v-carter');
   await expectReady(page);
-  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Start your own family', exact: true })).toBeVisible();
+  await expect(page.locator('#land').getByText('Bell v. Carter (Ga. 1912)', { exact: true })).toBeVisible();
   await page.evaluate(() => { location.hash = '#/judge'; });
   const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
   await ask.getByRole('button', { name: /^Who owns what share/ }).click();
   await ask.getByRole('button', { name: 'Run', exact: true }).click();
-  await ask.getByRole('group', { name: 'Query result table' }).getByRole('link', { name: 'roach-child-1', exact: true }).click();
-  await expect(roach).toBeVisible();
-  await expect(page.locator('[data-share-path]').getByRole('heading', { name: 'his son who signed the December 1993 deed', exact: true })).toBeVisible();
-  // The family being entered is still there on the next visit to the land.
-  await page.evaluate(() => { location.hash = '#/?family=roach-v-roach'; });
-  await expect(page.getByRole('heading', { name: 'Start your own family', exact: true })).toBeVisible();
+  const link = ask.getByRole('group', { name: 'Query result table' }).getByRole('link', { name: 'mary-a-carter', exact: true });
+  await expect(link).toHaveAttribute('href', '#/owner/mary-a-carter?family=bell-v-carter');
+  await link.click();
+  await expect(page.locator('[data-share-path]').getByRole('heading', { name: 'Mary A. Carter', exact: true })).toBeVisible();
 });
 
 test('a person link to someone Edit family added opens their paths', async ({ page }) => {

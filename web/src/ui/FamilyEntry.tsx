@@ -23,11 +23,8 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
   const startFromLink = path === '/' && params.get('start') === 'own';
   const [entering, setEntering] = useState<'manual' | 'link'>();
   const [own, setOwn] = useState<{ revision: number; result: OwnView }>();
-  // A link to a court owner's paths shows the court family's land. A family being entered, or one
-  // entered earlier, stays and shows again on the next visit to the land.
-  const courtOwner = path.startsWith('/owner/');
-  const formVisible = !!entering && view === '/' && !courtOwner;
-  const ownVisible = !!own && (view === '/' || view === '/worksheet') && !courtOwner;
+  const formVisible = !!entering && view === '/';
+  const ownVisible = !!own && (view === '/' || view === '/worksheet');
 
   // A family typed in earlier leaves the screen and the worker before another one starts, so
   // nobody sees the last family's owners behind the next one.

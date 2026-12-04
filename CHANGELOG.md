@@ -5523,3 +5523,16 @@ One entry per change: what changed, why, and how it was checked.
   - The page's Ask box test in `web/src/engine/ask.test.ts` adds both to its list of writes it must refuse with the graph unchanged.
 - Why: a rival's "read-only" tool took a GQL `INSERT`. Ours never had it tried.
 - Checked: the six tests in `tests/test_gql_insert_refused.py` pass, `scripts/mcp_ask.py` passes with the new probes (`tests/test_mcp_ask.py`), and Relate's subquery check refuses `INSERT` inside `EXISTS` ("writes are not allowed in subquery expressions"), the error the page's guard turns into "This box is read-only".
+
+### Say only where an Ask link opens, and leave private families as they were
+
+- What:
+  - The line under Ask's results now says only where the person links open: "The person links open the land on December 31, 1921, its last date." When the query read a date before the land's first year, it says "The land starts in 1898, so the person links open it on the date it shows now."
+  - `linkDate` leaves out anything that isn't a real calendar date, such as February 31, as the land would ignore it.
+  - `web/src/ui/FamilyEntry.tsx` is back as it was, and so is the page's behavior with a family you started open: a link to a court owner shows your family.
+- Why: a second Codex review.
+  - The line had also said no later death was recorded, so the shares were the same. Jones v. Alexander records a 1950 death the graph refused to settle.
+  - The FamilyEntry change showed the court land for an owner link, but the land's own worksheet and close buttons then went back to your family, which is a mix of the two.
+  - How the page moves between a family you started and a court family is the web builder's family-menu work, so this change leaves it alone.
+  - A saved link to another court family still closes a family you started, as any link that changes the court family does today.
+- Checked: `web/src/ui/ask-graph.test.ts` adds the calendar case. `web/tests/e2e/ask.e2e.ts` pins Reed's link to `1921-12-31`, the line's exact words, the land's date and the slider's top year. A new test follows a Bell v. Carter link, which names the family and no date, to Mary A. Carter's paths. The private-family test is gone with the change it covered.

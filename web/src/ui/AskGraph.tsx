@@ -31,10 +31,11 @@ export function queryParameters(statement: string): string[] {
 export type LinkYears = { first: number; last: number } | null;
 
 // The date a person link opens the land on: the date the query read, or the land's last date when
-// the query read a later one (no recorded death comes after it, so the shares are the same). A
-// date before the land's first year, or any date for a family with no dates, is left out.
+// the query read a later one. A date before the land's first year, any date for a family with no
+// dates, and anything that isn't a real calendar date are left out, as the land would ignore them.
 export function linkDate(asof: string | undefined, years?: LinkYears): string | undefined {
-  if (!asof || !/^\d{4}-\d{2}-\d{2}$/.test(asof) || years === null) return undefined;
+  if (!asof || !/^\d{4}-\d{2}-\d{2}$/.test(asof) || new Date(asof).toJSON()?.slice(0, 10) !== asof
+    || years === null) return undefined;
   if (!years) return asof;
   const year = Number(asof.slice(0, 4));
   if (year > years.last) return `${years.last}-12-31`;
@@ -78,11 +79,13 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
   const [read, setRead] = useState<{ scope: string; reply: AskResponse; asof?: string }>();
   const result = read?.scope === scope ? read.reply : undefined;
   const persons = useMemo(() => new Set(people), [people]);
-  // The land's last date, when the query read a later one and the result names a person to link.
+  // Where the person links open the land, when that isn't the date the query read.
   const linked = result?.kind === 'ask_result'
     && result.rows.some((row) => result.columns.some((column) => typeof row[column] === 'string' && persons.has(row[column] as string)));
-  const movedDate = linked && read?.asof ? linkDate(read.asof, years) : undefined;
-  const movedTo = movedDate && movedDate !== read?.asof ? movedDate : undefined;
+  const opened = linked && read?.asof && years ? linkDate(read.asof, years) : undefined;
+  const movedTo = opened && opened !== read?.asof ? opened : undefined;
+  const beforeLand = linked && read?.asof && years && !opened && /^\d{4}/.test(read.asof)
+    && Number(read.asof.slice(0, 4)) < years.first;
   const [running, setRunning] = useState(false);
   const names = useMemo(() => queryParameters(statement), [statement]);
   const fields = names.map((name) => ({
@@ -184,8 +187,9 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
             </tr>)}</tbody>
           </table>
         </div>}
-      {movedTo && <p class="ask-note">The person links open the land on {dateText(movedTo)}, its last date. No death
-        after it is recorded, so the shares are the same.</p>}
+      {movedTo && <p class="ask-note">The person links open the land on {dateText(movedTo)}, its last date.</p>}
+      {beforeLand && years && <p class="ask-note">The land starts in {years.first}, so the person links open it on the date it
+        shows now.</p>}
     </section>
   </section>;
 }

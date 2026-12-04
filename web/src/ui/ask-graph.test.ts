@@ -46,6 +46,8 @@ test("a link opens the land on the query's date, or on the land's last date when
   expect(linkDate('1850-01-01', years)).toBeUndefined();
   // A family with no recorded death has one land and no dates to open on.
   expect(linkDate('1909-06-01', null)).toBeUndefined();
+  // Not a real calendar date, so the land would ignore it.
+  expect(linkDate('1919-02-31', years)).toBeUndefined();
   expect(personLink('jc-reed', '2026-12-31', undefined, years)).toBe('#/owner/jc-reed?asof=1921-12-31');
   expect(personLink('mary-a-carter', '1909-06-01', 'bell-v-carter', null)).toBe('#/owner/mary-a-carter?family=bell-v-carter');
 });
