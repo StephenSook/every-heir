@@ -18,7 +18,6 @@
 .one-hop-switch[aria-pressed="true"]::before { background: var(--ink); box-shadow: inset 0 0 0 3px var(--paper); }
 .one-hop-switch:hover { border-color: var(--ink); }
 .one-hop section { display: grid; gap: var(--s-2); padding: var(--s-3); border: 1px dashed var(--ink); }
-.one-hop section[aria-busy="true"] { opacity: 0.6; }
 .one-hop-count { margin: 0; font-weight: 700; }
 .one-hop-strip { display: grid; height: 22px; border: 1px solid var(--ink); }
 .one-hop-strip > span { min-width: 0; box-shadow: inset -1px 0 var(--ink); }

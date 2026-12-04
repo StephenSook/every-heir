@@ -1,4 +1,3 @@
-import { useLayoutEffect, useRef } from 'preact/hooks';
 import { everyHop, oneHop } from '../engine/hops';
 import { gcd } from '../engine/rational';
 import type { Holding } from '../engine/verify';
@@ -13,22 +12,23 @@ function patternParts(pattern: string) {
 
 // The switch beside the land bar and, when it is on, what holdings.cypher finds at one hop: a
 // ghost bar whose unfound part is left empty, above the real bar, which follows every death.
-export function OneHopCompare({ on, toggle, rows, busy, owners, names, failed }: {
+export function OneHopCompare({ on, toggle, rows, busy, date, owners, names, failed }: {
   on: boolean;
   toggle: () => void;
   rows?: Holding[];
   // The rows are the last read, for an earlier snapshot, while the one on screen is read.
   busy: boolean;
+  // The date the rows were read for, as text, so a reading that is still the last one says whose
+  // date it is; none for the first holding, before any death.
+  date?: string;
   // The owners on the snapshot the rows were read for.
   owners: number;
   names: ReadonlyMap<string, string>;
   failed: boolean;
 }) {
-  const strip = useRef<HTMLDivElement>(null);
   const ordered = rows && orderLandRows(rows);
   const layout = ordered && layoutLandBar(ordered, 0);
   const columns = layout?.segments.map(({ weight }) => `minmax(0, ${weight}fr)`).join(' ') ?? '';
-  useLayoutEffect(() => { if (strip.current) strip.current.style.gridTemplateColumns = columns; }, [columns]);
   const missing = layout?.segments.find((segment) => segment.kind === 'unrecorded');
   const missingText = layout && missing ? (() => {
     const k = gcd(missing.weight, layout.denominator);
@@ -41,10 +41,10 @@ export function OneHopCompare({ on, toggle, rows, busy, owners, names, failed }:
     <button type="button" class="one-hop-switch" aria-pressed={on} onClick={toggle}>One hop only</button>
     {on && failed && <p role="alert">The one-hop query did not run.</p>}
     {on && rows && layout && <section aria-label="One hop against every hop" aria-busy={busy}>
-      <p class="one-hop-count" role="status">{rows.length !== owners
-        ? `One hop finds ${rows.length} of ${owners} owners.`
-        : owners === 1 ? 'One hop finds the one owner.' : `One hop finds all ${owners} owners.`}</p>
-      <div ref={strip} class="one-hop-strip" aria-hidden="true">
+      <p class="one-hop-count" role="status">{date ? `On ${date}, one` : 'Before any death, one'} hop finds {rows.length !== owners
+        ? `${rows.length} of ${owners} owners.` : owners === 1 ? 'the one owner.' : `all ${owners} owners.`}</p>
+      {/* A ref callback, not an effect, so the strip gets its columns each time it mounts. */}
+      <div ref={(element) => { if (element) element.style.gridTemplateColumns = columns; }} class="one-hop-strip" aria-hidden="true">
         {layout.segments.map((segment, index) => <span key={segment.kind === 'owner' ? segment.row.owner : segment.kind}
           data-segment={segment.kind} data-pattern={landPattern(segment, index)} />)}
       </div>
