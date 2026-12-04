@@ -6,7 +6,8 @@ whole row (value, tag, what it measures, source) is compared with the committed 
 that print those numbers are checked against the sheet: the README's results block, its sentence
 on what breaks without the graph, and docs/FACTS.md. Each row of claims/claims.yml is checked
 against the page it appears on, the file that must hold its proof, and the test that checks it.
-It prints one PASS or FAIL line for each, then "verify: PASS (0 failed)" or the number that
+The committed store, data/every-heir.rl, is hashed before and after, and the run fails if its bytes
+changed. It prints one PASS or FAIL line for each, then "verify: PASS (0 failed)" or the number that
 failed, and exits 1 if any failed. It changes no tracked file.
 
     uv run python scripts/verify.py
@@ -14,6 +15,7 @@ failed, and exits 1 if any failed. It changes no tracked file.
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import re
@@ -28,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 FACTS_JSON = "facts/FACTS.json"
+STORE = "data/every-heir.rl"
 
 Lines = list[tuple[bool, str]]
 
@@ -141,6 +144,20 @@ def page_lines(root: Path, facts: dict[str, dict[str, Any]], readme: str | None 
     return out
 
 
+def _store_digest(root: Path) -> str | None:
+    path = root / STORE
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+
+
+def store_line(start: str | None, end: str | None) -> tuple[bool, str]:
+    """The committed store's SHA-256 when the run started and when it ended: the same bytes."""
+    if start is None or end is None:
+        return False, f"store {STORE} is missing"
+    if start != end:
+        return False, f"store {STORE} was {start} at the start and {end} at the end"
+    return True, f"store {STORE} stayed {start} from start to end"
+
+
 def claim_lines(
     root: Path, ledger: Callable[[Path, Path, Path], tuple[list[str], list[str]]]
 ) -> Lines:
@@ -166,11 +183,13 @@ def run(
         ledger = _script("claims_grep").ledger_problems
     if pages is None:
         pages = page_lines
+    start = _store_digest(root)
     results = [
         *fact_lines(root, collect, committed),
         *pages(root, committed),
         *claim_lines(root, ledger),
     ]
+    results.append(store_line(start, _store_digest(root)))
     for ok, text in results:
         print(f"{'PASS' if ok else 'FAIL'} {text}")
     failed = sum(not ok for ok, _ in results)
