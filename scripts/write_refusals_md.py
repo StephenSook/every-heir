@@ -50,6 +50,10 @@ def render(data: dict[str, Any]) -> str:
         "",
         "It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and"
         " `--check` fails when it's stale. Not legal advice.",
+        "",
+        "A death is checked in steps. A missing death date, a problem with its rule era, or a"
+        " family deeper than 30 generations is reported first and alone. The reasons about the"
+        " heirs show once that is fixed.",
     ]
     for name, heading in GROUPS:
         rows = sorted((r for r in refusals if name in r["when"]), key=lambda r: r["code"])

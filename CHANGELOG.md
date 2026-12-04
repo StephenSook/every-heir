@@ -4562,3 +4562,9 @@ One entry per change: what changed, why, and how it was checked.
   - `readReceipt` in `path-text.ts` builds the line. PathView no longer takes a `version` prop.
 - Why: from the rival audit's item 7, by the orchestrator's decision. The page already refuses to load when the two versions differ (main.tsx), so the old number was right, but the label said where it came from wrongly.
 - Checked: a vitest case in `path-text.test.ts` pins the exact line, and `web/tests/e2e/path.e2e.ts` reads the new wording. Node is blocked in this workspace, so vitest, typecheck and lint run in CI and the e2e spec needs a local run with Node.
+
+### The refusals page says a date or era problem is reported first
+
+- What: docs/refusals.md, through `scripts/write_refusals_md.py`, says a death is checked in steps. A missing death date, a rule-era problem or a family deeper than 30 generations is reported first and alone, and the reasons about the heirs show once that is fixed.
+- Why: item 8 of the rival audit. A death whose date range crosses eras and that also has an unclear heir showed only `era_span`. The orchestrator chose to say so rather than change all four engines.
+- Checked: a new refusals test failed first, then passed, and the page's `--check` passes (13 tests).
