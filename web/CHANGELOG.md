@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- Test: the bar-click and J. C. Reed path checks wait for the path's smooth scroll to settle and run axe from the top of the page. After the scroll the buttons above the bar end off-screen and under the sticky header, and axe counts the off-screen part as a tap target too small to use.
 - Test: the repeat-visit and reduced-motion loader check allows the engine download notice and nothing else. A repeat visit shows that notice by design when the download is still running after a second, which a busy machine can take even with the engine cached; the intro steps must still be absent and the loader gone when the page is ready.
 - Test: the land's 1898/1900/1921 check runs its axe check from the top of the page. Opening the path scrolls the bar under the sticky header, and axe read the Replay button the header half covered mid-scroll as a small target (1 of 3 runs on static-subpath).
 - The page links its manifest with crossorigin="use-credentials", so Chrome can fetch it from a preview behind a login and offer to install the app.

@@ -117,6 +117,11 @@ test('jc_reed_has_two_lines_summing_to_five_eighths', async ({ page, viewport },
   await expect(panel.locator('[data-path-sum]')).toHaveText('1/2 + 1/8 = 5/8');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   expect(errors).toEqual([]);
+  // Opening the path can scroll the page smoothly. Once it settles, the buttons above the bar sit
+  // off the top and under the sticky header, and axe counts the off-screen part as a visible strip
+  // too small to tap, so it reads the page from the top.
+  await settleScroll(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
   await expectAccessible(page, testInfo);
   if (viewport && viewport.width <= 899) await page.keyboard.press('Escape');
   else await panel.getByRole('button', { name: 'Close path' }).click();
@@ -297,6 +302,10 @@ test('a_click_on_the_bar_opens_that_owners_path', async ({ page, viewport }, tes
   await expect(segment).toHaveClass(/land-selected/);
   const row = shareButton(page, 'jc-reed');
   await expect(row).toHaveAttribute('aria-expanded', 'true');
+  // The click brings the bar under the header with a smooth scroll; axe reads the settled page from
+  // the top (the buttons above the bar end off-screen and under the header, which axe misreads).
+  await settleScroll(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
   await expectAccessible(page, testInfo);
   // Close returns focus to the owner row, the control the bar stands in for.
   if (viewport && viewport.width <= 899) await page.keyboard.press('Escape');
