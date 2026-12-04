@@ -3,7 +3,7 @@ import { render } from 'preact';
 import { connectWorker } from './engine/client';
 import { liveRelateVersion } from './engine/live-version';
 import { originalHoldingsDate, type Snapshot } from './engine/protocol';
-import { expectedHoldings, holdingsMatch, reedFamilyId, verifiedAssets } from './engine/verify';
+import { expectedHoldings, holdingsMatch, reedFamilyId, verifiedAssets, type EngineDownload } from './engine/verify';
 import { startOffline } from './sw';
 import { EngineCell, type EngineStatus } from './ui/EngineCell';
 import { answerText } from './ui/answer';
@@ -71,10 +71,39 @@ window.addEventListener('offline', setConnection);
 type FamilyLoad = { id: string; engine?: ReturnType<typeof connectWorker> };
 let active: FamilyLoad | undefined;
 
+// The engine download, shown from its first byte. The first visit shows it in the intro loader. A
+// repeat visit or reduced motion has no intro, so the download shows only if it is still running
+// after a second, without the dock, and goes when the download ends.
+function engineDownload(load: FamilyLoad) {
+  let shown: { received: number; total: number } | undefined;
+  let slow = false;
+  const renderSlow = () => {
+    if (load === active && slow && shown && !showIntro) {
+      render(<HonestLoader steps={{ download: shown }} dock={false} target={engineCell} done={removeLoader} />, loaderRoot);
+    }
+  };
+  const timer = showIntro ? undefined : window.setTimeout(() => { slow = true; renderSlow(); }, 1000);
+  const progress: EngineDownload = (received, total) => {
+    if (load !== active) return;
+    // Render again only when the tenth of a megabyte on screen changes.
+    const same = shown && Math.floor(shown.received / 100_000) === Math.floor(received / 100_000);
+    shown = { received, total };
+    if (same) return;
+    if (showIntro) updateLoader({ download: shown });
+    else renderSlow();
+  };
+  const end = () => {
+    window.clearTimeout(timer);
+    if (slow && !showIntro && load === active) removeLoader();
+  };
+  return { progress, end };
+}
+
 async function start(load: FamilyLoad) {
+  const download = engineDownload(load);
   try {
     const sha = document.querySelector<HTMLMetaElement>('meta[name="every-heir-build"]')?.content ?? '';
-    const assets = await verifiedAssets(document.baseURI, sha, load.id);
+    const assets = await verifiedAssets(document.baseURI, sha, load.id, download.progress).finally(download.end);
     if (load !== active) return;
     if (!assets) {
       status.value = undefined;

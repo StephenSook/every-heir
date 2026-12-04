@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- On a slow first load the loader shows from the start of the engine download, with the megabytes received out of the engine's size, which build.json now records. A repeat visit or reduced motion has no intro, so it shows the download only when it takes longer than a second.
 - A court family none of whose deaths can be worked out (Bell v. Carter, Brittain Bros. Co. v. Davis, Hughes v. Heard, Payton v. Johnson) no longer counts its first holders in the headline. It says "Shares are not worked out.", and each stopped death shows a stop card with its refusal code, the reason and the fix from docs/refusals.json.
 
 ## 2026-12-03

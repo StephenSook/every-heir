@@ -52,7 +52,7 @@ async function receipt(build_sha: string, path: string, wasm: Uint8Array, files:
   return {
     build_sha,
     relate_version: readRelateVersion(readFileSync(versionQuery, 'utf8')),
-    engine_wasm: { path, sha256: sha256(wasm) },
+    engine_wasm: { path, sha256: sha256(wasm), bytes: wasm.byteLength },
     exports: Object.fromEntries(files.map(({ path, bytes }) => [path, sha256(bytes)])),
   } satisfies BuildReceipt;
 }

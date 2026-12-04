@@ -24,7 +24,8 @@ export function holdingsMatch(actual: Holding[], expected: Holding[]): boolean {
 export type BuildReceipt = {
   build_sha: string;
   relate_version: string;
-  engine_wasm: { path: string; sha256: string };
+  // bytes: the engine's size, so the loader can show the download before the engine starts.
+  engine_wasm: { path: string; sha256: string; bytes: number };
   exports: Record<string, string>;
 };
 
@@ -36,9 +37,35 @@ async function fetchBytes(path: string, base: string): Promise<ArrayBuffer> {
   return response.arrayBuffer();
 }
 
-async function checkBytes(path: string, digest: string, base: string): Promise<ArrayBuffer> {
+// Reads the body chunk by chunk and reports the bytes received so far. A browser without a
+// readable body stream reads it in one piece.
+async function fetchCounted(path: string, base: string, progress: (received: number) => void): Promise<ArrayBuffer> {
+  const response = await fetch(new URL(path, base), { redirect: 'error' });
+  if (!response.ok) throw new Error(`${path} returned HTTP ${response.status}.`);
+  const reader = response.body?.getReader();
+  if (!reader) return response.arrayBuffer();
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    received += value.byteLength;
+    progress(received);
+  }
+  const bytes = new Uint8Array(received);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes.buffer;
+}
+
+async function checkBytes(path: string, digest: string, base: string,
+  read: () => Promise<ArrayBuffer> = () => fetchBytes(path, base)): Promise<ArrayBuffer> {
   if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error(`No valid SHA-256 for ${path}.`);
-  const bytes = await fetchBytes(path, base);
+  const bytes = await read();
   if (await sha256Hex(bytes) !== digest) throw new Error(`${path} did not match its build hash.`);
   return bytes;
 }
@@ -48,7 +75,9 @@ export async function sha256Hex(bytes: BufferSource): Promise<string> {
   return Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export async function verifiedAssets(base: string, buildSha: string, familyId: string) {
+export type EngineDownload = (received: number, total: number) => void;
+
+export async function verifiedAssets(base: string, buildSha: string, familyId: string, download?: EngineDownload) {
   const decoder = new TextDecoder('utf-8', { fatal: true });
   const receipt = parseExactJson(decoder.decode(await fetchBytes('build.json', base))) as BuildReceipt;
   if (!/^[a-f0-9]{40}$/.test(buildSha) || receipt.build_sha !== buildSha) throw new Error('Build SHA mismatch.');
@@ -58,10 +87,17 @@ export async function verifiedAssets(base: string, buildSha: string, familyId: s
   if (!/^assets\/relate_bg-[\w-]+\.wasm$/.test(enginePath)) {
     throw new Error('Invalid Relate WASM path.');
   }
+  // parseExactJson reads every JSON integer as a bigint.
+  const size: unknown = receipt.engine_wasm.bytes;
+  const total = typeof size === 'bigint' && size > 0n && size <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(size) : 0;
+  if (!total) throw new Error('Invalid Relate WASM size.');
+  download?.(0, total);
   const [exportBytes, wasm] = await Promise.all([
     checkBytes(exportPath, receipt.exports[exportPath], base),
-    checkBytes(enginePath, receipt.engine_wasm.sha256, base),
+    checkBytes(enginePath, receipt.engine_wasm.sha256, base,
+      () => fetchCounted(enginePath, base, (received) => download?.(received, total))),
   ]);
+  if (wasm.byteLength !== total) throw new Error('Relate WASM size did not match the build receipt.');
   const source = decoder.decode(exportBytes);
   const family = parseExport(source);
   if (family.family_id !== familyId || family.relate_version !== receipt.relate_version) {
