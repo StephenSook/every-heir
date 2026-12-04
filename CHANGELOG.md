@@ -5889,3 +5889,8 @@ One entry per change: what changed, why, and how it was checked.
 - Checked:
   - The full suite, except the FACTS checks, which the next commit rebuilds.
   - `scripts/build_store.py --check` passes.
+
+### Rebuild FACTS and the command guide for the remote heirs engine
+
+- What: `facts/FACTS.json`, `docs/FACTS.md` and `docs/fact-sheet.md` are rebuilt on 9106b8a: the store now holds 94 nodes and 97 relationships. `docs/commands.md` is written fresh on that tree.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
