@@ -5258,6 +5258,60 @@ One entry per change: what changed, why, and how it was checked.
 - Why: the orchestrator's full Playwright run on 51664f9 failed this one test on the three desktop projects. The old first year was an unclear date, which closes the path. The start isn't unclear, so the path stays, as it does on any date its owner held nothing.
 - Checked: the test's desktop branch only. The phone branch, where the path closes on its own, already passed.
 
+### Link the real agent session from the README and the judge guide
+
+- What: README "Ask the store yourself" and step 3 of `docs/JUDGES.md` link `docs/mcp-session-real.md`, the one unedited Claude Code session that had only Relate's two MCP tools on the committed store. Each quotes three lines of its final message unchanged: J. C. Reed's 5/8 row, "The shares add up to 1.", and why J. C. Reed inherits twice. Two claims rows cover the new sentences.
+- Why: from the orchestrator, after the Lockout Drill grade. Nothing a judge reads linked the real session, only the scripted one.
+- Checked: `tests/test_mcp_session_real.py` checks that both surfaces link the page and that their quoted lines are, in order, lines of the session's final message. `scripts/claims_grep.py` passes on the two new rows.
+
+### Commit a project .mcp.json with both MCP servers
+
+- What: a root `.mcp.json` names Relate's own read-only server on `data/every-heir.rl` (`relate serve --mcp stdio --read-only`, the README's config) and the family-entry server (`uv run everyheir mcp`), both with paths relative to the repo root, no secrets and `DO_NOT_TRACK=1`. The README says Claude Code finds them there. `scripts/mcp_config.py` stays for clients that start elsewhere.
+- Why: from the orchestrator, group B. A judge who opens the repo in Claude Code gets the store with no setup.
+- Checked: `tests/test_mcp_project_config.py` checks the file names exactly those two servers, that the Relate one equals the README's, that no home path or secret is in it, and that the README line is there. It also starts each server from the repo root as an MCP client does, initializes it and lists its tools: `get_schema` and `read_cypher`, and the seven entry tools. Without the file the three tests fail. From a fresh clone of this commit, both servers started and listed the same tools.
+
+### Say in one table what leaves each surface, and to whom
+
+- What: a README table under Where the data lives, "What leaves this device, and to whom", with a row each for the web page, the iPhone app, the Android app, the MCP servers, the model test and the Docker preview. Each row names the file that checks it:
+  - `network.e2e.ts` and the `connect-src 'self'` policy;
+  - the phones' network guard;
+  - the APK release check;
+  - the MCP server's entry notice;
+  - the model test's API call;
+  - `compose.yaml`'s loopback port.
+- Why: from the orchestrator, after the Sottobanco grade. The facts were spread over three README sections.
+- Checked: `tests/test_privacy_docs.py` reads the table, checks its six surfaces in order, and checks that each row's file exists and holds the line behind it. The web row was reworded before commit: opening the worksheet fetches the page's own `source-pages.json`, so "nothing after the page is ready" would be false. The row says nothing you enter is sent, which `network.e2e.ts` checks.
+
+### Regenerate the fact sheet for the two real-session claims rows
+
+- What: `docs/fact-sheet.md` counts 122 claims rows, 114 with a named test, after the two rows eded3f4 added.
+- Why: eded3f4 added the rows without regenerating the fact sheet, and the full suite caught it (`tests/test_fact_sheet.py`).
+- Checked: `scripts/write_fact_sheet.py --check` reports the page current.
+
+### Fail CI when the tests leave data/ changed
+
+- What: `scripts/data_unchanged.sh` fails when anything under `data/` differs from the commit: a changed or deleted tracked file, or a new file git doesn't ignore. CI runs it right after the whole test suite, as "The tests left data/ as committed", and `scripts/ci_local.sh` runs the same step in the same place. `docs/commands.md` documents it.
+- Why: from the orchestrator, group B. No test may leave the committed store, the exports or the manifest changed. Before this, nothing would notice one that did.
+- Checked: `tests/test_ci_config.py` checks the step comes right after the tests, and runs the script on a scratch repo: it passes clean, fails on a changed file and fails on a new file. On this branch I planted a test that appends a newline to `data/export/schema.json` (not committed). The planted test passed, the script exited 1 naming the file, and after removing the plant it exited 0. The full suite left `data/` as committed.
+
+### Say what no rows from the raw relate line means
+
+- What: the README says an unknown tract id prints nothing from the `relate` holdings line and exits 0, so no rows means no tract has that id. It gives the one line that lists the tract ids.
+- Why: from the orchestrator, after the Exhibit Relay grade. A reader who mistypes the tract gets silence and could read it as "nobody owns it".
+- Checked: `tests/test_readme.py` pins the sentence and the command. It runs the holdings query with `tract=no-such-tract` through the relate CLI and gets exit 0 with nothing printed, and runs the listing line and gets `reed-premises`.
+
+### Fail CI when the repo is public without the hackathon's topics
+
+- What: `scripts/publish_guard.py` reads the repo's visibility from the CI event (`github.event.repository.private`). While the repo is private, it passes. Once it's public, it reads the repo's topics through the GitHub API with the job's token and fails unless they include `relate` and `relate-neo4j-hackathon`. An empty visibility fails. With no visibility given at all (outside that CI step) it passes and says so. CI runs it after the private-research guard, as does `scripts/ci_local.sh`, and `docs/commands.md` documents it.
+- Why: from the orchestrator, after the OpsMem grade. Flipping the repo public is one click, and the required topic is easy to forget at that moment.
+- Checked: `tests/test_publish_guard.py` covers a private repo (no API call), every mix of the two topics on a public repo, an unreadable topic list, and an empty visibility. It checks the CI step passes the event's flag and token. Run locally with `REPO_PRIVATE=false` against this repo (no topics yet), it exited 1: "the repo is public without the topics relate, relate-neo4j-hackathon". With `REPO_PRIVATE=true` it exited 0.
+
+### Put the sealed court check's counts one tap from the land
+
+- What: under each court family's answer, the land shows one linked line, "Sealed court check: 3 of 7 court figures matched, 0 wrong, 4 refused", which opens `#/check`. The counts come from `web/src/evidence/court.json`, which `web/scripts/court-evidence.py` writes from the committed results, so the line says nothing the court check page doesn't. A private family shows no chip.
+- Why: from the orchestrator, after the Shelter Desk grade. The court check is the project's strongest evidence, and the first screen didn't point to it.
+- Checked: a vitest builds the expected line from `court.json` and checks the counts add up. Playwright finds the link on the Reed land with that exact name, follows it to the "Sealed court check" heading, and the chip keeps the phone's 44 px target.
+
 ### Check each committed store against the ontology it carries, and its dates against each share
 
 - What: `tests/test_store_conformance.py` reads the ontology each committed store carries (`db.ontology.get()`) with a small reader that refuses any YAML form it doesn't know. It checks every node and relationship of `data/every-heir.rl` and `data/rules-only.rl` against it:
