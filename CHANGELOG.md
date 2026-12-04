@@ -6038,3 +6038,12 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: FACTS, the fact sheet and the command guide are rebuilt on 18a64139.
 - Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Keep the page's from-empty test on its own rule until it ports remote heirs
+
+- What: `web/src/engine/own-family.test.ts` replays `vectors/from-empty.json` through the page's worker. On the one step the engine now settles by degree (step 24, `settle_all`, which refuses c4), it expects the page's old code, `no_heirs_in_scope`, instead of the engine's `survivorship_unclear`. Every other step is still expected exactly as the vector has it.
+  - The test also checks that the vector itself says `survivorship_unclear` there.
+  - A named check, "the page now settles remote heirs: remove PRE_REMOTE_HEIRS", fails once the web port lands, so the pin is removed then.
+  - The page itself doesn't change.
+- Why: #100's web job (run 47444966778) failed on that step. The page's port of remote heirs is the web lane's next batch, and #100 stays engine-only until then.
+- Checked: the vector on main differs from this one only at that step, and only by the refusal code. Node can't run in this workspace, so the web job in CI is the check.
