@@ -90,6 +90,9 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
     }
     fun edit(change: (OwnFamilyEntry) -> OwnFamilyEntry) {
         model.ownDraft = change(model.ownDraft)
+        // Any change to the form takes a stop card away: it described the facts as they were, and
+        // the page clears it on a marriage, sex, name or date change.
+        stop = null
         if (model.ownDraft.duplicateMarriage == null) duplicateShown = false
     }
 

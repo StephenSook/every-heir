@@ -313,7 +313,7 @@ every spouse to the first holder.
 deaths in date order. They settle a death when the person held an original share or received one
 from an earlier settlement. The first refusal stops the replay. An entry refusal or a refusal
 before any death settles shows the stop card under "Shares stopped" and keeps the family on
-screen. A later refusal leaves the earlier settlements available. The timeline includes the
+screen. Any change to the form removes the card, since it described the facts as they were. A later refusal leaves the earlier settlements available. The timeline includes the
 refused death and explains the stop. The family opens at its latest settled date. If an opening
 share does not fit 64 bits, `share_arithmetic_out_of_range` stops the form.
 

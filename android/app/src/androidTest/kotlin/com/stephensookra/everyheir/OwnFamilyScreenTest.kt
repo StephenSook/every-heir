@@ -235,6 +235,14 @@ class OwnFamilyScreenTest {
         waitForTag("stop-card")
         ui.onNode(hasAnyAncestor(hasTestTag("stop-card")) and hasText("election_unknown"), useUnmergedTree = true).assertExists()
 
+        // Any change to the form takes the card away, since it described the facts as they were
+        // (the page clears it on a marriage change).
+        choose("marriage-1-partner", "heir-2")
+        tag("stop-card").assertDoesNotExist()
+        tag("own-election").assertDoesNotExist()
+        choose("marriage-1-partner", "first-holder")
+        waitForTag("own-election")
+
         choose("own-election", "child_part")
         click("work-out-shares")
         waitForTag("owner-heir-1")

@@ -166,6 +166,15 @@ final class OwnFamilyUITests: XCTestCase {
         XCTAssertTrue(stop.waitForExistence(timeout: 30))
         XCTAssertTrue(stop.label.contains("election_unknown"), stop.label)
 
+        // Any change to the form takes the card away, since it described the facts as they were
+        // (the page clears it on a marriage change).
+        choose("marriage-1-partner", "a child")
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: stop)
+        waitForExpectations(timeout: 10)
+        XCTAssertFalse(app.buttons["own-election"].exists, "the widow is now the child's")
+        choose("marriage-1-partner", "a first holder")
+        XCTAssertTrue(app.buttons["own-election"].waitForExistence(timeout: 10))
+
         choose("own-election", "Child's part")
         app.buttons["work-out-shares"].tap()
         XCTAssertTrue(element("owner-heir-1").waitForExistence(timeout: 30))

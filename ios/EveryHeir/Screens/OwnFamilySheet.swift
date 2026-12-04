@@ -109,6 +109,9 @@ struct OwnFamilySheet: View {
                         duplicateShown = false
                     }
                 }
+                // Any change to the form takes a stop card away: it described the facts as they
+                // were, and the page clears it on a marriage, sex, name or date change.
+                .onChange(of: entry) { _ in card = nil }
                 .onChange(of: exampleLoads) { _ in showElection(scroller) }
                 .onChange(of: electionShown) { _ in showElection(scroller) }
             }
