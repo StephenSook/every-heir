@@ -79,6 +79,12 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The container runs as root and the checkout belongs to the runner's user, so git refuses
+      # it ("dubious ownership") once checkout's own setting is gone. A judge's own clone is
+      # theirs, so this is the container's setup, not a README step.
+      - name: Let git read the checkout inside the container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       - name: Install the relate CLI 1.5.0 (the README's step 3)
         run: |
           bash scripts/install-relate.sh "$RUNNER_TEMP/relate-bin"
