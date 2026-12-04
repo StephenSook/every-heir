@@ -5151,3 +5151,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `scripts/data_unchanged.sh` fails when anything under `data/` differs from the commit: a changed or deleted tracked file, or a new file git doesn't ignore. CI runs it right after the whole test suite, as "The tests left data/ as committed", and `scripts/ci_local.sh` runs the same step in the same place. `docs/commands.md` documents it.
 - Why: from the orchestrator, group B. No test may leave the committed store, the exports or the manifest changed. Before this, nothing would notice one that did.
 - Checked: `tests/test_ci_config.py` checks the step comes right after the tests, and runs the script on a scratch repo: it passes clean, fails on a changed file and fails on a new file. On this branch I planted a test that appends a newline to `data/export/schema.json` (not committed). The planted test passed, the script exited 1 naming the file, and after removing the plant it exited 0. The full suite left `data/` as committed.
+
+### Say what no rows from the raw relate line means
+
+- What: the README says an unknown tract id prints nothing from the `relate` holdings line and exits 0, so no rows means no tract has that id. It gives the one line that lists the tract ids.
+- Why: from the orchestrator, after the Exhibit Relay grade. A reader who mistypes the tract gets silence and could read it as "nobody owns it".
+- Checked: `tests/test_readme.py` pins the sentence and the command. It runs the holdings query with `tract=no-such-tract` through the relate CLI and gets exit 0 with nothing printed, and runs the listing line and gets `reed-premises`.

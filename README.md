@@ -397,6 +397,12 @@ To point your own agent at the store, add this to your MCP client's config. It n
 Ask it for `read_cypher` with the text of `cypher/holdings.cypher` as the statement and `{"tract": "reed-premises", "as_of": "1920-12-31"}` as the parameters, and you get the same eight rows as the `relate` line.
 The `relate` line skips the check for a death whose date range includes the date ([holdings_unclear.cypher](cypher/holdings_unclear.cypher)), and so does `read_cypher` with that one query. Run `everyheir holdings` for the checked answer.
 
+An unknown tract id prints nothing and exits 0, so no rows means no tract has that id. This line lists the tract ids:
+
+```bash
+DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl 'MATCH (t:Tract) RETURN t.id AS tract'
+```
+
 `uv run python scripts/mcp_config.py` prints both configs with this clone's absolute paths, so your client can start from any folder.
 
 Open this repo in Claude Code and it finds both servers in [.mcp.json](.mcp.json), with paths relative to the repo root.

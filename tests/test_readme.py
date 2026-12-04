@@ -558,3 +558,63 @@ def test_the_limits_name_what_the_engine_and_the_page_dont_do_yet() -> None:
     limits = " ".join(text().split("### Limits", 1)[1].split("\n### ", 1)[0].split())
     for line in LIMIT_LINES:
         assert line in limits, line
+
+
+TRACT_IDS = (
+    "DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl"
+    " 'MATCH (t:Tract) RETURN t.id AS tract'"
+)
+
+
+def test_the_raw_relate_line_says_an_unknown_tract_prints_nothing() -> None:
+    """The raw holdings query takes any tract id. An unknown one gives no rows and exit 0, so the
+    README says what no rows means and gives the line that lists the ids."""
+    text = " ".join((REPO_ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert (
+        "An unknown tract id prints nothing and exits 0, so no rows means no tract has that id."
+        " This line lists the tract ids:" in text
+    )
+    assert TRACT_IDS in (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k != "RELATE_PREVIEW"} | {"DO_NOT_TRACK": "1"}
+    holdings = (REPO_ROOT / "cypher" / "holdings.cypher").read_text(encoding="utf-8")
+    unknown = subprocess.run(
+        [
+            store.relate_cli("read the store"),
+            "--database",
+            "data/every-heir.rl",
+            "--read-only",
+            "--mode",
+            "jsonl",
+            "--max-rows",
+            "0",
+            "--param",
+            "tract=no-such-tract",
+            "--param",
+            'as_of="1920-12-31"',
+            holdings,
+        ],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+    )
+    assert (unknown.returncode, unknown.stdout) == (0, "")
+    listed = subprocess.run(
+        [
+            store.relate_cli("read the store"),
+            "--database",
+            "data/every-heir.rl",
+            "--read-only",
+            "--mode",
+            "jsonl",
+            "MATCH (t:Tract) RETURN t.id AS tract",
+        ],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+    )
+    assert listed.returncode == 0
+    assert [json.loads(line) for line in listed.stdout.splitlines()] == [{"tract": "reed-premises"}]
