@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- Under the hood splits each live count into family and rule book (Reed: 21 nodes, "12 family, 9 rule book"; after Add a late heir, 77 nodes, "13 family, 64 rule book"), and one line says a court family loads only the rule eras its deaths use while an edit or your own family loads every era. The worker's hood reply carries the rule book counts; a unit test checks the rule book labels and types against the committed rules-only store.
 - Each row of Compare court figures names the heirs the figure is about, as the land names them, above the kind of figure. web/scripts/court-evidence.py copies each figure's owners from the committed release check and web/src/evidence/court.json is regenerated; nothing else in it changed.
 - Start your own family shows each problem with what was typed beside its fields, not as one sentence at the bottom. Each marked field has aria-invalid and points to its message with aria-describedby, focus goes to the first one, and a message goes as soon as its field is fixed. A line by the button says "Fix the marked fields above."
 - A family link that names no court family shows a styled page: the heading, Back to Reed, the nine court families as links with their verdicts, and the menu. It still loads no engine.
