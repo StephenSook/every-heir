@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { origin } from './ports';
 import { expectAccessible, expectReady } from './privacy';
 
 test('planted_outside_fetch_is_refused_in_page_and_worker', async ({ page, request }, testInfo) => {
@@ -24,7 +25,7 @@ test('planted_outside_fetch_is_refused_in_page_and_worker', async ({ page, reque
 
   // The same file is reachable on a second localhost origin. A no-cors
   // fetch would resolve as an opaque response if the CSP allowed it.
-  const outside = 'http://127.0.0.1:4174/manifest.webmanifest';
+  const outside = `${origin(1)}/manifest.webmanifest`;
   expect((await request.get(outside)).ok()).toBe(true);
   const bytes = await worker.evaluate(async (url) => (await fetch(url)).arrayBuffer()
     .then((buffer) => buffer.byteLength), new URL('manifest.webmanifest', page.url()).href);

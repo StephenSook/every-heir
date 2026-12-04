@@ -46,6 +46,8 @@ export type HoodRead = {
   asof: string;
   nodes: number;
   relationships: number;
+  // The part of nodes and relationships that is the rule book (rules, survivorship rule, quotes).
+  ruleBook: { nodes: number; relationships: number };
   constraints: number;
   plans: { tract: string; plan: HoodPlan; rows: number; elapsedMs: number }[];
 };

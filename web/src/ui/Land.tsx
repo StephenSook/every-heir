@@ -7,6 +7,7 @@ import { ActionBlock } from './ActionBlock';
 import { AnswerHeadline } from './AnswerHeadline';
 import { AsOfRefusal } from './AsOfRefusal';
 import { CommandMenu } from './CommandMenu';
+import { courtFamilies, verdictWord } from './court-families';
 import { courtChip } from './court-chip';
 import { CourtCheckTable } from './CourtCheckTable';
 import { DateSlider, type DateTick } from './DateSlider';
@@ -336,12 +337,19 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
 
   if (hidden) return null;
 
-  const menu = createPortal(<CommandMenu family={{ label: family.title, arrow: true, run: () => {
-      goTo(landHref);
-      setSelected(undefined);
-      setReplayMode(undefined);
-      if (lastTick) void choose(lastTick.year, lastTick.asof);
-    } }} actions={[
+  const showFamily = () => {
+    goTo(landHref);
+    setSelected(undefined);
+    setReplayMode(undefined);
+    if (lastTick) void choose(lastTick.year, lastTick.asof);
+  };
+  // A court family's menu lists all nine court families with their court-check verdict; a typed-in
+  // family lists only itself.
+  const menuFamilies = privateFamily ? [{ label: family.title, arrow: true, run: showFamily }]
+    : courtFamilies.map(({ title, familyId, verdict, href }) => familyId === family.family_id
+      ? { label: title, arrow: true, detail: verdictWord(verdict), current: true, run: showFamily }
+      : { label: title, arrow: true, detail: verdictWord(verdict), run: () => goTo(href) });
+  const menu = createPortal(<CommandMenu families={menuFamilies} actions={[
       { label: 'Land', arrow: true, run: () => goTo(landHref) },
       ...(!privateFamily ? [{ label: 'Edit family', run: () => {
         goTo(landHref);
@@ -359,6 +367,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // Ask the graph reads the court family's graph, so it is offered only while one is on screen.
   if (routePath === '/judge') return <>{menu}<JudgePage revealHood={params.get('section') === 'under-the-hood'} live={hood}
     ask={privateFamily ? undefined : { send, family: family.family_id ?? family.title, asof: snapshot.asof, facts,
+      // The land refuses this date, so Ask doesn't run a question that skips the date-range check.
+      unclear: snapshot.unclear.length > 0,
       // The years a link can open the land on: the slider's range. A family with no recorded death has none.
       years: firstYear !== undefined && lastTick ? { first: firstYear, last: lastTick.year + 1 } : null }} /></>;
   if (routePath === '/check') return <>{menu}<article class="record-page">

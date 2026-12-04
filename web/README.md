@@ -15,7 +15,8 @@ npm run e2e
 
 The browser tests serve the production build locally. The Playwright suite checks desktop and phone layouts in each browser. It also
 checks the production build on a plain Python server at the root and under
-`/every-heir/`.
+`/every-heir/`. The three servers use ports 4173, 4174 and 4175. To run the suite in a second
+checkout at the same time, give it another first port: `E2E_PORT=4273 npm run e2e` uses 4273 to 4275.
 
 | Browser | Privacy and offline checks |
 | --- | --- |

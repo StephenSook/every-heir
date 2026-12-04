@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { askPresets, linkDate, personLink, presetNotes, queryParameters } from './AskGraph';
+import { askPresets, linkDate, personLink, presetNotes, queryParameters, splitQuery } from './AskGraph';
 
 test('the nine presets use the README table questions and their Cypher file names', () => {
   const readme = readFileSync(new URL('../../../README.md', import.meta.url), 'utf8');
@@ -18,6 +18,20 @@ test('the nine presets use the README table questions and their Cypher file name
 test('fields come from the query parameters and skip comments and quoted text', () => {
   expect(queryParameters("// $comment\nRETURN '$literal', /* $note */ $tract, $as_of, $tract, $unknown AS `$label`"))
     .toEqual(['tract', 'as_of', 'unknown']);
+});
+
+test('each preset shows its query from the first line of Cypher, with the comments kept for About', () => {
+  for (const { file } of askPresets) {
+    const statement = readFileSync(new URL(`../../../cypher/${file}`, import.meta.url), 'utf8');
+    const { about, query } = splitQuery(statement);
+    expect(query.trimStart(), file).toBe(query);
+    expect(query.startsWith('//'), file).toBe(false);
+    expect(statement.endsWith(query), file).toBe(true);
+    expect(about.length, file).toBeGreaterThan(0);
+    expect(queryParameters(query), file).toEqual(queryParameters(statement));
+  }
+  expect(splitQuery('// one\n//two\n\nMATCH (n)\n// inside\nRETURN n')).toEqual({ about: 'one two', query: 'MATCH (n)\n// inside\nRETURN n' });
+  expect(splitQuery('// only a comment')).toEqual({ about: '', query: '// only a comment' });
 });
 
 test('each preset note belongs to a preset', () => {

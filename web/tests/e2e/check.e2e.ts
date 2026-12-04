@@ -125,10 +125,14 @@ test('each court case shows its verdict icon and export set', async ({ page }) =
   const families = readdirSync(exports)
     .filter((file) => file.endsWith('.json') && file !== 'schema.json' && file !== 'rules-only.json')
     .map((file) => JSON.parse(readFileSync(new URL(file, exports), 'utf8')) as {
-      family_id: string; title: string; set: string;
+      family_id: string; title: string; set: string; facts: { people: { id: string; name: string }[] };
     });
   const { cases } = JSON.parse(readFileSync(new URL('../../src/evidence/court.json', import.meta.url), 'utf8')) as {
     cases: { cite: string; verdict: string }[];
+  };
+  // The heirs each figure is about, by id, from the committed release check itself.
+  const release = JSON.parse(readFileSync(new URL('../../../results/check-opinions-release.json', import.meta.url), 'utf8')) as {
+    families: { id: string; figures: { owners: string[] }[] }[];
   };
   expect(families).toHaveLength(9);
   expect(cases).toHaveLength(families.length);
@@ -142,7 +146,7 @@ test('each court case shows its verdict icon and export set', async ({ page }) =
   await disclosure.getByText('Compare court figures', { exact: true }).click();
   const sections = disclosure.locator('.court-case');
   await expect(sections).toHaveCount(families.length);
-  for (const { family_id, title, set } of families) {
+  for (const { family_id, title, set, facts } of families) {
     const name = title.slice(0, title.lastIndexOf(' ('));
     const courtCase = cases.find(({ cite }) => cite.startsWith(`${name}, `));
     expect(courtCase, name).toBeDefined();
@@ -155,6 +159,12 @@ test('each court case shows its verdict icon and export set', async ({ page }) =
     await expect(section.getByRole('link', { name: 'Open on the land' })).toHaveAttribute('href', `#/?family=${family_id}`);
     await expect(section.getByText('No court figure to check', { exact: true }))
       .toHaveCount(courtCase!.verdict === 'no decided figures' ? 1 : 0);
+    // Each row names its heirs as the land names them.
+    const people = new Map(facts.people.map(({ id, name: person }) => [id, person]));
+    const owners = release.families.find(({ id }) => id === family_id)!.figures
+      .map(({ owners: ids }) => ids.map((id) => people.get(id)!).join(', '));
+    expect(owners.every(Boolean), name).toBe(true);
+    await expect(section.locator('tbody th .court-owners')).toHaveText(owners);
   }
 });
 

@@ -1,5 +1,18 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { expectAccessible, expectReady } from './privacy';
+
+// The court check's cases, each with its family export's title: the list the menu must show.
+const court = JSON.parse(readFileSync(new URL('../../src/evidence/court.json', import.meta.url), 'utf8')) as {
+  cases: { cite: string; verdict: string }[];
+};
+const exportsDir = new URL('../../../data/export/', import.meta.url);
+const titles = new Map(['bell-v-carter', 'brittain-bros-v-davis', 'frady-v-irvin', 'gigger-v-white', 'hughes-v-heard',
+  'jones-v-alexander', 'payton-v-johnson', 'reed-v-norman', 'roach-v-roach'].map((id) => {
+  const { title } = JSON.parse(readFileSync(new URL(`${id}.json`, exportsDir), 'utf8')) as { title: string };
+  return [title.replace(/ \([^()]*\)$/, ''), { id, title }] as const;
+}));
+const families = court.cases.map(({ cite, verdict }) => ({ ...titles.get(cite.replace(/, \d.*$/, ''))!, verdict }));
 
 test('focus_trap_esc_return', async ({ page }, testInfo) => {
   await page.goto('./');
@@ -84,4 +97,39 @@ test('the family form menu opens and goes to Court check', async ({ page }) => {
   await expect(page).toHaveURL(/#\/check$/);
   await expect(page.getByRole('heading', { name: 'Court check', level: 1 })).toBeFocused();
   await expect(trigger).toHaveCount(1);
+});
+
+test('the_menu_lists_the_nine_court_families_and_opens_one', async ({ page }, testInfo) => {
+  expect(families).toHaveLength(9);
+  await page.goto('./');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  const list = menu.locator('section').filter({ has: page.getByRole('heading', { name: 'Families' }) });
+  const buttons = list.getByRole('button');
+  await expect(buttons).toHaveCount(9);
+  // Each button: the family title, and under it the verdict word (and "on screen" for this family).
+  const rows = () => buttons.evaluateAll((items) => items.map((item) => {
+    const text = item.querySelector(':scope > span')!;
+    return [text.firstChild?.textContent, text.querySelector('.menu-detail')?.textContent, item.getAttribute('aria-current')];
+  }));
+  expect(await rows()).toEqual(families.map(({ title, verdict, id }) => id === 'reed-v-norman'
+    ? [title, `${verdict} · on screen`, 'true'] : [title, verdict, null]));
+  await expectAccessible(page, testInfo);
+
+  // The verdict word filters too.
+  await menu.getByRole('searchbox', { name: 'Find an action' }).fill('refused');
+  const refused = families.filter(({ verdict }) => verdict === 'refused');
+  expect(refused.length).toBeGreaterThan(0);
+  await expect(buttons).toHaveCount(refused.length);
+  expect((await rows()).map(([title]) => title)).toEqual(refused.map(({ title }) => title));
+  const bell = families.find(({ id }) => id === 'bell-v-carter')!;
+  await buttons.filter({ hasText: bell.title }).click();
+  await expect(menu).toBeHidden();
+  await expect(page).toHaveURL(/#\/\?family=bell-v-carter$/);
+  await expect(page.locator('#land').getByText(bell.title, { exact: true })).toBeVisible();
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await expect(buttons).toHaveCount(9);
+  expect((await rows()).filter(([, , current]) => current).map(([title]) => title)).toEqual([bell.title]);
 });
