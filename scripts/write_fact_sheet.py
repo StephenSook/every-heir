@@ -64,6 +64,11 @@ FACT_ROWS: list[tuple[str, list[tuple[str, str]]]] = [
     (
         "Model test (Claude Opus 5.5, held-out families, the full run)",
         [
+            ("Model the model test calls", "{model_test.full.model}"),
+            (
+                "Commit that registered the model test (eval/PREREG.md)",
+                "{model_test.registration}",
+            ),
             ("Held-out families in the model test", "{model_test.held_out.families}"),
             ("Court figures in those families", "{model_test.held_out.targets}"),
             ("Runs per case and arm", "{model_test.full.runs_per_case}"),
@@ -228,6 +233,17 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
             "Relate version pinned for the engine",
             lambda: pin[1],
             code("sed -n 's/.*\"relate-db==\\([0-9.]*\\)\".*/\\1/p' pyproject.toml"),
+        ),
+        _count(
+            "@relate/relate-wasm version the web page loads (web/package-lock.json)",
+            lambda: read("web/package-lock.json")["packages"]["node_modules/@relate/relate-wasm"][
+                "version"
+            ],
+            code(
+                "python3 -c 'import json; print(json.load(open("
+                '"web/package-lock.json"))["packages"]["node_modules/@relate/relate-wasm"]'
+                '["version"])\''
+            ),
         ),
         _count(
             "Engine digest (engine code, ontology and every Cypher file)",

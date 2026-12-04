@@ -4881,3 +4881,9 @@ One entry per change: what changed, why, and how it was checked.
   It also checks that every PASSED_TO share names a quote its own rule era holds, and that every export's `rules_sha256`, `engine_sha256` and Relate version match the inputs today, with every file its rebuild note names present. A control test shows the checks fail on a planted change.
 - Why: from the orchestrator, after the Klarbefund grade: check the provenance over the whole store, and fix only what fails.
 - Checked: all seven tests pass on the committed stores and exports, so nothing needed a fix.
+
+### The fact sheet holds the model id, the registration commit and the page's Relate WASM version
+
+- What: `docs/fact-sheet.md` gains three rows the film shows: the model the model test calls (`model_test.full.model`), the commit that registered the model test (`model_test.registration`), and the `@relate/relate-wasm` version the web page loads. The last is read from `web/package-lock.json`, with a proof command that prints it and is run by the check.
+- Why: from the orchestrator's claims check of film script v3. Each value on screen needs a row with a proof.
+- Checked: a new test in `tests/test_fact_sheet.py` failed first, then passed. The fact-sheet tests pass (12), and the command reference is current.

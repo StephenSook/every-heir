@@ -121,3 +121,17 @@ def test_each_timing_row_names_both_commits() -> None:
     facts = json.loads((ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))["facts"]
     facts["quickstart.mac.cold.commit"] = dict(facts["quickstart.mac.cold.commit"], value="c01d000")
     assert "c01d000" in "\n".join(sheet.fact_tables(facts))
+
+
+def test_the_sheet_holds_the_values_the_film_shows() -> None:
+    """The film shows the model id, the registration commit and the Relate WASM version the page
+    loads, so each has a row with a proof."""
+    page = (ROOT / "docs" / "fact-sheet.md").read_text(encoding="utf-8")
+    for key in ("model_test.full.model", "model_test.registration"):
+        assert f"`{key}`" in page, key
+    sheet = load()
+    counts = {name: (value, proof) for name, value, proof in sheet.code_counts(ROOT)}
+    value, proof = counts["@relate/relate-wasm version the web page loads (web/package-lock.json)"]
+    lock = json.loads((ROOT / "web" / "package-lock.json").read_text(encoding="utf-8"))
+    assert value == lock["packages"]["node_modules/@relate/relate-wasm"]["version"]
+    assert "package-lock.json" in proof
