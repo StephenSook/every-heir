@@ -155,7 +155,13 @@ def test_the_capability_table_is_what_the_footprint_finds() -> None:
     assert len(want) == 24
     assert capability_rows(notes()) == want
     used = sum(1 for _, _, u in want if u == "yes")
-    assert f"{used} of the 24 are used" in notes()
+    code = module.in_code(found)
+    commands = [f.name for f in module.FAMILIES if f.number in found and f.number not in code]
+    assert (
+        f"{used} of the 24 are used: {len(code)} in the code, and {len(commands)}, "
+        + " and ".join(commands)
+        + ", only in README commands a test runs."
+    ) in notes()
 
 
 def test_a_capability_table_that_drifts_is_caught() -> None:

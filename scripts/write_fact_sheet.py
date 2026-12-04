@@ -129,6 +129,11 @@ FACT_ROWS: list[tuple[str, list[tuple[str, str]]]] = [
                 "Relate capability families the judged path uses, of 24",
                 "{relate.capability_families}",
             ),
+            (
+                "Of those, families its code uses (the others are only in README commands a"
+                " test runs)",
+                "{relate.capability_families_in_code}",
+            ),
         ],
     ),
     (

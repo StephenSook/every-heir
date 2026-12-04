@@ -257,8 +257,9 @@ LATER_CODES = frozenset({"spouse_born_after"})
 def refusal_codes(book: RuleBook) -> list[tuple[str, str]]:
     """The codes an answer may refuse with: every code the engine gave when it settled a death
     at registration, the court check's own, and the reason for each."""
+    registered = refusals.REGISTERED_WORDING
     rows = [
-        (r["code"], r["reason"])
+        (r["code"], registered[r["code"]][0] if r["code"] in registered else r["reason"])
         for r in refusals.table(book=book)
         if {"settle", "court_check"} & set(r["when"]) and r["code"] not in LATER_CODES
     ]
