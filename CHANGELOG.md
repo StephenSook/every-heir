@@ -5678,3 +5678,10 @@ One entry per change: what changed, why, and how it was checked.
 - Checked:
   - Locally the full suite passes with 4 workers (1769 passed in 212 s) and with 8 (1769 passed in 161 s), against about 440 s on one, and `scripts/data_unchanged.sh` passes after each.
   - `tests/test_ci_config.py` checks both 30-minute caps, the parallel command and the pinned plugin.
+
+### Quote the nearest-degree rule in the 1998 and 2022 eras
+
+- What: nine quotes from O.C.G.A. 53-2-1 go into `ga-ocga-53-2-1` (from Code release 85) and `ga-ocga-53-2-1-2022` (from release 86): half-blood (b)(2), nearest-degree (c)(2), parents-second-degree (c)(4), siblings-third-degree and nieces-and-nephews (c)(5), grandparents-fourth-degree (c)(6), uncles-and-aunts-fifth-degree and first-cousins (c)(7), and remote-degrees (c)(8). Each text appears exactly once in its file, and every old quote object is unchanged. `rules/current.json` records the new rules hash.
+- Both eras' recorded checks bind the era's digest, so they no longer count until the new checks are recorded in the next commits. Release mode refuses these eras' deaths in between, on this branch only.
+- Why: remote heirs need the statute text each share rests on.
+- Checked: both eras still verify against their sources. The orchestrator's delegated cross-check of all nine texts passed (exact and once in r85, r86 and an independent r70 copy, with cites confirmed against a numbered copy).

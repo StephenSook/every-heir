@@ -781,6 +781,69 @@
           "text": "Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;"
         },
         {
+          "id": "half-blood",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(b)(2)",
+          "text": "The half-blood, whether on the maternal or paternal side, are considered equally with the whole-blood, so that the children of any common parent are treated as brothers and sisters to each other."
+        },
+        {
+          "id": "nearest-degree",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(2)",
+          "text": "If the decedent is not survived by a spouse, the heirs shall be those relatives, as provided in this Code section, who are in the nearest degree to the decedent in which there is any survivor;"
+        },
+        {
+          "id": "parents-second-degree",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(4)",
+          "text": "Parents of the decedent are in the second degree, and those who survive the decedent shall share the estate equally;"
+        },
+        {
+          "id": "siblings-third-degree",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(5)",
+          "text": "Siblings of the decedent are in the third degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased sibling taking, per stirpes, the share that sibling would have taken if in life;"
+        },
+        {
+          "id": "nieces-and-nephews",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(5)",
+          "text": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no sibling survives the decedent, the nieces and nephews who survive the decedent shall take the estate in equal shares, with the descendants of any deceased niece or nephew taking, per stirpes, the share that niece or nephew would have taken if in life;"
+        },
+        {
+          "id": "grandparents-fourth-degree",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(6)",
+          "text": "Grandparents of the decedent are in the fourth degree, and those who survive the decedent shall share the estate equally;"
+        },
+        {
+          "id": "uncles-and-aunts-fifth-degree",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(7)",
+          "text": "Uncles and aunts of the decedent are in the fifth degree, and those who survive the decedent shall share the estate equally, with the children of any deceased uncle or aunt taking, per stirpes, the share that uncle or aunt would have taken if in life;"
+        },
+        {
+          "id": "first-cousins",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(7)",
+          "text": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no uncle or aunt of the decedent survives the decedent, the first cousins who survive the decedent shall share the estate equally;"
+        },
+        {
+          "id": "remote-degrees",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(8)",
+          "text": "The more remote degrees of kinship shall be determined by counting the number of steps in the chain from the relative to the closest common ancestor of the relative and decedent and the number of steps in the chain from the common ancestor to the decedent. The sum of the steps in the two chains shall be the degree of kinship, and the surviving relatives with the lowest sum shall be in the nearest degree and shall share the estate equally."
+        },
+        {
           "id": "effective-date",
           "source": "ocga-r85-title53",
           "file": "sources/ocga/r85/53-1-1.txt",
@@ -945,6 +1008,69 @@
           "file": "sources/ocga/r86/53-2-1.txt",
           "cite": "O.C.G.A. 53-2-1(b)(1)",
           "text": "Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;"
+        },
+        {
+          "id": "half-blood",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(b)(2)",
+          "text": "The half-blood, whether on the maternal or paternal side, are considered equally with the whole-blood, so that the children of any common parent are treated as brothers and sisters to each other."
+        },
+        {
+          "id": "nearest-degree",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(2)",
+          "text": "If the decedent is not survived by a spouse, the heirs shall be those relatives, as provided in this Code section, who are in the nearest degree to the decedent in which there is any survivor;"
+        },
+        {
+          "id": "parents-second-degree",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(4)",
+          "text": "Parents of the decedent are in the second degree, and those who survive the decedent shall share the estate equally;"
+        },
+        {
+          "id": "siblings-third-degree",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(5)",
+          "text": "Siblings of the decedent are in the third degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased sibling taking, per stirpes, the share that sibling would have taken if in life;"
+        },
+        {
+          "id": "nieces-and-nephews",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(5)",
+          "text": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no sibling survives the decedent, the nieces and nephews who survive the decedent shall take the estate in equal shares, with the descendants of any deceased niece or nephew taking, per stirpes, the share that niece or nephew would have taken if in life;"
+        },
+        {
+          "id": "grandparents-fourth-degree",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(6)",
+          "text": "Grandparents of the decedent are in the fourth degree, and those who survive the decedent shall share the estate equally;"
+        },
+        {
+          "id": "uncles-and-aunts-fifth-degree",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(7)",
+          "text": "Uncles and aunts of the decedent are in the fifth degree, and those who survive the decedent shall share the estate equally, with the children of any deceased uncle or aunt taking, per stirpes, the share that uncle or aunt would have taken if in life;"
+        },
+        {
+          "id": "first-cousins",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(7)",
+          "text": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no uncle or aunt of the decedent survives the decedent, the first cousins who survive the decedent shall share the estate equally;"
+        },
+        {
+          "id": "remote-degrees",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(8)",
+          "text": "The more remote degrees of kinship shall be determined by counting the number of steps in the chain from the relative to the closest common ancestor of the relative and decedent and the number of steps in the chain from the common ancestor to the decedent. The sum of the steps in the two chains shall be the degree of kinship, and the surviving relatives with the lowest sum shall be in the nearest degree and shall share the estate equally."
         },
         {
           "id": "effective-date",
