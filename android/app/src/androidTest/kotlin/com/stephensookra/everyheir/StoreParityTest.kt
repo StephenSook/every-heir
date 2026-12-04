@@ -301,8 +301,14 @@ class StoreParityTest {
 
     @Test
     fun bundledRefusalCatalogHasThePinnedStopCopy() {
-        // A definite No adds child_not_eligible to the entry refusals.
-        assertEquals(48, refusalCopy.size)
+        // A definite No adds child_not_eligible to the entry refusals. A spouse born after the death
+        // adds spouse_born_after to the settle refusals.
+        assertEquals(49, refusalCopy.size)
+        assertEquals(RefusalCopy(
+            "A spouse's recorded birth comes after this person died, so they can't have been married at the death." +
+                " The engine does not settle it.",
+            "Check the spouse's birth date and the marriage.",
+        ), refusalCopy.getValue("spouse_born_after"))
         assertEquals(RefusalCopy(
             "This person isn't confirmed as able to inherit from this parent.",
             "Link them only if they're a birth child of this parent, not adopted out, not born outside the" +

@@ -24,6 +24,7 @@ final class FromEmptyTests: XCTestCase {
     private struct OwnFamilyVectors: Decodable {
         struct Cases: Decodable {
             let child_range_starts_first: Scenario
+            let spouse_born_after: Scenario
         }
 
         struct Scenario: Decodable {
@@ -32,16 +33,18 @@ final class FromEmptyTests: XCTestCase {
                 let args: Args
             }
 
+            /// A settled death has an era and shares; a refused one has its codes.
             struct Settlement: Decodable {
                 let person: String
-                let era: String
-                let shares: [String: String]
+                let era: String?
+                let shares: [String: String]?
+                let refused_codes: [String]?
             }
 
             let entries: [Entry]
             let settled: [Settlement]
             let owners: [String: [String: String]]
-            let unclear: [String: [String]]
+            let unclear: [String: [String]]?
         }
 
         let cases: Cases
@@ -243,13 +246,49 @@ final class FromEmptyTests: XCTestCase {
         }
 
         // Use the same query as FamilySession. Its timeline has no moment for this vector's unclear date.
-        for (date, expected) in vector.unclear {
+        for (date, expected) in try XCTUnwrap(vector.unclear) {
             let ids = try await db.read { tx in
                 try tx.run(BundledCypher.statement(named: "holdings_unclear", [
                     "tract": .string(tract), "as_of": .string(date),
                 ])).decode(UnclearRow.self).map(\.id)
             }
             XCTAssertEqual(ids, expected, date)
+        }
+    }
+
+    func testSpouseBornAfterTheDeathIsRefusedByNameAndDate() async throws {
+        // No phone screen takes a spouse's birth date, so the vector's calls are entered below the form.
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "own-family-vectors", withExtension: "json"))
+        let vector = try decodeVector(OwnFamilyVectors.self, at: url).cases.spouse_born_after
+        let tract = try XCTUnwrap(vector.entries.first { $0.call == "add_holding" }?.args.tract)
+        let db = try rulesOnlyCopy()
+        for step in vector.entries {
+            let entry = try XCTUnwrap(try call(step.call, args: step.args))
+            let reason = try await StoreEntry.enter(entry, on: db)
+            XCTAssertNil(reason, "\(step.call): \(reason?.message ?? "")")
+        }
+
+        let (plans, stopped) = try await StoreSettle.settleAll(of: tract, on: db)
+        let settled = vector.settled.filter { $0.refused_codes == nil }
+        XCTAssertEqual(plans.map(\.decedent), settled.map(\.person))
+        for (plan, expected) in zip(plans, settled) {
+            XCTAssertEqual(plan.eraID, expected.era, expected.person)
+            XCTAssertEqual(
+                Dictionary(uniqueKeysWithValues: plan.shares.map { ($0.heir, $0.share.description) }),
+                expected.shares, expected.person)
+        }
+        let refused = try XCTUnwrap(vector.settled.first { $0.refused_codes != nil })
+        let stop = try XCTUnwrap(stopped, "the spouse born after the death must stop the settle")
+        XCTAssertEqual(stop.person, refused.person)
+        XCTAssertEqual(stop.reasons.map(\.code), refused.refused_codes)
+        // The engine's sentence for this vector (Graph.settle on the same calls). The date comes
+        // from the spouses read's born_from, so a row that drops it would say "on None".
+        XCTAssertEqual(stop.reasons.map(\.message), ["spouse of a was born on 2011-01-01, after child a died"])
+
+        for (date, expected) in vector.owners {
+            let owners = try await db.read { tx in try StoreHoldings.owners(of: tract, asOf: date, in: tx) }
+            XCTAssertEqual(
+                Dictionary(uniqueKeysWithValues: owners.map { ($0.owner, "\($0.num)/\($0.den)") }), expected, date)
         }
     }
 
