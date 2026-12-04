@@ -5985,3 +5985,13 @@ One entry per change: what changed, why, and how it was checked.
   - The two highs were wrong shares and are fixed, with two of the mediums.
   - Three mediums are left as limits, each a refusal, never a wrong share: the path count `remote_kin.cypher` reads grows fast on a family where many generations share the same parents, and a sighting of the decedent or of an after-born child doesn't yet narrow the other's dates.
 - Checked: new tests in `tests/test_remote_heirs.py` from the Codex reproductions, each failing before its fix. The round-two depth test now expects the refusal.
+
+### Pin the search word rule in a vector the page can import
+
+- What: `vectors/search-terms.json`, written by `python -m everyheir.search` (with `--check`), lists 11 inputs a person might type, with the words `src/everyheir/search.py` sends and the quotes each finds on `data/every-heir.rl`.
+  - "half-blood" sends `half blood` and finds (b)(2) in both eras.
+  - "widow's" and "(widow's)" send `widow`.
+  - "blood:x" sends `blood`, where raw it reads as a field query that finds nothing.
+  - "+ -", "a" and an empty box send nothing.
+- Why: the web builder's probe found Relate's parser (Python and WASM alike) refuses an escaped hyphen, quoted phrases, parentheses and the `+` and `-` modifiers, and reads `word:x` as a field. The rule keeps runs of letters and digits two or more long. An apostrophe ends a word, because "widow's" sent whole matches the "s" in nearly every quote.
+- Checked: `tests/test_search_quotes.py` checks the vector file is a fresh build, and that "half-blood", "blood:x" and "+ -" search as described.

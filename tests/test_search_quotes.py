@@ -6,6 +6,7 @@ law" line prints what the README shows."""
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -139,6 +140,8 @@ def test_the_readme_line_prints_what_the_readme_shows() -> None:
         ("widow's share (1969)", "widow share 1969"),
         ("  ( ) - ' ", None),
         ("a", None),
+        ("blood:x", "blood"),
+        ("+ -", None),
     ],
 )
 def test_a_persons_text_is_cut_to_words_the_parser_reads(text: str, sent: str | None) -> None:
@@ -156,3 +159,21 @@ def test_text_with_marks_the_parser_refuses_still_searches() -> None:
         assert search_law.search(graph, "half-blood") == quoted("half-blood")
     finally:
         graph.close()
+
+
+def test_the_parity_vector_file_is_a_fresh_build() -> None:
+    assert search_law.OUT.read_text(encoding="utf-8") == search_law.render()
+
+
+def test_a_field_looking_term_and_operators_alone_search_safely() -> None:
+    """Sent raw, "blood:x" reads as a field query and finds nothing, and "+ -" is refused. Cut to
+    words, the first finds the half-blood quote and the second sends nothing."""
+    doc = json.loads(search_law.OUT.read_text(encoding="utf-8"))
+    rows = {v["text"]: v for v in doc["vectors"]}
+    assert rows["blood:x"]["sent"] == "blood"
+    assert {f["quote"] for f in rows["blood:x"]["found"]} == {"half-blood"}
+    assert rows["+ -"] == {"text": "+ -", "sent": None, "found": []}
+    assert rows["half-blood"]["sent"] == "half blood"
+    assert rows["half-blood"]["found"] == [
+        {"quote": q["quote"], "era": q["era"]} for q in quoted("half-blood")
+    ]
