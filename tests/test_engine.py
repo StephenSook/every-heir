@@ -695,7 +695,7 @@ def test_a_simultaneous_death_rule_no_person_has_checked_is_refused_on_release()
     assert codes(result) == {"not_person_checked"}
     assert isinstance(result, Refusal)
     assert result.reasons[0].message == (
-        "rule ga-ocga-53-10-2 has no recorded check that still counts: not person-checked"
+        "rule ga-ocga-53-10-2 has no recorded check that still counts: no recorded check"
     )
 
 
