@@ -305,7 +305,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     if (hidden) return;
     if (privateFamily) { setSelected(undefined); return; }
     const owner = routePath.startsWith('/owner/') ? routePath.slice('/owner/'.length) : undefined;
-    setSelected(owner && family.facts.people.some(({ id }) => id === owner) ? owner : undefined);
+    // The family on screen, with any edit, so a link to a person Edit family added opens their paths.
+    setSelected(owner && facts.people.some(({ id }) => id === owner) ? owner : undefined);
     const date = params.get('asof');
     const routeYear = Number(date?.slice(0, 4));
     if (firstYear !== undefined && lastTick && date && /^\d{4}-\d{2}-\d{2}$/.test(date)
@@ -356,7 +357,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const hood = { facts, snapshot, send, privateFamily: !!privateFamily };
   // Ask the graph reads the court family's graph, so it is offered only while one is on screen.
   if (routePath === '/judge') return <>{menu}<JudgePage revealHood={params.get('section') === 'under-the-hood'} live={hood}
-    ask={privateFamily ? undefined : { send, family: family.family_id ?? family.title, asof: snapshot.asof, facts }} /></>;
+    ask={privateFamily ? undefined : { send, family: family.family_id ?? family.title, asof: snapshot.asof, facts,
+      // The years a link can open the land on: the slider's range. A family with no recorded death has none.
+      years: firstYear !== undefined && lastTick ? { first: firstYear, last: lastTick.year + 1 } : null }} /></>;
   if (routePath === '/check') return <>{menu}<article class="record-page">
     <h1 tabIndex={-1}>Court check</h1>
     <CourtCheckTable caseId={params.get('case')} />
