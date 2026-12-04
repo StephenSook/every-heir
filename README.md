@@ -13,7 +13,7 @@ Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era 
 
 | Court check | Result |
 | --- | --- |
-| Sealed blind test: 8 held-out Georgia court cases, the engine's predictions committed in `2da54fc` before the court's answers were added | 3 of 7 court-decided figures matched, 0 mismatched, 4 refused |
+| Sealed blind test: 8 held-out Georgia court cases, the engine's predictions committed in `2da54fc` before the court's answer file was added | 3 of 7 court-decided figures matched, 0 mismatched, 4 refused |
 | An equal split among the descendants, on the same 7 figures | 1 of 7 matched |
 | Reed v. Norman, the development case | 9 of 9 court-decided figures matched |
 
@@ -41,7 +41,7 @@ Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scrip
 
 [docs/JUDGES.md](docs/JUDGES.md) has the same walk with links into the page, and where each judging criterion is answered.
 
-The shares aren't typed in. Each death is replayed under the Georgia rule in force that day, and the result is checked against court cases. For eight of them, the engine's predictions were committed before the court's answers were added to the repo.
+The shares aren't typed in. Each death is replayed under the Georgia rule in force that day, and the result is checked against court cases. For eight of them, the engine's predictions were committed before the court's answer file was added to the repo.
 
 ## Use case
 
@@ -249,7 +249,7 @@ Without the relate CLI, the last line is "relate CLI is not on PATH. Run bash sc
 
 The first line is Reed v. Norman, the case the rules were built on. Every figure the court decided matches.
 
-The sealed block is the blind test. Eight court cases were held out. Their facts were encoded and the engine's predictions were committed in `2da54fc`, and only after that were the court's answers added to the repo. The command recomputes this block from that sealed file on every run, and it stops if the file isn't byte for byte the one committed in `2da54fc`. Of the 7 figures a court decided, 3 matched, none came out wrong, and 4 were refused. A refusal means the engine gives no number and names the reason, like a record that doesn't show who died first. One refused figure has two reasons, so the reasons add up to 5.
+The sealed block is the blind test. Eight court cases were held out. Their facts were encoded and the engine's predictions were committed in `2da54fc`. Only after that was the court's answer file, `families/held-out-answers.json`, added, in `0d6fec7`. The opinion texts, which state the holdings, were already in `sources/`. The command recomputes this block from that sealed file on every run, and it stops if the file isn't byte for byte the one committed in `2da54fc`. Of the 7 figures a court decided, 3 matched, none came out wrong, and 4 were refused. A refusal means the engine gives no number and names the reason, like a record that doesn't show who died first. One refused figure has two reasons, so the reasons add up to 5.
 
 The rerun block replays the same eight cases with today's engine. The engine changed after the seal, and every change is listed in `docs/CHANGES-AFTER-SEAL.md`, so this run isn't blind. Its numbers are the same.
 

@@ -8,7 +8,7 @@ const rows = [
   ['Embedded WASM', 'Relate replays the family in a worker in this tab.', '@relate/relate-wasm'],
   ['Shared cypher/ files', 'The web worker and the CLI use the same holdings query.', 'cypher/holdings.cypher'],
   [`Ontology: ${store.constraints} constraints`, 'The count comes from the committed store.', 'cypher/store_constraints.cypher'],
-  ['Sealed court check', 'The sealed record holds the engine answers from before the court answers were added.', 'results/held-out-sealed.json'],
+  ['Sealed court check', 'The sealed record holds the engine answers from before the court answer file was added.', 'results/held-out-sealed.json'],
 ] as const;
 
 export type HoodSource = {

@@ -77,5 +77,5 @@ file includes `id` and integer `duration_seconds`.
 - **Embedded WASM.** Relate replays the family in a worker in this tab. The worker imports `@relate/relate-wasm`.
 - **Shared cypher/ files.** The web worker and the CLI use the same holdings query. See `cypher/holdings.cypher`.
 - **Ontology.** The count comes from the committed store. See `cypher/store_constraints.cypher`.
-- **Sealed court check.** The sealed record holds the engine answers from before the court answers were added. See `results/held-out-sealed.json`.
+- **Sealed court check.** The sealed record holds the engine answers from before the court answer file was added. See `results/held-out-sealed.json`.
 <!-- WEB-CLAIMS:END -->

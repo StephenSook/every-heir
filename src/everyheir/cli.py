@@ -81,7 +81,7 @@ def family_lines(check: cc.FamilyCheck) -> list[str]:
         seen = "the court's answers aren't added yet"
     elif check.set == "held-out" and not unsealed & set(check.not_blind_because):
         # The seal holds this case's prediction, committed before its answers.
-        seen = "predicted before the court's answers were added"
+        seen = "predicted before the court's answer file was added"
     else:
         seen = "not seen before the held-out freeze (rules/frozen.json)"
     lines = [f"{check.cite}, {check.set} set, {seen}"]

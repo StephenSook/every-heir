@@ -25,7 +25,7 @@ It replays every court case in the repo and checks each share against the court'
 Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused
 ```
 
-Eight court cases were held out. Their facts were encoded and the engine's predictions were committed in `2da54fc`, and only after that were the court's answers added to the repo. A refusal means the record can't settle that death, so the engine names the reason instead of guessing. The [court check page](https://every-heir.vercel.app/#/check) shows the sealed check and the last lines of `everyheir check-opinions`.
+Eight court cases were held out. Their facts were encoded and the engine's predictions were committed in `2da54fc`. Only after that was the court's answer file, `families/held-out-answers.json`, added, in `0d6fec7`. The opinion texts, which state the holdings, were already in `sources/`. A refusal means the record can't settle that death, so the engine names the reason instead of guessing. The [court check page](https://every-heir.vercel.app/#/check) shows the sealed check and the last lines of `everyheir check-opinions`.
 
 To re-run every published claim with Python alone (no Node, no `relate` CLI), run `uv run python scripts/verify.py`. It works out each fact in `facts/FACTS.json` again, checks the README and `docs/FACTS.md` numbers against them, checks each row of `claims/claims.yml`, prints one PASS line for each, and ends with `verify: PASS (0 failed)`.
 

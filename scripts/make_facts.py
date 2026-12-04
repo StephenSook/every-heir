@@ -116,7 +116,7 @@ def _sealed(root: Path) -> list[Fact]:
         Fact(
             "court.sealed.commit",
             sealed.PIN.commit,
-            "the commit that sealed the held-out replay, before the court's answers were added",
+            "the commit that sealed the held-out replay, before the court's answer file was added",
             src,
         ),
         Fact("court.sealed.families", s.families, "held-out Georgia court families", src),

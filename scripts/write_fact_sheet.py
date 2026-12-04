@@ -46,7 +46,7 @@ FACT_ROWS: list[tuple[str, list[tuple[str, str]]]] = [
             ("Figures the engine got wrong", "{court.sealed.mismatched}"),
             ("Figures the engine refused, naming the reason", "{court.sealed.refused}"),
             (
-                "Commit that saved the engine's answers before the court's answers were added",
+                "Commit that saved the engine's answers before the court's answer file was added",
                 "{court.sealed.commit}",
             ),
             (

@@ -441,3 +441,32 @@ def test_how_i_used_ai_says_who_encoded_the_held_out_families() -> None:
     # The opinions themselves are in the repo, so the sentence names the separate answer file.
     assert "court's answers out of the repo" not in section
     assert "`families/held-out-answers.json`" in section
+
+
+def test_only_the_answer_file_came_after_the_sealed_commit() -> None:
+    """The opinions, which state the holdings, were in sources/ before 2da54fc. What came after
+    was the answer file, so no judge-facing text says the court's answers were added later."""
+    surfaces = [
+        "README.md",
+        "docs/JUDGES.md",
+        "docs/FACTS.md",
+        "docs/fact-sheet.md",
+        "src/everyheir/cli.py",
+        "scripts/make_facts.py",
+        "web/src/ui/CourtCheckTable.tsx",
+        "web/src/ui/UnderTheHood.tsx",
+        "web/README.md",
+    ]
+    for name in surfaces:
+        body = (REPO_ROOT / name).read_text(encoding="utf-8")
+        for phrase in (
+            "court's answers were added",
+            "court's answers added",
+            "court answers were added",
+        ):
+            assert phrase not in body, (name, phrase)
+    (sealed,) = [
+        p for p in text().split("\n\n") if p.startswith("The sealed block is the blind test.")
+    ]
+    for needed in ("`families/held-out-answers.json`", "`0d6fec7`", "`sources/`"):
+        assert needed in sealed, needed

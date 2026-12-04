@@ -214,7 +214,7 @@ def test_the_header_says_predicted_only_for_a_held_out_case_with_a_sealed_entry(
     from everyheir import court_check as cc
 
     run = cc.run(REPO_ROOT)
-    predicted = "predicted before the court's answers were added"
+    predicted = "predicted before the court's answer file was added"
     bell = next(c for c in run.families if c.id == "bell-v-carter")
     reed = next(c for c in run.families if c.set == "development")
     assert predicted in cli.family_lines(bell)[0]
