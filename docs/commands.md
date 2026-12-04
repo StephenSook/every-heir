@@ -603,7 +603,7 @@ Reads Git status for `data/`. CI runs it after the whole test suite.
 - Exit `0` means `data/` matches the commit.
 - Exit `1` means a file under `data/` changed, was deleted, or is new.
 
-Observed exit `1`.
+Observed exit `0`.
 
 ```bash
 bash scripts/data_unchanged.sh
@@ -612,18 +612,7 @@ bash scripts/data_unchanged.sh
 Stdout
 
 ```text
- data/MANIFEST.sha256                   | 20 ++++++++++----------
- data/export/bell-v-carter.json         |  2 +-
- data/export/brittain-bros-v-davis.json |  2 +-
- data/export/frady-v-irvin.json         |  2 +-
- data/export/gigger-v-white.json        |  2 +-
- data/export/hughes-v-heard.json        |  2 +-
- data/export/jones-v-alexander.json     |  2 +-
- data/export/payton-v-johnson.json      |  2 +-
- data/export/reed-v-norman.json         |  2 +-
- data/export/roach-v-roach.json         |  2 +-
- data/export/rules-only.json            |  2 +-
- 11 files changed, 20 insertions(+), 20 deletions(-)
+PASS: data/ matches the commit
 ```
 
 ## `scripts/fetch_sources.py`

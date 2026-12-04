@@ -5415,3 +5415,9 @@ One entry per change: what changed, why, and how it was checked.
   - A fourth worker case in `web/src/engine/paths-steps.test.ts` splits that share and expects the replay refused with `Expected one share from rachel-norman-reed to dj-norman.`, and the same worker's holdings unchanged.
   - No court export repeats an heir within one death.
   - The full Python gate passes.
+
+### Write the command guide from the committed data, not the regen in progress
+
+- What: `docs/commands.md` is written again with `data/` matching the commit. The `scripts/data_unchanged.sh` example now shows exit `0` and its PASS line, not exit `1` with the regen's diffstat.
+- Why: CI's `test_page_matches_a_fresh_write_and_check` failed on this branch. I had written the guide while the exports and manifest from the digest regen were still uncommitted, so that one example recorded the dirty tree. `--check` passed locally because the tree was still dirty when it ran.
+- Checked: `scripts/data_unchanged.sh` passes, `write_commands_md.py --check` passes, and `tests/test_commands_doc.py` and `tests/test_commands_doc_stability.py` pass, all on the clean tree.
