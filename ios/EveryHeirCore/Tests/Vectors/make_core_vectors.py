@@ -1,8 +1,11 @@
 """Write the phone cores' row-level vectors by running the Python engine.
 
 Each death case holds what the shared Cypher reads returned inside the engine's own settle
-(death_context, spouses, descendants), the survivorship_rule rows for the death's dates (the
-engine looks those up in its rule book, so the generator checks the stored rows equal it), and what
+(death_context, spouses, descendants, and for the nearest-degree and after-born rules
+kin_over_bound, remote_kin and each person_dates call), the survivorship_rule rows for the
+death's dates (the engine looks those up in its rule book, so the generator checks the stored
+rows equal it), the quotes_cited rows for the after-born and half-blood quotes the phone reads
+for those sentences (checked against the rule book the same way), and what
 the engine decided: the shares it passed to write_shares, in order, and its final result (the
 settlement with its assumptions, or its reasons). The rational cases come from Python's
 fractions.Fraction and the engine's wire_int, the arithmetic and parsing the engine uses.
@@ -12,7 +15,8 @@ One field is written out per share from it: each share's line of child links, fr
 decedent down, walked the way the engine walks it. The engine keeps only those links' sentences,
 so the generator refuses to write unless the lines, joined in share order, give exactly the
 engine's sentences.
-The families other than the committed court family are small test families with role names.
+The families other than the committed court family are small test families with role names,
+and the engine's remote-heirs families (everyheir.remote_vectors), made-up test data.
 
 Run from the repo root:
   uv run python ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py \
@@ -45,9 +49,22 @@ from everyheir.engine import (
     wire_int,
 )
 from everyheir.families import build_graph, family_paths, load_family
+from everyheir.remote_vectors import families as remote_families
 from everyheir.rules import RuleBook, RuleEra, SurvivorshipRule, load_rules
 
-CAPTURED = ("death_context", "descent_over_bound", "spouses", "descendants", "write_shares")
+CAPTURED = (
+    "death_context",
+    "descent_over_bound",
+    "spouses",
+    "descendants",
+    "write_shares",
+    "kin_over_bound",
+    "remote_kin",
+    "person_dates",
+)
+# The quotes whose cite, text and url go into a settle's sentences beyond the survivorship rule:
+# the phone reads them with quotes_cited.
+SENTENCE_QUOTES = ("after-born-children", "half-blood")
 
 
 class Recording(Graph):
@@ -168,6 +185,30 @@ def store_survivorship(graph: Recording, ctx: dict[str, Any]) -> list[dict[str, 
     return stored
 
 
+def store_quotes(graph: Recording, ctx: dict[str, Any]) -> list[dict[str, Any]]:
+    """The quotes_cited rows for each era of the death that quotes an after-born or half-blood
+    rule, checked against the rule book's own quote."""
+    cited = [
+        {"era": e["id"], "quote": q["id"]}
+        for e in ctx["eras"]
+        for q in e["quotes"]
+        if q["id"] in SENTENCE_QUOTES
+    ]
+    if not cited:
+        return []
+    rows = [
+        {k: r[k] for k in ("era", "id", "cite", "text", "url")}
+        for r in graph.query(query("quotes_cited"), cited=cited)
+    ]
+    for r in rows:
+        book = next(q for q in graph.book.era(r["era"]).quotes if q.id == r["id"])
+        if (r["cite"], r["text"], r["url"]) != (book.cite, book.text, book.url):
+            raise RuntimeError(f"stored quote {r['era']}/{r['id']} differs from the rule book")
+    if len(rows) != len(cited):
+        raise RuntimeError(f"quotes_cited did not return every sentence quote for {ctx['id']}")
+    return rows
+
+
 def one(capture: dict[str, Any], name: str) -> dict[str, Any] | None:
     calls = capture.get(name, [])
     if len(calls) > 1:
@@ -230,6 +271,8 @@ def settle_case(graph: Recording, x: str) -> dict[str, Any]:
     if [e["start"] for e in ctx["eras"]] != sorted(e["start"] for e in ctx["eras"]):
         raise RuntimeError(f"death_context returned {x}'s eras out of start order")
     descent = one(capture, "descent_over_bound")
+    kin_bound = one(capture, "kin_over_bound")
+    remote = one(capture, "remote_kin")
     spouses = one(capture, "spouses")
     descendants = one(capture, "descendants")
     written = one(capture, "write_shares")
@@ -241,6 +284,15 @@ def settle_case(graph: Recording, x: str) -> dict[str, Any]:
         "survivorship": store_survivorship(graph, ctx),
         # What descent_over_bound returned, or null when the engine did not ask.
         "descent_over_bound": None if descent is None else descent["rows"][0]["over"],
+        "quotes": store_quotes(graph, ctx),
+        # What kin_over_bound returned and the remote_kin rows, or null when not asked.
+        "kin_over_bound": None if kin_bound is None else kin_bound["rows"][0]["over"],
+        "remote_kin": None if remote is None else jsonable(remote["rows"]),
+        # Each person_dates call, in order: the id asked and its row.
+        "person_dates": [
+            {"id": call["params"]["id"], "row": jsonable(call["rows"][0])}
+            for call in capture.get("person_dates", [])
+        ],
         "spouses": None if spouses is None else jsonable(spouses["rows"]),
         "descendants": None if descendants is None else jsonable(descendants["rows"]),
         "written": None
@@ -751,6 +803,18 @@ def death_cases() -> list[dict[str, Any]]:
     for name, graph, deaths in test_families(book):
         cases.append(
             {"family": name, "committed": False, "deaths": [settle_case(graph, x) for x in deaths]}
+        )
+        graph.close()
+    for fid, _what, remote in remote_families():
+        raw = remote.raw()
+        base = build_graph(raw, book)
+        graph = Recording(base.db, base.book, base.development)
+        cases.append(
+            {
+                "family": f"remote-{fid}",
+                "committed": False,
+                "deaths": [settle_case(graph, x) for x in raw["deaths"]],
+            }
         )
         graph.close()
     for name, edited, development in edited_books(book):

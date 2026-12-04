@@ -22,7 +22,11 @@ Lőrentey), read from the `LICENSE.md` at tag v6.0.1.
 A Swift package with no store and no Cypher of its own. It takes the rows the shared statements
 return (`death_context`, `descent_over_bound`, `spouses`, `descendants`) and does what
 `Graph._settle` does in Python: the same checks in the same order, the same split per stirpes,
-the same refusal codes and sentences. Shares are exact fractions. A share that does not fit 64
+the same refusal codes and sentences. Its later reads go through `Settle.Reads`, which the app
+runs in the same transaction and a test feeds from the engine's recorded rows: the
+`survivorship_rule` rows, `person_dates` for a child born after the death, and, for a death with
+no spouse and no line of descent, `kin_over_bound` then `remote_kin`, plus `quotes_cited` for the
+after-born and half-blood sentences. Shares are exact fractions. A share that does not fit 64
 bits is refused with `share_arithmetic_out_of_range`, never a crash. Numerators and denominators
 read from the store are parsed exactly as the engine's `wire_int` parses them.
 
@@ -31,6 +35,19 @@ engine `a63ae0a6` they include one for each child link a share passes through ("
 treated as a birth child able to inherit from J. J. Reed: not adopted out, ..."), each link once.
 The core vectors compare every sentence word for word. The phone and web worksheets show the
 child-link sentences for a family a person enters.
+
+A death with no spouse and no line of descent settles by the nearest-degree rule
+(`Settle.planByDegree`, ported from the engine's `plan_by_degree`) when its era quotes
+`nearest-degree`: parents, then siblings and their descendants, grandparents, uncles and aunts and
+their children, then the fewest steps to a common ancestor. The half-blood take as the
+whole-blood. `kin_over_bound` is asked first, and a relative past the reads refuses the death as
+`descent_too_deep`. When the shares come out the same whoever died first, a death in the same
+event needs no survivorship rule and gets no survivorship line. Each share's assumption lines
+name every `CHILD_OF` link of its counted path, up to the common ancestor and down. A child born
+after the death counts when its era quotes `after-born-children` and the record shows the birth
+before the ten-month anniversary of the earliest death day (a day the person was known alive
+inside the death range moves that day later) and the child alive at least seven days after the
+latest birth day.
 
 The descendant reads follow 30 `CHILD_OF` steps (`Settle.descentBound`). The caller runs
 `descent_over_bound` when `Settle.era` asks for it, after the date and already-settled checks
@@ -41,16 +58,18 @@ Its tests compare it with the Python engine's own output, never with a number ty
 
 - `ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py` runs the engine on every committed
   family in `families/` (Reed v. Norman and the eight held-out court opinions, committed after
-  the reveal) and on small test families with role names, across the real rule eras, and writes
+  the reveal), on small test families with role names, and on the engine's 33 remote-heirs
+  families (`everyheir.remote_vectors`), across the real rule eras, and writes
   what the engine's reads returned and what it decided for each death. It also writes rational
   cases from Python's `fractions.Fraction`.
 - `ios/EveryHeirCore/Tests/Vectors/core-vectors.json` is that output, committed. It records the
-  engine's SHA-256 and the rules' SHA-256 it came from. It holds 60 deaths in 54 families: 29
-  settle and 31 refuse, across 22 refusal codes. A line 30 generations deep settles. A line 31
+  engine's SHA-256 and the rules' SHA-256 it came from. It holds 94 deaths in 87 families: 51
+  settle and 43 refuse, across 23 refusal codes. A line 30 generations deep settles. A line 31
   generations deep is refused. Each settled share carries its line of child links from the
   person who died. The generator checks that the lines in share order give the same sentences
   as the engine. The core tests compare each phone line with the engine's.
-  There are 221 settled shares, 211 with a line and 144 through two links or more. A planted control
+  There are 263 settled shares, 216 with a line and 144 through two links or more. A share
+  settled by degree has no line of descent: its links are in its assumption lines. A planted control
   that gives the son's line to the daughter and hers to the son fails on both phones. Count them:
 
       python3 -c 'import json; d=json.load(open("ios/EveryHeirCore/Tests/Vectors/core-vectors.json")); x=[c for f in d["deaths"] for c in f["deaths"]]; print(len(x), sum("settled" in c for c in x), sum("refused" in c for c in x))'
@@ -153,12 +172,17 @@ after the SHA-256 check:
 - The nine committed families in `data/export`. The family already in the store has its shares
   cleared with `clear_derived`, as at launch. The test enters every other family's facts with
   the bundled `add_*` statements. The deaths are settled again in the export's order. Each
-  death is compared (settled, era, whether its rule has a recorded check, refusal codes, shares), and so are every
+  death is compared (settled, era, whether its rule has a recorded check, refusal codes, shares,
+  and a settled death's assumption lines), and so are every
   tract's owners at the end of each settled death's date range (owner, fraction, path count,
   died unsettled). 11 deaths, 6 settled, owners at 6 dates.
 - The 500 test families in `vectors/random.json` (seed 20261204),
   the same way: 967 deaths, 544 settled and 423 refused across 11 refusal codes, owners at 544
   dates.
+- The 33 made-up families in `vectors/remote-heirs.json` for the nearest-degree and after-born
+  rules. Of their 34 deaths, 22 settle and 12 are refused across 6 refusal codes, with owners
+  at 22 dates. Every class of the rule settles at least one family, from parents to the more
+  remote degrees.
 - A control: a changed share, a settled death shown as refused, a changed owner row, a missing
   date and a missing death are each reported as one difference.
 

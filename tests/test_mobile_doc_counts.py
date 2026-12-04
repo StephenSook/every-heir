@@ -28,6 +28,11 @@ RANDOM_SENTENCE = (
     r"the same way: (\d+) deaths, (\d+) settled and (\d+) refused across (\d+) refusal codes, "
     r"owners at (\d+) dates\."
 )
+REMOTE_SENTENCE = (
+    r"The (\d+) made-up families in `vectors/remote-heirs.json` for the nearest-degree and "
+    r"after-born rules\. Of their (\d+) deaths, (\d+) settle and (\d+) are refused across (\d+) "
+    r"refusal codes, with owners at (\d+) dates\."
+)
 
 
 def one(pattern: str, text: str) -> tuple[int, ...]:
@@ -86,6 +91,22 @@ def test_export_and_random_counts_match_the_files() -> None:
         len(deaths) - settled,
         len(codes),
         settled,
+    )
+
+
+def test_remote_heirs_counts_match_the_file() -> None:
+    corpus = json.loads((ROOT / "vectors/remote-heirs.json").read_text())
+    deaths = [death for family in corpus["vectors"] for death in family["deaths"]]
+    settled = sum(death["settled"] for death in deaths)
+    codes = {code for death in deaths for code in death["codes"]}
+    dates = sum(len(family["expected"]) for family in corpus["vectors"])
+    assert one(REMOTE_SENTENCE, flat(MOBILE)) == (
+        len(corpus["vectors"]),
+        len(deaths),
+        settled,
+        len(deaths) - settled,
+        len(codes),
+        dates,
     )
 
 
