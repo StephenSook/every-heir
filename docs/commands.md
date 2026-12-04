@@ -1355,6 +1355,28 @@ the premises in dispute, Catoosa County (reed-premises), as of 1920-12-31
 Not legal advice.
 ```
 
+## `scripts/write_fact_sheet.py`
+
+Write docs/fact-sheet.md: every number, count and named Relate primitive, with its proof.
+
+```bash
+uv run --frozen python -I -B scripts/write_fact_sheet.py [--check]
+```
+
+Reads `facts/FACTS.json`, `claims/claims.yml`, the README's CLAIMS list and the code. Writes `docs/fact-sheet.md`. With `--check`, writes nothing.
+
+- Exit `0` means the page was written, or with --check it is current.
+- Exit `1` means with --check, the page is stale.
+- Exit `2` means the arguments are invalid.
+
+Observed exit `2`.
+
+```bash
+uv run --frozen python -I -B scripts/write_fact_sheet.py uv run --frozen python -I -B scripts/write_fact_sheet.py --check
+```
+
+Stdout was empty.
+
 ## `scripts/verify.py`
 
 Re-run every published claim with Python alone: each fact and each claims ledger row.

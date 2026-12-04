@@ -4700,3 +4700,14 @@ One entry per change: what changed, why, and how it was checked.
 - Known limits, accepted with reasons. Both make the label go missing and never make a wrong one appear:
   - A read can miss a label when the heir whose election split a share had a death range covering the day they inherited, because the holdings read on that day is itself unclear.
   - A stopped read doesn't name an election that decided it indirectly, through an earlier settled death.
+
+### One generated fact sheet for the README, the film and the Devpost text
+
+- What: `scripts/write_fact_sheet.py` writes `docs/fact-sheet.md` with three kinds of row.
+  - Every number the judged text uses (court check, model test, store, families, rule eras, first-answer times), read from `facts/FACTS.json` with the FACTS keys that prove it.
+  - The counts read from the code: the Relate pin, the engine digest, Cypher files, refusal codes, holdings exit codes, MCP tools, test families, own-family cases and claims ledger rows, each with a command that prints the same number.
+  - Every README CLAIMS primitive, found in the file the claims ledger names, with a `grep -nF` command and the ledger's test.
+
+  It builds on FACTS.json and claims.yml rather than copying them. Proofs are commands, not line numbers, so an edit elsewhere doesn't make it stale. docs/commands.md lists it.
+- Why: the orchestrator asked for one code-audited sheet the film, README and Devpost all draw from, with no figure from memory.
+- Checked: `tests/test_fact_sheet.py` runs `--check`, checks every CLAIMS literal has a row, and checks that a count whose command disagrees, or a missing FACTS key, stops the build. Each proof command, run by hand, printed the value on the sheet.

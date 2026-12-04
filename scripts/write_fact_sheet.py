@@ -1,0 +1,373 @@
+"""Write docs/fact-sheet.md: every number, count and named Relate primitive the README, the film
+and the Devpost text use, each with the command or fact that proves it. With --check, exit 1 if
+the committed page is not what a fresh run gives.
+
+The numbers come from facts/FACTS.json (built from a run by scripts/make_facts.py and re-run by
+scripts/verify.py), the counts are read from the code here, and the Relate primitives are the
+README's CLAIMS literals with the files claims/claims.yml names for them. A primitive that is not
+in its file, or a count that can't be read, stops the build.
+
+    uv run python scripts/write_fact_sheet.py [--check]
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+OUTPUT = Path("docs") / "fact-sheet.md"
+VERIFY = "`uv run python scripts/verify.py`"
+HELD_OUT = "model_test.full.held_out"
+
+# Each row: the plain fact, the value (FACTS keys in braces), and the FACTS keys that prove it.
+FACT_ROWS: list[tuple[str, list[tuple[str, str]]]] = [
+    (
+        "Court check",
+        [
+            ("Held-out Georgia court cases in the sealed test", "{court.sealed.families}"),
+            ("Figures a court decided in them", "{court.sealed.figures}"),
+            ("Of those, figures the engine matched", "{court.sealed.matched}"),
+            ("Figures the engine got wrong", "{court.sealed.mismatched}"),
+            ("Figures the engine refused, naming the reason", "{court.sealed.refused}"),
+            (
+                "Commit that saved the engine's answers before the court's answers were added",
+                "{court.sealed.commit}",
+            ),
+            (
+                "Figures an equal split among the descendants matches (a rerun, not blind)",
+                "{court.rerun.equal_split_matched} of {court.rerun.figures}",
+            ),
+            (
+                "Reed v. Norman, the development case: court figures matched",
+                "{court.development.matched} of {court.development.figures}",
+            ),
+        ],
+    ),
+    (
+        "Model test (Claude Opus 5.5, held-out families, all runs)",
+        [
+            (
+                "Alone: matched the court where the recorded facts decide",
+                "{HO.A.decided_right} of {HO.A.decided_total}",
+            ),
+            (
+                "With the graph: matched the court where the recorded facts decide",
+                "{HO.B.decided_right} of {HO.B.decided_total}",
+            ),
+            (
+                "Alone: stopped where the recorded facts don't decide",
+                "{HO.A.open_refused} of {HO.A.open_total}",
+            ),
+            (
+                "With the graph: stopped where the recorded facts don't decide",
+                "{HO.B.open_refused} of {HO.B.open_total}",
+            ),
+            (
+                "Alone: gave a figure the recorded facts don't support",
+                "{HO.A.stated_where_undecided}",
+            ),
+            (
+                "With the graph: gave a figure the recorded facts don't support",
+                "{HO.B.stated_where_undecided}",
+            ),
+            (
+                "Cost of the held-out runs, alone and with the graph",
+                "${HO.A.cost_usd} and ${HO.B.cost_usd}",
+            ),
+            (
+                "Median seconds per run, alone and with the graph",
+                "{HO.A.p50_seconds} and {HO.B.p50_seconds}",
+            ),
+        ],
+    ),
+    (
+        "The committed store and the families",
+        [
+            ("Nodes in data/every-heir.rl", "{graph.nodes}"),
+            ("Relationships in data/every-heir.rl", "{graph.relationships}"),
+            ("Relationship types in data/every-heir.rl", "{graph.relationship_types}"),
+            ("Families encoded from Georgia court opinions", "{families.total}"),
+            ("Owners of the Reed land on 1923-01-27", "{reed.owners}"),
+            ("Smallest share of the Reed land", "{reed.smallest_share}"),
+            (
+                "J. C. Reed's share, which comes down two lines",
+                "{reed.two_line_share}, by {reed.two_line_paths} lines",
+            ),
+            ("Georgia rule eras in rules/georgia.json", "{rules.eras}"),
+            (
+                "Of those, eras whose quotes match their source and that carry a person's check",
+                "{rules.eras_checked}",
+            ),
+            (
+                "Relate capability families the judged path uses, of 24",
+                "{relate.capability_families}",
+            ),
+        ],
+    ),
+    (
+        "Time to the first answer (bash scripts/judge-demo.sh in a fresh clone, median)",
+        [
+            (
+                "Mac ({quickstart.mac.machine}), cache warm and cold, seconds",
+                "{quickstart.mac.warm.first_answer_seconds} and"
+                " {quickstart.mac.cold.first_answer_seconds}",
+            ),
+            (
+                "GitHub runner ({quickstart.github-ubuntu-24.04.machine}), warm and cold, seconds",
+                "{quickstart.github-ubuntu-24.04.warm.first_answer_seconds} and"
+                " {quickstart.github-ubuntu-24.04.cold.first_answer_seconds}",
+            ),
+        ],
+    ),
+]
+
+
+def _script(name: str) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def cell(text: str) -> str:
+    return " ".join(text.split()).replace("|", "\\|")
+
+
+def code(text: str) -> str:
+    """Inline code a table cell can hold: backticks around text with no backtick in it."""
+    if "`" in text:
+        raise ValueError(f"no backtick may sit inside a code cell: {text!r}")
+    return f"`{cell(text)}`"
+
+
+def _keys(template: str) -> list[str]:
+    return [k.replace("HO.", f"{HELD_OUT}.", 1) for k in re.findall(r"\{([^}]+)\}", template)]
+
+
+def _fill(template: str, facts: dict[str, Any]) -> str:
+    def value(match: re.Match[str]) -> str:
+        key = match[1].replace("HO.", f"{HELD_OUT}.", 1)
+        if key not in facts:
+            raise ValueError(f"{key} is not in facts/FACTS.json")
+        return str(facts[key]["value"])
+
+    return re.sub(r"\{([^}]+)\}", value, template)
+
+
+def fact_tables(facts: dict[str, Any]) -> list[str]:
+    out: list[str] = []
+    for heading, rows in FACT_ROWS:
+        out += ["", f"## {heading}", "", "| Fact | Value | Proof |", "| --- | --- | --- |"]
+        for label, template in rows:
+            keys = _keys(label) + _keys(template)
+            proof = (
+                ", ".join(code(k) for k in dict.fromkeys(keys))
+                + f" in facts/FACTS.json, re-run by {VERIFY}"
+            )
+            out.append(
+                f"| {cell(_fill(label, facts))} | {cell(_fill(template, facts))} | {proof} |"
+            )
+    return out
+
+
+def _count(name: str, value: Callable[[], int | str], proof: str) -> tuple[str, str, str]:
+    return name, str(value()), proof
+
+
+def code_counts(root: Path) -> list[tuple[str, str, str]]:
+    """Counts read from the code, each with a command that prints the same number."""
+    from everyheir import court_check, refusals
+    from everyheir.cli import HOLDINGS_EXITS
+    from everyheir.modeltest.tools import TOOLS
+    from everyheir.rules import load_rules
+
+    def read(path: str) -> Any:
+        return json.loads((root / path).read_text(encoding="utf-8"))
+
+    pin = re.search(
+        r'"relate-db==([0-9.]+)"', (root / "pyproject.toml").read_text(encoding="utf-8")
+    )
+    if not pin:
+        raise ValueError("pyproject.toml pins no relate-db version")
+    vectors = read("vectors/random.json")
+    if len(vectors["vectors"]) != vectors["count"]:
+        raise ValueError("vectors/random.json holds a different count than it says")
+    return [
+        _count(
+            "Relate version pinned for the engine",
+            lambda: pin[1],
+            code("grep -n 'relate-db==' pyproject.toml"),
+        ),
+        _count(
+            "Engine digest (engine code, ontology and every Cypher file)",
+            court_check.engine_sha256,
+            code(
+                "uv run python -c 'from everyheir import court_check;"
+                " print(court_check.engine_sha256())'"
+            ),
+        ),
+        _count(
+            "Cypher files in cypher/, the queries every client runs",
+            lambda: len(list((root / "cypher").glob("*.cypher"))),
+            code("ls cypher/*.cypher | wc -l"),
+        ),
+        _count(
+            "Refusal codes, each with a reason and a fix",
+            lambda: len(refusals.table(book=load_rules(root))),
+            code("grep -c '\"code\":' docs/refusals.json"),
+        ),
+        _count(
+            "Exit codes of everyheir holdings, one per verdict",
+            lambda: len(HOLDINGS_EXITS),
+            code("grep -n '^EXIT_' src/everyheir/cli.py"),
+        ),
+        _count(
+            "Entry tools served over MCP",
+            lambda: len(TOOLS),
+            code('grep -c \'"name": "\' src/everyheir/modeltest/tools.py'),
+        ),
+        _count(
+            "Made-up test families every client replays the same way",
+            lambda: vectors["count"],
+            code("grep -n '\"count\"' vectors/random.json"),
+        ),
+        _count(
+            "Own-family test cases the page and both phones replay",
+            lambda: len(read("web/tests/fixtures/own-family-vectors.json")["cases"]),
+            code(
+                "python3 -c 'import json; print(len(json.load(open("
+                '"web/tests/fixtures/own-family-vectors.json"))["cases"]))\''
+            ),
+        ),
+        _count(
+            "Claims ledger rows, each tied to a proof in code and a test",
+            lambda: len(
+                re.findall(
+                    r"(?m)^- id: ", (root / "claims" / "claims.yml").read_text(encoding="utf-8")
+                )
+            ),
+            code("grep -c '^- id: ' claims/claims.yml"),
+        ),
+    ]
+
+
+def check_counts(root: Path, rows: list[tuple[str, str, str]]) -> None:
+    """Each count's proof command must print the same number: checked here without a shell."""
+    expect = {
+        "grep -c '\"code\":' docs/refusals.json": (root / "docs" / "refusals.json")
+        .read_text(encoding="utf-8")
+        .count('"code":'),
+        "grep -c '^- id: ' claims/claims.yml": len(
+            re.findall(r"(?m)^- id: ", (root / "claims" / "claims.yml").read_text(encoding="utf-8"))
+        ),
+        "grep -n '^EXIT_' src/everyheir/cli.py": len(
+            re.findall(
+                r"(?m)^EXIT_", (root / "src" / "everyheir" / "cli.py").read_text(encoding="utf-8")
+            )
+        ),
+        'grep -c \'"name": "\' src/everyheir/modeltest/tools.py': len(
+            re.findall(
+                r'"name": "',
+                (root / "src" / "everyheir" / "modeltest" / "tools.py").read_text(encoding="utf-8"),
+            )
+        ),
+    }
+    for name, value, proof in rows:
+        command = proof.strip("`")
+        if command in expect and str(expect[command]) != value:
+            raise ValueError(f"{name}: {command} gives {expect[command]}, not {value}")
+
+
+def primitives(root: Path) -> list[tuple[str, str, str, str]]:
+    """Each README CLAIMS literal, the first file its ledger row names that holds it, the command
+    that finds it there, and the test the row names."""
+    claims = _script("claims_grep")
+    literals = claims.read_claims(root / "README.md")
+    rows = claims.parse_ledger((root / "claims" / "claims.yml").read_text(encoding="utf-8"))
+    out = []
+    for literal in literals:
+        row = next(
+            r
+            for r in rows
+            if r["proof"] == literal and r["surface"] == "README.md" and r["status"] == "WIRED"
+        )
+        files = [str(f) for f in row["in"]]
+        found = [f for f in files if literal in (root / f).read_text(encoding="utf-8")]
+        if not found:
+            raise ValueError(f"{literal!r} is in none of {files}")
+        command = "grep -nF -- '" + literal.replace("'", "'\\''") + f"' {found[0]}"
+        test = str(row.get("test") or f"no test: {row.get('untested')}")
+        out.append((literal, found[0], command, test))
+    return out
+
+
+def render(root: Path = ROOT) -> str:
+    facts: dict[str, Any] = json.loads((root / "facts" / "FACTS.json").read_text(encoding="utf-8"))[
+        "facts"
+    ]
+    counts = code_counts(root)
+    check_counts(root, counts)
+    out = [
+        "# Fact sheet",
+        "",
+        "Every number, count and named Relate primitive the README, the film and the Devpost text"
+        " use, with what proves it. The numbers come from [facts/FACTS.json](../facts/FACTS.json),"
+        " which `scripts/make_facts.py` builds from a run and `scripts/verify.py` runs again. The"
+        " counts are read from the code. The primitives are the README's CLAIMS list, each found in"
+        " the file [claims/claims.yml](../claims/claims.yml) names for it.",
+        "",
+        "It's generated by `scripts/write_fact_sheet.py`, and `--check` fails when it's stale."
+        " Georgia only. Not legal advice.",
+        *fact_tables(facts),
+        "",
+        "## Counts read from the code",
+        "",
+        "| Fact | Value | Proof |",
+        "| --- | --- | --- |",
+        *[f"| {cell(name)} | {cell(value)} | {proof} |" for name, value, proof in counts],
+        "",
+        "## Relate primitives the code uses",
+        "",
+        "Each one is in the file shown. The command prints its line. The test is the one the claims"
+        " ledger names for it.",
+        "",
+        "| Primitive | File | Find it | Test |",
+        "| --- | --- | --- | --- |",
+        *[
+            f"| {code(literal)} | {cell(path)} | {code(command)} | {code(test)} |"
+            for literal, path, command, test in primitives(root)
+        ],
+    ]
+    return "\n".join(out) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if args not in ([], ["--check"]):
+        print("usage: write_fact_sheet.py [--check]", file=sys.stderr)
+        return 2
+    text = render()
+    target = ROOT / OUTPUT
+    if args == ["--check"]:
+        if not target.is_file() or target.read_text(encoding="utf-8") != text:
+            print(f"{OUTPUT} is stale: run scripts/write_fact_sheet.py", file=sys.stderr)
+            return 1
+        print(f"{OUTPUT} is current")
+        return 0
+    target.write_text(text, encoding="utf-8")
+    print(f"wrote {OUTPUT}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

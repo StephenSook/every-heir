@@ -440,6 +440,19 @@ COMMANDS = (
         example="data/every-heir.rl",
     ),
     python_script(
+        "scripts/write_fact_sheet.py",
+        "[--check]",
+        "Write docs/fact-sheet.md: every number, count and named Relate primitive, with its proof.",
+        "Reads `facts/FACTS.json`, `claims/claims.yml`, the README's CLAIMS list and the code."
+        " Writes `docs/fact-sheet.md`. With `--check`, writes nothing.",
+        (
+            (0, "The page was written, or with --check it is current."),
+            (1, "With --check, the page is stale."),
+            BAD_ARGS,
+        ),
+        example=f"{PYTHON} scripts/write_fact_sheet.py --check",
+    ),
+    python_script(
         "scripts/verify.py",
         "",
         "Re-run every published claim with Python alone: each fact and each claims ledger row.",
