@@ -45,6 +45,23 @@ class StoreError(RuntimeError):
     """The store could not be built."""
 
 
+def shown(path: Path, root: Path = REPO_ROOT) -> str:
+    """A path as a message names it: relative to the repo when it's inside, else in full."""
+    return path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path)
+
+
+def missing(path: Path, root: Path = REPO_ROOT) -> str:
+    """The message for a file that isn't there. A committed file (one the manifest pins) gets the
+    step that brings it back. Any other path is named alone."""
+    if not path.is_relative_to(root):
+        return f"{path} is missing"
+    name = path.relative_to(root).as_posix()
+    committed = {p.relative_to(root).as_posix() for p in manifest_paths(root)}
+    if name not in committed:
+        return f"{name} is missing"
+    return f"{name} is missing: restore it with `git checkout -- {name}`"
+
+
 def build_folder(raw: dict[str, Any], book: RuleBook, path: Path) -> list[dict[str, Any]]:
     """Build the family into a new folder store and settle its deaths as the export does."""
     graph = build_graph(raw, book, path=path)
@@ -56,10 +73,13 @@ def build_folder(raw: dict[str, Any], book: RuleBook, path: Path) -> list[dict[s
     return deaths
 
 
-def relate_cli() -> str:
+def relate_cli(purpose: str = "write the .rl (relate clone)") -> str:
+    """The relate CLI 1.5.0 on PATH. purpose says what it's needed for, in the refusal."""
     path = shutil.which("relate")
     if path is None:
-        raise StoreError("the relate CLI 1.5.0 is needed to write the .rl (relate clone)")
+        raise StoreError(
+            f"the relate CLI 1.5.0 is needed to {purpose}: run bash scripts/install-relate.sh"
+        )
     shown = subprocess.run([path, "--version"], capture_output=True, text=True, check=True)
     # The first line names the version. Compare it whole, as the CI guard does, so "v1.5.0rc1"
     # or "v1.5.01" doesn't pass as 1.5.0.
@@ -211,16 +231,16 @@ def problems(
     given the family and the rules, it holds other nodes, relationships, constraints or
     ontology than a rebuild from ontology/every-heir.yaml."""
     if not path.is_file():
-        return ["data/every-heir.rl is missing"]
+        return [missing(path)]
     found = [
-        f"data/every-heir.rl holds other owners on {asof} than the export"
+        f"{shown(path)} holds other owners on {asof} than the export"
         for asof, rows in holdings(path, doc).items()
         if rows != doc["expected"][asof]
     ]
     if raw is not None and book is not None:
         with tempfile.TemporaryDirectory() as tmp:
             build_folder(raw, book, Path(tmp) / "store")
-            found += _differences(Path(tmp) / "store", path, "data/every-heir.rl")
+            found += _differences(Path(tmp) / "store", path, shown(path))
     return found
 
 
@@ -240,24 +260,24 @@ def rules_only_problems(path: Path, book: RuleBook) -> list[str]:
     """Why the rules-only store is not current: it holds other nodes, relationships,
     constraints or ontology than a rebuild from the rules and ontology/every-heir.yaml."""
     if not path.is_file():
-        return ["data/rules-only.rl is missing"]
+        return [missing(path)]
     with tempfile.TemporaryDirectory() as tmp:
         build_rules_folder(book, Path(tmp) / "store")
-        return _differences(Path(tmp) / "store", path, "data/rules-only.rl")
+        return _differences(Path(tmp) / "store", path, shown(path))
 
 
 def rules_only_export_problems(path: Path, doc: dict[str, Any]) -> list[str]:
     """Why data/rules-only.rl and data/export/rules-only.json disagree: the store holds other
     content than the export says."""
     if not path.is_file():
-        return ["data/rules-only.rl is missing"]
+        return [missing(path)]
     graph = Graph.open(path)
     try:
         held = export.graph_content(graph)
     finally:
         graph.close()
     if held != doc["store"]:
-        return ["data/rules-only.rl holds other content than data/export/rules-only.json"]
+        return [f"{shown(path)} holds other content than data/export/rules-only.json"]
     return []
 
 
@@ -290,6 +310,9 @@ def manifest_paths(root: Path = REPO_ROOT) -> list[Path]:
 
 
 def render_manifest(root: Path = REPO_ROOT) -> str:
+    for path in manifest_paths(root):
+        if not path.is_file():
+            raise StoreError(missing(path, root))
     lines = [
         f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(root).as_posix()}"
         for p in manifest_paths(root)

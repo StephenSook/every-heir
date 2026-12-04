@@ -101,9 +101,9 @@ def render_block(facts: dict[str, Any], runs: list[dict[str, Any]], scoring: dic
         "| --- | --- |",
         f"| Sealed blind test: {fact('court.sealed.families')} held-out Georgia court cases, the"
         f" engine's predictions committed in `{fact('court.sealed.commit')}` before the court's"
-        f" answers were added | {fact('court.sealed.matched')} of {figures} court-decided figures"
-        f" matched, {fact('court.sealed.mismatched')} mismatched, {fact('court.sealed.refused')}"
-        " refused |",
+        f" answer file was added | {fact('court.sealed.matched')} of {figures}"
+        f" court-decided figures matched, {fact('court.sealed.mismatched')} mismatched,"
+        f" {fact('court.sealed.refused')} refused |",
         f"| An equal split among the descendants, on the same {figures} figures"
         f" | {fact('court.rerun.equal_split_matched')} of {figures} matched |",
         f"| Reed v. Norman, the development case | {fact('court.development.matched')} of"

@@ -1,7 +1,7 @@
 {
   "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
-  "built_at_commit": "efc76d24f8ffab10061af938ca37058e2e635137",
-  "built_on": "2026-12-03",
+  "built_at_commit": "b07d0a38ab10846a6bdd839834adc549b8a59991",
+  "built_on": "2026-12-04",
   "facts": {
     "court.development.figures": {
       "value": 9,
@@ -30,7 +30,7 @@
     "court.sealed.commit": {
       "value": "2da54fc",
       "tag": "MEASURED",
-      "what": "the commit that sealed the held-out replay, before the court's answers were added",
+      "what": "the commit that sealed the held-out replay, before the court's answer file was added",
       "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
     },
     "court.sealed.families": {

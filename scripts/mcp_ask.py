@@ -21,6 +21,7 @@ from everyheir.cypher import query
 
 CLIENT = Path(__file__).with_name("mcp_client.py")
 ASK = {"tract": "reed-premises", "as_of": "1920-12-31"}
+EXPORT = store.STORE.parent / "export" / "reed-v-norman.json"
 PROTOCOL = "2025-06-18"
 WRITE = "CREATE (:Person {id: 'mcp-ask-probe'}) RETURN 1 AS one"
 
@@ -29,8 +30,25 @@ class Failed(Exception):
     """A check failed. The message gives the reason."""
 
 
+def expected_row(owner: str) -> dict[str, Any] | None:
+    """The owner's row on ASK's date in the committed export, which build_store.py --check ties to
+    the store: what the MCP server's answer must equal. The store isn't read here, so a changed
+    query can't move both sides at once. None when the owner holds nothing on that date."""
+    export = json.loads(EXPORT.read_text(encoding="utf-8"))
+    rows = [
+        row
+        for row in export["expected"].get(ASK["as_of"], [])
+        if row["tract"] == ASK["tract"] and row["owner"] == owner
+    ]
+    if not rows:
+        return None
+    return {key: rows[0][key] for key in ("num", "den", "paths")}
+
+
 def check() -> list[str]:
     os.environ.pop("RELATE_PREVIEW", None)
+    if not store.STORE.is_file():
+        raise Failed(store.missing(store.STORE))
     before = hashlib.sha256(store.STORE.read_bytes()).hexdigest()
 
     spec = importlib.util.spec_from_file_location("mcp_client", CLIENT)
@@ -79,8 +97,9 @@ def check() -> list[str]:
         if body["error"] is not None:
             raise Failed(f"the holdings query failed with {body['error']!r}")
         row = next((row for row in body["rows"] if row["owner"] == "jc-reed"), None)
-        if row is None or (row.get("num"), row.get("den"), row.get("paths")) != ("5", "8", 2):
-            raise Failed(f"J. C. Reed's row must show 5/8 through 2 paths. Got {row!r}")
+        want = expected_row("jc-reed")
+        if want is None or row is None or {key: row.get(key) for key in want} != want:
+            raise Failed(f"J. C. Reed's row must match the committed export {want!r}. Got {row!r}")
 
         refused: dict[str, Any] = session.read(WRITE)
         if refused.get("isError") is not True:

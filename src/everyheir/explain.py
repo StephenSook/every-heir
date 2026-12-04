@@ -55,6 +55,11 @@ def _render(profile: dict[str, Any], tract: str, as_of: date) -> str:
 
 
 def explain(tract: str, as_of: date, root: Path) -> int:
+    from everyheir.store import missing
+
+    if not (root / _STORE).is_file():
+        print(missing(root / _STORE, root), file=sys.stderr)
+        return 1
     cli = shutil.which("relate")
     if cli is None:
         print(

@@ -55,7 +55,7 @@ export function JudgePage({ revealHood, live, ask }: { revealHood: boolean; live
       <li>
         <h2>Try your own family</h2>
         <p><a href="#/?start=own">Start your own family</a></p>
-        <p>Use the 1899 court death button, or enter a family.</p>
+        <p>Press Try the 1899 court death, or enter a family.</p>
       </li>
     </ol>
     {ask && <AskGraph scope={`${ask.family}|${ask.asof}`} send={ask.send} defaults={{

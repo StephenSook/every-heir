@@ -74,11 +74,11 @@ def test_a_store_built_under_an_older_ontology_is_stale(
         m.setattr("everyheir.engine.ONTOLOGY", trimmed)
         store.build_rules_only(load_rules(), built)
     assert store.rules_only_problems(built, load_rules()) == [
-        "data/rules-only.rl holds other constraints than a rebuild",
-        "data/rules-only.rl holds another ontology than a rebuild",
+        f"{built} holds other constraints than a rebuild",
+        f"{built} holds another ontology than a rebuild",
     ]
     assert store.rules_only_problems(tmp_path / "missing.rl", load_rules()) == [
-        "data/rules-only.rl is missing"
+        f"{tmp_path / 'missing.rl'} is missing"
     ]
 
 

@@ -92,7 +92,11 @@ def rules_only_export(fresh: list[Path]) -> dict[str, Any]:
 def check_manifest() -> list[str]:
     if not store.MANIFEST.is_file():
         return ["data/MANIFEST.sha256 is missing"]
-    if store.MANIFEST.read_text(encoding="utf-8") != store.render_manifest(REPO_ROOT):
+    try:
+        fresh = store.render_manifest(REPO_ROOT)
+    except store.StoreError as error:
+        return [str(error)]
+    if store.MANIFEST.read_text(encoding="utf-8") != fresh:
         return ["data/MANIFEST.sha256 does not match the committed files"]
     return []
 
@@ -101,11 +105,19 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="compare, write nothing")
     args = parser.parse_args()
+    try:
+        return run(args.check)
+    except store.StoreError as error:
+        print(f"build_store: {error}")
+        return 1
+
+
+def run(check: bool) -> int:
     with tempfile.TemporaryDirectory() as name:
         tmp = Path(name)
         (tmp / "export").mkdir()
         fresh = build_exports(tmp / "export")
-        if args.check:
+        if check:
             problems = check_exports(fresh)
             print("data/export is current" if not problems else "data/export is stale")
             found = store.problems(store.STORE, bundled_export(fresh), bundled(), load_rules())

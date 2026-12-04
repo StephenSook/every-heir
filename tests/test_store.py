@@ -158,7 +158,7 @@ def test_a_store_with_the_same_counts_but_other_shares_is_stale(tmp_path: Path) 
     found = store.problems(stale, reed_export())
     assert found and all("holds" in line for line in found), found
     assert store.problems(tmp_path / "missing.rl", reed_export()) == [
-        "data/every-heir.rl is missing"
+        f"{tmp_path / 'missing.rl'} is missing"
     ]
 
 
@@ -204,8 +204,8 @@ def test_a_store_missing_a_constraint_is_stale(
     assert len(store.constraints(built)) == len(store.constraints(STORE)) - 4
     found = store.problems(built, reed_export(), REED, load_rules())
     assert found == [
-        "data/every-heir.rl holds other constraints than a rebuild",
-        "data/every-heir.rl holds another ontology than a rebuild",
+        f"{built} holds other constraints than a rebuild",
+        f"{built} holds another ontology than a rebuild",
     ]
     stage = tmp_path / "stage"
     stage.mkdir()

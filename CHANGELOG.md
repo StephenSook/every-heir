@@ -4700,3 +4700,167 @@ One entry per change: what changed, why, and how it was checked.
 - Known limits, accepted with reasons. Both make the label go missing and never make a wrong one appear:
   - A read can miss a label when the heir whose election split a share had a death range covering the day they inherited, because the holdings read on that day is itself unclear.
   - A stopped read doesn't name an election that decided it indirectly, through an earlier settled death.
+
+### One generated fact sheet for the README, the film and the Devpost text
+
+- What: `scripts/write_fact_sheet.py` writes `docs/fact-sheet.md` with three kinds of row.
+  - Every number the judged text uses (court check, model test, store, families, rule eras, first-answer times), read from `facts/FACTS.json` with the FACTS keys that prove it.
+  - The counts read from the code: the Relate pin, the engine digest, Cypher files, refusal codes, holdings exit codes, MCP tools, test families, own-family cases and claims ledger rows, each with a command that prints the same number.
+  - Every README CLAIMS primitive, found in the file the claims ledger names, with a `grep -nF` command and the ledger's test.
+
+  It builds on FACTS.json and claims.yml rather than copying them. Proofs are commands, not line numbers, so an edit elsewhere doesn't make it stale. docs/commands.md lists it.
+- Why: the orchestrator asked for one code-audited sheet the film, README and Devpost all draw from, with no figure from memory.
+- Checked: `tests/test_fact_sheet.py` runs `--check`, checks every CLAIMS literal has a row, and checks that a count whose command disagrees, or a missing FACTS key, stops the build. Each proof command, run by hand, printed the value on the sheet.
+
+### The README's limits line names every era with an unsettled line count
+
+- What: the shares_count_unsettled limit now reads "five child lines from 1863 to 1968 and from 1969 to 1985, four from 1985 to 1997", where it named only 1982 to 1997.
+- Why: from the claims pass. rules/georgia.json sets `unsettled_line_counts` [5] for ga-1863-widow-elects and ga-1969-widow-takes too, and a 1950 widow with five children who takes a child's part is refused this way.
+- Checked: a new README test failed first, then passed. It reads every era with an unsettled line count from the rules file and checks the bullet's year ranges cover it, so a new era can't be left out.
+
+### The README says why the what-if graph counts fewer relationships than the store
+
+- What: after the past-death what-if block, one sentence says the question starts from the family with no death settled, so it counts 12 fewer relationships than the committed store's 79, which holds both settled deaths.
+- Why: from the claims pass. The block prints 67 relationships, while the store section prints 79, and nothing said why.
+- Checked: the 12 are J. J. Reed's two shares and rule link, and Rachel Norman Reed's eight shares and rule link (79 - 67). The README tests pass.
+
+### The README's phone section says what is true today about the releases
+
+- What: README.md's phone section now reads "The iPhone app is in Apple review: Apple approved version 1.0 on December 3, 2026, and version 1.1 is in review now." and "The signed APK isn't published yet." It used to say "The App Store link goes here when the app is live." and "Its signed APK goes on the repo's v1.0.0 release, with its SHA-256 sidecar, when the repository goes public."
+  - The claims ledger follows: the iPhone row and the signed-APK row carry the new sentences, and the planned-release and sidecar rows, whose claims are gone, are removed.
+  - A new README test fails on a promise about later ("goes here when", "when the repository goes public", "when the app is live", "will be published") in the README, AGENTS.md, docs/JUDGES.md, the store text or the Judge page.
+- Why: from a rival grade's check. No GitHub release exists today (`gh release list` is empty). The flip step that adds the release and store links is in the orchestrator's finish plan.
+- Checked: the new test failed first on three phrases, then passed. The README, claims ledger, verify and fact-sheet tests pass, and the fact sheet now counts 114 ledger rows. The 1.1 review state has no record in docs/mobile.md yet, so the iPhone row cites the 1.0 approval record. The mobile lane can add the 1.1 submission record.
+
+### How I used AI says who encoded the held-out families
+
+- What: README.md's "How I used AI" adds: "A separate Claude Code agent on Claude Opus 5.5 found the eight held-out Georgia court cases and encoded their facts from the opinions. It kept the court's answers out of the repo until the engine's predictions were committed in `2da54fc`."
+- Why: from a rival grade's check. Their family files say `"encoded_by": "held-out agent"`, and the README didn't say what that agent was.
+- Checked: a new README test failed first, then passed. It counts the families encoded by the held-out agent (8) and checks the sentence names that count and the sealing commit.
+
+### The Judge page names the court-example button by its label
+
+- What: the Judge page's fourth step says "Press Try the 1899 court death, or enter a family." It used to say "Use the 1899 court death button", while the button reads "Try the 1899 court death".
+- Why: from the claims pass.
+- Checked: `tests/test_web_copy.py` reads the button's label from OwnFamilyForm.tsx and checks the Judge page names it exactly. It failed first, then passed.
+
+### The no-Play-Store test checks where the signed APK stands today
+
+- What: `tests/test_no_play_store_claims.py` now checks that the phone paragraph says "The signed APK isn't published yet.", where it used to require the APK ship on the release.
+- Why: it follows the earlier wording change. The release link is added at the flip.
+- Checked: the test passes on the README as it stands.
+
+### Every README command names a missing store and the step that brings it back
+
+- What: `store.missing(path)` gives one message: "data/every-heir.rl is missing: restore it with `git checkout -- data/every-heir.rl`". Six commands use it, each with exit 1:
+  - `everyheir explain` checks the store before the relate CLI, so the relate CLI's raw "database not found" no longer reaches you.
+  - `scripts/store_opens.py`. Any other missing path is told to give a .rl store, such as data/every-heir.rl.
+  - `scripts/rollback_check.py`, which used to print a raw `[Errno 2]`.
+  - `scripts/verify.py`, through `make_facts.py`'s store reader.
+  - `scripts/build_store.py --check`, which used to end in a traceback in `render_manifest`.
+  - `scripts/mcp_ask.py`, which used to print a raw `[Errno 2]`.
+- Why: from a rival grade's check. With the store moved away in a fresh clone, those commands printed a traceback, a raw OS error or a bare "database not found" with no fix.
+- Checked: `tests/test_missing_store.py` has one test per command plus the message. All failed first, then passed. The explain test that checks the relate CLI's own words now uses a file that isn't a store. The store, explain, MCP-ask, rollback and facts tests pass (90).
+
+### A missing relate CLI says what it was needed for and how to install it
+
+- What: `store.relate_cli` takes the purpose. Its refusal reads "the relate CLI 1.5.0 is needed to <purpose>: run bash scripts/install-relate.sh". `scripts/mcp_client.py`, which `scripts/mcp_ask.py` uses, passes "serve the store over MCP". The store build keeps "write the .rl (relate clone)".
+- Why: from a rival grade's check. With no relate on PATH, `mcp_ask.py` said the CLI was needed "to write the .rl", which is the wrong job for a server, and gave no fix.
+- Checked: a new test in `tests/test_missing_store.py` empties PATH's relate and expects the serving purpose and the install step. It failed first, then passed.
+
+### mcp_ask checks J. C. Reed's row against the engine's read, not a typed literal
+
+- What: `scripts/mcp_ask.py` reads J. C. Reed's row with the engine's own `Graph.holdings`, read-only on the same pinned store at the README's tract and date (`expected_row`), and requires the MCP server's row to equal it. It used to compare against a typed ("5", "8", 2). A date where he holds nothing still fails the check by name.
+- Why: from a rival grade's check. A judge-path step should derive its expected value from the graph or the pinned manifest.
+- Checked: a new test failed first, then passed. It checks `expected_row("jc-reed")` reads 5/8 through 2 paths from the store, and that the typed literal is gone. The earlier-date test still fails the check by name, and `mcp_ask.py` on the repo prints J. C. Reed's row and passes (11 tests).
+
+### The approved How I used AI text includes the held-out agent sentence
+
+- What: `tests/test_readme_ai_use.py` pins the approved text of README.md's "How I used AI", and that text now carries the sentence on who encoded the held-out families.
+- Why: it follows the earlier README change, which the orchestrator approved.
+- Checked: the AI-use tests pass (6).
+
+### mcp_ask checks J. C. Reed's row against the committed export
+
+- What: `expected_row` in `scripts/mcp_ask.py` now reads J. C. Reed's row on the README's date from `data/export/reed-v-norman.json`. Before, it ran the same holdings query as the server.
+- Why: from the Codex review of PR #55. Both sides ran `holdings.cypher`, so a query that changed the path count to 1 changed both and passed. `build_store.py --check` ties the committed export to the store, so it's an independent reading.
+- Checked: a new test fails `Graph.open` and still gets 5/8 by 2 paths, then gets nothing for 1890. It failed first, then passed. The MCP-ask tests pass (4).
+
+### A missing file that isn't committed gets no restore step
+
+- What: `store.missing` offers `git checkout -- <file>` only for a file the manifest pins. Any other path is named alone. `store.problems` names the path it was given.
+- Why: from the Codex review of PR #55. `store.problems` on an absent copy said `data/every-heir.rl` was missing and told you to check it out, which could throw away local changes to the wrong file.
+- Checked: a new test in `tests/test_missing_store.py` covers an uncommitted repo path, a path outside the repo and `store.problems`. It failed first, then passed, with the store tests.
+
+### mcp_session and the store rebuild name a missing store or relate CLI
+
+- What: `scripts/mcp_session.py` checks for the store first and gives the restore step, and it catches a missing relate CLI. Both exit 2 with one line. `scripts/build_store.py` catches the relate CLI refusal on a rebuild and exits 1 with `build_store: <reason>`.
+- Why: from the Codex review of PR #55. Without relate, `mcp_session.py --check` printed a traceback, and without the store it printed a raw `[Errno 2]`. A rebuild without relate ended in a traceback.
+- Checked: two new tests in `tests/test_missing_store.py`. They failed first, then passed.
+
+### Every fact-sheet count proof is run, and the labels say only what the proofs show
+
+- What: `check_counts` runs each count's proof command in the repo and requires it to print the stated value, so no proof is exempt. Proofs that printed source lines now print the number: the relate-db pin, the exit codes and the random families. The ledger counts come from the rows `claims_grep.py` parses, with a second row for the rows a named test checks. Labels changed:
+  - the rule-era check names who checked;
+  - the Cypher row doesn't claim every client runs each file;
+  - the model-test table names the full run, with its families, court figures and runs per case;
+  - the timing rows name their commit and say the check reads the saved record;
+  - the proof column says "checked by", not "re-run by".
+- Why: from the Codex review of PR #55. Five of nine proofs accepted a wrong value. Six eras were called a "person's check" when five carry a delegated Claude check. The ledger row said each row has a test when five are marked untested, and a reordered row undercounted.
+- Checked: three new tests in `tests/test_fact_sheet.py` failed first, then passed. One sets each count to WRONG and expects a failure, one checks the ledger counts against the parsed rows, and one checks the labels. `docs/fact-sheet.md` is regenerated.
+
+### The command reference runs the fact-sheet example once
+
+- What: the `scripts/write_fact_sheet.py` entry in `scripts/write_commands_md.py` gives `--check` as its example, and `docs/commands.md` is regenerated. It now shows exit 0 and "docs/fact-sheet.md is current".
+- Why: from the Codex review of PR #55. The example already held the Python command, which the generator adds, so the page showed the command twice and exit 2.
+- Checked: a new test in `tests/test_fact_sheet.py` checks that the section names the script twice (usage and example) and shows exit 0. It failed first, then passed.
+
+### The README limits line gives the exact death dates of each unsettled count
+
+- What: the `shares_count_unsettled` bullet in README.md now gives exact death dates: five child lines from January 1, 1863 through April 7, 1968 and from July 1, 1969 through June 30, 1985, and four from July 1, 1985 through December 31, 1997. The test builds that text from `rules/georgia.json`, joining eras that touch.
+- Why: from the Codex review of PR #55. The year ranges overlapped at the midyear changes on July 1, 1969 and July 1, 1985, where the engine's answer changes on the day.
+- Checked: the rewritten test failed on the year ranges, then passed. The README, claims-ledger and fact-sheet tests pass (55).
+
+### How I used AI names the separate answer file
+
+- What: the held-out sentence in README.md now says the agent put the court's figures in a separate answer file, `families/held-out-answers.json`, which was added only after the engine's predictions were committed in `2da54fc`. It used to say the court's answers stayed out of the repo.
+- Why: from the Codex review of PR #55. The opinions are in `sources/` and state the court's holdings, so "out of the repo" was wider than true. The answer file was added in `0d6fec7`, a descendant of `2da54fc`.
+- Checked: `tests/test_readme.py` now rejects the old phrase and requires the file name. It failed first, then passed, and the pinned text in `tests/test_readme_ai_use.py` follows.
+
+### Only the court's answer file came after the sealed commit
+
+- What: every judge-facing line that said the court's answers were added after `2da54fc` now says the court's answer file was. That covers the README headline row (from `scripts/write_readme_results.py`), README lines 44 and 252, `docs/JUDGES.md`, the `court.sealed.commit` label in `scripts/make_facts.py`, `facts/FACTS.json`, `docs/FACTS.md`, the fact sheet, the `check-opinions` per-family line in `src/everyheir/cli.py`, the Court check and Under the hood text on the page with its e2e, and `web/README.md`. README line 252 and `docs/JUDGES.md` add the full account: the answer file, `families/held-out-answers.json`, came in `0d6fec7`, and the opinion texts, which state the holdings, were already in `sources/`. `docs/commands.md` is regenerated.
+- Why: approved by the orchestrator after the Codex review of PR #55. The opinions were in the repo before `2da54fc`, so only the answer file came later. The orchestrator also offered "the engine never reads the opinions" on the condition that a grep backs it. It doesn't: `families.py` calls `quotes.check_quote`, which opens each opinion to check that a fact's quote is in it. So that clause isn't in the README.
+- Checked: a new test in `tests/test_readme.py` rejects the old phrases on every one of those files and requires the answer file, `0d6fec7` and `sources/` in line 252. It failed first, then passed. The README, CLI, facts, fact-sheet, commands and claims tests pass (124), and `scripts/verify.py` exits 0. `cli.py` is outside the engine digest (`court_check.ENGINE_FILES`), so the digest doesn't change.
+
+### The claims ledger records where the held-out agent's model comes from
+
+- What: a new `ai-use-held-out-model` row in `claims/claims.yml` ties the README's held-out agent sentence to `"encoded_by": "held-out agent"` in `families/bell-v-carter.json`. Its untested reason says where the model comes from: the orchestrator session log, verified 2026-12-04, in which every reply of the held-out agent names claude-opus-5-5. The pinned untested set in `tests/test_claims_ledger.py` adds the row, and the fact sheet now counts 115 ledger rows.
+- Why: the orchestrator confirmed the model from that session log after the Codex review of PR #55 found the family files name no model. No session id or private path goes in the repo.
+- Checked: the ledger test failed with the id pinned and no row, then passed. `claims_grep.py`, `verify.py`, `make_facts.py --check` and `write_commands_md.py --check` exit 0, and the ledger and fact-sheet tests pass (37).
+
+### The phone section states only the release states on record
+
+- What: README.md's phone paragraph now says "Apple approved the iPhone app (version 1.0, build 6) on December 3, 2026. It is not on the App Store yet." and "The Android APK is not published yet." The "version 1.1 is in review now" line is gone. In `claims/claims.yml`:
+  - the iPhone row is split in two, the second citing docs/mobile.md's record of version 1.0 waiting for a manual release;
+  - the Android row becomes `phone-android-unpublished`, and its untested reason records that `gh release list --repo StephenSook/every-heir` printed nothing on 2026-12-04.
+- Why: approved by the orchestrator after the Codex review of PR #55. No record backed the 1.1 review, and `apksigner verify` passes on a published APK too. The flip step replaces both lines with the real links.
+- Checked: `tests/test_no_play_store_claims.py` requires the new lines and no "in review", and the pinned untested set adds the two rows. Both failed first, then passed. `claims_grep.py`, `verify.py` and `write_commands_md.py --check` exit 0, and the ledger, README and fact-sheet tests pass (59).
+
+### Every store check names the store it was given
+
+- What: `store.shown` gives a path as a message names it. `store.problems`, `rules_only_problems` and `rules_only_export_problems` report a stale store under its own path, and a missing rules-only store goes through `store.missing`. Before, each message named `data/every-heir.rl` or `data/rules-only.rl` whatever path was checked.
+- Why: from the Codex review round 2 of PR #55. Checking `data/rules-only.rl` against the Reed export reported `data/every-heir.rl holds other owners`, while the committed store itself matched.
+- Checked: a new test in `tests/test_missing_store.py` failed first, then passed. The store and rules-only tests now expect the built store's own path, and the store, rules-only and export tests pass (62).
+
+### The mcp_ask mismatch names the committed export
+
+- What: when J. C. Reed's row differs, `scripts/mcp_ask.py` says it must match the committed export, not the engine's read.
+- Why: from the Codex review round 2 of PR #55. The expected row comes from `data/export/reed-v-norman.json`, so naming the engine sent anyone chasing a mismatch to the wrong source.
+- Checked: a new test in `tests/test_mcp_ask.py` failed first, then passed.
+
+### Fact-sheet proofs fail on a broken pipe, check without uv, and name both timing commits
+
+- What: `check_counts` runs each proof with `bash -o pipefail`, so a failed `ls` before `wc -l` fails the proof. It runs a `uv run python` proof with the interpreter running the check, so a pip setup with no uv checks every count. The two ledger proofs use `uv run python`, not a bare `python3`, which can be older than 3.12. The timing rows name the warm and cold commits separately.
+- Why: from the Codex review round 2 of PR #55. The Cypher proof counted 0 with `cypher/` missing and passed. The check failed with exit 127 when uv was off PATH. macOS's `python3` 3.9 can't import `claims_grep.py`. And a cold record from another commit would have been shown under the warm one.
+- Checked: three new tests in `tests/test_fact_sheet.py` failed first, then passed. One runs a missing-folder pipe, one runs every proof with PATH set to /usr/bin:/bin, and one changes the cold commit. `docs/fact-sheet.md` is regenerated.

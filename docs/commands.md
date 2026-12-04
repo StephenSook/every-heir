@@ -33,7 +33,7 @@ Stdout
 Every Heir court check. Georgia only. Not legal advice.
 rules fa1361e2d294  engine 064b1be0c38a  mode: release (only eras a person has checked)
 
-Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's answers were added
+Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     mary-a-carter  refused: survivorship_unclear x5
   answers revealed; rerun, not blind
@@ -44,7 +44,7 @@ Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's a
     1911-09-07 james-t-carter                    1/6       -   refused         - refused   [the court's own figure] (survivorship_unclear)
   family: refused
 
-Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931), held-out set, predicted before the court's answers were added
+Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     jw-davis  refused: election_unknown
   answers revealed; rerun, not blind
@@ -60,7 +60,7 @@ Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931), held-out set, predicted before th
     1927-03-18 davis-daughter-4                  1/7       -   refused       1/6 mismatched   [claimed, not decided] (election_unknown)
   family: no decided figures
 
-Frady v. Irvin, 245 Ga. 307 (1980), held-out set, predicted before the court's answers were added
+Frady v. Irvin, 245 Ga. 307 (1980), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     frady-decedent  settled under ga-1969-widow-takes
   answers revealed; rerun, not blind
@@ -71,7 +71,7 @@ Frady v. Irvin, 245 Ga. 307 (1980), held-out set, predicted before the court's a
     1972-01-01 frady-widow                       2/3     2/3   matched       1/2 mismatched   [stated in the facts, not decided]
   family: matched
 
-Gigger v. White, 277 Ga. 68 (2003), held-out set, predicted before the court's answers were added
+Gigger v. White, 277 Ga. 68 (2003), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     gigger-decedent  settled under ga-1985-ocga-53-4-2
   answers revealed; rerun, not blind
@@ -88,7 +88,7 @@ Gigger v. White, 277 Ga. 68 (2003), held-out set, predicted before the court's a
     1990-12-11 gigger-daughter-2                 1/4     1/4   matched       1/3 mismatched   [stated in the facts, not decided]
   family: no decided figures
 
-Hughes v. Heard, 215 Ga. 156 (1959), held-out set, predicted before the court's answers were added
+Hughes v. Heard, 215 Ga. 156 (1959), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     tiskie-lindsey  refused: survivorship_unclear x3
   answers revealed; rerun, not blind
@@ -102,7 +102,7 @@ Hughes v. Heard, 215 Ga. 156 (1959), held-out set, predicted before the court's 
     1955-02-01 hughes-plaintiff-5                1/9       -   refused         - refused   [claimed, not decided] (survivorship_unclear)
   family: no decided figures
 
-Jones v. Alexander, 163 Ga. App. 278 (1982), held-out set, predicted before the court's answers were added
+Jones v. Alexander, 163 Ga. App. 278 (1982), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     mollie-nunnally    settled under ga-1863-widow-elects
     nunnally-daughter  refused: spouse_not_covered, election_unknown
@@ -114,7 +114,7 @@ Jones v. Alexander, 163 Ga. App. 278 (1982), held-out set, predicted before the 
     1952-02-18 nunnally-daughter-husband        1/15       -   refused         0 mismatched   [the court's own figure] (spouse_not_covered, election_unknown)
   family: refused
 
-Payton v. Johnson, 228 Ga. 810 (1972), held-out set, predicted before the court's answers were added
+Payton v. Johnson, 228 Ga. 810 (1972), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     james-payton-sr  refused: survivorship_unclear
   answers revealed; rerun, not blind
@@ -140,7 +140,7 @@ Reed v. Norman, 157 Ga. 183 (1924), development set, seen before the held-out fr
     1923-01-27 7 owners together                 3/8     3/8   matched         0 mismatched   [the court's own figure]
   family: matched
 
-Roach v. Roach, 285 Ga. 389 (2009), held-out set, predicted before the court's answers were added
+Roach v. Roach, 285 Ga. 389 (2009), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     roach-decedent  settled under ga-ocga-53-2-1
   answers revealed; rerun, not blind
@@ -678,7 +678,7 @@ Stdout
 Every Heir court check. Georgia only. Not legal advice.
 rules fa1361e2d294  engine 064b1be0c38a  mode: release (only eras a person has checked)
 
-Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's answers were added
+Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     mary-a-carter  refused: survivorship_unclear x5
   answers revealed; rerun, not blind
@@ -689,7 +689,7 @@ Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's a
     1911-09-07 james-t-carter                    1/6       -   refused         - refused   [the court's own figure] (survivorship_unclear)
   family: refused
 
-Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931), held-out set, predicted before the court's answers were added
+Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     jw-davis  refused: election_unknown
   answers revealed; rerun, not blind
@@ -705,7 +705,7 @@ Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931), held-out set, predicted before th
     1927-03-18 davis-daughter-4                  1/7       -   refused       1/6 mismatched   [claimed, not decided] (election_unknown)
   family: no decided figures
 
-Frady v. Irvin, 245 Ga. 307 (1980), held-out set, predicted before the court's answers were added
+Frady v. Irvin, 245 Ga. 307 (1980), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     frady-decedent  settled under ga-1969-widow-takes
   answers revealed; rerun, not blind
@@ -716,7 +716,7 @@ Frady v. Irvin, 245 Ga. 307 (1980), held-out set, predicted before the court's a
     1972-01-01 frady-widow                       2/3     2/3   matched       1/2 mismatched   [stated in the facts, not decided]
   family: matched
 
-Gigger v. White, 277 Ga. 68 (2003), held-out set, predicted before the court's answers were added
+Gigger v. White, 277 Ga. 68 (2003), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     gigger-decedent  settled under ga-1985-ocga-53-4-2
   answers revealed; rerun, not blind
@@ -733,7 +733,7 @@ Gigger v. White, 277 Ga. 68 (2003), held-out set, predicted before the court's a
     1990-12-11 gigger-daughter-2                 1/4     1/4   matched       1/3 mismatched   [stated in the facts, not decided]
   family: no decided figures
 
-Hughes v. Heard, 215 Ga. 156 (1959), held-out set, predicted before the court's answers were added
+Hughes v. Heard, 215 Ga. 156 (1959), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     tiskie-lindsey  refused: survivorship_unclear x3
   answers revealed; rerun, not blind
@@ -747,7 +747,7 @@ Hughes v. Heard, 215 Ga. 156 (1959), held-out set, predicted before the court's 
     1955-02-01 hughes-plaintiff-5                1/9       -   refused         - refused   [claimed, not decided] (survivorship_unclear)
   family: no decided figures
 
-Jones v. Alexander, 163 Ga. App. 278 (1982), held-out set, predicted before the court's answers were added
+Jones v. Alexander, 163 Ga. App. 278 (1982), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     mollie-nunnally    settled under ga-1863-widow-elects
     nunnally-daughter  refused: spouse_not_covered, election_unknown
@@ -759,7 +759,7 @@ Jones v. Alexander, 163 Ga. App. 278 (1982), held-out set, predicted before the 
     1952-02-18 nunnally-daughter-husband        1/15       -   refused         0 mismatched   [the court's own figure] (spouse_not_covered, election_unknown)
   family: refused
 
-Payton v. Johnson, 228 Ga. 810 (1972), held-out set, predicted before the court's answers were added
+Payton v. Johnson, 228 Ga. 810 (1972), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     james-payton-sr  refused: survivorship_unclear
   answers revealed; rerun, not blind
@@ -785,7 +785,7 @@ Reed v. Norman, 157 Ga. 183 (1924), development set, seen before the held-out fr
     1923-01-27 7 owners together                 3/8     3/8   matched         0 mismatched   [the court's own figure]
   family: matched
 
-Roach v. Roach, 285 Ga. 389 (2009), held-out set, predicted before the court's answers were added
+Roach v. Roach, 285 Ga. 389 (2009), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     roach-decedent  settled under ga-ocga-53-2-1
   answers revealed; rerun, not blind
@@ -1353,6 +1353,32 @@ the premises in dispute, Catoosa County (reed-premises), as of 1920-12-31
   jc-reed                5/8    J. C. Reed
 
 Not legal advice.
+```
+
+## `scripts/write_fact_sheet.py`
+
+Write docs/fact-sheet.md: every number, count and named Relate primitive, with its proof.
+
+```bash
+uv run --frozen python -I -B scripts/write_fact_sheet.py [--check]
+```
+
+Reads `facts/FACTS.json`, `claims/claims.yml`, the README's CLAIMS list and the code. Writes `docs/fact-sheet.md`. With `--check`, writes nothing.
+
+- Exit `0` means the page was written, or with --check it is current.
+- Exit `1` means with --check, the page is stale.
+- Exit `2` means the arguments are invalid.
+
+Observed exit `0`.
+
+```bash
+uv run --frozen python -I -B scripts/write_fact_sheet.py --check
+```
+
+Stdout
+
+```text
+docs/fact-sheet.md is current
 ```
 
 ## `scripts/verify.py`

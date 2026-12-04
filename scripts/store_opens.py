@@ -57,7 +57,11 @@ def check(path: Path, expected: str | None, relate_version: str = PIN) -> list[s
     from everyheir.engine import Graph
 
     if not path.is_file():
-        raise Failed(f"{path} does not exist")
+        if path.resolve() == store.STORE.resolve():
+            raise Failed(store.missing(store.STORE))
+        raise Failed(
+            f"{path} does not exist: give the path of a .rl store, such as data/every-heir.rl"
+        )
     source = "--sha256" if expected else MANIFEST.relative_to(REPO).as_posix()
     want = expected or manifest_sha256()
     before = sha256(path)

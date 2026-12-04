@@ -51,3 +51,37 @@ def test_an_earlier_holdings_date_fails_the_row_check(monkeypatch: pytest.Monkey
     monkeypatch.setenv("RELATE_PREVIEW", "not-a-feature")
     with pytest.raises(module.Failed, match=r"J\. C\. Reed's row"):
         module.check()
+
+
+def test_the_expected_row_comes_from_the_export_not_a_literal() -> None:
+    """J. C. Reed's row is checked against the committed export, not a typed literal."""
+    spec = importlib.util.spec_from_file_location("mcp_ask_row", SCRIPT)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["mcp_ask_row"] = module
+    spec.loader.exec_module(module)
+    assert module.expected_row("jc-reed") == {"num": "5", "den": "8", "paths": 2}
+    assert '("5", "8", 2)' not in SCRIPT.read_text(encoding="utf-8")
+
+
+def test_the_expected_row_does_not_read_the_store(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The expected row comes from the committed export, which build_store --check ties to the
+    store, so a changed query can't change both sides of the comparison at once."""
+    spec = importlib.util.spec_from_file_location("mcp_ask_export", SCRIPT)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, spec.name, module)
+    spec.loader.exec_module(module)
+
+    def no_store(*_args: object) -> None:
+        pytest.fail("expected_row opened the store")
+
+    monkeypatch.setattr("everyheir.engine.Graph.open", no_store)
+    assert module.expected_row("jc-reed") == {"num": "5", "den": "8", "paths": 2}
+    monkeypatch.setitem(module.ASK, "as_of", "1890-01-01")
+    assert module.expected_row("jc-reed") is None
+
+
+def test_a_mismatch_names_the_export_as_the_expected_side() -> None:
+    assert "must match the committed export" in SCRIPT.read_text(encoding="utf-8")
+    assert "the engine's read" not in SCRIPT.read_text(encoding="utf-8")

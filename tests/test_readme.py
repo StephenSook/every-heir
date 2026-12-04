@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -360,3 +361,112 @@ def test_the_without_relate_sentence_comes_from_the_facts() -> None:
     held_out = "model_test.full.held_out"
     assert facts[f"{held_out}.A.open_total"]["value"] == facts[f"{held_out}.B.open_total"]["value"]
     assert " ".join(decides_section().split()).count(verify.relate_sentence(facts)) == 1
+
+
+def test_the_limits_line_names_every_era_with_an_unsettled_line_count() -> None:
+    """The README's shares_count_unsettled bullet gives the exact death dates and line counts the
+    rules hold, joining eras that touch, so a midyear rule change lands on the right day."""
+    from datetime import date, timedelta
+
+    rules = json.loads((REPO_ROOT / "rules" / "georgia.json").read_text(encoding="utf-8"))
+    spans: list[list[Any]] = []
+    for era in rules["eras"]:
+        for count in (era.get("spouse") or {}).get("unsettled_line_counts") or []:
+            start, end = date.fromisoformat(era["from"]), date.fromisoformat(era["to"])
+            if spans and spans[-1][0] == count and spans[-1][2] == start:
+                spans[-1][2] = end
+            else:
+                spans.append([count, start, end])
+
+    def day(d: date) -> str:
+        return f"{d:%B} {d.day}, {d.year}"
+
+    words = {4: "four", 5: "five"}
+    parts: list[str] = []
+    for i, (count, start, end) in enumerate(spans):
+        span = f"from {day(start)} through {day(end - timedelta(days=1))}"
+        same = i > 0 and spans[i - 1][0] == count
+        parts.append(f"and {span}" if same else f"{words[count]} child lines for deaths {span}")
+    expected = "(" + ", ".join(parts).replace(", and ", " and ") + ")"
+    (bullet,) = [
+        line
+        for line in text().splitlines()
+        if "`shares_count_unsettled`" in line and line.startswith("- ")
+    ]
+    assert expected in bullet, expected
+
+
+PROMISES = (
+    "goes here when",
+    "when the repository goes public",
+    "when the app is live",
+    "will be published",
+)
+
+
+def test_judge_facing_text_makes_no_promise_about_later() -> None:
+    """Judge-facing text says what is true today. A link or release that doesn't exist yet is
+    added at the flip, not promised."""
+    pages = [
+        "README.md",
+        "AGENTS.md",
+        "docs/JUDGES.md",
+        "ios/app-store/STORE-TEXT.md",
+        "web/src/ui/JudgePage.tsx",
+    ]
+    found = [
+        (page, phrase)
+        for page in pages
+        for phrase in PROMISES
+        if phrase in (REPO_ROOT / page).read_text(encoding="utf-8").lower()
+    ]
+    assert not found
+
+
+def test_how_i_used_ai_says_who_encoded_the_held_out_families() -> None:
+    """The held-out families' files say a separate agent encoded them, and the README says so."""
+    section = text().split("### How I used AI", 1)[1].split("\n### ", 1)[0]
+    encoded = [
+        p.stem
+        for p in sorted((REPO_ROOT / "families").glob("*.json"))
+        if p.stem != "held-out-answers"
+        and json.loads(p.read_text(encoding="utf-8")).get("encoded_by") == "held-out agent"
+    ]
+    words = {8: "eight"}
+    assert len(encoded) == 8
+    assert f"found the {words[len(encoded)]} held-out Georgia court cases" in " ".join(
+        section.split()
+    )
+    assert "`2da54fc`" in section
+    # The opinions themselves are in the repo, so the sentence names the separate answer file.
+    assert "court's answers out of the repo" not in section
+    assert "`families/held-out-answers.json`" in section
+
+
+def test_only_the_answer_file_came_after_the_sealed_commit() -> None:
+    """The opinions, which state the holdings, were in sources/ before 2da54fc. What came after
+    was the answer file, so no judge-facing text says the court's answers were added later."""
+    surfaces = [
+        "README.md",
+        "docs/JUDGES.md",
+        "docs/FACTS.md",
+        "docs/fact-sheet.md",
+        "src/everyheir/cli.py",
+        "scripts/make_facts.py",
+        "web/src/ui/CourtCheckTable.tsx",
+        "web/src/ui/UnderTheHood.tsx",
+        "web/README.md",
+    ]
+    for name in surfaces:
+        body = (REPO_ROOT / name).read_text(encoding="utf-8")
+        for phrase in (
+            "court's answers were added",
+            "court's answers added",
+            "court answers were added",
+        ):
+            assert phrase not in body, (name, phrase)
+    (sealed,) = [
+        p for p in text().split("\n\n") if p.startswith("The sealed block is the blind test.")
+    ]
+    for needed in ("`families/held-out-answers.json`", "`0d6fec7`", "`sources/`"):
+        assert needed in sealed, needed

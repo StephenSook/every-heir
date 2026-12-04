@@ -116,7 +116,7 @@ def _sealed(root: Path) -> list[Fact]:
         Fact(
             "court.sealed.commit",
             sealed.PIN.commit,
-            "the commit that sealed the held-out replay, before the court's answers were added",
+            "the commit that sealed the held-out replay, before the court's answer file was added",
             src,
         ),
         Fact("court.sealed.families", s.families, "held-out Georgia court families", src),
@@ -175,6 +175,10 @@ def _rerun(result: cc.Run) -> list[Fact]:
 
 
 def _store(root: Path, result: cc.Run) -> list[Fact]:
+    if not (root / STORE).is_file():
+        from everyheir.store import missing
+
+        raise FactsError(missing(root / STORE, root))
     court = [
         f
         for c in result.families

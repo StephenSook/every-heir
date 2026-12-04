@@ -20,6 +20,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any, TextIO
 
+from everyheir import store
 from everyheir.cypher import query
 
 REPO = Path(__file__).resolve().parent.parent
@@ -92,6 +93,8 @@ def session() -> str:
     """Run the session and return the page."""
     module = load_client()
     store_file = REPO / "data" / "every-heir.rl"
+    if not store_file.is_file():
+        raise Failed(store.missing(store_file, REPO))
     before = hashlib.sha256(store_file.read_bytes()).hexdigest()
     holdings = query("holdings")
     client: Any = module.Session(module.readme_server())
@@ -211,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         page = session()
-    except (Failed, KeyError, ValueError, OSError) as error:
+    except (Failed, store.StoreError, KeyError, ValueError, OSError) as error:
         print(f"mcp_session: the session failed: {error}", file=sys.stderr)
         return 2
     path: Path = args.path

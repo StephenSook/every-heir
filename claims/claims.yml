@@ -476,11 +476,19 @@
   status: WIRED
 - id: phone-ios-build6-approved
   surface: "README.md"
-  says: "Apple approved iPhone build 6 (1.0) on December 3, 2026."
+  says: "Apple approved the iPhone app (version 1.0, build 6) on December 3, 2026."
   technology: "App Review"
   proof: "Apple approved build 6 on December 3, 2026."
   in: ["docs/mobile.md"]
   untested: "An App Store Connect state. docs/mobile.md holds what App Store Connect showed, and no offline test can read it."
+  status: WIRED
+- id: phone-ios-not-on-store
+  surface: "README.md"
+  says: "It is not on the App Store yet."
+  technology: "App Store release"
+  proof: "version 1.0 as `PENDING_DEVELOPER_RELEASE`, with manual release"
+  in: ["docs/mobile.md"]
+  untested: "An App Store Connect state. After the approval, docs/mobile.md records version 1.0 waiting for a manual release, and no offline test can read it."
   status: WIRED
 - id: phone-android-kotlin
   surface: "README.md"
@@ -506,29 +514,13 @@
   in: ["android/relate-android.lock"]
   test: "android/scripts/ci-local-android.sh::aar-fetch-ctl"
   status: WIRED
-- id: phone-android-version
+- id: phone-android-unpublished
   surface: "README.md"
-  says: "Its signed APK goes on the repo's v1.0.0 release, with its SHA-256 sidecar, when the repository goes public."
-  technology: "Android release"
-  proof: "versionName = \"1.0.0\""
-  in: ["android/app/build.gradle.kts"]
-  untested: "A planned release, cut when the repository goes public. android/scripts/release-android.sh checks the signed APK when it is built."
-  status: WIRED
-- id: phone-android-sidecar
-  surface: "README.md"
-  says: "Its signed APK goes on the repo's v1.0.0 release, with its SHA-256 sidecar, when the repository goes public."
-  technology: "Android release"
-  proof: "check sha256-sidecars"
-  in: ["android/scripts/release-android.sh"]
-  test: "android/scripts/release-android.sh::sha256-sidecars"
-  status: WIRED
-- id: phone-android-signed
-  surface: "README.md"
-  says: "Its signed APK goes on the repo's v1.0.0 release, with its SHA-256 sidecar, when the repository goes public."
+  says: "The Android APK is not published yet."
   technology: "Android release"
   proof: "apksigner\" verify"
   in: ["android/scripts/release-android.sh"]
-  test: "android/scripts/release-android.sh::apk-signature"
+  untested: "A GitHub state: gh release list --repo StephenSook/every-heir printed nothing on 2026-12-04, so no APK is published. The release script that signs it is the proof file. No offline test can read the release list."
   status: WIRED
 - id: phone-ios-device
   surface: "README.md"
@@ -809,6 +801,14 @@
   proof: "def test_core_paths_do_not_use_anthropic"
   in: ["tests/test_readme_ai_use.py"]
   test: "tests/test_readme_ai_use.py::test_core_paths_do_not_use_anthropic"
+  status: WIRED
+- id: ai-use-held-out-model
+  surface: "README.md"
+  says: "A separate Claude Code agent on Claude Opus 5.5 found the eight held-out Georgia court cases and encoded their facts from the opinions."
+  technology: "held-out family encoding"
+  proof: "\"encoded_by\": \"held-out agent\""
+  in: ["families/bell-v-carter.json"]
+  untested: "The model is from the orchestrator session log, verified 2026-12-04: every reply of the held-out agent names claude-opus-5-5. The family files record only that a held-out agent encoded them, which tests/test_readme.py::test_how_i_used_ai_says_who_encoded_the_held_out_families checks."
   status: WIRED
 - id: ai-use-model-call
   surface: "README.md"

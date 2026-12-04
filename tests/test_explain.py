@@ -136,8 +136,11 @@ def test_explain_prints_relate_stderr(
     cypher = tmp_path / "cypher"
     cypher.mkdir()
     shutil.copyfile(REPO_ROOT / "cypher" / "holdings.cypher", cypher / "holdings.cypher")
+    # A file that isn't a store, so the relate CLI itself fails and its own words come back.
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "every-heir.rl").write_bytes(b"not a store")
 
     assert cli.main(["explain"], root=tmp_path) == 1
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert "Failed to open Relate: storage error: database not found:" in captured.err
+    assert "Relate" in captured.err and "is missing" not in captured.err
