@@ -62,8 +62,13 @@ test('the form shows every problem with what was typed at once', async ({ page }
   await heir.fill(heirName);
   await expect(heirAlert).toHaveCount(0);
   await expect(page.getByText('Fix the marked fields above.')).toHaveCount(0);
-  // Filling the form scrolls a field under the sticky header, which axe reads as a small target.
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  // Filling the form scrolls a field under the sticky header, which axe reads as a small target. Read
+  // the page from the top, once it has stayed there for 200 ms (one full-suite run on firefox-phone
+  // found the page off the top when axe ran, after a single scrollTo).
+  await page.waitForFunction(() => new Promise((resolve) => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    setTimeout(() => resolve(window.scrollY === 0), 200);
+  }));
   await expectAccessible(page, testInfo);
 });
 

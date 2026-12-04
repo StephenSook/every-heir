@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- Test: the form's every-problem check runs axe once the page has stayed at the top for 200 ms, not after a single scrollTo (one full-suite run on firefox-phone found the page off the top when axe ran).
 - Start your own family names an empty heir beside the heirs ("Enter a name or role for each heir.") and an empty first holder or tract beside them, so each marked field has its message in view.
 - Ask the graph never shows shares on its own for a date the land refuses: on such a date it opens with the question that finds the death whose date range covers it, and the holdings question loads with its note and waits for Run. A preset whose date or family changes while it loads or runs runs again for the new one. The result table is named Results.
 - Ask the graph opens with its first question already run, and choosing a question runs it at once and brings the result into view (it waits, with the empty field focused, when the graph has no value for one of its parameters). The box shows each query from its first line of Cypher; the file's comment lines sit behind a closed "About this query". The box holds still while a question loads, the question buttons keep focus, and the Ask regions are named with aria-label, as Under the hood is, because the axe check crashed Playwright's Firefox on the labelled versions once a result was on screen.
