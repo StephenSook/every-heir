@@ -5104,3 +5104,14 @@ One entry per change: what changed, why, and how it was checked.
 - What: `initialize` in `src/everyheir/mcp_server.py` now ends with `ENTRY_NOTICE`: "Every name, date and share an agent enters or reads here goes to its model provider, which may keep the conversation. The entry tools take each child link as the facts state it and don't ask whether the child can inherit." README.md adds "They also say that what an agent enters or reads goes to its model provider, and that the entry tools don't ask whether a child can inherit.", with a new `family-entry-notice` ledger row. The tool list stays the registered one.
 - Why: from the Codex whole-repo pass on 50da4d5. The README gave both warnings, but a generic MCP client only saw "Georgia only, not legal advice" and the data notice.
 - Checked: a new test in `tests/test_mcp_screen.py` failed first, then passed. The initialize test in `tests/test_mcp_server.py` expects the full instructions. `claims_grep.py` exits 0, and the MCP, ledger, fact-sheet and README tests pass (122).
+
+### The README limits name five things the engine and the page don't do yet
+
+- What: five lines added to README.md's Limits:
+  - the page keeps an owner whose own death was refused, as an unsettled estate, where `everyheir holdings` refuses the date;
+  - a grandchild's share through a child who died first cites the descendants clause, and the representation clause isn't quoted on its own yet;
+  - death order is checked against each death's earliest date, not a known-alive day, so the engine can refuse an order the record proves;
+  - a what-if settles every earlier recorded death first, so a non-holder's death can stop it;
+  - on Windows the quick start needs WSL, because the pip fallback looks for `.venv-pip/bin`.
+- Why: from the Codex whole-repo pass on 50da4d5, items 11 and 15 to 18. The orchestrator chose limits lines over engine changes for these, so the engine digest stays the same.
+- Checked: a new test in `tests/test_readme.py` checks the code each line rests on (the `DESCENDANTS` tag in `engine.py`, `x.died_from` in `descendants.cypher`, `.venv-pip/bin/python` in `judge-demo.sh`) and requires all five lines. It failed first, then passed. `verify.py` exits 0.

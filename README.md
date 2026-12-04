@@ -649,6 +649,11 @@ The 1982 and 1985 eras were read after the test was registered, so today's case 
 - A year's support isn't modeled. If one was set apart from a tract, that land left the estate, but the engine still splits it among the heirs. Deeds aren't read either, so a sale or gift by an heir after a death doesn't change who the engine says owns the land.
 - A fact carries the date something was true: a birth or death range, or a day someone was alive. No fact carries the date a court, a record or a relative reported it, so the engine answers who held a share on a date, not what anyone knew on that date.
 - The descendant and holdings reads follow every path through the family, one row per path. A real family stays small (a test settles all 121 deaths of a six-generation family in under 5 seconds), but a made-up graph full of repeated cousin marriages can grow exponentially.
+- The page keeps an owner whose own death was refused, as an unsettled estate, and names the refusal. `everyheir holdings` refuses that date instead.
+- A share that passes to a grandchild through a child who died first cites the descendants clause. The representation clause isn't quoted on its own yet.
+- Death order is checked against each death's earliest date, not a day someone was known to be alive, so the engine can refuse an order the record proves.
+- A what-if settles every recorded death before its date first, so the earlier death of someone who never held the land can stop it.
+- On Windows, run the quick start in WSL. Its pip fallback looks for `.venv-pip/bin`, which Windows Python doesn't make.
 
 ### License
 

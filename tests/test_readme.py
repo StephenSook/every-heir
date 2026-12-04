@@ -529,3 +529,32 @@ def test_the_readme_never_offers_the_cli_for_a_personal_family() -> None:
         "If you don't want that for your own family, enter it in the web page or a phone app."
         in flat
     )
+
+
+LIMIT_LINES = (
+    "The page keeps an owner whose own death was refused, as an unsettled estate, and names the"
+    " refusal. `everyheir holdings` refuses that date instead.",
+    "A share that passes to a grandchild through a child who died first cites the descendants"
+    " clause. The representation clause isn't quoted on its own yet.",
+    "Death order is checked against each death's earliest date, not a day someone was known to be"
+    " alive, so the engine can refuse an order the record proves.",
+    "A what-if settles every recorded death before its date first, so the earlier death of someone"
+    " who never held the land can stop it.",
+    "On Windows, run the quick start in WSL. Its pip fallback looks for `.venv-pip/bin`, which"
+    " Windows Python doesn't make.",
+)
+
+
+def test_the_limits_name_what_the_engine_and_the_page_dont_do_yet() -> None:
+    """Each line rests on the code as it stands."""
+    engine = (REPO_ROOT / "src" / "everyheir" / "engine.py").read_text(encoding="utf-8")
+    assert "planned.append(PlannedShare(kin.id, part, DESCENDANTS))" in engine
+    assert "x.died_from" in (REPO_ROOT / "cypher" / "descendants.cypher").read_text(
+        encoding="utf-8"
+    )
+    assert ".venv-pip/bin/python" in (REPO_ROOT / "scripts" / "judge-demo.sh").read_text(
+        encoding="utf-8"
+    )
+    limits = " ".join(text().split("### Limits", 1)[1].split("\n### ", 1)[0].split())
+    for line in LIMIT_LINES:
+        assert line in limits, line
