@@ -438,3 +438,6 @@ def test_how_i_used_ai_says_who_encoded_the_held_out_families() -> None:
         section.split()
     )
     assert "`2da54fc`" in section
+    # The opinions themselves are in the repo, so the sentence names the separate answer file.
+    assert "court's answers out of the repo" not in section
+    assert "`families/held-out-answers.json`" in section

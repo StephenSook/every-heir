@@ -4820,3 +4820,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the `shares_count_unsettled` bullet in README.md now gives exact death dates: five child lines from January 1, 1863 through April 7, 1968 and from July 1, 1969 through June 30, 1985, and four from July 1, 1985 through December 31, 1997. The test builds that text from `rules/georgia.json`, joining eras that touch.
 - Why: from the Codex review of PR #55. The year ranges overlapped at the midyear changes on July 1, 1969 and July 1, 1985, where the engine's answer changes on the day.
 - Checked: the rewritten test failed on the year ranges, then passed. The README, claims-ledger and fact-sheet tests pass (55).
+
+### How I used AI names the separate answer file
+
+- What: the held-out sentence in README.md now says the agent put the court's figures in a separate answer file, `families/held-out-answers.json`, which was added only after the engine's predictions were committed in `2da54fc`. It used to say the court's answers stayed out of the repo.
+- Why: from the Codex review of PR #55. The opinions are in `sources/` and state the court's holdings, so "out of the repo" was wider than true. The answer file was added in `0d6fec7`, a descendant of `2da54fc`.
+- Checked: `tests/test_readme.py` now rejects the old phrase and requires the file name. It failed first, then passed, and the pinned text in `tests/test_readme_ai_use.py` follows.
