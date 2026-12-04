@@ -5196,3 +5196,22 @@ One entry per change: what changed, why, and how it was checked.
 - What: two README Limits lines. The page's own-family form asks the widow's election only for the first holder's death, so an heir's death before April 8, 1968 with a widow and a child line is refused as `election_unknown` and named, while the land still opens on the deaths before it. The iPhone and Android apps marry every spouse to the first holder, so only the first holder's spouse belongs there, while the page takes a spouse for any heir.
 - Why: the orchestrator approved the first line after the spouse fix (Codex's finding 5 on 9af67cf). The second says what the frozen store builds still do, now that the page differs.
 - Checked: `tests/test_readme.py` pins both lines in the Limits section. It also checks that `OwnFamilyForm.tsx` sends `spouse_election` only on the first holder's entry, and that `OwnFamily.swift` and `OwnFamily.kt` still enter each marriage with the first holder.
+
+### Tie the widow's election to the widows it was given for
+
+- What: the own-family form keeps the widow's election with the ids of the first holder's qualifying widows at the moment it was chosen. The answer shows, saves and is sent only while those are still her widows. A file's saved answer is taken as the answer for the widows its family shows when it opens. This replaces the reset that cleared the answer whenever the widow set changed. Also:
+  - a refusal card leaves when a spouse's sex changes or anyone is renamed;
+  - "Fix this" for `spouse_not_covered` goes to the first holder's own marriage to that spouse.
+- Why: Codex's second review, at 7ca398b, found:
+  - (high) an answer given for one widow could be saved after she left, reopened, and sent for an earlier wife once a date change made her the widow;
+  - (medium) filling in a second marriage row in one order briefly made two widows and erased a valid answer;
+  - (medium) a card stayed after the spouse's sex was corrected;
+  - (low) "Fix this" could go to a different marriage of the same spouse.
+  Codex's other low findings stay as they are: a stored submit message can outlive a fix, and an heir named "Alex (1)" can collide with a numbered label.
+- Checked: Playwright checks:
+  - the answer survives a second marriage row filled in spouse-first;
+  - a file saved after the widow left holds no answer;
+  - the reopened family shows "Unknown" once an earlier death makes the earlier wife the widow;
+  - a card leaves on a sex change and on a rename.
+
+  The existing election tests (retyped date, a non-qualifying spouse, a changed spouse, a different spouse qualifying) still describe the same behaviour.
