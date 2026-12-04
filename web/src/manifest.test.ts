@@ -23,7 +23,8 @@ test('fields_and_icons_exist', () => {
   ]);
 
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  expect(html).toMatch(/rel="manifest" href="\.\/manifest\.webmanifest"/);
+  // With credentials, so a browser can fetch the manifest from a preview behind a login.
+  expect(html).toMatch(/rel="manifest" href="\.\/manifest\.webmanifest" crossorigin="use-credentials"/);
   const appleIcon = html.match(/rel="apple-touch-icon" href="\.\/([^"]+)"/)?.[1];
   expect(appleIcon).toBeDefined();
 
