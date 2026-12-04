@@ -104,6 +104,9 @@ main p.land-stopped-band {
 [data-pattern="unrecorded"] { background: var(--paper); }
 [data-pattern="tail"] { background: var(--slate); }
 .land-strip > span.land-selected { background: var(--lime); box-shadow: inset 0 0 0 2px var(--ink); }
+/* A segment chooses its owner, like the owner list beside it. */
+.land-strip > span:is([data-segment="owner"], [data-segment="tail"]) { cursor: pointer; }
+.land-strip > span:is([data-segment="owner"], [data-segment="tail"]):hover { box-shadow: inset 0 0 0 2px var(--ink); }
 .land-motion[data-phase="crack"] [data-piece] { box-shadow: none; }
 
 .land-strip-detail {
@@ -373,6 +376,8 @@ main p.land-stopped-band {
 .path-sum { padding: var(--s-3); background: var(--lime); }
 
 @media (min-width: 900px) {
+  /* Choosing an owner scrolls the bar to just under the header (html's scroll padding). */
+  .land-stage { scroll-margin-block-start: var(--s-3); }
   .land-rail {
     position: sticky;
     inset-block-start: calc(var(--bar) + var(--s-3));

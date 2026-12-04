@@ -305,7 +305,11 @@ def stage_if_stale(
 
 def manifest_paths(root: Path = REPO_ROOT) -> list[Path]:
     exports = sorted((root / "data" / "export").glob("*.json"))
-    stores = [root / "data" / "every-heir.rl", root / "data" / "rules-only.rl"]
+    stores = [
+        root / "data" / "every-heir.rl",
+        root / "data" / "rules-only.rl",
+        root / "data" / "court-families.rl",
+    ]
     return [*stores, *exports, root / "rules" / "georgia.json"]
 
 

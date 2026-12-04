@@ -1,6 +1,8 @@
 import type { Holding } from '../engine/verify';
 
 export const unclearAnswer = 'Shares are not known on this date.';
+// A court family whose deaths all stopped: the land can show the first holding only.
+export const notWorkedOutAnswer = 'Shares are not worked out.';
 
 export function answerText(rows: Holding[]): string {
   if (rows.length === 0) return 'No recorded owners.';

@@ -1,0 +1,38 @@
+name: Judge monitor
+
+# The check a judge would make by hand, once a day through judging: scripts/judge_monitor.py.
+# It retires after 2026-12-18. A run started by hand with a wrong page_url must fail, which proves
+# it can. Scheduled runs can start hours late, so the script checks the date itself.
+on:
+  schedule:
+    - cron: "37 13 * * *"
+  workflow_dispatch:
+    inputs:
+      page_url:
+        description: "Check this page instead of the README's live demo (a wrong URL must fail)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  monitor:
+    name: monitor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # A schedule's event names no repository, so ask whether this one is private.
+      - name: Is the repo private
+        id: visibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "private=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" >> "$GITHUB_OUTPUT"
+
+      - name: Check the page and the README links
+        if: steps.visibility.outputs.private == 'false' || inputs.page_url != ''
+        env:
+          PAGE_URL: ${{ inputs.page_url }}
+        run: python3 -I scripts/judge_monitor.py

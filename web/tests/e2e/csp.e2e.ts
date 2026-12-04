@@ -41,3 +41,14 @@ test('planted_outside_fetch_is_refused_in_page_and_worker', async ({ page, reque
   expect(await worker.evaluate(probe, outside)).toBe('TypeError');
   await expectAccessible(page, testInfo);
 });
+
+test('the_served_page_links_its_manifest_with_credentials', async ({ page, request }) => {
+  // A browser fetches the manifest without cookies unless the link asks for them, so a preview behind
+  // a login could not install the page as an app.
+  const response = await request.get('./');
+  expect(response.ok()).toBe(true);
+  expect(await response.text()).toContain('<link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">');
+  await page.goto('./');
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('crossorigin', 'use-credentials');
+  expect(await page.locator('link[rel="manifest"]').evaluate((link: HTMLLinkElement) => link.crossOrigin)).toBe('use-credentials');
+});
