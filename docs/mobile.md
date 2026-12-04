@@ -549,7 +549,8 @@ release, review contact and notes, free pricing and availability. It reads the c
 The review contact comes from TestFlight and its values are masked in the output.
 
 `--dry-run` reads App Store Connect and prints planned writes with placeholders for new records.
-Use `--path A` to prepare an update after version 1.0 reaches `READY_FOR_DISTRIBUTION`.
+Use `--path A` to prepare an update once the version before it (1.0 for 1.1, 1.1 for 1.2)
+reaches `READY_FOR_DISTRIBUTION`.
 Use `--path B` after version 1.0 reaches `DEVELOPER_REJECTED`.
 Path B renames that record to `MARKETING_VERSION` and omits What's New for the first release.
 A dry run of either path shows the required manual step while version 1.0 awaits release.

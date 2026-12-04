@@ -53,6 +53,10 @@ def item(kind: str, item_id: str, **attributes: Any) -> Body:
 class StoreFixture:
     def __init__(self, listing: Body) -> None:
         self.listing = listing
+        # The builds query the script must send: build 8 of version 1.1 unless a test says other.
+        self.builds_query = (
+            "filter[app]=test-app&filter[version]=8&filter[preReleaseVersion.version]=1.1"
+        )
         paths = [ROOT / shot["file"] for shot in listing["screenshots"]]
         self.screenshot_files = {path.name: path.read_bytes() for path in paths}
         self.checksums = {
@@ -260,9 +264,7 @@ class StoreFixture:
             if route.startswith("/v1/reviewSubmissions/") and route.endswith("/items"):
                 return 200, self.submission_item_rows(route.split("/")[3])
             if route == "/v1/builds":
-                assert query == (
-                    "filter[app]=test-app&filter[version]=8&filter[preReleaseVersion.version]=1.1"
-                )
+                assert query == self.builds_query
                 return 200, {"data": deepcopy(self.builds)}
             response = self.reads[route]
             return (404, {}) if response is None else (200, deepcopy(response))
@@ -665,6 +667,37 @@ def test_a_real_run_still_needs_an_editable_app_info(
     assert stopped.value.code == 1
     assert store.writes == []
     assert "FAIL want one editable app info, found ['PENDING_RELEASE']" in capsys.readouterr().out
+
+
+def test_path_a_prepares_the_update_after_the_latest_released_version(
+    release: tuple[ModuleType, StoreFixture],
+    planned_writes: list[tuple[str, str, Body | None]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Path A reads the version just before MARKETING_VERSION, not always 1.0: 1.2 follows a
+    released 1.1."""
+    script, store = release
+    store.add_version("1.0", "READY_FOR_SALE")
+    store.add_version("1.1", "READY_FOR_DISTRIBUTION")
+    monkeypatch.setattr(script, "marketing_version", lambda: "1.2")
+    store.builds_query = (
+        "filter[app]=test-app&filter[version]=11&filter[preReleaseVersion.version]=1.2"
+    )
+    store.builds.clear()
+
+    assert (
+        script.main(["asc_version.py", "test-key", "prepare", "11", "--path", "A", "--dry-run"])
+        == 0
+    )
+    assert store.writes == []
+    created = next(
+        body
+        for method, path, body in planned_writes
+        if (method, path) == ("POST", "/v1/appStoreVersions")
+    )
+    assert created is not None and created["data"]["attributes"]["versionString"] == "1.2"
+    assert "plan: create iOS version 1.2" in capsys.readouterr().out.splitlines()
 
 
 def test_path_a_refuses_until_current_version_is_released(

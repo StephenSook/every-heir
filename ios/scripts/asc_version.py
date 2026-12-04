@@ -11,7 +11,8 @@ It reads the en-US text from the checked listing, with What's New for updates. I
 release, the listing metadata, screenshots, review details, free pricing, availability and the
 build. It reads the writes back.
 
-`--path A` prepares an update after version 1.0 reaches READY_FOR_DISTRIBUTION.
+`--path A` prepares an update once the version before it (1.0 for 1.1, 1.1 for 1.2) is
+READY_FOR_DISTRIBUTION.
 `--path B` renames the DEVELOPER_REJECTED version 1.0 to MARKETING_VERSION.
 It keeps that version's ID and omits What's New for the first release.
 Once 1.0 is renamed, `--path B` prepares that version again for a newer build. A version in
@@ -190,12 +191,27 @@ def version(
     return match
 
 
+def latest_before(versions: list[Body], number: str) -> Body | None:
+    """The version with the highest number below `number`, as path A's update follows it."""
+    target = tuple(map(int, number.split(".")))
+    earlier = [
+        (parts, entry)
+        for entry in versions
+        if (parts := tuple(map(int, entry["attributes"]["versionString"].split(".")))) < target
+    ]
+    return max(earlier, key=lambda entry: entry[0])[1] if earlier else None
+
+
 def check_first_release(versions: list[Body], release_path: str, *, dry_run: bool) -> Body:
+    # Path A follows the latest version before MARKETING_VERSION (1.0 before 1.1, 1.1 before
+    # 1.2). Path B renames the developer-rejected version 1.0.
+    previous = latest_before(versions, marketing_version()) if release_path == "A" else None
+    name = str(previous["attributes"]["versionString"]) if previous is not None else "1.0"
     if release_path == "A":
         required = "READY_FOR_DISTRIBUTION"
         rule = f"Apple requires {required} before you create a new version."
         prerequisite = (
-            "needs first: release version 1.0 by hand (it is PENDING_DEVELOPER_RELEASE, "
+            f"needs first: release version {name} by hand (it is PENDING_DEVELOPER_RELEASE, "
             "a new version needs it READY_FOR_DISTRIBUTION)"
         )
     else:
@@ -203,9 +219,9 @@ def check_first_release(versions: list[Body], release_path: str, *, dry_run: boo
         rule = f"Path B requires {required}."
         prerequisite = "needs first: developer-reject version 1.0 by hand"
 
-    first_release = find_version(versions, "1.0")
+    first_release = previous if release_path == "A" else find_version(versions, "1.0")
     if first_release is None:
-        say(f"FAIL version 1.0 was not found. {rule}")
+        say(f"FAIL version {name} was not found. {rule}")
         raise SystemExit(1)
     state = first_release["attributes"].get("appVersionState")
     if state == required:
@@ -213,7 +229,7 @@ def check_first_release(versions: list[Body], release_path: str, *, dry_run: boo
     if dry_run and state == "PENDING_DEVELOPER_RELEASE":
         say(prerequisite)
         return first_release
-    say(f"FAIL version 1.0 is {state or 'in an unknown state'}. {rule}")
+    say(f"FAIL version {name} is {state or 'in an unknown state'}. {rule}")
     raise SystemExit(1)
 
 
