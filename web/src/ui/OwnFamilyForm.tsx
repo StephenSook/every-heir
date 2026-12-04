@@ -60,6 +60,10 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
   const [refusal, setRefusal] = useState<FormRefusal>();
   const [error, setError] = useState<string | typeof duplicateMarriage>('');
   const [fileError, setFileError] = useState('');
+  // Set by a submit that found problems: from then on each problem shows beside its fields and
+  // goes as soon as the field is fixed. attempts moves focus to the first marked field.
+  const [checked, setChecked] = useState(false);
+  const [attempts, setAttempts] = useState(0);
   const [pending, setPending] = useState<'file' | 'shares'>();
   const [electionEras, setElectionEras] = useState<ElectionEra[]>();
   // A widow's election belongs to the widows it was given for, by id. It shows, saves and is sent
@@ -112,6 +116,34 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
   const widowKey = qualifyingWidowIds.length ? JSON.stringify(qualifyingWidowIds) : '';
   const electionAnswer = widowKey && electionChoice.widows === widowKey ? electionChoice.answer : '';
   const statusKnown = status !== undefined;
+
+  // Every problem with what was typed, by the fields it is about, read from the fields as they are
+  // now. The form skips the browser's own check, which would stop at the first empty field.
+  const shareFraction = shareParts(share);
+  const shareOk = !!shareFraction && BigInt(shareFraction[2]) > 0n;
+  const holderOrTractMissing = !holder.trim() || !tract.trim();
+  const problems = {
+    names: holderOrTractMissing || heirs.some(({ name }) => !name.trim())
+      ? 'Enter a name or role for each person and a name for the tract.' : '',
+    death: dates ? '' : deathDateMessage,
+    share: shareOk ? '' : shareMessage,
+    evidence: heirs.some(({ evidence, day }) => !evidence || !/^\d{4}-\d{2}-\d{2}$/.test(day))
+      ? 'Choose the survival evidence and its date for each heir.' : '',
+    marriages: [
+      ...(marriages.some(({ spouse, sex }) => !spouse || !sex) ? ['Choose the surviving spouse and their sex for each marriage.'] : []),
+      ...(marriages.some(({ partner, spouse }) => spouse && partner === spouse) ? ['A marriage needs two different people.'] : []),
+      ...(conflictingSex && !duplicateMarriageError ? [`Choose the same sex for ${personName(conflictingSex)} in each marriage.`] : []),
+    ].join(' '),
+    children: children.some(({ child, parent }) => !child || !parent) ? 'Choose the child and the parent for each child link.' : '',
+  };
+  type Problem = keyof typeof problems;
+  const hasProblems = Object.values(problems).some(Boolean);
+  // The names message sits with the first holder and tract when one of them is empty, else with the heirs.
+  const namesAt = holderOrTractMissing ? 'land' : 'heirs';
+  const problemNote = (key: Problem) => checked && problems[key]
+    ? <p class="own-error" id={`own-error-${key}`} role="alert"><span aria-hidden="true">! </span>{problems[key]}</p> : null;
+  const marked = (bad: boolean, key: Problem) => checked && bad && problems[key]
+    ? { 'aria-invalid': true as const, 'aria-describedby': `own-error-${key}` } : {};
 
   // The heirs a refusal block could mean, by the name the block shows. Two heirs can share a
   // name, so each case below picks among them.
@@ -171,6 +203,14 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
   useLayoutEffect(() => {
     if (error === duplicateMarriage && !duplicateMarriageError) setError('');
   }, [error, duplicateMarriageError]);
+
+  useLayoutEffect(() => {
+    if (!attempts) return;
+    const field = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (!field) return;
+    field.focus({ preventScroll: true });
+    field.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [attempts]);
 
 
   useLayoutEffect(() => {
@@ -274,6 +314,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       setExampleYear('');
       setRefusal(undefined);
       setError('');
+      setChecked(false);
       onDraftInput?.();
     } catch (error) {
       setFileError(error instanceof Error ? error.message : 'This file could not be read.');
@@ -295,6 +336,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     setElectionChoice({ answer: '', widows: '' });
     setRefusal(undefined);
     setError('');
+    setChecked(false);
     setFileError('');
     setExampleYear(courtExampleYear(example.death));
     setExampleLoads((count) => count + 1);
@@ -306,27 +348,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     setFileError('');
     setRefusal(undefined);
     setError('');
-    const form = new FormData(event.currentTarget);
-    const tract = String(form.get('tract') ?? '').trim();
-    const share = shareParts(String(form.get('share') ?? ''));
-    // Every problem with what was typed, at once, so the person fixes them in one pass. The
-    // form skips the browser's own check, which would stop at the first empty field.
-    const problems = [
-      ...(!holder.trim() || !tract || heirs.some(({ name }) => !name.trim())
-        ? ['Enter a name or role for each person and a name for the tract.'] : []),
-      ...(dates ? [] : [deathDateMessage]),
-      ...(share && BigInt(share[2]) > 0n ? [] : [shareMessage]),
-      ...(heirs.some(({ evidence, day }) => !evidence || !/^\d{4}-\d{2}-\d{2}$/.test(day))
-        ? ['Choose the survival evidence and its date for each heir.'] : []),
-      ...(marriages.some(({ spouse, sex }) => !spouse || !sex)
-        ? ['Choose the surviving spouse and their sex for each marriage.'] : []),
-      ...(marriages.some(({ partner, spouse }) => spouse && partner === spouse)
-        ? ['A marriage needs two different people.'] : []),
-      ...(conflictingSex && !duplicateMarriageError
-        ? [`Choose the same sex for ${personName(conflictingSex)} in each marriage.`] : []),
-      ...(children.some(({ child, parent }) => !child || !parent)
-        ? ['Choose the child and the parent for each child link.'] : []),
-    ];
+    const tractName = tract.trim();
     // One block for each child link not answered yes, naming the child, shown beside them.
     const unconfirmed = children.flatMap(({ child, parent, eligible }) => {
       const code = child && parent ? eligibilityRefusal(eligible) : undefined;
@@ -340,12 +362,16 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       setRefusal({ kind: 'refused', code: first.code, reason: first.reason, fix: first.fix, reasons: unconfirmed,
         detail: { message: first.reason, death: null, codes: unconfirmed.map(({ code }) => code) } });
     }
-    // A duplicate marriage has its own alert beside the marriages; it blocks the submit, and the
-    // other problems still show with it.
-    if (problems.length || !dates || !share || duplicateMarriageError) {
-      setError(problems.length ? problems.join(' ') : duplicateMarriage);
+    // Each problem shows beside its fields, and a duplicate marriage has its own alert beside the
+    // marriages; either blocks the submit.
+    if (hasProblems || !dates || !shareFraction || duplicateMarriageError) {
+      setChecked(true);
+      setAttempts((count) => count + 1);
+      if (!hasProblems) setError(duplicateMarriage);
       return;
     }
+    // Marks show again only after the next submit that finds a problem.
+    setChecked(false);
     if (unconfirmed.length) return;
 
     setPending('shares');
@@ -354,8 +380,8 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       const steps: OwnStep[] = [
         { call: 'add_person', args: { id: holderId, died: dates, name: holder.trim(),
           spouse_election: electionNeeded ? electionAnswer || null : null } },
-        { call: 'add_holding', args: { person: holderId, tract: tractId, tract_name: tract,
-          num: BigInt(share[1]), den: BigInt(share[2]) } },
+        { call: 'add_holding', args: { person: holderId, tract: tractId, tract_name: tractName,
+          num: BigInt(shareFraction[1]), den: BigInt(shareFraction[2]) } },
         ...heirs.map((heir): OwnStep => ({ call: 'add_person', args: { id: heir.id, name: heir.name.trim(),
           sex: marriages.find(({ spouse }) => spouse === heir.id)?.sex || null, ...heirLife(heir),
         } })),
@@ -428,14 +454,17 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
         <legend>Land and first holder</legend>
         <div class="own-fields">
           <label>First holder <input value={holder} required maxLength={familyFieldLimits.name} {...privateText}
-            onInput={(event) => { setHolder(event.currentTarget.value); clearConsent(holderId); setRefusal(undefined); }} /></label>
+            {...marked(!holder.trim(), 'names')} onInput={(event) => { setHolder(event.currentTarget.value); clearConsent(holderId); setRefusal(undefined); }} /></label>
           <label>Tract name <input name="tract" value={tract} required maxLength={familyFieldLimits.name} {...privateText}
-            onInput={(event) => setTract(event.currentTarget.value)} /></label>
+            {...marked(!tract.trim(), 'names')} onInput={(event) => setTract(event.currentTarget.value)} /></label>
           <label>First holder share <input name="share" value={share} required maxLength={familyFieldLimits.share} placeholder="1/1"
-            onInput={(event) => setShare(event.currentTarget.value)} /></label>
+            {...marked(true, 'share')} onInput={(event) => setShare(event.currentTarget.value)} /></label>
           <label>Date of death or range <input name="death" value={death} required maxLength={familyFieldLimits.death} placeholder="YYYY-MM-DD or two dates"
-            onInput={(event) => { setDeath(event.currentTarget.value); setRefusal(undefined); }} /></label>
+            {...marked(true, 'death')} onInput={(event) => { setDeath(event.currentTarget.value); setRefusal(undefined); }} /></label>
         </div>
+        {namesAt === 'land' && problemNote('names')}
+        {problemNote('death')}
+        {problemNote('share')}
       </fieldset>
       <fieldset disabled={busy}>
         <legend>Heirs</legend>
@@ -445,8 +474,8 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
             <legend>Heir {index + 1}</legend>
             <div class="own-fields">
               <label>Name or role <input required maxLength={familyFieldLimits.name} value={heir.name} {...privateText}
-                onInput={(event) => { update({ name: event.currentTarget.value }); clearConsent(heir.id); setRefusal(undefined); }} /></label>
-              <label>Survival evidence <select required value={heir.evidence}
+                {...marked(!heir.name.trim(), 'names')} onInput={(event) => { update({ name: event.currentTarget.value }); clearConsent(heir.id); setRefusal(undefined); }} /></label>
+              <label>Survival evidence <select required value={heir.evidence} {...marked(!heir.evidence, 'evidence')}
                 onChange={(event) => {
                   update({ evidence: event.currentTarget.value as Heir['evidence'], dayTo: undefined });
                   setRefusal(undefined);
@@ -454,7 +483,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
                 <option value="">Choose evidence</option><option value="alive">Known alive on</option><option value="died">Died on</option>
               </select></label>
               <label>Evidence date <input name={`evidence-date-${heir.id}`} type="date" required value={heir.day}
-                min="0001-01-01" max="9999-12-31"
+                {...marked(!/^\d{4}-\d{2}-\d{2}$/.test(heir.day), 'evidence')} min="0001-01-01" max="9999-12-31"
                 onInput={(event) => { update({ day: event.currentTarget.value, dayTo: undefined }); setRefusal(undefined); }} /></label>
             </div>
             {heir.evidence === 'died' && heir.dayTo && <p class="own-range" data-death-range>
@@ -468,6 +497,8 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
             }}>Remove heir</button>
           </fieldset>;
         })}
+        {namesAt === 'heirs' && problemNote('names')}
+        {problemNote('evidence')}
         <button type="button" onClick={() => setHeirs([...heirs, { id: crypto.randomUUID(), name: '', evidence: '', day: '' }])}>Add an heir</button>
       </fieldset>
       <fieldset disabled={busy || !heirs.length}>
@@ -488,11 +519,11 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
                 {holder.trim() ? options(true) : <><option value={holderId}>First holder</option>{options(false)}</>}
               </select></label>
               <label>Surviving spouse <select required value={entry.spouse}
-                onChange={(event) => update({ spouse: event.currentTarget.value, sex: '' })}>
+                {...marked(!entry.spouse || entry.partner === entry.spouse, 'marriages')} onChange={(event) => update({ spouse: event.currentTarget.value, sex: '' })}>
                 <option value="">Choose a person</option>{options(false)}
               </select></label>
               <label>Spouse's sex <select name={`spouse-sex-${entry.id}`} required value={entry.sex}
-                onChange={(event) => update({ sex: event.currentTarget.value as Marriage['sex'] })}>
+                {...marked(!entry.sex || entry.spouse === conflictingSex, 'marriages')} onChange={(event) => update({ sex: event.currentTarget.value as Marriage['sex'] })}>
                 <option value="">Choose sex</option><option value="F">Female</option><option value="M">Male</option>
               </select></label>
             </div>
@@ -503,6 +534,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
           </fieldset>;
         })}
         {!fileError && duplicateMarriageError && <p role="alert">{duplicateMarriageError}</p>}
+        {problemNote('marriages')}
         <button type="button" onClick={() => setMarriages([...marriages, { id: crypto.randomUUID(), partner: holderId, spouse: '', sex: '' }])}>Add a marriage</button>
       </fieldset>
       <fieldset disabled={busy || !heirs.length}>
@@ -510,11 +542,11 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
         {children.map((link, index) => <fieldset class="own-row" key={link.id}>
           <legend>Child link {index + 1}</legend>
           <div class="own-fields">
-            <label>Child <select required value={link.child}
+            <label>Child <select required value={link.child} {...marked(!link.child, 'children')}
               onChange={(event) => changeLink(link.id, { child: event.currentTarget.value })}>
               <option value="">Choose a person</option>{options(false)}
             </select></label>
-            <label>Parent <select required value={link.parent}
+            <label>Parent <select required value={link.parent} {...marked(!link.parent, 'children')}
               onChange={(event) => changeLink(link.id, { parent: event.currentTarget.value })}>
               <option value="">Choose a person</option>{options(true)}
             </select></label>
@@ -528,6 +560,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
             </select></label>}
           <button type="button" onClick={() => setChildren(children.filter(({ id }) => id !== link.id))}>Remove child link</button>
         </fieldset>)}
+        {problemNote('children')}
         <button type="button" onClick={() => setChildren([...children, { id: crypto.randomUUID(), child: '', parent: '', eligible: '' }])}>Add a child link</button>
       </fieldset>
       {electionNeeded && <fieldset disabled={busy}>
@@ -542,6 +575,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       {!fileError && refusal && <RefusalToast refusal={refusal} heading="Shares stopped" dismiss={() => setRefusal(undefined)}
         onFix={fieldName ? () => focusField(fieldName) : undefined} />}
       {!fileError && submitError && <p role="alert">{submitError}</p>}
+      {!fileError && checked && hasProblems && <p class="own-error"><span aria-hidden="true">! </span>Fix the marked fields above.</p>}
       <div class="own-actions">
         <ActionBlock type="submit" disabled={busy || !electionEras}>{pending === 'shares' ? 'Working out shares' : 'Work out shares'}</ActionBlock>
         <button type="button" disabled={busy} onClick={cancel}>Back to court family</button>
