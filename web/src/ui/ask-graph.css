@@ -75,6 +75,11 @@
   outline-offset: 2px;
 }
 
+.ask-graph .ask-note {
+  margin: 0;
+  max-inline-size: 65ch;
+}
+
 .ask-graph .ask-error {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

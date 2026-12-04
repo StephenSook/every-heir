@@ -6,6 +6,12 @@ import './ask-graph.css';
 // The README's "Questions the graph answers" table, read at build time.
 export const askPresets = questions;
 
+// What a preset's answer on this page leaves out, shown with the loaded query.
+export const presetNotes: Readonly<Record<string, string>> = {
+  // The page replays one family, loading only the eras its recorded deaths settled under.
+  'election_eras.cypher': "This page holds only the rule eras this family's deaths were settled under. The full store in the repo holds every era.",
+};
+
 export function queryParameters(statement: string): string[] {
   // Skip comments, strings and quoted identifiers before looking for a parameter.
   const tokens = /\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)|'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*"|`(?:``|[^`])*`|\$(?:([\p{ID_Start}_][\p{ID_Continue}]*)|`((?:``|[^`])+)`)/gu;
@@ -33,6 +39,9 @@ export function AskGraph({ defaults, send, scope = '' }: {
 }) {
   const id = useId();
   const [statement, setStatement] = useState('');
+  // The preset whose query is in the box, until the query is edited.
+  const [preset, setPreset] = useState('');
+  const note = preset ? presetNotes[preset] : undefined;
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [read, setRead] = useState<{ scope: string; reply: AskResponse }>();
   const result = read?.scope === scope ? read.reply : undefined;
@@ -46,6 +55,7 @@ export function AskGraph({ defaults, send, scope = '' }: {
   const chosen = useRef('');
   async function select(file: string) {
     chosen.current = file;
+    setPreset('');
     setRead(undefined);
     const asked = scope;
     try {
@@ -53,6 +63,7 @@ export function AskGraph({ defaults, send, scope = '' }: {
       if (chosen.current !== file) return;
       if (reply.kind !== 'ask_preset' || reply.file !== file) throw new Error('The question did not load.');
       setStatement(reply.statement);
+      setPreset(file);
       setOverrides({});
     } catch (error) {
       if (chosen.current !== file) return;
@@ -90,11 +101,14 @@ export function AskGraph({ defaults, send, scope = '' }: {
     <form autoComplete="off" onSubmit={(event) => { event.preventDefault(); void run(); }}>
       <label htmlFor={`${id}-query`}>Cypher query</label>
       <textarea id={`${id}-query`} rows={8} value={statement} readOnly={running}
+        aria-describedby={note ? `${id}-note` : undefined}
         spellcheck={false} autoCapitalize="off" autoCorrect="off" onInput={(event) => {
           chosen.current = '';
+          setPreset('');
           setStatement(event.currentTarget.value);
           setRead(undefined);
         }} />
+      {note && <p class="ask-note" id={`${id}-note`}>{note}</p>}
       {fields.length > 0 && <div class="ask-fields">
         {fields.map(({ name, value }) => <label key={name}>
           {`$${name}`}

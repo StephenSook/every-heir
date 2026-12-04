@@ -89,3 +89,22 @@ test('the Judge box drops its rows when the date or the family changes', async (
   await expect(rows).toHaveCount(0);
   await expect(ask.getByText('J. C. Reed')).toHaveCount(0);
 });
+
+test("the rule-era question says the page holds only this family's eras", async ({ page }) => {
+  const note = "This page holds only the rule eras this family's deaths were settled under. The full store in the repo holds every era.";
+  // The judge page asks the family the land holds, so open Frady's land first.
+  await page.goto('./#/?family=frady-v-irvin');
+  await expectReady(page);
+  await page.evaluate(() => { location.hash = '#/judge'; });
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  const query = ask.getByRole('textbox', { name: 'Cypher query', exact: true });
+  await ask.getByRole('button', { name: /^Which Georgia rule eras wait on a widow's election/ }).click();
+  await expect(query).toHaveValue(/requires_election/);
+  await expect(ask.getByText(note, { exact: true })).toBeVisible();
+  await expect(query).toHaveAccessibleDescription(note);
+  await ask.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(ask.getByRole('region', { name: 'Results', exact: true }).getByRole('status')).toHaveText('No rows.');
+  // A typed query is not the preset, so the note goes with it.
+  await query.fill('RETURN 1 AS one');
+  await expect(ask.getByText(note, { exact: true })).toHaveCount(0);
+});
