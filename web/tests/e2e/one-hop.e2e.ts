@@ -15,10 +15,10 @@ const { facts } = JSON.parse(readFileSync(new URL('../../../facts/FACTS.json', i
 const owner = String(facts['flat.reed.multi_path_owner'].value);
 const share = String(facts['flat.reed.multi_path_one_level_share'].value);
 const owners = reed.expected['1920-12-31'].length;
+const found = Number(facts['flat.reed.one_level_owners'].value);
 const [num, den] = share.split('/').map(BigInt);
 const missing = `${den - num}/${den}`;
-// FACTS names one owner found by one hop.
-const oneLevel = (date: string) => `On ${date}, one hop finds 1 of ${owners} owners.`;
+const oneLevel = (date: string) => `On ${date}, one hop finds ${found} of ${owners} owners.`;
 
 function compare(page: Page) {
   return page.getByRole('region', { name: 'One hop against every hop', exact: true });
