@@ -4737,3 +4737,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: README.md's "How I used AI" adds: "A separate Claude Code agent on Claude Opus 5.5 found the eight held-out Georgia court cases and encoded their facts from the opinions. It kept the court's answers out of the repo until the engine's predictions were committed in `2da54fc`."
 - Why: from a rival grade's check. Their family files say `"encoded_by": "held-out agent"`, and the README didn't say what that agent was.
 - Checked: a new README test failed first, then passed. It counts the families encoded by the held-out agent (8) and checks the sentence names that count and the sealing commit.
+
+### The Judge page names the court-example button by its label
+
+- What: the Judge page's fourth step says "Press Try the 1899 court death, or enter a family." It used to say "Use the 1899 court death button", while the button reads "Try the 1899 court death".
+- Why: from the claims pass.
+- Checked: `tests/test_web_copy.py` reads the button's label from OwnFamilyForm.tsx and checks the Judge page names it exactly. It failed first, then passed.
