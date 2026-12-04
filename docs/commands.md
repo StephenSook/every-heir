@@ -1363,7 +1363,7 @@ Re-run every published claim with Python alone: each fact and each claims ledger
 uv run --frozen python -I -B scripts/verify.py
 ```
 
-Works out each fact in `facts/FACTS.json` again and checks each row of `claims/claims.yml`. Writes nothing.
+Works out each fact in `facts/FACTS.json` again, checks the README and `docs/FACTS.md` numbers against it, and checks each row of `claims/claims.yml`. Changes no tracked file.
 
 - Exit `0` means every fact and claim held.
 - Exit `1` means a fact or claim failed.

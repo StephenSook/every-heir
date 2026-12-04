@@ -47,24 +47,62 @@ def test_a_stale_fact_or_a_broken_claim_fails_with_its_count(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     verify = load()
-    committed = {"a": {"value": 1}, "b": {"value": "x"}}
+
+    def row(value: object, what: str = "w") -> dict[str, object]:
+        return {"value": value, "tag": "MEASURED", "what": what, "source": "s"}
+
+    committed = {"a": row(1), "b": row("x"), "d": row(4, what="seconds")}
 
     class Fact:
-        def __init__(self, value: object) -> None:
+        def __init__(self, value: object, what: str = "w") -> None:
             self.value = value
+            self.what = what
+
+        def row(self) -> dict[str, object]:
+            return row(self.value, self.what)
 
     def collect(_root: Path) -> dict[str, Any]:
-        return {"a": Fact(2), "b": Fact("x"), "c": Fact(3)}
+        return {"a": Fact(2), "b": Fact("x"), "c": Fact(3), "d": Fact(4, what="days")}
 
     def ledger(_root: Path, _ledger: Path, _readme: Path) -> tuple[list[str], list[str]]:
         return ["row-x: README.md does not say 'something'"], ["row-y: WIRED, p in f, tested by t"]
 
-    code = verify.run(ROOT, collect=collect, committed=committed, ledger=ledger)
+    def pages(_root: Path, _facts: dict[str, Any]) -> list[tuple[bool, str]]:
+        return [(True, "page p matches facts/FACTS.json")]
+
+    code = verify.run(ROOT, collect=collect, committed=committed, ledger=ledger, pages=pages)
     lines = capsys.readouterr().out.splitlines()
     assert code == 1
     assert "FAIL fact a = 2, but facts/FACTS.json says 1" in lines
     assert "PASS fact b = x" in lines
     assert "FAIL fact c = 3 is not in facts/FACTS.json" in lines
+    assert "FAIL fact d = 4, but its what differs from facts/FACTS.json" in lines
     assert "FAIL claim row-x: README.md does not say 'something'" in lines
     assert "PASS claim row-y: WIRED, p in f, tested by t" in lines
-    assert lines[-1] == "verify: FAIL (3 failed)"
+    assert "PASS page p matches facts/FACTS.json" in lines
+    assert lines[-1] == "verify: FAIL (4 failed)"
+
+
+def test_the_pages_fail_when_a_published_number_drifts() -> None:
+    verify = load()
+    facts = json.loads((ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))["facts"]
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert all(ok for ok, _ in verify.page_lines(ROOT, facts))
+    sentence = verify.relate_sentence(facts)
+    drifted = readme.replace(
+        sentence, sentence.replace(" gave a figure 15 times", " gave a figure 99 times")
+    )
+    assert drifted != readme
+    failed = [text for ok, text in verify.page_lines(ROOT, facts, readme=drifted) if not ok]
+    assert failed == [
+        "README sentence on what breaks without the graph does not match facts/FACTS.json"
+    ]
+    block = readme.replace("| 15 of 15 | 15 of 15 |", "| 14 of 15 | 15 of 15 |", 1)
+    assert block != readme
+    failed = [text for ok, text in verify.page_lines(ROOT, facts, readme=block) if not ok]
+    assert failed == ["README results block does not match facts/FACTS.json"]
+
+
+def test_verify_imports_this_checkouts_engine() -> None:
+    load()
+    assert sys.path[0] == str(ROOT / "src")

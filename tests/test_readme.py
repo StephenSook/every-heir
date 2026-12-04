@@ -350,17 +350,13 @@ def test_the_decides_table_names_real_queries_and_functions() -> None:
 
 
 def test_the_without_relate_sentence_comes_from_the_facts() -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("verify", REPO_ROOT / "scripts" / "verify.py")
+    assert spec and spec.loader
+    verify = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(verify)
     facts = json.loads((REPO_ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))["facts"]
-
-    def value(key: str) -> object:
-        return facts[f"model_test.full.held_out.{key}"]["value"]
-
-    assert value("A.open_total") == value("B.open_total")
-    want = (
-        f"Without the graph, the model test above shows what breaks. On the {value('A.open_total')}"
-        f" held-out answers the recorded facts don't decide, Claude alone gave a figure"
-        f" {value('A.stated_where_undecided')} times. Entering the same facts into the Relate"
-        f" graph, it stopped {value('B.open_refused')} times out of {value('B.open_total')} and"
-        " named the reason."
-    )
-    assert " ".join(decides_section().split()).count(want) == 1
+    held_out = "model_test.full.held_out"
+    assert facts[f"{held_out}.A.open_total"]["value"] == facts[f"{held_out}.B.open_total"]["value"]
+    assert " ".join(decides_section().split()).count(verify.relate_sentence(facts)) == 1

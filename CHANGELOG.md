@@ -4461,3 +4461,16 @@ One entry per change: what changed, why, and how it was checked.
   - `web/tests/e2e/asof-unclear.e2e.ts` expected exit 1 for an unclear date and now expects 3. AGENTS.md, docs/refusals.md and docs/commands.md follow.
 - Why: the review on 89f8405 ran each input. Bad JSON and a repeated link both exited 1, the code meant for a refused death. The README and ledger still said exit 2, and the claims check passed because its proof was the message text.
 - Checked: three new holdings tests (bad JSON, repeated link, share overflow) failed first, then passed. A fourth pins Bell v. Carter on 1909-07-02 at exit 1. The holdings, AGENTS, commands, refusals, README and claims tests pass (119). The e2e spec runs only locally with Node, which is blocked here.
+
+### verify.py: compare whole fact rows and check the pages that print them
+
+- What: five changes.
+  - `scripts/verify.py` compares each fact's whole row (value, tag, what it measures, source), not only its value.
+  - It checks the README results block (as `write_readme_results.py --check` does), the README sentence on what breaks without the graph, and `docs/FACTS.md` against the sheet, one PASS line each. `relate_sentence` is now the one builder the README test also uses.
+  - It puts this checkout's `src/` first on the import path.
+  - It writes no bytecode for itself.
+  - `make_facts.py` refuses a timing record whose stored median isn't the median of its runs.
+
+  The docs say it "changes no tracked file" instead of "writes nothing", because a child process it starts still caches bytecode in ignored folders.
+- Why: the Codex review on 89f8405 showed verify passing with a README number changed from 15 to 99, a fact's unit and source changed, and three warm timing samples changed while their stored median stayed 1.0. It also found that a shared virtual environment could load another checkout's engine.
+- Checked: the verify tests cover a row field change, drifted README numbers and the import path. They and a new facts test for the stale median failed first, then passed. The second-machine timing test now gives its copied runs a matching median. verify on the repo prints 157 facts, 3 pages and 116 claims, `verify: PASS (0 failed)`. Accepted, not fixed: verify can't see a ledger row once it's deleted. The deletion shows in git, and the README's CLAIMS literals still need their rows.

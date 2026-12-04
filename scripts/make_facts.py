@@ -28,6 +28,7 @@ from collections import Counter
 from dataclasses import dataclass, replace
 from datetime import date
 from fractions import Fraction
+from statistics import median
 from pathlib import Path
 from typing import Any
 
@@ -484,6 +485,8 @@ def _timing_record(root: Path, record: Path) -> list[Fact]:
         for mode, entry in modes.items():
             key = f"{machine_key}.{mode}"
             for field, event in events.items():
+                if entry["median"][field] != median(run[field] for run in entry["runs"]):
+                    raise ValueError(f"the {mode} {field} is not the median of its runs")
                 facts.append(
                     Fact(
                         f"{key}.{field}",

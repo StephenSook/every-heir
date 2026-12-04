@@ -1,11 +1,13 @@
 """Re-run every published claim with Python alone, no Node.
 
 Each fact in facts/FACTS.json is worked out again from the repo (the court check, the store,
-the rules, the model test records and the timing record, as scripts/make_facts.py does) and
-compared with the committed value. Each row of claims/claims.yml is checked against the page it
-appears on, the file that must hold its proof, and the test that checks it. It prints one PASS
-or FAIL line for each, then "verify: PASS (0 failed)" or the number that failed, and exits 1 if
-any failed. It writes nothing.
+the rules, the model test records and the timing record, as scripts/make_facts.py does) and its
+whole row (value, tag, what it measures, source) is compared with the committed one. The pages
+that print those numbers are checked against the sheet: the README's results block, its sentence
+on what breaks without the graph, and docs/FACTS.md. Each row of claims/claims.yml is checked
+against the page it appears on, the file that must hold its proof, and the test that checks it.
+It prints one PASS or FAIL line for each, then "verify: PASS (0 failed)" or the number that
+failed, and exits 1 if any failed. It changes no tracked file.
 
     uv run python scripts/verify.py
 """
@@ -21,7 +23,12 @@ from types import ModuleType
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+# This checkout's engine, even when the virtual environment was installed from another one.
+sys.path.insert(0, str(ROOT / "src"))
+
 FACTS_JSON = "facts/FACTS.json"
+
+Lines = list[tuple[bool, str]]
 
 
 def _script(name: str) -> ModuleType:
@@ -34,33 +41,83 @@ def _script(name: str) -> ModuleType:
     return module
 
 
+def relate_sentence(facts: dict[str, dict[str, Any]]) -> str:
+    """The README's sentence on what breaks without the graph, built from the model test facts."""
+
+    def value(key: str) -> object:
+        return facts[f"model_test.full.held_out.{key}"]["value"]
+
+    return (
+        f"Without the graph, the model test above shows what breaks. On the {value('A.open_total')}"
+        f" held-out answers the recorded facts don't decide, Claude alone gave a figure"
+        f" {value('A.stated_where_undecided')} times. Entering the same facts into the Relate"
+        f" graph, it stopped {value('B.open_refused')} times out of {value('B.open_total')} and"
+        " named the reason."
+    )
+
+
 def fact_lines(
     root: Path, collect: Callable[[Path], dict[str, Any]], committed: dict[str, dict[str, Any]]
-) -> list[tuple[bool, str]]:
-    """Each fact worked out again, against the value facts/FACTS.json publishes."""
+) -> Lines:
+    """Each fact worked out again, against the row facts/FACTS.json publishes."""
     try:
         fresh = collect(root)
     except Exception as error:  # a fact that can't be worked out is a failed claim
         return [(False, f"facts could not be worked out again: {error}")]
-    out: list[tuple[bool, str]] = []
+    out: Lines = []
     for key in sorted(set(fresh) | set(committed)):
         if key not in fresh:
             out.append((False, f"fact {key} is in {FACTS_JSON} but no longer worked out"))
             continue
-        value = fresh[key].value
+        row = fresh[key].row()
+        value = row["value"]
         if key not in committed:
             out.append((False, f"fact {key} = {value} is not in {FACTS_JSON}"))
         elif committed[key]["value"] != value:
             published = committed[key]["value"]
             out.append((False, f"fact {key} = {value}, but {FACTS_JSON} says {published}"))
+        elif committed[key] != row:
+            fields = ", ".join(
+                k
+                for k in sorted(set(row) | set(committed[key]))
+                if row.get(k) != committed[key].get(k)
+            )
+            out.append((False, f"fact {key} = {value}, but its {fields} differs from {FACTS_JSON}"))
         else:
             out.append((True, f"fact {key} = {value}"))
     return out
 
 
+def _matches(ok: bool, page: str) -> tuple[bool, str]:
+    return ok, f"{page} {'matches' if ok else 'does not match'} {FACTS_JSON}"
+
+
+def page_lines(root: Path, facts: dict[str, dict[str, Any]], readme: str | None = None) -> Lines:
+    """The pages that print the sheet's numbers, against the sheet."""
+    text = readme if readme is not None else (root / "README.md").read_text(encoding="utf-8")
+    out: Lines = []
+    try:
+        results = _script("write_readme_results")
+        fresh = results.render(text, results.render_block(*results.load(root)))
+        out.append(_matches(fresh == text, "README results block"))
+    except Exception as error:  # a block that can't be built is a failed claim
+        out.append((False, f"README results block could not be built: {error}"))
+    sentence = relate_sentence(facts)
+    flat = " ".join(text.split())
+    out.append(
+        _matches(flat.count(sentence) == 1, "README sentence on what breaks without the graph")
+    )
+    make_facts = _script("make_facts")
+    doc = json.loads((root / FACTS_JSON).read_text(encoding="utf-8"))
+    page = root / make_facts.FACTS_MD
+    same = page.is_file() and page.read_text(encoding="utf-8") == make_facts.render_md(doc)
+    out.append(_matches(same, str(make_facts.FACTS_MD)))
+    return out
+
+
 def claim_lines(
     root: Path, ledger: Callable[[Path, Path, Path], tuple[list[str], list[str]]]
-) -> list[tuple[bool, str]]:
+) -> Lines:
     """Each claims ledger row against its page, its proof file and its test."""
     problems, held = ledger(root, root / "claims" / "claims.yml", root / "README.md")
     rows = [line for line in held if not line.startswith("WIRED rows:")]
@@ -73,6 +130,7 @@ def run(
     collect: Callable[[Path], dict[str, Any]] | None = None,
     committed: dict[str, dict[str, Any]] | None = None,
     ledger: Callable[[Path, Path, Path], tuple[list[str], list[str]]] | None = None,
+    pages: Callable[[Path, dict[str, dict[str, Any]]], Lines] | None = None,
 ) -> int:
     if collect is None:
         collect = _script("make_facts").collect
@@ -80,7 +138,13 @@ def run(
         committed = json.loads((root / FACTS_JSON).read_text(encoding="utf-8"))["facts"]
     if ledger is None:
         ledger = _script("claims_grep").ledger_problems
-    results = [*fact_lines(root, collect, committed), *claim_lines(root, ledger)]
+    if pages is None:
+        pages = page_lines
+    results = [
+        *fact_lines(root, collect, committed),
+        *pages(root, committed),
+        *claim_lines(root, ledger),
+    ]
     for ok, text in results:
         print(f"{'PASS' if ok else 'FAIL'} {text}")
     failed = sum(not ok for ok, _ in results)
@@ -92,6 +156,7 @@ def main(argv: list[str] | None = None) -> int:
     if argv if argv is not None else sys.argv[1:]:
         print("usage: verify.py (it takes no arguments)", file=sys.stderr)
         return 2
+    sys.dont_write_bytecode = True
     return run()
 
 

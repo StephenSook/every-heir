@@ -443,8 +443,9 @@ COMMANDS = (
         "scripts/verify.py",
         "",
         "Re-run every published claim with Python alone: each fact and each claims ledger row.",
-        "Works out each fact in `facts/FACTS.json` again and checks each row of"
-        " `claims/claims.yml`. Writes nothing.",
+        "Works out each fact in `facts/FACTS.json` again, checks the README and"
+        " `docs/FACTS.md` numbers against it, and checks each row of `claims/claims.yml`."
+        " Changes no tracked file.",
         ((0, "Every fact and claim held."), (1, "A fact or claim failed."), BAD_ARGS),
         skip="it prints one line for each published fact and claims row.",
     ),
