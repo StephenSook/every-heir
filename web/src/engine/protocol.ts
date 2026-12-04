@@ -9,12 +9,15 @@ export const originalHoldingsDate = '0001-01-01';
 export type AskRequest =
   | { kind: 'ask'; statement: string; parameters: Record<string, string> }
   // The worker already holds every cypher/ file, so a preset's text comes from it, not the page bundle.
-  | { kind: 'ask_preset'; file: string };
+  | { kind: 'ask_preset'; file: string }
+  // Ends a running query. The client handles it and restarts the worker; it never reaches Relate.
+  | { kind: 'ask_stop' };
 
 export type AskResponse =
   | { kind: 'ask_result'; columns: string[]; rows: Record<string, unknown>[]; cut: number }
-  | { kind: 'ask_error'; code: 'read_only' | 'query_error'; message: string }
-  | { kind: 'ask_preset'; file: string; statement: string };
+  | { kind: 'ask_error'; code: 'read_only' | 'query_error' | 'unbounded_path' | 'stopped'; message: string }
+  | { kind: 'ask_preset'; file: string; statement: string }
+  | { kind: 'ask_stopped' };
 
 export type WorkerRequest =
   | { kind: 'init'; wasm?: ArrayBuffer }
