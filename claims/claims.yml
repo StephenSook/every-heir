@@ -978,3 +978,59 @@
   in: ["docs/mcp-session-real.md"]
   test: "tests/test_mcp_session_real.py::test_the_header_shows_the_model_no_api_key_and_only_relates_tools"
   status: WIRED
+- id: legal-cli-not-legal-advice
+  surface: "docs/LEGAL_DESIGN.md"
+  says: "of `holdings` says \"Georgia only. Not legal advice.\""
+  technology: "CLI disclaimer line"
+  proof: "Georgia only. Not legal advice."
+  in: ["src/everyheir/cli.py"]
+  test: "tests/test_holdings_command.py::test_the_owners_on_the_court_date_equal_the_export"
+  status: WIRED
+- id: legal-mcp-not-legal-advice
+  surface: "docs/LEGAL_DESIGN.md"
+  says: "the server's instructions start \"Georgia only, not legal advice.\""
+  technology: "MCP server instructions"
+  proof: "Georgia only, not legal advice."
+  in: ["src/everyheir/mcp_server.py"]
+  test: "tests/test_mcp_server.py::test_mcp_initialize"
+  status: WIRED
+- id: legal-lawyer-questions
+  surface: "docs/LEGAL_DESIGN.md"
+  says: "each question starts \"Ask your lawyer: \""
+  technology: "Web worksheet questions for a lawyer"
+  proof: "Ask your lawyer: "
+  in: ["web/src/ui/lawyer-questions.ts"]
+  test: "web/src/ui/lawyer-questions.test.ts::every question is a question for a lawyer, never advice"
+  status: WIRED
+- id: legal-nothing-sent
+  surface: "docs/LEGAL_DESIGN.md"
+  says: "says \"Nothing you type is sent anywhere.\""
+  technology: "Web privacy notice"
+  proof: "Nothing you type is sent anywhere."
+  in: ["web/src/ui/PrivacyNotice.tsx"]
+  test: "web/tests/e2e/network.e2e.ts::no_request_after_ready"
+  status: WIRED
+- id: legal-connect-src
+  surface: "docs/LEGAL_DESIGN.md"
+  says: "`vercel.json` sets `connect-src 'self'`"
+  technology: "Content Security Policy"
+  proof: "connect-src 'self'"
+  in: ["vercel.json"]
+  test: "web/tests/e2e/csp.e2e.ts::planted_outside_fetch_is_refused_in_page_and_worker"
+  status: WIRED
+- id: legal-open-law-refuses
+  surface: "docs/LEGAL_DESIGN.md"
+  says: "`shares_count_unsettled` (two readings of the spouse's share)"
+  technology: "Refusal where the law is open"
+  proof: "shares_count_unsettled"
+  in: ["src/everyheir/engine.py"]
+  test: "tests/test_refusals.py::test_the_list_holds_every_shipped_refusal_code"
+  status: WIRED
+- id: upl-owners-line
+  surface: "docs/UPL-NOTE.md"
+  says: "The web worksheet says \"Owners under the facts entered here. A lawyer confirms who must sign.\""
+  technology: "Worksheet owners line"
+  proof: "Owners under the facts entered here. A lawyer confirms who must sign."
+  in: ["web/src/ui/SignatureList.tsx"]
+  test: "web/tests/e2e/land.e2e.ts::signature_list_shows_its_limit_line"
+  status: WIRED
