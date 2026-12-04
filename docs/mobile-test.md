@@ -19,7 +19,7 @@ Sum the file counts for each directory from these searches.
     rg --count-matches -g '*.kt' '^[[:space:]]*@Test\b' android/app/src/androidTest android/core/src/test
 
 These are source counts. XCTest can run inherited contract tests in both test classes.
-One of the 14 iPhone UI functions captures store screenshots and requires a capture path.
+One of the 15 iPhone UI functions captures store screenshots and requires a capture path.
 Each device record below lists the tests run on that build.
 
 ## iPhone submit gate (NG2)
