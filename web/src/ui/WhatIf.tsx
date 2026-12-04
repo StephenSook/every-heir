@@ -137,7 +137,8 @@ function WhatIfOutcome({ outcome, people, names, dismiss }: {
   const rows = compareRows(before.rows, after.rows);
   const changed = rows.filter((row) => row.changed).length;
   // An owner who died with an estate this family's record does not work out, as on the land bar.
-  const unsettled = rows.filter(({ a, b }) => a?.died_unsettled || b?.died_unsettled).length;
+  // The summary counts the what-if's open estates; each share cell marks its own.
+  const unsettled = rows.filter(({ b }) => b?.died_unsettled).length;
   // The worked-out estate's steps, with the statute line and source each one cites.
   const seen = new Set<string>();
   const steps = after.paths.flatMap(({ lines }) => lines.flatMap(({ steps }) => steps))
@@ -149,14 +150,14 @@ function WhatIfOutcome({ outcome, people, names, dismiss }: {
     </div>
     <p class="what-if-count" role="status">{changed === 0 ? `No share changes on ${dateText(asked.asof)}.`
       : `${changed} ${changed === 1 ? 'owner changes' : 'owners change'} on ${dateText(asked.asof)}.`}
-      {unsettled > 0 && ` ${unsettled === 1 ? '1 estate is' : `${unsettled} estates are`} not worked out.`}</p>
+      {unsettled > 0 && ` ${unsettled === 1 ? '1 estate is' : `${unsettled} estates are`} not worked out in the what-if.`}</p>
     <table>
       <caption class="visually-hidden">Shares before and in the what-if</caption>
       <thead><tr><th scope="col">Owner</th><th scope="col">Before</th><th scope="col">What if</th></tr></thead>
       <tbody>{rows.map(({ owner, a, b, changed }) => <tr key={owner} data-what-if-owner={owner} data-changed={changed || undefined}>
-        <th scope="row">{names.get(owner) ?? owner}{changed && <span class="what-if-tag">Changed</span>}
-          {(a?.died_unsettled || b?.died_unsettled) && <span class="what-if-tag">Estate not worked out</span>}</th>
-        <td>{fraction(a)}</td><td>{fraction(b)}</td>
+        <th scope="row">{names.get(owner) ?? owner}{changed && <span class="what-if-tag">Changed</span>}</th>
+        {[a, b].map((row, index) => <td key={index}>{fraction(row)}
+          {row?.died_unsettled && <span class="what-if-tag">Estate not worked out</span>}</td>)}
       </tr>)}</tbody>
     </table>
     <p class="what-if-note">Tried on a copy. The family's land is unchanged.</p>

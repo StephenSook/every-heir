@@ -91,11 +91,27 @@ test('a what-if that leaves land with someone whose estate the record does not w
   // The court record works out only J. J. Reed's and Rachel's estates, so Elizabeth's stays open.
   await tryIt(page, 'Rachel Norman Reed (1920)', ['1900-06-01']);
   const result = whatIf(page).getByRole('region', { name: 'What-if result' });
-  await expect(result.getByRole('status')).toHaveText('6 owners change on December 31, 1920. 1 estate is not worked out.');
+  await expect(result.getByRole('status'))
+    .toHaveText('6 owners change on December 31, 1920. 1 estate is not worked out in the what-if.');
   const elizabeth = result.locator('[data-what-if-owner="elizabeth-norman-reed"]');
-  await expect(elizabeth.locator('td')).toHaveText(['None', '1/8']);
-  await expect(elizabeth.locator('.what-if-tag')).toHaveText(['Changed', 'Estate not worked out']);
+  await expect(elizabeth.locator('th .what-if-tag')).toHaveText('Changed');
+  // The mark sits in the share it is about: the what-if's 1/8, not the empty Before.
+  await expect(elizabeth.locator('td').nth(0)).toHaveText('None');
+  await expect(elizabeth.locator('td').nth(1)).toHaveText('1/8Estate not worked out');
   await expect(result.locator('.what-if-tag', { hasText: 'Estate not worked out' })).toHaveCount(1);
+});
+
+test('an estate already open before the what-if is marked in the Before share', async ({ page }) => {
+  await page.goto('./#/?family=gigger-v-white');
+  await expectReady(page);
+  await whatIf(page).locator('summary').click();
+  // The record works out the decedent's 1988 estate only; her husband died in 1994 holding 1/4.
+  await tryIt(page, 'the decedent (mother of the appellants) (1988)');
+  const result = whatIf(page).getByRole('region', { name: 'What-if result' });
+  await expect(result.getByRole('status')).toHaveText('5 owners change on December 31, 1994.');
+  const husband = result.locator('[data-what-if-owner="gigger-husband"] td');
+  await expect(husband).toHaveText(['1/4Estate not worked out', 'None']);
+  await expect(result.locator('[data-what-if-owner="gigger-decedent"] td')).toHaveText(['None', '1/1']);
 });
 
 test('a what-if the law cannot work out is refused, with its reason', async ({ page }, testInfo) => {
