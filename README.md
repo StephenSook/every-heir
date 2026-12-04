@@ -92,7 +92,7 @@ Relate walks the family and keeps every share. Python splits one estate at a tim
 | Question | Relate (Cypher on the store) | Python |
 | --- | --- | --- |
 | Who could inherit? | Walks child links up to 30 generations through people who died first or died together with the person, and labels each one survived, died first, died together, born after, birth unclear or unclear ([descendants.cypher](cypher/descendants.cypher), [spouses.cypher](cypher/spouses.cypher)) | Turns an unclear label, a child born after the death or a missing fact into a refusal with its reason (`check_family`) |
-| Which Georgia rule applies? | Finds every rule era the death's date range touches ([death_context.cypher](cypher/death_context.cypher)) | Takes the one era, refuses when the range crosses two, and checks it's verified and person-checked (`_era_for`, `_checked_era`) |
+| Which Georgia rule applies? | Finds every rule era the death's date range touches ([death_context.cypher](cypher/death_context.cypher)) | Takes the one era, refuses when the range crosses two, and checks it's verified and has a recorded check (`_era_for`, `_checked_era`) |
 | How does the estate split? | Writes each share as a `PASSED_TO` edge inside one transaction and adds the shares up exactly ([write_shares.cypher](cypher/write_shares.cypher), [sum_shares.cypher](cypher/sum_shares.cypher)) | Decides whether the spouse takes, from the era and any election (`spouse_takes`). Works out each share: the spouse's first (the larger of a child's part and the era's floor), then equal parts down each surviving line (`plan_shares`). Rolls back unless the shares add up to 1 |
 | Is the family possible? | Refuses a child link that closes a loop of up to 30 links, and a marriage inside one line within 30 generations ([guard_add_child.cypher](cypher/guard_add_child.cypher), [guard_add_marriage.cypher](cypher/guard_add_marriage.cypher)). A longer loop is refused when a death in it settles | Refuses a family file that breaks the format (`load_family`) |
 | Who owns what on a date? | Follows every share path, multiplies the fractions along it, adds the paths up, and names each death whose date range covers that date ([holdings.cypher](cypher/holdings.cypher), [holdings_unclear.cypher](cypher/holdings_unclear.cypher)) | Prints each owner, and the statute line behind each share that passed at a death (`holdings`) |
@@ -204,7 +204,7 @@ after rollback_transaction: 76 nodes, 79 relationships, no rollback-probe node
 data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
 ```
 
-`scripts/relate_footprint.py` finds 14 of Relate's 24 capability families on the judged path. The 10 it doesn't find are vector search, full-text search, hybrid retrieval, geospatial, pull and push, extensions, markdown vault, Arrow or pandas handoff, read-only follower and safe mode used on purpose. The engine follows exact family links instead of matching text, and a tract is a named record with no map position. Each copy of the store is one committed file with nothing to sync, and nothing on the judged path needs the other four.
+`scripts/relate_footprint.py` finds 14 of Relate's 24 capability families on the judged path: 12 in the code, and 2, agent skill and Bolt or HTTP, only in README commands a test runs. The 10 it doesn't find are vector search, full-text search, hybrid retrieval, geospatial, pull and push, extensions, markdown vault, Arrow or pandas handoff, read-only follower and safe mode used on purpose. The engine follows exact family links instead of matching text, and a tract is a named record with no map position. Each copy of the store is one committed file with nothing to sync, and nothing on the judged path needs the other four.
 
 ## Setup and run
 
@@ -345,7 +345,7 @@ Find a readable page for each statute quote and each court opinion in [`sources/
 
 | Surface | What leaves | To whom | Where it's checked |
 | --- | --- | --- | --- |
-| Web page | GET requests for the page's own files, such as the Relate WASM, a court family's export and its source-page list. A family you type in or open stays in the tab, and so do edits. | The host that serves the page, for those files only. | `web/tests/e2e/network.e2e.ts`, and `connect-src 'self'` in `vercel.json` |
+| Web page | GET requests for the page's own files, such as the Relate WASM, a court family's export and its source-page list. A family you type in or open stays in the tab, and so do edits. | The host that serves the page, for those files only. | `web/tests/e2e/network.e2e.ts` in the browser suite, which runs before each merge (CI doesn't run it yet), and `connect-src 'self'` in `vercel.json` |
 | iPhone app | Nothing. The app makes no network call. | Nobody | `ios/scripts/guards.py` |
 | Android app | Nothing. The app makes no network call, and the release check fails an APK that asks for the internet permission. | Nobody | `android/scripts/check-apk.sh`, and the same guard as the iPhone |
 | MCP servers | Every name, date and share an agent enters or reads. | The agent's model provider, which may keep the conversation. The servers run on your machine, and the config sets `DO_NOT_TRACK=1`. | `src/everyheir/mcp_server.py`, and `.mcp.json` |

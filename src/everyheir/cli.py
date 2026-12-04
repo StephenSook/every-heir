@@ -1,6 +1,6 @@
 """The everyheir command line.
 
-everyheir check-opinions                 release mode: only eras a person has checked
+everyheir check-opinions                 release mode: only eras with a recorded check
 everyheir check-opinions --development   also run machine-verified eras, marked as such
 everyheir check-opinions --write         also write results/check-opinions-<mode>.json
 everyheir check-opinions --seal --engine SHA256
@@ -44,7 +44,7 @@ from everyheir.explain import explain
 from everyheir.families import build_graph, date_range, family_paths, load_family
 from everyheir.rules import REPO_ROOT, load_rules
 
-RELEASE = "release (only eras a person has checked)"
+RELEASE = "release (only eras with a recorded check)"
 DEVELOPMENT = "development (eras no person has checked yet are used, and marked)"
 DIED_UNSETTLED = "  (died by this date and the estate is not settled in this family file)"
 LEFT_OUT_WORDING = {
@@ -66,7 +66,7 @@ def _frac(value: Fraction | None) -> str:
 
 def _death_line(outcome: cc.DeathOutcome, width: int) -> str:
     if outcome.settled:
-        checked = "" if outcome.person_checked else ", not yet person-checked"
+        checked = "" if outcome.person_checked else ", no recorded check yet"
         return f"    {outcome.person:<{width}}  settled under {outcome.era_id}{checked}"
     counts = Counter(outcome.codes)
     shown = ", ".join(c if n == 1 else f"{c} x{n}" for c, n in counts.items())
@@ -296,7 +296,7 @@ def _death_block(
         ]
     if isinstance(result, Refusal):
         return [head + "refused"] + [f"    {r.code}: {r.message}" for r in result.reasons]
-    mark = "" if result.person_checked else " (not yet person-checked)"
+    mark = "" if result.person_checked else " (no recorded check yet)"
     lines = [
         head + f"settled under {result.era_id}{mark}",
         f"    {result.era_title}",

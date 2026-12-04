@@ -47,7 +47,7 @@ A death is checked in steps. A missing death date, a problem with its rule era, 
 | `no_era` | No rule has been entered for a death on these dates. | Nothing you can add changes this. This period is not covered yet. |
 | `no_heirs_in_scope` | No spouse or descendant survived. Other relatives, such as parents and siblings, are not covered yet. | Nothing you can add changes this. This case is not built yet. |
 | `no_living_descendants` | No descendant is shown living, so the equal-split comparison has no one to split among. | Add a date when they were known to be alive, if the record shows one. |
-| `not_person_checked` | A person has not checked this rule's quotes yet, so results do not use it. | Nothing you can add changes this. A person has to check the rule first. |
+| `not_person_checked` | This rule's quotes have no recorded check yet, so results do not use it. | Nothing you can add changes this. The rule's quotes have to be checked first. |
 | `posthumous_child` | A child was born after this person died. Children born after a death are not built yet. | Nothing you can add changes this. This case is not built yet. |
 | `rule_date_disputed` | The start date of this rule is disputed: the 1968 act has no effective date, and Seymour v. Presley (1977) applies the old rule to deaths before July 1, 1969. | Nothing you can add changes this. The engine does not settle deaths in this period. |
 | `share_arithmetic_out_of_range` | A share's numbers grew too large to work out exactly. | Nothing you can add changes this. The engine stops rather than round. |

@@ -246,8 +246,8 @@
       "when": [
         "settle"
       ],
-      "reason": "A person has not checked this rule's quotes yet, so results do not use it.",
-      "fix": "Nothing you can add changes this. A person has to check the rule first."
+      "reason": "This rule's quotes have no recorded check yet, so results do not use it.",
+      "fix": "Nothing you can add changes this. The rule's quotes have to be checked first."
     },
     {
       "code": "owner_estate_unsettled",
