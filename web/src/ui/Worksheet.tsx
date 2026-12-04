@@ -8,6 +8,7 @@ import { ActionBlock } from './ActionBlock';
 import { worksheetLimit } from './limits';
 import { AsOfRefusal } from './AsOfRefusal';
 import { orderLandRows } from './land-layout';
+import { lawyerQuestions } from './lawyer-questions';
 import { formatPathLine, fraction, pathDeathText } from './path-text';
 import { deathNotWorkedOut } from './refusal-text';
 import { ownerStatus, signatureLimit } from './SignatureList';
@@ -42,6 +43,20 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
   const deathsShown = new Set(pathsShown.flatMap(({ lines }) => lines.flatMap(({ steps }) => steps.map(({ from }) => from))));
   // The engine's assumptions for each death these shares pass through, in death order.
   const assumed = deaths.filter(({ person, settled, assumptions }) => settled && deathsShown.has(person) && assumptions?.length);
+  // What an owner's section lists under "Facts still missing".
+  function missingFacts(row: (typeof rows)[number]): string {
+    const { missing: status } = ownerStatus(row, people.get(row.owner), snapshot!);
+    // An owner whose own death was refused keeps the share; the refusal is the missing fact.
+    const stopped = row.died_unsettled ? deaths.find(({ person, settled }) => person === row.owner && !settled) : undefined;
+    return [
+      ...(stopped?.codes ?? []).map((code) => deathNotWorkedOut(people.get(row.owner)?.name ?? row.owner, code, !!ownStore)),
+      status,
+    ].filter(Boolean).join(' ');
+  }
+  const questions = snapshot && rows.length ? lawyerQuestions({
+    missingFor: [...new Set(rows.filter((row) => missingFacts(row)).map((row) => people.get(row.owner)?.name ?? row.owner))],
+    assumes: assumed.length > 0,
+  }) : [];
   return <article class="record-page worksheet" data-worksheet>
     <header class="worksheet-heading">
       {ownStore && <p class="worksheet-private" data-worksheet-private><strong>Private.</strong> This lists your family's owners. Share it only with your lawyer.</p>}
@@ -77,13 +92,7 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
         </section>}
         {rows.map((row) => {
           const lines = snapshot.paths.find(({ owner, tract }) => owner === row.owner && tract === row.tract)?.lines ?? [];
-          const { missing: status } = ownerStatus(row, people.get(row.owner), snapshot);
-          // An owner whose own death was refused keeps the share; the refusal is the missing fact.
-          const stopped = row.died_unsettled ? deaths.find(({ person, settled }) => person === row.owner && !settled) : undefined;
-          const missing = [
-            ...(stopped?.codes ?? []).map((code) => deathNotWorkedOut(people.get(row.owner)?.name ?? row.owner, code, !!ownStore)),
-            status,
-          ].filter(Boolean).join(' ');
+          const missing = missingFacts(row);
           return <section class="worksheet-owner" data-worksheet-owner={row.owner} key={`${row.tract}/${row.owner}`}>
             <h2>{people.get(row.owner)?.name ?? row.owner} <small>{row.num}/{row.den}</small></h2>
             <div class="worksheet-address"><span>Address ____________________</span><span>Age _____</span></div>
@@ -108,6 +117,10 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
             <p><strong>Facts still missing.</strong> {missing || 'No missing fact recorded for this date.'}</p>
           </section>;
         })}
+        {questions.length > 0 && <section class="worksheet-questions" data-worksheet-questions>
+          <h2>Questions for your lawyer</h2>
+          <ul>{questions.map((question) => <li key={question}>{question}</li>)}</ul>
+        </section>}
       </>}
   </article>;
 }

@@ -4997,3 +4997,14 @@ One entry per change: what changed, why, and how it was checked.
   - The fact sheet gains a section for it.
 - Why: from the orchestrator's queue (Klarbefund), with the wording it approved. It leads with the family where the graph matters, because a total over five families blurs the point when four have one death each.
 - Checked: `tests/test_flat_lookup.py` recounts everything from the exports, independently of `make_facts.py`, and checks the FACTS keys, the rendered block and the exact sentence. It failed first, then passed. `verify.py` exits 0, and the results-block, facts, fact-sheet and README tests pass (86).
+
+### The web worksheet ends with questions for a lawyer
+
+- What: `web/src/ui/lawyer-questions.ts` builds two or three plain questions from what the worksheet shows, and `Worksheet.tsx` lists them under "Questions for your lawyer" after the owners. Each starts "Ask your lawyer:":
+  - for the owners with facts still missing, by name: "what record would settle the facts still missing for ...?";
+  - when the worksheet lists "What these shares assume": "does each line under "What these shares assume" hold for this family?";
+  - "has any owner listed here sold, given away or renounced a share? This worksheet doesn't read deeds.";
+  - "who must sign for each owner listed here?"
+  The first two come only when the worksheet shows them, and the list stops at three. "Facts still missing" now comes from one helper, so the questions name the same owners. The page keeps "Not legal advice".
+- Why: from the orchestrator, after the Klarbefund grade: end the worksheet with questions for a lawyer, built from the named refusals and missing facts, and never advice.
+- Checked: `web/src/ui/lawyer-questions.test.ts` covers each mix of conditions, the three-question cap, the name lists, and that every question is a question with no advice words. CI runs it. A Python mirror of the function passed the same cases here. `web/tests/e2e/worksheet-questions.e2e.ts` checks two or three questions after the owners and the limit line, and runs in the orchestrator's build.
