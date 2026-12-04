@@ -2,6 +2,7 @@ import type { FamilyExport } from './export-types';
 import type { EditChange } from './edit-facts';
 import type { HoldingPaths } from './paths';
 import type { Holding } from './verify';
+import type { Loop } from './loop';
 import type { ElectionEra, OwnOutcome, OwnStep } from './own-family';
 
 export const originalHoldingsDate = '0001-01-01';
@@ -64,7 +65,8 @@ export type Refusal = {
   fix: string;
   // about names the person a reason is about, where one person is.
   reasons: { code: string; reason: string; fix: string; about?: string }[];
-  detail: { message: string; death: string | null; codes: string[] };
+  // loop: the loop a refused child link or marriage would close, as Relate found it.
+  detail: { message: string; death: string | null; codes: string[]; loop?: Loop };
 };
 
 export type WorkerResponse =

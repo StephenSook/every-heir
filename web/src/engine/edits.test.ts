@@ -150,3 +150,53 @@ test('marriage_and_parent_edits_refuse_a_marriage_in_one_line', async () => {
     }
   });
 }, 15000);
+
+test('a refused link or marriage carries the loop Relate found in the trial graph', async () => {
+  const p = (id: string) => ({ id, name: id });
+  const child = (proposed = false) => ({ rel: 'CHILD_OF', proposed });
+  const married = (proposed = false) => ({ rel: 'MARRIED', proposed });
+  // Test fixtures, not evidence: the graphs of tests/test_engine.py's loop-line tests, whose ids
+  // the loop must list in the same order.
+  const line = { people: [p('x'), p('c1'), p('g1')], children: [['c1', 'x'], ['g1', 'c1']] as [string, string][] };
+  const cases: { family: Pick<Vector, 'people' | 'children' | 'marriages'>; change: EditChange; code: string; ids: string[];
+    links: { rel: string; proposed: boolean }[] }[] = [
+    // 'g1' is a child of 'c1', and 'c1' is a child of 'x', closed by x as g1's child.
+    { family: { ...line, marriages: [] }, change: { kind: 'add_child', child: 'x', parent: 'g1' }, code: 'cycle',
+      ids: ['g1', 'c1', 'x', 'g1'], links: [child(), child(), child(true)] },
+    { family: { ...line, marriages: [] }, change: { kind: 'add_child', child: 'x', parent: 'x' }, code: 'cycle',
+      ids: ['x', 'x'], links: [child(true)] },
+    ...(['x', 'g1'] as const).map((a) => ({
+      family: { ...line, marriages: [] }, change: { kind: 'add_marriage', a, b: a === 'x' ? 'g1' : 'x' } as EditChange,
+      code: 'married_in_line', ids: ['g1', 'c1', 'x', 'g1'], links: [child(), child(), married(true)],
+    })),
+    // 'd' is a child of 'c', and 'c' would be a child of 'b', and 'b' is a child of 'a', closed by
+    // the recorded marriage of a and d.
+    { family: { people: ['x', 'a', 'b', 'c', 'd'].map(p), children: [['d', 'c'], ['b', 'a']], marriages: [['d', 'a']] },
+      change: { kind: 'add_child', child: 'c', parent: 'b' }, code: 'married_in_line',
+      ids: ['d', 'c', 'b', 'a', 'd'], links: [child(), child(true), child(), married()] },
+  ];
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });
+    for (const { family, change, code, ids, links } of cases) {
+      const graph = initialFamily({ id: 'test-loop', settle: [], edits: [], ...family });
+      expect(await send({ kind: 'load_family', export: JSON.stringify(graph) })).toMatchObject({ kind: 'loaded' });
+      expect(await send({ kind: 'replay' })).toEqual({ kind: 'replayed', deaths: [] });
+      const { reason, fix } = refusalText.refusals.find((row) => row.code === code)!;
+      expect(await send({ kind: 'edit', changes: [change], asof }), JSON.stringify(change)).toMatchObject({
+        kind: 'refused', code, reason, fix, detail: { codes: [code], loop: { ids, links } },
+      });
+    }
+    // The court family's presets: Own grandfather, and Marry a parent.
+    const reed = readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8');
+    expect(await send({ kind: 'load_family', export: reed })).toMatchObject({ kind: 'loaded' });
+    expect(await send({ kind: 'replay' })).toMatchObject({ kind: 'replayed' });
+    expect(await send({ kind: 'edit', asof: '1920-12-31', changes: [{ kind: 'add_child', child: 'jj-reed', parent: 'jc-reed' }] }))
+      .toMatchObject({ kind: 'refused', detail: { loop: { ids: ['jc-reed', 'jj-reed', 'jc-reed'], links: [child(), child(true)] } } });
+    expect(await send({ kind: 'edit', asof: '1920-12-31', changes: [{ kind: 'add_marriage', a: 'jc-reed', b: 'jj-reed' }] }))
+      .toMatchObject({ kind: 'refused', detail: { loop: { ids: ['jc-reed', 'jj-reed', 'jc-reed'], links: [child(), married(true)] } } });
+    // A refusal with no loop carries none.
+    const other = await send({ kind: 'edit', asof: '1920-12-31', changes: [{ kind: 'add_person', id: 'jj-reed', name: 'J. J. Reed' }] });
+    expect(other).toMatchObject({ kind: 'refused', code: 'duplicate_person' });
+    if (other.kind === 'refused') expect(other.detail).not.toHaveProperty('loop');
+  });
+}, 20000);

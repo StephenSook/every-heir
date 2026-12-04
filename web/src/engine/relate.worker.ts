@@ -48,7 +48,8 @@ function reportFailure(error: unknown): WorkerResponse {
   });
   if (reasons.length && reasons.length === codes.length) {
     const death = error instanceof ReplayRefusal ? error.death : null;
-    return { kind: 'refused', ...reasons[0], reasons, detail: { message, death, codes } };
+    const loop = error instanceof ReplayRefusal ? error.loop : undefined;
+    return { kind: 'refused', ...reasons[0], reasons, detail: { message, death, codes, ...(loop ? { loop } : {}) } };
   }
   return { kind: 'fatal', message };
 }
