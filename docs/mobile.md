@@ -484,6 +484,11 @@ App Store Connect read back on December 4, 2026 at 03:02 EST: one App Store vers
 `appStoreState` `READY_FOR_SALE`, `appVersionState` `READY_FOR_DISTRIBUTION`, release type `MANUAL`,
 and review submission 11c5d58f `COMPLETE`.
 
+Build 11 was submitted to App Review on December 4, 2026 at 4:40 PM ET (review submission f883ac5a), set for manual release.
+`asc_version.py prepare 11 --path A --submit` created version 1.2 and read every write back before the submit.
+`asc_version.py survey` then read version 1.2 as `WAITING_FOR_REVIEW`, release type `MANUAL`, with the four
+screenshots `COMPLETE` and its app info `WAITING_FOR_REVIEW`.
+
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
 Uploading delivers a build for processing. Review submission is a separate App Store Connect
 action.
@@ -543,7 +548,8 @@ and uses the name `EveryHeir-<version>-<build>` for the archive and export folde
     uv run --with pyjwt --with cryptography python -I ios/scripts/asc_version.py \
         <key> prepare <build> [--dry-run] [--replace-screenshots]
 
-`survey` reads the App Store version named by `MARKETING_VERSION`. `prepare` finds or creates its
+`survey` reads the App Store version named by `MARKETING_VERSION`, from draft through App Review.
+`prepare` finds or creates its
 draft and attaches a valid build for that version. It checks `listing.json` and the generated
 copies before it writes. It sets the en-US listing, including What's New for an update, manual
 release, review contact and notes, free pricing and availability. It reads the changes back.
