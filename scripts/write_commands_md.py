@@ -351,6 +351,18 @@ COMMANDS = (
         example="bash scripts/no_ai_trailers.sh",
     ),
     python_script(
+        "scripts/publish_guard.py",
+        "",
+        "Check that a public repo carries the hackathon's topics.",
+        "Reads REPO_PRIVATE, GITHUB_REPOSITORY and GITHUB_TOKEN. Once the repo is public, it "
+        "reads the repo's topics from the GitHub API.",
+        (
+            (0, "The repo is private, or public with every required topic."),
+            (1, "The repo is public without a required topic, or the topics couldn't be read."),
+        ),
+        example="",
+    ),
+    python_script(
         "scripts/record_person_check.py",
         "--era ID --by NAME --method METHOD --date YYYY-MM-DD --quotes IDS "
         "[--words TEXT] [--delegation-words TEXT]",

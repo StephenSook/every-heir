@@ -5157,3 +5157,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the README says an unknown tract id prints nothing from the `relate` holdings line and exits 0, so no rows means no tract has that id. It gives the one line that lists the tract ids.
 - Why: from the orchestrator, after the Exhibit Relay grade. A reader who mistypes the tract gets silence and could read it as "nobody owns it".
 - Checked: `tests/test_readme.py` pins the sentence and the command. It runs the holdings query with `tract=no-such-tract` through the relate CLI and gets exit 0 with nothing printed, and runs the listing line and gets `reed-premises`.
+
+### Fail CI when the repo is public without the hackathon's topics
+
+- What: `scripts/publish_guard.py` reads the repo's visibility from the CI event (`github.event.repository.private`). While the repo is private, it passes. Once it's public, it reads the repo's topics through the GitHub API with the job's token and fails unless they include `relate` and `relate-neo4j-hackathon`. An empty visibility fails. With no visibility given at all (outside that CI step) it passes and says so. CI runs it after the private-research guard, as does `scripts/ci_local.sh`, and `docs/commands.md` documents it.
+- Why: from the orchestrator, after the OpsMem grade. Flipping the repo public is one click, and the required topic is easy to forget at that moment.
+- Checked: `tests/test_publish_guard.py` covers a private repo (no API call), every mix of the two topics on a public repo, an unreadable topic list, and an empty visibility. It checks the CI step passes the event's flag and token. Run locally with `REPO_PRIVATE=false` against this repo (no topics yet), it exited 1: "the repo is public without the topics relate, relate-neo4j-hackathon". With `REPO_PRIVATE=true` it exited 0.

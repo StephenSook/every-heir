@@ -65,6 +65,12 @@ jobs:
       - name: No private research in the repo
         run: scripts/research_leak_guard.sh
 
+      - name: Public repo carries the hackathon topics
+        env:
+          REPO_PRIVATE: ${{ github.event.repository.private }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: uv run python -I scripts/publish_guard.py
+
       - name: Secret scan over full history
         env:
           GITLEAKS_VERSION: 8.30.1

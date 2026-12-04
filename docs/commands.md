@@ -1054,6 +1054,31 @@ Stdout
 Commit messages passed
 ```
 
+## `scripts/publish_guard.py`
+
+Check that a public repo carries the hackathon's topics.
+
+```bash
+uv run --frozen python -I -B scripts/publish_guard.py
+```
+
+Reads REPO_PRIVATE, GITHUB_REPOSITORY and GITHUB_TOKEN. Once the repo is public, it reads the repo's topics from the GitHub API.
+
+- Exit `0` means the repo is private, or public with every required topic.
+- Exit `1` means the repo is public without a required topic, or the topics couldn't be read.
+
+Observed exit `0`.
+
+```bash
+uv run --frozen python -I -B scripts/publish_guard.py
+```
+
+Stdout
+
+```text
+PASS: no REPO_PRIVATE given. CI passes it, and checks topics once public.
+```
+
 ## `scripts/record_person_check.py`
 
 Record who checked the quotes for a rule and what they said.
