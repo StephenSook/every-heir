@@ -148,19 +148,47 @@ def test_mcp_lists_registered_tools() -> None:
         }
 
 
+def without_entered_labels(reply: Any) -> tuple[Any, int]:
+    """The reply with the entered-election labels taken out, and how many there were. The
+    labels came after these runs were recorded; everything else must match."""
+    if not isinstance(reply, dict):
+        return reply, 0
+    out = {k: v for k, v in reply.items() if k != "entered_by_caller"}
+    count = int("entered_by_caller" in reply and reply["entered_by_caller"] is not None)
+    if isinstance(out.get("deaths"), list):
+        deaths = []
+        for death in out["deaths"]:
+            count += "entered_by_caller" in death
+            deaths.append({k: v for k, v in death.items() if k != "entered_by_caller"})
+        out["deaths"] = deaths
+    return out, count
+
+
 def test_mcp_replays_all_arm_b_runs() -> None:
     path = ROOT / "eval/records/2026-12-02-full/runs.json"
     runs = [run for run in json.loads(path.read_text(encoding="utf-8")) if run["arm"] == "B"]
     assert runs
+    labelled = 0
     for run in runs:
         assert run["output"]
+        entered = {
+            c["input"]["decedent"]
+            for c in run["output"]
+            if c["tool"] == "record_election" and "refused" not in c["reply"]
+        }
         with start_server() as client:
             client.initialize()
             for index, call in enumerate(run["output"], start=1):
                 reply, is_error = client.call(call["tool"], call["input"])
                 context = (run["family"], run["run"], index, call["tool"])
-                assert reply == call["reply"], context
+                bare, count = without_entered_labels(reply)
+                assert bare == call["reply"], context
                 assert is_error is ("refused" in call["reply"]), context
+                if call["tool"] == "settle_all":
+                    deaths = {d["person"] for d in reply["deaths"] if "entered_by_caller" in d}
+                    assert deaths == entered, context
+                labelled += count
+    assert labelled > 0
 
 
 def test_mcp_handles_errors_and_notifications() -> None:

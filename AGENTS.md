@@ -99,7 +99,7 @@ Everything you enter and every reply goes to your model provider as part of this
 1. Call **add_person** for each person.
 2. Before each child link, ask the question in [Before each child link](docs/family-format.md#before-each-child-link-required). On a yes, call **add_child_link**. On a no, don't link that child, and say the shares leave them out. If the person doesn't know, report `inheritance_unconfirmed` and stop. Don't call **settle_all** or **read_holdings**, because that child could change every share. Give its reason and fix from [docs/refusals.md](docs/refusals.md).
 3. Call **add_marriage** for each marriage.
-4. Call **record_election** for each recorded election.
+4. Call **record_election** for each recorded election. No source quote backs it, so its reply, the **settle_all** entry for that death and every **read_holdings** that rests on it carry an **entered_by_caller** field. Tell the person the election is taken as they entered it.
 5. Call **set_first_owner** for each original share.
 6. Call **settle_all** once after you enter the facts.
 7. Call **read_holdings** with a tract and date.

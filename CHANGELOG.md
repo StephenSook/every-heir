@@ -4606,3 +4606,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the CHANGES-AFTER-SEAL row and the spouse_born_after CHANGELOG entry say the old spouse check ignored birth dates, so such a spouse counted as any other spouse. They used to say the spouse took a share.
 - Why: the Codex review on b9b2298 ran the 1950 dower case with the widow born in 1951, where the old engine gave the child 1/1 and the widow nothing. Five of the 12 changed random vectors had already refused that death under the old engine.
 - Checked: the CHANGES-AFTER-SEAL tests pass. Wording only.
+
+### The entry tools label an election the caller entered
+
+- What: `record_election` takes no source quote, so its reply now carries `entered_by_caller`: "the widow's election at <name>'s death, <election>, is taken as entered, with no source quote". The `settle_all` entry for that death and every `read_holdings` on or after that death carry the same label. MCP gets it too, since the server serves these tools. AGENTS.md tells an agent to pass it on.
+- Why: from a rival grade's check. A settled share that rested on an entered election read the same as one resting on the record.
+- Checked: a new test failed first, then passed. It covers the reply, the settle entry and a later read, plus a control where a read before the death or a family with no election has no label. The MCP replay of every recorded arm B run still matches the recorded replies once the labels are taken out, and the labels land on exactly the deaths whose runs entered an election. The tool definitions the model test registered are unchanged.

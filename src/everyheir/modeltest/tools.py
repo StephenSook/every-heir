@@ -273,7 +273,18 @@ class Session:
         if a.get("election") not in ELECTIONS:
             raise _Refuse(("bad_value", f"unknown election {a.get('election')!r}"))
         person["spouse_election"] = a["election"]
-        return {"ok": True}
+        return {"ok": True, "entered_by_caller": self._entered(a["decedent"])}
+
+    def _entered(self, pid: str) -> str | None:
+        """The label for an election entered with record_election, which no source quote backs."""
+        person = next(p for p in self.raw["people"] if p["id"] == pid)
+        election = person.get("spouse_election")
+        if not election:
+            return None
+        return (
+            f"the widow's election at {person['name']}'s death, {election}, is taken as entered,"
+            " with no source quote"
+        )
 
     def _set_first_owner(self, a: dict[str, Any]) -> dict[str, Any]:
         self._person(a["person"])
@@ -296,18 +307,18 @@ class Session:
             self._person(person)
         self.raw["deaths"] = deaths
         self.graph, self.outcomes = cc.replay(self.raw, self.book, development=False)
-        return {
-            "ok": True,
-            "deaths": [
-                {
-                    "person": o.person,
-                    "settled": o.settled,
-                    "era": o.era_id,
-                    "refused": self._reply(*zip(o.codes, o.messages, strict=True))["refused"],
-                }
-                for o in self.outcomes
-            ],
-        }
+        deaths = []
+        for o in self.outcomes:
+            death: dict[str, Any] = {
+                "person": o.person,
+                "settled": o.settled,
+                "era": o.era_id,
+                "refused": self._reply(*zip(o.codes, o.messages, strict=True))["refused"],
+            }
+            if label := self._entered(o.person):
+                death["entered_by_caller"] = [label]
+            deaths.append(death)
+        return {"ok": True, "deaths": deaths}
 
     def _stops(self, as_of: date) -> list[tuple[str, str]]:
         died = self._died()
@@ -333,10 +344,17 @@ class Session:
         if held.unclear:
             names = ", ".join(held.unclear)
             raise _Refuse(("as_of_unclear", f"the record does not show whether {names} died yet"))
+        died = self._died()
+        labels = [
+            label
+            for o in self.outcomes
+            if o.settled and died[o.person][0] <= as_of and (label := self._entered(o.person))
+        ]
         return {
             "ok": True,
             "tract": a["tract"],
             "as_of": as_of.isoformat(),
+            **({"entered_by_caller": labels} if labels else {}),
             "owners": [
                 {
                     "owner": h.owner,
