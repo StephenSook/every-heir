@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import math
 import subprocess
 import sys
 from collections import Counter
@@ -29,6 +30,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from fractions import Fraction
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 from everyheir import court_check as cc
@@ -79,6 +81,11 @@ FULL_NOTE = (
 
 class FactsError(RuntimeError):
     pass
+
+
+def same_value(a: Any, b: Any) -> bool:
+    """Equal as JSON, so a boolean never stands in for the number Python counts it as."""
+    return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
 
 
 @dataclass(frozen=True)
@@ -484,6 +491,14 @@ def _timing_record(root: Path, record: Path) -> list[Fact]:
         for mode, entry in modes.items():
             key = f"{machine_key}.{mode}"
             for field, event in events.items():
+                samples = [run[field] for run in entry["runs"]]
+                if any(
+                    isinstance(v, bool) or not isinstance(v, int | float) or not math.isfinite(v)
+                    for v in [*samples, entry["median"][field]]
+                ):
+                    raise ValueError(f"the {mode} {field} holds a value that is not a number")
+                if entry["median"][field] != median(samples):
+                    raise ValueError(f"the {mode} {field} is not the median of its runs")
                 facts.append(
                     Fact(
                         f"{key}.{field}",
@@ -578,7 +593,10 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 def commit_problems(root: Path, commit: str) -> list[str]:
-    """Why `commit` can't be the one the sheet was built on: it must be HEAD or before it."""
+    """Why `commit` can't be the one the sheet was built on: it must be HEAD or before it,
+    named by its full SHA, so the record still names the same commit after the next one."""
+    if not (len(commit) == 40 and all(c in "0123456789abcdef" for c in commit)):
+        return [f"built_at_commit {commit[:12]!r} is not a full commit SHA"]
     if _git(root, "cat-file", "-e", f"{commit}^{{commit}}").returncode != 0:
         return [f"built_at_commit {commit[:12]!r} is not a commit in this repo"]
     if _git(root, "merge-base", "--is-ancestor", commit, "HEAD").returncode != 0:
@@ -607,7 +625,7 @@ def check(
             problems.append(f"{key} is in {FACTS_JSON} but no run produces it")
         elif key not in stored:
             problems.append(f"{key} is missing from {FACTS_JSON}")
-        elif stored[key] != fresh[key]:
+        elif not same_value(stored[key], fresh[key]):
             problems.append(
                 f"{key} is stale: the sheet has {stored[key]}, a run gives {fresh[key]}"
             )

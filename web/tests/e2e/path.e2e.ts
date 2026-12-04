@@ -365,7 +365,7 @@ test('holdings_query_reports_relate_version_row_count_and_time', async ({ page }
   expect(rowCount).toBeGreaterThan(0);
 
   const panel = page.locator('[data-share-path]');
-  const format = /^Relate (\S+) ran this query in this tab: (\d+) rows in (\d+(?:\.\d+)?) ms$/;
+  const format = /^Relate (\S+) read holdings, paths and unclear dates in this tab: (\d+) rows in (\d+(?:\.\d+)?) ms$/;
   const receipt = panel.getByText(format);
   await expect(receipt).toBeHidden();
   await panel.getByText('How the graph worked this out', { exact: true }).click();

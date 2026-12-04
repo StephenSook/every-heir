@@ -4,12 +4,13 @@ import holdingsCypher from '../../../cypher/holdings.cypher?raw';
 import { childLineAssumptions } from '../engine/child-eligibility';
 import type { FamilyExport, Person } from '../engine/export-types';
 import { holdingsParameters } from '../engine/holdings-parameters';
+import { liveRelateVersion } from '../engine/live-version';
 import type { Snapshot } from '../engine/protocol';
 import { reedFamilyId } from '../engine/verify';
 import { ActionBlock } from './ActionBlock';
 import { shareLimit } from './limits';
 import { createHoldingsCommandFormatter } from './holdings-command';
-import { formatPathLine, fraction, opinionSentences, pathDeathText } from './path-text';
+import { formatPathLine, fraction, opinionSentences, pathDeathText, readReceipt } from './path-text';
 import { holdingsMatchExcerpt } from './query-excerpt';
 import { RuleBesideShare } from './RuleBesideShare';
 import { StatuteQuote } from './StatuteQuote';
@@ -32,10 +33,9 @@ function HoldingsCommand({ command }: { command: string }) {
   </>;
 }
 
-export function PathView({ owner, snapshot, version, tracts, names, person, close, childLinks, courtFamilyId }: {
+export function PathView({ owner, snapshot, tracts, names, person, close, childLinks, courtFamilyId }: {
   owner: string;
   snapshot: Snapshot;
-  version: string;
   tracts: FamilyExport['facts']['tracts'];
   names: ReadonlyMap<string, string>;
   person?: Person;
@@ -44,6 +44,7 @@ export function PathView({ owner, snapshot, version, tracts, names, person, clos
   courtFamilyId?: string;
 }) {
   const { asof, rows, paths, queryMs } = snapshot;
+  const version = liveRelateVersion.value;
   const name = names.get(owner) ?? owner;
   const sentences = courtFamilyId === reedFamilyId && person ? opinionSentences(person) : [];
   const dialog = useRef<HTMLDialogElement>(null);
@@ -132,7 +133,7 @@ export function PathView({ owner, snapshot, version, tracts, names, person, clos
         <p>Run the same query yourself</p>
         {tracts.map(({ id }) => <HoldingsCommand key={id} command={formatHoldingsCommand(id, asof)} />)}
       </>}
-      <p>Relate {version} ran this query in this tab: {rows.length} rows in {queryMs.toFixed(1)} ms</p>
+      {version && <p>{readReceipt(version, rows.length, queryMs)}</p>}
       <p>Owner in the result: {owner}</p>
       {tracts.map(({ id }) => <pre class="exact-output" key={id}><code data-holdings-params>
         {JSON.stringify(holdingsParameters(id, asof), null, 2)}

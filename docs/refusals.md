@@ -4,6 +4,8 @@ Every Heir stops and names the reason when the record can't settle a question, i
 
 It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and `--check` fails when it's stale. Not legal advice.
 
+A death is checked in steps. A missing death date, a problem with its rule era, or a family deeper than 30 generations is reported first and alone. The reasons about the heirs show once that is fixed.
+
 ## When the app checks its data
 
 | Code | Why | What to do |
@@ -81,3 +83,16 @@ It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and 
 | `settle_first` | The deaths are not settled yet, so the graph has no owners to read. | Enter every fact, then settle the deaths once. |
 | `tool_error` | The tool raised an error it didn't expect, so nothing it was asked to do can be trusted. | Start a new connection and enter the facts again. |
 | `unknown_tool` | There is no tool by that name. | Use one of the tools listed. |
+
+## Exit codes of everyheir holdings
+
+Each verdict has its own exit code, so a script can tell them apart.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | The command printed the owners (none when the family file records no holding). |
+| 1 | A death on or before the date was refused: the record can't settle it. A refused death counts from the first day it could have happened, so this wins over 3. |
+| 2 | The family id is unknown, or the arguments are invalid. |
+| 3 | A death's date range includes the date (as_of_unclear), so no owners print. |
+| 4 | The family file can't be used: it can't be read or doesn't parse, the loader refused it, a fact in it can't be entered, or a share along a path to an owner on the date doesn't fit in 64 bits. A share too small to write when a death settles refuses that death, so it is 1. |
+| 5 | The date is before the family file's earliest record. |

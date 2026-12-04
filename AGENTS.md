@@ -26,7 +26,7 @@ This file is for an agent that reads the committed store and reports a share. To
 First run the text of [cypher/holdings_unclear.cypher](cypher/holdings_unclear.cypher) the same way, with the same parameters.
 It returns each person whose death date range includes `as_of`, from its first day up to the day before its last. The engine then treats that date as unclear, even when another fact, such as a day the person was known alive, shows the share hadn't passed yet.
 If it returns a row, report `as_of_unclear` with that person's name, ask about a date before that death's range starts or on or after its last day, and don't report the holdings rows.
-These queries don't know the family file's earliest record. For a date before it, `everyheir holdings` exits 2 and names the earliest date, so check an early date there first.
+These queries don't know the family file's earliest record. For a date before it, `everyheir holdings` exits 5 and names the earliest date, so check an early date there first.
 
 Then run the text of [cypher/holdings.cypher](cypher/holdings.cypher) from the repo root.
 Set `tract` to a Tract id such as `reed-premises`. Set `as_of` to an ISO date string such as `"1920-12-31"`.
@@ -67,9 +67,12 @@ Read the exit code first. For an error in a query, `relate` with `--mode jsonl` 
 | `relate` | 2 | Usage error. | Fix the flag or argument. Do not retry the same command. |
 | `relate` | 6 | Validation error, such as a write, a syntax error or a safe-mode refusal. | Do not retry. This store is read-only. Never send a write. Fix a syntax error before asking again. |
 | `relate` | 7 | The query timed out. | Ask a narrower question or set a longer `--timeout`. Retry at most once. |
-| `everyheir holdings` | 0 | Owners printed. | Report the rows. |
-| `everyheir holdings` | 1 | No owners are printed. A death on or before the date was refused, or a death's date range includes the date (`as_of_unclear`). | Report the refusal code and its fix from [docs/refusals.md](docs/refusals.md). For `as_of_unclear`, ask about a date before that death's range starts or on or after its last day. Never guess a share. |
-| `everyheir holdings` | 2 | Unknown family id, bad date, or date before the family file's earliest record. | For an unknown family id, use the list the command prints. Use `YYYY-MM-DD` for the date. For an early date, use the earliest date shown or a later date. |
+| `everyheir holdings` | 0 | Owners printed (none when the family file records no holding). | Report the rows. |
+| `everyheir holdings` | 1 | No owners are printed. A death on or before the date was refused: the record can't settle it. A refused death counts from the first day it could have happened, so this wins over 3. | Report the refusal code and its fix from [docs/refusals.md](docs/refusals.md). Never guess a share. |
+| `everyheir holdings` | 2 | Unknown family id or bad date. | For an unknown family id, use the list the command prints. Use `YYYY-MM-DD` for the date. |
+| `everyheir holdings` | 3 | No owners are printed. A death's date range includes the date (`as_of_unclear`). | Ask about a date before that death's range starts or on or after its last day. Never guess a share. |
+| `everyheir holdings` | 4 | The family file can't be used: it can't be read or doesn't parse, the loader refused it, a fact in it can't be entered, or a share along a path to an owner on the date doesn't fit in 64 bits. A share too small to write when a death settles refuses that death, so it is 1. | Report the message. Don't retry the same command. |
+| `everyheir holdings` | 5 | The date is before the family file's earliest record. | Use the earliest date shown or a later date. |
 
 For a refusal such as `election_unknown`, report its code, reason and fix as written in [docs/refusals.md](docs/refusals.md). Never guess a share.
 

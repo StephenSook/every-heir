@@ -163,7 +163,7 @@ def test_a_later_death_is_named_and_not_counted(capsys: pytest.CaptureFixture[st
 
 def test_a_date_inside_a_death_range_has_no_answer(capsys: pytest.CaptureFixture[str]) -> None:
     code, out, _ = run(capsys, "--family", REED, "--asof", "1920-06-01")
-    assert code == 1, out
+    assert code == cli.EXIT_DATE_UNCLEAR == 3, out
     assert "no owners on 1920-06-01" in out
     assert "as_of_unclear" in out and "Rachel Norman Reed" in out
     assert "  total" not in out
@@ -174,7 +174,7 @@ def test_a_refused_death_stops_the_answer_with_its_reasons(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     code, out, _ = run(capsys, "--family", "bell-v-carter", "--asof", "1910-01-01")
-    assert code == 1, out
+    assert code == cli.EXIT_DEATH_UNSETTLED == 1, out
     (refusal,) = settlements("bell-v-carter")
     assert isinstance(refusal, Refusal)
     for reason in refusal.reasons:
@@ -240,7 +240,7 @@ def test_a_date_before_anything_the_family_file_records_is_refused(
     capsys: pytest.CaptureFixture[str], as_of: str
 ) -> None:
     code, out, err = run(capsys, "--family", REED, "--asof", as_of)
-    assert code == 2
+    assert code == cli.EXIT_BEFORE_RECORD == 5
     assert out == ""
     assert err == (
         f"{as_of} is before anything this family file records (its earliest date is"
@@ -265,11 +265,11 @@ def test_every_family_answers_from_its_own_earliest_date(
     first = earliest_in_file(path)
     args = ("--family", path.stem, "--development", "--asof")
     code, out, err = run(capsys, *args, str(first - timedelta(days=1)))
-    assert code == 2
+    assert code == cli.EXIT_BEFORE_RECORD
     assert out == ""
     assert f"(its earliest date is {first})" in err
     code, out, err = run(capsys, *args, str(first))
-    assert code in {0, 1}, err
+    assert code in {cli.EXIT_OWNERS, cli.EXIT_DEATH_UNSETTLED, cli.EXIT_DATE_UNCLEAR}, err
     assert f"owners on {first}" in out
 
 
@@ -330,3 +330,88 @@ def test_an_unclear_later_tract_prints_no_owners_for_any_tract() -> None:
         g.close()
     assert reason.startswith("as_of_unclear: beta holder died")
     assert lines == []
+
+
+def test_a_family_file_that_does_not_parse_exits_4(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def broken(*_: object) -> None:
+        json.loads("{")
+
+    monkeypatch.setattr(cli, "load_family", broken)
+    code, out, err = run(capsys, "--family", REED, "--asof", "1920-12-31")
+    assert code == cli.EXIT_FAMILY_REFUSED == 4
+    assert out == ""
+    assert err.startswith("family file refused by the loader: ")
+
+
+def test_a_family_whose_facts_cannot_be_entered_exits_4(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    raw = load_family(REPO_ROOT / "families" / f"{REED}.json")
+    raw["children"] = [raw["children"][0], *raw["children"]]
+    monkeypatch.setattr(cli, "load_family", lambda *_: raw)
+    code, out, err = run(capsys, "--family", REED, "--asof", "1920-12-31")
+    assert code == cli.EXIT_FAMILY_REFUSED
+    assert "already_linked" in err
+    assert "Not legal advice." in out
+
+
+def test_a_share_too_big_to_read_exits_4(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from everyheir.engine import ShareRangeError
+
+    def overflow(*_: object) -> None:
+        raise ShareRangeError("a share of reed-premises on 1920-12-31 does not fit in 64 bits")
+
+    monkeypatch.setattr(cli, "_owner_lines", overflow)
+    code, out, err = run(capsys, "--family", REED, "--asof", "1920-12-31")
+    assert code == cli.EXIT_FAMILY_REFUSED
+    assert "share_arithmetic_out_of_range" in err and "does not fit in 64 bits" in err
+    assert out.rstrip().endswith("Not legal advice.")
+
+
+def test_a_refused_death_wins_over_a_date_inside_its_range(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Mary A. Carter died some day in 1909 and her death is refused. A date inside that range
+    exits 1, not 3: the refused death counts from the first day it could have happened."""
+    code, out, _ = run(capsys, "--family", "bell-v-carter", "--development", "--asof", "1909-07-02")
+    assert code == cli.EXIT_DEATH_UNSETTLED
+    assert "the death of mary-a-carter is not settled" in out
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        TypeError("unhashable type: 'list'"),
+        PermissionError(13, "Permission denied"),
+        KeyError("people"),
+    ],
+    ids=["malformed-field", "unreadable", "missing-key"],
+)
+def test_a_family_file_the_loader_cannot_read_exits_4(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], error: Exception
+) -> None:
+    def broken(*_: object) -> None:
+        raise error
+
+    monkeypatch.setattr(cli, "load_family", broken)
+    code, out, err = run(capsys, "--family", REED, "--asof", "1920-12-31")
+    assert code == cli.EXIT_FAMILY_REFUSED
+    assert out == ""
+    assert err.startswith("family file refused by the loader: ")
+
+
+def test_a_family_folder_that_cannot_be_read_exits_4(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def denied(*_: object) -> None:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(cli, "family_paths", denied)
+    code, out, err = run(capsys, "--family", REED, "--asof", "1920-12-31")
+    assert code == cli.EXIT_FAMILY_REFUSED
+    assert out == ""
+    assert err.startswith("family file refused by the loader: ")

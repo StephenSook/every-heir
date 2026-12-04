@@ -1,5 +1,7 @@
 # Every Heir
 
+Live demo (no install): https://every-heir.vercel.app
+
 Families who inherited land with no will add each relative and watch the land split: who owns a piece today, how small each piece is, and whose signature it may need. Every Heir replays each death under the Georgia rule in force that day, and every share shows the statute line and source behind it.
 
 Built for the Relate by Neo4j Hackathon (Devpost), December 2026.
@@ -33,8 +35,9 @@ Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scrip
 **Judge itinerary**
 
 1. From a fresh clone, run `bash scripts/judge-demo.sh` (the [quick start](#keyless-quick-start-without-docker)). For every court case in the repo it prints, for each figure the court gave, the court's share, the engine's share and an equal split's share, then the totals. A figure can cover one heir or several together.
-2. [Ask the store yourself](#ask-the-store-yourself). One read-only `relate` line on `data/every-heir.rl` shows J. C. Reed holding 5/8 of the land by two paths.
-3. Point your own agent at the same store with the [MCP config](#ask-the-store-yourself), or replay any family on any date from its earliest record with `uv run everyheir holdings`.
+2. Run `uv run python scripts/verify.py` (or `.venv-pip/bin/python scripts/verify.py` after the quick start without uv). With Python alone, no Node and no `relate` CLI, it works out every published fact again, checks the README and docs/FACTS.md numbers against them, and checks every claims row: one PASS line each, then `verify: PASS (0 failed)`.
+3. [Ask the store yourself](#ask-the-store-yourself). One read-only `relate` line on `data/every-heir.rl` shows J. C. Reed holding 5/8 of the land by two paths.
+4. Point your own agent at the same store with the [MCP config](#ask-the-store-yourself), or replay any family on any date from its earliest record with `uv run everyheir holdings`.
 
 [docs/JUDGES.md](docs/JUDGES.md) has the same walk with links into the page, and where each judging criterion is answered.
 
@@ -69,6 +72,20 @@ flowchart LR
 ```
 
 It's pinned to Relate 1.5.0: the `relate-db` Python package runs the engine, and the `relate` CLI writes the stores.
+
+### What Relate decides, what Python decides
+
+Relate walks the family and keeps every share. Python splits one estate at a time and decides when the facts aren't enough to settle.
+
+| Question | Relate (Cypher on the store) | Python |
+| --- | --- | --- |
+| Who could inherit? | Walks child links up to 30 generations through people who died first or died together with the person, and labels each one survived, died first, died together, born after, birth unclear or unclear ([descendants.cypher](cypher/descendants.cypher), [spouses.cypher](cypher/spouses.cypher)) | Turns an unclear label, a child born after the death or a missing fact into a refusal with its reason (`check_family`) |
+| Which Georgia rule applies? | Finds every rule era the death's date range touches ([death_context.cypher](cypher/death_context.cypher)) | Takes the one era, refuses when the range crosses two, and checks it's verified and person-checked (`_era_for`, `_checked_era`) |
+| How does the estate split? | Writes each share as a `PASSED_TO` edge inside one transaction and adds the shares up exactly ([write_shares.cypher](cypher/write_shares.cypher), [sum_shares.cypher](cypher/sum_shares.cypher)) | Decides whether the spouse takes, from the era and any election (`spouse_takes`). Works out each share: the spouse's first (the larger of a child's part and the era's floor), then equal parts down each surviving line (`plan_shares`). Rolls back unless the shares add up to 1 |
+| Is the family possible? | Refuses a child link that closes a loop of up to 30 links, and a marriage inside one line within 30 generations ([guard_add_child.cypher](cypher/guard_add_child.cypher), [guard_add_marriage.cypher](cypher/guard_add_marriage.cypher)). A longer loop is refused when a death in it settles | Refuses a family file that breaks the format (`load_family`) |
+| Who owns what on a date? | Follows every share path, multiplies the fractions along it, adds the paths up, and names each death whose date range covers that date ([holdings.cypher](cypher/holdings.cypher), [holdings_unclear.cypher](cypher/holdings_unclear.cypher)) | Prints each owner, and the statute line behind each share that passed at a death (`holdings`) |
+
+Without the graph, the model test above shows what breaks. On the 20 held-out answers the recorded facts don't decide, Claude alone gave a figure 15 times. Entering the same facts into the Relate graph, it stopped 20 times out of 20 and named the reason.
 
 ### Where Relate runs
 
@@ -317,7 +334,7 @@ DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --m
 
 On your own family, `everyheir holdings` prints names and exact shares to the terminal, and `everyheir what-if` takes person and tract ids as arguments. The output can stay in a terminal recording or a file you send it to, and the arguments in your shell history.
 
-- `holdings` replays one family and prints who owns each tract on that date, with the statute line and source behind every share. If `holdings` reports an unknown family id, pick an id from the list it prints. A date before the earliest date in the family file is refused with exit 2. Before the first death it still answers, with an `assumed:` line saying the file doesn't date when that holding began.
+- `holdings` replays one family and prints who owns each tract on that date, with the statute line and source behind every share. If `holdings` reports an unknown family id, pick an id from the list it prints. A date before the earliest date in the family file is refused with exit 5. Before the first death it still answers, with an `assumed:` line saying the file doesn't date when that holding began.
 - `store_opens.py` opens the committed store read-only with no `RELATE_PREVIEW` set. It checks the file's SHA-256 against `data/MANIFEST.sha256` and checks that its owners on both dates equal `data/export/reed-v-norman.json`.
 - The `relate` line needs the relate CLI 1.5.0 ([install it](#install-the-relate-cli)). It runs the engine's own holdings query on the store, read-only, and prints one JSON row per owner. J. C. Reed's row:
 

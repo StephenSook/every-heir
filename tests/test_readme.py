@@ -5,6 +5,7 @@ command the README prints runs on the committed store without changing it."""
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -163,8 +164,11 @@ PITCH = (
 
 
 def test_the_pitch_opens_the_readme_and_each_part_is_on_the_page() -> None:
-    """Each promise in the first sentence points at the page code that keeps it."""
-    first = text().split("\n\n", 2)[1]
+    """The live demo link comes first, then the pitch. Each promise in the pitch's first sentence
+    points at the page code that keeps it."""
+    parts = text().split("\n\n", 3)
+    assert parts[1] == "Live demo (no install): https://every-heir.vercel.app"
+    first = parts[2]
     assert " ".join(first.split()).startswith(PITCH)
     ui = REPO_ROOT / "web" / "src" / "ui"
     land = (ui / "Land.tsx").read_text(encoding="utf-8")
@@ -312,3 +316,47 @@ def test_the_zero_clone_line_fails_when_the_query_cant_be_fetched() -> None:
     run = run_zero_clone((HERE / "cypher/no-such-query.cypher").as_uri())
     assert run.returncode != 0
     assert run.stdout == ""
+
+
+DECIDES = "### What Relate decides, what Python decides"
+
+
+def decides_section() -> str:
+    readme = text()
+    assert readme.count(DECIDES) == 1
+    return readme.split(DECIDES, 1)[1].split("\n### ", 1)[0]
+
+
+def test_the_decides_table_names_real_queries_and_functions() -> None:
+    section = decides_section()
+    rows = [line for line in section.splitlines() if line.startswith("| ")]
+    source = "\n".join(
+        (REPO_ROOT / "src" / "everyheir" / f).read_text(encoding="utf-8")
+        for f in ("engine.py", "families.py", "cli.py")
+    )
+    assert rows[0] == "| Question | Relate (Cypher on the store) | Python |"
+    assert len(rows) >= 6
+    for row in rows[2:]:
+        question, relate_cell, python_cell = row.removeprefix("| ").removesuffix(" |").split(" | ")
+        assert question.endswith("?"), row
+        files = re.findall(r"\]\((cypher/[a-z_]+\.cypher)\)", relate_cell)
+        assert files, row
+        for name in files:
+            assert (REPO_ROOT / name).is_file(), name
+        names = re.findall(r"`([a-z_]+)`", python_cell)
+        assert names, row
+        for name in names:
+            assert re.search(rf"(?m)^\s*def {name}\(", source), name
+
+
+def test_the_without_relate_sentence_comes_from_the_facts() -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("verify", REPO_ROOT / "scripts" / "verify.py")
+    assert spec and spec.loader
+    verify = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(verify)
+    facts = json.loads((REPO_ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))["facts"]
+    held_out = "model_test.full.held_out"
+    assert facts[f"{held_out}.A.open_total"]["value"] == facts[f"{held_out}.B.open_total"]["value"]
+    assert " ".join(decides_section().split()).count(verify.relate_sentence(facts)) == 1

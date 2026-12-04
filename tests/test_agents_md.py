@@ -43,15 +43,17 @@ EXIT_PROBES: dict[tuple[str, int], list[list[str]]] = {
         [*READ_ONLY, "--timeout", "0.001", "UNWIND range(1, 200000000) AS x RETURN sum(x) AS s"]
     ],
     ("everyheir holdings", 0): [["--family", "reed-v-norman", "--asof", "1920-12-31"]],
-    ("everyheir holdings", 1): [
-        ["--family", "brittain-bros-v-davis", "--asof", "2000-01-01"],
-        ["--family", "reed-v-norman", "--asof", "1899-06-01"],
-    ],
+    ("everyheir holdings", 1): [["--family", "brittain-bros-v-davis", "--asof", "2000-01-01"]],
     ("everyheir holdings", 2): [
         ["--family", "nobody", "--asof", "1920-12-31"],
         ["--family", "reed-v-norman", "--asof", "12/31/1920"],
     ],
+    ("everyheir holdings", 3): [["--family", "reed-v-norman", "--asof", "1899-06-01"]],
+    ("everyheir holdings", 5): [["--family", "reed-v-norman", "--asof", "1883-02-28"]],
 }
+# No committed family is one the loader refuses, so exit 4 is probed in
+# test_a_family_file_the_loader_refuses_exits_4 with the loader made to refuse.
+UNPROBED_EXITS = {("everyheir holdings", 4)}
 
 
 # A code `everyheir holdings` prints that docs/refusals.json does not list, with the call that
@@ -107,7 +109,7 @@ def test_agent_exit_table_matches_probes() -> None:
         row = (match[1], int(match[2]))
         assert row not in rows, f"Duplicate exit row: {row}"
         rows.add(row)
-    assert rows == EXIT_PROBES.keys()
+    assert rows == EXIT_PROBES.keys() | UNPROBED_EXITS
 
 
 @pytest.mark.parametrize(("command", "exit_code"), EXIT_PROBES)
@@ -133,7 +135,7 @@ def test_agent_refusal_codes_are_in_the_catalog_or_printed() -> None:
     assert named - non_refusals <= refusal_codes() | CLI_ONLY_CODES.keys()
     for code, args in CLI_ONLY_CODES.items():
         run = run_cli("everyheir holdings", args)
-        assert run.returncode == 1, run.stdout + run.stderr
+        assert run.returncode == 3, run.stdout + run.stderr
         assert code in printed_codes(run.stdout), run.stdout
 
 
@@ -237,16 +239,39 @@ def test_the_holdings_section_runs_the_unclear_check_first() -> None:
 
 
 def test_the_holdings_guidance_names_the_earliest_record_and_the_retry_boundary() -> None:
-    """The raw queries answer before the family file's earliest record, where the CLI exits 2.
+    """The raw queries answer before the family file's earliest record, where the CLI exits 5.
     A death range's last day already counts as after the death, so a retry may use it."""
     guide = " ".join(AGENTS.read_text(encoding="utf-8").split())
     section = guide.split("## Holdings", 1)[1].split(" ## ", 1)[0]
-    assert "earliest record" in section and "exits 2" in section
+    assert "earliest record" in section and "exits 5" in section
     assert "on or after its last day" in section
     unclear = run_cli("everyheir holdings", ["--family", "reed-v-norman", "--asof", "1899-12-31"])
     assert unclear.returncode == 0, unclear.stdout
     early = run_cli("everyheir holdings", ["--family", "reed-v-norman", "--asof", "1883-02-28"])
-    assert early.returncode == 2 and "earliest" in early.stderr + early.stdout
+    assert early.returncode == 5 and "earliest" in early.stderr + early.stdout
+
+
+def test_a_family_file_the_loader_refuses_exits_4(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Each holdings verdict has its own exit code. A family file the loader refuses is 4."""
+    from everyheir import cli
+    from everyheir.families import FamilyError
+
+    def refuse(*_: object) -> None:
+        raise FamilyError("test fixture: a family file the loader refuses")
+
+    monkeypatch.setattr(cli, "load_family", refuse)
+    code = cli.main(["holdings", "--family", "reed-v-norman", "--asof", "1920-12-31"])
+    assert code == 4
+    assert "family file refused by the loader" in capsys.readouterr().err
+
+
+def test_every_holdings_exit_code_is_listed_in_the_refusals_page() -> None:
+    page = (REPO_ROOT / "docs" / "refusals.md").read_text(encoding="utf-8")
+    section = page.split("## Exit codes of everyheir holdings", 1)[1]
+    for code in range(6):
+        assert f"| {code} |" in section, code
 
 
 def test_the_entry_steps_ask_the_eligibility_question_before_each_child_link() -> None:

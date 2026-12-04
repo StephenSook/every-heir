@@ -171,9 +171,12 @@ uv run --frozen everyheir holdings --family ID --asof YYYY-MM-DD [--development]
 
 Reads the family and rules. It builds the graph in memory.
 
-- Exit `0` means the command printed the owners.
-- Exit `1` means a death was unsettled or its date range made the owners unclear.
-- Exit `2` means the family is unknown or invalid, or the arguments are invalid.
+- Exit `0` means the command printed the owners (none when the family file records no holding).
+- Exit `1` means a death on or before the date was refused: the record can't settle it. A refused death counts from the first day it could have happened, so this wins over 3.
+- Exit `2` means the family id is unknown, or the arguments are invalid.
+- Exit `3` means a death's date range includes the date (as_of_unclear), so no owners print.
+- Exit `4` means the family file can't be used: it can't be read or doesn't parse, the loader refused it, a fact in it can't be entered, or a share along a path to an owner on the date doesn't fit in 64 bits. A share too small to write when a death settles refuses that death, so it is 1.
+- Exit `5` means the date is before the family file's earliest record.
 
 Observed exit `0`.
 
@@ -1351,6 +1354,22 @@ the premises in dispute, Catoosa County (reed-premises), as of 1920-12-31
 
 Not legal advice.
 ```
+
+## `scripts/verify.py`
+
+Re-run every published claim with Python alone: each fact and each claims ledger row.
+
+```bash
+uv run --frozen python -I -B scripts/verify.py
+```
+
+Works out each fact in `facts/FACTS.json` again, checks the README and `docs/FACTS.md` numbers against it, and checks each row of `claims/claims.yml`. Changes no tracked file.
+
+- Exit `0` means every fact and claim held.
+- Exit `1` means a fact or claim failed.
+- Exit `2` means the arguments are invalid.
+
+Not run for this page: it prints one line for each published fact and claims row.
 
 ## `scripts/write_benchmarks_md.py`
 

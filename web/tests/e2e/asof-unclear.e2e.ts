@@ -10,14 +10,15 @@ function cliReason(asof: string) {
     });
   } catch (error) {
     const { status, stdout } = error as { status?: number; stdout?: string };
-    if (status !== 1 || typeof stdout !== 'string') throw error;
+    // as_of_unclear has its own exit code, 3 (docs/refusals.md).
+    if (status !== 3 || typeof stdout !== 'string') throw error;
     const prefix = `no owners on ${asof}: as_of_unclear: `;
     const line = stdout.split(/\r?\n/).findLast((line) => line.startsWith(prefix));
-    if (!line) throw new Error(`CLI exited 1 without "${prefix}".\n${stdout}`, { cause: error });
+    if (!line) throw new Error(`CLI exited 3 without "${prefix}".\n${stdout}`, { cause: error });
     // The CLI names the person whose date range holds the date.
     return line.slice(prefix.length).split(' died in a date range')[0];
   }
-  throw new Error(`Expected the CLI to exit 1.\n${output}`);
+  throw new Error(`Expected the CLI to exit 3.\n${output}`);
 }
 
 test('an unclear date refuses shares on Land and the worksheet', async ({ page, viewport }) => {

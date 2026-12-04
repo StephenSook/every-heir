@@ -4439,3 +4439,138 @@ One entry per change: what changed, why, and how it was checked.
 - What: `ios/scripts/asc_version.py` accepts a renamed version in PREPARE_FOR_SUBMISSION as well as DEVELOPER_REJECTED, for a prepare and for `--submit`. `--cancel-submission` still refuses both, because neither has a submission to cancel.
 - Why: after the build 10 swap, App Store Connect moved version 1.1 to PREPARE_FOR_SUBMISSION, not DEVELOPER_REJECTED. `--submit` refused it, so build 10 was submitted from App Store Connect's own Add for Review and Submit for Review. The next run can finish the job itself.
 - Checked: two new tests failed first (a submit from PREPARE_FOR_SUBMISSION, and a cancel refused on it). `tests/test_asc_version.py` passes 70 of 70. ruff, ruff format, mypy (176 files) and pytest (1493) pass. Read-back of the live submission (GET only) on cf039d2: version 1.1 WAITING_FOR_REVIEW with build 10 VALID, release MANUAL, review notes equal to `review-notes.txt`, four screenshots COMPLETE with checksums equal to the committed PNGs, review submission 11c5d58f WAITING_FOR_REVIEW holding only version 1.1.
+
+### The README opens with the live demo link
+
+- What: a line under the title, "Live demo (no install): https://every-heir.vercel.app". The README test pins it as the first paragraph and still reads the pitch right after it.
+- Why: until now only docs/JUDGES.md linked the page, so a reader of the README had to install to see it. The try-it path (`bash scripts/judge-demo.sh`) was already in the first screen, so nothing moved to docs/.
+- Checked: the README and claims tests pass.
+
+### Each holdings verdict has its own exit code
+
+- What: `everyheir holdings` now exits with one code per verdict:
+  - 0: owners printed;
+  - 1: a death on or before the date was refused (the record can't settle it);
+  - 2: an unknown family id or a bad argument;
+  - 3: `as_of_unclear`, a date inside a death range;
+  - 4: a family file the loader refused;
+  - 5: a date before the family file's earliest record.
+
+  The codes live in one table in `cli.py` (`HOLDINGS_EXITS`). docs/refusals.md lists them in a new section, and docs/commands.md and the AGENTS.md exit table follow.
+- Why: from the rival audit. Exit 2 covered an unknown family, a refused file and a too-early date, and exit 1 covered both a refused death and an unclear date, so a script couldn't tell "the record can't settle this death" from other stops.
+- Checked: one test per code. The AGENTS exit probes add 3 and 5, a new test makes the loader refuse and gets 4, and the holdings tests pin 1, 3 and 5. They failed first, then passed. A test checks docs/refusals.md lists every code. The AGENTS, commands, refusals, holdings, README and CLI tests pass (102).
+
+### A test proves the read paths leave the committed stores unchanged
+
+- What: `tests/test_store_untouched.py` hashes `data/every-heir.rl` and `data/rules-only.rl` and lists `data/` before and after each read path: `everyheir holdings`, `everyheir explain`, all three what-if questions and an entry-tool session. A control appends a byte to a copy and the same check catches it.
+- Why: from the rival audit's checks. Every preview, what-if and explain path should leave the committed store byte-identical, and nothing had proved it.
+- Checked: all seven pass. This was a check, and no path changed a store.
+
+### One Python-only command re-runs every published claim
+
+- What: `scripts/verify.py` works out each fact in `facts/FACTS.json` again, the way `scripts/make_facts.py` builds them (court check, store, rules, model test records, timing record), and compares it with the committed value. It checks each row of `claims/claims.yml` against its page, its proof file and its test. It prints one PASS or FAIL line for each, then `verify: PASS (0 failed)` or the count that failed, and exits 1 on any failure. It writes nothing. The README's judge itinerary (new step 2), docs/JUDGES.md and docs/commands.md name it.
+- Why: from the rival audit. `scripts/ci_local.sh` needs Node, so a judge couldn't re-run the claims everywhere.
+- Checked: `tests/test_verify.py` runs it on the repo (157 facts and 116 claims, all PASS, last line `verify: PASS (0 failed)`) and checks a planted stale fact, an unpublished fact and a broken claim give FAIL lines and `verify: FAIL (3 failed)`. Both failed first (no script). Run with a PATH holding no Node and no `relate` CLI, it still printed `verify: PASS (0 failed)`.
+
+### The README says what Relate decides and what Python decides
+
+- What: a new README section, "What Relate decides, what Python decides", with a five-row table. Each row names a question (who could inherit, which rule applies, how the estate splits, whether the family is possible, who owns what on a date), the Cypher files that answer its part in Relate and the Python functions that answer the rest. One measured sentence follows: without the graph, Claude alone gave a figure on 15 of the 20 held-out answers the recorded facts don't decide, and entering the same facts into the Relate graph it stopped on 20 of 20.
+- Why: from the rival audit. A judge couldn't see at a glance which part Relate carries.
+- Checked: two new README tests failed first, then passed. One checks every linked Cypher file exists and every Python name in the table is a `def` in engine.py, families.py or cli.py. The other builds the sentence from facts/FACTS.json (`model_test.full.held_out` A and B), so the numbers can't drift. The README and claims ledger tests pass (44).
+
+### Holdings exit codes: close the gaps a Codex review found
+
+- What: four fixes.
+  - A family file that doesn't parse, a fact that can't be entered (a repeated child link) or a share too big to read now exit 4 with a message, instead of crashing with a traceback and exit 1.
+  - The exit table says a refused death wins over an unclear date (1 over 3), because it counts from the first day it could have happened. It also says 0 can print no owners when the file records no holding.
+  - The README and its ledger row said a too-early date exits 2. Both now say 5, and the row's proof is `EXIT_BEFORE_RECORD = 5`, so the claim fails if the code changes.
+  - `web/tests/e2e/asof-unclear.e2e.ts` expected exit 1 for an unclear date and now expects 3. AGENTS.md, docs/refusals.md and docs/commands.md follow.
+- Why: the review on 89f8405 ran each input. Bad JSON and a repeated link both exited 1, the code meant for a refused death. The README and ledger still said exit 2, and the claims check passed because its proof was the message text.
+- Checked: three new holdings tests (bad JSON, repeated link, share overflow) failed first, then passed. A fourth pins Bell v. Carter on 1909-07-02 at exit 1. The holdings, AGENTS, commands, refusals, README and claims tests pass (119). The e2e spec runs only locally with Node, which is blocked here.
+
+### verify.py: compare whole fact rows and check the pages that print them
+
+- What: five changes.
+  - `scripts/verify.py` compares each fact's whole row (value, tag, what it measures, source), not only its value.
+  - It checks the README results block (as `write_readme_results.py --check` does), the README sentence on what breaks without the graph, and `docs/FACTS.md` against the sheet, one PASS line each. `relate_sentence` is now the one builder the README test also uses.
+  - It puts this checkout's `src/` first on the import path.
+  - It writes no bytecode for itself.
+  - `make_facts.py` refuses a timing record whose stored median isn't the median of its runs.
+
+  The docs say it "changes no tracked file" instead of "writes nothing", because a child process it starts still caches bytecode in ignored folders.
+- Why: the Codex review on 89f8405 showed verify passing with a README number changed from 15 to 99, a fact's unit and source changed, and three warm timing samples changed while their stored median stayed 1.0. It also found that a shared virtual environment could load another checkout's engine.
+- Checked: the verify tests cover a row field change, drifted README numbers and the import path. They and a new facts test for the stale median failed first, then passed. The second-machine timing test now gives its copied runs a matching median. verify on the repo prints 157 facts, 3 pages and 116 claims, `verify: PASS (0 failed)`. Accepted, not fixed: verify can't see a ledger row once it's deleted. The deletion shows in git, and the README's CLAIMS literals still need their rows.
+
+### The Relate and Python table says exactly what each side does
+
+- What: four rows of "What Relate decides, what Python decides" now match the code.
+  - The heir walk also passes through people who died together with the person and labels a birth after the death.
+  - Relate adds the shares up, while Python rolls back unless they make 1, and Python decides whether the spouse takes (`spouse_takes`, from the era and any election).
+  - The loop and marriage guards reach 30 links, and a longer loop is refused when a death settles.
+  - The statute line belongs to each share that passed at a death, not to an original holder.
+- Why: the Codex review on 89f8405 ran each case. A child born the day after the death came back `born_after`. A single 1/2 share passed through the Cypher and was refused by Python. A 31-link loop entered. Reed on 1890-12-31 printed J. J. Reed as original holder with no statute line.
+- Checked: the README table tests still find every linked Cypher file and every named Python function, including `spouse_takes` (2 passed).
+
+### The store-untouched test now reaches every read it claims
+
+- What: `tests/test_store_untouched.py` now proves each read path reaches its read.
+  - Each command must exit 0 and print a line it prints only after the read: an owner row, the PROFILE header, a hypothetical share.
+  - No court family has a living owner with heirs or a death recorded as simultaneous, so `--both-orders` and `--dies-tomorrow` run on two small in-memory graphs, through the same `Graph.what_if` call the command makes. The test checks both orders settle and tomorrow's holdings come back.
+  - The entry-tool session adds a surviving child, so `settle_all` settles and `read_holdings` returns that child as owner.
+- Why: the Codex review on 89f8405 showed `--both-orders jj-reed` stopping at `bad_value`, `--dies-tomorrow jc-reed` and the entry session stopping at `no_heirs_in_scope`, and `explain` passing with a crash forced in. The old test accepted exit 1 and never read the replies.
+- Checked: all six pass, and every path now reaches its read before the hash comparison. The control still shows one changed byte fails the check.
+
+### Lint: sort make_facts imports and make a test zip strict
+
+- What: `scripts/make_facts.py` imports `statistics` in sorted order, and the stale-median test's `zip` passes `strict=True`.
+- Why: `ruff check` (I001, B905) failed on the verify.py commit. Its per-file check ran on verify.py and its test only.
+- Checked: `uv run ruff check src tests scripts` and `ruff format --check` pass, and the stale-median test still passes.
+
+### verify.py and make_facts.py: close the second review round's gaps
+
+- What: four changes.
+  - Fact values and rows compare as JSON in `scripts/verify.py` and in `make_facts.py --check` (`same_value`), so `false` no longer passes for `0`.
+  - `make_facts.py` refuses a timing sample or median that isn't a number.
+  - verify ignores HTML comments when it looks for the README's Relate sentence.
+  - verify checks the sheet's `built_at_commit` (a real commit in this history, as `make_facts.py --check` does) and `built_on` (a real date), and prints one line for them.
+- Why: Codex round 2 on 7844d2b passed verify with `B.stated_where_undecided` set to `false`, with three `true` timing samples under a 1.0 median, with the correct sentence kept in a comment beside a wrong visible one, and with `built_on` 2026-02-31 and a commit of forty zeros.
+- Checked: five new tests (a boolean fact, a boolean timing sample, `same_value`, a hidden sentence, the build fields) failed first, then passed. The verify and facts tests pass (44), and verify on the repo ends `verify: PASS (0 failed)`.
+
+### Holdings: the last loader crashes exit 4, and the docs say where an overflow lands
+
+- What: five changes.
+  - `everyheir holdings` catches a family file it can't read (`OSError`) and a field of the wrong shape the loader's checks don't reach (`TypeError`, `KeyError`, `AttributeError`), and exits 4 with a message.
+  - The exit table says 4 covers an owner's share that overflows on the date, while a share too small to write when a death settles refuses that death (1).
+  - AGENTS.md's row for 0 says no owners print when the file records no holding.
+  - The README table says a child born after the death is refused, since the birth check covers descendants only.
+  - The store-untouched test matches J. C. Reed's 5/8 owner row, not an earlier estate row.
+- Why: Codex round 2 on 7844d2b ran Reed with `set` as a list (`TypeError`, exit 1), an unreadable file (`PermissionError`, exit 1), and an overflow during settlement (exit 1) beside one at the owner read (exit 4). It also kept the old store test green with the owner read skipped.
+- Checked: three new loader tests failed first, then passed. The holdings, store, AGENTS, refusals, commands and README tests pass (99).
+- Not fixed here, reported to the orchestrator: a spouse born after the holder died can still take a share, because `cypher/spouses.cypher` has no birth check. It's older than this branch and touches the engine digest and all four clients.
+- Left as is, with reasons: a refusal before any output prints no footer, the same as exits 2 and 5. When an entry refusal stops the command, it leaves an in-memory graph open, but the process ends right away.
+
+### Close the third review round's edge cases
+
+- What: five changes.
+  - verify drops everything after an unclosed `<!--` when it looks for the README's Relate sentence, as a reader would see it.
+  - `make_facts.py` refuses a timing sample or median that is NaN or infinite.
+  - `built_at_commit` must be a full 40-character SHA, so a moving name such as `HEAD` can't stand for a build. This applies in `make_facts.py --check` and in verify.
+  - `everyheir holdings` exits 4 when it can't list or read the families folder.
+  - The exit table says 4 covers a share along a path to an owner that doesn't fit in 64 bits, which can happen partway through adding up the paths even when the final share fits.
+- Why: Codex round 3 on 7086dd2, the last round, found each case.
+- Checked: five new tests (an unclosed comment, NaN and infinite samples, `HEAD` as the build commit, an unreadable families folder) failed first, then passed. The verify, facts, holdings, AGENTS, refusals and commands tests pass (127). No further review round: three is the cap.
+
+### The share path's receipt names the live engine and all three reads
+
+- What: under "How the graph worked this out", the receipt now reads "Relate 1.5.0 read holdings, paths and unclear dates in this tab: N rows in X ms".
+  - The version comes from `liveRelateVersion`, which the page sets from the worker's ready message (`engine_version.cypher` on relate-wasm). It no longer comes from the family export's recorded `relate_version`.
+  - The text names all three reads the timer covers, not "this query".
+  - `readReceipt` in `path-text.ts` builds the line. PathView no longer takes a `version` prop.
+- Why: from the rival audit's item 7, by the orchestrator's decision. The page already refuses to load when the two versions differ (main.tsx), so the old number was right, but the label said where it came from wrongly.
+- Checked: a vitest case in `path-text.test.ts` pins the exact line, and `web/tests/e2e/path.e2e.ts` reads the new wording. Node is blocked in this workspace, so vitest, typecheck and lint run in CI and the e2e spec needs a local run with Node.
+
+### The refusals page says a date or era problem is reported first
+
+- What: docs/refusals.md, through `scripts/write_refusals_md.py`, says a death is checked in steps. A missing death date, a rule-era problem or a family deeper than 30 generations is reported first and alone, and the reasons about the heirs show once that is fixed.
+- Why: item 8 of the rival audit. A death whose date range crosses eras and that also has an unclear heir showed only `era_span`. The orchestrator chose to say so rather than change all four engines.
+- Checked: a new refusals test failed first, then passed, and the page's `--check` passes (13 tests).

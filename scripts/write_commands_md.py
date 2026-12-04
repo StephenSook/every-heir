@@ -14,6 +14,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from everyheir.cli import HOLDINGS_EXITS  # noqa: E402
+
 OUTPUT = Path("docs/commands.md")
 WRITER = "scripts/write_commands_md.py"
 PYTHON = "uv run --frozen python -I -B"
@@ -90,11 +94,7 @@ COMMANDS = (
         f"{CLI} holdings --family ID --asof YYYY-MM-DD [--development]",
         "Show each tract's owners on a date and the statute lines behind their shares.",
         "Reads the family and rules. It builds the graph in memory.",
-        (
-            (0, "The command printed the owners."),
-            (1, "A death was unsettled or its date range made the owners unclear."),
-            (2, "The family is unknown or invalid, or the arguments are invalid."),
-        ),
+        HOLDINGS_EXITS,
         example=f"{CLI} holdings --family reed-v-norman --asof 1920-12-31",
     ),
     Command(
@@ -438,6 +438,16 @@ COMMANDS = (
         "Opens the store read-only and prints the owners on the export's last date.",
         ((0, "The store checks passed."), (1, "A store check failed."), BAD_ARGS),
         example="data/every-heir.rl",
+    ),
+    python_script(
+        "scripts/verify.py",
+        "",
+        "Re-run every published claim with Python alone: each fact and each claims ledger row.",
+        "Works out each fact in `facts/FACTS.json` again, checks the README and"
+        " `docs/FACTS.md` numbers against it, and checks each row of `claims/claims.yml`."
+        " Changes no tracked file.",
+        ((0, "Every fact and claim held."), (1, "A fact or claim failed."), BAD_ARGS),
+        skip="it prints one line for each published fact and claims row.",
     ),
     python_script(
         "scripts/write_benchmarks_md.py",

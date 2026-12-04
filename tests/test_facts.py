@@ -367,6 +367,7 @@ def test_quickstart_facts_include_a_second_machine(mf: Any, tmp_path: Path) -> N
     cold["measured_on"] = "2026-12-03"
     sample = cold["runs"][0]
     cold["runs"] = [dict(sample, load_1m_at_start=load) for load in (1.1, 2.2, 1.8)]
+    cold["median"] = {key: sample[key] for key in cold["median"]}
     runner_path.write_text(json.dumps(runner), encoding="utf-8")
 
     facts = {fact.key: fact for fact in mf._timing(tmp_path)}
@@ -475,3 +476,49 @@ def test_the_build_commit_must_be_head_or_before_it(mf: Any, tmp_path: Path) -> 
     side = git(repo, "rev-parse", "HEAD")
     git(repo, "checkout", "-q", "main")
     assert "not HEAD or a commit before it" in mf.commit_problems(repo, side)[0]
+
+
+def test_a_median_that_is_not_its_runs_median_is_refused(mf: Any, tmp_path: Path) -> None:
+    path = tmp_path / MAC_TIMING
+    path.parent.mkdir()
+    record = json.loads((ROOT / MAC_TIMING).read_text(encoding="utf-8"))
+    warm = record["cache"]["warm"]
+    samples = zip(warm["runs"], (9, 10, 11), strict=True)
+    warm["runs"] = [dict(run, first_answer_seconds=s) for run, s in samples]
+    path.write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(mf.FactsError, match="first_answer_seconds is not the median of its runs"):
+        mf._timing(tmp_path)
+
+
+def test_a_timing_sample_that_is_not_a_number_is_refused(mf: Any, tmp_path: Path) -> None:
+    path = tmp_path / MAC_TIMING
+    path.parent.mkdir()
+    record = json.loads((ROOT / MAC_TIMING).read_text(encoding="utf-8"))
+    warm = record["cache"]["warm"]
+    warm["runs"] = [dict(run, first_answer_seconds=True) for run in warm["runs"]]
+    warm["median"]["first_answer_seconds"] = 1.0
+    path.write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(
+        mf.FactsError, match="first_answer_seconds holds a value that is not a number"
+    ):
+        mf._timing(tmp_path)
+
+
+def test_the_sheet_check_tells_a_boolean_from_a_number(mf: Any) -> None:
+    assert not mf.same_value(False, 0)
+    assert not mf.same_value(True, 1.0)
+    assert mf.same_value({"value": 1}, {"value": 1})
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf")], ids=["nan", "inf"])
+def test_a_timing_sample_that_is_not_finite_is_refused(mf: Any, tmp_path: Path, bad: float) -> None:
+    path = tmp_path / MAC_TIMING
+    path.parent.mkdir()
+    record = json.loads((ROOT / MAC_TIMING).read_text(encoding="utf-8"))
+    warm = record["cache"]["warm"]
+    warm["runs"][0]["first_answer_seconds"] = bad
+    path.write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(
+        mf.FactsError, match="first_answer_seconds holds a value that is not a number"
+    ):
+        mf._timing(tmp_path)

@@ -3,7 +3,12 @@ import { expect, test } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { parseExport } from '../engine/verify';
-import { formatPathLine, opinionSentences } from './path-text';
+import { formatPathLine, opinionSentences, readReceipt } from './path-text';
+
+test('the receipt names the live version and says the time covers three reads', () => {
+  expect(readReceipt('1.5.0', 8, 3.2))
+    .toBe('Relate 1.5.0 read holdings, paths and unclear dates in this tab: 8 rows in 3.2 ms');
+});
 
 test('shows the running share on J. C. Reed\'s second line in 1920', async () => {
   const source = readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8');

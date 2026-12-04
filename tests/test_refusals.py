@@ -300,3 +300,15 @@ def test_the_mcp_refusal_reasons_cover_what_the_server_says() -> None:
         "reason": "The tool raised RuntimeError.",
         "fix": rows["tool_error"]["fix"],
     }
+
+
+STEPS = (
+    "A death is checked in steps. A missing death date, a problem with its rule era, or a family"
+    " deeper than 30 generations is reported first and alone. The reasons about the heirs show once"
+    " that is fixed."
+)
+
+
+def test_the_refusals_page_says_a_date_or_era_problem_comes_first() -> None:
+    page = (REPO_ROOT / "docs" / "refusals.md").read_text(encoding="utf-8")
+    assert " ".join(page.split()).count(STEPS) == 1

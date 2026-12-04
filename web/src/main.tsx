@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import { render } from 'preact';
 import { connectWorker } from './engine/client';
+import { liveRelateVersion } from './engine/live-version';
 import { originalHoldingsDate, type Snapshot } from './engine/protocol';
 import { expectedHoldings, holdingsMatch, reedFamilyId, verifiedAssets } from './engine/verify';
 import { startOffline } from './sw';
@@ -92,6 +93,7 @@ async function start(load: FamilyLoad) {
     }
     updateLoader({ engineBytes: ready.wasmBytes });
     if (ready.version !== family.relate_version) throw new Error('Relate returned a different version.');
+    liveRelateVersion.value = ready.version;
     const loaded = await engine.send({ kind: 'load_family', export: source });
     if (loaded.kind !== 'loaded' || loaded.familyId !== family.family_id) throw new Error('Family did not load.');
     const replay = await engine.send({ kind: 'replay' });
