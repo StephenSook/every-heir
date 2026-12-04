@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- One hop only, a switch above the land bar of a court family, shows what holdings.cypher finds when each share is followed through one death: a ghost bar with the unfound part left empty, the owners it finds, and the two patterns side by side (`{0,1}` against the bar's `{0,30}`). Reed on 1920-12-31: "One hop finds 1 of 8 owners.", J. C. Reed 1/2, Not found 1/2. The switch stays in place along the whole timeline, so the bar does not move during a replay, and the comparison stays on screen through one.
 - Test: the form's every-problem check runs axe once the page has stayed at the top for 200 ms, not after a single scrollTo (one full-suite run on firefox-phone found the page off the top when axe ran).
 - Start your own family names an empty heir beside the heirs ("Enter a name or role for each heir.") and an empty first holder or tract beside them, so each marked field has its message in view.
 - Ask the graph never shows shares on its own for a date the land refuses: on such a date it opens with the question that finds the death whose date range covers it, and the holdings question loads with its note and waits for Run. A preset whose date or family changes while it loads or runs runs again for the new one. The result table is named Results.

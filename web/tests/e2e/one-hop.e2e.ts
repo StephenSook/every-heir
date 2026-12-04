@@ -1,0 +1,117 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { expectAccessible, expectReady } from './privacy';
+
+const holdings = readFileSync(new URL('../../../cypher/holdings.cypher', import.meta.url), 'utf8');
+const every = '-[:PASSED_TO]->{0,30}';
+const reed = JSON.parse(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8')) as {
+  expected: Record<string, unknown[]>;
+};
+
+function compare(page: Page) {
+  return page.getByRole('region', { name: 'One hop against every hop', exact: true });
+}
+
+test('one hop only shows what holdings.cypher finds at {0,1} above the real bar', async ({ page }, testInfo) => {
+  expect(holdings.split(every)).toHaveLength(2);
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  const toggle = page.getByRole('button', { name: 'One hop only', exact: true });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(compare(page)).toHaveCount(0);
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  const section = compare(page);
+  // One hop finds J. C. Reed's first half; every other share passed on again and goes unfound.
+  await expect(section.getByRole('status')).toHaveText('One hop finds 1 of 8 owners.');
+  await expect(section.locator('[data-one-hop-owner]')).toHaveText(['J. C. Reed 1/2']);
+  await expect(section.locator('[data-one-hop-missing]')).toHaveText('Not found 1/2');
+  // The two patterns differ by the quantifier only, and the every-hop one is holdings.cypher's.
+  await expect(section.locator('code')).toHaveText(['-[:PASSED_TO]->{0,1}', every]);
+  await expect(section.locator('mark')).toHaveText(['{0,1}', '{0,30}']);
+  // The real bar still follows every death.
+  await expect(page.locator('[data-holdings-asof="1920-12-31"] > li')).toHaveCount(8);
+  await expect(page.locator('[data-owner="jc-reed"]')).toHaveAttribute('data-num', '5');
+  await expectAccessible(page, testInfo);
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(section).toHaveCount(0);
+});
+
+test('one hop only reads the date and the family on screen', async ({ page }) => {
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'One hop only', exact: true }).click();
+  const status = compare(page).getByRole('status');
+  await expect(status).toHaveText('One hop finds 1 of 8 owners.');
+
+  // Before the 1920 death only the first death has happened, so one hop finds every owner.
+  await page.getByRole('slider', { name: 'Year' }).press('ArrowLeft');
+  await expect(page.locator('[data-holdings-asof="1919-12-31"]')).toBeVisible();
+  await expect(status).toHaveText(`One hop finds all ${reed.expected['1899-12-31'].length} owners.`);
+  await page.getByRole('slider', { name: 'Year' }).press('ArrowRight');
+  await expect(status).toHaveText('One hop finds 1 of 8 owners.');
+
+  // An edit re-reads the edited graph: the late heir makes nine owners, and one hop still finds one.
+  await page.getByRole('button', { name: 'Add a late heir' }).click();
+  await page.getByRole('dialog', { name: 'Add a late heir' }).getByRole('button', { name: 'Yes', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('9 owners');
+  await expect(status).toHaveText('One hop finds 1 of 9 owners.');
+});
+
+test('one hop only compares nothing on a date the land refuses, and a family with no worked-out death has none', async ({ page }) => {
+  await page.goto('./#/?asof=1920-06-01');
+  await expectReady(page);
+  await expect(page.locator('[data-holdings-asof="1920-06-01"]').getByText('as_of_unclear', { exact: true })).toBeVisible();
+  // The switch stays in place along the timeline, but there are no shares to compare on this date.
+  const toggle = page.getByRole('button', { name: 'One hop only', exact: true });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(compare(page)).toHaveCount(0);
+  await expect(page.getByRole('alert').filter({ hasText: 'one-hop' })).toHaveCount(0);
+  // A clear date reads it.
+  await page.getByRole('slider', { name: 'Year' }).press('End');
+  await expect(compare(page).getByRole('status')).toHaveText('One hop finds 1 of 8 owners.');
+
+  await page.goto('./#/?family=bell-v-carter');
+  await expectReady(page);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'One hop only', exact: true })).toHaveCount(0);
+});
+
+test('the comparison stays on screen through a replay', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'One hop only', exact: true }).click();
+  await expect(compare(page).getByRole('status')).toHaveText('One hop finds 1 of 8 owners.');
+  const replayLabel = await page.locator('.replay-action').textContent();
+
+  // Sample every frame of the replay: the comparison never leaves, and the start (the first holding,
+  // before any death) is its own one owner.
+  const frames = await page.evaluate(async (replayLabel) => {
+    const button = document.querySelector<HTMLButtonElement>('.replay-action')!;
+    const seen: { year: string; shown: boolean; text: string }[] = [];
+    button.click();
+    let finished = false;
+    do {
+      await new Promise(requestAnimationFrame);
+      const section = document.querySelector('[aria-label="One hop against every hop"]');
+      seen.push({
+        year: document.querySelector('.date-slider label strong')?.textContent ?? '',
+        shown: !!section,
+        text: section?.querySelector('[role="status"]')?.textContent ?? '',
+      });
+      finished = button.textContent === replayLabel && seen.length > 10;
+    } while (!finished && seen.length < 2000);
+    return seen;
+  }, replayLabel);
+  expect(frames.length).toBeGreaterThan(10);
+  expect(frames.filter(({ shown }) => !shown)).toEqual([]);
+  expect(new Set(frames.map(({ text }) => text))).toEqual(new Set([
+    'One hop finds 1 of 8 owners.', 'One hop finds the one owner.', 'One hop finds all 2 owners.',
+  ]));
+});

@@ -1,0 +1,42 @@
+.one-hop { display: grid; gap: var(--s-2); margin-block-start: var(--s-3); }
+.one-hop-switch {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--tap);
+  padding-inline: var(--s-3);
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 var(--fs-micro) / 1.4 var(--mono);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+/* The box shows the switch's state by shape as well as by fill. */
+.one-hop-switch::before { content: ''; flex: 0 0 14px; height: 14px; border: 1px solid var(--ink); background: var(--paper); }
+.one-hop-switch[aria-pressed="true"]::before { background: var(--ink); box-shadow: inset 0 0 0 3px var(--paper); }
+.one-hop-switch:hover { border-color: var(--ink); }
+.one-hop section { display: grid; gap: var(--s-2); padding: var(--s-3); border: 1px dashed var(--ink); }
+.one-hop section[aria-busy="true"] { opacity: 0.6; }
+.one-hop-count { margin: 0; font-weight: 700; }
+.one-hop-strip { display: grid; height: 22px; border: 1px solid var(--ink); }
+.one-hop-strip > span { min-width: 0; box-shadow: inset -1px 0 var(--ink); }
+.one-hop-rows { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin: 0; padding: 0; list-style: none; }
+.one-hop-rows li { display: inline-flex; align-items: center; gap: var(--s-2); overflow-wrap: anywhere; }
+.one-hop-patterns {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--s-1) var(--s-3);
+  margin: 0;
+  color: var(--quiet);
+  font-size: var(--fs-micro);
+}
+.one-hop-patterns dd { margin: 0; }
+.one-hop-patterns code { font-family: var(--mono); overflow-wrap: anywhere; }
+.one-hop-patterns mark { background: var(--lime); color: var(--ink); }
+
+@media (forced-colors: active) {
+  .one-hop-strip > [data-pattern] { forced-color-adjust: none; }
+  .one-hop-switch[aria-pressed="true"]::before { background: ButtonText; }
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'preact/compat';
 import type { FamilyExport } from '../engine/export-types';
 import type { Refusal, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
+import type { Holding } from '../engine/verify';
 import type { LandCrossing } from '../motion/land-motion';
 import { ActionBlock } from './ActionBlock';
 import { AnswerHeadline } from './AnswerHeadline';
@@ -18,6 +19,7 @@ import { LandBar } from './LandBar';
 import { LateHeirConfirm, type Eligibility } from './LateHeirConfirm';
 import { LateHeirReplay, lateHeirId } from './LateHeirReplay';
 import { ModelTestTable } from './ModelTestTable';
+import { OneHopCompare } from './OneHopCompare';
 import { PathView } from './PathView';
 import { RefusalCatalog } from './RefusalCatalog';
 import { RefusalToast } from './RefusalToast';
@@ -110,6 +112,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const [editFailed, setEditFailed] = useState(false);
   const [undo, setUndo] = useState<{ asof: string; edited: boolean }>();
   const [comparison, setComparison] = useState<{ before: Snapshot; newHeir?: string }>();
+  // One hop only: what holdings.cypher finds at {0,1}, read for the snapshot on screen.
+  const [oneHopOn, setOneHopOn] = useState(false);
+  const [oneHopRead, setOneHopRead] = useState<{ snapshot: Snapshot; rows?: Holding[] }>();
   const [crossing, setCrossing] = useState<LandCrossing>();
   const [joining, setJoining] = useState<string[]>([]);
   const finishCrossing = useCallback((finished: LandCrossing) => {
@@ -153,6 +158,24 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // The start names no date: the CLI calls Frady's start before its record, and the shares are
   // simply the first holding.
   const displayDate = atStart ? undefined : shownDate;
+  // One hop only belongs to a court family with recorded deaths. It stays in place on every step of
+  // the timeline, so the bar does not move as the replay or the slider goes; a date the land refuses
+  // has no shares to compare, so it shows no comparison.
+  const canSwitch = !privateFamily && !stoppedFamily && firstYear !== undefined;
+  const canCompare = canSwitch && !unclear && rows.length > 0;
+  useEffect(() => {
+    if (!oneHopOn || !canCompare) return;
+    let live = true;
+    const asked = snapshot;
+    send({ kind: 'one_hop', asof: asked.asof }).then((reply) => {
+      if (!live) return;
+      setOneHopRead({ snapshot: asked, rows: reply.kind === 'one_hop' && reply.asof === asked.asof ? reply.rows : undefined });
+    }, () => { if (live) setOneHopRead({ snapshot: asked }); });
+    return () => { live = false; };
+  }, [oneHopOn, canCompare, snapshot, send]);
+  // Until the snapshot on screen has its own read, the last read stays, marked busy, so the
+  // comparison does not blink out at every step.
+  const oneHopPending = oneHopRead !== undefined && oneHopRead.snapshot !== snapshot;
   const landHref = familyRoute('/', routeFamilyId);
   const worksheetHref = familyRoute('/worksheet', routeFamilyId);
   const reedExamples = !privateFamily && !routeFamilyId;
@@ -449,6 +472,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         restoreFocusLater(() => lateHeirOpener.current, () => document.querySelector('dialog.late-heir-confirm'));
       }} />}
     {failed && <p role="alert">The date did not update.</p>}
+    {canSwitch && <OneHopCompare on={oneHopOn} toggle={() => setOneHopOn(!oneHopOn)}
+      rows={canCompare ? oneHopRead?.rows : undefined} busy={oneHopPending}
+      owners={oneHopRead?.snapshot.rows.length ?? 0} names={names}
+      failed={canCompare && !!oneHopRead && !oneHopPending && !oneHopRead.rows} />}
     {!unclear && comparison && !comparison.before.unclear.length && <LateHeirReplay before={comparison.before.rows} after={rows} names={names}
       newHeir={comparison.newHeir} dismiss={() => setComparison(undefined)} />}
     <WorksheetHref.Provider value={worksheetHref}><LandBar rows={snapshot.rows} asof={displayDate} names={names} newHeir={comparison?.newHeir}
