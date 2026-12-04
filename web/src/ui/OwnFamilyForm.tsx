@@ -67,14 +67,12 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
   // a widow nobody asked about, and a row that briefly adds a second widow doesn't erase it.
   const [electionChoice, setElectionChoice] = useState<{ answer: FamilyFileValues['electionAnswer']; widows: string }>(
     { answer: '', widows: '' });
-  // Set when a file opens: its answer is taken as the widows' the opened family shows.
-  const [opened, setOpened] = useState(0);
+
   const [exampleLoads, setExampleLoads] = useState(0);
   const [exampleYear, setExampleYear] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const election = useRef<HTMLSelectElement>(null);
-  const adoptOpenedAnswer = useRef(false);
   const focusedExample = useRef(0);
   const busy = pending !== undefined;
   useLayoutEffect(() => { heading.current?.focus(); }, []);
@@ -97,7 +95,10 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
   const conflictingSex = sexConflict(marriages);
   const submitError = error === duplicateMarriage ? duplicateMarriageError : error;
   const dates = deathSpan(death);
-  const status = dates && !duplicateMarriageError ? ownFamilyStatus({
+  // A marriage of the first holder's entered twice blocks her status. A duplicate among the heirs'
+  // marriages doesn't touch it, so it can't hide her widow or drop the widow's election.
+  const holderDuplicate = repeatedMarriage(marriages.filter(({ partner }) => partner === holderId));
+  const status = dates && !holderDuplicate ? ownFamilyStatus({
     decedent: holderId, death: dates, heirs, marriages: holderMarriages(marriages, holderId), children,
     eraNeedsElection: electionEras?.some(({ start, end }) => start <= dates[0] && (!end || dates[1] < end)) ?? false,
   }) : undefined;
@@ -167,13 +168,6 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     if (error === duplicateMarriage && !duplicateMarriageError) setError('');
   }, [error, duplicateMarriageError]);
 
-  useLayoutEffect(() => {
-    // The first render after a file opens: its saved answer was given for these widows. With no
-    // qualifying widow here, it belongs to nobody and never shows.
-    if (!adoptOpenedAnswer.current) return;
-    adoptOpenedAnswer.current = false;
-    setElectionChoice((choice) => ({ ...choice, widows: widowKey }));
-  }, [widowKey, opened]);
 
   useLayoutEffect(() => {
     if (focusedExample.current === exampleLoads || !election.current) return;
@@ -202,6 +196,8 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       const heirNumber = (id: string) => heirNumbers.get(id) ?? 0;
       const text = serializeFamilyFile({
         holder, tract, share, death, electionAnswer,
+        // The widows the answer was given for, so it opens only for them.
+        ...(electionAnswer ? { electionFor: qualifyingWidowIds.map(heirNumber) } : {}),
         heirs: heirs.map(savedHeir),
         marriages: savedMarriages(marriages, holderId, heirNumber),
         children: children.map(({ child, parent, eligible }) => ({
@@ -250,10 +246,9 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       setHeirs(openedHeirs);
       setMarriages(opened);
       setChildren(openedChildren);
-      // The saved answer belongs to the widows this file's family shows once it renders.
-      adoptOpenedAnswer.current = true;
-      setElectionChoice({ answer: values.electionAnswer, widows: '' });
-      setOpened((count) => count + 1);
+      // The saved answer belongs to the widows the file names. A file that names none opens with no answer.
+      const widows = values.electionFor?.map(heirId).sort();
+      setElectionChoice({ answer: widows ? values.electionAnswer : '', widows: widows ? JSON.stringify(widows) : '' });
       focusedExample.current = 0;
       setExampleLoads(0);
       setExampleYear('');
@@ -419,7 +414,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
           <label>First holder share <input name="share" value={share} required maxLength={familyFieldLimits.share} placeholder="1/1"
             onInput={(event) => setShare(event.currentTarget.value)} /></label>
           <label>Date of death or range <input name="death" value={death} required maxLength={familyFieldLimits.death} placeholder="YYYY-MM-DD or two dates"
-            onInput={(event) => setDeath(event.currentTarget.value)} /></label>
+            onInput={(event) => { setDeath(event.currentTarget.value); setRefusal(undefined); }} /></label>
         </div>
       </fieldset>
       <fieldset disabled={busy}>
@@ -432,12 +427,15 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
               <label>Name or role <input required maxLength={familyFieldLimits.name} value={heir.name} {...privateText}
                 onInput={(event) => { update({ name: event.currentTarget.value }); clearConsent(heir.id); setRefusal(undefined); }} /></label>
               <label>Survival evidence <select required value={heir.evidence}
-                onChange={(event) => update({ evidence: event.currentTarget.value as Heir['evidence'], dayTo: undefined })}>
+                onChange={(event) => {
+                  update({ evidence: event.currentTarget.value as Heir['evidence'], dayTo: undefined });
+                  setRefusal(undefined);
+                }}>
                 <option value="">Choose evidence</option><option value="alive">Known alive on</option><option value="died">Died on</option>
               </select></label>
               <label>Evidence date <input name={`evidence-date-${heir.id}`} type="date" required value={heir.day}
                 min="0001-01-01" max="9999-12-31"
-                onInput={(event) => update({ day: event.currentTarget.value, dayTo: undefined })} /></label>
+                onInput={(event) => { update({ day: event.currentTarget.value, dayTo: undefined }); setRefusal(undefined); }} /></label>
             </div>
             {heir.evidence === 'died' && heir.dayTo && <p class="own-range" data-death-range>
               Died between {dateText(heir.day)} and {dateText(heir.dayTo)}, as the record gives it. Changing the date makes it exact.

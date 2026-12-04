@@ -5215,3 +5215,21 @@ One entry per change: what changed, why, and how it was checked.
   - a card leaves on a sex change and on a rename.
 
   The existing election tests (retyped date, a non-qualifying spouse, a changed spouse, a different spouse qualifying) still describe the same behaviour.
+
+### Save whose widow's election a family file holds
+
+- What: a saved family file now names the widows its election answer was given for, as `electionFor` heir row numbers, and opening a file uses the answer only when those are the first holder's widows as the family shows them. A file without `electionFor`, as every file saved before today is, opens with the election unanswered. Also:
+  - the first holder's status (her widows, her election question) is blocked only by a duplicate among her own marriages, not by a duplicate among the heirs' marriages;
+  - a refusal card leaves when the death date or an heir's survival evidence changes.
+
+  `docs/family-format.md` and the round-trip fixture say the same.
+- Why: Codex's third review, at 40ef0b5, found:
+  - (high) a file saved by the older page held an answer with no widow named, and opening it took that answer for whoever the widow was now;
+  - (medium) an unrelated duplicate marriage blanked the widow set while saving and dropped a correct answer;
+  - (low) a date change could leave a card whose "Fix this" pointed at another spouse.
+- Checked: a vitest round-trips `electionFor` and refuses a widow outside the heir list or a list with no answer. Playwright checks:
+  - the 1899 family opens with "Unknown" when its file has no `electionFor`;
+  - the widow's answer stays, and saves, while an heir's marriage is entered twice;
+  - a card leaves on a death date change and on an evidence date change.
+
+  `web/tests/fixtures/family-file-roundtrip.py --check` is current, and the 1899 save and reopen test compares with the regenerated fixture.

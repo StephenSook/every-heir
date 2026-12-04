@@ -45,6 +45,15 @@ test("round-trips a marriage to an heir as partner, and reads a file without it 
   expect(parseFamilyFile(serializeFamilyFile(family)).marriages[0]).not.toHaveProperty('partner');
 });
 
+test("keeps which widows an election answers for, and refuses a widow outside the heir list", () => {
+  const values: FamilyFileValues = { ...family, electionFor: [1] };
+  expect(parseFamilyFile(serializeFamilyFile(values))).toEqual(values);
+  expect(() => parseFamilyFile(JSON.stringify({ ...file, electionFor: [4] })))
+    .toThrow('The election names a widow outside the heir list.');
+  expect(() => parseFamilyFile(JSON.stringify({ ...file, electionAnswer: '', electionFor: [1] })))
+    .toThrow('The election names its widows but has no answer.');
+});
+
 test('round-trips a family with no heir or link rows', () => {
   const values: FamilyFileValues = { ...family, heirs: [], marriages: [], children: [], electionAnswer: '' };
   expect(parseFamilyFile(serializeFamilyFile(values))).toEqual(values);

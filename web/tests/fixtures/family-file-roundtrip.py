@@ -53,6 +53,13 @@ def saved_file() -> dict[str, Any]:
             row = {"name": person["name"], "evidence": "alive", "day": person["alive_on"]}
         heirs.append(row)
     number = {heir: i + 1 for i, heir in enumerate(heir_ids)}
+    answer = holder.get("spouse_election") or ""
+    # The widows the answer is for: the first holder's wives who outlived the last day he died.
+    widows = [
+        number[s]
+        for s in spouses
+        if people[s]["sex"] == "F" and (people[s].get("died_from") or "9999") > holder["died_to"]
+    ]
     death = holder["died_from"]
     if holder["died_to"] != death:
         death = f"{death} to {holder['died_to']}"
@@ -69,7 +76,8 @@ def saved_file() -> dict[str, Any]:
         "children": [
             {"child": number[c], "parent": "first-holder", "eligible": "yes"} for c in children
         ],
-        "electionAnswer": holder.get("spouse_election") or "",
+        "electionAnswer": answer,
+        **({"electionFor": widows} if answer else {}),
     }
 
 

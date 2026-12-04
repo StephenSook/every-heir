@@ -21,6 +21,9 @@ export type FamilyFileValues = {
   marriages: { spouse: number; sex: '' | 'F' | 'M'; partner?: number }[];
   children: { child: number; parent: number | typeof firstHolder; eligible: '' | 'yes' | 'no' }[];
   electionAnswer: '' | 'child_part' | 'dower' | 'none';
+  // The heir row numbers of the widows the answer was given for. A file without it, as every file
+  // before 2026-12-04 is, opens with no answer, so nobody's answer passes to another widow.
+  electionFor?: number[];
 };
 
 // An heir row as the file stores it, and back. A death range from the record is kept as died_to.
@@ -131,7 +134,15 @@ function readFamilyValues(values: Record<string, unknown>): FamilyFileValues {
   });
   const electionAnswer = readChoice(values.electionAnswer, ['', 'child_part', 'dower', 'none'],
     "The widow's election answer is invalid.");
-  return checkedFields(values, { holder, tract, share, death, heirs, marriages, children, electionAnswer }, 'This family file');
+  const fields = { holder, tract, share, death, heirs, marriages, children, electionAnswer };
+  if (values.electionFor === undefined) return checkedFields(values, fields, 'This family file');
+  const electionFor = readList(values.electionFor, 'The election widows').map((value) =>
+    readHeirNumber(value, heirs.length, 'The election names a widow outside the heir list.'));
+  if (!electionAnswer) throw new Error('The election names its widows but has no answer.');
+  if (!electionFor.length || new Set(electionFor).size !== electionFor.length) {
+    throw new Error('The election needs each of its widows once.');
+  }
+  return checkedFields(values, { ...fields, electionFor }, 'This family file');
 }
 
 export function parseFamilyFile(text: string): FamilyFileValues {
