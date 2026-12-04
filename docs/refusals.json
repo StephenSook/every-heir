@@ -78,7 +78,7 @@
       "when": [
         "settle"
       ],
-      "reason": "A grandchild or later descendant was born after this person died. That case is not built yet, so the engine does not settle this death.",
+      "reason": "A grandchild, a later descendant or another relative was born after this person died. That case is not built yet, so the engine does not settle this death.",
       "fix": "Check the birth date."
     },
     {
@@ -230,8 +230,8 @@
       "when": [
         "settle"
       ],
-      "reason": "No spouse or descendant survived. Other relatives, such as parents and siblings, are not covered yet.",
-      "fix": "Nothing you can add changes this. This case is not built yet."
+      "reason": "No spouse, descendant or other relative in the record survived. For a death before 1998 the rules here cover only a spouse and descendants.",
+      "fix": "For a death from 1998 on, add any relative the record shows survived, with the family links to them. For an earlier death nothing you can add changes this."
     },
     {
       "code": "no_living_descendants",
@@ -262,8 +262,8 @@
       "when": [
         "settle"
       ],
-      "reason": "A child was born after this person died. Children born after a death are not built yet.",
-      "fix": "Nothing you can add changes this. This case is not built yet."
+      "reason": "A child was born after this person died. From 1998 on such a child counts when the record shows the birth within ten months of the death and 120 hours of life after it. For an earlier death that case is not built yet.",
+      "fix": "Check the child's birth date, and add a day the child was known to be alive."
     },
     {
       "code": "rule_date_disputed",
@@ -382,7 +382,7 @@
       "when": [
         "settle"
       ],
-      "reason": "Someone descends from this person by more than one line. That case is not built yet.",
+      "reason": "Someone descends from this person, or from the relatives who would inherit, by more than one line. That case is not built yet.",
       "fix": "Nothing you can add changes this. This case is not built yet."
     },
     {

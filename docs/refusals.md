@@ -38,17 +38,17 @@ A death is checked in steps. A missing death date, a problem with its rule era, 
 | `all_children_predeceased` | Every child died before this person and no spouse survived. The rule for that case, where the nearest relatives take, is not built yet. | Nothing you can add changes this. The engine stops here instead of guessing. |
 | `already_settled` | This death's shares are already worked out. | Edit the fact you want to change. The engine replays every death it already worked out. |
 | `birth_unclear` | A descendant's birth dates overlap the death, so the record does not show whether they were born before it. | Narrow the birth dates if the record supports it. The engine will not guess. |
-| `born_after` | A grandchild or later descendant was born after this person died. That case is not built yet, so the engine does not settle this death. | Check the birth date. |
+| `born_after` | A grandchild, a later descendant or another relative was born after this person died. That case is not built yet, so the engine does not settle this death. | Check the birth date. |
 | `chain_too_deep` | A share would pass through more than 30 deaths in a row, more than the engine follows. | Nothing you can add changes this. The engine stops rather than cut a share's path short. |
 | `descent_too_deep` | Someone sits more than 30 generations below this person, more than the engine follows. | Nothing you can add changes this. The engine stops rather than leave someone out. |
 | `election_unknown` | The record does not say whether the widow took dower or a child's part, and this era's rule depends on that choice. | Add the widow's election if the record states it. |
 | `era_span` | The death dates cross the start of a new rule, so the engine cannot tell which rule applies. | Narrow the death dates if the record supports it. |
 | `no_death_date` | This person has no recorded date of death. | Add a death date or range from the record. |
 | `no_era` | No rule has been entered for a death on these dates. | Nothing you can add changes this. This period is not covered yet. |
-| `no_heirs_in_scope` | No spouse or descendant survived. Other relatives, such as parents and siblings, are not covered yet. | Nothing you can add changes this. This case is not built yet. |
+| `no_heirs_in_scope` | No spouse, descendant or other relative in the record survived. For a death before 1998 the rules here cover only a spouse and descendants. | For a death from 1998 on, add any relative the record shows survived, with the family links to them. For an earlier death nothing you can add changes this. |
 | `no_living_descendants` | No descendant is shown living, so the equal-split comparison has no one to split among. | Add a date when they were known to be alive, if the record shows one. |
 | `not_person_checked` | This rule's quotes have no recorded check yet, so results do not use it. | Nothing you can add changes this. The rule's quotes have to be checked first. |
-| `posthumous_child` | A child was born after this person died. Children born after a death are not built yet. | Nothing you can add changes this. This case is not built yet. |
+| `posthumous_child` | A child was born after this person died. From 1998 on such a child counts when the record shows the birth within ten months of the death and 120 hours of life after it. For an earlier death that case is not built yet. | Check the child's birth date, and add a day the child was known to be alive. |
 | `rule_date_disputed` | The start date of this rule is disputed: the 1968 act has no effective date, and Seymour v. Presley (1977) applies the old rule to deaths before July 1, 1969. | Nothing you can add changes this. The engine does not settle deaths in this period. |
 | `share_arithmetic_out_of_range` | A share's numbers grew too large to work out exactly. | Nothing you can add changes this. The engine stops rather than round. |
 | `share_out_of_bounds` | A worked-out share is not above 0 and at most 1, so the rule's values cannot be right. | Nothing you can add changes this. The rule needs fixing. |
@@ -58,7 +58,7 @@ A death is checked in steps. A missing death date, a problem with its rule era, 
 | `spouse_born_after` | A spouse's recorded birth comes after this person died, so they can't have been married at the death. The engine does not settle it. | Check the spouse's birth date and the marriage. |
 | `spouse_not_covered` | This era's rule covers widows only, and this spouse is not recorded as one. | Check the spouse's sex in the record. |
 | `survivorship_unclear` | The record does not show whether someone outlived the person who died. | Add a date when they were known to be alive, if the record shows one. |
-| `two_lines_of_descent` | Someone descends from this person by more than one line. That case is not built yet. | Nothing you can add changes this. This case is not built yet. |
+| `two_lines_of_descent` | Someone descends from this person, or from the relatives who would inherit, by more than one line. That case is not built yet. | Nothing you can add changes this. This case is not built yet. |
 | `two_spouses` | More than one spouse survived. That case is not built yet. | Check the marriages in the record. |
 | `unverified_era` | This rule isn't verified yet. Its quotes don't check against their source, or its statute wording hasn't been read. | Nothing you can add changes this. The rule has to check first. |
 | `unverified_survivorship_rule` | This survivorship rule's quote does not check against its source. | Nothing you can add changes this. The rule has to check first. |

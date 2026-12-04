@@ -5736,3 +5736,16 @@ One entry per change: what changed, why, and how it was checked.
   - `docs/remote-heirs/` has one page per rule (nearest-degree, parents, siblings, nieces and nephews, half-blood, grandparents, uncles and aunts, first cousins, remote degrees, after-born children). Each holds the quote word for word, exactly what the engine does with it for a port to match, the refusals, and the families that exercise it, plus an index page.
 - Why: the web builder ports this to `settle.ts` and the mobile lane to `Settle.kt` and `Settle.swift` for build 12, and each proves parity on these families.
 - Checked: `tests/test_remote_vectors.py` checks that the file is a fresh build, every share rule is exercised and so are the refusals, the half-blood, after-born and simultaneous-death lines appear, each page quotes its rule word for word from `rules/georgia.json`, every family a page names exists, every family is named by a page whose rule it settles by, and every vector is marked test data.
+
+### Reword the refusals the nearest-degree rule changed, and keep the model test's prompts as sent
+
+- What:
+  - The refusal catalog (`src/everyheir/refusals.py`, written to `docs/refusals.json` and `docs/refusals.md`) now says what four codes mean after this change:
+    - `no_heirs_in_scope`: no spouse, descendant or other relative in the record survived, and before 1998 only a spouse and descendants are covered. The fix is to add a surviving relative from 1998 on.
+    - `posthumous_child`: from 1998 a child born after the death counts within the quoted terms, and before 1998 it isn't built. The fix is to check the birth date and add a day the child was alive.
+    - `born_after` now names other relatives too, and `two_lines_of_descent` names the relatives who would inherit.
+  - Still 53 codes.
+  - The model test was registered with the old words, so `REGISTERED_WORDING` keeps them for those four codes, as it does for `not_person_checked`.
+  - `modeltest/facts.py` leaves the nine new quotes out of the prompts (`LATER_QUOTES`), as `LATER_CODES` does for a later code, so every registered prompt stays byte for byte as sent.
+- Why: the catalog said other relatives and posthumous children weren't covered, which is no longer true for the 1998 and 2022 eras.
+- Checked: `tests/test_refusals.py`, `tests/test_refusals_page.py`, `tests/test_mcp_server.py` (every recorded arm B run replays unchanged), `tests/test_modeltest_offline.py` (the committed prompts are the ones the code sends) and `tests/test_check_wording.py` pass.

@@ -26,9 +26,27 @@ ALIVE_FIX = "Add a date when they were known to be alive, if the record shows on
 # Its prompts and tool replies were sent with these words, so they keep them. Everything else,
 # the catalog included, uses WORDING.
 REGISTERED_WORDING: dict[str, tuple[str, str]] = {
+    "born_after": (
+        "A grandchild or later descendant was born after this person died. That case is not"
+        " built yet, so the engine does not settle this death.",
+        "Check the birth date.",
+    ),
+    "no_heirs_in_scope": (
+        "No spouse or descendant survived. Other relatives, such as parents and siblings, are"
+        " not covered yet.",
+        NO_FAMILY_FIX + " This case is not built yet.",
+    ),
     "not_person_checked": (
         "A person has not checked this rule's quotes yet, so results do not use it.",
         NO_FAMILY_FIX + " A person has to check the rule first.",
+    ),
+    "posthumous_child": (
+        "A child was born after this person died. Children born after a death are not built yet.",
+        NO_FAMILY_FIX + " This case is not built yet.",
+    ),
+    "two_lines_of_descent": (
+        "Someone descends from this person by more than one line. That case is not built yet.",
+        NO_FAMILY_FIX + " This case is not built yet.",
     ),
 }
 
@@ -71,8 +89,8 @@ WORDING: dict[str, tuple[str, str]] = {
         "Narrow the birth dates if the record supports it. The engine will not guess.",
     ),
     "born_after": (
-        "A grandchild or later descendant was born after this person died. That case is not"
-        " built yet, so the engine does not settle this death.",
+        "A grandchild, a later descendant or another relative was born after this person died."
+        " That case is not built yet, so the engine does not settle this death.",
         "Check the birth date.",
     ),
     "spouse_born_after": (
@@ -163,9 +181,10 @@ WORDING: dict[str, tuple[str, str]] = {
         NO_FAMILY_FIX + " This period is not covered yet.",
     ),
     "no_heirs_in_scope": (
-        "No spouse or descendant survived. Other relatives, such as parents and siblings, are"
-        " not covered yet.",
-        NO_FAMILY_FIX + " This case is not built yet.",
+        "No spouse, descendant or other relative in the record survived. For a death before"
+        " 1998 the rules here cover only a spouse and descendants.",
+        "For a death from 1998 on, add any relative the record shows survived, with the family"
+        " links to them. For an earlier death nothing you can add changes this.",
     ),
     "no_living_descendants": (
         "No descendant is shown living, so the equal-split comparison has no one to split among.",
@@ -181,8 +200,10 @@ WORDING: dict[str, tuple[str, str]] = {
         "Settle that death before asking for shares on that date.",
     ),
     "posthumous_child": (
-        "A child was born after this person died. Children born after a death are not built yet.",
-        NO_FAMILY_FIX + " This case is not built yet.",
+        "A child was born after this person died. From 1998 on such a child counts when the"
+        " record shows the birth within ten months of the death and 120 hours of life after it."
+        " For an earlier death that case is not built yet.",
+        "Check the child's birth date, and add a day the child was known to be alive.",
     ),
     "settle_first": (
         "The deaths are not settled yet, so the graph has no owners to read.",
@@ -228,7 +249,8 @@ WORDING: dict[str, tuple[str, str]] = {
         "Check the shares entered for this tract.",
     ),
     "two_lines_of_descent": (
-        "Someone descends from this person by more than one line. That case is not built yet.",
+        "Someone descends from this person, or from the relatives who would inherit, by more"
+        " than one line. That case is not built yet.",
         NO_FAMILY_FIX + " This case is not built yet.",
     ),
     "two_spouses": (
