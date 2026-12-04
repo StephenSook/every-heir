@@ -5544,4 +5544,14 @@ One entry per change: what changed, why, and how it was checked.
   - The engine digest moved (`docs/CHANGES-AFTER-SEAL.md`), and both store files are rebuilt, because the ontology lives inside them. `data/every-heir.rl`'s SHA-256 changes once, here, and the phones re-pin it in their re-bundle.
   - `tests/test_check_wording.py`'s allowlist now holds only records kept as they were: the recorded MCP session, the vector family names, the rules hash logs, this changelog and the test itself. The refusal code `not_person_checked` keeps its name, and the pattern doesn't match an underscore.
 - Why: part B of the plan audit's fix. The ontology and the engine still read as a person checking each era.
-- Checked: `tests/test_check_wording.py` passes with the shorter allowlist. No share, refusal code or holding changed: the exports, court results and vectors moved only in their digest, except the ontology text in `rules-only.json` and two messages in `core-vectors.json`.
+- Checked: `tests/test_check_wording.py` passes with the shorter allowlist. No share, refusal code or holding changed: the exports, court results and vectors moved only in their digest, except three places in `rules-only.json` (the ontology's text, its note, and the `ga-1968-gap` era's check problem, now "no recorded check covers quotes") and two messages in `core-vectors.json`.
+
+### Catch the phrase across a line break, and keep only the vector names out
+
+- What:
+  - `tests/test_check_wording.py` matches the phrase across a line break, which found one more in `src/everyheir/vectors.py`'s docstring, now reworded.
+  - It lets through only the three vector family names the phones key on, and still reads the rest of each vector file.
+  - It never opens the sealed court answers.
+  - `web/src/evidence/store.json` and Android's `StoreParityTest` pin the rebuilt store's SHA-256.
+- Why: a Codex review of the change above. It found the wrapped phrase, a whole-file exemption that would also have hidden a refusal message, the web build's stale store pin and the Android test's stale hash.
+- Checked: `tests/test_check_wording.py` (with a wrapped-line case) and `tests/test_web_store_evidence.py` pass.
