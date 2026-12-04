@@ -114,12 +114,19 @@ internal data class FamilySnapshot(
     val canUndo: Boolean,
     val own: Boolean = false,
     private val assumptionsByDeath: Map<String, List<String>> = emptyMap(),
+    private val noSpouseByDeath: Map<String, String> = emptyMap(),
 ) {
     val recordDate: CivilDate? get() = people.mapNotNull { it.aliveOn }.maxOrNull()
     val latestSettledIndex: Int get() = days.indexOfLast { it.moment.settled }
 
     /** What the engine assumed for this death, in the engine's order. */
     fun assumptions(transfer: Transfer): List<String> = assumptionsByDeath[transfer.from].orEmpty()
+
+    /**
+     * The page's line for an entered family's heir who died in no marriage: the death settles as if
+     * no spouse survived. Shown before the engine's assumptions.
+     */
+    fun noSpouse(transfer: Transfer): String? = noSpouseByDeath[transfer.from]
 }
 
 internal enum class ChildEligibility { Yes, No, Unknown }
@@ -550,7 +557,18 @@ internal class FamilyStore(
             }
             Land(moment, holdings)
         }
-        return FamilySnapshot(tract.name, version, digest, days, people, verificationFailure, canUndo, own, assumptionsByDeath)
+        // The page's line for each settled death of an entered family's heir who is in no marriage
+        // (web/src/ui/marriages.ts, noSpouseLines): the engine settles it as if no spouse survived.
+        // A first holder's death never gets it.
+        val holderIds = holders.map { it.text("person") }.toSet()
+        val noSpouse = if (!own) emptyMap() else transfers.keys.filter { it !in holderIds }.filter { id ->
+            queries.run(conn, "spouses", mapOf("x" to id)).isEmpty()
+        }.associateWith { id ->
+            "No surviving spouse was entered for ${peopleById[id]?.text("name") ?: id}. This assumes none survived."
+        }
+        return FamilySnapshot(
+            tract.name, version, digest, days, people, verificationFailure, canUndo, own, assumptionsByDeath, noSpouse,
+        )
     }
 
     private fun readAsOfRefusal(

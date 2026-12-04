@@ -99,7 +99,7 @@ internal fun EveryHeir(model: FamilyViewModel) {
         if (worksheet != null) {
             WorksheetScreen(worksheet, model.worksheetShare, { shareLauncher.launch(it) }, model::closeWorksheet)
         } else if (holding != null) {
-            SharePathsScreen(holding, snapshot::assumptions) { pathOwner = null }
+            SharePathsScreen(holding, snapshot::assumptions, snapshot::noSpouse) { pathOwner = null }
         } else {
             LandScreen(snapshot, land, model, {
                 model.clearReport()
@@ -594,7 +594,9 @@ private fun WorksheetScreen(worksheet: OpenWorksheet, share: WorksheetShare, lau
             if (refusal == null) {
                 MicroLabel("Owners")
                 for (holding in land.holdings) {
-                    HoldingPaths(holding, "sheet-owner-${holding.owner.id}", snapshot::assumptions, worksheet = true)
+                    HoldingPaths(
+                        holding, "sheet-owner-${holding.owner.id}", snapshot::assumptions, snapshot::noSpouse, worksheet = true,
+                    )
                 }
                 LimitLine()
             } else {
@@ -623,11 +625,13 @@ private fun WorksheetScreen(worksheet: OpenWorksheet, share: WorksheetShare, lau
 }
 
 @Composable
-private fun SharePathsScreen(holding: Holding, assumptions: (Transfer) -> List<String>, back: () -> Unit) {
+private fun SharePathsScreen(
+    holding: Holding, assumptions: (Transfer) -> List<String>, noSpouse: (Transfer) -> String?, back: () -> Unit,
+) {
     Column {
         DocumentHeader("Share paths", back)
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
-            HoldingPaths(holding, "share-paths", assumptions)
+            HoldingPaths(holding, "share-paths", assumptions, noSpouse)
         }
     }
 }
@@ -645,7 +649,8 @@ private fun DocumentHeader(title: String, back: () -> Unit) {
 
 @Composable
 private fun HoldingPaths(
-    holding: Holding, tag: String, assumptions: (Transfer) -> List<String>, worksheet: Boolean = false,
+    holding: Holding, tag: String, assumptions: (Transfer) -> List<String>, noSpouse: (Transfer) -> String?,
+    worksheet: Boolean = false,
 ) {
     Column(
         Modifier.fillMaxWidth().testTag(tag).border(1.dp, Palette.rule).padding(12.dp),
@@ -683,6 +688,9 @@ private fun HoldingPaths(
                     }, Palette.ink, 13)
                     Text(transfer.deathText(), color = Palette.quiet, fontSize = 13.sp)
                     QuoteExcerpt(transfer.quote)
+                    noSpouse(transfer)?.let {
+                        Text(it, Modifier.testTag("link-no-spouse"), color = Palette.quiet, fontSize = 13.sp)
+                    }
                     for (line in assumptions(transfer)) {
                         Text(line, Modifier.testTag("link-assumption"), color = Palette.quiet, fontSize = 13.sp)
                     }

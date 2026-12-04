@@ -96,7 +96,7 @@ class CourtExampleTest {
     @Test
     fun theExampleReplacesTheFormAndLeavesTheElectionToAnswer() {
         val example = checkNotNull(CourtExample.read(app))
-        val entered = OwnFamilyEntry(share = "1/3").addHeir().addMarriage().edited { it.copy(election = "dower") }
+        val entered = OwnFamilyEntry(share = "1/3").addHeir().addMarriage().elect("dower")
         val filled = entered.filled(example)
         assertEquals("1/1", filled.share)
         assertEquals("1898-01-01 to 1899-12-31", filled.death)
@@ -109,8 +109,8 @@ class CourtExampleTest {
         assertEquals("heir-5", filled.addHeir().heirs.last().id)
 
         // An answer given for this widow stays through a change of name; loading again asks again.
-        val answered = filled.edited { it.copy(election = "child_part") }.edited { it.rename("jc-reed", "J. C. Reed, Jr.") }
+        val answered = filled.elect("child_part").let { it.rename("jc-reed", "J. C. Reed, Jr.") }
         assertEquals("child_part", answered.election)
-        assertEquals("", answered.edited { it.filled(example) }.election)
+        assertEquals("", answered.let { it.filled(example) }.election)
     }
 }
