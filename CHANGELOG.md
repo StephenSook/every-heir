@@ -5945,3 +5945,11 @@ One entry per change: what changed, why, and how it was checked.
   - A word no quote holds finds nothing, and text with parentheses and apostrophes still searches cleanly.
   - A store copy with the index dropped is stale.
   - The README line prints what the README shows.
+
+### Rebuild the outputs for the search engine digest
+
+- What:
+  - The three stores now hold the `quote_text` index, and the manifest pins them as built.
+  - The engine digest moved to `e8c86e5a`, so the ten exports, both court results, the random, from-empty and remote heirs vectors, both iOS vector files and the web store evidence are rebuilt.
+- Results: no share, refusal or holding changed. Every export's deaths and every vector's outcomes are the same, and only digests moved.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
