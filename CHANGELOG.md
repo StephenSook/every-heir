@@ -5493,3 +5493,24 @@ One entry per change: what changed, why, and how it was checked.
   - `docs/fact-sheet.md` gains a row for the nodes and relationships the page's Under the hood panel counts for Reed in the tab: 21 and 32, read from the line in `web/src/engine/hood.test.ts` that pins them. That's beside the 76 and 79 in `data/every-heir.rl`, so the film can cite whichever it shows.
 - Why: the final read of the judge-facing docs after today's merges. `docs/refusals.md` said it listed all 49 codes while the entry server gave four more. `docs/family-format.md` predated the same-day order. The fact-sheet row is from the orchestrator.
 - Checked: `tests/test_refusals.py`, `tests/test_fact_sheet.py`, `tests/test_mcp_repeat_marriage.py` and `tests/test_readme.py` pass. The fact sheet's `sed` command prints `21 and 32`. `write_refusals.py`, `write_refusals_md.py` and `write_fact_sheet.py` have each been run again.
+
+### Make each Ask person link open the person it names
+
+- What:
+  - `personLink` in `web/src/ui/AskGraph.tsx` names the family in the link when it isn't Reed's, the family the page opens on: `#/owner/<id>?family=<family>&asof=<date>`.
+  - The link's date is the one the query read, unless the land can't show it. A date after the land's last year becomes that year's December 31, and a line under the results says the links open the land on its last date, where the shares are the same. A date before the land's first year is left out, and so is any date for a family with no recorded death, whose land has no dates. `web/src/ui/Land.tsx` passes the land's years through `web/src/ui/JudgePage.tsx`.
+  - `Land.tsx` checks a linked owner against the family on screen, with any edit, where it checked the family as first loaded.
+  - `web/src/ui/FamilyEntry.tsx` shows the court family's land for a link to a court owner's paths, even while a family you started is open. That family stays and shows again on the next visit to the land.
+- Why: three findings from the Codex review on #72 and #76, checked against the code first.
+  - A link from Roach or Frady had no family, so the page fell back to Reed, where that person isn't.
+  - A holdings question asked for a date after the record linked to that date while the land stayed on its old one.
+  - After Edit family added the late heir, Ask linked them, but the land cleared the selection.
+  - A Codex review of the first fix showed that letting the land take any later date left its slider's arrow keys jumping back a century, and a family with no dates still ignored the link, so the link now asks only for dates the land can show. It also found the private-family case.
+  - A link opened in the moment an edit is still replying can still lose its selection. That race is open to any link, not only Ask's, and is left as it is.
+- Checked:
+  - `web/src/ui/ask-graph.test.ts` checks `personLink` with and without a family, and `linkDate` inside, after and before the land's years and for a family with none.
+  - Four tests in `web/tests/e2e/ask.e2e.ts`:
+    - A Roach link opens Roach's land on that person's paths.
+    - A 2026 link opens the land on its last date, and the line under the results names that date.
+    - A link to the late heir after Edit family opens their paths.
+    - A Roach link opens the court land while a family you started is open, and that family is back on the next visit to the land.

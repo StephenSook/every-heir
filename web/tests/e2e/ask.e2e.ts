@@ -188,3 +188,70 @@ test("a person id in an Ask result opens that person's paths on the date the que
   await expect(page).toHaveURL(/#\/owner\/jc-reed\?asof=1919-12-31$/);
   await expect(page.locator('[data-share-path]').getByRole('heading', { name: 'J. C. Reed', exact: true })).toBeVisible();
 });
+
+test("a person link from another court family opens that family's land, not Reed's", async ({ page }) => {
+  const roach = page.locator('#land').getByText('Roach v. Roach (Ga. 2009)', { exact: true });
+  await page.goto('./#/?family=roach-v-roach');
+  await expectReady(page);
+  await expect(roach).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/judge'; });
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  await ask.getByRole('button', { name: /^Who owns what share/ }).click();
+  await ask.getByRole('button', { name: 'Run', exact: true }).click();
+  const link = ask.getByRole('group', { name: 'Query result table' }).getByRole('link', { name: 'roach-child-1', exact: true });
+  await expect(link).toHaveAttribute('href', /^#\/owner\/roach-child-1\?family=roach-v-roach&asof=\d{4}-\d{2}-\d{2}$/);
+  await link.click();
+  await expect(roach).toBeVisible();
+  await expect(page.locator('[data-share-path]').getByRole('heading', { name: 'his son who signed the December 1993 deed', exact: true })).toBeVisible();
+});
+
+test("a person link for a date after the last recorded death opens the land's last date and says so", async ({ page }) => {
+  await page.goto('./#/judge');
+  await expectReady(page);
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  await ask.getByRole('button', { name: /^Who owns what share/ }).click();
+  await ask.getByRole('textbox', { name: '$as_of', exact: true }).fill('2026-12-31');
+  await ask.getByRole('button', { name: 'Run', exact: true }).click();
+  const link = ask.getByRole('group', { name: 'Query result table' }).getByRole('link', { name: 'jc-reed', exact: true });
+  const href = await link.getAttribute('href');
+  const date = /^#\/owner\/jc-reed\?asof=(\d{4})-12-31$/.exec(href ?? '');
+  expect(date, href ?? '').not.toBeNull();
+  expect(Number(date![1])).toBeLessThan(2026);
+  const last = `${date![1]}-12-31`;
+  await expect(ask.getByText(/^The person links open the land on December 31, \d{4}, its last date\./)).toBeVisible();
+  await link.click();
+  await expect(page.locator('.land-case time')).toHaveAttribute('datetime', last);
+  await expect(page.locator('[data-share-path]').getByRole('heading', { name: 'J. C. Reed', exact: true })).toBeVisible();
+});
+
+test("a person link opens the court family's land while a family you started is open", async ({ page }) => {
+  const roach = page.locator('#land').getByText('Roach v. Roach (Ga. 2009)', { exact: true });
+  await page.goto('./#/?family=roach-v-roach');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Start your own family', exact: true })).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/judge'; });
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  await ask.getByRole('button', { name: /^Who owns what share/ }).click();
+  await ask.getByRole('button', { name: 'Run', exact: true }).click();
+  await ask.getByRole('group', { name: 'Query result table' }).getByRole('link', { name: 'roach-child-1', exact: true }).click();
+  await expect(roach).toBeVisible();
+  await expect(page.locator('[data-share-path]').getByRole('heading', { name: 'his son who signed the December 1993 deed', exact: true })).toBeVisible();
+  // The family being entered is still there on the next visit to the land.
+  await page.evaluate(() => { location.hash = '#/?family=roach-v-roach'; });
+  await expect(page.getByRole('heading', { name: 'Start your own family', exact: true })).toBeVisible();
+});
+
+test('a person link to someone Edit family added opens their paths', async ({ page }) => {
+  await page.goto('./#/');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Add a late heir' }).click();
+  await page.getByRole('dialog', { name: 'Add a late heir' }).getByRole('button', { name: 'Yes', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('9 owners');
+  await page.evaluate(() => { location.hash = '#/judge'; });
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  await ask.getByRole('button', { name: /^Who owns what share/ }).click();
+  await ask.getByRole('button', { name: 'Run', exact: true }).click();
+  await ask.getByRole('group', { name: 'Query result table' }).getByRole('link', { name: 'reed-late-heir', exact: true }).click();
+  await expect(page.locator('[data-share-path]').getByRole('heading', { name: 'Late heir (example)', exact: true })).toBeVisible();
+});

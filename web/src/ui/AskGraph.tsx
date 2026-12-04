@@ -1,6 +1,7 @@
 import { useId, useMemo, useRef, useState } from 'preact/hooks';
 import { questions } from 'virtual:readme-facts';
 import type { AskRequest, AskResponse, WorkerResponse } from '../engine/protocol';
+import { dateText } from './answer';
 import './ask-graph.css';
 
 // The README's "Questions the graph answers" table, read at build time.
@@ -25,10 +26,27 @@ export function queryParameters(statement: string): string[] {
   return [...names];
 }
 
-// A person's paths on the land, on the date the query read when it read one.
-export function personLink(id: string, asof: string | undefined): string {
-  const date = asof && /^\d{4}-\d{2}-\d{2}$/.test(asof) ? `?asof=${asof}` : '';
-  return `#/owner/${encodeURIComponent(id)}${date}`;
+// The years the land's slider can show, or null for a family with no recorded death, whose land
+// has one view and no dates.
+export type LinkYears = { first: number; last: number } | null;
+
+// The date a person link opens the land on: the date the query read, or the land's last date when
+// the query read a later one (no recorded death comes after it, so the shares are the same). A
+// date before the land's first year, or any date for a family with no dates, is left out.
+export function linkDate(asof: string | undefined, years?: LinkYears): string | undefined {
+  if (!asof || !/^\d{4}-\d{2}-\d{2}$/.test(asof) || years === null) return undefined;
+  if (!years) return asof;
+  const year = Number(asof.slice(0, 4));
+  if (year > years.last) return `${years.last}-12-31`;
+  return year < years.first ? undefined : asof;
+}
+
+// A person's paths on the land, in the family the query read (named unless it's Reed's, the one
+// the page opens on), on linkDate's date.
+export function personLink(id: string, asof: string | undefined, family?: string, years?: LinkYears): string {
+  const date = linkDate(asof, years);
+  const query = [family ? `family=${encodeURIComponent(family)}` : '', date ? `asof=${date}` : ''].filter(Boolean).join('&');
+  return `#/owner/${encodeURIComponent(id)}${query ? `?${query}` : ''}`;
 }
 
 function cellText(value: unknown): string {
@@ -37,7 +55,7 @@ function cellText(value: unknown): string {
   return JSON.stringify(value, (_key, item: unknown) => typeof item === 'bigint' ? item.toString() : item);
 }
 
-export function AskGraph({ defaults, send, scope = '', people = [] }: {
+export function AskGraph({ defaults, send, scope = '', people = [], family, years }: {
   defaults: Readonly<Record<string, string | undefined>>;
   send: (request: AskRequest) => Promise<WorkerResponse>;
   // The family and date the graph holds. A result shows only for the scope it was read in, so a
@@ -46,6 +64,10 @@ export function AskGraph({ defaults, send, scope = '', people = [] }: {
   scope?: string;
   // The family's person ids. A result cell holding exactly one links to that person's paths.
   people?: readonly string[];
+  // The court family the graph holds, for its links, or nothing for Reed, the one the page opens on.
+  family?: string;
+  // The years the land can show, so a link never names a date the land would ignore.
+  years?: LinkYears;
 }) {
   const id = useId();
   const [statement, setStatement] = useState('');
@@ -56,6 +78,11 @@ export function AskGraph({ defaults, send, scope = '', people = [] }: {
   const [read, setRead] = useState<{ scope: string; reply: AskResponse; asof?: string }>();
   const result = read?.scope === scope ? read.reply : undefined;
   const persons = useMemo(() => new Set(people), [people]);
+  // The land's last date, when the query read a later one and the result names a person to link.
+  const linked = result?.kind === 'ask_result'
+    && result.rows.some((row) => result.columns.some((column) => typeof row[column] === 'string' && persons.has(row[column] as string)));
+  const movedDate = linked && read?.asof ? linkDate(read.asof, years) : undefined;
+  const movedTo = movedDate && movedDate !== read?.asof ? movedDate : undefined;
   const [running, setRunning] = useState(false);
   const names = useMemo(() => queryParameters(statement), [statement]);
   const fields = names.map((name) => ({
@@ -152,11 +179,13 @@ export function AskGraph({ defaults, send, scope = '', people = [] }: {
               {result.columns.map((column, cell) => {
                 const value = Object.hasOwn(row, column) ? row[column] : null;
                 return <td key={cell}>{typeof value === 'string' && persons.has(value)
-                  ? <a href={personLink(value, read?.asof)}>{value}</a> : cellText(value)}</td>;
+                  ? <a href={personLink(value, read?.asof, family, years)}>{value}</a> : cellText(value)}</td>;
               })}
             </tr>)}</tbody>
           </table>
         </div>}
+      {movedTo && <p class="ask-note">The person links open the land on {dateText(movedTo)}, its last date. No death
+        after it is recorded, so the shares are the same.</p>}
     </section>
   </section>;
 }
