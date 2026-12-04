@@ -6001,3 +6001,8 @@ One entry per change: what changed, why, and how it was checked.
 - What: the engine digest moved to `86ca4f64`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt. The stores are unchanged.
 - Results: no share, refusal or holding changed. Every export's deaths and every vector's outcomes are the same, and only digests moved.
 - Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
+
+### Rebuild FACTS and the command guide on f5fe85e
+
+- What: FACTS, the fact sheet and the command guide are rebuilt on f5fe85e.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
