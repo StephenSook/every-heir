@@ -65,6 +65,9 @@ class StoreFixture:
         self.builds = [deepcopy(BUILD)]
         self.review_error: Body | None = None
         self.delete_error: Body | None = None
+        # A cancelled submission returns its version to DEVELOPER_REJECTED unless this is set.
+        self.stuck_in_review = False
+        self.submission_items: list[Body] = []
         self.territories = [item("territories", code) for code in ("CAN", "CHN", "USA")]
         app_locale = item("appInfoLocalizations", "test-app-en", locale="en-US")
         self.reads: dict[str, Body | None] = {
@@ -135,6 +138,21 @@ class StoreFixture:
             ]
         }
         return entry
+
+    def add_submission(self, submission_id: str, state: str) -> None:
+        self.reads[f"/v1/reviewSubmissions/{submission_id}"] = {
+            "data": item("reviewSubmissions", submission_id, state=state, platform="IOS")
+        }
+
+    def set_app_info_state(self, state: str) -> None:
+        infos = self.reads[f"{APP}/appInfos"]
+        assert infos is not None
+        infos["data"][0]["attributes"]["state"] = state
+
+    def set_version_states(self, before: str, after: str) -> None:
+        for version in self.versions:
+            if version["attributes"]["appVersionState"] == before:
+                version["attributes"]["appVersionState"] = after
 
     def screenshots(self, path: str = TARGET_SHOTS) -> list[Body]:
         result = self.reads[path]
@@ -266,6 +284,33 @@ class StoreFixture:
             result_availability = self.reads[AVAILABILITY]
             assert result_availability is not None
             return 201, deepcopy(result_availability)
+        if method == "PATCH" and route.startswith("/v1/reviewSubmissions/"):
+            stored_submission = self.reads[route]
+            assert stored_submission is not None
+            submission = stored_submission["data"]
+            assert sent["id"] == submission["id"]
+            if sent["attributes"] == {"canceled": True}:
+                submission["attributes"]["state"] = "CANCELING"
+                if not self.stuck_in_review:
+                    self.set_version_states("WAITING_FOR_REVIEW", "DEVELOPER_REJECTED")
+                    self.set_app_info_state("DEVELOPER_REJECTED")
+            elif sent["attributes"] == {"submitted": True}:
+                assert self.submission_items, "submitted with no item"
+                submission["attributes"]["state"] = "WAITING_FOR_REVIEW"
+                self.set_version_states("DEVELOPER_REJECTED", "WAITING_FOR_REVIEW")
+            else:
+                pytest.fail(f"Unexpected review submission change: {sent['attributes']}")
+            return 200, deepcopy(stored_submission)
+        if method == "POST" and route == "/v1/reviewSubmissions":
+            assert sent["attributes"] == {"platform": "IOS"}
+            assert sent["relationships"]["app"]["data"] == {"type": "apps", "id": "test-app"}
+            self.add_submission("test-submission-new", "READY_FOR_REVIEW")
+            return 201, deepcopy(self.reads["/v1/reviewSubmissions/test-submission-new"] or {})
+        if method == "POST" and route == "/v1/reviewSubmissionItems":
+            relationships = sent["relationships"]
+            assert relationships["reviewSubmission"]["data"]["id"] == "test-submission-new"
+            self.submission_items.append(relationships["appStoreVersion"]["data"])
+            return 201, {"data": item("reviewSubmissionItems", "test-item")}
         if method == "PATCH" and route.endswith("/relationships/build"):
             assert sent["id"] == BUILD["id"]
             self.reads[route.replace("/relationships/build", "/build")] = {"data": BUILD}
@@ -867,23 +912,20 @@ def test_replace_screenshots_updates_only_the_target_set(
     ]
     new_ids = [row["id"] for row in store.screenshots()]
     order_path = f"{TARGET_SET}/relationships/appScreenshots"
+    # The names match in order, so only the changed first file is replaced; the rest stay.
+    assert new_ids[1:] == old_ids[1:]
     assert shot_writes == [
-        *(("DELETE", f"{SHOT_RESOURCE}{shot_id}") for shot_id in old_ids),
-        *(
-            write
-            for shot_id in new_ids
-            for write in (
-                ("POST", "/v1/appScreenshots"),
-                ("PUT", f"/test-upload/{shot_id}"),
-                ("PATCH", f"{SHOT_RESOURCE}{shot_id}"),
-            )
-        ),
+        ("DELETE", f"{SHOT_RESOURCE}{old_ids[0]}"),
+        ("POST", "/v1/appScreenshots"),
+        ("PUT", f"/test-upload/{new_ids[0]}"),
+        ("PATCH", f"{SHOT_RESOURCE}{new_ids[0]}"),
         ("PATCH", order_path),
     ]
     assert [row["attributes"]["fileName"] for row in store.screenshots()] == list(store.checksums)
-    assert list(store.uploads.values()) == list(store.screenshot_files.values())
+    first_name = next(iter(store.checksums))
+    assert list(store.uploads.values()) == [store.screenshot_files[first_name]]
     assert all(store.screenshots(path) == rows for path, rows in untouched.items())
-    assert all(("GET", f"{SHOT_RESOURCE}{shot_id}", None) in store.calls for shot_id in new_ids)
+    assert ("GET", f"{SHOT_RESOURCE}{new_ids[0]}", None) in store.calls
     assert "read back in listing order" in capsys.readouterr().out
 
 
@@ -902,10 +944,10 @@ def test_dry_run_plans_screenshot_replacement_without_writing(
     assert store.writes == []
     out = capsys.readouterr().out
     assert [line.split()[2] for line in out.splitlines() if line.startswith("dry-run DELETE ")] == [
-        f"{SHOT_RESOURCE}{shot_id}" for shot_id in old_ids
+        f"{SHOT_RESOURCE}{old_ids[0]}"
     ]
     assert [line for line in out.splitlines() if line.startswith("dry-run upload ")] == [
-        f"dry-run upload {name}" for name in store.checksums
+        f"dry-run upload {next(iter(store.checksums))}"
     ]
     assert f"dry-run PATCH {TARGET_SET}/relationships/appScreenshots" in out
     assert all(value not in out for value in (FIXTURE_OLD_CHECKSUM, *store.checksums.values()))
@@ -993,3 +1035,193 @@ def test_secrets_are_masked_on_api_error(
     assert out.count("<contact>") == len(CONTACT)
     assert "<token>" in out
     assert all(secret not in out for secret in (*CONTACT.values(), TOKEN))
+
+
+# Path B again: version 1.1 was renamed from 1.0 and is in review with an older build. The next
+# build replaces it: cancel the submission first (its app info stays locked until then), then
+# the build swap, then the text, notes and screenshots, each read back. Submitting is a separate
+# run with --submit.
+CANCEL = "--cancel-submission"
+OLD_SUBMISSION = "test-submission-old"
+
+
+@pytest.fixture
+def in_review(release: tuple[ModuleType, StoreFixture]) -> tuple[ModuleType, StoreFixture]:
+    script, store = release
+    store.add_version("1.1", "WAITING_FOR_REVIEW")
+    store.set_app_info_state("WAITING_FOR_REVIEW")
+    store.add_submission(OLD_SUBMISSION, "WAITING_FOR_REVIEW")
+    return script, store
+
+
+def test_a_renamed_version_in_review_needs_its_submission_named(
+    in_review: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str]
+) -> None:
+    script, store = in_review
+
+    with pytest.raises(SystemExit) as stopped:
+        script.main(["asc_version.py", "test-key", "prepare", "8", "--path", "B"])
+    assert stopped.value.code == 1
+    assert store.writes == []
+    out = capsys.readouterr().out
+    assert "version 1.1 is WAITING_FOR_REVIEW" in out and CANCEL in out
+
+
+def test_cancel_is_the_first_write_and_the_build_swap_the_second(
+    in_review: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str]
+) -> None:
+    script, store = in_review
+    args = ["asc_version.py", "test-key", "prepare", "8", "--path", "B", "--replace-screenshots"]
+
+    assert script.main([*args, CANCEL, OLD_SUBMISSION]) == 0
+    assert store.writes[0] == (
+        "PATCH",
+        f"/v1/reviewSubmissions/{OLD_SUBMISSION}",
+        {"data": item("reviewSubmissions", OLD_SUBMISSION, canceled=True)},
+    )
+    assert store.writes[1] == (
+        "PATCH",
+        "/v1/appStoreVersions/test-version-1.1/relationships/build",
+        {"data": {"type": "builds", "id": "test-build-8"}},
+    )
+    # A renamed version keeps its number: no rename, and no new review submission.
+    assert not any(body and "versionString" in str(body) for _, _, body in store.writes)
+    assert not any(path == "/v1/reviewSubmissions" for _, path, _ in store.writes)
+    assert store.versions[0]["attributes"]["appVersionState"] == "DEVELOPER_REJECTED"
+    out = capsys.readouterr().out
+    assert f"ok   cancel {OLD_SUBMISSION}: version 1.1 is DEVELOPER_REJECTED" in out
+    assert "submitted nothing" in out
+
+
+def test_a_cancel_that_never_lands_stops_before_any_other_write(
+    in_review: tuple[ModuleType, StoreFixture],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    script, store = in_review
+    store.stuck_in_review = True
+    monkeypatch.setattr(script, "CANCEL_POLLS", 3)
+    monkeypatch.setattr(script.time, "sleep", lambda _seconds: None)
+
+    with pytest.raises(SystemExit) as stopped:
+        script.main(
+            ["asc_version.py", "test-key", "prepare", "8", "--path", "B", CANCEL, OLD_SUBMISSION]
+        )
+    assert stopped.value.code == 1
+    assert [path for _, path, _ in store.writes] == [f"/v1/reviewSubmissions/{OLD_SUBMISSION}"]
+    assert "still WAITING_FOR_REVIEW after 3 reads" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("state", ["COMPLETE", "UNRESOLVED_ISSUES"])
+def test_only_a_waiting_submission_is_cancelled(
+    in_review: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str], state: str
+) -> None:
+    script, store = in_review
+    store.add_submission(OLD_SUBMISSION, state)
+
+    with pytest.raises(SystemExit) as stopped:
+        script.main(
+            ["asc_version.py", "test-key", "prepare", "8", "--path", "B", CANCEL, OLD_SUBMISSION]
+        )
+    assert stopped.value.code == 1
+    assert store.writes == []
+    assert f"submission {OLD_SUBMISSION} is {state}" in capsys.readouterr().out
+
+
+def test_a_dry_run_plans_the_cancel_then_the_build_swap(
+    in_review: tuple[ModuleType, StoreFixture],
+    planned_writes: list[tuple[str, str, Body | None]],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    script, store = in_review
+    args = ["asc_version.py", "test-key", "prepare", "8", "--path", "B", "--dry-run"]
+
+    assert script.main([*args, CANCEL, OLD_SUBMISSION]) == 0
+    assert store.writes == []
+    assert planned_writes[0][1] == f"/v1/reviewSubmissions/{OLD_SUBMISSION}"
+    assert planned_writes[1][1] == "/v1/appStoreVersions/test-version-1.1/relationships/build"
+    out = capsys.readouterr().out
+    assert "plan: wait until version 1.1 leaves WAITING_FOR_REVIEW" in out
+    assert "dry-run complete. No writes made." in out
+
+
+def test_submit_runs_after_every_read_back_and_leaves_release_manual(
+    release: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str]
+) -> None:
+    script, store = release
+    store.add_version("1.1", "DEVELOPER_REJECTED")
+    store.set_app_info_state("DEVELOPER_REJECTED")
+
+    assert (
+        script.main(["asc_version.py", "test-key", "prepare", "8", "--path", "B", "--submit"]) == 0
+    )
+    tail = [(method, path) for method, path, _ in store.writes[-3:]]
+    assert tail == [
+        ("POST", "/v1/reviewSubmissions"),
+        ("POST", "/v1/reviewSubmissionItems"),
+        ("PATCH", "/v1/reviewSubmissions/test-submission-new"),
+    ]
+    assert store.submission_items == [{"type": "appStoreVersions", "id": "test-version-1.1"}]
+    version = store.versions[0]["attributes"]
+    assert version["appVersionState"] == "WAITING_FOR_REVIEW"
+    assert version["releaseType"] == "MANUAL"
+    assert (
+        "ok   submitted for review: test-submission-new is WAITING_FOR_REVIEW"
+        in capsys.readouterr().out
+    )
+
+
+def test_submit_does_not_run_when_a_read_back_fails(
+    release: tuple[ModuleType, StoreFixture],
+) -> None:
+    script, store = release
+    store.add_version("1.1", "DEVELOPER_REJECTED")
+    store.set_app_info_state("DEVELOPER_REJECTED")
+    store.review_error = {"errors": [{"detail": "test fixture refusal"}]}
+
+    with pytest.raises(SystemExit):
+        script.main(["asc_version.py", "test-key", "prepare", "8", "--path", "B", "--submit"])
+    assert not any(path == "/v1/reviewSubmissions" for _, path, _ in store.writes)
+
+
+def test_submit_and_cancel_are_separate_runs(
+    in_review: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str]
+) -> None:
+    script, store = in_review
+    args = ["asc_version.py", "test-key", "prepare", "8", "--path", "B", "--submit"]
+
+    with pytest.raises(SystemExit) as stopped:
+        script.main([*args, CANCEL, OLD_SUBMISSION])
+    assert stopped.value.code == 1
+    assert store.writes == []
+    assert "--submit and --cancel-submission run separately" in capsys.readouterr().out
+
+
+def test_replace_screenshots_keeps_matching_files_and_replaces_changed_ones(
+    in_review: tuple[ModuleType, StoreFixture],
+) -> None:
+    script, store = in_review
+    rows = store.screenshots()
+    rows[0]["attributes"]["sourceFileChecksum"] = FIXTURE_OLD_CHECKSUM
+    rows[3]["attributes"]["sourceFileChecksum"] = FIXTURE_OLD_CHECKSUM
+    kept = [rows[1]["id"], rows[2]["id"]]
+    replaced = [rows[0]["id"], rows[3]["id"]]
+    args = ["asc_version.py", "test-key", "prepare", "8", "--path", "B", "--replace-screenshots"]
+
+    assert script.main([*args, CANCEL, OLD_SUBMISSION]) == 0
+    deleted = [
+        path.removeprefix(SHOT_RESOURCE) for method, path, _ in store.writes if method == "DELETE"
+    ]
+    assert deleted == replaced
+    names = list(store.checksums)
+    assert list(store.uploads.values()) == [
+        store.screenshot_files[names[0]],
+        store.screenshot_files[names[3]],
+    ]
+    final = store.screenshots()
+    assert [row["attributes"]["fileName"] for row in final] == names
+    assert [row["id"] for row in final][1:3] == kept
+    assert all(
+        row["attributes"]["sourceFileChecksum"] == store.checksums[row["attributes"]["fileName"]]
+        for row in final
+    )

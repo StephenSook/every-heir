@@ -4,6 +4,7 @@
     uv run --with pyjwt --with cryptography python -I ios/scripts/asc_version.py <key> prepare 8
     uv run --with pyjwt --with cryptography python -I ios/scripts/asc_version.py \\
         <key> prepare 8 [--replace-screenshots] [--dry-run] [--path A|B] [--plan-submit]
+        [--cancel-submission <review submission id>] [--submit]
 
 `survey` reads the store version in ios/project.yml. `prepare` finds or creates its draft.
 It reads the en-US text from the checked listing, with What's New for updates. It sets manual
@@ -13,6 +14,11 @@ build. It reads the writes back.
 `--path A` prepares an update after version 1.0 reaches READY_FOR_DISTRIBUTION.
 `--path B` renames the DEVELOPER_REJECTED version 1.0 to MARKETING_VERSION.
 It keeps that version's ID and omits What's New for the first release.
+Once 1.0 is renamed, `--path B` prepares that version again for a newer build. A version in
+review needs `--cancel-submission <id>`: the cancel is the first write, and the run waits until
+the version leaves WAITING_FOR_REVIEW, or stops. Then come the build, text, notes and screenshots.
+`--submit` submits the prepared version for review after every read-back passed. It runs on its
+own, never with `--cancel-submission`, so the prepare's read-back is checked between the two.
 
 `--dry-run` reads the store and prints planned writes. Paths for future records use placeholders.
 With `--path` or `--plan-submit`, a dry run uses a placeholder ID for a build with no upload.
@@ -20,6 +26,7 @@ Add `--plan-submit` to a dry run to see the review requests. Submit in App Store
 Apple supplies signed screenshot upload paths and part counts after each reservation.
 `--replace-screenshots` lets `prepare` replace a different or incomplete en-US 6.9-inch iPhone
 screenshot set. `prepare` keeps complete uploads whose names and file contents match in order.
+When the names match in order, it replaces only the files whose contents differ.
 
 The key is read as asc_status.py reads it. Tokens are masked. Names, phone numbers and email
 addresses from the TestFlight review contact are printed as <contact>.
@@ -53,6 +60,10 @@ VERSIONS = f"/v1/apps/{APP_ID}/appStoreVersions?filter[platform]=IOS"
 AVAILABILITY = f"/v1/apps/{APP_ID}/appAvailabilityV2"
 DRAFT = "PREPARE_FOR_SUBMISSION"
 REJECTED = "DEVELOPER_REJECTED"
+IN_REVIEW = "WAITING_FOR_REVIEW"
+# The cancel and the submit wait at most CANCEL_POLLS reads, CANCEL_WAIT seconds apart.
+CANCEL_POLLS = 40
+CANCEL_WAIT = 15
 # The 6.9-inch iPhone display (1320 x 2868) uses the APP_IPHONE_67 screenshot slot in the API.
 DISPLAY = "APP_IPHONE_67"
 SECRETS: list[str] = []
@@ -543,9 +554,20 @@ def prepare(
     replace_screenshots: bool = False,
     release_path: str | None = None,
     plan_submit: bool = False,
+    cancel_submission: str | None = None,
+    submit: bool = False,
 ) -> int:
     if plan_submit and not dry_run:
         say("FAIL --plan-submit requires --dry-run. Submit in App Store Connect.")
+        raise SystemExit(1)
+    if submit and cancel_submission:
+        say(
+            "FAIL --submit and --cancel-submission run separately: check the prepare's "
+            "read-back between them."
+        )
+        raise SystemExit(1)
+    if cancel_submission and release_path != "B":
+        say("FAIL --cancel-submission prepares a renamed version again, so it needs --path B")
         raise SystemExit(1)
     if not number.isdigit():
         print(__doc__, file=sys.stderr)
@@ -587,11 +609,21 @@ def prepare(
 
     version_string = marketing_version()
     versions = all_of(VERSIONS, "versions")
+    renamed: Body | None = None
+    v: Body | None
     if release_path == "B":
-        v = check_first_release(versions, release_path, dry_run=dry_run)
-        if find_version(versions, version_string) is not None:
-            say(f"FAIL version {version_string} already exists. Path B needs that number free.")
-            raise SystemExit(1)
+        existing = find_version(versions, version_string)
+        if find_version(versions, "1.0") is None and existing is not None:
+            renamed = existing
+            v = renamed_version(existing, version_string, cancel_submission)
+        else:
+            if cancel_submission:
+                say("FAIL --cancel-submission is for a renamed version, and 1.0 is still here")
+                raise SystemExit(1)
+            v = check_first_release(versions, release_path, dry_run=dry_run)
+            if existing is not None:
+                say(f"FAIL version {version_string} already exists. Path B needs that number free.")
+                raise SystemExit(1)
     else:
         if release_path == "A":
             check_first_release(versions, release_path, dry_run=dry_run)
@@ -600,6 +632,8 @@ def prepare(
     build_id = ready_build(
         version_string, number, allow_missing=dry_run and (release_path is not None or plan_submit)
     )
+    if renamed is not None and cancel_submission:
+        cancel_review(cancel_submission, str(renamed["id"]), version_string, dry_run=dry_run)
     # Before any write: a locked app info stops a real run here, not after the version text.
     info = app_info(locked_ok=dry_run and release_path is not None)
 
@@ -643,18 +677,20 @@ def prepare(
                     f"{(train or {}).get('attributes', {}).get('version')}, and this version is "
                     f"{v['attributes'].get('versionString') if v else None}"
                 )
-            say(
-                "verify first after the manual step: no read-only request shows whether a build "
-                "attaches to a renamed version. The rename and the build PATCH come first, before "
-                "any other write, and App Store Connect's answer to the build PATCH is the proof."
-            )
-            set_attributes(
-                "appStoreVersions",
-                version_id,
-                {"versionString": version_string},
-                "version string",
-                dry_run=dry_run,
-            )
+            if renamed is None:
+                say(
+                    "verify first after the manual step: no read-only request shows whether a "
+                    "build attaches to a renamed version. The rename and the build PATCH come "
+                    "first, before any other write, and App Store Connect's answer to the build "
+                    "PATCH is the proof."
+                )
+                set_attributes(
+                    "appStoreVersions",
+                    version_id,
+                    {"versionString": version_string},
+                    "version string",
+                    dry_run=dry_run,
+                )
             select_build(version_id, version_string, number, build_id, dry_run=dry_run)
     target_id = version_id or "<new-version>"
     set_attributes(
@@ -715,14 +751,147 @@ def prepare(
         screenshots(loc_id, listing, dry_run=dry_run, replace_screenshots=replace_screenshots)
     if release_path != "B":
         select_build(target_id, version_string, number, build_id, dry_run=dry_run)
-    if plan_submit:
+    if plan_submit or (submit and dry_run):
         plan_review_submission(target_id)
     if dry_run:
         say("dry-run complete. No writes made.")
+    elif submit:
+        # Every write above read back equal, or the run stopped before this line.
+        submit_for_review(target_id, version_string)
+        say("Read back:")
+        survey(version_string, states=(IN_REVIEW,))
     else:
         say("submitted nothing. Read back:")
         survey(version_string, states=(DRAFT, REJECTED) if release_path == "B" else (DRAFT,))
     return 0
+
+
+def renamed_version(found: Body, version_string: str, cancel_submission: str | None) -> Body:
+    """Version 1.0 was renamed to this version earlier. Check it can be prepared again."""
+    state = found["attributes"].get("appVersionState")
+    if state == IN_REVIEW:
+        if not cancel_submission:
+            say(
+                f"FAIL version {version_string} is {IN_REVIEW}. Name its review submission with "
+                "--cancel-submission <id> to replace its build."
+            )
+            raise SystemExit(1)
+        submission = first(f"/v1/reviewSubmissions/{cancel_submission}", "review submission")
+        got = (submission or {}).get("attributes", {}).get("state")
+        if got != IN_REVIEW:
+            say(f"FAIL review submission {cancel_submission} is {got}, not {IN_REVIEW}")
+            raise SystemExit(1)
+    elif state == REJECTED:
+        if cancel_submission:
+            say(f"FAIL version {version_string} is {REJECTED}: there is no submission to cancel")
+            raise SystemExit(1)
+    else:
+        say(
+            f"FAIL version {version_string} is {state or 'in an unknown state'}. "
+            f"Preparing it again needs {IN_REVIEW} or {REJECTED}."
+        )
+        raise SystemExit(1)
+    say(f"read: version {version_string} was renamed from 1.0 and is {state}")
+    return found
+
+
+def cancel_review(
+    submission_id: str, version_id: str, version_string: str, *, dry_run: bool
+) -> None:
+    result = write(
+        "PATCH",
+        f"/v1/reviewSubmissions/{submission_id}",
+        {
+            "data": {
+                "type": "reviewSubmissions",
+                "id": submission_id,
+                "attributes": {"canceled": True},
+            }
+        },
+        dry_run=dry_run,
+    )
+    if result is None:
+        say(f"plan: wait until version {version_string} leaves {IN_REVIEW}")
+        return
+    status, body = result
+    need(status, body, "cancel the review submission")
+    state = None
+    for read in range(1, CANCEL_POLLS + 1):
+        got = first(f"/v1/appStoreVersions/{version_id}", "read the version")
+        state = (got or {}).get("attributes", {}).get("appVersionState")
+        if state != IN_REVIEW or read == CANCEL_POLLS:
+            break
+        time.sleep(CANCEL_WAIT)
+    if state == IN_REVIEW:
+        say(
+            f"FAIL version {version_string} is still {IN_REVIEW} after {CANCEL_POLLS} reads. "
+            "Nothing else was changed."
+        )
+        raise SystemExit(1)
+    if state not in (REJECTED, DRAFT):
+        say(f"FAIL after the cancel, version {version_string} is {state}")
+        raise SystemExit(1)
+    say(f"ok   cancel {submission_id}: version {version_string} is {state}")
+
+
+def submit_for_review(version_id: str, version_string: str) -> None:
+    result = write(
+        "POST",
+        "/v1/reviewSubmissions",
+        {
+            "data": {
+                "type": "reviewSubmissions",
+                "attributes": {"platform": "IOS"},
+                "relationships": {"app": {"data": {"type": "apps", "id": APP_ID}}},
+            }
+        },
+        dry_run=False,
+    )
+    assert result is not None
+    submission_id = str(need(*result, "create the review submission")["data"]["id"])
+    result = write(
+        "POST",
+        "/v1/reviewSubmissionItems",
+        {
+            "data": {
+                "type": "reviewSubmissionItems",
+                "relationships": {
+                    "reviewSubmission": {
+                        "data": {"type": "reviewSubmissions", "id": submission_id}
+                    },
+                    "appStoreVersion": {"data": {"type": "appStoreVersions", "id": version_id}},
+                },
+            }
+        },
+        dry_run=False,
+    )
+    assert result is not None
+    need(*result, "add the version to the review submission")
+    result = write(
+        "PATCH",
+        f"/v1/reviewSubmissions/{submission_id}",
+        {
+            "data": {
+                "type": "reviewSubmissions",
+                "id": submission_id,
+                "attributes": {"submitted": True},
+            }
+        },
+        dry_run=False,
+    )
+    assert result is not None
+    need(*result, "submit for review")
+    state = None
+    for read in range(1, CANCEL_POLLS + 1):
+        got = first(f"/v1/reviewSubmissions/{submission_id}", "read the review submission")
+        state = (got or {}).get("attributes", {}).get("state")
+        if state == IN_REVIEW or read == CANCEL_POLLS:
+            break
+        time.sleep(CANCEL_WAIT)
+    if state != IN_REVIEW:
+        say(f"FAIL review submission {submission_id} is {state}, not {IN_REVIEW}")
+        raise SystemExit(1)
+    say(f"ok   submitted for review: {submission_id} is {IN_REVIEW} (version {version_string})")
 
 
 def set_review_detail(version_id: str | None, attributes: Body, *, dry_run: bool) -> None:
@@ -1026,13 +1195,38 @@ def screenshots(
             return
         if not replace_screenshots:
             refuse_screenshots(differences)
+        if [shot["attributes"].get("fileName") for shot in existing] == [p.name for p in paths]:
+            replace_changed_screenshots(set_id, existing, paths, dry_run=dry_run)
+            return
         for shot in existing:
             delete_screenshot(str(shot["id"]), dry_run=dry_run)
     upload_screenshots(set_id, paths, dry_run=dry_run)
 
 
+def replace_changed_screenshots(
+    set_id: str, existing: list[Body], paths: list[Path], *, dry_run: bool
+) -> None:
+    """Keep each complete upload whose contents match; replace the rest, then keep the order."""
+    ids = []
+    for index, (shot, path) in enumerate(zip(existing, paths, strict=True), 1):
+        attributes = shot["attributes"]
+        current = attributes.get("sourceFileChecksum") == screenshot_checksum(path.read_bytes())
+        complete = (attributes.get("assetDeliveryState") or {}).get("state") == "COMPLETE"
+        if current and complete:
+            say(f"ok   screenshot {path.name}: already uploaded and COMPLETE, kept")
+            ids.append(str(shot["id"]))
+        else:
+            delete_screenshot(str(shot["id"]), dry_run=dry_run)
+            ids.append(upload(set_id, path, index, dry_run=dry_run))
+    order_screenshots(set_id, ids, dry_run=dry_run)
+
+
 def upload_screenshots(set_id: str, paths: list[Path], *, dry_run: bool) -> None:
     ids = [upload(set_id, p, i, dry_run=dry_run) for i, p in enumerate(paths, 1)]
+    order_screenshots(set_id, ids, dry_run=dry_run)
+
+
+def order_screenshots(set_id: str, ids: list[str], *, dry_run: bool) -> None:
     result = write(
         "PATCH",
         f"/v1/appScreenshotSets/{set_id}/relationships/appScreenshots",
@@ -1154,11 +1348,19 @@ def main(argv: list[str]) -> int:
             return 2
         release_path = args.pop(index + 1)
         args.pop(index)
+    cancel_submission = None
+    if "--cancel-submission" in args:
+        index = args.index("--cancel-submission")
+        if index + 1 == len(args) or args[index + 1].startswith("--"):
+            print(__doc__, file=sys.stderr)
+            return 2
+        cancel_submission = args.pop(index + 1)
+        args.pop(index)
     flags = set(args)
     if (
         len(argv) >= 4
         and argv[2] == "prepare"
-        and flags <= {"--dry-run", "--replace-screenshots", "--plan-submit"}
+        and flags <= {"--dry-run", "--replace-screenshots", "--plan-submit", "--submit"}
         and len(flags) == len(args)
     ):
         asc_status.KEY_ID = argv[1]
@@ -1168,6 +1370,8 @@ def main(argv: list[str]) -> int:
             replace_screenshots="--replace-screenshots" in flags,
             release_path=release_path,
             plan_submit="--plan-submit" in flags,
+            cancel_submission=cancel_submission,
+            submit="--submit" in flags,
         )
     print(__doc__, file=sys.stderr)
     return 2
