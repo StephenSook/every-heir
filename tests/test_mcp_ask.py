@@ -51,3 +51,15 @@ def test_an_earlier_holdings_date_fails_the_row_check(monkeypatch: pytest.Monkey
     monkeypatch.setenv("RELATE_PREVIEW", "not-a-feature")
     with pytest.raises(module.Failed, match=r"J\. C\. Reed's row"):
         module.check()
+
+
+def test_the_expected_row_comes_from_the_store_not_a_literal() -> None:
+    """J. C. Reed's row is checked against the engine's own holdings read of the same pinned
+    store, so the check can't drift from the graph."""
+    spec = importlib.util.spec_from_file_location("mcp_ask_row", SCRIPT)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["mcp_ask_row"] = module
+    spec.loader.exec_module(module)
+    assert module.expected_row("jc-reed") == {"num": "5", "den": "8", "paths": 2}
+    assert '("5", "8", 2)' not in SCRIPT.read_text(encoding="utf-8")

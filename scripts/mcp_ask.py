@@ -29,6 +29,24 @@ class Failed(Exception):
     """A check failed. The message gives the reason."""
 
 
+def expected_row(owner: str) -> dict[str, Any] | None:
+    """The owner's row as the engine reads it from the same pinned store, read-only: what the
+    MCP server's answer must equal. None when the owner holds nothing on that date."""
+    from datetime import date
+
+    from everyheir.engine import Graph
+
+    graph = Graph.open(store.STORE)
+    try:
+        held = graph.holdings(ASK["tract"], date.fromisoformat(ASK["as_of"]))
+    finally:
+        graph.close()
+    rows = [h for h in held.owners if h.owner == owner]
+    if not rows:
+        return None
+    return {"num": str(rows[0].num), "den": str(rows[0].den), "paths": rows[0].paths}
+
+
 def check() -> list[str]:
     os.environ.pop("RELATE_PREVIEW", None)
     if not store.STORE.is_file():
@@ -81,8 +99,9 @@ def check() -> list[str]:
         if body["error"] is not None:
             raise Failed(f"the holdings query failed with {body['error']!r}")
         row = next((row for row in body["rows"] if row["owner"] == "jc-reed"), None)
-        if row is None or (row.get("num"), row.get("den"), row.get("paths")) != ("5", "8", 2):
-            raise Failed(f"J. C. Reed's row must show 5/8 through 2 paths. Got {row!r}")
+        want = expected_row("jc-reed")
+        if want is None or row is None or {key: row.get(key) for key in want} != want:
+            raise Failed(f"J. C. Reed's row must match the engine's read {want!r}. Got {row!r}")
 
         refused: dict[str, Any] = session.read(WRITE)
         if refused.get("isError") is not True:

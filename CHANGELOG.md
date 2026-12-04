@@ -4767,3 +4767,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `store.relate_cli` takes the purpose. Its refusal reads "the relate CLI 1.5.0 is needed to <purpose>: run bash scripts/install-relate.sh". `scripts/mcp_client.py`, which `scripts/mcp_ask.py` uses, passes "serve the store over MCP". The store build keeps "write the .rl (relate clone)".
 - Why: from a rival grade's check. With no relate on PATH, `mcp_ask.py` said the CLI was needed "to write the .rl", which is the wrong job for a server, and gave no fix.
 - Checked: a new test in `tests/test_missing_store.py` empties PATH's relate and expects the serving purpose and the install step. It failed first, then passed.
+
+### mcp_ask checks J. C. Reed's row against the engine's read, not a typed literal
+
+- What: `scripts/mcp_ask.py` reads J. C. Reed's row with the engine's own `Graph.holdings`, read-only on the same pinned store at the README's tract and date (`expected_row`), and requires the MCP server's row to equal it. It used to compare against a typed ("5", "8", 2). A date where he holds nothing still fails the check by name.
+- Why: from a rival grade's check. A judge-path step should derive its expected value from the graph or the pinned manifest.
+- Checked: a new test failed first, then passed. It checks `expected_row("jc-reed")` reads 5/8 through 2 paths from the store, and that the typed literal is gone. The earlier-date test still fails the check by name, and `mcp_ask.py` on the repo prints J. C. Reed's row and passes (11 tests).
