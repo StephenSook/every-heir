@@ -43,10 +43,10 @@ test('a what-if with no recorded death for Rachel Norman Reed keeps her half wit
   await expect(result.getByRole('heading', { level: 3 })).toHaveText('If Rachel Norman Reed had no recorded death');
   // Her eight heirs' shares go, and her half stays with her: nine owners change.
   await expect(result.getByRole('status')).toHaveText('9 owners change on December 31, 1920.');
-  await expect(result.locator('[data-what-if-owner="jc-reed"] > *')).toHaveText(['J. C. ReedChanged', '5/8', '1/2']);
+  await expect(result.locator('[data-what-if-owner="jc-reed"] > *')).toHaveText(['J. C. Reed Changed', '5/8', '1/2']);
   await expect(result.locator('[data-what-if-owner="rachel-norman-reed"] > *'))
-    .toHaveText(['Rachel Norman ReedChanged', 'None', '1/2']);
-  await expect(result.locator('[data-what-if-owner="jb-norman"] > *')).toHaveText(['J. B. NormanChanged', '1/8', 'None']);
+    .toHaveText(['Rachel Norman Reed Changed', 'None', '1/2']);
+  await expect(result.locator('[data-what-if-owner="jb-norman"] > *')).toHaveText(['J. B. Norman Changed', '1/8', 'None']);
   await expect(result.locator('[data-what-if-owner="jc-reed"] .what-if-tag')).toHaveText('Changed');
   await expect(result.locator('tr[data-changed]')).toHaveCount(9);
   await expect(result.getByText('Tried on a copy. The family\'s land is unchanged.')).toBeVisible();
@@ -97,7 +97,7 @@ test('a what-if that leaves land with someone whose estate the record does not w
   await expect(elizabeth.locator('th .what-if-tag')).toHaveText('Changed');
   // The mark sits in the share it is about: the what-if's 1/8, not the empty Before.
   await expect(elizabeth.locator('td').nth(0)).toHaveText('None');
-  await expect(elizabeth.locator('td').nth(1)).toHaveText('1/8Estate not worked out');
+  await expect(elizabeth.locator('td').nth(1)).toHaveText('1/8 Estate not worked out');
   await expect(result.locator('.what-if-tag', { hasText: 'Estate not worked out' })).toHaveCount(1);
 });
 
@@ -110,7 +110,7 @@ test('an estate already open before the what-if is marked in the Before share', 
   const result = whatIf(page).getByRole('region', { name: 'What-if result' });
   await expect(result.getByRole('status')).toHaveText('5 owners change on December 31, 1994.');
   const husband = result.locator('[data-what-if-owner="gigger-husband"] td');
-  await expect(husband).toHaveText(['1/4Estate not worked out', 'None']);
+  await expect(husband).toHaveText(['1/4 Estate not worked out', 'None']);
   await expect(result.locator('[data-what-if-owner="gigger-decedent"] td')).toHaveText(['None', '1/1']);
 });
 

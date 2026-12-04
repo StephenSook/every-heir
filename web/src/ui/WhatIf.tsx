@@ -155,9 +155,9 @@ function WhatIfOutcome({ outcome, people, names, dismiss }: {
       <caption class="visually-hidden">Shares before and in the what-if</caption>
       <thead><tr><th scope="col">Owner</th><th scope="col">Before</th><th scope="col">What if</th></tr></thead>
       <tbody>{rows.map(({ owner, a, b, changed }) => <tr key={owner} data-what-if-owner={owner} data-changed={changed || undefined}>
-        <th scope="row">{names.get(owner) ?? owner}{changed && <span class="what-if-tag">Changed</span>}</th>
+        <th scope="row">{names.get(owner) ?? owner}{changed && <> <span class="what-if-tag">Changed</span></>}</th>
         {[a, b].map((row, index) => <td key={index}>{fraction(row)}
-          {row?.died_unsettled && <span class="what-if-tag">Estate not worked out</span>}</td>)}
+          {row?.died_unsettled && <> <span class="what-if-tag">Estate not worked out</span></>}</td>)}
       </tr>)}</tbody>
     </table>
     <p class="what-if-note">Tried on a copy. The family's land is unchanged.</p>
