@@ -1771,6 +1771,9 @@ Stdout
       "figures": [
         {
           "label": "the court's own figure",
+          "owners": [
+            "Laura E. Carter"
+          ],
           "quote": "Both the claimant and the defendant in fi. fa. were heirs, at law of the deceased mother, and each inherited an undivided one-sixth interest in the lands left by her.",
           "court": "1/6",
           "graph": null,
@@ -1783,6 +1786,9 @@ Stdout
         },
         {
           "label": "the court's own figure",
+          "owners": [
+            "James T. Carter"
+          ],
           "quote": "Both the claimant and the defendant in fi. fa. were heirs, at law of the deceased mother, and each inherited an undivided one-sixth interest in the lands left by her.",
           "court": "1/6",
           "graph": null,
@@ -1802,6 +1808,9 @@ Stdout
       "figures": [
         {
           "label": "claimed, not decided",
+          "owners": [
+            "the widow of J. W. Davis"
+          ],
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -1814,6 +1823,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a son of J. W. Davis (grantor to the defendant)"
+          ],
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -1826,6 +1838,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a son of J. W. Davis (the petitioner)"
+          ],
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -1838,6 +1853,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a daughter of J. W. Davis (not named, 1 of 4)"
+          ],
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -1850,6 +1868,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a daughter of J. W. Davis (not named, 2 of 4)"
+          ],
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -1862,6 +1883,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a daughter of J. W. Davis (not named, 3 of 4)"
+          ],
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -1874,6 +1898,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a daughter of J. W. Davis (not named, 4 of 4)"
+          ],
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -1893,6 +1920,9 @@ Stdout
       "figures": [
         {
           "label": "the court's own figure",
+          "owners": [
+            "his son (the appellant who claimed by inheritance)"
+          ],
           "quote": "owns a one-sixth (1/6) undivided interest in the property",
           "court": "1/6",
           "graph": "1/6",
@@ -1903,6 +1933,9 @@ Stdout
         },
         {
           "label": "stated in the facts, not decided",
+          "owners": [
+            "his widow"
+          ],
           "quote": "the 4/6 undivided interest admittedly owned by Mrs. Frady",
           "court": "2/3",
           "graph": "2/3",
@@ -1920,6 +1953,9 @@ Stdout
       "figures": [
         {
           "label": "stated in the facts, not decided",
+          "owners": [
+            "her husband (stepfather of her children)"
+          ],
           "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
           "court": "1/4",
           "graph": "1/4",
@@ -1930,6 +1966,9 @@ Stdout
         },
         {
           "label": "stated in the facts, not decided",
+          "owners": [
+            "a son of the decedent (appellant)"
+          ],
           "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
           "court": "1/4",
           "graph": "1/4",
@@ -1940,6 +1979,9 @@ Stdout
         },
         {
           "label": "stated in the facts, not decided",
+          "owners": [
+            "a daughter of the decedent (appellant, 1 of 2)"
+          ],
           "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
           "court": "1/4",
           "graph": "1/4",
@@ -1950,6 +1992,9 @@ Stdout
         },
         {
           "label": "stated in the facts, not decided",
+          "owners": [
+            "a daughter of the decedent (appellant, 2 of 2)"
+          ],
           "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
           "court": "1/4",
           "graph": "1/4",
@@ -1967,6 +2012,9 @@ Stdout
       "figures": [
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a daughter of Tiskie Lindsey (the first-named plaintiff)"
+          ],
           "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
           "court": "1/9",
           "graph": null,
@@ -1979,6 +2027,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a child of Tiskie Lindsey (plaintiff, not named, 2 of 5)"
+          ],
           "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
           "court": "1/9",
           "graph": null,
@@ -1991,6 +2042,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a child of Tiskie Lindsey (plaintiff, not named, 3 of 5)"
+          ],
           "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
           "court": "1/9",
           "graph": null,
@@ -2003,6 +2057,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a child of Tiskie Lindsey (plaintiff, not named, 4 of 5)"
+          ],
           "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
           "court": "1/9",
           "graph": null,
@@ -2015,6 +2072,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a child of Tiskie Lindsey (plaintiff, not named, 5 of 5)"
+          ],
           "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
           "court": "1/9",
           "graph": null,
@@ -2034,6 +2094,9 @@ Stdout
       "figures": [
         {
           "label": "the court's own figure",
+          "owners": [
+            "a daughter of Mollie Nunnally (the wife who died in 1950)"
+          ],
           "quote": "Floyd Dillard had conveyed to Jones his interest, one-fifth of his intestate wife’s one-third.",
           "court": "1/3",
           "graph": "1/3",
@@ -2044,6 +2107,9 @@ Stdout
         },
         {
           "label": "the court's own figure",
+          "owners": [
+            "the husband of that daughter (grantor to B. M. Jones)"
+          ],
           "quote": "Therefore, Jones received an undivided one-fifteenth interest in the land.",
           "court": "1/15",
           "graph": null,
@@ -2064,6 +2130,9 @@ Stdout
       "figures": [
         {
           "label": "the court's own figure",
+          "owners": [
+            "Rena Payton"
+          ],
           "quote": "The controlling question before us is this: Was there evidence to support a finding that Rena Payton during her lifetime evinced an intention to take a child’s part of her husband’s estate, thus making her the fee simple owner of one-third of the estate?",
           "court": "1/3",
           "graph": null,
@@ -2083,6 +2152,9 @@ Stdout
       "figures": [
         {
           "label": "claimed by the heirs and upheld",
+          "owners": [
+            "J. B. Norman"
+          ],
           "quote": "were each entitled to an undivided one-eighth interest in said premises",
           "court": "1/8",
           "graph": "1/8",
@@ -2093,6 +2165,9 @@ Stdout
         },
         {
           "label": "claimed by the heirs and upheld",
+          "owners": [
+            "a son of Rachel Norman Reed by her first marriage"
+          ],
           "quote": "were each entitled to an undivided one-eighth interest in said premises",
           "court": "1/8",
           "graph": "1/8",
@@ -2103,6 +2178,9 @@ Stdout
         },
         {
           "label": "claimed by the heirs and upheld",
+          "owners": [
+            "Pranthia Robinson"
+          ],
           "quote": "were each entitled to an undivided one-fortieth",
           "court": "1/40",
           "graph": "1/40",
@@ -2113,6 +2191,9 @@ Stdout
         },
         {
           "label": "claimed by the heirs and upheld",
+          "owners": [
+            "Fannie Middleton"
+          ],
           "quote": "were each entitled to an undivided one-fortieth",
           "court": "1/40",
           "graph": "1/40",
@@ -2123,6 +2204,9 @@ Stdout
         },
         {
           "label": "claimed by the heirs and upheld",
+          "owners": [
+            "Ruth Davis"
+          ],
           "quote": "were each entitled to an undivided one-fortieth",
           "court": "1/40",
           "graph": "1/40",
@@ -2133,6 +2217,9 @@ Stdout
         },
         {
           "label": "claimed by the heirs and upheld",
+          "owners": [
+            "Roland Reed"
+          ],
           "quote": "were each entitled to an undivided one-fortieth",
           "court": "1/40",
           "graph": "1/40",
@@ -2143,6 +2230,9 @@ Stdout
         },
         {
           "label": "claimed by the heirs and upheld",
+          "owners": [
+            "Norman Reed"
+          ],
           "quote": "were each entitled to an undivided one-fortieth",
           "court": "1/40",
           "graph": "1/40",
@@ -2153,6 +2243,9 @@ Stdout
         },
         {
           "label": "claimed by the heirs and upheld",
+          "owners": [
+            "J. C. Reed"
+          ],
           "quote": "was entitled to an 'undivided five-eighths interest therein",
           "court": "5/8",
           "graph": "5/8",
@@ -2163,6 +2256,15 @@ Stdout
         },
         {
           "label": "the court's own figure",
+          "owners": [
+            "J. B. Norman",
+            "a son of Rachel Norman Reed by her first marriage",
+            "Pranthia Robinson",
+            "Fannie Middleton",
+            "Ruth Davis",
+            "Roland Reed",
+            "Norman Reed"
+          ],
           "quote": "If she did, the plaintiffs in this ease are entitled to recover a three-eighths interest in the land in question.",
           "court": "3/8",
           "graph": "3/8",
@@ -2180,6 +2282,9 @@ Stdout
       "figures": [
         {
           "label": "the court's own figure",
+          "owners": [
+            "his son who signed the December 1993 deed"
+          ],
           "quote": "in the December 1993 deed, Joseph S. Roach III transferred all of his one-sixth interest in the disputed property to E Wayne Roach",
           "court": "1/6",
           "graph": "1/6",
