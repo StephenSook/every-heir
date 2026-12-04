@@ -295,15 +295,21 @@ writes it, and refuses any field this table doesn't name.
 | `holder`, `tract`, `share` | The first holder's name, the tract's name, and the share as a fraction such as `1/1`. |
 | `death` | The first holder's death: one date, or two dates joined with ` to `. |
 | `heirs` | One row per heir: `name`, `evidence` (`alive` or `died`), `day` and, for `died` only, an optional `died_to`. |
-| `marriages` | `spouse`, the heir's row number counting from 1, and `sex`, `F` or `M`. |
+| `marriages` | `spouse`, the heir's row number counting from 1, `sex`, `F` or `M`, and an optional `partner`: the row number of the heir the spouse married. |
 | `children` | `child`, a row number, `parent`, a row number or `"first-holder"`, and `eligible`: `""`, `"yes"` or `"no"`. |
 | `electionAnswer` | The widow's election: `""`, `child_part`, `dower` or `none`. |
+| `electionFor` | With an answer, the row numbers of the widows it was given for. |
 
 `day` is a `YYYY-MM-DD` date: the day the heir was known to be alive, or the day they died. When
 the record gives only a range for a death, `day` is its first day and `died_to` its last, so the
 range survives a save and an open. `died_to` is a `YYYY-MM-DD` date on or after `day`. Without
 it the death was on `day` exactly, so a file saved before `died_to` existed opens the same. A
 `died_to` before `day` refuses the file with "Heir N's death range must start with the earlier
-date." `web/tests/fixtures/family-file-roundtrip.json` is the court example saved this way,
+date." A file opens its election answer only when `electionFor` names the first holder's widows as the
+family shows them, so an answer never passes to a widow nobody asked about. A file without
+`electionFor`, as every file saved before December 4, 2026 is, opens with the election unanswered.
+A marriage without `partner` is to the first holder, so a file saved before `partner` existed
+opens the same. A `partner` equal to `spouse` refuses the file with "Marriage N needs two
+different people." `web/tests/fixtures/family-file-roundtrip.json` is the court example saved this way,
 written from the Reed export by `web/tests/fixtures/family-file-roundtrip.py`: Rachel Norman Reed
 died in 1920 with the day unknown.

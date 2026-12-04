@@ -13,7 +13,7 @@ async function startFamily(page: Page) {
   return page.locator('.own-family form');
 }
 
-async function expectForm(form: Locator, saved: FamilyFileValues) {
+async function expectForm(form: Locator, saved: FamilyFileValues, { election = true } = {}) {
   const values = [saved.holder, saved.tract, saved.share, saved.death];
   for (const [index, label] of familyFields.entries()) {
     await expect(form.getByLabel(label, { exact: true })).toHaveValue(values[index]);
@@ -29,6 +29,8 @@ async function expectForm(form: Locator, saved: FamilyFileValues) {
   for (const [index, marriage] of saved.marriages.entries()) {
     const row = form.getByRole('group', { name: `Marriage ${index + 1}`, exact: true });
     await expect(row.getByLabel('Surviving spouse').locator('option:checked')).toHaveText(saved.heirs[marriage.spouse - 1].name);
+    const partner = marriage.partner === undefined ? saved.holder : saved.heirs[marriage.partner - 1].name;
+    await expect(row.getByLabel('Married to').locator('option:checked')).toHaveText(partner);
     await expect(row.getByLabel("Spouse's sex")).toHaveValue(marriage.sex);
   }
   await expect(form.getByRole('group', { name: /^Child link \d+$/ })).toHaveCount(saved.children.length);
@@ -40,7 +42,9 @@ async function expectForm(form: Locator, saved: FamilyFileValues) {
     await expect(row.getByRole('combobox', { name: 'Parent', exact: true }).locator('option:checked')).toHaveText(parent);
     await expect(row.getByRole('combobox', { name: /^Is / })).toHaveValue(link.eligible);
   }
-  await expect(form.getByLabel("Widow's election")).toHaveValue(saved.electionAnswer);
+  // The form asks the widow's election only when the first holder's death needs it.
+  if (election) await expect(form.getByLabel("Widow's election")).toHaveValue(saved.electionAnswer);
+  else await expect(form.getByLabel("Widow's election")).toHaveCount(0);
 }
 
 async function ownerShares(page: Page, death: string) {
@@ -156,4 +160,36 @@ test('refuses the wrong format and keeps the form empty', async ({ page }) => {
   for (const label of familyFields) await expect(form.getByLabel(label, { exact: true })).toHaveValue('');
   await expect(form.getByRole('group', { name: /^(Heir|Marriage|Child link) \d+$/ })).toHaveCount(0);
   await expect(form.getByLabel("Widow's election")).toHaveCount(0);
+});
+
+test("a saved and reopened family keeps the heir a spouse married", async ({ page }) => {
+  await page.goto('./');
+  const form = await startFamily(page);
+  await form.getByLabel('First holder', { exact: true }).fill('Holder');
+  await form.getByLabel('Tract name').fill('Home tract');
+  await form.getByLabel('First holder share').fill('1/1');
+  await form.getByLabel('Date of death or range').fill('2001-03-01');
+  for (const [index, [role, evidence, day]] of [['Son', 'died', '2005-06-01'], ['Son widow', 'alive', '2012-01-01']].entries()) {
+    await form.getByRole('button', { name: 'Add an heir' }).click();
+    const row = form.getByRole('group', { name: `Heir ${index + 1}`, exact: true });
+    await row.getByLabel('Name or role').fill(role);
+    await row.getByRole('combobox', { name: 'Survival evidence' }).selectOption(evidence);
+    await row.getByLabel('Evidence date').fill(day);
+  }
+  await form.getByRole('button', { name: 'Add a marriage' }).click();
+  const marriage = form.getByRole('group', { name: 'Marriage 1', exact: true });
+  await expect(marriage.getByLabel('Married to').locator('option:checked')).toHaveText('Holder');
+  await marriage.getByLabel('Married to').selectOption({ label: 'Son' });
+  await marriage.getByLabel('Surviving spouse').selectOption({ label: 'Son widow' });
+  await marriage.getByLabel("Spouse's sex").selectOption('F');
+  const [download] = await Promise.all([page.waitForEvent('download'), form.getByRole('button', { name: 'Save family file' }).click()]);
+  const contents = await readFile(await download.path());
+  const saved = JSON.parse(contents.toString('utf8')) as FamilyFileValues;
+  expect(saved.marriages).toEqual([{ spouse: 2, sex: 'F', partner: 1 }]);
+
+  await page.reload();
+  await startFamily(page);
+  await form.getByLabel('Open family file').setInputFiles({ name: 'every-heir-family.json', mimeType: 'application/json', buffer: contents });
+  // A 2001 death with no widow of the first holder asks no election.
+  await expectForm(form, saved, { election: false });
 });

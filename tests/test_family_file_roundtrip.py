@@ -50,3 +50,31 @@ def test_the_format_page_documents_died_to() -> None:
     assert "`died_to`" in flat and "every-heir-family.json" in flat
     assert "Heir N's death range must start with the earlier date." in flat
     assert "web/tests/fixtures/family-file-roundtrip.json" in flat
+
+
+def test_the_format_page_documents_a_marriage_to_an_heir() -> None:
+    page = (ROOT / "docs" / "family-format.md").read_text(encoding="utf-8")
+    section = page.split("## The page's saved family file", 1)[1].split("\n## ", 1)[0]
+    flat = " ".join(section.split())
+    assert "an optional `partner`: the row number of the heir the spouse married" in flat
+    assert "A marriage without `partner` is to the first holder" in flat
+    assert '"Marriage N needs two different people."' in flat
+    reader = (ROOT / "web" / "src" / "ui" / "family-file.ts").read_text(encoding="utf-8")
+    assert "needs two different people." in reader and "row.partner" in reader
+
+
+def test_the_format_page_documents_whose_election_a_file_holds() -> None:
+    page = (ROOT / "docs" / "family-format.md").read_text(encoding="utf-8")
+    section = page.split("## The page's saved family file", 1)[1].split("\n## ", 1)[0]
+    flat = " ".join(section.split())
+    assert (
+        "| `electionFor` | With an answer, the row numbers of the widows it was given for. |"
+        in flat
+    )
+    assert "A file without `electionFor`" in flat and "opens with the election unanswered" in flat
+    fixture = json.loads(
+        (ROOT / "web" / "tests" / "fixtures" / "family-file-roundtrip.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert fixture["file"]["electionFor"] == [1]

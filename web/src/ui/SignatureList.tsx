@@ -19,9 +19,11 @@ export function ownerStatus(row: Holding, person: Person | undefined, snapshot: 
   return { status: 'Living status unknown', missing: 'Confirm whether the owner is living. If deceased, find the death and estate records.' };
 }
 
-export function SignatureList({ snapshot, people }: {
+export function SignatureList({ snapshot, people, beforeDeaths = false }: {
   snapshot: Snapshot;
   people: ReadonlyMap<string, Person>;
+  // The replay's first step: the first holding, before any recorded death.
+  beforeDeaths?: boolean;
 }) {
   const worksheetHref = useContext(WorksheetHref);
   const [phone, setPhone] = useState(() => matchMedia('(max-width: 899px)').matches);
@@ -51,7 +53,7 @@ export function SignatureList({ snapshot, people }: {
   const heading = unclear ? <span>Whose signature</span> : <><span>Whose signature</span> ({rows.length})</>;
   const content = <>
     {rows.length ? <table class="record-table signature-table">
-      <caption>{snapshot.asof === originalHoldingsDate ? 'Original owners' : `Owners on ${dateText(snapshot.asof)}`}</caption>
+      <caption>{beforeDeaths || snapshot.asof === originalHoldingsDate ? 'Original owners' : `Owners on ${dateText(snapshot.asof)}`}</caption>
       <thead><tr><th scope="col">Owner</th><th scope="col">Share</th><th scope="col">Status</th></tr></thead>
       <tbody>{rows.map((row) => {
         const { status, missing } = ownerStatus(row, people.get(row.owner), snapshot);

@@ -1,4 +1,3 @@
-import store from '../evidence/store.json';
 import type { FamilyExport, Person } from '../engine/export-types';
 import type { Death } from '../engine/graph';
 import type { Snapshot } from '../engine/protocol';
@@ -9,6 +8,7 @@ import { worksheetLimit } from './limits';
 import { AsOfRefusal } from './AsOfRefusal';
 import { orderLandRows } from './land-layout';
 import { lawyerQuestions } from './lawyer-questions';
+import { noSpouseLines } from './marriages';
 import { formatPathLine, fraction, pathDeathText } from './path-text';
 import { deathNotWorkedOut } from './refusal-text';
 import { ownerStatus, signatureLimit } from './SignatureList';
@@ -26,7 +26,7 @@ function decimal({ num, den }: Share) {
   return `${remainder ? '~' : ''}${whole}${digits ? `.${digits}` : ''}`;
 }
 
-export function Worksheet({ family, people, deaths = [], asof, snapshot, failed, edited, ownStore }: {
+export function Worksheet({ family, people, deaths = [], asof, snapshot, failed, edited, ownStore, exportSha256 }: {
   family: Pick<FamilyExport, 'title' | 'relate_version' | 'facts'>;
   deaths?: Death[];
   people: ReadonlyMap<string, Person>;
@@ -35,14 +35,19 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
   failed: boolean;
   edited: boolean;
   ownStore?: string;
+  // The court family's export file digest, which the page checked before loading it.
+  exportSha256?: string;
 }) {
   const unclear = !!snapshot?.unclear.length;
   const rows = unclear ? [] : orderLandRows(snapshot?.rows ?? []);
   const names = new Map(Array.from(people, ([id, { name }]) => [id, name]));
   const pathsShown = (snapshot?.paths ?? []).filter(({ owner, tract }) => rows.some((row) => row.owner === owner && row.tract === tract));
   const deathsShown = new Set(pathsShown.flatMap(({ lines }) => lines.flatMap(({ steps }) => steps.map(({ from }) => from))));
+  // An own family's heir who died with no marriage entered settles as if no spouse survived.
+  const noSpouse = ownStore ? noSpouseLines(deaths, family.facts) : new Map<string, string>();
   // The engine's assumptions for each death these shares pass through, in death order.
-  const assumed = deaths.filter(({ person, settled, assumptions }) => settled && deathsShown.has(person) && assumptions?.length);
+  const assumed = deaths.filter(({ person, settled, assumptions }) => settled && deathsShown.has(person)
+    && (assumptions?.length || noSpouse.has(person)));
   // What an owner's section lists under "Facts still missing".
   function missingFacts(row: (typeof rows)[number]): string {
     const { missing: status } = ownerStatus(row, people.get(row.owner), snapshot!);
@@ -63,7 +68,7 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
       <p class="case-label">{family.title}{edited && ' · Edited family'}</p>
       <h1 tabIndex={-1}>Worksheet</h1>
       <p>{asof ? <>As of <time dateTime={asof}>{dateText(asof)}</time></> : 'Before any recorded death'}</p>
-      <p class="record-label">Relate {family.relate_version} · {ownStore ? 'Rules export' : 'Source store'} SHA-256 <code>{ownStore ?? store.sha256}</code></p>
+      <p class="record-label">Relate {family.relate_version} · {ownStore ? 'Rules export' : 'Export'} SHA-256 <code>{ownStore ?? exportSha256}</code></p>
       {ownStore && <p class="own-tract">{family.facts.tracts[0].name}</p>}
       <p data-share-limit>{worksheetLimit}</p>
       {snapshot && !unclear && <ActionBlock class="record-action" onClick={() => window.print()}>Print worksheet</ActionBlock>}
@@ -87,7 +92,8 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
           <h2>What these shares assume</h2>
           {assumed.map(({ person, assumptions }) => <div key={person} data-assumptions-for={person}>
             <h3>{people.get(person)?.name ?? person}'s death</h3>
-            <ul>{assumptions!.map((line) => <li key={line}>{line}</li>)}</ul>
+            <ul>{[...(noSpouse.has(person) ? [noSpouse.get(person)!] : []), ...(assumptions ?? [])]
+              .map((line) => <li key={line}>{line}</li>)}</ul>
           </div>)}
         </section>}
         {rows.map((row) => {

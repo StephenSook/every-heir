@@ -235,7 +235,9 @@ test('land_bar_holds_still_across_the_replay', async ({ page }) => {
   const stepDetailsTops: number[] = [];
   for (let year = firstYear; year <= maxYear; year++) {
     await slider.press(year === firstYear ? 'Home' : 'ArrowRight');
-    await expect(holdings).toHaveAttribute('data-holdings-asof', new RegExp(`^${year}-`));
+    // The first year shows the first holding, before any recorded death, with no date named.
+    if (year === firstYear) await expect(page.getByRole('list', { name: 'Original owners of the tract' })).toBeVisible();
+    else await expect(holdings).toHaveAttribute('data-holdings-asof', new RegExp(`^${year}-`));
     await expect(headline).toHaveCSS('max-width', 'none');
     await expect(headlineSizer).toHaveCount(1);
     const heights = await headline.evaluate((slot) => ({
@@ -252,13 +254,8 @@ test('land_bar_holds_still_across_the_replay', async ({ page }) => {
     });
     stepTops.push(top);
     stepDetailsTops.push(detailsTop);
-    // The engine refuses an unclear date.
-    if (year === firstYear) {
-      await expect(refusal.getByText('as_of_unclear', { exact: true })).toBeVisible();
-      await expect(refusal.getByText('J. J. Reed died between January 1, 1898 and December 31, 1899.', { exact: true })).toBeVisible();
-    } else if (year === firstYear + 1) {
-      await expect(refusal).toHaveCount(0);
-    }
+    // The start is before J. J. Reed's death range, so nothing is unclear there.
+    if (year === firstYear || year === firstYear + 1) await expect(refusal).toHaveCount(0);
   }
   expect(Math.max(...stepTops) - Math.min(...stepTops), 'Slider bar drift').toBeLessThanOrEqual(0.5);
   expect(Math.max(...stepDetailsTops) - Math.min(...stepDetailsTops), 'Slider land details drift').toBeLessThanOrEqual(0.5);

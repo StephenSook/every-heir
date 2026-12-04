@@ -48,15 +48,21 @@ test('replay_starts_at_the_first_year_and_can_finish', async ({ page }) => {
   const answer = page.locator('[data-holdings-asof]');
   await expect(answer).toHaveAttribute('data-holdings-asof', '1920-12-31');
   const replay = page.getByRole('button', { name: 'Replay from 1898' });
+  // The replay starts before any recorded death: the first holder's whole share, never a date
+  // inside J. J. Reed's 1898 to 1899 death range.
+  const start = page.locator('.land-case').getByText('Before any recorded death', { exact: true });
   await replay.click();
   await expect(page.getByRole('button', { name: 'Pause replay' })).toBeVisible();
-  await expect(answer).toHaveAttribute('data-holdings-asof', '1898-12-31');
+  await expect(start).toBeVisible();
   await expect(replay).toBeVisible({ timeout: 8000 });
   await expect(answer).toHaveAttribute('data-holdings-asof', '1920-12-31');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await replay.click();
-  await expect(answer).toHaveAttribute('data-holdings-asof', '1898-12-31');
+  await expect(start).toBeVisible();
+  await expect(page.getByRole('slider', { name: 'Year' })).toHaveValue('1898');
+  await expect(page.getByRole('list', { name: 'Original owners of the tract' }).getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByText('Shares are not known on this date.')).toHaveCount(0);
   await expect(replay).toBeVisible();
   await expect(page.locator('.land-motion[data-phase]')).toHaveCount(0);
 });

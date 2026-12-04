@@ -67,5 +67,6 @@ export async function verifiedAssets(base: string, buildSha: string, familyId: s
   if (family.family_id !== familyId || family.relate_version !== receipt.relate_version) {
     throw new Error('Family export identity or Relate version mismatch.');
   }
-  return { family, source, wasm };
+  // The digest the receipt names for this export, checked above, so the worksheet can name the file.
+  return { family, source, wasm, sha256: receipt.exports[exportPath] };
 }
