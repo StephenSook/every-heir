@@ -31,7 +31,7 @@ Stdout
 
 ```text
 Every Heir court check. Georgia only. Not legal advice.
-rules fa1361e2d294  engine e3dfa05ddd70  mode: release (only eras with a recorded check)
+rules fa1361e2d294  engine 3f1d0210abd9  mode: release (only eras with a recorded check)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
@@ -189,7 +189,7 @@ Stdout
 ```text
 Every Heir holdings. Georgia only. Not legal advice.
 Reed v. Norman, 157 Ga. 183 (1924)
-rules fa1361e2d294  engine e3dfa05ddd70  mode: release (only eras with a recorded check)
+rules fa1361e2d294  engine 3f1d0210abd9  mode: release (only eras with a recorded check)
 
 deaths up to 1920-12-31, in the family file's order:
   jj-reed (J. J. Reed), died between 1898-01-01 and 1899-12-31: settled under ga-1863-widow-elects
@@ -701,7 +701,7 @@ Stdout
 
 ```text
 Every Heir court check. Georgia only. Not legal advice.
-rules fa1361e2d294  engine e3dfa05ddd70  mode: release (only eras with a recorded check)
+rules fa1361e2d294  engine 3f1d0210abd9  mode: release (only eras with a recorded check)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
@@ -1225,7 +1225,7 @@ Stdout
 Relate v1.5.0
 relate-db 1.5.0
 data/every-heir.rl
-sha256 4787b8eaf699445d0286ce4b0bcdb40252e2e493a3f3720d464d4b51254c65e8
+sha256 29731cea22e610c90e0693155111282cb267e99e3bf921ecf2f056bb207fe7f0
 matches data/MANIFEST.sha256
 Relate 1.5.0, opened read-only with no RELATE_PREVIEW
 owners equal data/export/reed-v-norman.json on 2 dates
@@ -1417,7 +1417,7 @@ Stdout
 
 ```text
 data/every-heir.rl
-sha256 4787b8eaf699445d0286ce4b0bcdb40252e2e493a3f3720d464d4b51254c65e8
+sha256 29731cea22e610c90e0693155111282cb267e99e3bf921ecf2f056bb207fe7f0
 matches data/MANIFEST.sha256
 Relate 1.5.0, opened read-only with no RELATE_PREVIEW
 owners equal data/export/reed-v-norman.json on 2 dates
@@ -2513,7 +2513,7 @@ Stdout
 
 ```text
 {
-  "sha256": "4787b8eaf699445d0286ce4b0bcdb40252e2e493a3f3720d464d4b51254c65e8",
+  "sha256": "29731cea22e610c90e0693155111282cb267e99e3bf921ecf2f056bb207fe7f0",
   "constraints": 100
 }
 ```

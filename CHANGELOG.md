@@ -5594,6 +5594,54 @@ One entry per change: what changed, why, and how it was checked.
   - That review also found that a saved link to another court family closes an unsaved family you started. Any link that changes the court family does that today, and Ask only links within the family it reads, so it stays as it is.
 - Checked: `tests/test_mcp_ask.py` checks the pattern against the refusal, a date error holding the word read-only, and a timeout. `web/tests/e2e/ask.e2e.ts` pins the new line's words.
 
+### Say a recorded check in the ontology, the engine and the phones too
+
+- What: the rest of the wording, inside the engine digest and the committed stores.
+  - `ontology/every-heir.yaml` says a rule era is used in release once its quotes carry a recorded check. `person_checked` reads "Every quote carries a recorded check", and `person_problems` "What no recorded check covers yet". The property names stay.
+  - `src/everyheir/engine.py`'s reason text says "no recorded check". `src/everyheir/rules.py`'s check problems say "the check by" and "no recorded check covers quotes".
+  - `data/export/rules-only.json`'s note, written by `src/everyheir/export.py`, says a client settles in release only under eras with a recorded check.
+  - The phones' copies of the engine's reason text in `android/core/.../Settle.kt` and `ios/EveryHeirCore/.../Settle.swift` say the same. That's strings only, and the mobile lane's re-bundle leaves them alone.
+  - The engine digest moved (`docs/CHANGES-AFTER-SEAL.md`), and both store files are rebuilt, because the ontology lives inside them. `data/every-heir.rl`'s SHA-256 changes once, here, and the phones re-pin it in their re-bundle.
+  - `tests/test_check_wording.py`'s allowlist now holds only records kept as they were: the recorded MCP session, the vector family names, the rules hash logs, this changelog and the test itself. The refusal code `not_person_checked` keeps its name, and the pattern doesn't match an underscore.
+- Why: part B of the plan audit's fix. The ontology and the engine still read as a person checking each era.
+- Checked: `tests/test_check_wording.py` passes with the shorter allowlist. No share, refusal code or holding changed: the exports, court results and vectors moved only in their digest, except three places in `rules-only.json` (the ontology's text, its note, and the `ga-1968-gap` era's check problem, now "no recorded check covers quotes") and two messages in `core-vectors.json`.
+
+### Catch the phrase across a line break, and keep only the vector names out
+
+- What:
+  - `tests/test_check_wording.py` matches the phrase across a line break, which found one more in `src/everyheir/vectors.py`'s docstring, now reworded.
+  - It lets through only the three vector family names the phones key on, and still reads the rest of each vector file.
+  - It never opens the sealed court answers.
+  - `web/src/evidence/store.json` and Android's `StoreParityTest` pin the rebuilt store's SHA-256.
+- Why: a Codex review of the change above. It found the wrapped phrase, a whole-file exemption that would also have hidden a refusal message, the web build's stale store pin and the Android test's stale hash.
+- Checked: `tests/test_check_wording.py` (with a wrapped-line case) and `tests/test_web_store_evidence.py` pass.
+
+### Check that verify leaves the store's bytes as it found them
+
+- What: `scripts/verify.py` hashes `data/every-heir.rl` before it works anything out and again at the end. It prints `PASS store data/every-heir.rl stayed <sha256> from start to end`, or fails with both hashes when they differ, or says the store is missing. The README's judge step says so.
+- Why: rigor item 1. Verify reopens the store to work the facts out again, and the check proves that run wrote nothing to it.
+- Checked: `tests/test_verify.py` covers all three. A store that stays passes and prints its hash. A `collect` that rewrites the store mid-run fails with both hashes, which is the negative control. A missing store fails. Both new tests failed before the change. The full-repo run still ends `verify: PASS (0 failed)`.
+
+### Take --family as an id, never a path
+
+- What: `everyheir holdings` matches `--family` against the family files by name, as `what-if` already did, instead of joining it onto `families/`. Before, `holdings --family ./reed-v-norman` settled Reed's family, because pathlib reads `./x` as `x`. It never left `families/`, but it accepted a path as an id.
+- `tests/test_cli_family_paths.py` runs both commands with values that climb out of `families/` (`../facts/FACTS`), encode the climb (`..%2Ffacts%2FFACTS`), take a detour back in (`../families/reed-v-norman`, `./reed-v-norman`), give an absolute path, or name the sealed answers (`held-out-answers`). Each one is refused as an unknown family, exit 2, before any file is opened. The plain id still works.
+- Why: rigor item 3. The traversal and encoded-path cases had no test.
+- Checked: with the name match swapped back to a path join, 5 of the 14 cases fail. The encoded value names no file, so it is refused either way. With the match in place, all 14 pass, and so do the existing CLI, holdings and what-if tests.
+
+### Put the judging criteria at a glance in the README
+
+- What: the README has a "Judging criteria at a glance" table before the use case. It lists the Official Rules' five criteria with their points, each pointing at the README section or repo file that answers it, the same map `docs/JUDGES.md` gives.
+- Why: rigor item 4. A judge reading only the README now meets the map near the top.
+- Checked: `tests/test_readme_criteria.py` checks the table comes before the use case, holds the five criteria in order with their points (the list `tests/test_judges.py` pins), and that every anchor is a README heading and every repo link a file. It failed before the table was added. Each pointer's claim is already on the page it points to.
+
+### Refuse an empty name or id at the MCP door, and say when families/ is empty
+
+- What: `everyheir mcp` refuses a person, tract, spouse, child, parent or death id, a name or a tract name that is empty or only whitespace, as `bad_value` naming the field (`id: is empty.`), before the graph sees it. Before, `add_person` took `""` or `"  "` as an id or name, and `set_first_owner` took an empty person and tract. The check lives in `src/everyheir/mcp_server.py`, since the engine and the model test's tools are frozen. The README's MCP section says so.
+- `everyheir holdings` on a `families/` folder with no family files says `which holds no family files`, instead of an empty list after "the families are:".
+- Why: rigor item 5. The missing-store cases were covered. These empty inputs weren't, and the MCP one got through.
+- Checked: `tests/test_mcp_blank_ids.py` covers 12 blank values across six tools, a refused person that is never entered, and an empty death list that still settles. 13 of its 14 tests failed before the change. `tests/test_mcp_server.py` still replays every recorded arm B run unchanged. A new case in `tests/test_cli_family_paths.py` covers the empty folder. The CLI already refused an empty, `null`, `[]` or `{}` family file with a named reason and no traceback.
+
 ### Watch the judge's links every day through judging
 
 - What: `.github/workflows/judge-monitor.yml` runs `scripts/judge_monitor.py` daily. The live page must open with its title. Every README link to this project's own page, repo, raw files or app listing must answer without a temporary redirect, a 401 or a 403, which is what a login wall or a private repo looks like. A permanent redirect is followed. Other sites' links are reported, never failed, since some refuse CI runners and archive.org answers a 302 to its mirrors. The monitor retires after 2026-12-18.

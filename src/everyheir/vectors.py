@@ -5,8 +5,8 @@
 
 Test data, not evidence. Each vector is a made-up family named by role (the person who held
 the land, spouse, child 1, grandchild 1.2), never a real one. One tract is held whole by one
-person. Their death falls in a rule era chosen at random, mostly the eras a person has
-checked, and some of their heirs die later, so a vector replays several deaths. Some dates
+person. Their death falls in a rule era chosen at random, mostly the eras with a recorded
+check, and some of their heirs die later, so a vector replays several deaths. Some dates
 are year ranges that overlap a death, so some vectors are refused. The expected values are
 the Python engine's own output in release mode, written by the same code as data/export: the
 page's worker and both phones replay each vector and must agree with it.
