@@ -5,7 +5,7 @@ import { applyChange, date, type EditChange } from './edit-facts';
 import { query, ReplayRefusal, type Death } from './graph';
 import { holdingsParameters } from './holdings-parameters';
 import { bind, type Param } from './parameters';
-import { ownerPathsReader, type HoldingPaths, type StoreLink, type StoreNode } from './paths';
+import { ownerPathsReader, type HoldingPaths } from './paths';
 import { parseShare, reducedShare, type Share } from './rational';
 import { readHoldings, writeDeath } from './replay';
 import { openRulesStore } from './rules-store';
@@ -176,7 +176,7 @@ export class OwnFamily {
   }
 
   holdings(asof: string) {
-    const pathsFor = ownerPathsReader(this.db, query<StoreLink>(this.db, 'store_relationships'), query<StoreNode>(this.db, 'store_nodes'), [], true);
+    const pathsFor = ownerPathsReader(this.db, [], true);
     const paths: HoldingPaths[] = [];
     const rows = this.facts.tracts.flatMap(({ id }) => {
       const holdings = this.read(id, asof);

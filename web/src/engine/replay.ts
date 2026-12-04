@@ -4,7 +4,7 @@ import type { FamilyExport } from './export-types';
 import { applyChange, type EditChange } from './edit-facts';
 import { query, ReplayRefusal, type Death } from './graph';
 import { holdingsParameters } from './holdings-parameters';
-import { ownerPathsReader, type HoldingPaths, type StoreLink, type StoreNode } from './paths';
+import { ownerPathsReader, type HoldingPaths, type StoreLink } from './paths';
 import { parseShare } from './rational';
 import { editRuleParameters, ruleParameters } from './rule-book';
 import { settle } from './settle';
@@ -102,15 +102,20 @@ export class Replay {
       for (const link of child_of) query(db, 'add_child', link);
       for (const link of married) query(db, 'add_marriage', link);
       for (const link of died_with) query(db, 'add_simultaneous_death', link);
+      const holders = new Set<string>();
       for (const holding of held) {
         const tract_name = tractsById.get(holding.tract);
         if (tract_name === undefined || !peopleById.has(holding.person)) throw new Error('Unknown original holder or tract.');
+        // A holder entered twice for one tract would count every share from that holding twice.
+        const holder = JSON.stringify([holding.person, holding.tract]);
+        if (holders.has(holder)) throw new Error(`Expected one holding of ${holding.tract} by ${holding.person}.`);
+        holders.add(holder);
         query(db, 'add_holding', { ...holding, ...parseShare(holding), tract_name });
       }
       const recorded = changes ? replayEdits(db, family, changes) : this.replayRecorded(db, mustSettle, peopleById);
       const links = query<StoreLink>(db, 'store_relationships');
       this.deaths = reportedDeaths(links, recorded);
-      this.pathsFor = ownerPathsReader(db, links, query<StoreNode>(db, 'store_nodes'), family.quotes, changes !== undefined);
+      this.pathsFor = ownerPathsReader(db, family.quotes, changes !== undefined);
     } catch (error) {
       if (!isWasmTrap(error)) db.free();
       throw error;
