@@ -4852,3 +4852,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `store.shown` gives a path as a message names it. `store.problems`, `rules_only_problems` and `rules_only_export_problems` report a stale store under its own path, and a missing rules-only store goes through `store.missing`. Before, each message named `data/every-heir.rl` or `data/rules-only.rl` whatever path was checked.
 - Why: from the Codex review round 2 of PR #55. Checking `data/rules-only.rl` against the Reed export reported `data/every-heir.rl holds other owners`, while the committed store itself matched.
 - Checked: a new test in `tests/test_missing_store.py` failed first, then passed. The store and rules-only tests now expect the built store's own path, and the store, rules-only and export tests pass (62).
+
+### The mcp_ask mismatch names the committed export
+
+- What: when J. C. Reed's row differs, `scripts/mcp_ask.py` says it must match the committed export, not the engine's read.
+- Why: from the Codex review round 2 of PR #55. The expected row comes from `data/export/reed-v-norman.json`, so naming the engine sent anyone chasing a mismatch to the wrong source.
+- Checked: a new test in `tests/test_mcp_ask.py` failed first, then passed.

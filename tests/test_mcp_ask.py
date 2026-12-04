@@ -80,3 +80,8 @@ def test_the_expected_row_does_not_read_the_store(monkeypatch: pytest.MonkeyPatc
     assert module.expected_row("jc-reed") == {"num": "5", "den": "8", "paths": 2}
     monkeypatch.setitem(module.ASK, "as_of", "1890-01-01")
     assert module.expected_row("jc-reed") is None
+
+
+def test_a_mismatch_names_the_export_as_the_expected_side() -> None:
+    assert "must match the committed export" in SCRIPT.read_text(encoding="utf-8")
+    assert "the engine's read" not in SCRIPT.read_text(encoding="utf-8")

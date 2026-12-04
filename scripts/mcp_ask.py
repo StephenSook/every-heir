@@ -99,7 +99,7 @@ def check() -> list[str]:
         row = next((row for row in body["rows"] if row["owner"] == "jc-reed"), None)
         want = expected_row("jc-reed")
         if want is None or row is None or {key: row.get(key) for key in want} != want:
-            raise Failed(f"J. C. Reed's row must match the engine's read {want!r}. Got {row!r}")
+            raise Failed(f"J. C. Reed's row must match the committed export {want!r}. Got {row!r}")
 
         refused: dict[str, Any] = session.read(WRITE)
         if refused.get("isError") is not True:
