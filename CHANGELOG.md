@@ -4914,3 +4914,38 @@ One entry per change: what changed, why, and how it was checked.
 - What: the role-prefix pattern in `src/everyheir/mcp_server.py` takes a run of any length of spaces, underscores or hyphens. That's still linear, because one run is followed by at most one space. README.md's screen sentence now says the server refuses text with the common shapes of an instruction (a role prefix, "ignore the previous instructions", a chat tag, a link or a tool name). It adds that a list of shapes can't catch every instruction, which is why the server also tells the client that entered text is data. The `family-entry-screen` ledger row follows.
 - Why: from the Codex security review round 3, the last round. Five underscores between `system` and `prompt` passed. The README said the server refuses text that reads like an instruction, but "Please alphabetize these names." passes.
 - Checked: two new instruction shapes and a 64,000-underscore timing case in `tests/test_mcp_screen.py`. A new test in `tests/test_readme.py` holds the narrowed wording and confirms the plain instruction still passes the screen. The new tests failed first, then passed. The screen, README and ledger tests pass (97). The fact sheet, `verify.py` and the command reference are current.
+
+### The model-test card says what Claude alone answered, not what it assumed
+
+- What: `web/src/ui/ModelTestTable.tsx` now says "Claude alone gave the court's own figure. The facts it was given don't say who died first, so the right answer was to stop.", the README's wording. It used to say Claude gave the figure "by assuming who died first". `web/tests/e2e/check.e2e.ts` checks the new sentence and that "by assuming" is gone.
+- Why: from the orchestrator's claims check of the film script. The run records hold each answer, not why the model gave it, so "by assuming" claimed a reason no record shows. A grep of the judge surfaces found no other wording about the model's reasoning. The engine's own "assumed" lines describe the engine, not the model.
+- Checked: a new test in `tests/test_web_copy.py` requires the same sentence on the page and in the README, with no "assum" on the page. It failed first, then passed. The e2e change runs in CI and in the orchestrator's build.
+
+### A whole-store test that every provenance field agrees with what it vouches for
+
+- What: `tests/test_store_provenance.py` reads both committed stores read-only and checks every Quote node:
+  - its file is in `sources/manifest.json`;
+  - its URL and SHA-256 are that file's;
+  - `quotes.check_quote` finds its text verbatim in the file;
+  - its text, URL, hash, file, cite and reading text equal the rules file's quote it was built from, with no extra and no missing quote.
+  It also checks that every PASSED_TO share names a quote its own rule era holds, and that every export's `rules_sha256`, `engine_sha256` and Relate version match the inputs today, with every file its rebuild note names present. A control test shows the checks fail on a planted change.
+- Why: from the orchestrator, after the Klarbefund grade: check the provenance over the whole store, and fix only what fails.
+- Checked: all seven tests pass on the committed stores and exports, so nothing needed a fix.
+
+### The fact sheet holds the model id, the registration commit and the page's Relate WASM version
+
+- What: `docs/fact-sheet.md` gains three rows the film shows: the model the model test calls (`model_test.full.model`), the commit that registered the model test (`model_test.registration`), and the `@relate/relate-wasm` version the web page loads. The last is read from `web/package-lock.json`, with a proof command that prints it and is run by the check.
+- Why: from the orchestrator's claims check of film script v3. Each value on screen needs a row with a proof.
+- Checked: a new test in `tests/test_fact_sheet.py` failed first, then passed. The fact-sheet tests pass (12), and the command reference is current.
+
+### The README links the iPhone app on the App Store
+
+- What: README.md's phone paragraph now says "Apple approved version 1.1 on December 4, 2026. It's on the [App Store](https://apps.apple.com/us/app/id6841860270)." It used to say "not on the App Store yet". In `claims/claims.yml`, `phone-ios-approved` proves the approval from "Apple approved build 10 on December 4, 2026" in `docs/mobile.md`. `phone-ios-on-store` proves the listing from the READY_FOR_SALE read-back there, and its untested reason records that the listing URL answered 200 with Every Heir on December 4, 2026.
+- Why: the orchestrator released version 1.1 on Stephen's yes, and the listing went live, so the old line was no longer true. The mobile lane's read-back came in with #58.
+- Checked: `tests/test_no_play_store_claims.py` requires the new lines and rejects "not on the App Store". The pinned untested set names the two new rows. Both failed first, then passed. `claims_grep.py` and `verify.py` exit 0.
+
+### The fact sheet holds the iPhone release from the mobile record
+
+- What: three counted rows in `docs/fact-sheet.md`, each read from `docs/mobile.md` with a `sed` proof the check runs: the version on the App Store with its build (1.1, build 10), the date Apple approved that build, and the date App Store Connect read it back as ready for sale. A row fails unless its pattern matches exactly one line.
+- Why: from the orchestrator's claims check of film script v3, once #58 recorded the release.
+- Checked: a new test in `tests/test_fact_sheet.py` failed first, then passed. The command reference is current.

@@ -80,9 +80,10 @@ def test_readme_says_where_the_android_apk_stands() -> None:
     assert re.search(r"\bAndroid app\b.*\bThe Android APK is not published yet\.", phone_apps), (
         "The phone apps paragraph must say where the Android APK stands."
     )
-    # Only what has a record: the 1.0 approval, not a later version's review.
-    assert "Apple approved the iPhone app (version 1.0, build 6) on December 3, 2026." in phone_apps
-    assert "in review" not in phone_apps
+    # Only what has a record: the 1.1 approval and the live listing, read back in docs/mobile.md.
+    assert "Apple approved version 1.1 on December 4, 2026." in phone_apps
+    assert "It's on the [App Store](https://apps.apple.com/us/app/id6841860270)." in phone_apps
+    assert "in review" not in phone_apps and "not on the App Store" not in phone_apps
 
 
 def test_scan_reports_planted_claims(tmp_path: Path) -> None:
