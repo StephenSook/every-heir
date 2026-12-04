@@ -36,6 +36,9 @@ test('the worker reads the live graph and refuses writes without changing it', a
       "LOAD CSV FROM 'https://example.invalid/facts.csv' AS row RETURN row",
       "CALL db.createLabel('Extra')",
       "CALL { CREATE (:Person {id: 'extra'}) RETURN 1 AS n } RETURN n",
+      // GQL's INSERT writes as CREATE does.
+      "INSERT (:Person {id: 'extra', name: 'Extra'})",
+      "MATCH (p:Person {id: $x}), (q:Person {id: 'jc-reed'}) INSERT (q)-[:CHILD_OF]->(p)",
       'CALL tx.setMetaData({private: true})',
     ]) {
       expect(await ask(statement, jj), statement).toMatchObject({ kind: 'ask_error', code: 'read_only' });

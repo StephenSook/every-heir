@@ -1,8 +1,9 @@
 import type { ComponentProps } from 'preact';
 import { useState } from 'preact/hooks';
 import type { FamilyExport } from '../engine/export-types';
+import { reedFamilyId } from '../engine/verify';
 import { ActionBlock } from './ActionBlock';
-import { AskGraph } from './AskGraph';
+import { AskGraph, type LinkYears } from './AskGraph';
 import { UnderTheHood, type HoodSource } from './UnderTheHood';
 
 const quickStart = 'bash scripts/judge-demo.sh';
@@ -17,6 +18,7 @@ type AskContext = {
   family: string;
   asof: string;
   facts: Pick<FamilyExport['facts'], 'tracts' | 'people'>;
+  years: LinkYears;
 };
 
 function Command({ command }: { command: string }) {
@@ -58,7 +60,8 @@ export function JudgePage({ revealHood, live, ask }: { revealHood: boolean; live
         <p>Press Try the 1899 court death, or enter a family.</p>
       </li>
     </ol>
-    {ask && <AskGraph scope={`${ask.family}|${ask.asof}`} send={ask.send} people={ask.facts.people.map(({ id }) => id)} defaults={{
+    {ask && <AskGraph scope={`${ask.family}|${ask.asof}`} send={ask.send} people={ask.facts.people.map(({ id }) => id)}
+      family={ask.family === reedFamilyId ? undefined : ask.family} years={ask.years} defaults={{
       tract: ask.facts.tracts.length === 1 ? ask.facts.tracts[0].id : undefined,
       as_of: ask.asof,
       x: ask.facts.people.some(({ id }) => id === reedDecedent) ? reedDecedent : undefined,
