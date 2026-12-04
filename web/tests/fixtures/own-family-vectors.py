@@ -290,6 +290,71 @@ CASES: dict[str, dict[str, Any]] = {
 }
 
 
+def marriage(a: str, b: str):
+    return {"call": "add_marriage", "args": {"a": a, "b": b}}
+
+
+# Families where a marriage belongs to someone other than the first holder, or where an heir who
+# dies has no marriage entered. The page's form takes a "Married to" person for each marriage.
+SPOUSE_CASES: dict[str, dict[str, Any]] = {
+    # The first holder's widow and one child.
+    "holders_widow": {
+        "entries": [
+            person("x", "first holder", died="2001-03-01", sex="M"),
+            HOLDING,
+            person("w", "widow", alive=ALIVE, sex="F"),
+            marriage("x", "w"),
+            person("a", "child a", alive=ALIVE),
+            child("a", "x"),
+        ],
+        "dates": ["2001-03-01"],
+    },
+    # A child inherits, then dies leaving a widow and a child of their own.
+    "heirs_widow": {
+        "entries": [
+            person("x", "first holder", died="2001-03-01", sex="M"),
+            HOLDING,
+            person("b", "child b", died="2005-06-01", sex="M"),
+            child("b", "x"),
+            person("bw", "widow of child b", alive=ALIVE, sex="F"),
+            marriage("b", "bw"),
+            person("b1", "grandchild b1", alive=ALIVE),
+            child("b1", "b"),
+        ],
+        "dates": ["2001-03-01", "2005-06-01"],
+    },
+    # The first holder's widow, and a child's widow after that child dies.
+    "both_widows": {
+        "entries": [
+            person("x", "first holder", died="2001-03-01", sex="M"),
+            HOLDING,
+            person("w", "widow", alive=ALIVE, sex="F"),
+            marriage("x", "w"),
+            person("b", "child b", died="2005-06-01", sex="M"),
+            child("b", "x"),
+            person("bw", "widow of child b", alive=ALIVE, sex="F"),
+            marriage("b", "bw"),
+            person("b1", "grandchild b1", alive=ALIVE),
+            child("b1", "b"),
+        ],
+        "dates": ["2001-03-01", "2005-06-01"],
+    },
+    # A child inherits and dies with no marriage entered: that death settles as if no spouse
+    # survived, and the page says so on the worksheet.
+    "heir_no_spouse_entered": {
+        "entries": [
+            person("x", "first holder", died="2001-03-01", sex="M"),
+            HOLDING,
+            person("b", "child b", died="2005-06-01", sex="M"),
+            child("b", "x"),
+            person("b1", "grandchild b1", alive=ALIVE),
+            child("b1", "b"),
+        ],
+        "dates": ["2001-03-01", "2005-06-01"],
+    },
+}
+
+
 def settle_in_order(
     graph: Graph,
     entries: list[dict[str, Any]],
@@ -335,50 +400,53 @@ def settle_in_order(
     return settled
 
 
+def run_case(book: Any, name: str, case: dict[str, Any]) -> dict[str, Any]:
+    graph = Graph.new(book=book)
+    try:
+        entered = replay(graph, case["entries"])
+        if any(result != {"ok": True} for result in entered):
+            raise SystemExit(f"{name}: an entry call was refused: {entered}")
+        quotes: dict[str, dict[str, str]] = {}
+        assumptions: dict[str, list[str]] = {}
+        settled = settle_in_order(graph, case["entries"], quotes, assumptions)
+        owners = {}
+        for as_of in case["dates"]:
+            held = graph.holdings("tract", date.fromisoformat(as_of))
+            owners[as_of] = {
+                h.owner: f"{h.num}/{h.den}" for h in sorted(held.owners, key=lambda h: h.owner)
+            }
+        # A date inside someone's death range: whose death makes it unclear, by id.
+        unclear = {
+            as_of: [
+                r["id"]
+                for r in graph.query(
+                    query("holdings_unclear"), tract="tract", as_of=date.fromisoformat(as_of)
+                )
+            ]
+            for as_of in case.get("unclear_dates", [])
+        }
+    finally:
+        graph.close()
+    return {
+        "entries": case["entries"],
+        "settled": settled,
+        "owners": owners,
+        "quotes": quotes,
+        "assumptions": assumptions,
+        **({"unclear": unclear} if unclear else {}),
+    }
+
+
 def document() -> dict[str, Any]:
     book = load_rules()
-    cases = {}
-    for name, case in CASES.items():
-        graph = Graph.new(book=book)
-        try:
-            entered = replay(graph, case["entries"])
-            if any(result != {"ok": True} for result in entered):
-                raise SystemExit(f"{name}: an entry call was refused: {entered}")
-            quotes: dict[str, dict[str, str]] = {}
-            assumptions: dict[str, list[str]] = {}
-            settled = settle_in_order(graph, case["entries"], quotes, assumptions)
-            owners = {}
-            for as_of in case["dates"]:
-                held = graph.holdings("tract", date.fromisoformat(as_of))
-                owners[as_of] = {
-                    h.owner: f"{h.num}/{h.den}" for h in sorted(held.owners, key=lambda h: h.owner)
-                }
-            # A date inside someone's death range: whose death makes it unclear, by id.
-            unclear = {
-                as_of: [
-                    r["id"]
-                    for r in graph.query(
-                        query("holdings_unclear"), tract="tract", as_of=date.fromisoformat(as_of)
-                    )
-                ]
-                for as_of in case.get("unclear_dates", [])
-            }
-        finally:
-            graph.close()
-        cases[name] = {
-            "entries": case["entries"],
-            "settled": settled,
-            "owners": owners,
-            "quotes": quotes,
-            "assumptions": assumptions,
-            **({"unclear": unclear} if unclear else {}),
-        }
     return {
         "note": NOTE,
         "label": "test fixture, not evidence",
         "mode": "release",
         "rules_sha256": book.sha256,
-        "cases": cases,
+        "cases": {
+            name: run_case(book, name, case) for name, case in {**CASES, **SPOUSE_CASES}.items()
+        },
     }
 
 

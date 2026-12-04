@@ -5068,3 +5068,14 @@ One entry per change: what changed, why, and how it was checked.
 - What: the "Relate and connected context" row of `docs/JUDGES.md` now says "every client runs its queries from the same cypher/ files". It used to say every client runs the same Cypher.
 - Why: from the final read of the judge-facing pages, approved by the orchestrator. The phones bundle 36 to 39 of the 51 files in `cypher/` (`docs/mobile.md`), so the old wording read wider than true. The fact sheet got the same change earlier tonight.
 - Checked: no ledger row or test pins that sentence. `claims_grep.py` exits 0, and the judges and freeze-wording tests pass.
+
+### Own-family vectors with a marriage to an heir, and an heir with no spouse entered
+
+- What: `web/tests/fixtures/own-family-vectors.py` adds four cases, each with the Python engine's own results:
+  - `holders_widow`: the first holder's widow and a child, half each;
+  - `heirs_widow`: a child inherits, then dies leaving a widow and a child, half each;
+  - `both_widows`: after the child dies, 1/2 to the holder's widow and 1/4 each to the child's widow and grandchild;
+  - `heir_no_spouse_entered`: a child inherits and dies with no marriage entered, and the grandchild takes all.
+  A marriage to an heir is a plain `add_marriage` between the heir and the spouse. The cases keep the shape and call names of every other case. The fact sheet's own-family count reads 15.
+- Why: from the orchestrator, after the Codex whole-repo pass on 50da4d5 and the mobile lane's read. Every client's own-family form married each spouse to the first holder and couldn't give an heir a spouse. The page's form gets a "Married to" person next, and these cases are what the page and, later, the phones replay.
+- Checked: a new test in `tests/test_own_family_vectors.py` checks the four cases' shape and calls, the heir's marriage, and the owners after the child's death. The generator's `--check` passes, and the fact-sheet and vector tests pass. The phones' local vector tests will fail on the three cases with an heir's marriage or no spouse entered until their form changes. That's the mobile lane's starting red, and GitHub CI runs no phone tests.
