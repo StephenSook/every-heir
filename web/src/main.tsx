@@ -10,6 +10,7 @@ import { answerText } from './ui/answer';
 import { FamilyEntry } from './ui/FamilyEntry';
 import { HonestLoader, type LoaderSteps } from './ui/HonestLoader';
 import { readRoute, startHeaderNavigation } from './ui/router';
+import { UnknownFamily } from './ui/UnknownFamily';
 
 startHeaderNavigation();
 
@@ -110,7 +111,7 @@ async function start(load: FamilyLoad) {
     if (load !== active) return;
     if (!assets) {
       status.value = undefined;
-      render(<><p>No court family named {load.id}.</p><p><a href="#/">Back to Reed</a></p></>, landRoot);
+      render(<UnknownFamily id={load.id} />, landRoot);
       return;
     }
     const { family, source, wasm, sha256: exportSha256 } = assets;

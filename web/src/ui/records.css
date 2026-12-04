@@ -49,6 +49,20 @@
   text-underline-offset: 0.2em;
 }
 
+.unknown-families {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.unknown-families a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
 .record-disclosure {
   border: 1px solid var(--rule);
   margin-block: var(--s-3);

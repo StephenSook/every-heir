@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- A family link that names no court family shows a styled page: the heading, Back to Reed, the nine court families as links with their verdicts, and the menu. It still loads no engine.
 - The menu lists all nine court families with their court-check verdict (matched, refused, no decided figures) and marks the one on screen; typing a verdict word filters them. A typed-in family's menu still lists only itself.
 - Each line of a share path shows its chain in the graph's notation under its heading, for example (the premises)<-[:HELD 1/1]-(J. J. Reed)-[:PASSED_TO 1/2]->(J. C. Reed), not only inside the closed "How the graph worked this out".
 - The browser tests take their first port from E2E_PORT (default 4173; the static servers use the next two), so two checkouts can run the suite at once.
