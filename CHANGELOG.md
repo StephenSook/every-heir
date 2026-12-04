@@ -6027,3 +6027,9 @@ One entry per change: what changed, why, and how it was checked.
   - **Vectors:** `vectors/remote-heirs.json`'s death-together family gives the sibling an exact birth, so it still exercises the same-either-way rule.
 - Why: Codex round 4, scoped to round three's two high fixes, found one high (a wrong share from a contradictory sighting) and one medium. This is the last review round: the fixes only refuse more.
 - Checked: new tests in `tests/test_remote_heirs.py` for the sighting before a parent's birth and the route back down the line, each failing before the fix. The round-two cousin test now expects the refusal for the sighting case.
+
+### Rebuild the outputs for the fourth round's engine digest
+
+- What: the engine digest moved to `a8dcf003`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt.
+- Results: no share, refusal or holding changed, and only digests moved.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
