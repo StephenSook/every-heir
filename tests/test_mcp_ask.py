@@ -85,3 +85,12 @@ def test_the_expected_row_does_not_read_the_store(monkeypatch: pytest.MonkeyPatc
 def test_a_mismatch_names_the_export_as_the_expected_side() -> None:
     assert "must match the committed export" in SCRIPT.read_text(encoding="utf-8")
     assert "the engine's read" not in SCRIPT.read_text(encoding="utf-8")
+
+
+def test_the_mcp_check_tries_gql_insert_too() -> None:
+    """The run above passes only if read_cypher refuses each of these as well."""
+    spec = importlib.util.spec_from_file_location("mcp_ask_inserts", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert len(module.INSERTS) == 2 and all(" INSERT " in f" {q} " for q in module.INSERTS)

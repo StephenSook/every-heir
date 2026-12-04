@@ -5514,3 +5514,12 @@ One entry per change: what changed, why, and how it was checked.
     - A 2026 link opens the land on its last date, and the line under the results names that date.
     - A link to the late heir after Edit family opens their paths.
     - A Roach link opens the court land while a family you started is open, and that family is back on the next visit to the land.
+
+### Try GQL's INSERT on every read-only door
+
+- What: GQL's `INSERT` writes in Relate 1.5.0 the way `CREATE` does, so each read-only door is now tried with it: a node form and a `MATCH ... INSERT` relationship form.
+  - `tests/test_gql_insert_refused.py` shows the read-only Python open and the read-only relate CLI refuse both with `WriteOnReadOnlyAccessDatabase` (the CLI exits 6), and the store's SHA-256 stays the same. As a control, both forms change a copy opened for writing, so the refusal is the read-only open's, not a parse error.
+  - `scripts/mcp_ask.py` asks the MCP server's `read_cypher` for both and fails unless each is refused. Its SHA-256 check covers them, and its printed lines don't change.
+  - The page's Ask box test in `web/src/engine/ask.test.ts` adds both to its list of writes it must refuse with the graph unchanged.
+- Why: a rival's "read-only" tool took a GQL `INSERT`. Ours never had it tried.
+- Checked: the six tests in `tests/test_gql_insert_refused.py` pass, `scripts/mcp_ask.py` passes with the new probes (`tests/test_mcp_ask.py`), and Relate's subquery check refuses `INSERT` inside `EXISTS` ("writes are not allowed in subquery expressions"), the error the page's guard turns into "This box is read-only".

@@ -24,6 +24,11 @@ ASK = {"tract": "reed-premises", "as_of": "1920-12-31"}
 EXPORT = store.STORE.parent / "export" / "reed-v-norman.json"
 PROTOCOL = "2025-06-18"
 WRITE = "CREATE (:Person {id: 'mcp-ask-probe'}) RETURN 1 AS one"
+# GQL's INSERT writes too. Each one must be refused like WRITE, and the SHA-256 check covers them.
+INSERTS = (
+    "INSERT (:Person {id: 'mcp-ask-probe', name: 'Probe'})",
+    "MATCH (a:Person {id: 'jc-reed'}), (b:Person {id: 'jj-reed'}) INSERT (a)-[:CHILD_OF]->(b)",
+)
 
 
 class Failed(Exception):
@@ -107,6 +112,9 @@ def check() -> list[str]:
         refusal = refused["content"][0]["text"].partition("\n")[0].strip()[:200].rstrip()
         if not refusal:
             raise Failed("the write refusal has no text on its first line")
+        for statement in INSERTS:
+            if session.read(statement).get("isError") is not True:
+                raise Failed(f"read_cypher did not refuse the GQL write {statement!r}")
     finally:
         try:
             log: str = session.close()
