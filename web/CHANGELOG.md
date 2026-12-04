@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- The loader goes when the engine fails to start. On a repeat visit it goes when the engine has arrived, not when the family file has.
 - When the page moves to another family, or one of its two downloads fails, the engine download stops. The engine is read into one buffer of the size build.json names, and a longer or shorter download is refused.
 - On a desktop, choosing an owner (from the bar, the owner list, a family card or a #/owner link) scrolls the bar to just under the header when less than 240 px of the path panel is in view, so the bar, the chosen segment and the path's sum show together on a 1280 x 720 laptop. A phone still opens the path as a full sheet.
 - A click on a segment of the share bar opens that owner's path, the same as the owner list, which stays the keyboard and screen reader control. A second click closes it.

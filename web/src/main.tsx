@@ -83,18 +83,20 @@ function engineDownload(load: FamilyLoad) {
     }
   };
   const timer = showIntro ? undefined : window.setTimeout(() => { slow = true; renderSlow(); }, 1000);
+  const end = () => {
+    window.clearTimeout(timer);
+    if (slow && !showIntro && load === active) removeLoader();
+  };
   const progress: EngineDownload = (received, total) => {
     if (load !== active) return;
     // Render again only when the tenth of a megabyte on screen changes.
     const same = shown && Math.floor(shown.received / 100_000) === Math.floor(received / 100_000);
     shown = { received, total };
+    // A repeat visit's loader goes when the engine has arrived, not when the family file has.
+    if (received === total && !showIntro) return end();
     if (same) return;
     if (showIntro) updateLoader({ download: shown });
     else renderSlow();
-  };
-  const end = () => {
-    window.clearTimeout(timer);
-    if (slow && !showIntro && load === active) removeLoader();
   };
   return { progress, end };
 }
@@ -120,6 +122,7 @@ async function start(load: FamilyLoad) {
     const ready = await engine.send({ kind: 'init', wasm });
     if (ready.kind !== 'ready') {
       status.value = { state: 'did-not-start' };
+      removeLoader();
       engine.close();
       return;
     }
