@@ -834,6 +834,22 @@ J. C. Reed's row from the relate CLI, read-only on data/every-heir.rl:
 {"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
 ```
 
+## `scripts/loopback_copy.py`
+
+Copy the graph with relate pull and relate push over loopback HTTP, with no Neo4j.
+
+```bash
+uv run --frozen python -I -B scripts/loopback_copy.py
+```
+
+Serves a copy of `data/every-heir.rl` read-only on 127.0.0.1, pulls its passed-to subgraph, dry-runs a push into a second local server, pushes, and reads J. C. Reed's share back. Both servers stop before it exits. Needs the relate CLI 1.5.0.
+
+- Exit `0` means every step passed.
+- Exit `1` means a step failed, or the relate CLI is missing.
+- Exit `2` means the arguments are invalid.
+
+Not run for this page: it starts two local relate servers.
+
 ## `scripts/main_green.py`
 
 Ask GitHub whether the required checks passed for a commit.
@@ -1158,14 +1174,14 @@ Stdout
 15 yes MCP driven by an agent host: web/src/ui/JudgePage.tsx
 16 yes agent skill: README.md
 17 yes Bolt or HTTP: README.md
-18 no  pull and push: -
+18 yes pull and push: README.md
 19 yes WASM in a page: web/src/engine/edit-facts.ts
 20 no  extensions: -
 21 no  markdown vault: -
 22 no  Arrow or pandas handoff: -
 23 no  read-only follower: -
 24 no  safe mode used on purpose: -
-14 of 24 capability families on the judged path: 12 in code, 2 only in the README's command lines
+15 of 24 capability families on the judged path: 12 in code, 3 only in the README's command lines
 ```
 
 ## `scripts/relate_forward.sh`
