@@ -13,7 +13,7 @@ export type AskRequest =
 
 export type AskResponse =
   | { kind: 'ask_result'; columns: string[]; rows: Record<string, unknown>[]; cut: number }
-  | { kind: 'ask_error'; code: 'read_only' | 'query_error'; message: string }
+  | { kind: 'ask_error'; code: 'read_only' | 'query_error' | 'unbounded_path' | 'stopped'; message: string }
   | { kind: 'ask_preset'; file: string; statement: string };
 
 export type WorkerRequest =
