@@ -45,8 +45,8 @@ Its tests compare it with the Python engine's own output, never with a number ty
   what the engine's reads returned and what it decided for each death. It also writes rational
   cases from Python's `fractions.Fraction`.
 - `ios/EveryHeirCore/Tests/Vectors/core-vectors.json` is that output, committed. It records the
-  engine's SHA-256 and the rules' SHA-256 it came from. It holds 58 deaths in 52 families: 28
-  settle and 30 refuse, across 22 refusal codes. A line 30 generations deep settles. A line 31
+  engine's SHA-256 and the rules' SHA-256 it came from. It holds 60 deaths in 54 families: 28
+  settle and 32 refuse, across 23 refusal codes. A line 30 generations deep settles. A line 31
   generations deep is refused. Each settled share carries its line of child links from the
   person who died. The generator checks that the lines in share order give the same sentences
   as the engine. The core tests compare each phone line with the engine's.

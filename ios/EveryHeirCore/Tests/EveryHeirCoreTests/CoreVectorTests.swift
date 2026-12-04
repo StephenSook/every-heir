@@ -98,6 +98,8 @@ final class CoreVectorTests: XCTestCase {
         let depth: Int?
         let sex: String?
         let birthUnrecorded: Bool?
+        let bornFrom: String?
+        let bornTo: String?
     }
 
     struct ShareRow: Decodable, Equatable {
@@ -217,10 +219,11 @@ final class CoreVectorTests: XCTestCase {
             quoteText: row.quote.text, quoteURL: row.quote.url)
     }
 
-    private func kin(_ row: KinRow) -> Kin {
+    private func kin(_ row: KinRow) throws -> Kin {
         Kin(
             id: row.id, name: row.name, status: row.status, parent: row.parent,
-            depth: row.depth ?? 0, sex: row.sex, birthUnrecorded: row.birthUnrecorded ?? false)
+            depth: row.depth ?? 0, sex: row.sex, birthUnrecorded: row.birthUnrecorded ?? false,
+            bornFrom: try date(row.bornFrom), bornTo: try date(row.bornTo))
     }
 
     private func share(_ planned: PlannedShare) -> ShareRow {
@@ -257,8 +260,8 @@ final class CoreVectorTests: XCTestCase {
             let spouses = try XCTUnwrap(c.spouses, "\(label): the core read on, the engine stopped")
             let descendants = try XCTUnwrap(c.descendants, label)
             outcome = try Settle.plan(
-                context: ctx, era: found, spouses: spouses.map(kin),
-                descendants: descendants.map(kin), survivorship: try c.survivorship.map(survivorship),
+                context: ctx, era: found, spouses: try spouses.map(kin),
+                descendants: try descendants.map(kin), survivorship: try c.survivorship.map(survivorship),
                 development: c.development)
         }
 

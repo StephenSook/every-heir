@@ -276,8 +276,14 @@ public enum Settle {
         decedent: String
     ) -> (spouse: Kin?, reasons: [Reason]) {
         var reasons: [Reason] = []
-        for s in spouses where s.status == "unclear" {
-            reasons.append(unclear(s.name, name))
+        // Spouse by spouse, as the engine checks them: one born after the death, then one whose
+        // survival the record cannot show.
+        for s in spouses {
+            switch s.status {
+            case "born_after": reasons.append(spouseBornAfter(s, name))
+            case "unclear": reasons.append(unclear(s.name, name))
+            default: break
+            }
         }
         let surviving = spouses.filter { $0.status == "survives" }
         if surviving.count > 1 {
@@ -458,6 +464,16 @@ public enum Settle {
             "survivorship_unclear",
             "the record does not show whether \(who) outlived \(decedent): no date places them alive,"
                 + " or dead, on a day after \(decedent)'s last possible death day")
+    }
+
+    /// The engine's `spouse_born_after` sentence: "on" one birth day, or "between" the range's
+    /// ends. Python reads the range only when `born_from` is set and prints a missing end as
+    /// `None`; the read sets born_after only when `born_from` is set.
+    static func spouseBornAfter(_ spouse: Kin, _ decedent: String) -> Reason {
+        let (first, last) = spouse.bornFrom.map { ($0.description, spouse.bornTo?.description ?? "None") }
+            ?? ("None", "None")
+        let when = first == last ? "on \(first)" : "between \(first) and \(last)"
+        return Reason("spouse_born_after", "\(spouse.name) was born \(when), after \(decedent) died")
     }
 
     static func joinedOr(_ items: [String], _ fallback: String) -> String {

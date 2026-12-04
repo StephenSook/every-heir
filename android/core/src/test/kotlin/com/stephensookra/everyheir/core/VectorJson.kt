@@ -44,7 +44,7 @@ internal fun JsonNode.era() = Era(
 )
 internal fun JsonNode.kin() = Kin(
     text("id"), text("name"), text("status"), optionalText("parent"), path("depth").asInt(),
-    optionalText("sex"), path("birth_unrecorded").asBoolean(),
+    optionalText("sex"), path("birth_unrecorded").asBoolean(), day("born_from"), day("born_to"),
 )
 internal fun JsonNode.survivorship() = SurvivorshipRule(
     text("id"), requireNotNull(day("start")), day("end_before"), text("cite"), flag("verified"),

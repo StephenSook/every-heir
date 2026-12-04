@@ -4646,6 +4646,232 @@
        "name": "Child 1",
        "parent": "parent",
        "status": "survives"
+      }
+     ],
+     "descent_over_bound": false,
+     "development": false,
+     "eras": [
+      {
+       "applies_to": "either",
+       "descendants": "per_stirpes",
+       "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
+       "floor_quote": null,
+       "gap_code": null,
+       "gap_reason": "",
+       "id": "ga-ocga-53-2-1",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
+       "start": "1998-01-01",
+       "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
+       "verified": true
+      }
+     ],
+     "refused": [
+      {
+       "code": "spouse_born_after",
+       "message": "Spouse was born on 2006-01-01, after Parent died"
+      }
+     ],
+     "spouses": [
+      {
+       "born_from": "2006-01-01",
+       "born_to": "2006-01-01",
+       "id": "spouse",
+       "name": "Spouse",
+       "sex": "F",
+       "status": "born_after"
+      }
+     ],
+     "survivorship": [
+      {
+       "cite": "O.C.G.A. 53-10-2",
+       "end_before": null,
+       "id": "ga-ocga-53-10-2",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote": {
+        "id": "simultaneous-death",
+        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
+        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+       },
+       "rule": "each_as_if_survived",
+       "start": "1998-01-01",
+       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
+       "verified": true
+      }
+     ],
+     "written": null
+    }
+   ],
+   "family": "1998-spouse-born-after"
+  },
+  {
+   "committed": false,
+   "deaths": [
+    {
+     "context": {
+      "died_from": "2005-07-07",
+      "died_to": "2005-07-07",
+      "election": null,
+      "era_ids": [
+       "ga-ocga-53-2-1"
+      ],
+      "id": "parent",
+      "name": "Parent",
+      "settled": false
+     },
+     "decedent": "parent",
+     "descendants": [
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-1",
+       "name": "Child 1",
+       "parent": "parent",
+       "status": "survives"
+      }
+     ],
+     "descent_over_bound": false,
+     "development": false,
+     "eras": [
+      {
+       "applies_to": "either",
+       "descendants": "per_stirpes",
+       "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
+       "floor_quote": null,
+       "gap_code": null,
+       "gap_reason": "",
+       "id": "ga-ocga-53-2-1",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "spouse-alone",
+        "spouse-and-descendants"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
+       "start": "1998-01-01",
+       "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
+       "verified": true
+      }
+     ],
+     "refused": [
+      {
+       "code": "spouse_born_after",
+       "message": "Spouse 1 was born between 2005-07-08 and 2006-03-31, after Parent died"
+      },
+      {
+       "code": "survivorship_unclear",
+       "message": "the record does not show whether Spouse 2 outlived Parent: no date places them alive, or dead, on a day after Parent's last possible death day"
+      },
+      {
+       "code": "two_spouses",
+       "message": "more than one spouse survived Parent: Spouse 3, Spouse 4"
+      }
+     ],
+     "spouses": [
+      {
+       "born_from": "2005-07-08",
+       "born_to": "2006-03-31",
+       "id": "spouse-1",
+       "name": "Spouse 1",
+       "sex": "F",
+       "status": "born_after"
+      },
+      {
+       "born_from": null,
+       "born_to": null,
+       "id": "spouse-2",
+       "name": "Spouse 2",
+       "sex": "F",
+       "status": "unclear"
+      },
+      {
+       "born_from": null,
+       "born_to": null,
+       "id": "spouse-3",
+       "name": "Spouse 3",
+       "sex": "F",
+       "status": "survives"
+      },
+      {
+       "born_from": null,
+       "born_to": null,
+       "id": "spouse-4",
+       "name": "Spouse 4",
+       "sex": "F",
+       "status": "survives"
+      }
+     ],
+     "survivorship": [
+      {
+       "cite": "O.C.G.A. 53-10-2",
+       "end_before": null,
+       "id": "ga-ocga-53-10-2",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote": {
+        "id": "simultaneous-death",
+        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
+        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+       },
+       "rule": "each_as_if_survived",
+       "start": "1998-01-01",
+       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
+       "verified": true
+      }
+     ],
+     "written": null
+    }
+   ],
+   "family": "1998-spouse-born-after-range-and-others"
+  },
+  {
+   "committed": false,
+   "deaths": [
+    {
+     "context": {
+      "died_from": "2005-07-07",
+      "died_to": "2005-07-07",
+      "election": null,
+      "era_ids": [
+       "ga-ocga-53-2-1"
+      ],
+      "id": "parent",
+      "name": "Parent",
+      "settled": false
+     },
+     "decedent": "parent",
+     "descendants": [
+      {
+       "birth_unrecorded": true,
+       "depth": 1,
+       "id": "child-1",
+       "name": "Child 1",
+       "parent": "parent",
+       "status": "survives"
       },
       {
        "birth_unrecorded": false,
