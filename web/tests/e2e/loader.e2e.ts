@@ -94,6 +94,13 @@ test('a_slow_download_shows_without_the_intro_under_reduced_motion', async ({ br
   }
 });
 
+// A repeat visit or reduced motion skips the intro. The engine download alone can still show, as
+// its own notice, when it is still running after a second: a busy machine can take that long even
+// with the engine cached, so the test allows that notice and nothing else.
+function expectIntroSkipped(steps: { text: string }[]) {
+  expect(steps.filter(({ text }) => !text.startsWith('Downloading engine '))).toEqual([]);
+}
+
 test('skipped_on_repeat_visit_and_reduced_motion', async ({ page, browser, baseURL }) => {
   const readTrace = await observeLoader(page);
   await page.goto('./');
@@ -101,7 +108,8 @@ test('skipped_on_repeat_visit_and_reduced_motion', async ({ page, browser, baseU
   expect(await readTrace()).toHaveLength(4);
   await page.reload();
   await expectReady(page);
-  expect(await readTrace()).toHaveLength(0);
+  expectIntroSkipped(await readTrace());
+  await expect(page.locator('[data-honest-loader]')).toHaveCount(0);
 
   const context = await browser.newContext({ baseURL, reducedMotion: 'reduce' });
   try {
@@ -109,7 +117,7 @@ test('skipped_on_repeat_visit_and_reduced_motion', async ({ page, browser, baseU
     const trace = await observeLoader(reduced);
     await reduced.goto('./');
     await expectReady(reduced);
-    expect(await trace()).toHaveLength(0);
+    expectIntroSkipped(await trace());
     await expect(reduced.locator('[data-honest-loader]')).toHaveCount(0);
   } finally {
     await context.close();
