@@ -2,7 +2,9 @@
 
 A client starts its own family from a copy of data/rules-only.rl, opened for writing, and makes
 the same calls in the same order. The vector pins every call's result, including the calls the
-engine refuses (the graph is left as it was), the settlement and the owners on two dates. One
+engine refuses (the graph is left as it was), the settlement and the owners on two dates. A
+settle_all run then settles the rest in cypher/deaths.cypher's order, where two children who die
+on the same day come by name, not by id, and stops at the first refusal. One
 refused holding has a denominator of 2**63, past what a 64-bit integer holds, so a client must
 read that number without rounding it. The
 family has role names only: a test fixture, not evidence. Expected values are the Python
@@ -39,6 +41,10 @@ NOTE = (
 DEATH = ["2010-05-01", "2010-05-01"]
 EARLIER = ["2004-02-01", "2004-02-01"]
 ALIVE = "2015-01-01"
+# Two children who die on the same day, after their parent. Their ids run the other way from their
+# names, so a run in id order would settle a different death first than a run in name order.
+PARENT_DEATH = ["2008-03-01", "2008-03-01"]
+SAME_DAY = ["2012-06-01", "2012-06-01"]
 
 STEPS: list[dict[str, Any]] = [
     {"call": "add_person", "args": {"id": "x", "name": "decedent", "died": DEATH, "sex": "M"}},
@@ -83,9 +89,27 @@ STEPS: list[dict[str, Any]] = [
     {"call": "add_person", "args": {"id": "g1", "name": "grandchild 1", "alive_on": ALIVE}},
     {"call": "add_child", "args": {"child": "g1", "parent": "c2"}},
     {"call": "add_marriage", "args": {"a": "x", "b": "c1"}},
+    {
+        "call": "add_person",
+        "args": {"id": "p", "name": "decedent 2", "died": PARENT_DEATH, "sex": "F"},
+    },
+    {
+        "call": "add_holding",
+        "args": {"person": "p", "tract": "mill", "tract_name": "the mill lot", "num": 1, "den": 1},
+    },
+    # Entered first, with the lower id: child 4 leaves a child, so its death can settle.
+    {"call": "add_person", "args": {"id": "c3", "name": "child 4", "died": SAME_DAY}},
+    {"call": "add_child", "args": {"child": "c3", "parent": "p"}},
+    {"call": "add_person", "args": {"id": "g2", "name": "grandchild 2", "alive_on": ALIVE}},
+    {"call": "add_child", "args": {"child": "g2", "parent": "c3"}},
+    # Child 3 leaves no one, so its death is refused. It comes first by name.
+    {"call": "add_person", "args": {"id": "c4", "name": "child 3", "died": SAME_DAY}},
+    {"call": "add_child", "args": {"child": "c4", "parent": "p"}},
     {"call": "holdings", "args": {"tract": "home", "as_of": "2009-01-01"}},
     {"call": "settle", "args": {"decedent": "x"}},
     {"call": "holdings", "args": {"tract": "home", "as_of": "2015-01-01"}},
+    {"call": "settle_all", "args": {}},
+    {"call": "holdings", "args": {"tract": "mill", "as_of": "2015-01-01"}},
 ]
 
 
@@ -126,13 +150,56 @@ def _entry(graph: Graph, call: str, a: dict[str, Any]) -> Callable[[], None]:
     raise ValueError(f"unknown call {call!r}")
 
 
+def _settled(got: Settlement) -> dict[str, Any]:
+    shares = {s.heir: _fraction(s.num, s.den) for s in got.shares}
+    return {"era": got.era_id, "shares": dict(sorted(shares.items()))}
+
+
+def settle_all(graph: Graph) -> dict[str, Any]:
+    """Settle every unsettled death in cypher/deaths.cypher's order, as an entered family does on
+    the page and the phones, and stop at the first refusal. A death of someone who holds no share
+    yet waits, and settles as soon as a settlement gives them one. One that never gets a share is
+    left out."""
+    holders = {
+        row["start"] if row["type"] == "HELD" else row["end"]
+        for row in graph.query(query("store_relationships"))
+        if row["type"] in ("HELD", "PASSED_TO")
+    }
+    settled: list[dict[str, Any]] = []
+    waiting: list[str] = []
+
+    def one(person: str) -> dict[str, Any] | None:
+        got = graph.settle(person)
+        if not isinstance(got, Settlement):
+            codes = [r.code for r in got.reasons]
+            return {"refused_codes": codes, "death": person, "settled": settled}
+        settled.append({"person": person, **_settled(got)})
+        holders.update(s.heir for s in got.shares)
+        return None
+
+    for death in graph.query(query("deaths")):
+        if death["settled"]:
+            continue
+        if death["id"] not in holders:
+            waiting.append(death["id"])
+            continue
+        if (stopped := one(death["id"])) is not None:
+            return stopped
+        while ready := next((w for w in waiting if w in holders), None):
+            waiting.remove(ready)
+            if (stopped := one(ready)) is not None:
+                return stopped
+    return {"settled": settled}
+
+
 def _one(graph: Graph, step: dict[str, Any]) -> dict[str, Any]:
     call, a = step["call"], step["args"]
+    if call == "settle_all":
+        return settle_all(graph)
     if call == "settle":
         got = graph.settle(a["decedent"])
         if isinstance(got, Settlement):
-            shares = {s.heir: _fraction(s.num, s.den) for s in got.shares}
-            return {"era": got.era_id, "shares": dict(sorted(shares.items()))}
+            return _settled(got)
         return {"refused_codes": [r.code for r in got.reasons]}
     if call == "holdings":
         held = graph.holdings(a["tract"], date.fromisoformat(a["as_of"]))

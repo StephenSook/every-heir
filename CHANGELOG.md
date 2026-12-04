@@ -5462,3 +5462,18 @@ One entry per change: what changed, why, and how it was checked.
 - What: `web/src/engine/trap.ts` adds `DataError`, for errors this app throws about the family's data or a store answer, and its own `isWasmTrap`, which rules a `DataError` out before it asks the bundle's helper. The worker, the replay, the own-family store, the rules store and the version read all use it. `query()` throws Relate's error text as a `DataError`, `ReplayRefusal` is one, and the path and replay checks whose messages name ids throw one.
 - Why: the bundle's `isWasmTrap` matches trap words anywhere in an Error's message. A family whose share cited a quote with the id `unreachable` was refused with a message holding that word, so the worker marked itself stopped and the next holdings read failed. A Codex review of the client fix found it, and the orchestrator asked for it as its own small change.
 - Checked: `web/src/engine/trap.test.ts` checks that a `DataError` carrying trap words is never a trap, that a `RuntimeError` or a plain Error with a trap's words still is, and that `query()` throws Relate's error as a `DataError`. A new case in `web/src/engine/paths-steps.test.ts` loads Reed, then a copy citing a quote with the id `unreachable`. It checks that the replay is refused with that quote named and that the same worker's holdings don't change.
+
+### Settle same-day deaths in the same order on every client
+
+- What: `cypher/deaths.cypher` orders deaths with the same date range by name and then id. It ordered them by id alone, and its header now says why.
+  - The page's own family, the phones and Python's edit replay all settle in this order. Two people with the same name and the same death range still fall back to their ids, and the header says so.
+  - `src/everyheir/fromempty.py` gains `settle_all`, which settles in this order the way an entered family does on the page and the phones: a death of someone with no share yet waits, and the run stops at the first refusal.
+  - `vectors/from-empty.json` gains a parent whose land passes to two children who die on the same day, entered with ids that run the other way from their names, and a `settle_all` step. It settles the parent, then stops at child 3, first by name, which leaves no one.
+  - The engine digest moved, so everything that records it is regenerated.
+- Why: from the mobile lane's Codex pass on #69, through the orchestrator. The page gives entered people random ids and the phones give them `heir-1`, `heir-2` (which also sorts `heir-10` before `heir-2`). So two heirs who die the same day could settle in a different order on the page and on the phones, and between two page sessions. When one of them refuses, the order decides which death the run stops at and the land's date.
+- Checked: `tests/test_same_day_order.py`.
+  - A parent and child who die the same day refuse `survivorship_unclear` whichever is settled first, and so do spouses.
+  - A run in date order stops on that refusal whatever ids the two have.
+  - The deaths read gives same-day deaths by name when the ids run the other way.
+  - The vector's run stops at the first child by name.
+  - No court family has two deaths with the same date range, and the exports, court results, random vectors and iOS vectors changed only in their digest.
