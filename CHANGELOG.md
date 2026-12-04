@@ -5121,3 +5121,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: README "Ask the store yourself" and step 3 of `docs/JUDGES.md` link `docs/mcp-session-real.md`, the one unedited Claude Code session that had only Relate's two MCP tools on the committed store. Each quotes three lines of its final message unchanged: J. C. Reed's 5/8 row, "The shares add up to 1.", and why J. C. Reed inherits twice. Two claims rows cover the new sentences.
 - Why: from the orchestrator, after the Lockout Drill grade. Nothing a judge reads linked the real session, only the scripted one.
 - Checked: `tests/test_mcp_session_real.py` checks that both surfaces link the page and that their quoted lines are, in order, lines of the session's final message. `scripts/claims_grep.py` passes on the two new rows.
+
+### Commit a project .mcp.json with both MCP servers
+
+- What: a root `.mcp.json` names Relate's own read-only server on `data/every-heir.rl` (`relate serve --mcp stdio --read-only`, the README's config) and the family-entry server (`uv run everyheir mcp`), both with paths relative to the repo root, no secrets and `DO_NOT_TRACK=1`. The README says Claude Code finds them there. `scripts/mcp_config.py` stays for clients that start elsewhere.
+- Why: from the orchestrator, group B. A judge who opens the repo in Claude Code gets the store with no setup.
+- Checked: `tests/test_mcp_project_config.py` checks the file names exactly those two servers, that the Relate one equals the README's, that no home path or secret is in it, and that the README line is there. It also starts each server from the repo root as an MCP client does, initializes it and lists its tools: `get_schema` and `read_cypher`, and the seven entry tools. Without the file the three tests fail. From a fresh clone of this commit, both servers started and listed the same tools.

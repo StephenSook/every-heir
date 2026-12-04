@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "every-heir": {
+      "command": "relate",
+      "args": ["serve", "--mcp", "stdio", "--read-only", "--database", "data/every-heir.rl"],
+      "env": {"DO_NOT_TRACK": "1"}
+    },
+    "every-heir-entry": {
+      "command": "uv",
+      "args": ["run", "everyheir", "mcp"],
+      "env": {"DO_NOT_TRACK": "1"}
+    }
+  }
+}

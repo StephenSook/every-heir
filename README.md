@@ -388,6 +388,8 @@ The `relate` line skips the check for a death whose date range includes the date
 
 `uv run python scripts/mcp_config.py` prints both configs with this clone's absolute paths, so your client can start from any folder.
 
+Open this repo in Claude Code and it finds both servers in [.mcp.json](.mcp.json), with paths relative to the repo root.
+
 Run `scripts/mcp_ask.py` with no agent to list the tools, ask for holdings, try a write and check the store's SHA-256.
 
 ```bash
