@@ -31,7 +31,7 @@ Stdout
 
 ```text
 Every Heir court check. Georgia only. Not legal advice.
-rules 71a5502524f1  engine c84545bc4892  mode: release (only eras with a recorded check)
+rules 71a5502524f1  engine e8c86e5aa401  mode: release (only eras with a recorded check)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
@@ -189,7 +189,7 @@ Stdout
 ```text
 Every Heir holdings. Georgia only. Not legal advice.
 Reed v. Norman, 157 Ga. 183 (1924)
-rules 71a5502524f1  engine c84545bc4892  mode: release (only eras with a recorded check)
+rules 71a5502524f1  engine e8c86e5aa401  mode: release (only eras with a recorded check)
 
 deaths up to 1920-12-31, in the family file's order:
   jj-reed (J. J. Reed), died between 1898-01-01 and 1899-12-31: settled under ga-1863-widow-elects
@@ -702,7 +702,7 @@ Stdout
 
 ```text
 Every Heir court check. Georgia only. Not legal advice.
-rules 71a5502524f1  engine c84545bc4892  mode: release (only eras with a recorded check)
+rules 71a5502524f1  engine e8c86e5aa401  mode: release (only eras with a recorded check)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
@@ -1197,7 +1197,7 @@ Stdout
  6 yes multi-hop and quantified paths: cypher/baseline_descendants.cypher
  7 yes path selectors and shortest paths: cypher/guard_add_child.cypher
  8 no  vector search: -
- 9 no  full-text search: -
+ 9 yes full-text search: cypher/quote_text_index.cypher
 10 no  hybrid retrieval: -
 11 no  geospatial: -
 12 yes temporal modelling: cypher/add_person.cypher
@@ -1213,7 +1213,7 @@ Stdout
 22 no  Arrow or pandas handoff: -
 23 no  read-only follower: -
 24 no  safe mode used on purpose: -
-15 of 24 capability families on the judged path: 12 in code, 3 only in the README's command lines
+16 of 24 capability families on the judged path: 13 in code, 3 only in the README's command lines
 ```
 
 ## `scripts/relate_forward.sh`
@@ -1242,7 +1242,7 @@ Stdout
 Relate v1.5.0
 relate-db 1.5.0
 data/every-heir.rl
-sha256 8fdd8fa0f081e5efce5cc29a8dbac8f074de22777568bb0dd9b6bdb9a5b3f4fe
+sha256 30b44884df2b4b47b2ed5e858e7ebb68f8c80d62a5ba4f0526c4ea3e5bc22e70
 matches data/MANIFEST.sha256
 Relate 1.5.0, opened read-only with no RELATE_PREVIEW
 owners equal data/export/reed-v-norman.json on 2 dates
@@ -1434,7 +1434,7 @@ Stdout
 
 ```text
 data/every-heir.rl
-sha256 8fdd8fa0f081e5efce5cc29a8dbac8f074de22777568bb0dd9b6bdb9a5b3f4fe
+sha256 30b44884df2b4b47b2ed5e858e7ebb68f8c80d62a5ba4f0526c4ea3e5bc22e70
 matches data/MANIFEST.sha256
 Relate 1.5.0, opened read-only with no RELATE_PREVIEW
 owners equal data/export/reed-v-norman.json on 2 dates
@@ -2530,7 +2530,7 @@ Stdout
 
 ```text
 {
-  "sha256": "8fdd8fa0f081e5efce5cc29a8dbac8f074de22777568bb0dd9b6bdb9a5b3f4fe",
+  "sha256": "30b44884df2b4b47b2ed5e858e7ebb68f8c80d62a5ba4f0526c4ea3e5bc22e70",
   "constraints": 100
 }
 ```

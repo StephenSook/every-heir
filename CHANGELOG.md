@@ -5953,3 +5953,8 @@ One entry per change: what changed, why, and how it was checked.
   - The engine digest moved to `e8c86e5a`, so the ten exports, both court results, the random, from-empty and remote heirs vectors, both iOS vector files and the web store evidence are rebuilt.
 - Results: no share, refusal or holding changed. Every export's deaths and every vector's outcomes are the same, and only digests moved.
 - Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
+
+### Rebuild FACTS and the command guide on b72f96e
+
+- What: FACTS, the fact sheet and the command guide are rebuilt on b72f96e. `relate.capability_families` is now 16 (13 in code).
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
