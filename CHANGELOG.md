@@ -5657,3 +5657,16 @@ One entry per change: what changed, why, and how it was checked.
   - The cross-family query returns what the nine exports add up to: per era, the tracts and deaths reached down each family's chain of settled shares. Its rows come in era start order.
   - The README's relate line prints the README's block.
   - `build_store.py --check` reports the new store current.
+
+### Refuse a shared id, and check every family's refusals in the court store
+
+- What:
+  - `court_store.build_folder` refuses to start when two families share a person or tract id, naming the id and both families. One graph would merge them.
+  - The court store's check now compares each family's replayed deaths, refusal codes included, with its export, as well as its owners at every as-of date. A refusal leaves the graph as it was, and four families have no as-of dates, so owners alone couldn't show a skipped refusal.
+  - `tests/test_changes_after_seal.py` counts a commit as an engine change by the files the engine digest covers (`cypher/*.cypher`, not folders under `cypher/`). Before, it counted `cypher/court/` too.
+- Why: a Codex review of the court store found both gaps by planting a shared tract id and by dropping Brittain's `election_unknown` death from the replay. Both passed the old check. The full gate found the digest mismatch.
+- Checked: new tests in `tests/test_court_store.py`.
+  - The combined graph settles all nine families exactly as their exports do, refusals included.
+  - A rebuild that settles a family differently is named.
+  - A shared tract or person id is refused before any store is written.
+  - Over the history before this branch, the glob finds the same 17 engine commits as the folder pathspec did.

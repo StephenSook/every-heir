@@ -2,10 +2,11 @@
 them (cypher/court/eras_across_families.cypher).
 
 Every family file's people, links and holdings go into one graph, and then each family's deaths
-are settled in its file's order, as its own export settles them. No person or tract id is shared
-between two families, and each family's land and people form their own part of the graph, so the
-store answers each family exactly as that family's export does. The check proves it at every
-as-of date.
+are settled in its file's order, as its own export settles them. Two families sharing a person or
+tract id would merge, so the build refuses that before it starts. Each family's land and people
+form their own part of the graph, so the store answers each family exactly as that family's
+export does. The check proves it: each family's deaths, refusal codes included, match its export,
+and so do its owners at every as-of date.
 
 Like data/every-heir.rl it is built as a folder store and copied into one .rl file with
 `relate clone`, it is pinned in data/MANIFEST.sha256 as built, and a rebuild check compares what
@@ -51,17 +52,38 @@ def enter(graph: Graph, raw: dict[str, Any]) -> None:
         graph.add_holding(holding["person"], holding["tract"], holding["tract_name"], num, den)
 
 
-def build_folder(families: list[dict[str, Any]], book: RuleBook, path: Path) -> None:
-    """Enter every family into one new folder store, then settle each family's deaths."""
+def shared_ids(families: list[dict[str, Any]]) -> list[str]:
+    """Each person or tract id that two families both use. One graph would merge them."""
+    found: list[str] = []
+    people: dict[str, str] = {}
+    tracts: dict[str, str] = {}
+    for raw in families:
+        family = str(raw["id"])
+        ids = [("person", str(p["id"]), people) for p in raw["people"]]
+        ids += [("tract", t, tracts) for t in sorted({str(h["tract"]) for h in raw["holdings"]})]
+        for kind, id, first in ids:
+            owner = first.setdefault(id, family)
+            if owner != family:
+                found.append(f"{kind} {id!r} is in both {owner} and {family}")
+    return found
+
+
+def build_folder(
+    families: list[dict[str, Any]], book: RuleBook, path: Path
+) -> dict[str, list[dict[str, Any]]]:
+    """Enter every family into one new folder store, then settle each family's deaths. Returns
+    each family's deaths as its export records them, refusal codes included."""
+    if shared := shared_ids(families):
+        raise store.StoreError("the court families can't share one store: " + "; ".join(shared))
     graph = Graph.new(book=book, path=path)
     try:
         for raw in families:
             enter(graph, raw)
-        for raw in families:
-            export.replay(graph, raw)
+        settled = {raw["id"]: export.replay(graph, raw) for raw in families}
         graph.flush()
     finally:
         graph.close()
+    return settled
 
 
 def build(families: list[dict[str, Any]], book: RuleBook, dest: Path) -> None:
@@ -80,8 +102,9 @@ def problems(
     book: RuleBook | None = None,
 ) -> list[str]:
     """Why the store is not current: for some family, its owners at an as-of date differ from
-    that family's export, or, given the families and the rules, it holds other nodes,
-    relationships, constraints or ontology than a rebuild."""
+    that family's export, or, given the families and the rules, a rebuild settles some family's
+    deaths differently from its export (a refusal too, which leaves the graph as it was), or the
+    store holds other nodes, relationships, constraints or ontology than that rebuild."""
     if not path.is_file():
         return [store.missing(path)]
     found = [
@@ -92,7 +115,12 @@ def problems(
     ]
     if families is not None and book is not None:
         with tempfile.TemporaryDirectory() as tmp:
-            build_folder(families, book, Path(tmp) / "store")
+            settled = build_folder(families, book, Path(tmp) / "store")
+            found += [
+                f"{store.shown(path)} settles {doc['family_id']} differently from its export"
+                for doc in docs
+                if settled.get(doc["family_id"]) != doc["deaths"]
+            ]
             found += store._differences(Path(tmp) / "store", path, store.shown(path))
     return found
 

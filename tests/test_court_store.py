@@ -9,12 +9,13 @@ import json
 import shutil
 import subprocess
 from collections import defaultdict
+from pathlib import Path
 from typing import Any
 
 import pytest
 import relate
 
-from everyheir import court_store, export
+from everyheir import court_store, export, store
 from everyheir.cypher import query
 from everyheir.engine import Graph
 from everyheir.families import build_graph, family_paths, load_family
@@ -123,3 +124,43 @@ def test_the_readme_line_prints_the_readme_block() -> None:
     run = subprocess.run(["bash", "-c", command], cwd=REPO_ROOT, capture_output=True, text=True)
     assert run.returncode == 0, run.stderr
     assert run.stdout == printed
+
+
+def test_each_family_settles_in_the_combined_graph_as_in_its_export(tmp_path: Path) -> None:
+    """Refusal codes included: a refused death leaves the graph as it was, so only the replay's
+    own record can show one was skipped."""
+    settled = court_store.build_folder(families(), load_rules(), tmp_path / "store")
+    assert settled == {doc["family_id"]: doc["deaths"] for doc in docs()}
+    assert any(d["codes"] for deaths in settled.values() for d in deaths)
+
+
+def test_a_rebuild_that_settles_a_family_differently_is_named() -> None:
+    changed = docs()
+    refused = next(doc for doc in changed if any(d["codes"] for d in doc["deaths"]))
+    death = next(d for d in refused["deaths"] if d["codes"])
+    death["codes"] = []
+    found = court_store.problems(STORE, changed, families(), load_rules())
+    assert (
+        f"data/court-families.rl settles {refused['family_id']} differently from its export"
+        in found
+    )
+
+
+@pytest.mark.parametrize("kind", ["tract", "person"])
+def test_two_families_sharing_an_id_are_refused_before_anything_is_built(
+    kind: str, tmp_path: Path
+) -> None:
+    first, second, *rest = families()
+    if kind == "tract":
+        old = second["holdings"][0]["tract"]
+        for holding in second["holdings"]:
+            if holding["tract"] == old:
+                holding["tract"] = first["holdings"][0]["tract"]
+        shared = first["holdings"][0]["tract"]
+    else:
+        old = second["people"][0]["id"]
+        shared = first["people"][0]["id"]
+        second = json.loads(json.dumps(second).replace(f'"{old}"', f'"{shared}"'))
+    with pytest.raises(store.StoreError, match=f"{kind} '{shared}' is in both {first['id']} and"):
+        court_store.build_folder([first, second, *rest], load_rules(), tmp_path / "store")
+    assert not (tmp_path / "store").exists()
