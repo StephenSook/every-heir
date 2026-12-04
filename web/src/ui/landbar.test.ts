@@ -72,3 +72,19 @@ test('a_narrow_run_includes_every_member_of_the_tail', () => {
   expect(labels[1].left).toBeGreaterThanOrEqual(labels[0].right);
   expect(labels[1].right).toBeLessThanOrEqual(width);
 });
+
+test("every label carries its owners' full names and shares, also where the bar shows only the share", () => {
+  const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
+  const rows = orderLandRows(expectedHoldings(reed, '1920-12-31'));
+  const names = new Map(reed.facts.people.map(({ id, name }) => [id, name]));
+  const share = new Map(rows.map(({ owner, num, den }) => [owner, `${num}/${den}`]));
+  for (const width of [1392, 342]) {
+    const labels = planLandLabels(layoutLandBar(rows, width), names, width, measureLabel);
+    for (const { owners, full } of labels) {
+      expect(full, `${width}px`).toBe(owners.map((owner) => `${names.get(owner)} ${share.get(owner)}`).join(', '));
+    }
+  }
+  // On a desktop the 1/8 shares are too narrow for their owners' names, so the bar shows the share alone.
+  const desktop = planLandLabels(layoutLandBar(rows, 1392), names, 1392, measureLabel);
+  expect(desktop.some(({ text, full, folded }) => !folded && /^\d+\/\d+$/.test(text) && full.endsWith(` ${text}`) && full !== text)).toBe(true);
+});

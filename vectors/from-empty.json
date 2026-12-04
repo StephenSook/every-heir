@@ -5,7 +5,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d",
-  "engine_sha256": "502037fdd86e20c0bcdcbb2b56e939f152bfabe5caafa93050f709db61008034",
+  "engine_sha256": "e3dfa05ddd70c2865ed5bdc381356f9b011a1db66a1ba1579b810202847ed900",
   "steps": [
     {
       "call": "add_person",
@@ -163,6 +163,103 @@
       }
     },
     {
+      "call": "add_person",
+      "args": {
+        "id": "p",
+        "name": "decedent 2",
+        "died": [
+          "2008-03-01",
+          "2008-03-01"
+        ],
+        "sex": "F"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": "add_holding",
+      "args": {
+        "person": "p",
+        "tract": "mill",
+        "tract_name": "the mill lot",
+        "num": 1,
+        "den": 1
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": "add_person",
+      "args": {
+        "id": "c3",
+        "name": "child 4",
+        "died": [
+          "2012-06-01",
+          "2012-06-01"
+        ]
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": "add_child",
+      "args": {
+        "child": "c3",
+        "parent": "p"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": "add_person",
+      "args": {
+        "id": "g2",
+        "name": "grandchild 2",
+        "alive_on": "2015-01-01"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": "add_child",
+      "args": {
+        "child": "g2",
+        "parent": "c3"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": "add_person",
+      "args": {
+        "id": "c4",
+        "name": "child 3",
+        "died": [
+          "2012-06-01",
+          "2012-06-01"
+        ]
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": "add_child",
+      "args": {
+        "child": "c4",
+        "parent": "p"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
       "call": "holdings",
       "args": {
         "tract": "home",
@@ -199,6 +296,39 @@
           "c1": "1/3",
           "g1": "1/3",
           "s": "1/3"
+        }
+      }
+    },
+    {
+      "call": "settle_all",
+      "args": {},
+      "expect": {
+        "refused_codes": [
+          "no_heirs_in_scope"
+        ],
+        "death": "c4",
+        "settled": [
+          {
+            "person": "p",
+            "era": "ga-ocga-53-2-1",
+            "shares": {
+              "c3": "1/2",
+              "c4": "1/2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "call": "holdings",
+      "args": {
+        "tract": "mill",
+        "as_of": "2015-01-01"
+      },
+      "expect": {
+        "owners": {
+          "c3": "1/2",
+          "c4": "1/2"
         }
       }
     }
