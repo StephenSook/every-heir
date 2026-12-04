@@ -122,3 +122,16 @@ def test_a_missing_fact_names_the_builder(writer: Any, inputs: Any) -> None:
     partial = {k: v for k, v in facts.items() if k != "court.development.matched"}
     with pytest.raises(ValueError, match=r"run scripts/make_facts\.py"):
         writer.render_block(partial, runs, scoring)
+
+
+def test_the_graph_gets_the_credit_for_the_refusals() -> None:
+    """In the graph arm Claude enters the facts and the graph gives the answer the scorer reads
+    (Session.answer), so the README says the graph stopped, not Claude."""
+    text = " ".join(readme().split())
+    assert "With the graph, Claude entered the facts and the graph stopped on all 20" in text
+    assert (
+        "When Claude entered the same facts into the Relate graph, the graph stopped 20 times"
+        in text
+    )
+    for credit_to_claude in ("With the graph it stopped", "Relate graph, it stopped"):
+        assert credit_to_claude not in text, credit_to_claude

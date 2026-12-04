@@ -130,7 +130,10 @@ def test_mcp_initialize(requested: str, expected: str) -> None:
             "protocolVersion": expected,
             "capabilities": {"tools": {"listChanged": False}},
             "serverInfo": {"name": "every-heir", "version": version("everyheir")},
-            "instructions": "Georgia only, not legal advice. " + mcp_server.DATA_NOTICE,
+            "instructions": "Georgia only, not legal advice. "
+            + mcp_server.DATA_NOTICE
+            + " "
+            + mcp_server.ENTRY_NOTICE,
         }
 
 

@@ -102,3 +102,13 @@ def test_the_ledger_covers_the_itinerary() -> None:
     ledger = (REPO_ROOT / "claims" / "claims.yml").read_text(encoding="utf-8")
     assert ledger.count('surface: "docs/JUDGES.md"') >= 8
     assert Path(DOC).is_file()
+
+
+def test_a_judge_without_uv_gets_the_pip_forms() -> None:
+    """judge-demo.sh builds .venv-pip when uv isn't installed, so the later steps say how to run
+    from it."""
+    demo = (REPO_ROOT / "scripts" / "judge-demo.sh").read_text(encoding="utf-8")
+    assert ".venv-pip/bin/everyheir" in demo
+    text = " ".join(DOC.read_text(encoding="utf-8").split())
+    assert "Without uv, run `.venv-pip/bin/python scripts/verify.py` after step 2." in text
+    assert "Without uv, use `.venv-pip/bin/everyheir` in place of `uv run everyheir`." in text
