@@ -63,9 +63,10 @@ def survivorship_lines(rule: SurvivorshipRule, together: list[str], decedent: st
 
 
 # "survived 120 hours or more after birth": with only birth and life dates, a child is shown
-# alive that long when a day it was alive (or its death day) is at least six days after its
-# latest possible birth day, whatever the hours.
-AFTER_BIRTH_DAYS = 6
+# alive that long when a day it was alive (or its death day) is at least seven days after its
+# latest possible birth day. Six days apart can be 119 hours (born at 23:59, seen at 00:01,
+# across a spring clock change), so seven: at least 143 hours, whatever the hours.
+AFTER_BIRTH_DAYS = 7
 
 
 def _add_months(day: date, months: int) -> date:
@@ -459,15 +460,28 @@ def plan_by_degree(decedent: str, who: str, rows: list[KinRow]) -> DegreePlan | 
     if alive:
         return done(equal(alive, PARENTS), {})
 
-    def tree(rise: int, heads: list[str]) -> tuple[dict[str, list[Kin]], list[Reason]]:
+    def tree(
+        rise: int, heads: list[str], deepest: int | None = None
+    ) -> tuple[dict[str, list[Kin]], list[Reason]]:
         """The heads (siblings, or uncles and aunts) under one root, and the descendants of each
-        dead head who could take, keyed by parent; any relative reached by two lines is a
-        reason."""
+        dead head who could take, keyed by parent, down to `deepest` steps from the root (None:
+        no limit). A descendant counts only through people who all died first, since below a
+        relative who takes nobody does. Any relative reached by two such lines, a head reached
+        below another head included, is a reason."""
         children: dict[str, list[Kin]] = {"": [Kin(h, names[h], status[h]) for h in heads]}
         below: dict[str, set[str]] = {}
         for r in rows:
-            if r.rise == rise and r.fall >= 2 and r.down[1] in heads:
+            if (
+                r.rise == rise
+                and r.fall >= 2
+                and r.down[1] in heads
+                and (deepest is None or r.fall <= deepest)
+                and all(status[p] == "predeceased" for p in r.down[1:-1])
+            ):
                 below.setdefault(r.id, set()).add(r.down[-2])
+        for kin, seen in below.items():
+            if kin in heads:
+                seen.add("")
         reasons = [
             Reason("two_lines_of_descent", f"{names[kin]} descends from {who}'s kin by two lines")
             for kin, parents_seen in sorted(below.items())
@@ -564,10 +578,10 @@ def plan_by_degree(decedent: str, who: str, rows: list[KinRow]) -> DegreePlan | 
 
     # (c)(7) uncles and aunts, then first cousins.
     uncles = [u for u in at(2, 1) if u not in parents]
-    children, reasons = tree(2, uncles)
+    children, reasons = tree(2, uncles, 2)
     if reasons:
         return reasons
-    if blocked := _blocked(reached(children, "", 1), status, names, who):
+    if blocked := _blocked(reached(children, "", 2), status, names, who):
         return blocked
     halves = half_heads(uncles, 2)
     if any(status[u] == "survives" for u in uncles):
@@ -1314,9 +1328,11 @@ class Graph:
         self, ctx: dict[str, Any], name: str, era: RuleEra, descendants: list[Kin]
     ) -> tuple[list[Kin], list[str]]:
         """Treat each child born after the death as a child in being at it, under the era's
-        after-born-children quote, when the record shows the birth within ten months of the
-        earliest possible death day and the child alive 120 hours or more after the latest
-        possible birth day. Conception before the death is taken as entered, and said so."""
+        after-born-children quote, when the record shows the birth before the ten-month
+        anniversary of the earliest possible death day (whether the anniversary day itself is
+        within ten months is not settled, so it's refused) and the child alive 120 hours or
+        more after the latest possible birth day. A family has no field for conception before
+        the death, so it's assumed, and the result says so."""
         quote = next(q for q in era.quotes if q.id == AFTER_BORN)
         out: list[Kin] = []
         lines: list[str] = []
@@ -1331,14 +1347,16 @@ class Graph:
             )
             if (
                 born_to is not None
-                and born_to <= _add_months(ctx["died_from"], 10)
+                and born_to < _add_months(ctx["died_from"], 10)
                 and alive_until is not None
                 and alive_until >= born_to + timedelta(days=AFTER_BIRTH_DAYS)
             ):
                 out.append(replace(kin, status="survives"))
                 lines.append(
-                    f"{kin.name} was born after {name} died and is treated as a child in being at"
-                    f" the death, conceived before it, as entered, under {quote.cite}:"
+                    f"{kin.name} was born after {name} died. The record shows the birth within ten"
+                    " months of the death and 120 hours of life after it, and conception before"
+                    " the death is assumed, which a family has no field to record. So under"
+                    f" {quote.cite} {kin.name} is treated as a child in being at the death:"
                     f' "{quote.text}" ({quote.url})'
                 )
             else:
@@ -1355,6 +1373,8 @@ class Graph:
         dying_together: list[str],
     ) -> Settlement | Refusal:
         """Settle a death that left no spouse and no line of descent by the nearest-degree rule."""
+        if too_deep := self._kin_too_deep(x, name):
+            return Refusal(x, (too_deep,))
         rows = [
             KinRow(
                 r["id"],
@@ -1400,7 +1420,7 @@ class Graph:
         assumptions += [kin_link_assumption(names[c], names[p]) for c, p in linked]
         assumptions += [
             f"{names[p.heir]} is treated as not having lost the right to inherit from {name} by"
-            f" abandoning {name} as a minor child, as entered"
+            f" abandoning {name} as a minor child, which a family has no field to record"
             for p in plan
             if p.quote_id == PARENTS
         ]
@@ -1408,9 +1428,9 @@ class Graph:
         for head, other in dict.fromkeys(outcome.half_blood.values()):
             if half is not None:
                 assumptions.append(
-                    f"{names[head]} shares one parent with {names[other]}; under {half.cite} the"
-                    f' half-blood are treated equally with the whole-blood: "{half.text}"'
-                    f" ({half.url})"
+                    f"{names[head]} has one parent in common with {names[other]} in the record;"
+                    f" under {half.cite} the half-blood are treated equally with the whole-blood,"
+                    f' so the share is the same either way: "{half.text}" ({half.url})'
                 )
         if survivorship is not None:
             assumptions += survivorship_lines(survivorship, dying_together, name)
@@ -1516,6 +1536,17 @@ class Graph:
             " descendant reads follow",
         )
 
+    def _kin_too_deep(self, x: str, name: str) -> Reason | None:
+        """Asked before the relative reads, which follow DESCENT_BOUND generations up from the
+        decedent and DESCENT_BOUND down from each ancestor."""
+        if not self.query(query("kin_over_bound"), x=x)[0]["over"]:
+            return None
+        return Reason(
+            "descent_too_deep",
+            f"{name} has a relative more than {DESCENT_BOUND} generations up, or more than"
+            f" {DESCENT_BOUND} down from a common ancestor, more than the relative reads follow",
+        )
+
     def _chain_too_deep(self, name: str) -> Reason | None:
         """Asked after a death's shares are written, inside its transaction."""
         if not self.query(query("chain_over_bound"))[0]["over"]:
@@ -1546,6 +1577,13 @@ class Graph:
         era = self.book.era(found["id"])
         if era.gap_code is not None:
             return Reason(era.gap_code, f"{span} falls in {era.title}: {era.gap_reason}")
+        stored = sorted((q["id"], q["sha256"]) for q in found["quotes"])
+        if stored != sorted((q.id, q.sha256) for q in era.quotes):
+            return Reason(
+                "unverified_era",
+                f"rule era {era.id} in this store quotes other text than rules/georgia.json, so"
+                " the store has to be rebuilt",
+            )
         if not era.verified or not found["verified"]:
             problems = "; ".join(era.problems) or "not verified"
             return Reason("unverified_era", f"rule era {era.id} is not verified: {problems}")

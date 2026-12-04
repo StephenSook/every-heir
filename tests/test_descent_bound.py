@@ -77,6 +77,7 @@ def test_no_cypher_file_walks_child_of_without_the_bound() -> None:
         "loop_path.cypher",
         "married_link_path.cypher",
         "descent_over_bound.cypher",
+        "kin_over_bound.cypher",
         "remote_kin.cypher",
     }
     for name, q in quantified:

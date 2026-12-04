@@ -152,6 +152,27 @@ def families() -> list[tuple[str, str, Family]]:
     f.person("mother", alive_on="2024-01-01").parent_of("a", "mother")
     add("era-2022-parent", "the 2022 era's nearest-degree rule", f)
     add("later-death", "a parent who inherits and dies later, by descent", _later_death())
+    f = _grandmother(Family()).alive("aunt", "grandmother").dead("uncle", "grandmother")
+    f.person("cousin", "uncle")
+    add("cousin-unclear", "a dead uncle's child the record can't place, refused", f)
+    f = _grandmother(Family()).alive("aunt", "grandmother")
+    f.dead("u1", "grandmother").dead("u2", "grandmother").dead("c1", "u1").dead("c2", "u2")
+    f.alive("kid", "c1", "c2")
+    add("cousins-two-lines-below", "two lines below the first cousins, which don't count", f)
+    f = _parents(Family()).dead("stepfather").alive("t", "mother", "father")
+    f.dead("d", "mother", "stepfather").alive("s", "father", "d")
+    add("sibling-also-niece", "a sibling who is also a dead sibling's child, refused", f)
+    f = _parents(Family()).dead("stepmother").dead("stepfather")
+    f.alive("s1", "mother", "stepfather").alive("s2", "father", "stepmother")
+    f.alive("n", "s1", "s2")
+    add("half-siblings-child", "two lines below siblings who take, which don't count", f)
+    f = Family()
+    child = "a"
+    for n in range(1, 32):
+        (f.alive if n == 31 else f.dead)(f"ancestor-{n}")
+        f.parent_of(child, f"ancestor-{n}")
+        child = f"ancestor-{n}"
+    add("relative-past-the-bound", "a relative 31 generations up, refused", f)
     f = Family()
     f.person("s", alive_on=ALIVE_ON, sex="F")
     f.marriages.append({"a": "a", "b": "s"})
@@ -164,6 +185,20 @@ def families() -> list[tuple[str, str, Family]]:
     f.alive("c1", "a", "s")
     f.person("c2", "a", "s", born=["2011-04-01", "2011-04-01"], alive_on=ALIVE_ON)
     add("after-born-outside", "a child born eleven months after, refused, (b)(1)", f)
+    for days, fid in ((19, "after-born-six-days"), (20, "after-born-seven-days")):
+        f = Family(died=["2010-01-01", "2010-01-01"])
+        f.person("s", alive_on=ALIVE_ON, sex="F")
+        f.marriages.append({"a": "a", "b": "s"})
+        f.alive("c1", "a", "s")
+        died = [f"2010-03-{days}", f"2010-03-{days}"]
+        f.person("c2", "a", "s", born=["2010-03-13", "2010-03-13"], died=died)
+        add(fid, f"a child born after the death who died {days - 13} days after birth, (b)(1)", f)
+    f = Family(died=["2010-01-31", "2010-01-31"])
+    f.person("s", alive_on=ALIVE_ON, sex="F")
+    f.marriages.append({"a": "a", "b": "s"})
+    f.alive("c1", "a", "s")
+    f.person("c2", "a", "s", born=["2010-11-30", "2010-11-30"], alive_on=ALIVE_ON)
+    add("after-born-on-the-anniversary", "a birth on the ten-month anniversary, refused, (b)(1)", f)
     return out
 
 

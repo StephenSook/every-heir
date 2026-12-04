@@ -69,9 +69,7 @@ def test_the_refusals_each_rule_names_are_exercised() -> None:
 def test_half_blood_and_after_born_and_the_simultaneous_rule_show_in_the_assumptions() -> None:
     lines = [a for v in vectors() for d in v["deaths"] for a in d.get("assumptions", [])]
     assert any("under O.C.G.A. 53-2-1(b)(2) the half-blood are treated equally" in a for a in lines)
-    assert any(
-        "is treated as a child in being at the death, conceived before it" in a for a in lines
-    )
+    assert any("is treated as a child in being at the death:" in a for a in lines)
     assert any(a.startswith("no evidence shows whether father or") for a in lines)
 
 

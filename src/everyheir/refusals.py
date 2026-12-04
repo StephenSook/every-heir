@@ -26,6 +26,10 @@ ALIVE_FIX = "Add a date when they were known to be alive, if the record shows on
 # Its prompts and tool replies were sent with these words, so they keep them. Everything else,
 # the catalog included, uses WORDING.
 REGISTERED_WORDING: dict[str, tuple[str, str]] = {
+    "descent_too_deep": (
+        "Someone sits more than 30 generations below this person, more than the engine follows.",
+        NO_FAMILY_FIX + " The engine stops rather than leave someone out.",
+    ),
     "born_after": (
         "A grandchild or later descendant was born after this person died. That case is not"
         " built yet, so the engine does not settle this death.",
@@ -115,7 +119,8 @@ WORDING: dict[str, tuple[str, str]] = {
         "Remove the simultaneous-death entry, or check the death dates.",
     ),
     "descent_too_deep": (
-        "Someone sits more than 30 generations below this person, more than the engine follows.",
+        "Someone sits more than 30 generations from this person, below them or above them and"
+        " down, more than the engine follows.",
         NO_FAMILY_FIX + " The engine stops rather than leave someone out.",
     ),
     "duplicate_holding": (

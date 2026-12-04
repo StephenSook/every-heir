@@ -126,7 +126,7 @@
       "when": [
         "settle"
       ],
-      "reason": "Someone sits more than 30 generations below this person, more than the engine follows.",
+      "reason": "Someone sits more than 30 generations from this person, below them or above them and down, more than the engine follows.",
       "fix": "Nothing you can add changes this. The engine stops rather than leave someone out."
     },
     {

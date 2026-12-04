@@ -145,19 +145,35 @@ def test_no_status_says_a_person_checked_what_a_delegated_session_checked() -> N
 
 
 @pytest.mark.parametrize(
-    "era_id", ["ga-1863-widow-elects", "ga-1969-widow-takes", "ga-ocga-53-2-1", "ga-ocga-53-10-2"]
+    ("era_id", "when"),
+    [
+        ("ga-1863-widow-elects", "2026-12-02"),
+        ("ga-1969-widow-takes", "2026-12-02"),
+        ("ga-ocga-53-2-1", "2026-12-04"),
+        ("ga-ocga-53-10-2", "2026-12-02"),
+    ],
 )
-def test_each_checked_rule_says_who_checked_it(era_id: str) -> None:
+def test_each_checked_rule_says_who_checked_it(era_id: str, when: str) -> None:
     line = section(era_id)
-    assert f"Verified, and {DELEGATED}, on 2026-12-02." in line
+    assert f"Verified, and {DELEGATED}, on {when}." in line
 
 
-def test_stephens_own_read_is_named_with_the_quote_it_left_out() -> None:
+def test_stephens_own_reads_are_named_with_the_quotes_each_covered() -> None:
+    """His read of the nine nearest-degree quotes counts now; his earlier read of four quotes,
+    made before those nine were added, is named as earlier."""
     line = section("ga-ocga-53-2-1")
     assert (
-        "Stephen Sookra also read every quote except the O.C.G.A. 53-1-1(b) one, on 2026-12-02."
-        in line
-    )
+        "Stephen Sookra also read the O.C.G.A. 53-2-1(b)(2), O.C.G.A. 53-2-1(c)(2), O.C.G.A."
+        " 53-2-1(c)(4), O.C.G.A. 53-2-1(c)(5), O.C.G.A. 53-2-1(c)(6), O.C.G.A. 53-2-1(c)(7),"
+        " O.C.G.A. 53-2-1(c)(8) quotes, on 2026-12-04."
+    ) in line
+    assert (
+        "Before the era's quotes changed on 2026-12-04, the O.C.G.A. 53-2-1(c)(1), O.C.G.A."
+        " 53-2-1(c)(3), O.C.G.A. 53-2-1(b)(1), O.C.G.A. 53-1-1(b) quotes were cross-checked by a"
+        " Claude session Stephen delegated the check to, on 2026-12-02, and Stephen Sookra read"
+        " the O.C.G.A. 53-2-1(c)(1), O.C.G.A. 53-2-1(c)(3), O.C.G.A. 53-2-1(b)(1) quotes, on"
+        " 2026-12-02."
+    ) in line
     assert "Stephen Sookra" not in section("ga-1863-widow-elects")
 
 
@@ -165,37 +181,56 @@ def test_a_check_whose_quotes_changed_is_not_named() -> None:
     raw = json.loads((REPO_ROOT / "rules" / "georgia.json").read_text(encoding="utf-8"))
     era = next(e for e in raw["eras"] if e["id"] == "ga-ocga-53-2-1")
     assert len(law.counted_checks(era, REPO_ROOT)) == 2
-    era["person_checks"][1]["quotes_sha256"] = "0" * 64
+    (his,) = [
+        c
+        for c in era["person_checks"]
+        if c["checked_by"] == "Stephen Sookra" and not c.get("superseded")
+    ]
+    his["quotes_sha256"] = "0" * 64
     assert [c["checked_by"] for c in law.counted_checks(era, REPO_ROOT)] == [
         "Claude orchestrator (delegated by Stephen)"
     ]
 
 
 def test_the_summary_names_the_code_the_engine_gives_when_every_child_died_first() -> None:
-    """With no spouse and every child dead first, the engine refuses: all_children_predeceased
-    when a grandchild survives, no_heirs_in_scope when no descendant does. The page says both."""
+    """With no spouse and every child dead first, the engine refuses all_children_predeceased
+    when a grandchild survives. With no descendant left, an era that quotes the nearest-degree
+    rule settles on a living parent, and an older era refuses no_heirs_in_scope. The page says
+    each."""
     from datetime import date
 
     from everyheir.engine import Graph, Refusal
 
-    def codes(grandchild: bool) -> set[str]:
+    def codes(grandchild: bool, year: int = 2010, mother: bool = False) -> set[str]:
         g = Graph.new()
         try:
-            g.add_person("x", "decedent", died=(date(2010, 6, 1), date(2010, 6, 1)), sex="M")
-            g.add_person("c", "child", died=(date(2005, 1, 1), date(2005, 1, 1)))
+            g.add_person("x", "decedent", died=(date(year, 6, 1), date(year, 6, 1)), sex="M")
+            if mother:
+                g.add_person("m", "mother", alive_on=date(year + 1, 1, 1))
+                g.add_child("x", "m")
+            g.add_person("c", "child", died=(date(year - 5, 1, 1), date(year - 5, 1, 1)))
             g.add_child("c", "x")
             if grandchild:
-                g.add_person("g", "grandchild", alive_on=date(2011, 1, 1))
+                g.add_person("g", "grandchild", alive_on=date(year + 1, 1, 1))
                 g.add_child("g", "c")
             g.add_holding("x", "t", "t", 1, 1)
             result = g.settle("x")
         finally:
             g.close()
-        assert isinstance(result, Refusal)
-        return {r.code for r in result.reasons}
+        return {r.code for r in result.reasons} if isinstance(result, Refusal) else set()
 
     assert codes(grandchild=True) == {"all_children_predeceased"}
     assert codes(grandchild=False) == {"no_heirs_in_scope"}
+    assert codes(grandchild=False, mother=True) == set()
+    assert codes(grandchild=False, year=1990, mother=True) == {"no_heirs_in_scope"}
     page = " ".join((REPO_ROOT / law.OUTPUT).read_text(encoding="utf-8").split())
-    assert "`all_children_predeceased` when a child's descendants survive" in page
-    assert "`no_heirs_in_scope` when no descendant survives" in page
+    assert (
+        "if a child's descendants survive, the death is refused (`all_children_predeceased`)"
+        in page
+    )
+    assert (
+        "If no descendant survives, an era that quotes the nearest-degree rule"
+        " (`ga-ocga-53-2-1`, `ga-ocga-53-2-1-2022`) settles it on the nearest relatives by degree"
+        in page
+    )
+    assert "an earlier era refuses it (`no_heirs_in_scope`)" in page

@@ -40,7 +40,7 @@ A death is checked in steps. A missing death date, a problem with its rule era, 
 | `birth_unclear` | A descendant's birth dates overlap the death, so the record does not show whether they were born before it. | Narrow the birth dates if the record supports it. The engine will not guess. |
 | `born_after` | A grandchild, a later descendant or another relative was born after this person died. That case is not built yet, so the engine does not settle this death. | Check the birth date. |
 | `chain_too_deep` | A share would pass through more than 30 deaths in a row, more than the engine follows. | Nothing you can add changes this. The engine stops rather than cut a share's path short. |
-| `descent_too_deep` | Someone sits more than 30 generations below this person, more than the engine follows. | Nothing you can add changes this. The engine stops rather than leave someone out. |
+| `descent_too_deep` | Someone sits more than 30 generations from this person, below them or above them and down, more than the engine follows. | Nothing you can add changes this. The engine stops rather than leave someone out. |
 | `election_unknown` | The record does not say whether the widow took dower or a child's part, and this era's rule depends on that choice. | Add the widow's election if the record states it. |
 | `era_span` | The death dates cross the start of a new rule, so the engine cannot tell which rule applies. | Narrow the death dates if the record supports it. |
 | `no_death_date` | This person has no recorded date of death. | Add a death date or range from the record. |

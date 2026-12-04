@@ -285,10 +285,30 @@ def test_a_child_born_within_ten_months_and_alive_after_settles_as_a_child() -> 
     assert shares(result) == {"s": Fraction(1, 3), "c1": Fraction(1, 3), "c2": Fraction(1, 3)}
     assert isinstance(result, Settlement)
     assert any(
-        a.startswith("child 2 was born after decedent died and is treated as a child in being")
-        and "conceived before it, as entered, under O.C.G.A. 53-2-1(b)(1)" in a
+        a.startswith("child 2 was born after decedent died. The record shows the birth within")
+        and "conception before the death is assumed, which a family has no field to record. So"
+        " under O.C.G.A. 53-2-1(b)(1) child 2 is treated as a child in being at the death"
+        in a
         for a in result.assumptions
     )
+
+
+@pytest.mark.parametrize(
+    ("died", "settles"), [(date(2010, 3, 19), False), (date(2010, 3, 20), True)]
+)
+def test_120_hours_hold_whatever_the_hours_and_any_clock_change(died: date, settles: bool) -> None:
+    """Born on March 13, 2010 and dead on March 19: 23:59 to 00:01 is under 120 hours, because
+    Georgia's clocks moved forward on March 14. Seven days apart always holds 120 hours."""
+    g = Graph.new()
+    g.add_person("x", "decedent", died=(date(2010, 1, 1), date(2010, 1, 1)), sex="M")
+    g.add_person("s", "spouse", alive_on=ALIVE_LATER, sex="F")
+    g.add_marriage("x", "s")
+    g.add_person("c1", "child 1", alive_on=ALIVE_LATER)
+    g.add_child("c1", "x")
+    g.add_person("c2", "child 2", born=(date(2010, 3, 13), date(2010, 3, 13)), died=(died, died))
+    g.add_child("c2", "x")
+    result = g.settle("x")
+    assert isinstance(result, Settlement) == settles, result
 
 
 @pytest.mark.parametrize(

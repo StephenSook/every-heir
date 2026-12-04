@@ -86,7 +86,7 @@ def test_surviving_parents_share_equally() -> None:
     }
     assert (
         "mother is treated as not having lost the right to inherit from decedent by abandoning"
-        " decedent as a minor child, as entered" in result.assumptions
+        " decedent as a minor child, which a family has no field to record" in result.assumptions
     )
     assert (
         "decedent is treated as a birth child of mother: not adopted out, and not born outside"
@@ -162,7 +162,10 @@ def test_a_half_blood_sibling_counts_as_a_whole_blood_one_and_the_rule_is_cited(
     result = settled(g)
     assert split(result) == {"full": (Fraction(1, 2), SIBLINGS), "half": (Fraction(1, 2), SIBLINGS)}
     (line,) = [a for a in result.assumptions if "half-blood" in a]
-    assert line.startswith("half shares one parent with decedent; under O.C.G.A. 53-2-1(b)(2)")
+    assert line.startswith(
+        "half has one parent in common with decedent in the record; under O.C.G.A. 53-2-1(b)(2)"
+    )
+    assert "so the share is the same either way" in line
     assert (
         '"The half-blood, whether on the maternal or paternal side, are considered equally' in line
     )
@@ -301,3 +304,98 @@ def test_both_eras_that_quote_the_rule_apply_it(year: int) -> None:
     result = settled(g)
     assert result.era_id == ("ga-ocga-53-2-1" if year == 2010 else "ga-ocga-53-2-1-2022")
     assert result.person_checked
+
+
+def test_a_cousin_the_record_cant_place_stops_an_uncle_split() -> None:
+    """A dead uncle's only child, whose survival the record doesn't show, could take half."""
+    g = graph()
+    parents(g)
+    dead(g, "grandmother")
+    link(g, "father", "grandmother")
+    alive(g, "aunt", "grandmother")
+    dead(g, "uncle", "grandmother")
+    g.add_person("cousin", "cousin")
+    link(g, "cousin", "uncle")
+    assert refused(g) == {"survivorship_unclear"}
+
+
+def test_a_sibling_who_is_also_a_dead_siblings_child_is_refused() -> None:
+    """s is a half-sibling through the father and the child of d, a half-sibling through the
+    mother who died first: two lines, so s would take twice."""
+    g = graph()
+    parents(g)
+    dead(g, "stepfather")
+    alive(g, "t", "mother", "father")
+    dead(g, "d", "mother", "stepfather")
+    alive(g, "s", "father", "d")
+    assert refused(g) == {"two_lines_of_descent"}
+
+
+def test_two_lines_below_siblings_who_take_dont_stop_the_split() -> None:
+    """Two living half-siblings, one through each parent, have a child together. Each sibling
+    takes half and their child takes nothing, so the two lines to the child don't matter."""
+    g = graph()
+    parents(g)
+    dead(g, "stepmother")
+    dead(g, "stepfather")
+    alive(g, "s1", "mother", "stepfather")
+    alive(g, "s2", "father", "stepmother")
+    alive(g, "n", "s1", "s2")
+    half = (Fraction(1, 2), SIBLINGS)
+    assert split(settled(g)) == {"s1": half, "s2": half}
+
+
+def test_two_lines_below_the_first_cousins_dont_stop_an_uncle_split() -> None:
+    """Only an uncle's or aunt's children can take under (c)(7), so two lines to a dead first
+    cousin's child don't stop the aunt taking."""
+    g = graph()
+    parents(g)
+    dead(g, "grandmother")
+    link(g, "father", "grandmother")
+    alive(g, "aunt", "grandmother")
+    dead(g, "u1", "grandmother")
+    dead(g, "u2", "grandmother")
+    dead(g, "c1", "u1")
+    dead(g, "c2", "u2")
+    alive(g, "kid", "c1", "c2")
+    assert split(settled(g)) == {"aunt": (Fraction(1), UNCLES_AND_AUNTS)}
+
+
+def ancestors(g: Graph, count: int) -> None:
+    """A line of `count` ancestors above x, each one's parent the next; only the last lives."""
+    child = "x"
+    for n in range(1, count + 1):
+        (alive if n == count else dead)(g, f"a{n}")
+        link(g, child, f"a{n}")
+        child = f"a{n}"
+
+
+def test_a_relative_thirty_generations_up_takes() -> None:
+    g = graph()
+    ancestors(g, 30)
+    assert split(settled(g)) == {"a30": (Fraction(1), REMOTE_DEGREES)}
+
+
+def test_a_relative_beyond_the_relative_reads_is_refused_by_name() -> None:
+    g = graph()
+    ancestors(g, 31)
+    result = g.settle("x")
+    assert isinstance(result, Refusal)
+    assert [r.code for r in result.reasons] == ["descent_too_deep"]
+    assert "30 generations" in result.reasons[0].message
+
+
+def test_a_store_whose_quotes_differ_from_the_rule_book_is_refused() -> None:
+    """The engine cites the rule book's quotes, so a store holding other quotes for the era
+    would write shares whose citation the store can't read back."""
+    g = graph()
+    alive(g, "mother")
+    link(g, "x", "mother")
+    g.query(
+        "MATCH (:Rule {id: 'ga-ocga-53-2-1'})-[:QUOTES {id: 'parents-second-degree'}]->(q:Quote)"
+        " DETACH DELETE q"
+    )
+    result = g.settle("x")
+    assert isinstance(result, Refusal)
+    assert [r.code for r in result.reasons] == ["unverified_era"]
+    assert "rules/georgia.json" in result.reasons[0].message

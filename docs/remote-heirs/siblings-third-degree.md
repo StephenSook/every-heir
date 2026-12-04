@@ -15,3 +15,5 @@ O.C.G.A. 53-2-1(c)(5):
 - `remote-siblings-per-stirpes`
 - `remote-half-blood-sibling`
 - `remote-two-lines`
+- `remote-sibling-also-niece`
+- `remote-half-siblings-child`

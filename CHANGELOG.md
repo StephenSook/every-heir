@@ -5749,3 +5749,27 @@ One entry per change: what changed, why, and how it was checked.
   - `modeltest/facts.py` leaves the nine new quotes out of the prompts (`LATER_QUOTES`), as `LATER_CODES` does for a later code, so every registered prompt stays byte for byte as sent.
 - Why: the catalog said other relatives and posthumous children weren't covered, which is no longer true for the 1998 and 2022 eras.
 - Checked: `tests/test_refusals.py`, `tests/test_refusals_page.py`, `tests/test_mcp_server.py` (every recorded arm B run replays unchanged), `tests/test_modeltest_offline.py` (the committed prompts are the ones the code sends) and `tests/test_check_wording.py` pass.
+
+### Fix the remote heirs findings from the first Codex review
+
+- What:
+  - **Uncles and aunts:** a dead uncle's or aunt's child whose survival the record can't show now stops the answer (`survivorship_unclear`). Before, the aunt took everything.
+  - **Two lines:** they count only through people who all died first, and a sibling, uncle or aunt who is also a dead one's child counts as two lines. So a half-sibling who is also a dead sibling's child is refused instead of taking twice, and two lines below siblings who take don't stop the split. The uncle tree stops at the first cousins, since only they can take there.
+  - **After-born children:**
+    - A child must live seven days past the latest possible birth day, not six. Six can be 119 hours across a spring clock change.
+    - A birth on the ten-month anniversary day refuses, since whether that day is within ten months isn't settled. The edge-case catalog already recorded that.
+    - Conception before the death is now an assumption the result names ("a family has no field to record"), not "as entered".
+  - **Parents:** the abandonment line is now worded as an assumption too.
+  - **Half-blood:** the line says the parent in common is "in the record" and that the share is the same either way.
+  - **30-generation bound:** a death whose record reaches past the relative reads refuses as `descent_too_deep` (`cypher/kin_over_bound.cypher`), so no relative at an equal degree is cut off. The catalog reason now says above or below; the model test keeps the registered words.
+  - **Store quotes:** a store whose era quotes other text than `rules/georgia.json` is refused (`unverified_era`), for the era a death falls in and for a what-if era (`cypher/what_if_era.cypher` now returns the quotes).
+  - **Superseded checks:** each must still name who, when, which known quotes and in whose words, or the era isn't person-checked.
+  - **Law page:** it now says which eras settle a death on the nearest relatives, and per era what the engine does.
+  - **Vectors:** `vectors/remote-heirs.json` gains 8 families, one per fixed case, and the spec pages name them.
+- Why: Codex (gpt-6.2-astra, max effort) found 4 high and 8 medium issues in the remote heirs engine, each reproduced against the code.
+  - Two were narrowed. The after-born child keeps settling, on an assumption the result names: refusing it would make the rule unreachable, since a family has no conception field.
+  - A collateral relative born after the death still refuses (`born_after`). No quote covers that relative, and one conceived before the death may count.
+- Checked:
+  - New tests in `tests/test_remote_heirs.py`, `tests/test_engine.py` (the clock change), `tests/test_rules.py`, `tests/test_law.py` and `tests/test_descent_bound.py`. Each failed before the fix.
+  - `tests/test_edge_cases.py` was updated: the twin alive later now counts, and the twin who died within four days still refuses.
+  - `tests/test_death_context.py` now scans `survivorship_lines` as well.

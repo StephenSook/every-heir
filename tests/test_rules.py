@@ -230,6 +230,20 @@ def test_a_superseded_check_neither_counts_nor_blocks() -> None:
     assert problems == [f"no recorded check covers quotes {sorted(q['id'] for q in raw['quotes'])}"]
 
 
+@pytest.mark.parametrize("field", ["checked_by", "checked_at", "quotes", "words"])
+def test_a_superseded_check_must_still_say_who_read_what_and_when(field: str) -> None:
+    """A superseded check no longer counts, but the law page still names who read which quotes
+    and when from it, so a record missing one of those fails the era rather than the page."""
+    broken = copy.deepcopy(current_era_raw())
+    earlier = next(c for c in broken["person_checks"] if c.get("superseded"))
+    earlier.pop(field, None)
+    if field == "words":
+        earlier.pop("delegation_words", None)
+    checked, problems = check_people(broken)
+    assert not checked
+    assert any(p.startswith("the superseded check by") and field in p for p in problems)
+
+
 def test_the_law_page_names_who_read_what_before_the_quotes_changed() -> None:
     from everyheir import law
 
