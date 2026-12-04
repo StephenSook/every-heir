@@ -170,3 +170,21 @@ test('an Ask result from before an edit is gone after it, and a new run reads th
   await ask.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(status).toHaveText('9 rows shown.');
 });
+
+test("a person id in an Ask result opens that person's paths on the date the query read", async ({ page }) => {
+  await page.goto('./#/?asof=1919-12-31');
+  await expectReady(page);
+  await page.evaluate(() => { location.hash = '#/judge'; });
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  await ask.getByRole('button', { name: /^Who owns what share/ }).click();
+  await expect(ask.getByRole('textbox', { name: '$as_of', exact: true })).toHaveValue('1919-12-31');
+  await ask.getByRole('button', { name: 'Run', exact: true }).click();
+  const table = ask.getByRole('group', { name: 'Query result table' });
+  const link = table.getByRole('link', { name: 'jc-reed', exact: true });
+  await expect(link).toHaveAttribute('href', '#/owner/jc-reed?asof=1919-12-31');
+  // Only the owner column holds person ids: names and shares stay plain text.
+  await expect(table.getByRole('link')).toHaveCount(await table.locator('tbody tr').count());
+  await link.click();
+  await expect(page).toHaveURL(/#\/owner\/jc-reed\?asof=1919-12-31$/);
+  await expect(page.locator('[data-share-path]').getByRole('heading', { name: 'J. C. Reed', exact: true })).toBeVisible();
+});

@@ -1,5 +1,5 @@
 import { RelateDb } from '@relate/relate-wasm';
-import { isWasmTrap } from '@relate/relate-wasm/trap.js';
+import { isWasmTrap } from './trap';
 import source from '../../../data/export/rules-only.json?raw';
 import manifest from '../../../data/MANIFEST.sha256?raw';
 import type { StoreDates } from './export-types';

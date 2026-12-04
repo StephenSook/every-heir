@@ -15,6 +15,9 @@ type Waiter = { resolve: (reply: WorkerResponse) => void; reject: (error: Error)
 
 // The requests that change what the worker holds. A restarted worker gets these again, in order,
 // so the family, its edits and an entered family come back as they were. Reads are left out.
+// Each one keeps what its first answer said about the worker: taken, or refused and why. The
+// worker refuses a change and keeps what it has, so the restarted worker must answer each one the
+// same way to end up holding the same graph.
 function changesState(message: WorkerRequest): boolean {
   switch (message.kind) {
     case 'init':
@@ -34,6 +37,17 @@ function changesState(message: WorkerRequest): boolean {
   }
 }
 
+// What an answer says about the worker's state: its kind, and for a refusal, why. Timings and
+// snapshots are left out, since they differ between two runs of the same request.
+function outcome(reply: WorkerResponse): string {
+  switch (reply.kind) {
+    case 'fatal': return `fatal:${reply.message}`;
+    case 'refused': return `refused:${JSON.stringify(reply.detail.codes)}`;
+    case 'own_step': return `own_step:${JSON.stringify([reply.outcome, reply.refusal?.detail.codes ?? null])}`;
+    default: return reply.kind;
+  }
+}
+
 // The engine bytes are moved to the worker, so the log keeps its own copy for a restart.
 function copied(message: WorkerRequest): WorkerRequest {
   return message.kind === 'init' && message.wasm ? { ...message, wasm: message.wasm.slice(0) } : message;
@@ -41,7 +55,7 @@ function copied(message: WorkerRequest): WorkerRequest {
 
 export function connectWorker(first: Worker, options: { restart?: () => Worker; askTimeoutMs?: number } = {}) {
   const timeout = options.askTimeoutMs ?? askTimeoutMs;
-  const log: WorkerRequest[] = [];
+  const log: { message: WorkerRequest; recorded?: string }[] = [];
   let worker = first;
   let waiting: Waiter | undefined;
   let ask: { answer: (reply: WorkerResponse) => void; timer: ReturnType<typeof setTimeout> } | undefined;
@@ -111,9 +125,15 @@ export function connectWorker(first: Worker, options: { restart?: () => Worker; 
       if (!options.restart) throw new Error(engineStoppedMessage);
       worker = options.restart();
       wire(worker);
-      for (const message of log) {
+      for (const { message, recorded } of log) {
+        // A request the stopped engine answered may or may not have changed the worker before it
+        // stopped, so no restart can know the graph it left.
+        if (recorded === undefined || recorded === outcome({ kind: 'fatal', message: engineStoppedMessage })) {
+          throw new Error(engineStoppedMessage);
+        }
         const reply = await post(copied(message));
-        if (reply.kind === 'fatal' || (message.kind === 'init' && reply.kind !== 'ready')) {
+        // Each request must answer as it did the first time: taken again, or refused the same way.
+        if (outcome(reply) !== recorded || (message.kind === 'init' && reply.kind !== 'ready')) {
           throw new Error(engineStoppedMessage);
         }
       }
@@ -132,17 +152,28 @@ export function connectWorker(first: Worker, options: { restart?: () => Worker; 
       fail(new Error('The Relate worker stopped.'));
     },
     send(message: WorkerRequest): Promise<WorkerResponse> {
-      if (message.kind === 'ask_stop') {
+      // One copy, taken before anything reads the request. It picks the route, it is what the
+      // worker gets and what a restart replays, so a request object that changes, or a getter
+      // that sends while it is copied, can't make those differ.
+      const request = structuredClone(message);
+      if (request.kind === 'ask_stop') {
         if (ask && !recovering) void recover('stop');
         return Promise.resolve({ kind: 'ask_stopped' });
       }
       if (stopped) return Promise.reject(stopped);
       if (waiting || recovering) return Promise.reject(new Error('Wait for the current Relate request.'));
-      if (changesState(message)) log.push(copied(message));
-      if (message.kind !== 'ask') return post(message);
+      if (request.kind !== 'ask') {
+        if (!changesState(request)) return post(request);
+        const entry: { message: WorkerRequest; recorded?: string } = { message: request };
+        log.push(entry);
+        return post(copied(request)).then((reply) => {
+          entry.recorded = outcome(reply);
+          return reply;
+        });
+      }
       return new Promise<WorkerResponse>((resolve, reject) => {
         ask = { answer: resolve, timer: setTimeout(() => void recover('timeout'), timeout) };
-        post(message).then(resolve, reject);
+        post(request).then(resolve, reject);
       });
     },
   };

@@ -1,5 +1,5 @@
 import { RelateDb } from '@relate/relate-wasm';
-import { isWasmTrap } from '@relate/relate-wasm/trap.js';
+import { DataError, isWasmTrap } from './trap';
 import type { FamilyExport } from './export-types';
 import { applyChange, type EditChange } from './edit-facts';
 import { query, ReplayRefusal, type Death } from './graph';
@@ -108,7 +108,7 @@ export class Replay {
         if (tract_name === undefined || !peopleById.has(holding.person)) throw new Error('Unknown original holder or tract.');
         // A holder entered twice for one tract would count every share from that holding twice.
         const holder = JSON.stringify([holding.person, holding.tract]);
-        if (holders.has(holder)) throw new Error(`Expected one holding of ${holding.tract} by ${holding.person}.`);
+        if (holders.has(holder)) throw new DataError(`Expected one holding of ${holding.tract} by ${holding.person}.`);
         holders.add(holder);
         query(db, 'add_holding', { ...holding, ...parseShare(holding), tract_name });
       }
@@ -142,12 +142,12 @@ export class Replay {
         }
         if (wasRefused || !death.era || !death.person_checked || !death.shares.length || !peopleById.get(death.person)?.died_to
             || death.shares.some(({ heir }) => !peopleById.has(heir))) {
-          throw new Error(`Invalid recorded settlement: ${death.person}`);
+          throw new DataError(`Invalid recorded settlement: ${death.person}`);
         }
         // Two shares to one heir would make two paths through the same people.
         const heirs = new Set<string>();
         for (const { heir } of death.shares) {
-          if (heirs.has(heir)) throw new Error(`Expected one share from ${death.person} to ${heir}.`);
+          if (heirs.has(heir)) throw new DataError(`Expected one share from ${death.person} to ${heir}.`);
           heirs.add(heir);
         }
         if (!eras.has(death.era)) {

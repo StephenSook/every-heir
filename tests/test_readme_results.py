@@ -51,7 +51,11 @@ def test_the_committed_block_is_what_the_facts_give(writer: Any, inputs: Any) ->
 
 def test_check_fails_on_a_stale_block(tmp_path: Path) -> None:
     stale = tmp_path / "README.md"
-    stale.write_text(readme().replace("| 5 of 20 |", "| 6 of 20 |", 1), encoding="utf-8")
+    assert readme().count("| 5 of 20 (11% to 47%) |") == 1
+    stale.write_text(
+        readme().replace("| 5 of 20 (11% to 47%) |", "| 6 of 20 (11% to 47%) |", 1),
+        encoding="utf-8",
+    )
     run = subprocess.run(
         [sys.executable, "-I", str(SCRIPT), "--path", str(stale), "--check"],
         capture_output=True,
@@ -135,3 +139,31 @@ def test_the_graph_gets_the_credit_for_the_refusals() -> None:
     )
     for credit_to_claude in ("With the graph it stopped", "Relate graph, it stopped"):
         assert credit_to_claude not in text, credit_to_claude
+
+
+@pytest.mark.parametrize(
+    ("k", "n", "low", "high"),
+    [(0, 20, 0.0, 0.1611), (7, 7, 0.6457, 1.0), (10, 20, 0.2993, 0.7007), (1, 7, 0.0257, 0.5131)],
+)
+def test_the_wilson_interval_matches_the_formula(
+    writer: Any, k: int, n: int, low: float, high: float
+) -> None:
+    got = writer.wilson(k, n)
+    assert got == pytest.approx((low, high), abs=1e-4)
+
+
+@pytest.mark.parametrize(("k", "n"), [(1, 0), (-1, 5), (6, 5)])
+def test_the_wilson_interval_refuses_a_count_outside_its_total(writer: Any, k: int, n: int) -> None:
+    with pytest.raises(ValueError):
+        writer.wilson(k, n)
+
+
+def test_each_held_out_share_carries_its_interval_and_the_caveat(writer: Any, inputs: Any) -> None:
+    block = writer.render_block(*inputs)
+    assert "| 15 of 15 (80% to 100%) | 15 of 15 (80% to 100%) |" in block
+    assert "| 5 of 20 (11% to 47%) | 20 of 20 (84% to 100%) |" in block
+    assert "| 1 of 7 matched (3% to 51%) |" in block
+    assert "95% intervals: matched 16% to 75%, mismatched 0% to 35% |" in block
+    # The engine was built against the development case, so it gets no interval.
+    assert "| 9 of 9 court-decided figures matched |" in block
+    assert "Ranges are 95% Wilson intervals." in block and "so the true ranges are wider" in block

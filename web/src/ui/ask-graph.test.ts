@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { askPresets, presetNotes, queryParameters } from './AskGraph';
+import { askPresets, personLink, presetNotes, queryParameters } from './AskGraph';
 
 test('the nine presets use the README table questions and their Cypher file names', () => {
   const readme = readFileSync(new URL('../../../README.md', import.meta.url), 'utf8');
@@ -24,4 +24,11 @@ test('each preset note belongs to a preset', () => {
   const files = new Set(askPresets.map(({ file }) => file));
   expect(Object.keys(presetNotes).length).toBeGreaterThan(0);
   for (const file of Object.keys(presetNotes)) expect(files.has(file), file).toBe(true);
+});
+
+test("a person link opens that person's paths on the query's date, and leaves out a date that isn't one", () => {
+  expect(personLink('jc-reed', '1919-12-31')).toBe('#/owner/jc-reed?asof=1919-12-31');
+  expect(personLink('a b/c', '1919-12-31')).toBe('#/owner/a%20b%2Fc?asof=1919-12-31');
+  expect(personLink('jc-reed', '1919-12-31T00:00')).toBe('#/owner/jc-reed');
+  expect(personLink('jc-reed', undefined)).toBe('#/owner/jc-reed');
 });
