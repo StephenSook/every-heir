@@ -1,6 +1,7 @@
 """Write the README's results block between its RESULTS markers: the sealed blind court check,
 an equal split on the same figures, the development case, and the model test's held-out answers
-alone and with the graph. Every number comes from facts/FACTS.json. The sentence on the figures
+alone and with the graph. Every number comes from facts/FACTS.json, and each held-out share
+carries its 95% Wilson interval. The sentence on the figures
 Claude stated alone is checked against the committed model-test records and eval/scoring.json:
 it is written only while those records show it. With --check, exit 1 if the README's block is
 not what a fresh run gives.
@@ -11,6 +12,7 @@ not what a fresh run gives.
 from __future__ import annotations
 
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -22,6 +24,22 @@ FLAT_START, FLAT_END = "<!-- FLAT-LOOKUP:START -->", "<!-- FLAT-LOOKUP:END -->"
 WORDS = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
 HEADING = "### Answers the recorded facts support"
 MODEL_NAMES = {"claude-opus-5-5": "Claude Opus 5.5"}
+Z95 = 1.959963984540054  # the two-sided 95% point of the normal distribution
+
+
+def wilson(k: int, n: int) -> tuple[float, float]:
+    """The 95% Wilson score interval for k of n."""
+    if n <= 0 or not 0 <= k <= n:
+        raise ValueError(f"no interval for {k} of {n}")
+    p, z2 = k / n, Z95 * Z95
+    centre = (p + z2 / (2 * n)) / (1 + z2 / n)
+    half = Z95 * math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / (1 + z2 / n)
+    return max(0.0, centre - half), min(1.0, centre + half)
+
+
+def interval(k: int, n: int) -> str:
+    low, high = wilson(int(k), int(n))
+    return f"{low:.0%} to {high:.0%}"
 
 
 def records_dir(facts: dict[str, Any]) -> Path:
@@ -79,14 +97,17 @@ def render_block(facts: dict[str, Any], runs: list[dict[str, Any]], scoring: dic
     def both(show: Any) -> str:
         return f"| {show('A')} | {show('B')} |"
 
+    def share(k: Any, n: Any) -> str:
+        return f"{k} of {n} ({interval(k, n)})"
+
     rows = [
         (
             "Matched the court where the recorded facts decide",
-            lambda a: f"{arm(a, 'decided_right')} of {arm(a, 'decided_total')}",
+            lambda a: share(arm(a, "decided_right"), arm(a, "decided_total")),
         ),
         (
             "Stopped where the recorded facts don't decide",
-            lambda a: f"{arm(a, 'open_refused')} of {arm(a, 'open_total')}",
+            lambda a: share(arm(a, "open_refused"), arm(a, "open_total")),
         ),
         (
             "Gave a figure the recorded facts don't support",
@@ -105,9 +126,12 @@ def render_block(facts: dict[str, Any], runs: list[dict[str, Any]], scoring: dic
         f" engine's predictions committed in `{fact('court.sealed.commit')}` before the court's"
         f" answer file was added | {fact('court.sealed.matched')} of {figures}"
         f" court-decided figures matched, {fact('court.sealed.mismatched')} mismatched,"
-        f" {fact('court.sealed.refused')} refused |",
+        f" {fact('court.sealed.refused')} refused. 95% intervals: matched"
+        f" {interval(fact('court.sealed.matched'), figures)}, mismatched"
+        f" {interval(fact('court.sealed.mismatched'), figures)} |",
         f"| An equal split among the descendants, on the same {figures} figures"
-        f" | {fact('court.rerun.equal_split_matched')} of {figures} matched |",
+        f" | {fact('court.rerun.equal_split_matched')} of {figures} matched"
+        f" ({interval(fact('court.rerun.equal_split_matched'), figures)}) |",
         f"| Reed v. Norman, the development case | {fact('court.development.matched')} of"
         f" {fact('court.development.figures')} court-decided figures matched |",
         "",
@@ -119,6 +143,10 @@ def render_block(facts: dict[str, Any], runs: list[dict[str, Any]], scoring: dic
         "| Held-out answers | Alone | With the graph |",
         "| --- | --- | --- |",
         *(f"| {label} {both(show)}" for label, show in rows),
+        "",
+        "Ranges are 95% Wilson intervals. They treat every figure and run as independent. Figures"
+        " from one family aren't, and neither are the runs of one case, so the true ranges are"
+        " wider. The development case has none, since the engine was built against it.",
         "",
         f"On those {stated}, Claude alone gave the court's own figure. The facts it was given don't"
         " say who died first, so the right answer was to stop. With the graph, Claude entered the"
