@@ -217,6 +217,15 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
     def read(path: str) -> Any:
         return json.loads((root / path).read_text(encoding="utf-8"))
 
+    def mobile(pattern: str, shape: str) -> str:
+        """The one docs/mobile.md line the pattern matches, shaped from its groups."""
+        text = (root / "docs" / "mobile.md").read_text(encoding="utf-8")
+        found = re.findall(pattern, text, flags=re.MULTILINE)
+        if len(found) != 1:
+            raise ValueError(f"docs/mobile.md holds {len(found)} lines for {pattern!r}, not 1")
+        groups = found[0] if isinstance(found[0], tuple) else (found[0],)
+        return shape.format(*groups)
+
     pin = re.search(
         r'"relate-db==([0-9.]+)"', (root / "pyproject.toml").read_text(encoding="utf-8")
     )
@@ -243,6 +252,32 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
                 "python3 -c 'import json; print(json.load(open("
                 '"web/package-lock.json"))["packages"]["node_modules/@relate/relate-wasm"]'
                 '["version"])\''
+            ),
+        ),
+        _count(
+            "iPhone app version on the App Store, with its build (docs/mobile.md)",
+            lambda: mobile(
+                r"one App Store version, ([0-9.]+), with build ([0-9]+) attached", "{0}, build {1}"
+            ),
+            code(
+                "sed -n 's/.*one App Store version, \\([0-9.]*\\), with build \\([0-9]*\\)"
+                " attached.*/\\1, build \\2/p' docs/mobile.md"
+            ),
+        ),
+        _count(
+            "Date Apple approved that build (docs/mobile.md)",
+            lambda: mobile(r"^Apple approved build 10 on (December [0-9]+, 2026)", "{0}"),
+            code(
+                "sed -n 's/^Apple approved build 10 on \\(December [0-9]*, 2026\\).*/\\1/p'"
+                " docs/mobile.md"
+            ),
+        ),
+        _count(
+            "Date App Store Connect read it back as ready for sale (docs/mobile.md)",
+            lambda: mobile(r"^App Store Connect read back on (December [0-9]+, 2026) at", "{0}"),
+            code(
+                "sed -n 's/^App Store Connect read back on \\(December [0-9]*, 2026\\) at.*/\\1/p'"
+                " docs/mobile.md"
             ),
         ),
         _count(

@@ -4943,3 +4943,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: README.md's phone paragraph now says "Apple approved version 1.1 on December 4, 2026. It's on the [App Store](https://apps.apple.com/us/app/id6841860270)." It used to say "not on the App Store yet". In `claims/claims.yml`, `phone-ios-approved` proves the approval from "Apple approved build 10 on December 4, 2026" in `docs/mobile.md`. `phone-ios-on-store` proves the listing from the READY_FOR_SALE read-back there, and its untested reason records that the listing URL answered 200 with Every Heir on December 4, 2026.
 - Why: the orchestrator released version 1.1 on Stephen's yes, and the listing went live, so the old line was no longer true. The mobile lane's read-back came in with #58.
 - Checked: `tests/test_no_play_store_claims.py` requires the new lines and rejects "not on the App Store". The pinned untested set names the two new rows. Both failed first, then passed. `claims_grep.py` and `verify.py` exit 0.
+
+### The fact sheet holds the iPhone release from the mobile record
+
+- What: three counted rows in `docs/fact-sheet.md`, each read from `docs/mobile.md` with a `sed` proof the check runs: the version on the App Store with its build (1.1, build 10), the date Apple approved that build, and the date App Store Connect read it back as ready for sale. A row fails unless its pattern matches exactly one line.
+- Why: from the orchestrator's claims check of film script v3, once #58 recorded the release.
+- Checked: a new test in `tests/test_fact_sheet.py` failed first, then passed. The command reference is current.

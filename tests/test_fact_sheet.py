@@ -135,3 +135,15 @@ def test_the_sheet_holds_the_values_the_film_shows() -> None:
     lock = json.loads((ROOT / "web" / "package-lock.json").read_text(encoding="utf-8"))
     assert value == lock["packages"]["node_modules/@relate/relate-wasm"]["version"]
     assert "package-lock.json" in proof
+
+
+def test_the_sheet_holds_the_iphone_release_from_the_mobile_record() -> None:
+    sheet = load()
+    counts = {name: value for name, value, _ in sheet.code_counts(ROOT)}
+    assert counts["iPhone app version on the App Store, with its build (docs/mobile.md)"] == (
+        "1.1, build 10"
+    )
+    assert counts["Date Apple approved that build (docs/mobile.md)"] == "December 4, 2026"
+    assert counts["Date App Store Connect read it back as ready for sale (docs/mobile.md)"] == (
+        "December 4, 2026"
+    )
