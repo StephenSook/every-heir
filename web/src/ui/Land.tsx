@@ -22,6 +22,7 @@ import { RefusalCatalog } from './RefusalCatalog';
 import { deathNotWorkedOut } from './refusal-text';
 import { RefusalToast } from './RefusalToast';
 import { SignatureList, WorksheetHref } from './SignatureList';
+import { StoreDownloads } from './StoreDownloads';
 import { restoreFocusLater } from './focus';
 import { UnderTheHood } from './UnderTheHood';
 import { familyRoute, goTo, useRoute } from './router';
@@ -362,6 +363,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     <CourtCheckTable caseId={params.get('case')} />
     <ModelTestTable />
     <RefusalCatalog />
+    <StoreDownloads />
   </article></>;
   if (routePath === '/worksheet') return <>{menu}<Worksheet family={family} people={people} deaths={deaths}
     ownStore={privateFamily?.sha256} exportSha256={exportSha256}
