@@ -321,13 +321,50 @@ class Session:
             ],
         }
 
-    def entered_before(self, as_of: date) -> list[str]:
-        """The entered-election labels of each settled death on or before as_of."""
+    def entered_read(self, pid: str) -> str | None:
+        """The label, when the rule era in force at that death reads an election at all."""
+        label = self.entered(pid)
+        person = next(p for p in self.raw["people"] if p["id"] == pid)
+        died = date_range(person.get("died"))
+        if label is None or died is None:
+            return None
+        reads = any(
+            era.spouse is not None
+            and era.spouse.requires_election
+            and era.start <= died[1]
+            and (era.end is None or died[0] < era.end)
+            for era in self.book.eras
+        )
+        return label if reads else None
+
+    def entered_in_read(self, tract: str, as_of: date) -> list[str]:
+        """The labels of each settled death on or before as_of on a path to an owner of tract."""
+        died = self._died()
+        on_paths = {
+            name
+            for paths in self.graph.owner_paths(tract, as_of).values()  # type: ignore[union-attr]
+            for path in paths
+            for name in path[:-1]
+        }
+        names = {p["id"]: p["name"] for p in self.raw["people"]}
+        return [
+            label
+            for o in self.outcomes
+            if o.settled
+            and died[o.person][0] <= as_of
+            and names[o.person] in on_paths
+            and (label := self.entered_read(o.person))
+        ]
+
+    def entered_in_stops(self, as_of: date) -> list[str]:
+        """The labels of each refused death on or before as_of, the deaths that stop a read."""
         died = self._died()
         return [
             label
             for o in self.outcomes
-            if o.settled and died[o.person][0] <= as_of and (label := self.entered(o.person))
+            if not o.settled
+            and died[o.person][0] <= as_of
+            and (label := self.entered_read(o.person))
         ]
 
     def _stops(self, as_of: date) -> list[tuple[str, str]]:

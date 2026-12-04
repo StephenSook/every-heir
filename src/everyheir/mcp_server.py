@@ -63,6 +63,16 @@ def _label_entered(
     """Mark an election entered through record_election, which no source quote backs, in its
     reply and in every reply that rests on it. The tools stay as the model test registered them;
     this door adds the label."""
+    if name == "read_holdings" and session.graph is not None:
+        try:
+            as_of = date.fromisoformat(str(arguments.get("as_of")))
+        except ValueError:
+            return reply
+        if "refused" in reply:
+            labels = session.entered_in_stops(as_of)
+        else:
+            labels = session.entered_in_read(reply["tract"], as_of)
+        return {**reply, "entered_by_caller": labels} if labels else reply
     if "refused" in reply:
         return reply
     if name == "record_election":
@@ -70,14 +80,11 @@ def _label_entered(
     if name == "settle_all":
         deaths = [
             {**death, "entered_by_caller": [label]}
-            if (label := session.entered(death["person"]))
+            if (label := session.entered_read(death["person"]))
             else death
             for death in reply["deaths"]
         ]
         return {**reply, "deaths": deaths}
-    if name == "read_holdings":
-        labels = session.entered_before(date.fromisoformat(reply["as_of"]))
-        return {**reply, "entered_by_caller": labels} if labels else reply
     return reply
 
 

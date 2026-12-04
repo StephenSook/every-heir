@@ -4638,3 +4638,12 @@ One entry per change: what changed, why, and how it was checked.
 - What: the `entered_by_caller` label moved from the tools session into `mcp_server.py` (`_label_entered`). The session gains two read-only helpers, `entered` and `entered_before`. Its replies to `record_election`, `settle_all` and `read_holdings` are back to the ones the model test registered, and MCP still adds the label to the same three replies.
 - Why: `model-test --check` replays every recorded arm B tool call with the current tools, and the label made 30 replies differ. AGENTS.md says the entry tools are fixed for the model test.
 - Checked: the label tests now go through the MCP server, and a new test shows the session's own replies carry no label. The records check, the MCP replay of every arm B run (labels taken out) and the offline model-test tests pass (132).
+
+### The MCP election label goes only where the election decides something
+
+- What: three changes. The `record_election` reply still always carries `entered_by_caller`. A later result carries it only when the election could decide it:
+  - Only when the rule era in force at that death reads an election (`entered_read`), so a 2010 death leaves it off.
+  - A `read_holdings` carries it only for a settled death on a path to an owner of that tract (`entered_in_read`, through `owner_paths`), so another tract or an unknown tract leaves it off.
+  - A `read_holdings` that a refused death stops now carries the label of that death (`entered_in_stops`), where the refusal used to drop it.
+- Why: the Codex review on 12f21ad showed three cases. An election on tract A labelled a read of tract B. A `dower` election labelled a 2010 settlement that gave the same shares without it. A 1950 `child_part` election that left five lines unsettled lost its label on the refused read.
+- Checked: three new tests failed first, then passed. They cover the other tract and the unknown tract, the 2010 era, and the 1950 refused read. The MCP replay of every recorded arm B run and the records check still pass (24 with the label tests).
