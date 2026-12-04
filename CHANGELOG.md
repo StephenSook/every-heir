@@ -4484,3 +4484,12 @@ One entry per change: what changed, why, and how it was checked.
   - The statute line belongs to each share that passed at a death, not to an original holder.
 - Why: the Codex review on 89f8405 ran each case. A child born the day after the death came back `born_after`. A single 1/2 share passed through the Cypher and was refused by Python. A 31-link loop entered. Reed on 1890-12-31 printed J. J. Reed as original holder with no statute line.
 - Checked: the README table tests still find every linked Cypher file and every named Python function, including `spouse_takes` (2 passed).
+
+### The store-untouched test now reaches every read it claims
+
+- What: `tests/test_store_untouched.py` now proves each read path reaches its read.
+  - Each command must exit 0 and print a line it prints only after the read: an owner row, the PROFILE header, a hypothetical share.
+  - No court family has a living owner with heirs or a death recorded as simultaneous, so `--both-orders` and `--dies-tomorrow` run on two small in-memory graphs, through the same `Graph.what_if` call the command makes. The test checks both orders settle and tomorrow's holdings come back.
+  - The entry-tool session adds a surviving child, so `settle_all` settles and `read_holdings` returns that child as owner.
+- Why: the Codex review on 89f8405 showed `--both-orders jj-reed` stopping at `bad_value`, `--dies-tomorrow jc-reed` and the entry session stopping at `no_heirs_in_scope`, and `explain` passing with a crash forced in. The old test accepted exit 1 and never read the replies.
+- Checked: all six pass, and every path now reaches its read before the hash comparison. The control still shows one changed byte fails the check.
