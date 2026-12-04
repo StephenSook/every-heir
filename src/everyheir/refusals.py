@@ -108,10 +108,27 @@ WORDING: dict[str, tuple[str, str]] = {
         " outside the marriage without proof, and not the parent's killer. The engine can't"
         " check these facts, so it doesn't work out shares through this link.",
     ),
+    "already_married": (
+        "These two people are already entered as married.",
+        "Enter each marriage once.",
+    ),
     "child_not_eligible": (
         "You answered No, so this child isn't counted in the shares.",
         "Remove this child's row to work out the shares without them, or answer Yes if they"
         " can inherit from this parent.",
+    ),
+    "hidden_characters": (
+        "The text holds a character that doesn't show, such as a zero-width space, a direction"
+        " mark or a control character.",
+        "Enter the text again with only characters that show.",
+    ),
+    "instruction_like_text": (
+        "The text reads like an instruction to a model, not a name, id or date from the facts.",
+        "Enter only the name, id or date the facts give.",
+    ),
+    "text_too_long": (
+        "The text is longer than any name, id, tract or date in the facts.",
+        "Enter only the name, id or date the facts give.",
     ),
     "election_unknown": (
         "The record does not say whether the widow took dower or a child's part, and this"
@@ -284,9 +301,17 @@ def table(
     when["owner_estate_unsettled"] = {"holdings"}
     when["settle_first"] = {"model_tool"}
     when["unknown_tool"] = {"model_tool"}
-    # Raised by the entry server (everyheir mcp) around a tool call.
-    when["bad_arguments"] = {"model_tool"}
-    when["tool_error"] = {"model_tool"}
+    # Raised by the entry server (everyheir mcp) around a tool call: bad arguments, a tool that
+    # raised, a marriage entered twice, and text its screen refuses before any tool sees it.
+    for code in (
+        "bad_arguments",
+        "tool_error",
+        "already_married",
+        "hidden_characters",
+        "instruction_like_text",
+        "text_too_long",
+    ):
+        when[code] = {"model_tool"}
     # Raised by the client, before add_child: unknown or no answer to the eligibility question,
     # and a definite no, which leaves the child out.
     when["inheritance_unconfirmed"] = {"entry"}

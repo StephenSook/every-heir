@@ -91,14 +91,18 @@ def test_the_list_holds_every_shipped_refusal_code() -> None:
         | swift
         | kotlin
         | {"inheritance_unconfirmed", "child_not_eligible"}
+        | mcp_server.SCREEN_CODES.keys()
+        | mcp_server.ENTRY_CODES.keys()
     )
     assert len(want) >= 38 and "share_arithmetic_out_of_range" in want and gaps
     listed = {row["code"] for row in refusals.table()}
-    # The MCP entry server's own codes stay out of the list on purpose: both phones bundle it
-    # (mcp_server.py, beside SCREEN_CODES), and neither runs that server.
-    entry_only = set(mcp_server.ENTRY_CODES) | set(mcp_server.SCREEN_CODES)
-    assert "already_married" in entry_only and not entry_only & listed
-    want -= entry_only
+    # The entry server's own codes are in the catalog too, so it lists every code a caller can get.
+    assert {
+        "already_married",
+        "hidden_characters",
+        "instruction_like_text",
+        "text_too_long",
+    } <= listed
     missing = want - listed
     assert not missing, sorted(missing)
     assert not listed - want, sorted(listed - want)

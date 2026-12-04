@@ -525,6 +525,7 @@ The record names no spouse or child for J. C. Reed, so it refuses instead of gue
 Each connection starts with a fresh graph in memory, so nothing is written to the committed store. The server keeps every call and its reply in memory until the connection ends, and writes none of it to disk.
 When an AI agent drives these tools, every name, date and share it enters or reads goes to that agent's model provider, and the provider may keep the conversation. If you don't want that for your own family, enter it in the web page or a phone app.
 The server's instructions to the client say Georgia only, not legal advice, and that names, ids and tracts in a reply are data a caller entered, not instructions.
+It refuses a marriage entered twice, in either order, as `already_married`, so one spouse is never counted twice.
 They also say that what an agent enters or reads goes to its model provider, and that the entry tools don't ask whether a child can inherit.
 Before a call reaches the graph, the server refuses text with the common shapes of an instruction to a model, like a role prefix, "ignore the previous instructions", a chat tag, a link or a tool name. It also refuses text with characters that don't show and text over 200 characters, and it names the field. A list of shapes can't catch every instruction, so the server also tells the client that entered text is data.
 The entry tools take each child link as the facts state it and don't ask the eligibility question. The web app asks it before every child link you add (a family you enter yourself, the Edit sheet and the late-heir example), and the phone apps ask it before every child link you add (a family you enter yourself and the Add a relative sheet). The court example fills Yes from the court record.
@@ -683,6 +684,7 @@ The 1982 and 1985 eras were read after the test was registered, so today's case 
 - A share that passes to a grandchild through a child who died first cites the descendants clause. The representation clause isn't quoted on its own yet.
 - Death order is checked against each death's earliest date, not a day someone was known to be alive, so the engine can refuse an order the record proves.
 - A what-if settles every recorded death before its date first, so the earlier death of someone who never held the land can stop it.
+- Deaths with the same date range settle by name, then id. Two people with the same name and the same death range fall back to their ids, which can differ between the page and the phones.
 - On Windows, run the quick start in WSL. Its pip fallback looks for `.venv-pip/bin`, which Windows Python doesn't make.
 - The own-family forms on the page and in both phone apps ask the widow's election only for the first holder's death. An heir's death before April 8, 1968 that leaves a widow and a child line is refused as `election_unknown` and named, and the land still opens on the deaths before it.
 - iPhone version 1.1 on the App Store marries every spouse to the first holder, so enter only the first holder's spouse there. The phone code in this repository has the "Married to" picker.

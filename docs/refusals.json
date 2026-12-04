@@ -18,6 +18,14 @@
       "fix": "Enter each child link once."
     },
     {
+      "code": "already_married",
+      "when": [
+        "model_tool"
+      ],
+      "reason": "These two people are already entered as married.",
+      "fix": "Enter each marriage once."
+    },
+    {
       "code": "already_settled",
       "when": [
         "settle"
@@ -170,12 +178,28 @@
       "fix": "An edit replays every worked-out death."
     },
     {
+      "code": "hidden_characters",
+      "when": [
+        "model_tool"
+      ],
+      "reason": "The text holds a character that doesn't show, such as a zero-width space, a direction mark or a control character.",
+      "fix": "Enter the text again with only characters that show."
+    },
+    {
       "code": "inheritance_unconfirmed",
       "when": [
         "entry"
       ],
       "reason": "This person isn't confirmed as able to inherit from this parent.",
       "fix": "Link them only if they're a birth child of this parent, not adopted out, not born outside the marriage without proof, and not the parent's killer. The engine can't check these facts, so it doesn't work out shares through this link."
+    },
+    {
+      "code": "instruction_like_text",
+      "when": [
+        "model_tool"
+      ],
+      "reason": "The text reads like an instruction to a model, not a name, id or date from the facts.",
+      "fix": "Enter only the name, id or date the facts give."
     },
     {
       "code": "married_in_line",
@@ -328,6 +352,14 @@
       ],
       "reason": "The record does not show whether someone outlived the person who died.",
       "fix": "Add a date when they were known to be alive, if the record shows one."
+    },
+    {
+      "code": "text_too_long",
+      "when": [
+        "model_tool"
+      ],
+      "reason": "The text is longer than any name, id, tract or date in the facts.",
+      "fix": "Enter only the name, id or date the facts give."
     },
     {
       "code": "tool_error",

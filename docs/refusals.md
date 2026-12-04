@@ -1,6 +1,6 @@
 # Refusals
 
-Every Heir stops and names the reason when the record can't settle a question, instead of guessing. This page lists all 49 refusal codes. Each code has a reason and a step to take.
+Every Heir stops and names the reason when the record can't settle a question, instead of guessing. This page lists all 53 refusal codes. Each code has a reason and a step to take.
 
 It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and `--check` fails when it's stale. Not legal advice.
 
@@ -80,8 +80,12 @@ A death is checked in steps. A missing death date, a problem with its rule era, 
 
 | Code | Why | What to do |
 | --- | --- | --- |
+| `already_married` | These two people are already entered as married. | Enter each marriage once. |
 | `bad_arguments` | The tool's arguments don't match its schema: they aren't a JSON object, a field is missing or extra, or a value doesn't fit. | Use the tool schema from tools/list. |
+| `hidden_characters` | The text holds a character that doesn't show, such as a zero-width space, a direction mark or a control character. | Enter the text again with only characters that show. |
+| `instruction_like_text` | The text reads like an instruction to a model, not a name, id or date from the facts. | Enter only the name, id or date the facts give. |
 | `settle_first` | The deaths are not settled yet, so the graph has no owners to read. | Enter every fact, then settle the deaths once. |
+| `text_too_long` | The text is longer than any name, id, tract or date in the facts. | Enter only the name, id or date the facts give. |
 | `tool_error` | The tool raised an error it didn't expect, so nothing it was asked to do can be trusted. | Start a new connection and enter the facts again. |
 | `unknown_tool` | There is no tool by that name. | Use one of the tools listed. |
 

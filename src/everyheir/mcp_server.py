@@ -12,6 +12,7 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Any, Never
 
+from everyheir import refusals
 from everyheir.modeltest.tools import TOOLS, Session
 from everyheir.rules import REPO_ROOT, load_rules
 
@@ -21,33 +22,16 @@ SCHEMAS = {tool["name"]: tool["input_schema"] for tool in TOOLS}
 JSON_TYPES = {str: "string", int: "integer", type(None): "null", list: "array"}
 
 # The entry server's own screen of the text an agent writes, which read_holdings later hands back
-# to an AI. These codes stay out of docs/refusals.json: both phones bundle that catalog (iOS
-# compares it byte for byte, Android pins its count) and neither runs this server.
+# to an AI, and the codes it gives that the engine and the model test's tools don't. Their wording
+# lives in the refusal catalog (src/everyheir/refusals.py, docs/refusals.json) with every other
+# code's.
 SCREEN_CODES: dict[str, tuple[str, str]] = {
-    "hidden_characters": (
-        "The text holds a character that doesn't show, such as a zero-width space, a direction"
-        " mark or a control character.",
-        "Enter the text again with only characters that show.",
-    ),
-    "instruction_like_text": (
-        "The text reads like an instruction to a model, not a name, id or date from the facts.",
-        "Enter only the name, id or date the facts give.",
-    ),
-    "text_too_long": (
-        "The text is longer than any name, id, tract or date in the facts.",
-        "Enter only the name, id or date the facts give.",
-    ),
+    code: refusals.WORDING[code]
+    for code in ("hidden_characters", "instruction_like_text", "text_too_long")
 }
-# Codes the entry server gives that neither the engine nor the model test's tools give. Like the
-# screen codes, they stay out of docs/refusals.json.
-ENTRY_CODES: dict[str, tuple[str, str]] = {
-    # The engine takes a marriage twice and later counts the one spouse twice (two_spouses). The
-    # model test's tools are frozen as registered, so this door refuses the repeat.
-    "already_married": (
-        "These two people are already entered as married.",
-        "Enter each marriage once.",
-    ),
-}
+# The engine takes a marriage twice and later counts the one spouse twice (two_spouses). The model
+# test's tools are frozen as registered, so this door refuses the repeat.
+ENTRY_CODES: dict[str, tuple[str, str]] = {"already_married": refusals.WORDING["already_married"]}
 # The longest name, id or tract in the committed families is 86 characters.
 TEXT_LIMIT = 200
 DATA_NOTICE = (

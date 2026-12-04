@@ -212,7 +212,8 @@ seal, and `check-opinions` checks the rules against that one.
 and no family. To enter a family that isn't from a court opinion, copy it, open the copy for
 writing, and make the calls below in order. Nothing here is a family file, so no quotes are
 needed. `vectors/from-empty.json` makes these calls for a family with role names only and
-records what each one gives, including 3 calls the engine refuses. It's a test fixture, not
+records what each one gives, including 3 calls the engine refuses, then a `settle_all` run that
+settles the rest in date order and stops at its first refusal. It's a test fixture, not
 evidence.
 
 ### What settle needs
@@ -247,7 +248,7 @@ is an edit.
 | 3 | `add_person`: each spouse, child and grandchild, with survival evidence | `add_person.cypher` | `bad_date_range`, `bad_value`, `duplicate_person`, `facts_frozen` |
 | 4 | `add_marriage`: each marriage | `count_people.cypher`, `guard_add_marriage.cypher`, `loop_path.cypher` on refusal, `add_marriage.cypher` | `bad_value`, `facts_frozen`, `married_in_line`, `unknown_person` |
 | 5 | `add_child`: each child to each parent | `guard_add_child.cypher`, `loop_path.cypher` or `married_link_path.cypher` on refusal, `add_child.cypher` | `already_linked`, `child_born_before_parent`, `cycle`, `facts_frozen`, `married_in_line`, `unknown_person` |
-| 6 | `settle`: each death, earliest first | the settle reads | any code `docs/refusals.json` lists for settle |
+| 6 | `settle`: each death, earliest first (deaths with the same date range by name, then id) | the settle reads | any code `docs/refusals.json` lists for settle |
 | 7 | `holdings`: the owners of a tract on a date | `holdings.cypher`, `holdings_unclear.cypher`, `held_total.cypher` | none: it reads only |
 
 The holdings read refuses only when a share doesn't fit in 64 bits
