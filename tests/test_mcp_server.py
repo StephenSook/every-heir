@@ -185,8 +185,10 @@ def test_mcp_replays_all_arm_b_runs() -> None:
                 assert bare == call["reply"], context
                 assert is_error is ("refused" in call["reply"]), context
                 if call["tool"] == "settle_all":
+                    # A label only on a death whose election the caller entered (and only where
+                    # it decided the outcome, which tests/test_entered_election_label.py checks).
                     deaths = {d["person"] for d in reply["deaths"] if "entered_by_caller" in d}
-                    assert deaths == entered, context
+                    assert deaths <= entered, context
                 labelled += count
     assert labelled > 0
 

@@ -11,13 +11,14 @@ model never states a share, and nothing here reads a court figure.
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from fractions import Fraction
 from typing import Any
 
 from everyheir import court_check as cc
 from everyheir import refusals
-from everyheir.engine import ELECTIONS, Graph, Refused, ShareRangeError
+from everyheir.cypher import query
+from everyheir.engine import ELECTIONS, Graph, Kin, Refused, ShareRangeError, live_lines
 from everyheir.families import Expected, date_range
 from everyheir.rules import RuleBook
 
@@ -322,42 +323,48 @@ class Session:
         }
 
     def entered_read(self, pid: str) -> str | None:
-        """The label, when the rule era in force at that death reads an election at all."""
+        """The label, when the entered election decided this death's outcome: it settled under an
+        era that reads an election, with a surviving spouse and a living line, or it was refused
+        because the election left a split the rule doesn't settle."""
         label = self.entered(pid)
-        person = next(p for p in self.raw["people"] if p["id"] == pid)
-        died = date_range(person.get("died"))
-        if label is None or died is None:
+        outcome = next((o for o in self.outcomes if o.person == pid), None)
+        if label is None or outcome is None or self.graph is None:
             return None
-        reads = any(
-            era.spouse is not None
-            and era.spouse.requires_election
-            and era.start <= died[1]
-            and (era.end is None or died[0] < era.end)
-            for era in self.book.eras
-        )
-        return label if reads else None
+        if not outcome.settled:
+            return label if "shares_count_unsettled" in outcome.codes else None
+        era = self.book.era(outcome.era_id) if outcome.era_id else None
+        if era is None or era.spouse is None or not era.spouse.requires_election:
+            return None
+        if not any(r["status"] == "survives" for r in self.graph.query(query("spouses"), x=pid)):
+            return None
+        children: dict[str, list[Kin]] = {}
+        for r in self.graph.query(query("descendants"), x=pid):
+            kin = Kin(r["id"], r["name"], r["status"], parent=r["parent"], depth=r["depth"])
+            children.setdefault(kin.parent or "", []).append(kin)
+        return label if live_lines(pid, children) else None
 
     def entered_in_read(self, tract: str, as_of: date) -> list[str]:
-        """The labels of each settled death on or before as_of on a path to an owner of tract."""
+        """The labels of each settled death on or before as_of whose estate held part of tract:
+        the person owned some of it the day before their earliest possible death day."""
         died = self._died()
-        on_paths = {
-            name
-            for paths in self.graph.owner_paths(tract, as_of).values()  # type: ignore[union-attr]
-            for path in paths
-            for name in path[:-1]
-        }
-        names = {p["id"]: p["name"] for p in self.raw["people"]}
-        return [
-            label
-            for o in self.outcomes
-            if o.settled
-            and died[o.person][0] <= as_of
-            and names[o.person] in on_paths
-            and (label := self.entered_read(o.person))
-        ]
+        labels = []
+        for o in self.outcomes:
+            if not o.settled or died[o.person][0] > as_of:
+                continue
+            label = self.entered_read(o.person)
+            if label is None:
+                continue
+            try:
+                held = self.graph.holdings(tract, died[o.person][0] - timedelta(days=1))  # type: ignore[union-attr]
+            except (Refused, ShareRangeError):
+                continue
+            if any(h.owner == o.person for h in held.owners):
+                labels.append(label)
+        return labels
 
     def entered_in_stops(self, as_of: date) -> list[str]:
-        """The labels of each refused death on or before as_of, the deaths that stop a read."""
+        """The labels of each death on or before as_of that the election refused, the deaths
+        that stop a read."""
         died = self._died()
         return [
             label

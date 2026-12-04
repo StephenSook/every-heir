@@ -4668,3 +4668,11 @@ One entry per change: what changed, why, and how it was checked.
   - Changing a link's child or parent clears the card, which named the old child.
 - Why: the Codex review on 12f21ad found each of these: problems hidden until a second submit, focus on the wrong person, and a stale name.
 - Checked: the first e2e in `own-family-all-reasons.e2e.ts` now clears the first holder too, and expects the name, date and share messages in one alert beside the unanswered child's card. It runs with Node after a build, and CI runs typecheck and lint.
+
+### The MCP election label follows what the engine did, by person id
+
+- What: two changes to where a later result carries `entered_by_caller`.
+  - It now goes only where the election decided the outcome: a death settled under an era that reads an election, with a surviving spouse and a living line (the engine's own `live_lines` over the `spouses` and `descendants` reads), or a death refused with `shares_count_unsettled`.
+  - A read of a tract carries it only when that person owned part of the tract on the day before their earliest possible death day, read with `Graph.holdings` by person id, not by name.
+- Why: the Codex round on 8dfcd2f found four cases that were labelled wrongly: two holders named Alex on different tracts, a 1950 widow with no descendants (who takes all whatever she elects), a death refused with `era_span`, and a death skipped after an earlier refusal.
+- Checked: four new tests failed first, then passed. The MCP replay of every recorded arm B run now checks that labels fall only on deaths with an entered election. The records check passes (28 with the label tests).
