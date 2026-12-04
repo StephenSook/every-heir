@@ -5380,3 +5380,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `web/tests/e2e/ask.e2e.ts` gets back the `});` that closes "the Ask results keep each cell on one line and scroll sideways on a phone".
 - Why: merging main into this branch put two tests that ended with the same line on either side of one conflict, and the resolution kept that line once. The orchestrator's typecheck stopped at line 172 with `'}' expected`, and Playwright with a syntax error, before any test ran.
 - Checked: a bracket count of the whole file with strings, comments and regular expressions stripped gives braces 75 and 75, parentheses 255 and 255, and six top-level tests that end at depth 0. No e2e file holds a conflict marker.
+
+### Put the court chip on the date line on a desktop
+
+- What: `web/src/ui/AnswerHeadline.tsx` takes the court chip and shows it on the date line on a desktop, at the date's size and at least 24 px tall. On a phone it stays on its own line under the answer at the 44 px tap height, after everything it followed before. CSS hides one copy at each width, so a screen reader meets one link. `web/src/ui/Land.tsx` passes the chip in place of drawing it under the headline.
+- Why: the chip's own line pushed the desktop path panel down. On all three desktop projects, `path.e2e.ts` "desktop path shows the arithmetic without moving the land bar" found the sum 908.69 px down a 900 px window, on main as well as on the path-steps branch. The orchestrator picked the date line, so the chip still sits on the first screen.
+- Checked: a new test in `web/tests/e2e/land.e2e.ts` finds one visible chip link. On a desktop the chip sits inside the date line and is at least 24 px tall. On a phone it sits under the answer and is at least 44 px tall. The path, land, check, phone and motion suites run in the orchestrator's session.

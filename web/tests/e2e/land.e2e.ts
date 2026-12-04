@@ -462,3 +462,23 @@ test('the replay start is the original holding, before any recorded death, for e
     await expect(page.locator('.land-case time')).toHaveCount(1);
   }
 });
+
+test('the court chip sits on the date line on a desktop and on its own line under the answer on a phone', async ({ page, viewport }) => {
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  // One copy shows at each width, so a screen reader meets one link.
+  const chip = page.getByRole('link', { name: /^Sealed court check: / });
+  await expect(chip).toHaveCount(1);
+  await expect(chip).toBeVisible();
+  const box = (await chip.boundingBox())!;
+  const dateLine = (await page.locator('.land-case').boundingBox())!;
+  const answer = (await page.locator('h1.land-answer').boundingBox())!;
+  if ((viewport?.width ?? 0) >= 900) {
+    expect(box.y).toBeGreaterThanOrEqual(dateLine.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(dateLine.y + dateLine.height + 0.5);
+    expect(box.height).toBeGreaterThanOrEqual(24);
+  } else {
+    expect(box.y).toBeGreaterThanOrEqual(answer.y + answer.height);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+});
