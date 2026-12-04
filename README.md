@@ -187,6 +187,8 @@ after rollback_transaction: 76 nodes, 79 relationships, no rollback-probe node
 data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
 ```
 
+`scripts/relate_footprint.py` finds 14 of Relate's 24 capability families on the judged path. The 10 it doesn't find are vector search, full-text search, hybrid retrieval, geospatial, pull and push, extensions, markdown vault, Arrow or pandas handoff, read-only follower and safe mode used on purpose. The engine follows exact family links instead of matching text, and a tract is a named record with no map position. Each copy of the store is one committed file with nothing to sync, and nothing on the judged path needs the other four.
+
 ## Setup and run
 
 You need bash and Python 3.12 or later. [uv](https://docs.astral.sh/uv/getting-started/installation/) is the fast path, but you don't need it. You don't need a key, an account or Docker.

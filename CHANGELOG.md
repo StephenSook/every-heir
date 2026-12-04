@@ -4864,3 +4864,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `check_counts` runs each proof with `bash -o pipefail`, so a failed `ls` before `wc -l` fails the proof. It runs a `uv run python` proof with the interpreter running the check, so a pip setup with no uv checks every count. The two ledger proofs use `uv run python`, not a bare `python3`, which can be older than 3.12. The timing rows name the warm and cold commits separately.
 - Why: from the Codex review round 2 of PR #55. The Cypher proof counted 0 with `cypher/` missing and passed. The check failed with exit 127 when uv was off PATH. macOS's `python3` 3.9 can't import `claims_grep.py`. And a cold record from another commit would have been shown under the warm one.
 - Checked: three new tests in `tests/test_fact_sheet.py` failed first, then passed. One runs a missing-folder pipe, one runs every proof with PATH set to /usr/bin:/bin, and one changes the cold commit. `docs/fact-sheet.md` is regenerated.
+
+### The README names the Relate capability families the judged path doesn't use
+
+- What: a paragraph at the end of README.md's "Relate primitives" section says `scripts/relate_footprint.py` finds 14 of Relate's 24 capability families on the judged path. It names the 10 it doesn't find and why none has a job here: the engine follows exact family links, a tract has no map position, and each store copy is one committed file.
+- Why: from the orchestrator, after the Klarbefund grade. A judge should see which Relate features are left out and why, worked out from the code, not guessed.
+- Checked: a new test in `tests/test_readme.py` runs `relate_footprint.footprint` on the repo. It requires the paragraph to give the used and total counts, to name every unused family by the script's own name, and to name no used one. It failed first, then passed. The README, ledger and AI-use tests pass (55), the fact sheet is current, and `verify.py` exits 0.
