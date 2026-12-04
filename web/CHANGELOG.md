@@ -2,6 +2,18 @@
 
 ## 2026-12-04
 
+- Test: the bar-click and J. C. Reed path checks wait for the path's smooth scroll to settle and run axe from the top of the page. After the scroll the buttons above the bar end off-screen and under the sticky header, and axe counts the off-screen part as a tap target too small to use.
+- Test: the repeat-visit and reduced-motion loader check allows the engine download notice and nothing else. A repeat visit shows that notice by design when the download is still running after a second, which a busy machine can take even with the engine cached; the intro steps must still be absent and the loader gone when the page is ready.
+- Test: the land's 1898/1900/1921 check runs its axe check from the top of the page. Opening the path scrolls the bar under the sticky header, and axe read the Replay button the header half covered mid-scroll as a small target (1 of 3 runs on static-subpath).
+- The page links its manifest with crossorigin="use-credentials", so Chrome can fetch it from a preview behind a login and offer to install the app.
+- In a desktop window too short for the bar and the start of the path together, choosing an owner scrolls to the path instead of the bar.
+- An owner link followed from a date whose shares are unclear brings the path into view when the clear date's holdings arrive.
+- The loader goes when the engine fails to start. On a repeat visit it goes when the engine has arrived, not when the family file has.
+- When the page moves to another family, or one of its two downloads fails, the engine download stops. The engine is read into one buffer of the size build.json names, and a longer or shorter download is refused.
+- On a desktop, choosing an owner (from the bar, the owner list, a family card or a #/owner link) scrolls the bar to just under the header when less than 240 px of the path panel is in view, so the bar, the chosen segment and the path's sum show together on a 1280 x 720 laptop. A phone still opens the path as a full sheet.
+- A click on a segment of the share bar opens that owner's path, the same as the owner list, which stays the keyboard and screen reader control. A second click closes it.
+- On a slow first load the loader shows from the start of the engine download, with the megabytes received out of the engine's size, which build.json now records. A repeat visit or reduced motion has no intro, so it shows the download only when it takes longer than a second.
+- A court family none of whose deaths can be worked out (Bell v. Carter, Brittain Bros. Co. v. Davis, Hughes v. Heard, Payton v. Johnson) no longer counts its first holders in the headline. It says "Shares are not worked out.", and each stopped death shows a stop card with its refusal code, the reason and the fix from docs/refusals.json.
 - A family tree file (GEDCOM 5.5.1 or 7.0) can be read into a draft family: `parseGedcom` keeps people, parent links, marriages and death dates, refuses by name what the family form can't hold (adoption, a will, overlapping marriages and 19 more), and asks only what the file doesn't say: the first holder, the land's name, the starting share, and the day each living person was last known alive. `completeGedcomFamily` fills in the answers and returns a family that passes the family file's own check. Not yet on the page.
 
 ## 2026-12-03
