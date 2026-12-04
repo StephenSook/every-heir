@@ -328,6 +328,17 @@ License: Apache 2.0 (binary)
 Every source's URL, SHA-256 and the span read from it are in `sources/manifest.json`. The lines a family quotes are in its family file.
 Find a readable page for each statute quote and each court opinion in [`sources/pages.json`](sources/pages.json) (an Internet Archive scan page, a Code section, a session-law record, a Google Books volume or a case.law page).
 
+### What leaves this device, and to whom
+
+| Surface | What leaves | To whom | Where it's checked |
+| --- | --- | --- | --- |
+| Web page | GET requests for the page's own files, such as the Relate WASM, a court family's export and its source-page list. A family you type in or open stays in the tab, and so do edits. | The host that serves the page, for those files only. | `web/tests/e2e/network.e2e.ts`, and `connect-src 'self'` in `vercel.json` |
+| iPhone app | Nothing. The app makes no network call. | Nobody | `ios/scripts/guards.py` |
+| Android app | Nothing. The app makes no network call, and the release check fails an APK that asks for the internet permission. | Nobody | `android/scripts/check-apk.sh`, and the same guard as the iPhone |
+| MCP servers | Every name, date and share an agent enters or reads. | The agent's model provider, which may keep the conversation. The servers run on your machine, and the config sets `DO_NOT_TRACK=1`. | `src/everyheir/mcp_server.py`, and `.mcp.json` |
+| Model test | The facts of public court families, in the prompts and tool results it sends, on a keyed run only. | Anthropic's API, with your own key in `ANTHROPIC_API_KEY`. | `src/everyheir/modeltest/runner.py` |
+| Docker preview | The page's own files, served on your machine. | Your browser, on `127.0.0.1:8080` only. | `compose.yaml` |
+
 ### Ask the store yourself
 
 `data/every-heir.rl` is the committed Relate store for Reed v. Norman, with every death that passes a share settled. Each line runs on it or on the same family:

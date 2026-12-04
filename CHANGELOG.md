@@ -5127,3 +5127,15 @@ One entry per change: what changed, why, and how it was checked.
 - What: a root `.mcp.json` names Relate's own read-only server on `data/every-heir.rl` (`relate serve --mcp stdio --read-only`, the README's config) and the family-entry server (`uv run everyheir mcp`), both with paths relative to the repo root, no secrets and `DO_NOT_TRACK=1`. The README says Claude Code finds them there. `scripts/mcp_config.py` stays for clients that start elsewhere.
 - Why: from the orchestrator, group B. A judge who opens the repo in Claude Code gets the store with no setup.
 - Checked: `tests/test_mcp_project_config.py` checks the file names exactly those two servers, that the Relate one equals the README's, that no home path or secret is in it, and that the README line is there. It also starts each server from the repo root as an MCP client does, initializes it and lists its tools: `get_schema` and `read_cypher`, and the seven entry tools. Without the file the three tests fail. From a fresh clone of this commit, both servers started and listed the same tools.
+
+### Say in one table what leaves each surface, and to whom
+
+- What: a README table under Where the data lives, "What leaves this device, and to whom", with a row each for the web page, the iPhone app, the Android app, the MCP servers, the model test and the Docker preview. Each row names the file that checks it:
+  - `network.e2e.ts` and the `connect-src 'self'` policy;
+  - the phones' network guard;
+  - the APK release check;
+  - the MCP server's entry notice;
+  - the model test's API call;
+  - `compose.yaml`'s loopback port.
+- Why: from the orchestrator, after the Sottobanco grade. The facts were spread over three README sections.
+- Checked: `tests/test_privacy_docs.py` reads the table, checks its six surfaces in order, and checks that each row's file exists and holds the line behind it. The web row was reworded before commit: opening the worksheet fetches the page's own `source-pages.json`, so "nothing after the page is ready" would be false. The row says nothing you enter is sent, which `network.e2e.ts` checks.
