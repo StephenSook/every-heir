@@ -4553,3 +4553,12 @@ One entry per change: what changed, why, and how it was checked.
   - The exit table says 4 covers a share along a path to an owner that doesn't fit in 64 bits, which can happen partway through adding up the paths even when the final share fits.
 - Why: Codex round 3 on 7086dd2, the last round, found each case.
 - Checked: five new tests (an unclosed comment, NaN and infinite samples, `HEAD` as the build commit, an unreadable families folder) failed first, then passed. The verify, facts, holdings, AGENTS, refusals and commands tests pass (127). No further review round: three is the cap.
+
+### The share path's receipt names the live engine and all three reads
+
+- What: under "How the graph worked this out", the receipt now reads "Relate 1.5.0 read holdings, paths and unclear dates in this tab: N rows in X ms".
+  - The version comes from `liveRelateVersion`, which the page sets from the worker's ready message (`engine_version.cypher` on relate-wasm). It no longer comes from the family export's recorded `relate_version`.
+  - The text names all three reads the timer covers, not "this query".
+  - `readReceipt` in `path-text.ts` builds the line. PathView no longer takes a `version` prop.
+- Why: from the rival audit's item 7, by the orchestrator's decision. The page already refuses to load when the two versions differ (main.tsx), so the old number was right, but the label said where it came from wrongly.
+- Checked: a vitest case in `path-text.test.ts` pins the exact line, and `web/tests/e2e/path.e2e.ts` reads the new wording. Node is blocked in this workspace, so vitest, typecheck and lint run in CI and the e2e spec needs a local run with Node.

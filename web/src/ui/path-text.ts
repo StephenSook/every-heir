@@ -3,6 +3,12 @@ import type { PathLine, PathStep } from '../engine/paths';
 import { reducedShare, type Share } from '../engine/rational';
 import { dateText } from './answer';
 
+/** The receipt under "How the graph worked this out". The time covers the whole read for the
+ *  date: holdings, owner paths and unclear dates, for every tract. */
+export function readReceipt(version: string, rows: number, queryMs: number) {
+  return `Relate ${version} read holdings, paths and unclear dates in this tab: ${rows} rows in ${queryMs.toFixed(1)} ms`;
+}
+
 export function fraction({ num, den }: Share) {
   return `${num}/${den}`;
 }
