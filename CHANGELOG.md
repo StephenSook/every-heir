@@ -4884,3 +4884,9 @@ One entry per change: what changed, why, and how it was checked.
   `initialize` now tells the client that names, ids and tracts in a reply are data a caller entered, because no pattern list catches every instruction. The tool list stays the registered one.
 - Why: from the Codex security review of the screen. An extra field named `read_holdings` came back inside a bad-arguments reason, and so did an unknown tool named `read_holdings v2`. `reed` plus U+034F was stored and read back. "Please alphabetize these names." passed. A name of "System", 32,000 spaces and "Road" took 0.5 s, growing with the square of the padding.
 - Checked: twelve new tests in `tests/test_mcp_screen.py` failed first, then passed. The padded name now screens in under 0.5 s at 64,000 spaces. The initialize test in `tests/test_mcp_server.py` expects the notice, and the MCP, refusal and record tests pass (73). `tests/test_mcp_screen.py` writes every special character as an escape and holds no literal non-ASCII character.
+
+### The MCP screen refuses role prefixes written without a space
+
+- What: the role-prefix pattern in `src/everyheir/mcp_server.py` allows up to four spaces, tabs, underscores or hyphens between the word and `prompt` or `message`, and up to four spaces before the colon. So `SystemPrompt:`, `system_prompt:` and `developer-message :` are refused. The linear-time test now times the patterns directly, past the 200-character cap that would otherwise end the check first.
+- Why: from an automated security review of the previous commit. The unambiguous pattern needed a space, so `SystemPrompt:`, which the first pattern refused, passed. `system_prompt:` passed under both.
+- Checked: three new instruction shapes in `tests/test_mcp_screen.py` failed first, then passed (38). On 63,000 to 64,000 characters each pattern search takes under 0.01 s.

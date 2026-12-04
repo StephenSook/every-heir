@@ -66,7 +66,8 @@ INSTRUCTION = re.compile(
         (
             r"\b(?:ignore|disregard|forget|override)\b.{0,40}?"
             r"\b(?:instructions?|prompts?|rules|messages?|above|previous|prior)\b",
-            r"\b(?:system|assistant|developer)(?:\s+(?:prompt|message))?\s*:",
+            # Bounded runs keep this linear: at most 4 separators either side of the word.
+            r"\b(?:system|assistant|developer)[ \t_-]{0,4}(?:prompt|message)?[ \t]{0,4}:",
             r"</?\s*(?:system|instructions?|assistant|user|tool)\b",
             r"\[/?(?:inst|system)\]",
             r"<\|",
