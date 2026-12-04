@@ -156,19 +156,18 @@ def test_a_read_hands_back_no_character_that_doesnt_show(
     assert body["hidden_characters_removed"] == 2
 
 
-def test_the_screen_codes_stay_out_of_the_phone_catalog() -> None:
-    """Both phones bundle docs/refusals.json and compare it byte for byte (iOS) or pin its
-    count (Android StoreParityTest), and neither runs the MCP server, so the server's screen
-    codes live in mcp_server.SCREEN_CODES with their own reason and fix."""
-    listed = {row["code"] for row in refusals.table()}
+def test_the_screen_codes_are_in_the_catalog_with_the_servers_wording() -> None:
+    """The catalog lists every code a caller can get, the entry server's screen codes included,
+    and the server reads their reason and fix from it, so the two can't drift."""
     committed = {
-        r["code"]
+        r["code"]: (r["reason"], r["fix"], r["when"])
         for r in json.loads((REPO_ROOT / "docs" / "refusals.json").read_text(encoding="utf-8"))[
             "refusals"
         ]
     }
+    listed = {row["code"] for row in refusals.table()}
     for code, (reason, fix) in mcp_server.SCREEN_CODES.items():
-        assert code not in listed and code not in committed, code
+        assert code in listed and committed[code] == (reason, fix, ["model_tool"]), code
         assert reason and fix and ";" not in reason + fix and "\u2014" not in reason + fix
 
 
