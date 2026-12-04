@@ -37,7 +37,7 @@ nodes:
     description: >-
       One era of Georgia's rule for dividing an estate with no will, from its start date up
       to the next era. Used only when its quotes check against their sources, and in release
-      only after a person has checked them.
+      only after its quotes carry a recorded check.
     aliases: [rule era, statute in force, intestacy rule]
     properties:
       id: {type: STRING, key: true}
@@ -46,8 +46,8 @@ nodes:
       end_before: {type: DATE, description: "The next era's start; this era stops the day before."}
       verified: {type: BOOLEAN, must_exist: true, description: "Every quote checks against its source."}
       problems: {type: "LIST<STRING>", description: "Why the quotes do not check, if they do not."}
-      person_checked: {type: BOOLEAN, description: "A person has checked every quote."}
-      person_problems: {type: "LIST<STRING>", description: "What a person has not yet checked."}
+      person_checked: {type: BOOLEAN, description: "Every quote carries a recorded check."}
+      person_problems: {type: "LIST<STRING>", description: "What no recorded check covers yet."}
       gap_code: {type: STRING, description: "The refusal code for a period with no usable rule."}
       gap_reason: {type: STRING, description: "Why that period has no usable rule."}
       spouse_mode: {type: STRING, description: "How the surviving spouse shares."}

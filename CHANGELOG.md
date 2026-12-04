@@ -5494,6 +5494,46 @@ One entry per change: what changed, why, and how it was checked.
 - Why: the final read of the judge-facing docs after today's merges. `docs/refusals.md` said it listed all 49 codes while the entry server gave four more. `docs/family-format.md` predated the same-day order. The fact-sheet row is from the orchestrator.
 - Checked: `tests/test_refusals.py`, `tests/test_fact_sheet.py`, `tests/test_mcp_repeat_marriage.py` and `tests/test_readme.py` pass. The fact sheet's `sed` command prints `21 and 32`. `write_refusals.py`, `write_refusals_md.py` and `write_fact_sheet.py` have each been run again.
 
+### Say an era has a recorded check, not that a person checked it
+
+- What: public text and output no longer say a person checked the rule eras. Stephen read the five 53-2-1 quotes himself, and the other eras' quotes were cross-checked by a Claude session he delegated the check to, as `docs/law.md` says. So:
+  - `everyheir`'s mode line reads "release (only eras with a recorded check)", and a settlement's mark reads "no recorded check yet".
+  - Each export's note says "only rule eras with a recorded check are used".
+  - The `not_person_checked` code's wording reads "This rule's quotes have no recorded check yet". The code itself keeps its name.
+  - The README's rule row and `docs/mobile.md` say the same.
+  - `tests/test_check_wording.py` fails on "a person has checked" or "person-checked" in any tracked file outside a named allowlist, and on an allowlisted file that no longer holds the phrase.
+  - The allowlist holds the ontology, the engine's reason text and the phones' copies of it, which sit inside the engine digest and the committed stores and change in the next engine change. It also holds records kept as they were: the recorded MCP session, the vector family names, the rules hash logs and this changelog.
+- Why: the plan audit found the phrase claimed more than the evidence shows.
+- Checked: `tests/test_check_wording.py`, plus the CLI tests that pin the mode line and the mark. The exports changed only in their note, the store files didn't change, and the refusal catalog was regenerated.
+
+### Say which of the 14 Relate families the code uses
+
+- What: `scripts/relate_footprint.py` still finds 14 of Relate's 24 capability families on the judged path, and now says that 12 are in the code and 2 are only in the README's command lines: agent skill (`relate skill install`) and Bolt or HTTP (`relate serve --http`). Tests run both of those lines.
+  - `facts/FACTS.json` gains `relate.capability_families_in_code`, and the fact sheet a row for it.
+  - The README and `docs/relate-notes.md` give the split and name the two.
+- Why: the plan audit found the 14 counted two families that only README command lines show.
+- Checked: `tests/test_readme.py` and `tests/test_relate_notes.py` build their expected sentence from the footprint's own split. `make_facts.py`, the fact sheet and `verify.py` agree.
+
+### Build the facts on the commit they sit on
+
+- What: `facts/FACTS.json` and `docs/FACTS.md` are built again on the commit before this one, and `docs/commands.md` is written after them.
+- Why: the facts were built while the first commit of this change was still being amended, so they named a commit that no longer exists, and `make_facts.py --check` failed. A commit the facts were built on must not be amended afterwards.
+- Checked: `make_facts.py --check` and `write_commands_md.py --check` pass.
+
+### Say the page's network check runs before each merge, not in CI
+
+- What: the README's "What leaves this device" table says the web page's check, `web/tests/e2e/network.e2e.ts`, is in the browser suite, which runs before each merge, and that CI doesn't run it yet.
+- Why: the plan audit found the row read as if CI ran it, and no CI job runs the browser suite.
+- Checked: `tests/test_readme.py` passes, so the paths the table names still exist.
+
+### Keep the model test's registered wording, and the command guide's file count out
+
+- What:
+  - `src/everyheir/refusals.py` keeps, in `REGISTERED_WORDING`, the `not_person_checked` reason and fix the model test was registered with. Its prompts (`src/everyheir/modeltest/facts.py`) and tool replies (`tools.py`) use them, so they stay as they were sent, and the catalog uses the new wording.
+  - `scripts/write_commands_md.py` drops the footprint's file count where the line now goes on past it.
+- Why: changing the code's wording changed the prompts the model test sends, and the registration checks caught it. The footprint's new line ran on past the file count, so the command guide kept a count that changes with the checkout.
+- Checked: `tests/test_modeltest_offline.py`, `tests/test_run_inputs.py`, `tests/test_record_schedule.py`, `tests/test_what_if.py`, `tests/test_commands_doc_stability.py`, `tests/test_check_wording.py` and `tests/test_refusals.py` pass.
+
 ### Make each Ask person link open the person it names
 
 - What:
@@ -5553,3 +5593,25 @@ One entry per change: what changed, why, and how it was checked.
   - A date error whose text held the word "read-only" had passed as a refusal.
   - That review also found that a saved link to another court family closes an unsaved family you started. Any link that changes the court family does that today, and Ask only links within the family it reads, so it stays as it is.
 - Checked: `tests/test_mcp_ask.py` checks the pattern against the refusal, a date error holding the word read-only, and a timeout. `web/tests/e2e/ask.e2e.ts` pins the new line's words.
+
+### Say a recorded check in the ontology, the engine and the phones too
+
+- What: the rest of the wording, inside the engine digest and the committed stores.
+  - `ontology/every-heir.yaml` says a rule era is used in release once its quotes carry a recorded check. `person_checked` reads "Every quote carries a recorded check", and `person_problems` "What no recorded check covers yet". The property names stay.
+  - `src/everyheir/engine.py`'s reason text says "no recorded check". `src/everyheir/rules.py`'s check problems say "the check by" and "no recorded check covers quotes".
+  - `data/export/rules-only.json`'s note, written by `src/everyheir/export.py`, says a client settles in release only under eras with a recorded check.
+  - The phones' copies of the engine's reason text in `android/core/.../Settle.kt` and `ios/EveryHeirCore/.../Settle.swift` say the same. That's strings only, and the mobile lane's re-bundle leaves them alone.
+  - The engine digest moved (`docs/CHANGES-AFTER-SEAL.md`), and both store files are rebuilt, because the ontology lives inside them. `data/every-heir.rl`'s SHA-256 changes once, here, and the phones re-pin it in their re-bundle.
+  - `tests/test_check_wording.py`'s allowlist now holds only records kept as they were: the recorded MCP session, the vector family names, the rules hash logs, this changelog and the test itself. The refusal code `not_person_checked` keeps its name, and the pattern doesn't match an underscore.
+- Why: part B of the plan audit's fix. The ontology and the engine still read as a person checking each era.
+- Checked: `tests/test_check_wording.py` passes with the shorter allowlist. No share, refusal code or holding changed: the exports, court results and vectors moved only in their digest, except three places in `rules-only.json` (the ontology's text, its note, and the `ga-1968-gap` era's check problem, now "no recorded check covers quotes") and two messages in `core-vectors.json`.
+
+### Catch the phrase across a line break, and keep only the vector names out
+
+- What:
+  - `tests/test_check_wording.py` matches the phrase across a line break, which found one more in `src/everyheir/vectors.py`'s docstring, now reworded.
+  - It lets through only the three vector family names the phones key on, and still reads the rest of each vector file.
+  - It never opens the sealed court answers.
+  - `web/src/evidence/store.json` and Android's `StoreParityTest` pin the rebuilt store's SHA-256.
+- Why: a Codex review of the change above. It found the wrapped phrase, a whole-file exemption that would also have hidden a refusal message, the web build's stale store pin and the Android test's stale hash.
+- Checked: `tests/test_check_wording.py` (with a wrapped-line case) and `tests/test_web_store_evidence.py` pass.

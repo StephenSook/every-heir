@@ -53,7 +53,7 @@ def test_the_owners_on_the_court_date_equal_the_export(
     want = {r["owner"]: f"{r['num']}/{r['den']}" for r in doc["expected"]["1920-12-31"]}
     assert owner_rows(out) == want
     assert "Reed v. Norman, 157 Ga. 183 (1924)" in out
-    assert "mode: release (only eras a person has checked)" in out
+    assert "mode: release (only eras with a recorded check)" in out
     assert "  total 1\n" in out
     assert "doesn't date when the holding began" not in out
     assert out.splitlines()[0] == "Every Heir holdings. Georgia only. Not legal advice."
@@ -125,8 +125,12 @@ def test_left_out_lines_follow_rachels_shares_and_keep_the_original_output(
     # Each statute line later gained its era, since a quote id names a different line per era.
     previous, cited = re.subn(r'(?m)^  ([a-z0-9-]+) \(ga-[a-z0-9-]+\): "', r'  \1: "', previous)
     assert cited >= 2
+    # The mode line later named a recorded check. With its old words put back the transcript
+    # hashed to fb0b5343cac6..., so the mode line was the only change, and it's left out here.
+    previous, modes = re.subn(r"mode: release \([^)]*\)", "mode: release (<mode>)", previous)
+    assert modes == 1
     assert hashlib.sha256(previous.encode()).hexdigest() == (
-        "fb0b5343cac683225654f33619874ab91d7079a59560cd91d7f080b73c3b3d45"
+        "c221ec9e879e84e4484b2baa9e77aeb3043aefddab12412dfd1ff1a6a44a44c5"
     ), previous
 
 
@@ -186,14 +190,14 @@ def test_a_refused_death_stops_the_answer_with_its_reasons(
 def test_development_marks_eras_no_person_has_checked(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Every usable era is person-checked today, so the marker is shown on a real settlement
+    """Every usable era has a recorded check today, so the marker is shown on a real settlement
     with its flag cleared."""
     raw = load_family(REPO_ROOT / "families" / f"{REED}.json")
     first = next(r for r in settlements(REED) if isinstance(r, Settlement))
     assert first.person_checked
     marked = cli._death_block(raw, "jj-reed", replace(first, person_checked=False), None)
-    assert marked[0].endswith("settled under ga-1863-widow-elects (not yet person-checked)")
-    assert "not yet person-checked" not in cli._death_block(raw, "jj-reed", first, None)[0]
+    assert marked[0].endswith("settled under ga-1863-widow-elects (no recorded check yet)")
+    assert "no recorded check yet" not in cli._death_block(raw, "jj-reed", first, None)[0]
     code, out, _ = run(capsys, "--family", REED, "--asof", "1920-12-31", "--development")
     assert code == 0 and "mode: development" in out
 
@@ -202,7 +206,7 @@ def test_the_1985_era_settles_on_release(capsys: pytest.CaptureFixture[str]) -> 
     code, out, _ = run(capsys, "--family", "gigger-v-white", "--asof", "1989-06-30")
     assert code == 0
     assert "settled under ga-1985-ocga-53-4-2" in out
-    assert "not yet person-checked" not in out
+    assert "no recorded check yet" not in out
 
 
 @pytest.mark.parametrize("family", ["nope", "held-out-answers"])
