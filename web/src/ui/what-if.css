@@ -1,0 +1,42 @@
+.what-if { margin-block: var(--s-3); border-block: 1px solid var(--rule); }
+.what-if > summary { cursor: pointer; min-height: var(--tap); padding-block: var(--s-3); font-weight: 600; }
+.what-if-form { display: grid; gap: var(--s-3); padding-block-end: var(--s-3); }
+.what-if-form label { display: grid; gap: var(--s-1); }
+.what-if-form :is(select, input[type="date"]) { min-height: var(--tap); max-width: 100%; }
+.what-if-dates { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.what-if-try {
+  justify-self: start;
+  min-height: var(--tap);
+  padding-inline: var(--s-4);
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+  cursor: pointer;
+}
+.what-if-try[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
+
+.what-if-result { display: grid; gap: var(--s-2); margin-block-end: var(--s-3); }
+.what-if-heading { display: flex; align-items: start; justify-content: space-between; gap: var(--s-3); }
+.what-if-heading h3, .what-if-asked { margin: 0; font-size: var(--fs-body); }
+.what-if-heading button { min-height: var(--tap); }
+.what-if-count { margin: 0; font-weight: 700; }
+.what-if-result table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.what-if-result th[scope="col"]:not(:first-child) { width: clamp(4.25rem, 16vw, 9rem); }
+.what-if-result :is(th, td) {
+  border-block-end: 1px solid var(--rule);
+  padding: var(--s-2);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+/* A changed owner is marked in words under its name; the bar at its start repeats it by shape. */
+.what-if-result tr[data-changed] th { box-shadow: inset 4px 0 var(--ink); }
+.what-if-tag {
+  display: block;
+  font: 500 var(--fs-micro) / 1.4 var(--mono);
+  text-transform: uppercase;
+}
+.what-if-note { margin: 0; color: var(--quiet); font-size: var(--fs-micro); }
+.what-if-details summary { cursor: pointer; padding-block: var(--s-2); }
+.what-if-details ul { margin: 0; padding-inline-start: var(--s-4); }
+.what-if-details p { margin-block: var(--s-1); }

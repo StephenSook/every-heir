@@ -1,0 +1,158 @@
+import { useState } from 'preact/hooks';
+import type { FamilyExport } from '../engine/export-types';
+import type { GraphSize, Refusal, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
+import type { Holding } from '../engine/verify';
+import { aliveWithoutDeath } from '../engine/what-if';
+import { dateText } from './answer';
+import { RefusalToast } from './RefusalToast';
+import './what-if.css';
+
+type Facts = FamilyExport['facts'];
+type Deaths = FamilyExport['deaths'];
+type Asked = { person: string; died: [string, string] | null; asof: string; deaths: Deaths };
+type Outcome =
+  | { asked: Asked; before: Snapshot; after: Snapshot; graph: Record<'before' | 'during' | 'after', GraphSize> }
+  | { asked: Asked; refusal: Refusal }
+  | { asked: Asked; failed: true };
+
+const fraction = (row?: Holding) => row ? `${row.num}/${row.den}` : 'None';
+
+// Every owner in either reading, in the order the family's own reading lists them, then any new owner.
+function compareRows(before: Holding[], after: Holding[]) {
+  const was = new Map(before.map((row) => [row.owner, row]));
+  const now = new Map(after.map((row) => [row.owner, row]));
+  return [...new Set([...was.keys(), ...now.keys()])].map((owner) => {
+    const a = was.get(owner);
+    const b = now.get(owner);
+    const changed = (a?.num ?? 0n) * (b?.den ?? 1n) !== (b?.num ?? 0n) * (a?.den ?? 1n);
+    return { owner, a, b, changed };
+  });
+}
+
+// The date both readings are compared on: after every worked-out death, and after the moved one.
+function compareDate(facts: Facts, deaths: Deaths, died: [string, string] | null) {
+  const settled = new Set(deaths.filter(({ settled }) => settled).map(({ person }) => person));
+  const ends = facts.people.flatMap(({ id, died_to }) => settled.has(id) && died_to ? [died_to] : []);
+  return [...ends, ...(died ? [died[1]] : [])].sort().at(-1)!;
+}
+
+export function WhatIf({ facts, deaths, names, send }: {
+  facts: Facts;
+  deaths: Deaths;
+  names: ReadonlyMap<string, string>;
+  send: (request: WorkerRequest) => Promise<WorkerResponse>;
+}) {
+  const settled = new Set(deaths.filter(({ settled }) => settled).map(({ person }) => person));
+  const choices = facts.people.filter(({ id, died_to }) => settled.has(id) && died_to)
+    .sort((a, b) => a.died_to!.localeCompare(b.died_to!));
+  const [moving, setMoving] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [outcome, setOutcome] = useState<Outcome>();
+  // A result belongs to the family it was read for; an edit to the family clears it.
+  const shown = outcome?.asked.deaths === deaths ? outcome : undefined;
+
+  async function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+    event.preventDefault();
+    if (pending) return;
+    const form = new FormData(event.currentTarget);
+    const person = choices.find(({ id }) => id === String(form.get('person')));
+    if (!person) return;
+    const from = String(form.get('date') ?? '');
+    const died: [string, string] | null = moving ? [from, String(form.get('end') ?? '') || from] : null;
+    const asked: Asked = { person: person.id, died, asof: compareDate(facts, deaths, died), deaths };
+    const alive = died ? undefined : aliveWithoutDeath(person);
+    setPending(true);
+    try {
+      const reply = await send({ kind: 'what_if', person: person.id, died, asof: asked.asof, ...(alive ? { alive_on: alive } : {}) });
+      if (reply.kind === 'what_if' && reply.person === person.id && reply.after.asof === asked.asof) {
+        setOutcome({ asked, before: reply.before, after: reply.after, graph: reply.graph });
+      } else if (reply.kind === 'refused') {
+        setOutcome({ asked, refusal: reply });
+      } else {
+        setOutcome({ asked, failed: true });
+      }
+    } catch {
+      setOutcome({ asked, failed: true });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (!choices.length) return null;
+  return <details class="what-if">
+    <summary>What if a death were different</summary>
+    <form class="what-if-form" autoComplete="off" onSubmit={submit}>
+      <label>Person <select name="person">
+        {choices.map(({ id, name, died_to }) => <option key={id} value={id}>{name} ({died_to!.slice(0, 4)})</option>)}
+      </select></label>
+      <label>Change <select value={moving ? 'move' : 'remove'}
+        onChange={(event) => setMoving(event.currentTarget.value === 'move')}>
+        <option value="remove">No recorded death</option>
+        <option value="move">Died on another date</option>
+      </select></label>
+      {moving && <div class="what-if-dates">
+        <label>Date of death <input type="date" name="date" required /></label>
+        <label>End of range (optional) <input type="date" name="end" /></label>
+      </div>}
+      <button class="what-if-try" type="submit" aria-disabled={pending}>{pending ? 'Working it out' : 'Try it'}</button>
+    </form>
+    {shown && <WhatIfOutcome outcome={shown} names={names} dismiss={() => setOutcome(undefined)} />}
+  </details>;
+}
+
+function WhatIfOutcome({ outcome, names, dismiss }: {
+  outcome: Outcome;
+  names: ReadonlyMap<string, string>;
+  dismiss: () => void;
+}) {
+  const { asked } = outcome;
+  const name = names.get(asked.person) ?? asked.person;
+  const [from, to] = asked.died ?? [];
+  const heading = !asked.died ? `If ${name} had no recorded death`
+    : from === to ? `If ${name} died on ${dateText(from!)}` : `If ${name} died between ${dateText(from!)} and ${dateText(to!)}`;
+  if ('failed' in outcome) return <p class="what-if-result" role="alert">The what-if did not run.</p>;
+  if ('refusal' in outcome) {
+    return <div class="what-if-result">
+      <h3 class="what-if-asked">{heading}</h3>
+      <RefusalToast refusal={outcome.refusal} heading="What if stopped" dismiss={dismiss}
+        name={outcome.refusal.detail.death ? names.get(outcome.refusal.detail.death) ?? outcome.refusal.detail.death : undefined} />
+    </div>;
+  }
+  const { before, after, graph } = outcome;
+  const rows = compareRows(before.rows, after.rows);
+  const changed = rows.filter((row) => row.changed).length;
+  // The worked-out estate's steps, with the statute line and source each one cites.
+  const seen = new Set<string>();
+  const steps = after.paths.flatMap(({ lines }) => lines.flatMap(({ steps }) => steps))
+    .filter((step) => step.from === asked.person && !seen.has(step.to) && seen.add(step.to));
+  return <section class="what-if-result" aria-label="What-if result">
+    <div class="what-if-heading">
+      <h3>{heading}</h3>
+      <button type="button" aria-label="Hide what-if result" onClick={dismiss}>Hide</button>
+    </div>
+    <p class="what-if-count" role="status">{changed === 0 ? `No share changes on ${dateText(asked.asof)}.`
+      : `${changed} ${changed === 1 ? 'owner changes' : 'owners change'} on ${dateText(asked.asof)}.`}</p>
+    <table>
+      <caption class="visually-hidden">Shares before and in the what-if</caption>
+      <thead><tr><th scope="col">Owner</th><th scope="col">Before</th><th scope="col">What if</th></tr></thead>
+      <tbody>{rows.map(({ owner, a, b, changed }) => <tr key={owner} data-what-if-owner={owner} data-changed={changed || undefined}>
+        <th scope="row">{names.get(owner) ?? owner}{changed && <span class="what-if-tag">Changed</span>}</th>
+        <td>{fraction(a)}</td><td>{fraction(b)}</td>
+      </tr>)}</tbody>
+    </table>
+    <p class="what-if-note">Tried on a copy. The family's land is unchanged.</p>
+    <details class="what-if-details">
+      <summary>Details</summary>
+      {steps.length > 0 && <>
+        <p>{name}'s estate, worked out under {steps[0].era.title}:</p>
+        <ul>{steps.map(({ to, share, statute }) => <li key={to} data-what-if-step={to}>
+          {names.get(to) ?? to} <strong>{share.num}/{share.den}</strong>. {statute.cite}.{' '}
+          <a href={statute.url} target="_blank" rel="noreferrer">Source</a>
+        </li>)}</ul>
+      </>}
+      <p data-what-if-graph>Copy, with the rule book loaded: {graph.during.nodes} nodes, {graph.during.relationships} relationships.
+        Family graph before: {graph.before.nodes} nodes, {graph.before.relationships} relationships.
+        After: {graph.after.nodes} nodes, {graph.after.relationships} relationships.</p>
+    </details>
+  </section>;
+}
