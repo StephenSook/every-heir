@@ -505,6 +505,19 @@ and uses the name `EveryHeir-<version>-<build>` for the archive and export folde
   iPhone with development signing (`-allowProvisioningUpdates`). It installs the Debug app and
   the UI-test runner, so afterwards uninstall both and reinstall the Ad Hoc build with
   `adhoc-ios.sh`.
+- Testing offline on a real phone (found 2026-12-04, `docs/phone-test.md`):
+  - iPhone: iOS will not start a new XCUITest run offline, because it cannot check the
+    developer certificate without the network. So start the run while the phone is online, have
+    the test wait for a marker (the status bar's airplane icon, or a file pushed to the phone),
+    then let the running test drive the offline steps.
+  - iPhone: XCUITest cannot reach Control Center's Airplane Mode tile, whose accessibility
+    element sits off screen. The phone's owner switches Airplane Mode and Wi-Fi by hand, and a
+    frame confirms each change.
+  - iPhone: a home-screen web app sent home resumes when tapped. Swipe it away in the app
+    switcher first, or the check is a resume, not a cold launch from the offline cache.
+  - Android: adb keeps working over the USB cable in Airplane Mode, so
+    `cmd connectivity airplane-mode enable` and `disable` with a ping before and after cover the
+    whole check.
 - Run `scan-binary.sh` on every archive before uploading it: the export-compliance answer
   rests on its result (`docs/adr/0001-ios-export-compliance.md`).
 - `check-ipa.sh` (run by `archive-ios.sh`) reads the exported file: bundle id, version,
