@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { parseExport } from '../../src/engine/verify';
@@ -89,4 +90,17 @@ test('says_not_legal_advice', async ({ page }) => {
   await expectReady(page);
   // The worksheet's own line says where the rules apply and what it is for (agreed with the phones).
   await expect(page.getByRole('main').getByText('Georgia only. A worksheet to bring to a lawyer. Not legal advice.', { exact: true })).toBeVisible();
+});
+
+test('worksheet_names_each_familys_verified_export_digest', async ({ page }) => {
+  // Each court family's worksheet names the export file the page checked, not the whole store.
+  for (const [id, route] of [['reed-v-norman', './#/worksheet'], ['frady-v-irvin', './#/worksheet?family=frady-v-irvin']]) {
+    const bytes = readFileSync(new URL(`../../../data/export/${id}.json`, import.meta.url));
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    await page.goto(route);
+    await expectReady(page);
+    const label = page.locator('[data-worksheet] .record-label');
+    await expect(label).toContainText(`Export SHA-256 ${digest}`);
+    await expect(label).not.toContainText('Source store');
+  }
 });

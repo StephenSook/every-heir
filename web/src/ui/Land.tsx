@@ -66,7 +66,7 @@ function peopleOnPaths(paths: Snapshot['paths'], owners: string[]) {
   return people;
 }
 
-export function Land({ family, initial, send, onRead, onError, hidden, startOwn, privateFamily, routeFamilyId }: {
+export function Land({ family, initial, send, onRead, onError, hidden, startOwn, privateFamily, routeFamilyId, exportSha256 }: {
   family: Pick<FamilyExport, 'title' | 'facts' | 'deaths' | 'relate_version'> & Partial<Pick<FamilyExport, 'family_id'>>;
   initial: Snapshot;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
@@ -76,6 +76,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   startOwn?: () => void;
   privateFamily?: { sha256: string; openCourt?: () => void };
   routeFamilyId?: string;
+  // A court family's export digest, for the worksheet.
+  exportSha256?: string;
 }) {
   const [phone, setPhone] = useState(() => matchMedia(phoneLayout).matches);
   const [snapshot, setSnapshot] = useState(initial);
@@ -327,7 +329,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     <RefusalCatalog />
   </article></>;
   if (routePath === '/worksheet') return <>{menu}<Worksheet family={family} people={people} deaths={deaths}
-    ownStore={privateFamily?.sha256}
+    ownStore={privateFamily?.sha256} exportSha256={exportSha256}
     asof={worksheetToday ? today : displayDate} edited={edited}
     snapshot={worksheetToday ? todayResult?.snapshot : snapshot} failed={!!todayResult && !todayResult.snapshot} /></>;
 

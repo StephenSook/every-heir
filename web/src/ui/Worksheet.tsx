@@ -1,4 +1,3 @@
-import store from '../evidence/store.json';
 import type { FamilyExport, Person } from '../engine/export-types';
 import type { Death } from '../engine/graph';
 import type { Snapshot } from '../engine/protocol';
@@ -27,7 +26,7 @@ function decimal({ num, den }: Share) {
   return `${remainder ? '~' : ''}${whole}${digits ? `.${digits}` : ''}`;
 }
 
-export function Worksheet({ family, people, deaths = [], asof, snapshot, failed, edited, ownStore }: {
+export function Worksheet({ family, people, deaths = [], asof, snapshot, failed, edited, ownStore, exportSha256 }: {
   family: Pick<FamilyExport, 'title' | 'relate_version' | 'facts'>;
   deaths?: Death[];
   people: ReadonlyMap<string, Person>;
@@ -36,6 +35,8 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
   failed: boolean;
   edited: boolean;
   ownStore?: string;
+  // The court family's export file digest, which the page checked before loading it.
+  exportSha256?: string;
 }) {
   const unclear = !!snapshot?.unclear.length;
   const rows = unclear ? [] : orderLandRows(snapshot?.rows ?? []);
@@ -67,7 +68,7 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
       <p class="case-label">{family.title}{edited && ' · Edited family'}</p>
       <h1 tabIndex={-1}>Worksheet</h1>
       <p>{asof ? <>As of <time dateTime={asof}>{dateText(asof)}</time></> : 'Before any recorded death'}</p>
-      <p class="record-label">Relate {family.relate_version} · {ownStore ? 'Rules export' : 'Source store'} SHA-256 <code>{ownStore ?? store.sha256}</code></p>
+      <p class="record-label">Relate {family.relate_version} · {ownStore ? 'Rules export' : 'Export'} SHA-256 <code>{ownStore ?? exportSha256}</code></p>
       {ownStore && <p class="own-tract">{family.facts.tracts[0].name}</p>}
       <p data-share-limit>{worksheetLimit}</p>
       {snapshot && !unclear && <ActionBlock class="record-action" onClick={() => window.print()}>Print worksheet</ActionBlock>}
