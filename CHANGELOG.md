@@ -5720,3 +5720,19 @@ One entry per change: what changed, why, and how it was checked.
 - The settle path's checks and write now sit in one `_finish` that both paths use, unchanged.
 - Why: queue item 10, before submit.
 - Checked: `tests/test_remote_heirs.py` (19 tests) covers each class, the per stirpes and per capita splits, half-blood, the remote degree, survivorship, two lines, an older era, a spouse still taking alone, and the shares written and read back as holdings. `tests/test_engine.py` covers the after-born terms and the two no-heirs wordings, and the existing engine tests pass unchanged.
+
+### Add the remote heirs vectors and one spec page per rule
+
+- What:
+  - `vectors/remote-heirs.json`, written by `python -m everyheir.remote_vectors` (with `--check`), holds 20 made-up families built by hand in the export format, with the Python engine's outcomes in release mode. The page's worker and both phones replay them to prove they settle these deaths the same way. They cover:
+    - both parents, one parent, a parent the record can't place;
+    - siblings per stirpes, nieces and nephews per capita, a dead niece's descendants, a half-blood sibling;
+    - grandparents, uncles and aunts (only a dead one's children take), first cousins;
+    - the fewest steps up and down, and a tie at a remote degree;
+    - two lines, a parent who died with the decedent, no relative at all;
+    - an older era that doesn't quote the rule, the 2022 era;
+    - a later death that passes the inherited share by descent;
+    - a child born within ten months and alive after, and one born eleven months after.
+  - `docs/remote-heirs/` has one page per rule (nearest-degree, parents, siblings, nieces and nephews, half-blood, grandparents, uncles and aunts, first cousins, remote degrees, after-born children). Each holds the quote word for word, exactly what the engine does with it for a port to match, the refusals, and the families that exercise it, plus an index page.
+- Why: the web builder ports this to `settle.ts` and the mobile lane to `Settle.kt` and `Settle.swift` for build 12, and each proves parity on these families.
+- Checked: `tests/test_remote_vectors.py` checks that the file is a fresh build, every share rule is exercised and so are the refusals, the half-blood, after-born and simultaneous-death lines appear, each page quotes its rule word for word from `rules/georgia.json`, every family a page names exists, every family is named by a page whose rule it settles by, and every vector is marked test data.
