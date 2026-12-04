@@ -407,6 +407,14 @@ Server opened the store read-only.
 SHA-256 unchanged.
 ```
 
+A real agent asked the same store too. [docs/mcp-session-real.md](docs/mcp-session-real.md) is one unedited Claude Code session, run headless with no tools except Relate's two MCP tools on this file. It called `get_schema` once and `read_cypher` three times, then answered who owns the Reed premises on 1920-12-31. Three lines of its final message, unchanged:
+
+```text
+| J. C. Reed | **5/8** | 1/2 | 1/8 |
+The shares add up to 1.
+J. C. Reed inherits twice because he is a child of both J. J. and Rachel.
+```
+
 [AGENTS.md](AGENTS.md) tells an agent how to ask the store and report a share. The relate CLI can install Relate's own agent skill for Claude Code.
 
 ```bash

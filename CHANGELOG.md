@@ -5115,3 +5115,9 @@ One entry per change: what changed, why, and how it was checked.
   - on Windows the quick start needs WSL, because the pip fallback looks for `.venv-pip/bin`.
 - Why: from the Codex whole-repo pass on 50da4d5, items 11 and 15 to 18. The orchestrator chose limits lines over engine changes for these, so the engine digest stays the same.
 - Checked: a new test in `tests/test_readme.py` checks the code each line rests on (the `DESCENDANTS` tag in `engine.py`, `x.died_from` in `descendants.cypher`, `.venv-pip/bin/python` in `judge-demo.sh`) and requires all five lines. It failed first, then passed. `verify.py` exits 0.
+
+### Link the real agent session from the README and the judge guide
+
+- What: README "Ask the store yourself" and step 3 of `docs/JUDGES.md` link `docs/mcp-session-real.md`, the one unedited Claude Code session that had only Relate's two MCP tools on the committed store. Each quotes three lines of its final message unchanged: J. C. Reed's 5/8 row, "The shares add up to 1.", and why J. C. Reed inherits twice. Two claims rows cover the new sentences.
+- Why: from the orchestrator, after the Lockout Drill grade. Nothing a judge reads linked the real session, only the scripted one.
+- Checked: `tests/test_mcp_session_real.py` checks that both surfaces link the page and that their quoted lines are, in order, lines of the session's final message. `scripts/claims_grep.py` passes on the two new rows.
