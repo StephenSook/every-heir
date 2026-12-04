@@ -324,7 +324,13 @@ def _footprint(root: Path) -> list[Fact]:
             len(found),
             "of the 24 Relate capability families, the ones the judged path uses",
             "uv run python scripts/relate_footprint.py",
-        )
+        ),
+        Fact(
+            "relate.capability_families_in_code",
+            len(module.in_code(found)),
+            "of those, the ones code on the judged path uses; the rest are only in README commands",
+            "uv run python scripts/relate_footprint.py",
+        ),
     ]
 
 

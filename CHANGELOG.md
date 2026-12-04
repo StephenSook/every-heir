@@ -5494,6 +5494,46 @@ One entry per change: what changed, why, and how it was checked.
 - Why: the final read of the judge-facing docs after today's merges. `docs/refusals.md` said it listed all 49 codes while the entry server gave four more. `docs/family-format.md` predated the same-day order. The fact-sheet row is from the orchestrator.
 - Checked: `tests/test_refusals.py`, `tests/test_fact_sheet.py`, `tests/test_mcp_repeat_marriage.py` and `tests/test_readme.py` pass. The fact sheet's `sed` command prints `21 and 32`. `write_refusals.py`, `write_refusals_md.py` and `write_fact_sheet.py` have each been run again.
 
+### Say an era has a recorded check, not that a person checked it
+
+- What: public text and output no longer say a person checked the rule eras. Stephen read the five 53-2-1 quotes himself, and the other eras' quotes were cross-checked by a Claude session he delegated the check to, as `docs/law.md` says. So:
+  - `everyheir`'s mode line reads "release (only eras with a recorded check)", and a settlement's mark reads "no recorded check yet".
+  - Each export's note says "only rule eras with a recorded check are used".
+  - The `not_person_checked` code's wording reads "This rule's quotes have no recorded check yet". The code itself keeps its name.
+  - The README's rule row and `docs/mobile.md` say the same.
+  - `tests/test_check_wording.py` fails on "a person has checked" or "person-checked" in any tracked file outside a named allowlist, and on an allowlisted file that no longer holds the phrase.
+  - The allowlist holds the ontology, the engine's reason text and the phones' copies of it, which sit inside the engine digest and the committed stores and change in the next engine change. It also holds records kept as they were: the recorded MCP session, the vector family names, the rules hash logs and this changelog.
+- Why: the plan audit found the phrase claimed more than the evidence shows.
+- Checked: `tests/test_check_wording.py`, plus the CLI tests that pin the mode line and the mark. The exports changed only in their note, the store files didn't change, and the refusal catalog was regenerated.
+
+### Say which of the 14 Relate families the code uses
+
+- What: `scripts/relate_footprint.py` still finds 14 of Relate's 24 capability families on the judged path, and now says that 12 are in the code and 2 are only in the README's command lines: agent skill (`relate skill install`) and Bolt or HTTP (`relate serve --http`). Tests run both of those lines.
+  - `facts/FACTS.json` gains `relate.capability_families_in_code`, and the fact sheet a row for it.
+  - The README and `docs/relate-notes.md` give the split and name the two.
+- Why: the plan audit found the 14 counted two families that only README command lines show.
+- Checked: `tests/test_readme.py` and `tests/test_relate_notes.py` build their expected sentence from the footprint's own split. `make_facts.py`, the fact sheet and `verify.py` agree.
+
+### Build the facts on the commit they sit on
+
+- What: `facts/FACTS.json` and `docs/FACTS.md` are built again on the commit before this one, and `docs/commands.md` is written after them.
+- Why: the facts were built while the first commit of this change was still being amended, so they named a commit that no longer exists, and `make_facts.py --check` failed. A commit the facts were built on must not be amended afterwards.
+- Checked: `make_facts.py --check` and `write_commands_md.py --check` pass.
+
+### Say the page's network check runs before each merge, not in CI
+
+- What: the README's "What leaves this device" table says the web page's check, `web/tests/e2e/network.e2e.ts`, is in the browser suite, which runs before each merge, and that CI doesn't run it yet.
+- Why: the plan audit found the row read as if CI ran it, and no CI job runs the browser suite.
+- Checked: `tests/test_readme.py` passes, so the paths the table names still exist.
+
+### Keep the model test's registered wording, and the command guide's file count out
+
+- What:
+  - `src/everyheir/refusals.py` keeps, in `REGISTERED_WORDING`, the `not_person_checked` reason and fix the model test was registered with. Its prompts (`src/everyheir/modeltest/facts.py`) and tool replies (`tools.py`) use them, so they stay as they were sent, and the catalog uses the new wording.
+  - `scripts/write_commands_md.py` drops the footprint's file count where the line now goes on past it.
+- Why: changing the code's wording changed the prompts the model test sends, and the registration checks caught it. The footprint's new line ran on past the file count, so the command guide kept a count that changes with the checkout.
+- Checked: `tests/test_modeltest_offline.py`, `tests/test_run_inputs.py`, `tests/test_record_schedule.py`, `tests/test_what_if.py`, `tests/test_commands_doc_stability.py`, `tests/test_check_wording.py` and `tests/test_refusals.py` pass.
+
 ### Make each Ask person link open the person it names
 
 - What:
