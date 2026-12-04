@@ -394,6 +394,14 @@
   in: ["web/src/ui/Worksheet.tsx"]
   test: "web/tests/e2e/worksheet.e2e.ts::print_css_has_every_owner_and_statute_line"
   status: WIRED
+- id: judges-worksheet-questions
+  surface: "docs/JUDGES.md"
+  says: "It ends with questions for your lawyer."
+  technology: "lawyer questions"
+  proof: "Questions for your lawyer"
+  in: ["web/src/ui/Worksheet.tsx"]
+  test: "web/tests/e2e/worksheet-questions.e2e.ts::worksheet_ends_with_questions_for_a_lawyer"
+  status: WIRED
 - id: judges-worksheet-route
   surface: "docs/JUDGES.md"
   says: "[the worksheet](https://every-heir.vercel.app/#/worksheet)"
@@ -521,6 +529,14 @@
   proof: "apksigner\" verify"
   in: ["android/scripts/release-android.sh"]
   untested: "A GitHub state: gh release list --repo StephenSook/every-heir printed nothing on 2026-12-04, so no APK is published. The release script that signs it is the proof file. No offline test can read the release list."
+  status: WIRED
+- id: phone-worksheet-no-questions
+  surface: "README.md"
+  says: "The web worksheet ends with questions for a lawyer, and the phone worksheets don't."
+  technology: "lawyer questions"
+  proof: "Ask your lawyer: "
+  in: ["web/src/ui/lawyer-questions.ts"]
+  test: "tests/test_web_copy.py::test_only_the_web_worksheet_lists_questions_for_a_lawyer"
   status: WIRED
 - id: phone-ios-device
   surface: "README.md"

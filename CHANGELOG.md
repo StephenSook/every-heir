@@ -5029,3 +5029,42 @@ One entry per change: what changed, why, and how it was checked.
   Each case then runs a simple query in the same page.
 - Why: from the orchestrator's measurement on 4ecc2ac. The Ask box stayed dead until a reload after a heavy query in all six projects.
 - Checked: the orchestrator's build runs `ask-runaway.e2e.ts` with the ask and judge specs on all six projects, because Node is blocked here.
+
+### The web worksheet ends with questions for a lawyer
+
+- What: `web/src/ui/lawyer-questions.ts` builds two or three plain questions from what the worksheet shows, and `Worksheet.tsx` lists them under "Questions for your lawyer" after the owners. Each starts "Ask your lawyer:":
+  - for the owners with facts still missing, by name: "what record would settle the facts still missing for ...?";
+  - when the worksheet lists "What these shares assume": "does each line under "What these shares assume" hold for this family?";
+  - "has any owner listed here sold, given away or renounced a share? This worksheet doesn't read deeds.";
+  - "who must sign for each owner listed here?"
+  The first two come only when the worksheet shows them, and the list stops at three. "Facts still missing" now comes from one helper, so the questions name the same owners. The page keeps "Not legal advice".
+- Why: from the orchestrator, after the Klarbefund grade: end the worksheet with questions for a lawyer, built from the named refusals and missing facts, and never advice.
+- Checked: `web/src/ui/lawyer-questions.test.ts` covers each mix of conditions, the three-question cap, the name lists, and that every question is a question with no advice words. CI runs it. A Python mirror of the function passed the same cases here. `web/tests/e2e/worksheet-questions.e2e.ts` checks two or three questions after the owners and the limit line, and runs in the orchestrator's build.
+
+### The README says only the web worksheet has the lawyer questions
+
+- What: README.md's phone paragraph adds "The web worksheet ends with questions for a lawyer, and the phone worksheets don't." A new `phone-worksheet-no-questions` ledger row ties it to `web/src/ui/lawyer-questions.ts`, and the fact sheet counts it.
+- Why: the phones run the App Store build, which is frozen, so they don't have the questions. The orchestrator asked for that to be written down.
+- Checked: a new test in `tests/test_web_copy.py` requires the questions in the web code and none in any phone source (Swift, Kotlin, XML, JSON and strings files under the four app folders), and requires the README sentence. It failed on the missing sentence first, then passed. The ledger, README and fact-sheet tests pass (69).
+
+### Measured times for the Ask runaway fix (#63)
+
+- What: the orchestrator's build ran `ask-runaway.e2e.ts`, the ask spec and the judge spec on #63's head 7d82e77, on all six projects: 66 passed, 0 failed.
+  - An unbounded `[*]` path is refused in 32 to 71 ms.
+  - The four-way cartesian count answers in 123 to 228 ms (194,481 rows).
+  - The seven-way count recovers everywhere. Chromium desktop and phone hit the 8 s limit (8389 and 8398 ms). WebKit and Firefox stop the engine first and restart, in 3368 to 4376 ms.
+  - The simple query after works in every case.
+- Why: these are the times the fix was checked against. They go here so #63's head, which the run covered, stays unchanged.
+- Checked: read from the orchestrator's run log.
+
+### The judge itinerary says the worksheet ends with questions for your lawyer
+
+- What: step 3 of `docs/JUDGES.md` adds "It ends with questions for your lawyer." A new `judges-worksheet-questions` ledger row ties it to the "Questions for your lawyer" heading in `web/src/ui/Worksheet.tsx` and to the e2e test, renamed `worksheet_ends_with_questions_for_a_lawyer` to match the other ledger-named tests. The fact sheet counts the new row.
+- Why: the worksheet now lists those questions, so the itinerary would otherwise leave them out.
+- Checked: `claims_grep.py` exits 0, and the judges, ledger, fact-sheet, README and freeze-wording tests pass (76).
+
+### The judge criteria table says every client runs its queries from the same Cypher files
+
+- What: the "Relate and connected context" row of `docs/JUDGES.md` now says "every client runs its queries from the same cypher/ files". It used to say every client runs the same Cypher.
+- Why: from the final read of the judge-facing pages, approved by the orchestrator. The phones bundle 36 to 39 of the 51 files in `cypher/` (`docs/mobile.md`), so the old wording read wider than true. The fact sheet got the same change earlier tonight.
+- Checked: no ledger row or test pins that sentence. `claims_grep.py` exits 0, and the judges and freeze-wording tests pass.

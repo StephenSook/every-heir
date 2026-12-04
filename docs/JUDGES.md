@@ -8,7 +8,7 @@ You don't need a key or an account. The page runs the engine in your browser, an
 
 1. Open [the land on December 31, 1919](https://every-heir.vercel.app/#/?asof=1919-12-31) and press **Next death**. Each death splits the land under the Georgia rule in force that day.
 2. Open [J. C. Reed's two paths](https://every-heir.vercel.app/#/owner/jc-reed?asof=1920-12-31). He holds 5/8 of the land: half of J. J. Reed's estate, and a quarter of Rachel Norman Reed's half.
-3. Open [the worksheet](https://every-heir.vercel.app/#/worksheet). It prints each owner's share, the path behind it and the facts still missing.
+3. Open [the worksheet](https://every-heir.vercel.app/#/worksheet). It prints each owner's share, the path behind it and the facts still missing. It ends with questions for your lawyer.
 
 ## 2. Check the result (about a minute)
 
@@ -42,7 +42,7 @@ The `relate` line needs the relate CLI 1.5.0. It runs the engine's own holdings 
 
 | Criterion | Where to look |
 | --- | --- |
-| Relate and connected context (30) | Step 3. The committed store is [data/every-heir.rl](../data/every-heir.rl), and every client runs the same Cypher from [cypher/](../cypher/holdings.cypher). The [Relate primitives](../README.md#relate-primitives) table names each primitive and the file that uses it. |
+| Relate and connected context (30) | Step 3. The committed store is [data/every-heir.rl](../data/every-heir.rl), and every client runs its queries from the same [cypher/](../cypher/holdings.cypher) files. The [Relate primitives](../README.md#relate-primitives) table names each primitive and the file that uses it. |
 | Functionality and completeness (25) | Steps 1 and 2. The page loads every recorded death into a live graph, Edit family works every settled death out again in the tab, and the quick start checks the shares against the court cases. |
 | Usefulness (20) | Step 1. Who owns a piece today, how small it is, and the path and facts behind it, ready to print. |
 | Documentation and reproducibility (15) | Step 2, from a fresh clone. [law.md](law.md) has each rule era and its statute text, and [CHANGES-AFTER-SEAL.md](CHANGES-AFTER-SEAL.md) lists every engine change since the seal. |
