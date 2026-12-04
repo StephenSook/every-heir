@@ -394,6 +394,14 @@
   in: ["web/src/ui/Worksheet.tsx"]
   test: "web/tests/e2e/worksheet.e2e.ts::print_css_has_every_owner_and_statute_line"
   status: WIRED
+- id: judges-worksheet-questions
+  surface: "docs/JUDGES.md"
+  says: "It ends with questions for your lawyer."
+  technology: "lawyer questions"
+  proof: "Questions for your lawyer"
+  in: ["web/src/ui/Worksheet.tsx"]
+  test: "web/tests/e2e/worksheet-questions.e2e.ts::worksheet_ends_with_questions_for_a_lawyer"
+  status: WIRED
 - id: judges-worksheet-route
   surface: "docs/JUDGES.md"
   says: "[the worksheet](https://every-heir.vercel.app/#/worksheet)"

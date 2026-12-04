@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { expectReady } from './privacy';
 
-test('the worksheet ends with two or three questions for a lawyer and stays not legal advice', async ({ page }) => {
+// Two or three questions after every owner's section, and the page stays not legal advice.
+test('worksheet_ends_with_questions_for_a_lawyer', async ({ page }) => {
   await page.goto('./#/worksheet');
   await expectReady(page);
   const sheet = page.locator('[data-worksheet]');

@@ -5056,3 +5056,9 @@ One entry per change: what changed, why, and how it was checked.
   - The simple query after works in every case.
 - Why: these are the times the fix was checked against. They go here so #63's head, which the run covered, stays unchanged.
 - Checked: read from the orchestrator's run log.
+
+### The judge itinerary says the worksheet ends with questions for your lawyer
+
+- What: step 3 of `docs/JUDGES.md` adds "It ends with questions for your lawyer." A new `judges-worksheet-questions` ledger row ties it to the "Questions for your lawyer" heading in `web/src/ui/Worksheet.tsx` and to the e2e test, renamed `worksheet_ends_with_questions_for_a_lawyer` to match the other ledger-named tests. The fact sheet counts the new row.
+- Why: the worksheet now lists those questions, so the itinerary would otherwise leave them out.
+- Checked: `claims_grep.py` exits 0, and the judges, ledger, fact-sheet, README and freeze-wording tests pass (76).
