@@ -1,0 +1,93 @@
+"""A command the README prints names a missing committed store and the step that brings it back,
+instead of a traceback or a bare file error."""
+
+from __future__ import annotations
+
+import importlib.util
+import shutil
+import sys
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from everyheir import store
+from everyheir.explain import explain
+from everyheir.rules import REPO_ROOT
+
+MESSAGE = "data/every-heir.rl is missing: restore it with `git checkout -- data/every-heir.rl`"
+
+
+def load(name: str) -> Any:
+    spec = importlib.util.spec_from_file_location(name, REPO_ROOT / "scripts" / f"{name}.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_message_names_the_file_and_the_step(tmp_path: Path) -> None:
+    assert store.missing(REPO_ROOT / "data" / "every-heir.rl") == MESSAGE
+    assert store.missing(tmp_path / "data" / "every-heir.rl", tmp_path) == MESSAGE
+
+
+def test_explain_names_a_missing_store(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (tmp_path / "cypher").mkdir()
+    shutil.copy(REPO_ROOT / "cypher" / "holdings.cypher", tmp_path / "cypher")
+    assert explain("reed-premises", date(1920, 12, 31), tmp_path) == 1
+    assert capsys.readouterr().err.strip() == MESSAGE
+
+
+def test_store_opens_names_a_missing_store(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    opens = load("store_opens")
+    monkeypatch.setattr(store, "STORE", tmp_path / "every-heir.rl")
+    assert opens.main([str(tmp_path / "every-heir.rl")]) == 1
+    assert "is missing" in capsys.readouterr().out
+    assert opens.main([str(tmp_path / "other.rl")]) == 1
+    assert (
+        "does not exist: give the path of a .rl store, such as data/every-heir.rl"
+        in capsys.readouterr().out
+    )
+
+
+def test_rollback_check_names_a_missing_store(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    check = load("rollback_check")
+    monkeypatch.setattr(check, "REPO", tmp_path)
+    assert check.main() == 1
+    assert capsys.readouterr().out.strip() == MESSAGE
+
+
+def test_verify_names_a_missing_store(tmp_path: Path) -> None:
+    facts = load("make_facts")
+    with pytest.raises(facts.FactsError) as raised:
+        facts._store(tmp_path, None)
+    assert str(raised.value) == MESSAGE
+
+
+def test_build_store_check_names_a_missing_store(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with pytest.raises(store.StoreError) as raised:
+        store.render_manifest(tmp_path)
+    assert str(raised.value) == MESSAGE
+    build = load("build_store")
+    manifest = tmp_path / "MANIFEST.sha256"
+    manifest.write_text("x\n", encoding="utf-8")
+    monkeypatch.setattr(store, "MANIFEST", manifest)
+    monkeypatch.setattr(build, "REPO_ROOT", tmp_path)
+    assert build.check_manifest() == [MESSAGE]
+
+
+def test_mcp_ask_names_a_missing_store(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ask = load("mcp_ask")
+    monkeypatch.setattr(store, "STORE", tmp_path / "every-heir.rl")
+    assert ask.main() == 1
+    assert "is missing" in capsys.readouterr().out

@@ -4749,3 +4749,15 @@ One entry per change: what changed, why, and how it was checked.
 - What: `tests/test_no_play_store_claims.py` now checks that the phone paragraph says "The signed APK isn't published yet.", where it used to require the APK ship on the release.
 - Why: it follows the earlier wording change. The release link is added at the flip.
 - Checked: the test passes on the README as it stands.
+
+### Every README command names a missing store and the step that brings it back
+
+- What: `store.missing(path)` gives one message: "data/every-heir.rl is missing: restore it with `git checkout -- data/every-heir.rl`". Six commands use it, each with exit 1:
+  - `everyheir explain` checks the store before the relate CLI, so the relate CLI's raw "database not found" no longer reaches you.
+  - `scripts/store_opens.py`. Any other missing path is told to give a .rl store, such as data/every-heir.rl.
+  - `scripts/rollback_check.py`, which used to print a raw `[Errno 2]`.
+  - `scripts/verify.py`, through `make_facts.py`'s store reader.
+  - `scripts/build_store.py --check`, which used to end in a traceback in `render_manifest`.
+  - `scripts/mcp_ask.py`, which used to print a raw `[Errno 2]`.
+- Why: from a rival grade's check. With the store moved away in a fresh clone, those commands printed a traceback, a raw OS error or a bare "database not found" with no fix.
+- Checked: `tests/test_missing_store.py` has one test per command plus the message. All failed first, then passed. The explain test that checks the relate CLI's own words now uses a file that isn't a store. The store, explain, MCP-ask, rollback and facts tests pass (90).

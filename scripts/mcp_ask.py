@@ -31,6 +31,8 @@ class Failed(Exception):
 
 def check() -> list[str]:
     os.environ.pop("RELATE_PREVIEW", None)
+    if not store.STORE.is_file():
+        raise Failed(store.missing(store.STORE))
     before = hashlib.sha256(store.STORE.read_bytes()).hexdigest()
 
     spec = importlib.util.spec_from_file_location("mcp_client", CLIENT)

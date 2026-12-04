@@ -45,6 +45,14 @@ class StoreError(RuntimeError):
     """The store could not be built."""
 
 
+def missing(path: Path, root: Path = REPO_ROOT) -> str:
+    """The message for a committed file that isn't there, with the step that brings it back."""
+    if not path.is_relative_to(root):
+        return f"{path} is missing"
+    name = path.relative_to(root).as_posix()
+    return f"{name} is missing: restore it with `git checkout -- {name}`"
+
+
 def build_folder(raw: dict[str, Any], book: RuleBook, path: Path) -> list[dict[str, Any]]:
     """Build the family into a new folder store and settle its deaths as the export does."""
     graph = build_graph(raw, book, path=path)
@@ -211,7 +219,7 @@ def problems(
     given the family and the rules, it holds other nodes, relationships, constraints or
     ontology than a rebuild from ontology/every-heir.yaml."""
     if not path.is_file():
-        return ["data/every-heir.rl is missing"]
+        return [missing(STORE)]
     found = [
         f"data/every-heir.rl holds other owners on {asof} than the export"
         for asof, rows in holdings(path, doc).items()
@@ -290,6 +298,9 @@ def manifest_paths(root: Path = REPO_ROOT) -> list[Path]:
 
 
 def render_manifest(root: Path = REPO_ROOT) -> str:
+    for path in manifest_paths(root):
+        if not path.is_file():
+            raise StoreError(missing(path, root))
     lines = [
         f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(root).as_posix()}"
         for p in manifest_paths(root)

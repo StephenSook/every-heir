@@ -175,6 +175,10 @@ def _rerun(result: cc.Run) -> list[Fact]:
 
 
 def _store(root: Path, result: cc.Run) -> list[Fact]:
+    if not (root / STORE).is_file():
+        from everyheir.store import missing
+
+        raise FactsError(missing(root / STORE, root))
     court = [
         f
         for c in result.families

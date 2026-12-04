@@ -92,7 +92,11 @@ def rules_only_export(fresh: list[Path]) -> dict[str, Any]:
 def check_manifest() -> list[str]:
     if not store.MANIFEST.is_file():
         return ["data/MANIFEST.sha256 is missing"]
-    if store.MANIFEST.read_text(encoding="utf-8") != store.render_manifest(REPO_ROOT):
+    try:
+        fresh = store.render_manifest(REPO_ROOT)
+    except store.StoreError as error:
+        return [str(error)]
+    if store.MANIFEST.read_text(encoding="utf-8") != fresh:
         return ["data/MANIFEST.sha256 does not match the committed files"]
     return []
 

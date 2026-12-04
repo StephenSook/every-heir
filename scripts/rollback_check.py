@@ -52,6 +52,10 @@ def check_counts(stage: str, db: Any, expected: tuple[int, int]) -> str:
 
 
 def check(path: Path) -> list[str]:
+    from everyheir.store import missing
+
+    if not path.is_file():
+        raise Failed(missing(path, REPO))
     before = sha256(path)
     db = relate.Database(str(path), read_only=True)
     try:
