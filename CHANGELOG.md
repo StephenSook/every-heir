@@ -5421,3 +5421,18 @@ One entry per change: what changed, why, and how it was checked.
 - What: `docs/commands.md` is written again with `data/` matching the commit. The `scripts/data_unchanged.sh` example now shows exit `0` and its PASS line, not exit `1` with the regen's diffstat.
 - Why: CI's `test_page_matches_a_fresh_write_and_check` failed on this branch. I had written the guide while the exports and manifest from the digest regen were still uncommitted, so that one example recorded the dirty tree. `--check` passed locally because the tree was still dirty when it ran.
 - Checked: `scripts/data_unchanged.sh` passes, `write_commands_md.py --check` passes, and `tests/test_commands_doc.py` and `tests/test_commands_doc_stability.py` pass, all on the clean tree.
+
+### Settle same-day deaths in the same order on every client
+
+- What: `cypher/deaths.cypher` orders deaths with the same date range by name and then id. It ordered them by id alone, and its header now says why.
+  - The page's own family, the phones and Python's edit replay all settle in this order. Two people with the same name and the same death range still fall back to their ids, and the header says so.
+  - `src/everyheir/fromempty.py` gains `settle_all`, which settles in this order the way an entered family does on the page and the phones: a death of someone with no share yet waits, and the run stops at the first refusal.
+  - `vectors/from-empty.json` gains a parent whose land passes to two children who die on the same day, entered with ids that run the other way from their names, and a `settle_all` step. It settles the parent, then stops at child 3, first by name, which leaves no one.
+  - The engine digest moved, so everything that records it is regenerated.
+- Why: from the mobile lane's Codex pass on #69, through the orchestrator. The page gives entered people random ids and the phones give them `heir-1`, `heir-2` (which also sorts `heir-10` before `heir-2`). So two heirs who die the same day could settle in a different order on the page and on the phones, and between two page sessions. When one of them refuses, the order decides which death the run stops at and the land's date.
+- Checked: `tests/test_same_day_order.py`.
+  - A parent and child who die the same day refuse `survivorship_unclear` whichever is settled first, and so do spouses.
+  - A run in date order stops on that refusal whatever ids the two have.
+  - The deaths read gives same-day deaths by name when the ids run the other way.
+  - The vector's run stops at the first child by name.
+  - No court family has two deaths with the same date range, and the exports, court results, random vectors and iOS vectors changed only in their digest.
