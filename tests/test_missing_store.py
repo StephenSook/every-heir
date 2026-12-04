@@ -91,3 +91,15 @@ def test_mcp_ask_names_a_missing_store(
     monkeypatch.setattr(store, "STORE", tmp_path / "every-heir.rl")
     assert ask.main() == 1
     assert "is missing" in capsys.readouterr().out
+
+
+def test_mcp_ask_names_a_missing_relate_cli_and_the_fix(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ask = load("mcp_ask")
+    monkeypatch.setattr("everyheir.store.shutil.which", lambda _name: None)
+    assert ask.main() == 1
+    out = capsys.readouterr().out
+    assert "the relate CLI 1.5.0 is needed to serve the store over MCP" in out
+    assert "bash scripts/install-relate.sh" in out
+    assert "to write the .rl" not in out

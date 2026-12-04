@@ -28,7 +28,7 @@ class Session:
         assert server["command"] == "relate"
         env = {k: v for k, v in os.environ.items() if k != "RELATE_PREVIEW"} | server["env"]
         self.process = subprocess.Popen(
-            [store.relate_cli(), *server["args"]],
+            [store.relate_cli("serve the store over MCP"), *server["args"]],
             cwd=REPO_ROOT,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,

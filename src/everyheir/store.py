@@ -64,10 +64,13 @@ def build_folder(raw: dict[str, Any], book: RuleBook, path: Path) -> list[dict[s
     return deaths
 
 
-def relate_cli() -> str:
+def relate_cli(purpose: str = "write the .rl (relate clone)") -> str:
+    """The relate CLI 1.5.0 on PATH. purpose says what it's needed for, in the refusal."""
     path = shutil.which("relate")
     if path is None:
-        raise StoreError("the relate CLI 1.5.0 is needed to write the .rl (relate clone)")
+        raise StoreError(
+            f"the relate CLI 1.5.0 is needed to {purpose}: run bash scripts/install-relate.sh"
+        )
     shown = subprocess.run([path, "--version"], capture_output=True, text=True, check=True)
     # The first line names the version. Compare it whole, as the CI guard does, so "v1.5.0rc1"
     # or "v1.5.01" doesn't pass as 1.5.0.

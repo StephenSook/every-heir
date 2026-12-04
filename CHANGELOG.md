@@ -4761,3 +4761,9 @@ One entry per change: what changed, why, and how it was checked.
   - `scripts/mcp_ask.py`, which used to print a raw `[Errno 2]`.
 - Why: from a rival grade's check. With the store moved away in a fresh clone, those commands printed a traceback, a raw OS error or a bare "database not found" with no fix.
 - Checked: `tests/test_missing_store.py` has one test per command plus the message. All failed first, then passed. The explain test that checks the relate CLI's own words now uses a file that isn't a store. The store, explain, MCP-ask, rollback and facts tests pass (90).
+
+### A missing relate CLI says what it was needed for and how to install it
+
+- What: `store.relate_cli` takes the purpose. Its refusal reads "the relate CLI 1.5.0 is needed to <purpose>: run bash scripts/install-relate.sh". `scripts/mcp_client.py`, which `scripts/mcp_ask.py` uses, passes "serve the store over MCP". The store build keeps "write the .rl (relate clone)".
+- Why: from a rival grade's check. With no relate on PATH, `mcp_ask.py` said the CLI was needed "to write the .rl", which is the wrong job for a server, and gave no fix.
+- Checked: a new test in `tests/test_missing_store.py` empties PATH's relate and expects the serving purpose and the install step. It failed first, then passed.
