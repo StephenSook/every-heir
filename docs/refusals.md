@@ -1,6 +1,6 @@
 # Refusals
 
-Every Heir stops and names the reason when the record can't settle a question, instead of guessing. This page lists all 53 refusal codes. Each code has a reason and a step to take.
+Every Heir stops and names the reason when the record can't settle a question, instead of guessing. This page lists all 54 refusal codes. Each code has a reason and a step to take.
 
 It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and `--check` fails when it's stale. Not legal advice.
 
@@ -69,6 +69,7 @@ A death is checked in steps. A missing death date, a problem with its rule era, 
 | --- | --- | --- |
 | `as_of_unclear` | The record gives a range for when a person who held a share died. It does not show whether the share had passed by the date you asked about. | Ask about a date before the range or from its last day onward. |
 | `owner_estate_unsettled` | An owner had died by the date you asked about. The shares from that death are still unsettled. | Settle that death before asking for shares on that date. |
+| `too_many_worlds` | More than six deaths have an unclear order, so the command cannot check every order. | Narrow the dates if the record supports it. |
 
 ## When the shares are checked against a court
 

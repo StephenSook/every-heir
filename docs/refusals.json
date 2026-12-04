@@ -362,6 +362,14 @@
       "fix": "Enter only the name, id or date the facts give."
     },
     {
+      "code": "too_many_worlds",
+      "when": [
+        "holdings"
+      ],
+      "reason": "More than six deaths have an unclear order, so the command cannot check every order.",
+      "fix": "Narrow the dates if the record supports it."
+    },
+    {
       "code": "tool_error",
       "when": [
         "model_tool"

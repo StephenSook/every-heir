@@ -57,6 +57,10 @@ WORDING: dict[str, tuple[str, str]] = {
         " whether the share had passed by the date you asked about.",
         "Ask about a date before the range or from its last day onward.",
     ),
+    "too_many_worlds": (
+        "More than six deaths have an unclear order, so the command cannot check every order.",
+        "Narrow the dates if the record supports it.",
+    ),
     "bad_date_range": (
         "A date range ends before it starts.",
         "Put the earlier date first.",
@@ -308,6 +312,7 @@ def table(
     when = engine_codes()
     when["earlier_death_refused"] = {"court_check"}
     when["as_of_unclear"] = {"holdings"}
+    when["too_many_worlds"] = {"holdings"}
     when["owner_estate_unsettled"] = {"holdings"}
     when["settle_first"] = {"model_tool"}
     when["unknown_tool"] = {"model_tool"}

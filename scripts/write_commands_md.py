@@ -114,6 +114,20 @@ COMMANDS = (
         example=f"{CLI} what-if --family reed-v-norman --death jj-reed --era ga-1969-widow-takes",
     ),
     Command(
+        "everyheir worlds",
+        f"{CLI} worlds --family ID [--tract TRACT]",
+        "Show the owners, fractions and statute lines for each possible order of deaths."
+        " The limit is six deaths whose order is unclear.",
+        "Reads the family and rules. Each order runs on its own in-memory graph.",
+        (
+            (0, "Shares were printed for every world."),
+            (1, "At least one world was refused, or the limit was reached."),
+            (2, "The family or tract is unknown, or the arguments are invalid."),
+            (4, "The family file could not be used."),
+        ),
+        example=f"{CLI} worlds --family reed-v-norman --tract reed-premises",
+    ),
+    Command(
         "everyheir explain",
         f"{CLI} explain [--tract TRACT] [--asof YYYY-MM-DD]",
         "Show Relate's own PROFILE plan for the holdings query on the committed store.",

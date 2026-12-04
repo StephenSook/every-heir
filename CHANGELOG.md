@@ -5641,3 +5641,10 @@ One entry per change: what changed, why, and how it was checked.
 - `everyheir holdings` on a `families/` folder with no family files says `which holds no family files`, instead of an empty list after "the families are:".
 - Why: rigor item 5. The missing-store cases were covered. These empty inputs weren't, and the MCP one got through.
 - Checked: `tests/test_mcp_blank_ids.py` covers 12 blank values across six tools, a refused person that is never entered, and an empty death list that still settles. 13 of its 14 tests failed before the change. `tests/test_mcp_server.py` still replays every recorded arm B run unchanged. A new case in `tests/test_cli_family_paths.py` covers the empty folder. The CLI already refused an empty, `null`, `[]` or `{}` family file with a named reason and no traceback.
+
+### Show every possible death order with everyheir worlds
+
+- What: `everyheir worlds --family ID [--tract ID]` lists every death order the recorded date ranges allow, settles each order in its own in-memory graph through the engine's own settle path, and prints each world's owners with their exact shares and statute lines, then which shares are the same in every world and which differ. One world when the order is known; O.C.G.A. 53-10-2 is respected where the engine already applies it; more than six deaths with an unclear order refuse as `too_many_worlds` (new catalog row).
+- Why: the engine refuses rather than guesses when the order of deaths is unknown. This shows what each possible order would mean without picking one. All nine court families have a known order, so on the court record it prints one world; the tests use labelled test families with an unclear order.
+- Built by Codex (gpt-6.2-sol) from a written brief; reviewed before merge.
+- Checked: `tests/test_worlds.py` (10 tests: two worlds for one unclear pair matching each forced order, one world equal to holdings, the cap refusal, every world sums to the whole, the committed store's SHA-256 unchanged, no dashes in output), full pytest 1775 passed, ruff, ruff format and mypy exit 0, engine digest unchanged.

@@ -289,6 +289,106 @@ hypothetical: graph before 76 nodes 67 relationships, during 76 nodes 70 relatio
 hypothetical: the store was not changed.
 ```
 
+## `everyheir worlds`
+
+Show the owners, fractions and statute lines for each possible order of deaths. The limit is six deaths whose order is unclear.
+
+```bash
+uv run --frozen everyheir worlds --family ID [--tract TRACT]
+```
+
+Reads the family and rules. Each order runs on its own in-memory graph.
+
+- Exit `0` means shares were printed for every world.
+- Exit `1` means at least one world was refused, or the limit was reached.
+- Exit `2` means the family or tract is unknown, or the arguments are invalid.
+- Exit `4` means the family file could not be used.
+
+Observed exit `0`.
+
+```bash
+uv run --frozen everyheir worlds --family reed-v-norman --tract reed-premises
+```
+
+Stdout
+
+```text
+Every Heir worlds. Georgia only. Not legal advice.
+Reed v. Norman, 157 Ga. 183 (1924)
+1 world.
+Shares on 1920-12-31.
+
+World 1 of 1
+  Order: jj-reed, elizabeth-norman-reed, rachel-norman-reed
+  Tract reed-premises
+    dj-norman 1/8 a son of Rachel Norman Reed by her first marriage
+      Original holding: jj-reed 1/1
+      jj-reed to rachel-norman-reed, 1/2 of the estate [spouse-and-descendants]: "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
+      https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+      rachel-norman-reed to dj-norman, 1/4 of the estate [children-first-degree]: "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
+      https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+    grandchild-1 1/40 Pranthia Robinson
+      Original holding: jj-reed 1/1
+      jj-reed to rachel-norman-reed, 1/2 of the estate [spouse-and-descendants]: "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
+      https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+      rachel-norman-reed to grandchild-1, 1/20 of the estate [children-first-degree]: "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
+      https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+    grandchild-2 1/40 Fannie Middleton
+      Original holding: jj-reed 1/1
+      jj-reed to rachel-norman-reed, 1/2 of the estate [spouse-and-descendants]: "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
+      https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+      rachel-norman-reed to grandchild-2, 1/20 of the estate [children-first-degree]: "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
+      https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+    grandchild-3 1/40 Ruth Davis
+      Original holding: jj-reed 1/1
+      jj-reed to rachel-norman-reed, 1/2 of the estate [spouse-and-descendants]: "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
+      https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+      rachel-norman-reed to grandchild-3, 1/20 of the estate [children-first-degree]: "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
+      https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+    grandchild-4 1/40 Roland Reed
+      Original holding: jj-reed 1/1
+      jj-reed to rachel-norman-reed, 1/2 of the estate [spouse-and-descendants]: "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
+      https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+      rachel-norman-reed to grandchild-4, 1/20 of the estate [children-first-degree]: "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
+      https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+    grandchild-5 1/40 Norman Reed
+      Original holding: jj-reed 1/1
+      jj-reed to rachel-norman-reed, 1/2 of the estate [spouse-and-descendants]: "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
+      https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+      rachel-norman-reed to grandchild-5, 1/20 of the estate [children-first-degree]: "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
+      https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+    jb-norman 1/8 J. B. Norman
+      Original holding: jj-reed 1/1
+      jj-reed to rachel-norman-reed, 1/2 of the estate [spouse-and-descendants]: "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
+      https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+      rachel-norman-reed to jb-norman, 1/4 of the estate [children-first-degree]: "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
+      https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+    jc-reed 5/8 J. C. Reed
+      Original holding: jj-reed 1/1
+      jj-reed to jc-reed, 1/2 of the estate [children-first-degree]: "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
+      https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+      Original holding: jj-reed 1/1
+      jj-reed to rachel-norman-reed, 1/2 of the estate [spouse-and-descendants]: "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
+      https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+      rachel-norman-reed to jc-reed, 1/4 of the estate [children-first-degree]: "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
+      https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+  Total: 1/1
+
+Summary
+  Tract reed-premises
+  Same in every world
+    dj-norman 1/8
+    grandchild-1 1/40
+    grandchild-2 1/40
+    grandchild-3 1/40
+    grandchild-4 1/40
+    grandchild-5 1/40
+    jb-norman 1/8
+    jc-reed 5/8
+  Differs across worlds (in world order)
+    None.
+```
+
 ## `everyheir explain`
 
 Show Relate's own PROFILE plan for the holdings query on the committed store.

@@ -10,6 +10,8 @@ everyheir check-opinions --require-match exit 1 unless every figure a court deci
 everyheir holdings --family ID --asof YYYY-MM-DD [--development]
                                          who owns each tract of one family on a date, with
                                          every settled share's statute line and source
+everyheir worlds --family ID [--tract TRACT]
+                                         shares for each possible order of the deaths
 everyheir explain [--tract TRACT] [--asof YYYY-MM-DD]
                                          show Relate's PROFILE plan for the holdings query
 everyheir mcp                            serve the model test's seven entry tools over MCP
@@ -613,6 +615,29 @@ def _what_if_main(argv: list[str], root: Path) -> int:
     return code
 
 
+def _worlds(family: str, tract: str | None, root: Path) -> int:
+    from everyheir import worlds
+
+    try:
+        path = next((p for p in family_paths(root) if p.stem == family and p.is_file()), None)
+        if path is None:
+            print(worlds.plain(f"No family {family} in families/."), file=sys.stderr)
+            return EXIT_USAGE
+        raw = load_family(path, root)
+        tracts = sorted({h["tract"] for h in raw["holdings"]})
+        if tract is not None and tract not in tracts:
+            known = ", ".join(tracts) or "none"
+            print(worlds.plain(f"No tract {tract} in {family}. Tracts: {known}."), file=sys.stderr)
+            return EXIT_USAGE
+        return worlds.show_worlds(raw, load_rules(root), tracts if tract is None else [tract])
+    except Refused as error:
+        print(worlds.plain(str(error)), file=sys.stderr)
+        return EXIT_DEATH_UNSETTLED
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+        print(worlds.plain(f"Family file refused: {error}"), file=sys.stderr)
+    return EXIT_FAMILY_REFUSED
+
+
 def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
     parser = argparse.ArgumentParser(prog="everyheir")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -633,6 +658,9 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
     held.add_argument("--asof", required=True, type=_date, help="the date, YYYY-MM-DD")
     held.add_argument("--development", action="store_true", help="also run unchecked eras")
     commands.add_parser("what-if", help="ask about a death and roll back every change")
+    possible = commands.add_parser("worlds", help="show shares for each possible death order")
+    possible.add_argument("--family", required=True, help="a family id, as in families/<id>.json")
+    possible.add_argument("--tract", help="show only this tract")
     profile = commands.add_parser("explain", help="show Relate's PROFILE plan for holdings")
     profile.add_argument("--tract", default="reed-premises", help="the tract id")
     profile.add_argument("--asof", default="1920-12-31", type=_date, help="the date, YYYY-MM-DD")
@@ -652,6 +680,8 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
     args = parser.parse_args(given)
     if args.command == "holdings":
         return holdings(args.family, args.asof, args.development, root)
+    if args.command == "worlds":
+        return _worlds(args.family, args.tract, root)
     if args.command == "explain":
         return explain(args.tract, args.asof, root)
     if args.command == "mcp":
