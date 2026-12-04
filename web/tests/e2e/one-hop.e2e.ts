@@ -96,7 +96,7 @@ test('the comparison stays on screen through a replay', async ({ page }) => {
     const button = document.querySelector<HTMLButtonElement>('.replay-action')!;
     const seen: { year: string; shown: boolean; text: string }[] = [];
     button.click();
-    let finished = false;
+    let finished: boolean;
     do {
       await new Promise(requestAnimationFrame);
       const section = document.querySelector('[aria-label="One hop against every hop"]');
