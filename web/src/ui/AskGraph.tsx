@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { questions } from 'virtual:readme-facts';
 import type { AskRequest, AskResponse, WorkerResponse } from '../engine/protocol';
 import { dateText } from './answer';
@@ -50,6 +50,19 @@ export function personLink(id: string, asof: string | undefined, family?: string
   return `#/owner/${encodeURIComponent(id)}${query ? `?${query}` : ''}`;
 }
 
+// A preset file opens with comment lines that explain it. The box shows the query from its first
+// line of Cypher, and the comments go behind "About this query".
+export function splitQuery(statement: string): { about: string; query: string } {
+  const lines = statement.split('\n');
+  let start = 0;
+  while (start < lines.length && (!lines[start].trim() || lines[start].trim().startsWith('//'))) start++;
+  if (start === lines.length) return { about: '', query: statement };
+  return {
+    about: lines.slice(0, start).map((line) => line.trim().replace(/^\/\/\s?/, '')).filter(Boolean).join(' '),
+    query: lines.slice(start).join('\n'),
+  };
+}
+
 function cellText(value: unknown): string {
   if (value === null || value === undefined) return 'null';
   if (typeof value !== 'object') return String(value);
@@ -72,8 +85,13 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
 }) {
   const id = useId();
   const [statement, setStatement] = useState('');
-  // The preset whose query is in the box, until the query is edited.
+  // The preset whose query is in the box, until the query is edited, and its comment lines.
   const [preset, setPreset] = useState('');
+  const [about, setAbout] = useState('');
+  const resultsRef = useRef<HTMLElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  // Set when a preset needs a value no default gives: the first empty field takes focus.
+  const [askFor, setAskFor] = useState(0);
   const note = preset ? presetNotes[preset] : undefined;
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [read, setRead] = useState<{ scope: string; reply: AskResponse; asof?: string }>();
@@ -87,6 +105,9 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
   const beforeLand = linked && read?.asof && years && !opened && /^\d{4}/.test(read.asof)
     && Number(read.asof.slice(0, 4)) < years.first;
   const [running, setRunning] = useState(false);
+  // A preset is loading: the box holds still, so nothing typed now is replaced when it arrives.
+  const [loading, setLoading] = useState(false);
+  const busy = running || loading;
   const names = useMemo(() => queryParameters(statement), [statement]);
   const fields = names.map((name) => ({
     name,
@@ -94,18 +115,26 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
   }));
 
   const chosen = useRef('');
-  async function select(file: string) {
+  // A preset loads its query and runs it at once with the graph's own values, when it has one for
+  // every parameter. A click brings the result into view; the first preset runs when the box opens.
+  async function select(file: string, show = true) {
     chosen.current = file;
     setPreset('');
     setRead(undefined);
+    setLoading(true);
     const asked = scope;
     try {
-      const reply = await send({ kind: 'ask_preset', file });
+      const reply = await send({ kind: 'ask_preset', file }).finally(() => setLoading(false));
       if (chosen.current !== file) return;
       if (reply.kind !== 'ask_preset' || reply.file !== file) throw new Error('The question did not load.');
-      setStatement(reply.statement);
+      const { about: comments, query } = splitQuery(reply.statement);
+      setStatement(query);
+      setAbout(comments);
       setPreset(file);
       setOverrides({});
+      const values = queryParameters(query).map((name) => [name, defaults[name] ?? ''] as const);
+      if (values.some(([, value]) => !value)) { setAskFor((count) => count + 1); return; }
+      await run(query, Object.fromEntries(values), asked, show);
     } catch (error) {
       if (chosen.current !== file) return;
       setRead({ scope: asked, reply: { kind: 'ask_error', code: 'query_error',
@@ -113,17 +142,15 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
     }
   }
 
-  async function run() {
-    if (running || !statement.trim()) return;
+  async function run(query = statement, parameters = Object.fromEntries(fields.map(({ name, value }) => [name, value])),
+    asked = scope, show = false) {
+    if (running || !query.trim()) return;
     setRead(undefined);
     setRunning(true);
-    const asked = scope;
     // The date a person link opens: the one the query read, or the graph's own.
-    const asof = fields.find(({ name }) => name === 'as_of')?.value ?? defaults.as_of;
+    const asof = parameters.as_of ?? defaults.as_of;
     try {
-      const reply = await send({
-        kind: 'ask', statement, parameters: Object.fromEntries(fields.map(({ name, value }) => [name, value])),
-      });
+      const reply = await send({ kind: 'ask', statement: query, parameters });
       if (reply.kind === 'ask_result' || reply.kind === 'ask_error') setRead({ scope: asked, reply, asof });
       else throw new Error(reply.kind === 'fatal' ? reply.message : 'The query did not return a result.');
     } catch (error) {
@@ -131,19 +158,50 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
         message: error instanceof Error ? error.message : String(error) } });
     } finally {
       setRunning(false);
+      if (show) setShown((count) => count + 1);
     }
   }
 
-  return <section class="ask-graph" aria-labelledby={`${id}-title`}>
-    <h2 id={`${id}-title`}>Ask the graph</h2>
+  // Bring the result into view after a preset click, when it isn't already.
+  const [shown, setShown] = useState(0);
+  useLayoutEffect(() => {
+    const section = resultsRef.current;
+    if (!shown || !section) return;
+    const top = section.getBoundingClientRect().top;
+    const header = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0;
+    if (top >= header && top <= innerHeight - 160) return;
+    section.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [shown]);
+
+  useLayoutEffect(() => {
+    if (!askFor) return;
+    const inputs = formRef.current?.querySelectorAll<HTMLInputElement>('.ask-fields input') ?? [];
+    [...inputs].find((input) => !input.value)?.focus();
+  }, [askFor]);
+
+  useEffect(() => {
+    const [first] = askPresets;
+    if (first) void select(first.file, false);
+  }, []);
+
+  // aria-label, not aria-labelledby, on these regions and the table: the axe check crashed
+  // Playwright's Firefox on the labelled versions once a result was on screen (a test-tool crash,
+  // as in Under the hood, not one users meet).
+  return <section class="ask-graph" aria-label="Ask the graph">
+    <h2>Ask the graph</h2>
     <ul class="ask-presets" role="list" aria-label="Preset questions">
       {askPresets.map(({ question, file }) => <li key={file}>
-        <button type="button" disabled={running} onClick={() => { void select(file); }}>{question}</button>
+        {/* aria-disabled, not disabled: a disabled button drops focus, and a click starts a run. */}
+        <button type="button" aria-disabled={busy} onClick={() => { if (!busy) void select(file); }}>{question}</button>
       </li>)}
     </ul>
-    <form autoComplete="off" onSubmit={(event) => { event.preventDefault(); void run(); }}>
+    <form ref={formRef} autoComplete="off" onSubmit={(event) => { event.preventDefault(); if (!loading) void run(); }}>
+      {preset && about && <details class="ask-about">
+        <summary>About this query</summary>
+        <p>{about}</p>
+      </details>}
       <label htmlFor={`${id}-query`}>Cypher query</label>
-      <textarea id={`${id}-query`} rows={8} value={statement} readOnly={running}
+      <textarea id={`${id}-query`} rows={8} value={statement} readOnly={busy}
         aria-describedby={note ? `${id}-note` : undefined}
         spellcheck={false} autoCapitalize="off" autoCorrect="off" onInput={(event) => {
           chosen.current = '';
@@ -155,7 +213,7 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
       {fields.length > 0 && <div class="ask-fields">
         {fields.map(({ name, value }) => <label key={name}>
           {`$${name}`}
-          <input value={value} required readOnly={running} spellcheck={false} autoCapitalize="off" autoCorrect="off"
+          <input value={value} required readOnly={busy} spellcheck={false} autoCapitalize="off" autoCorrect="off"
             onInput={(event) => {
               const next = event.currentTarget.value;
               setOverrides((previous) => ({ ...previous, [name]: next }));
@@ -163,11 +221,11 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
             }} />
         </label>)}
       </div>}
-      <button class="record-action" type="submit" disabled={!statement.trim()} aria-disabled={running}>Run</button>
+      <button class="record-action" type="submit" disabled={!statement.trim()} aria-disabled={busy}>Run</button>
       {running && <button type="button" onClick={() => { void send({ kind: 'ask_stop' }); }}>Stop</button>}
     </form>
-    <section aria-labelledby={`${id}-results`}>
-      <h3 id={`${id}-results`}>Results</h3>
+    <section ref={resultsRef} aria-label="Results">
+      <h3>Results</h3>
       <div role="status">
         {running && 'Running query.'}
         {result?.kind === 'ask_result' && (result.rows.length === 0 ? 'No rows.' :
@@ -176,7 +234,7 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
       {result?.kind === 'ask_error' && <p class="ask-error" role="alert">{result.message}</p>}
       {result?.kind === 'ask_result' && result.columns.length > 0 &&
         <div class="ask-table" tabIndex={0} role="group" aria-label="Query result table">
-          <table class="record-table" aria-labelledby={`${id}-results`}>
+          <table class="record-table">
             <thead><tr>{result.columns.map((column, index) => <th key={index} scope="col">{column}</th>)}</tr></thead>
             <tbody>{result.rows.map((row, index) => <tr key={index}>
               {result.columns.map((column, cell) => {

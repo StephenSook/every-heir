@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Request } from '@playwright/test';
-import { expectReady } from './privacy';
+import { expectAccessible, expectReady } from './privacy';
 import { visualLines } from './text-lines';
 
 test('the Judge box reads the land graph, recovers from an error and refuses a write', async ({ context, page }) => {
@@ -87,7 +88,8 @@ test('the Judge box drops its rows when the date or the family changes', async (
   await expect(page.locator('#land').getByText('Roach v. Roach (Ga. 2009)', { exact: true })).toBeVisible();
   await page.evaluate(() => { location.hash = '#/judge'; });
   await expect(ask).toBeVisible();
-  await expect(rows).toHaveCount(0);
+  // The box opens with the first question run on Roach's graph.
+  await expect(rows.filter({ hasText: 'roach-child-1' })).not.toHaveCount(0);
   await expect(ask.getByText('J. C. Reed')).toHaveCount(0);
 });
 
@@ -164,8 +166,8 @@ test('an Ask result from before an edit is gone after it, and a new run reads th
   // Back on the judge page, no row from the old graph shows as current.
   await page.evaluate(() => { location.hash = '#/judge'; });
   await expect(ask).toBeVisible();
-  await expect(status).not.toHaveText('8 rows shown.');
-  await expect(ask.getByRole('group', { name: 'Query result table' })).toHaveCount(0);
+  // The box opens with the first question already run, on the edited graph.
+  await expect(status).toHaveText('9 rows shown.');
   await ask.getByRole('button', { name: /^Who owns what share/ }).click();
   await ask.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(status).toHaveText('9 rows shown.');
@@ -248,4 +250,53 @@ test('a person link to someone Edit family added opens their paths', async ({ pa
   await ask.getByRole('button', { name: 'Run', exact: true }).click();
   await ask.getByRole('group', { name: 'Query result table' }).getByRole('link', { name: 'reed-late-heir', exact: true }).click();
   await expect(page.locator('[data-share-path]').getByRole('heading', { name: 'Late heir (example)', exact: true })).toBeVisible();
+});
+
+test('the box opens with the first question run, and a question runs as soon as it is chosen', async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#/judge');
+  await expectReady(page);
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  const query = ask.getByRole('textbox', { name: 'Cypher query', exact: true });
+  const results = ask.getByRole('region', { name: 'Results', exact: true });
+  const status = results.getByRole('status');
+  // The first preset, already run: its query from the MATCH line, its comments behind About.
+  await expect(status).toHaveText('8 rows shown.');
+  await expect(results.getByRole('row').filter({ hasText: 'J. C. Reed' })).toHaveCount(1);
+  await expect(query).toHaveValue(/^MATCH \(t:Tract \{id: \$tract\}\)/);
+  const about = ask.locator('details.ask-about');
+  await expect(about).not.toHaveAttribute('open', '');
+  const comments = readFileSync(new URL('../../../cypher/holdings.cypher', import.meta.url), 'utf8')
+    .split('\n').filter((line) => line.startsWith('//')).map((line) => line.replace(/^\/\/\s?/, '')).join(' ');
+  await about.getByText('About this query', { exact: true }).click();
+  await expect(about.locator('p')).toHaveText(comments);
+  await expectAccessible(page, testInfo);
+
+  // Choosing a question runs it and brings its result into view; from the keyboard, focus stays on
+  // the question. (WebKit never focuses a button on a mouse click.)
+  await page.evaluate(() => scrollTo(0, 0));
+  const deaths = ask.getByRole('button', { name: /^Which deaths are on record/ });
+  await deaths.focus();
+  await deaths.press('Enter');
+  await expect(results.getByRole('row').filter({ hasText: 'J. J. Reed' })).toBeVisible();
+  await expect(results.getByRole('heading', { name: 'Results', exact: true })).toBeInViewport();
+  await expect(deaths).toBeFocused();
+  await expect(query).toHaveValue(/^MATCH \(p:Person\) WHERE p\.died_from IS NOT NULL/);
+});
+
+test('a question with a value the graph cannot give waits for it', async ({ page }) => {
+  await page.goto('./#/?family=roach-v-roach');
+  await expectReady(page);
+  await page.evaluate(() => { location.hash = '#/judge'; });
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  const status = ask.getByRole('region', { name: 'Results', exact: true }).getByRole('status');
+  await expect(status).toHaveText(/rows? shown\.$/);
+  // Roach has no default person for $x, so the question loads, does not run, and asks for it.
+  await ask.getByRole('button', { name: /^Which descendants could take a share of a death/ }).click();
+  const person = ask.getByRole('textbox', { name: '$x', exact: true });
+  await expect(person).toBeFocused();
+  await expect(status).toHaveText('');
+  await person.fill('roach-decedent');
+  await ask.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(status).not.toHaveText('');
 });
