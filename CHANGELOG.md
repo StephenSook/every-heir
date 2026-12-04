@@ -5115,3 +5115,145 @@ One entry per change: what changed, why, and how it was checked.
   - on Windows the quick start needs WSL, because the pip fallback looks for `.venv-pip/bin`.
 - Why: from the Codex whole-repo pass on 50da4d5, items 11 and 15 to 18. The orchestrator chose limits lines over engine changes for these, so the engine digest stays the same.
 - Checked: a new test in `tests/test_readme.py` checks the code each line rests on (the `DESCENDANTS` tag in `engine.py`, `x.died_from` in `descendants.cypher`, `.venv-pip/bin/python` in `judge-demo.sh`) and requires all five lines. It failed first, then passed. `verify.py` exits 0.
+
+### Own-family vectors with a marriage to an heir, and an heir with no spouse entered
+
+- What: `web/tests/fixtures/own-family-vectors.py` adds four cases, each with the Python engine's own results:
+  - `holders_widow`: the first holder's widow and a child, half each;
+  - `heirs_widow`: a child inherits, then dies leaving a widow and a child, half each;
+  - `both_widows`: after the child dies, 1/2 to the holder's widow and 1/4 each to the child's widow and grandchild;
+  - `heir_no_spouse_entered`: a child inherits and dies with no marriage entered, and the grandchild takes all.
+  A marriage to an heir is a plain `add_marriage` between the heir and the spouse. The cases keep the shape and call names of every other case. The fact sheet's own-family count reads 15.
+- Why: from the orchestrator, after the Codex whole-repo pass on 50da4d5 and the mobile lane's read. Every client's own-family form married each spouse to the first holder and couldn't give an heir a spouse. The page's form gets a "Married to" person next, and these cases are what the page and, later, the phones replay.
+- Checked: a new test in `tests/test_own_family_vectors.py` checks the four cases' shape and calls, the heir's marriage, and the owners after the child's death. The generator's `--check` passes, and the fact-sheet and vector tests pass. The phones' local vector tests will fail on the three cases with an heir's marriage or no spouse entered until their form changes. That's the mobile lane's starting red, and GitHub CI runs no phone tests.
+
+### Marry a spouse to the first holder or to any heir on the own-family form
+
+- What: each marriage row on the web's own-family form has a "Married to" picker, the first holder by default or any heir, beside "Surviving spouse". The page sends `add_marriage` with `a` as the person picked, so an heir's widow is married to that heir. The first holder's survival check and widow's-election question count only the first holder's own marriages, and the election field is the fix target only for the first holder's death. A settled heir death with no marriage entered adds "No surviving spouse was entered for <name>. This assumes none survived." to that death on the worksheet. The saved family file keeps an optional `partner` row number, and a file without one is a marriage to the first holder, as every file before this one. `docs/family-format.md` says so.
+- Why: from the orchestrator, after the Codex whole-repo pass on 50da4d5. Every "Surviving spouse" row was married to the first holder, so an heir's widow entered there changed the first holder's estate (wrong shares, or a false dower line), and an heir who died leaving a widow settled as if no spouse survived, with nothing said.
+- Checked: `web/src/ui/marriages.test.ts` checks the marriage calls, the first holder's own marriages and the worksheet line. `web/src/ui/family-file.test.ts` round-trips `partner` and refuses one outside the list or equal to the spouse. Playwright enters the four new spouse vectors (`holders_widow`, `heirs_widow`, `both_widows`, `heir_no_spouse_entered`) through the form and compares the owners at every death with the Python engine's, checks the worksheet line on an heir with no spouse and not on an heir's widow, and saves and reopens a marriage to an heir. `tests/test_family_file_roundtrip.py` checks the format page. The phones still marry every spouse to the first holder until their form is ported.
+
+### Name each court family's checked export on its worksheet
+
+- What: a court family's worksheet now reads "Export SHA-256" with the digest of that family's export file, the one the build receipt names and the page checked before loading it. It used to read "Source store SHA-256" with the digest of `data/every-heir.rl` for every family. `verifiedAssets` returns the digest it checked, and the page passes it through `FamilyEntry` and `Land` to the worksheet. An own family's worksheet still names the rules export.
+- Why: Codex's whole-repo pass on 50da4d5, item 8 of my report. A printed Frady worksheet named Reed's store file (4787b8ea) as its source, while the export the page checked was 7e530c76.
+- Checked: the Playwright test `worksheet_names_each_familys_verified_export_digest` hashes `data/export/reed-v-norman.json` and `data/export/frady-v-irvin.json` and finds each digest after "Export SHA-256" on that family's worksheet, with no "Source store" left.
+
+### Say the rule-era question reads only this family's eras on the page
+
+- What: the Ask box's preset "Which Georgia rule eras wait on a widow's election?" now shows a note with its query: "This page holds only the rule eras this family's deaths were settled under. The full store in the repo holds every era." The query box points to the note, and editing the query removes it. Notes live in `presetNotes` in `web/src/ui/AskGraph.tsx`. The README question stays as it is, because on the full store it does list every era.
+- Why: Codex's whole-repo pass on 50da4d5, item 9 of my report. The page replays one family and loads only the eras its settled deaths used (`web/src/engine/replay.ts`), so on Frady the question answered "No rows." with nothing saying why. I kept the page's graph as it is instead of loading the whole rule book, because the land, Under the hood and the replay checks all read that graph.
+- Checked: Playwright opens Frady's judge page, loads the preset, finds the note as the query box's description, gets "No rows.", and sees the note leave once the query is edited. A vitest checks that every note belongs to a preset.
+
+### Say the Ask box's holdings question doesn't check a death's date range
+
+- What: the preset "Who owns what share of a tract on a date, and by how many paths?" now shows a note with its query: "This query doesn't check for a death whose date range covers the date. The next question does." The next preset is the date-range check, `holdings_unclear.cypher`.
+- Why: Codex's whole-repo pass on 50da4d5, item 12 of my report. The land runs `holdings_unclear` beside `holdings` and shows no shares on a date inside a death range. The Ask box runs the raw query, so on such a date it lists shares the land would hold back, with nothing saying so. The README already says the same of its `relate` line.
+- Checked: Playwright loads the preset on Reed's judge page and finds the note as the query box's description, checks the next preset is the date-range question, and sees the note leave when that one loads.
+
+### Fix the family file's partner type check and the reopen test
+
+- What: opening a saved family compared the file's `partner` row number with the first holder's id string, which TypeScript refuses (TS2367). It never matched, so it changed nothing at runtime, but the typecheck failed. Saving and opening marriages now go through `savedMarriages` and `openedMarriages` in `web/src/ui/marriages.ts`, where a row without `partner` is the first holder's. The Playwright helper `expectForm` checks the widow's election only where the form asks it, and the new reopen test says its 2001 family asks none.
+- Why: the orchestrator's run on 9af67cf. The typecheck exited 2 on `OwnFamilyForm.tsx:238`, and the new reopen test failed on all six projects looking for an election field the form doesn't show when the first holder has no widow.
+- Checked: a vitest saves a first holder's marriage and an heir's marriage, round-trips them through the file, opens them back to the same rows, and checks that the first holder's own death still sees only the first holder's widow.
+
+### Start the replay before any recorded death
+
+- What: the land's first year (the year before the first death, the replay's first step) now shows the first holding with "Before any recorded death" in place of a date. The page asks for the day before the earliest recorded death range starts, or December 31 of that year if that's earlier. The owners list reads "Original owners of the tract" and the signature list "Original owners". The slider still reads the first year, and every other year still reads its own date.
+- Why: Codex's whole-repo pass on 50da4d5, item 10 of my report. The first year used to ask for December 31. For Reed that's inside J. J. Reed's 1898 to 1899 death range, so the replay opened on "Shares are not known on this date." For Frady it was December 31, 1970, before anything the family file records, where the CLI exits 5. The orchestrator asked for "Before the record". I used the land's existing "Before any recorded death", because Reed's record starts in 1883, so "Before the record" would be false there.
+- Checked: Playwright replays Reed and Frady with reduced motion and finds "Before any recorded death", no date, the first year on the slider, the original owners list and the "Original owners" signature caption, then a dated next death. `menu.e2e.ts` checks the replay passes through the start without the unclear headline. `motion.e2e.ts` steps the slider through every year, with no refusal on the first two. The land test that used Home to reach an unclear date now asks for December 31, 1898 directly, which still refuses.
+
+### Fix four marriage-row defects Codex found in the spouse fix
+
+- What: four changes on the own-family form's marriage rows.
+  - A widow's election is saved only while a female spouse is married to the first holder, and a file's answer opens only with such a marriage. Before, an answer given for one widow could be saved after her marriage moved to an heir, then reopened and sent for a different widow nobody had asked about.
+  - "Married to" lists the first holder and heirs the way the parent picker does, so a first holder and an heir with the same name read "Alex (1)" and "Alex (2)".
+  - The duplicate check looks at the two people in a marriage, in either order, not the spouse alone. A widow of two heirs who died one after the other can be entered, and a marriage entered twice in reverse order is refused as one entered twice. A spouse in two marriages must have the same sex in both.
+  - Changing or removing a marriage clears a refusal card, so "Fix this" can't point at a field from the old marriage.
+- Why: Codex's review of 9af67cf, findings 1, 2, 4 and 6 (findings 3 and 7 were fixed in 5f68e02). Finding 5, a widow's election for an heir's death, stays a known limit.
+- Checked: vitests for `repeatedMarriage` and `sexConflict`. Playwright checks the same-name labels, that a saved file drops the election once the widow is married to the child, and that a refusal card leaves when a marriage changes. The duplicate-marriage test reads the new message.
+
+### Keep the Ask results on one line per cell and scroll them sideways
+
+- What: the Ask box's results table keeps each cell on one line and grows to its content, and its box (already focusable, with sideways overflow) scrolls instead. `web/tests/e2e/text-lines.ts` reads the lines the browser draws for an element, character by character.
+- Why: the orchestrator's capture stills of 50da4d5 at 390 by 844. The table squeezed into the phone's width and broke ids and headers mid-word ("owne/r", "d/e/n", "dj-/norm/an").
+- Checked: Playwright runs the holdings preset on Reed's judge page and finds every header and cell on one line, and at phone width the table box is wider inside than out and ends inside the page.
+
+### Break Under the hood's file paths only after a slash
+
+- What: each file path in Under the hood (`cypher/store_constraints.cypher` and the rest) gets a break chance after each slash, so a path too long for a phone line breaks there first.
+- Why: the orchestrator's capture stills of 50da4d5 at 390 by 844. `cypher/store_constraints.cypher` put its last letter on a line of its own.
+- Checked: Playwright opens each Under the hood row and reads the lines the browser draws for its path. The text is unchanged, and every line but the last ends with a slash.
+
+### Pin the query plan's sideways scroll on a phone
+
+- What: a Playwright test for the Under the hood query plan at phone width. The plan's box is wider inside than out, scrolls to its last column, ends inside the page, takes keyboard focus, and holds the "DB hits" column. No page code changed: the plan's `<pre>` already scrolls (`overflow: auto`, `tabIndex={0}`).
+- Why: the orchestrator's capture stills of 50da4d5 at 390 by 844 show the plan cut at "DB hi". A still can't show a scroll box, and the box scrolls, so this pins the behaviour instead of changing it.
+- Checked: the test itself, at the phone project. It skips on desktop, where the plan fits its column.
+
+### Name the own-family marriage limits in the README
+
+- What: two README Limits lines. The page's own-family form asks the widow's election only for the first holder's death, so an heir's death before April 8, 1968 with a widow and a child line is refused as `election_unknown` and named, while the land still opens on the deaths before it. The iPhone and Android apps marry every spouse to the first holder, so only the first holder's spouse belongs there, while the page takes a spouse for any heir.
+- Why: the orchestrator approved the first line after the spouse fix (Codex's finding 5 on 9af67cf). The second says what the frozen store builds still do, now that the page differs.
+- Checked: `tests/test_readme.py` pins both lines in the Limits section. It also checks that `OwnFamilyForm.tsx` sends `spouse_election` only on the first holder's entry, and that `OwnFamily.swift` and `OwnFamily.kt` still enter each marriage with the first holder.
+
+### Tie the widow's election to the widows it was given for
+
+- What: the own-family form keeps the widow's election with the ids of the first holder's qualifying widows at the moment it was chosen. The answer shows, saves and is sent only while those are still her widows. A file's saved answer is taken as the answer for the widows its family shows when it opens. This replaces the reset that cleared the answer whenever the widow set changed. Also:
+  - a refusal card leaves when a spouse's sex changes or anyone is renamed;
+  - "Fix this" for `spouse_not_covered` goes to the first holder's own marriage to that spouse.
+- Why: Codex's second review, at 7ca398b, found:
+  - (high) an answer given for one widow could be saved after she left, reopened, and sent for an earlier wife once a date change made her the widow;
+  - (medium) filling in a second marriage row in one order briefly made two widows and erased a valid answer;
+  - (medium) a card stayed after the spouse's sex was corrected;
+  - (low) "Fix this" could go to a different marriage of the same spouse.
+  Codex's other low findings stay as they are: a stored submit message can outlive a fix, and an heir named "Alex (1)" can collide with a numbered label.
+- Checked: Playwright checks:
+  - the answer survives a second marriage row filled in spouse-first;
+  - a file saved after the widow left holds no answer;
+  - the reopened family shows "Unknown" once an earlier death makes the earlier wife the widow;
+  - a card leaves on a sex change and on a rename.
+
+  The existing election tests (retyped date, a non-qualifying spouse, a changed spouse, a different spouse qualifying) still describe the same behaviour.
+
+### Save whose widow's election a family file holds
+
+- What: a saved family file now names the widows its election answer was given for, as `electionFor` heir row numbers, and opening a file uses the answer only when those are the first holder's widows as the family shows them. A file without `electionFor`, as every file saved before today is, opens with the election unanswered. Also:
+  - the first holder's status (her widows, her election question) is blocked only by a duplicate among her own marriages, not by a duplicate among the heirs' marriages;
+  - a refusal card leaves when the death date or an heir's survival evidence changes.
+
+  `docs/family-format.md` and the round-trip fixture say the same.
+- Why: Codex's third review, at 40ef0b5, found:
+  - (high) a file saved by the older page held an answer with no widow named, and opening it took that answer for whoever the widow was now;
+  - (medium) an unrelated duplicate marriage blanked the widow set while saving and dropped a correct answer;
+  - (low) a date change could leave a card whose "Fix this" pointed at another spouse.
+- Checked: a vitest round-trips `electionFor` and refuses a widow outside the heir list or a list with no answer. Playwright checks:
+  - the 1899 family opens with "Unknown" when its file has no `electionFor`;
+  - the widow's answer stays, and saves, while an heir's marriage is entered twice;
+  - a card leaves on a death date change and on an evidence date change.
+
+  `web/tests/fixtures/family-file-roundtrip.py --check` is current, and the 1899 save and reopen test compares with the regenerated fixture.
+
+### Keep an address date as a date, and step the slider on from the replay start
+
+- What: the land shows "Before any recorded death" only when the slider or the replay chose the first year, never when the address names a date that falls on the same day. The arrow keys step from the year the slider shows, so ArrowRight from the start goes to the first death's year. Three tests checked the old first year, an unclear December 31, by pressing Home or stepping down to it. They now find the start there, and `asof_1898_1900_1921_match_cli` asks for December 31, 1898 by address, where it still refuses as `as_of_unclear` as the CLI does.
+- Why: the orchestrator's full Playwright run on 40ef0b5, 39 failures from six tests, all from b957ca3.
+  - `?family=roach-v-roach&asof=1997-12-31` landed on Roach's start date and lost its date.
+  - The arrow keys stepped from the start's earlier date (1897), so ArrowRight asked for 1898, the start again, and the slider and the replay stability test never moved on.
+- Checked: `court_family_and_asof_params_work_together` now also checks the land names December 31, 1997. The path and unclear-date tests check the start's label and J. J. Reed's whole share after Home, and the CLI match test still compares 1898, 1900 and 1921 with the engine.
+
+### Check an opened file's election against its widows, and keep it through a blocked save
+
+- What: when a family file opens, its election answer is kept only if the widows `electionFor` names are the opened family's widows. The check runs the first time the first holder's status can be read. While her status can't be read (a date being typed, or one of her marriages entered twice), a save keeps the answer with the widows it was chosen for, as long as each is still an heir.
+- Why: Codex's fourth and last review, at 2c8c1f7, found:
+  - (high) a hand-edited `electionFor` naming someone who isn't a widow kept the answer, which then applied if that person was later entered as the widow;
+  - (medium) saving while one of the first holder's marriages was entered twice wrote a blank answer, so the reopened family refused `election_unknown` after the duplicate was removed.
+
+  This was the last review round under the cap.
+- Checked: Playwright opens the 1899 court family with `electionFor` edited to J. C. Reed. It shows "Unknown", and still "Unknown" after he's entered as the first holder's widow. It also saves a family whose earlier wife's marriage is entered twice: the file holds `dower` for heir 2, and the reopened family shows `dower` once the duplicate is removed.
+
+### Say what the open path shows at the replay start
+
+- What: on a desktop, the unclear-date test opens an owner's path, then presses Home. It now expects that path to stay open with "No recorded share on this date." and J. J. Reed holding 1/1, instead of expecting it closed.
+- Why: the orchestrator's full Playwright run on 51664f9 failed this one test on the three desktop projects. The old first year was an unclear date, which closes the path. The start isn't unclear, so the path stays, as it does on any date its owner held nothing.
+- Checked: the test's desktop branch only. The phone branch, where the path closes on its own, already passed.

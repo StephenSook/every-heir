@@ -1,5 +1,6 @@
 import { expect, test, type Request } from '@playwright/test';
 import { expectReady } from './privacy';
+import { visualLines } from './text-lines';
 
 test('the Judge box reads the land graph, recovers from an error and refuses a write', async ({ context, page }) => {
   const requests: Request[] = [];
@@ -88,4 +89,59 @@ test('the Judge box drops its rows when the date or the family changes', async (
   await expect(ask).toBeVisible();
   await expect(rows).toHaveCount(0);
   await expect(ask.getByText('J. C. Reed')).toHaveCount(0);
+});
+
+test("the rule-era question says the page holds only this family's eras", async ({ page }) => {
+  const note = "This page holds only the rule eras this family's deaths were settled under. The full store in the repo holds every era.";
+  // The judge page asks the family the land holds, so open Frady's land first.
+  await page.goto('./#/?family=frady-v-irvin');
+  await expectReady(page);
+  await page.evaluate(() => { location.hash = '#/judge'; });
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  const query = ask.getByRole('textbox', { name: 'Cypher query', exact: true });
+  await ask.getByRole('button', { name: /^Which Georgia rule eras wait on a widow's election/ }).click();
+  await expect(query).toHaveValue(/requires_election/);
+  await expect(ask.getByText(note, { exact: true })).toBeVisible();
+  await expect(query).toHaveAccessibleDescription(note);
+  await ask.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(ask.getByRole('region', { name: 'Results', exact: true }).getByRole('status')).toHaveText('No rows.');
+  // A typed query is not the preset, so the note goes with it.
+  await query.fill('RETURN 1 AS one');
+  await expect(ask.getByText(note, { exact: true })).toHaveCount(0);
+});
+
+test("the holdings question says it doesn't check a death's date range", async ({ page }) => {
+  const note = "This query doesn't check for a death whose date range covers the date. The next question does.";
+  await page.goto('./#/judge');
+  await expectReady(page);
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  const query = ask.getByRole('textbox', { name: 'Cypher query', exact: true });
+  await ask.getByRole('button', { name: /^Who owns what share/ }).click();
+  await expect(query).toHaveValue(/PASSED_TO/);
+  await expect(query).toHaveAccessibleDescription(note);
+  // The next preset is the date-range check itself.
+  const presets = ask.getByRole('list', { name: 'Preset questions' }).getByRole('button');
+  await expect(presets.nth(1)).toHaveText(/^Whose death may or may not have happened by that date/);
+  await presets.nth(1).click();
+  await expect(query).toHaveValue(/died_to/);
+  await expect(ask.getByText(note, { exact: true })).toHaveCount(0);
+});
+
+test('the Ask results keep each cell on one line and scroll sideways on a phone', async ({ page }) => {
+  await page.goto('./#/judge');
+  await expectReady(page);
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  await ask.getByRole('button', { name: /^Who owns what share/ }).click();
+  await ask.getByRole('button', { name: 'Run', exact: true }).click();
+  const table = ask.getByRole('group', { name: 'Query result table' });
+  await expect(table.getByRole('row')).toHaveCount(9);
+  for (const cell of await table.locator('th, td').all()) {
+    expect((await visualLines(cell)).length, await cell.textContent() ?? '').toBeLessThanOrEqual(1);
+  }
+  if ((page.viewportSize()?.width ?? 0) < 900) {
+    const box = await table.evaluate((group) => ({ wider: group.scrollWidth > group.clientWidth,
+      right: group.getBoundingClientRect().right, page: document.documentElement.clientWidth }));
+    expect(box.wider).toBe(true);
+    expect(box.right).toBeLessThanOrEqual(box.page);
+  }
 });

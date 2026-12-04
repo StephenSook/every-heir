@@ -9,8 +9,11 @@ import { familyRoute, goTo, useRoute } from './router';
 
 type OwnView = Extract<WorkerResponse, { kind: 'own_view' }>;
 
-export function FamilyEntry({ family, initial, send, onRead, onError }: {
-  family: FamilyExport; initial: Snapshot;
+export function FamilyEntry({ family, exportSha256, initial, send, onRead, onError }: {
+  family: FamilyExport;
+  // The SHA-256 of the court family's export file, as the build receipt names it and the page checked.
+  exportSha256: string;
+  initial: Snapshot;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   onRead: (value: Snapshot) => void; onError: () => void;
 }) {
@@ -81,7 +84,7 @@ export function FamilyEntry({ family, initial, send, onRead, onError }: {
 
   return <>
     <Land family={family} initial={initial} send={send} onRead={onRead} onError={onError}
-      hidden={formVisible || ownVisible} startOwn={startOwn} routeFamilyId={routeFamilyId} />
+      hidden={formVisible || ownVisible} startOwn={startOwn} routeFamilyId={routeFamilyId} exportSha256={exportSha256} />
     {entering && <div hidden={!formVisible}>
       <OwnFamilyForm courtFacts={routeFamilyId ? undefined : family.facts}
         send={send} cancel={court}

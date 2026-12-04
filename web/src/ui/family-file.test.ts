@@ -37,6 +37,23 @@ test('round-trips one death date and unanswered choices', () => {
   expect(parseFamilyFile(serializeFamilyFile(values))).toEqual(values);
 });
 
+test("round-trips a marriage to an heir as partner, and reads a file without it as the first holder's", () => {
+  const values: FamilyFileValues = { ...family, marriages: [{ spouse: 1, sex: 'F', partner: 3 }] };
+  const text = serializeFamilyFile(values);
+  expect(JSON.parse(text).marriages).toEqual([{ spouse: 1, sex: 'F', partner: 3 }]);
+  expect(parseFamilyFile(text)).toEqual(values);
+  expect(parseFamilyFile(serializeFamilyFile(family)).marriages[0]).not.toHaveProperty('partner');
+});
+
+test("keeps which widows an election answers for, and refuses a widow outside the heir list", () => {
+  const values: FamilyFileValues = { ...family, electionFor: [1] };
+  expect(parseFamilyFile(serializeFamilyFile(values))).toEqual(values);
+  expect(() => parseFamilyFile(JSON.stringify({ ...file, electionFor: [4] })))
+    .toThrow('The election names a widow outside the heir list.');
+  expect(() => parseFamilyFile(JSON.stringify({ ...file, electionAnswer: '', electionFor: [1] })))
+    .toThrow('The election names its widows but has no answer.');
+});
+
 test('round-trips a family with no heir or link rows', () => {
   const values: FamilyFileValues = { ...family, heirs: [], marriages: [], children: [], electionAnswer: '' };
   expect(parseFamilyFile(serializeFamilyFile(values))).toEqual(values);
@@ -111,6 +128,8 @@ test.each<[string, unknown, string]>([
   ['a spouse outside the list', { ...file, marriages: [{ ...marriage, spouse: 4 }] }, 'Marriage 1 needs a spouse from the heir list.'],
   ['an unknown spouse sex', { ...file, marriages: [{ ...marriage, sex: 'X' }] }, "Marriage 1 needs the spouse's sex."],
   ['an extra marriage field', { ...file, marriages: [{ ...marriage, id: 'court-id' }] }, 'Marriage 1 has an extra field.'],
+  ['a partner outside the list', { ...file, marriages: [{ ...marriage, partner: 4 }] }, 'Marriage 1 needs a partner from the heir list.'],
+  ['a spouse married to themself', { ...file, marriages: [{ ...marriage, partner: 1 }] }, 'Marriage 1 needs two different people.'],
   ['child links in an object', { ...file, children: {} }, 'Child links must be a list.'],
   ['a child link that is not an object', { ...file, children: [[]] }, 'Child link 1 has an invalid row.'],
   ['a child given as text', { ...file, children: [{ ...link, child: '2' }] }, 'Child link 1 needs a child from the heir list.'],

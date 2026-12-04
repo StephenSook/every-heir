@@ -75,6 +75,11 @@
   outline-offset: 2px;
 }
 
+.ask-graph .ask-note {
+  margin: 0;
+  max-inline-size: 65ch;
+}
+
 .ask-graph .ask-error {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -83,4 +88,15 @@
 .ask-table {
   overflow-x: auto;
   margin-block-start: var(--s-2);
+}
+
+/* Ids, fractions and column names stay whole: the box scrolls sideways instead of breaking them. */
+.ask-table table {
+  width: max-content;
+  min-width: 100%;
+  overflow-wrap: normal;
+}
+
+.ask-table :is(th, td) {
+  white-space: nowrap;
 }

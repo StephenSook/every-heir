@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { FamilyExport } from '../engine/export-types';
 import { planTable } from '../engine/plan-table';
@@ -10,6 +11,12 @@ const rows = [
   [`Ontology: ${store.constraints} constraints`, 'The count comes from the committed store.', 'cypher/store_constraints.cypher'],
   ['Sealed court check', 'The sealed record holds the engine answers from before the court answer file was added.', 'results/held-out-sealed.json'],
 ] as const;
+
+// A file path may break after a slash and nowhere else it can avoid, so a phone never shows a
+// lone last letter on its own line.
+function pathText(path: string) {
+  return path.split('/').map((part, index, parts) => <Fragment key={index}>{part}{index < parts.length - 1 && <>/<wbr /></>}</Fragment>);
+}
 
 export type HoodSource = {
   facts: FamilyExport['facts'];
@@ -71,7 +78,7 @@ export function UnderTheHood({ reveal = false, live }: { reveal?: boolean; live?
         {rows.map(([label, description, source]) => <details data-hood-row="" key={label}>
           <summary>{label}</summary>
           <p>{description}</p>
-          <code>{source}</code>
+          <code>{pathText(source)}</code>
         </details>)}
         <p>The tab checks an edit in a separate graph before it replaces the current graph.</p>
         {/* A heading names this section, not aria-labelledby: the axe check crashed Playwright's
