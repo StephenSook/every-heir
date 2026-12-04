@@ -4434,6 +4434,12 @@ One entry per change: what changed, why, and how it was checked.
 - Why: the review found the cancel could hit the wrong submission, a failed upload could leave the set short, and the submit trusted COMPLETE and ids without reading back checksums or items. Every finding was checked against the source first. The ownership check follows the live API's shape (read-only GETs of the items endpoint and the filtered submission list).
 - Checked: 15 new tests were written first and all failed on the old script (one would have looped forever, so it now stops itself after 500 reads). Three existing screenshot tests expect the new upload-then-delete order. `tests/test_asc_version.py` passes 68 of 68. ruff, ruff format, mypy (176 files) and pytest (1491) pass.
 
+### The App Store script's --submit finishes a version Apple shows as PREPARE_FOR_SUBMISSION
+
+- What: `ios/scripts/asc_version.py` accepts a renamed version in PREPARE_FOR_SUBMISSION as well as DEVELOPER_REJECTED, for a prepare and for `--submit`. `--cancel-submission` still refuses both, because neither has a submission to cancel.
+- Why: after the build 10 swap, App Store Connect moved version 1.1 to PREPARE_FOR_SUBMISSION, not DEVELOPER_REJECTED. `--submit` refused it, so build 10 was submitted from App Store Connect's own Add for Review and Submit for Review. The next run can finish the job itself.
+- Checked: two new tests failed first (a submit from PREPARE_FOR_SUBMISSION, and a cancel refused on it). `tests/test_asc_version.py` passes 70 of 70. ruff, ruff format, mypy (176 files) and pytest (1493) pass. Read-back of the live submission (GET only) on cf039d2: version 1.1 WAITING_FOR_REVIEW with build 10 VALID, release MANUAL, review notes equal to `review-notes.txt`, four screenshots COMPLETE with checksums equal to the committed PNGs, review submission 11c5d58f WAITING_FOR_REVIEW holding only version 1.1.
+
 ### The README opens with the live demo link
 
 - What: a line under the title, "Live demo (no install): https://every-heir.vercel.app". The README test pins it as the first paragraph and still reads the pitch right after it.

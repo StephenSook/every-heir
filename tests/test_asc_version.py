@@ -369,6 +369,7 @@ class StoreFixture:
                 submission["attributes"]["state"] = "WAITING_FOR_REVIEW"
                 self.set_version_states("DEVELOPER_REJECTED", "WAITING_FOR_REVIEW")
                 self.set_version_states("READY_FOR_REVIEW", "WAITING_FOR_REVIEW")
+                self.set_version_states("PREPARE_FOR_SUBMISSION", "WAITING_FOR_REVIEW")
             else:
                 pytest.fail(f"Unexpected review submission change: {sent['attributes']}")
             return 200, deepcopy(stored_submission)
@@ -1524,3 +1525,37 @@ def test_a_failed_read_in_the_final_survey_fails_the_run(
     with pytest.raises(SystemExit) as stopped:
         script.main(SUBMIT_RUN)
     assert stopped.value.code == 1
+
+
+def test_submit_finishes_a_renamed_version_apple_moved_to_prepare_for_submission(
+    release: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str]
+) -> None:
+    # After the build 10 swap, App Store Connect showed version 1.1 as PREPARE_FOR_SUBMISSION,
+    # not DEVELOPER_REJECTED, and --submit refused it.
+    script, store = release
+    rejected(store)
+    store.versions[0]["attributes"]["appVersionState"] = "PREPARE_FOR_SUBMISSION"
+    store.set_app_info_state("PREPARE_FOR_SUBMISSION")
+
+    assert script.main(SUBMIT_RUN) == 0
+    paths = [path for _, path, _ in store.writes]
+    assert paths[-3:] == [
+        "/v1/reviewSubmissions",
+        "/v1/reviewSubmissionItems",
+        "/v1/reviewSubmissions/test-submission-new",
+    ]
+    assert store.versions[0]["attributes"]["appVersionState"] == "WAITING_FOR_REVIEW"
+    assert "renamed from 1.0 and is PREPARE_FOR_SUBMISSION" in capsys.readouterr().out
+
+
+def test_a_renamed_draft_version_still_has_no_submission_to_cancel(
+    release: tuple[ModuleType, StoreFixture], capsys: pytest.CaptureFixture[str]
+) -> None:
+    script, store = release
+    rejected(store)
+    store.versions[0]["attributes"]["appVersionState"] = "PREPARE_FOR_SUBMISSION"
+
+    with pytest.raises(SystemExit):
+        script.main(CANCEL_RUN)
+    assert store.writes == []
+    assert "there is no submission to cancel" in capsys.readouterr().out
