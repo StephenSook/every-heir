@@ -1,6 +1,6 @@
 {
   "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
-  "built_at_commit": "afdfc1b0ec860e7b79c6f9ca6e7b358f4daa1eb9",
+  "built_at_commit": "2479d4c1d8a0e13c49cd38d32299f64367c6544f",
   "built_on": "2026-12-04",
   "facts": {
     "court.development.figures": {
@@ -973,6 +973,12 @@
       "value": 14,
       "tag": "MEASURED",
       "what": "of the 24 Relate capability families, the ones the judged path uses",
+      "source": "uv run python scripts/relate_footprint.py"
+    },
+    "relate.capability_families_in_code": {
+      "value": 12,
+      "tag": "MEASURED",
+      "what": "of those, the ones code on the judged path uses; the rest are only in README commands",
       "source": "uv run python scripts/relate_footprint.py"
     },
     "rules.eras": {

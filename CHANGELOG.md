@@ -5505,3 +5505,11 @@ One entry per change: what changed, why, and how it was checked.
   - The allowlist holds the ontology, the engine's reason text and the phones' copies of it, which sit inside the engine digest and the committed stores and change in the next engine change. It also holds records kept as they were: the recorded MCP session, the vector family names, the rules hash logs and this changelog.
 - Why: the plan audit found the phrase claimed more than the evidence shows.
 - Checked: `tests/test_check_wording.py`, plus the CLI tests that pin the mode line and the mark. The exports changed only in their note, the store files didn't change, and the refusal catalog was regenerated.
+
+### Say which of the 14 Relate families the code uses
+
+- What: `scripts/relate_footprint.py` still finds 14 of Relate's 24 capability families on the judged path, and now says that 12 are in the code and 2 are only in the README's command lines: agent skill (`relate skill install`) and Bolt or HTTP (`relate serve --http`). Tests run both of those lines.
+  - `facts/FACTS.json` gains `relate.capability_families_in_code`, and the fact sheet a row for it.
+  - The README and `docs/relate-notes.md` give the split and name the two.
+- Why: the plan audit found the 14 counted two families that only README command lines show.
+- Checked: `tests/test_readme.py` and `tests/test_relate_notes.py` build their expected sentence from the footprint's own split. `make_facts.py`, the fact sheet and `verify.py` agree.

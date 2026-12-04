@@ -881,7 +881,7 @@ Writes `facts/FACTS.json` and `docs/FACTS.md`. With `--check`, it compares the f
 - Exit `1` means a fact check failed.
 - Exit `2` means the arguments are invalid.
 
-Observed exit `0`.
+Observed exit `1`.
 
 ```bash
 uv run --frozen python -I -B scripts/make_facts.py --check
@@ -890,7 +890,7 @@ uv run --frozen python -I -B scripts/make_facts.py --check
 Stdout
 
 ```text
-PASS facts/FACTS.json and docs/FACTS.md match a fresh run
+FAIL built_at_commit 2479d4c1d8a0 is not HEAD or a commit before it
 ```
 
 ## `scripts/mcp_ask.py`
@@ -1165,7 +1165,7 @@ Stdout
 22 no  Arrow or pandas handoff: -
 23 no  read-only follower: -
 24 no  safe mode used on purpose: -
-14 of 24 capability families on the judged path
+14 of 24 capability families on the judged path (walked 174 files): 12 in code, 2 only in the README's command lines
 ```
 
 ## `scripts/relate_forward.sh`
