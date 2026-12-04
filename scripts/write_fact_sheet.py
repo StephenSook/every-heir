@@ -132,6 +132,24 @@ FACT_ROWS: list[tuple[str, list[tuple[str, str]]]] = [
         ],
     ),
     (
+        "What a one-level lookup misses (first holder's heirs only, against every death)",
+        [
+            (
+                "Reed v. Norman owners a one-level lookup finds",
+                "{flat.reed.one_level_owners} of {flat.reed.owners}",
+            ),
+            (
+                "{flat.reed.multi_path_owner}'s share by a one-level lookup, and after every death",
+                "{flat.reed.multi_path_one_level_share}, and {flat.reed.multi_path_share} by"
+                " {flat.reed.multi_path_paths} paths",
+            ),
+            (
+                "Other settled court families, each with one settled death",
+                "{flat.other_settled_families}",
+            ),
+        ],
+    ),
+    (
         "Time to the first answer (bash scripts/judge-demo.sh in a fresh clone, median of the"
         " saved runs; the check reads the saved record and doesn't time it again)",
         [

@@ -18,6 +18,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
 START, END = "<!-- RESULTS:START -->", "<!-- RESULTS:END -->"
+FLAT_START, FLAT_END = "<!-- FLAT-LOOKUP:START -->", "<!-- FLAT-LOOKUP:END -->"
+WORDS = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
 HEADING = "### Answers the recorded facts support"
 MODEL_NAMES = {"claude-opus-5-5": "Claude Opus 5.5"}
 
@@ -132,6 +134,36 @@ def render_block(facts: dict[str, Any], runs: list[dict[str, Any]], scoring: dic
     return "\n".join(lines)
 
 
+def render_flat(facts: dict[str, Any]) -> str:
+    """The sentence on what a one-level lookup misses, from the flat.* facts."""
+
+    def fact(key: str) -> Any:
+        return facts[key]["value"]
+
+    owners = fact("flat.reed.owners")
+    return "\n".join(
+        [
+            FLAT_START,
+            f"In Reed v. Norman, a one-level lookup of the first holder's heirs finds"
+            f" {fact('flat.reed.one_level_owners')} of the {owners} owners and gives"
+            f" {fact('flat.reed.multi_path_owner')} {fact('flat.reed.multi_path_one_level_share')}."
+            f" Following every death finds all {owners} and gives him"
+            f" {fact('flat.reed.multi_path_share')} by {WORDS[fact('flat.reed.multi_path_paths')]}"
+            f" paths. The other {WORDS[fact('flat.other_settled_families')]} settled court families"
+            " have one death each, so one level is enough there.",
+            FLAT_END,
+        ]
+    )
+
+
+def render_flat_into(readme: str, facts: dict[str, Any]) -> str:
+    if readme.count(FLAT_START) != 1 or readme.count(FLAT_END) != 1:
+        raise ValueError(f"the README needs one {FLAT_START} and one {FLAT_END}")
+    head, rest = readme.split(FLAT_START, 1)
+    _, tail = rest.split(FLAT_END, 1)
+    return head + render_flat(facts) + tail
+
+
 def load(root: Path = ROOT) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
     facts = json.loads((root / "facts" / "FACTS.json").read_text(encoding="utf-8"))["facts"]
     runs = json.loads((records_dir(facts) / "runs.json").read_text(encoding="utf-8"))
@@ -155,7 +187,8 @@ def main(argv: list[str]) -> int:
         print("usage: write_readme_results.py [--path FILE] [--check]", file=sys.stderr)
         return 2
     current = target.read_text(encoding="utf-8")
-    text = render(current, render_block(*load()))
+    inputs = load()
+    text = render_flat_into(render(current, render_block(*inputs)), inputs[0])
     if argv == ["--check"]:
         if current != text:
             print(

@@ -231,6 +231,81 @@ def _store(root: Path, result: cc.Run) -> list[Fact]:
     ]
 
 
+def _flat_lookup(root: Path) -> list[Fact]:
+    """What a one-level lookup misses: the first holder's own heirs, against the owners on each
+    export's last date after every death."""
+    src = (
+        "data/export/*.json: a one-level lookup takes the heirs of the first holder's own death;"
+        " following every death takes the export's owners on its last date"
+    )
+    settled_families: dict[str, dict[str, Any]] = {}
+    for path in sorted((root / "data" / "export").glob("*.json")):
+        if path.name in ("schema.json", "rules-only.json"):
+            continue
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        held = doc["facts"]["held"]
+        settled = [d for d in doc["deaths"] if d.get("settled")]
+        if not held or not doc["expected"] or not settled:
+            continue
+        first, tract = held[0]["person"], held[0]["tract"]
+        base = Fraction(int(held[0]["num"]), int(held[0]["den"]))
+        death = next(d for d in settled if d["person"] == first)
+        last = max(doc["expected"])
+        settled_families[doc["family_id"]] = {
+            "settled": len(settled),
+            "one_level": {
+                s["heir"]: base * Fraction(int(s["num"]), int(s["den"])) for s in death["shares"]
+            },
+            "owners": {r["owner"]: r for r in doc["expected"][last] if r["tract"] == tract},
+            "names": {p["id"]: p["name"] for p in doc["facts"]["people"]},
+        }
+    reed = settled_families.pop(REED)
+    multi = [r for r in reed["owners"].values() if r["paths"] > 1]
+    if len(multi) != 1:
+        raise FactsError(
+            f"expected one Reed v. Norman owner on more than one path, got {len(multi)}"
+        )
+    owner = multi[0]
+    if any(family["settled"] != 1 for family in settled_families.values()):
+        raise FactsError("another settled court family has more than one settled death")
+    return [
+        Fact(
+            "flat.reed.owners", len(reed["owners"]), "Reed v. Norman owners after every death", src
+        ),
+        Fact(
+            "flat.reed.one_level_owners",
+            len(set(reed["owners"]) & set(reed["one_level"])),
+            "of those, owners a one-level lookup of the first holder's heirs finds",
+            src,
+        ),
+        Fact(
+            "flat.reed.multi_path_owner",
+            reed["names"][owner["owner"]],
+            "the Reed v. Norman owner whose share comes down more than one path",
+            src,
+        ),
+        Fact(
+            "flat.reed.multi_path_one_level_share",
+            str(reed["one_level"][owner["owner"]]),
+            "that owner's share by a one-level lookup",
+            src,
+        ),
+        Fact(
+            "flat.reed.multi_path_share",
+            f"{owner['num']}/{owner['den']}",
+            "that owner's share after every death",
+            src,
+        ),
+        Fact("flat.reed.multi_path_paths", owner["paths"], "the paths that share comes down", src),
+        Fact(
+            "flat.other_settled_families",
+            len(settled_families),
+            "other settled court families, each with one settled death",
+            src,
+        ),
+    ]
+
+
 def _footprint(root: Path) -> list[Fact]:
     spec = importlib.util.spec_from_file_location(
         "relate_footprint", root / "scripts" / "relate_footprint.py"
@@ -549,6 +624,7 @@ def collect(root: Path = ROOT) -> dict[str, Fact]:
         *_rerun(result),
         *_store(root, result),
         *_footprint(root),
+        *_flat_lookup(root),
         *_rules(root),
         *_model_test(root),
         *timing,

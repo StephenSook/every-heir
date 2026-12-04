@@ -1,6 +1,6 @@
 {
   "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
-  "built_at_commit": "b07d0a38ab10846a6bdd839834adc549b8a59991",
+  "built_at_commit": "9c11639e33bad4382f072eab8b76345388b3c5fe",
   "built_on": "2026-12-04",
   "facts": {
     "court.development.figures": {
@@ -116,6 +116,48 @@
       "tag": "MEASURED",
       "what": "families encoded from Georgia court opinions",
       "source": "families/*.json"
+    },
+    "flat.other_settled_families": {
+      "value": 4,
+      "tag": "MEASURED",
+      "what": "other settled court families, each with one settled death",
+      "source": "data/export/*.json: a one-level lookup takes the heirs of the first holder's own death; following every death takes the export's owners on its last date"
+    },
+    "flat.reed.multi_path_one_level_share": {
+      "value": "1/2",
+      "tag": "MEASURED",
+      "what": "that owner's share by a one-level lookup",
+      "source": "data/export/*.json: a one-level lookup takes the heirs of the first holder's own death; following every death takes the export's owners on its last date"
+    },
+    "flat.reed.multi_path_owner": {
+      "value": "J. C. Reed",
+      "tag": "MEASURED",
+      "what": "the Reed v. Norman owner whose share comes down more than one path",
+      "source": "data/export/*.json: a one-level lookup takes the heirs of the first holder's own death; following every death takes the export's owners on its last date"
+    },
+    "flat.reed.multi_path_paths": {
+      "value": 2,
+      "tag": "MEASURED",
+      "what": "the paths that share comes down",
+      "source": "data/export/*.json: a one-level lookup takes the heirs of the first holder's own death; following every death takes the export's owners on its last date"
+    },
+    "flat.reed.multi_path_share": {
+      "value": "5/8",
+      "tag": "MEASURED",
+      "what": "that owner's share after every death",
+      "source": "data/export/*.json: a one-level lookup takes the heirs of the first holder's own death; following every death takes the export's owners on its last date"
+    },
+    "flat.reed.one_level_owners": {
+      "value": 1,
+      "tag": "MEASURED",
+      "what": "of those, owners a one-level lookup of the first holder's heirs finds",
+      "source": "data/export/*.json: a one-level lookup takes the heirs of the first holder's own death; following every death takes the export's owners on its last date"
+    },
+    "flat.reed.owners": {
+      "value": 8,
+      "tag": "MEASURED",
+      "what": "Reed v. Norman owners after every death",
+      "source": "data/export/*.json: a one-level lookup takes the heirs of the first holder's own death; following every death takes the export's owners on its last date"
     },
     "graph.nodes": {
       "value": 76,
