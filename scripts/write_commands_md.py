@@ -280,6 +280,32 @@ COMMANDS = (
         example="bash scripts/judge-demo.sh",
     ),
     python_script(
+        "scripts/judge_monitor.py",
+        "",
+        "Check the live page and the README's links the way a judge would open them.",
+        "Reads PAGE_URL, or the README's live demo line, and fetches the page and every README "
+        "link. The project's own links fail on a temporary redirect, a 401 or a 403. Other "
+        "sites' links are only noted. After 2026-12-18 it checks nothing.",
+        (
+            (0, "Every check passed, or the monitor has retired."),
+            (1, "The page or one of the project's own links failed."),
+        ),
+        skip="it fetches the live page and the README's links.",
+    ),
+    python_script(
+        "scripts/judge_path_check.py",
+        "OUTPUT_FILE",
+        "Check what the quick start printed against the README.",
+        "Reads the README and the file holding `bash scripts/judge-demo.sh`'s output. With the "
+        "relate CLI on PATH, the output must end with the README's last lines.",
+        (
+            (0, "The output holds the README's lines."),
+            (1, "A README line is missing from the output."),
+            BAD_ARGS,
+        ),
+        skip="it reads a quick start's output from a file.",
+    ),
+    python_script(
         "scripts/main_green.py",
         "SHA [--runs N] [--branch BRANCH]",
         "Ask GitHub whether the required checks passed for a commit.",
