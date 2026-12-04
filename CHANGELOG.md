@@ -5923,3 +5923,8 @@ One entry per change: what changed, why, and how it was checked.
 - What: the engine digest moved to `c84545bc`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt. The three stores are unchanged.
 - Results: no court family's deaths changed. `core-vectors.json` changes only the after-born assumption line's wording, and every other file only its digests.
 - Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
+
+### Rebuild FACTS and the command guide on 40dcdd9
+
+- What: `facts/FACTS.json`, `docs/FACTS.md` and `docs/fact-sheet.md` are rebuilt on 40dcdd9, and `docs/commands.md` is written fresh on that tree.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
