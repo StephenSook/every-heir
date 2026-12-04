@@ -522,6 +522,14 @@
   in: ["android/scripts/release-android.sh"]
   untested: "A GitHub state: gh release list --repo StephenSook/every-heir printed nothing on 2026-12-04, so no APK is published. The release script that signs it is the proof file. No offline test can read the release list."
   status: WIRED
+- id: phone-worksheet-no-questions
+  surface: "README.md"
+  says: "The web worksheet ends with questions for a lawyer, and the phone worksheets don't."
+  technology: "lawyer questions"
+  proof: "Ask your lawyer: "
+  in: ["web/src/ui/lawyer-questions.ts"]
+  test: "tests/test_web_copy.py::test_only_the_web_worksheet_lists_questions_for_a_lawyer"
+  status: WIRED
 - id: phone-ios-device
   surface: "README.md"
   says: "The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a Galaxy A16."

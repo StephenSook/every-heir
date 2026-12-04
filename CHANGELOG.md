@@ -5008,3 +5008,9 @@ One entry per change: what changed, why, and how it was checked.
   The first two come only when the worksheet shows them, and the list stops at three. "Facts still missing" now comes from one helper, so the questions name the same owners. The page keeps "Not legal advice".
 - Why: from the orchestrator, after the Klarbefund grade: end the worksheet with questions for a lawyer, built from the named refusals and missing facts, and never advice.
 - Checked: `web/src/ui/lawyer-questions.test.ts` covers each mix of conditions, the three-question cap, the name lists, and that every question is a question with no advice words. CI runs it. A Python mirror of the function passed the same cases here. `web/tests/e2e/worksheet-questions.e2e.ts` checks two or three questions after the owners and the limit line, and runs in the orchestrator's build.
+
+### The README says only the web worksheet has the lawyer questions
+
+- What: README.md's phone paragraph adds "The web worksheet ends with questions for a lawyer, and the phone worksheets don't." A new `phone-worksheet-no-questions` ledger row ties it to `web/src/ui/lawyer-questions.ts`, and the fact sheet counts it.
+- Why: the phones run the App Store build, which is frozen, so they don't have the questions. The orchestrator asked for that to be written down.
+- Checked: a new test in `tests/test_web_copy.py` requires the questions in the web code and none in any phone source (Swift, Kotlin, XML, JSON and strings files under the four app folders), and requires the README sentence. It failed on the missing sentence first, then passed. The ledger, README and fact-sheet tests pass (69).
