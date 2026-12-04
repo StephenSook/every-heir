@@ -53,7 +53,9 @@ export function settle(db: RelateDb, x: string): Death {
     for (const relative of simultaneous) relative.status = 'predeceased';
   }
 
-  const reasons = spouses.filter(({ status }) => status === 'unclear').map(() => 'survivorship_unclear');
+  // A spouse born after the death, then one whose survival is unclear, in the engine's order.
+  const reasons = spouses.flatMap(({ status }) => status === 'born_after' ? ['spouse_born_after']
+    : status === 'unclear' ? ['survivorship_unclear'] : []);
   const survivingSpouses = spouses.filter(({ status }) => status === 'survives');
   if (survivingSpouses.length > 1) reasons.push('two_spouses');
   const counts = new Map<string, number>();

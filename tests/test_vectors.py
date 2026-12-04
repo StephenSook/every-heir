@@ -84,3 +84,14 @@ def test_the_writer_checks_the_committed_file(tmp_path: Any) -> None:
     assert json.loads(out.read_text(encoding="utf-8"))["count"] == 4
     with pytest.raises(SystemExit):
         vectors.main(["--count", "0", "--out", str(out)])
+
+
+def test_some_random_vectors_hold_a_spouse_born_after_the_death() -> None:
+    """The page and both phones replay vectors/random.json, so it carries the case too."""
+    doc = json.loads((REPO_ROOT / "vectors" / "random.json").read_text(encoding="utf-8"))
+    hits = [
+        v["family_id"]
+        for v in doc["vectors"]
+        if any("spouse_born_after" in (d.get("codes") or []) for d in v["deaths"])
+    ]
+    assert len(hits) >= 5, hits

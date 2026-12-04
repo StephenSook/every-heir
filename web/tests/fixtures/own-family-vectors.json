@@ -1191,6 +1191,117 @@
           "rachel-norman-reed"
         ]
       }
+    },
+    "spouse_born_after": {
+      "entries": [
+        {
+          "call": "add_person",
+          "args": {
+            "id": "x",
+            "name": "first holder",
+            "died": [
+              "2001-03-01",
+              "2001-03-01"
+            ],
+            "sex": "M"
+          }
+        },
+        {
+          "call": "add_holding",
+          "args": {
+            "person": "x",
+            "tract": "tract",
+            "tract_name": "the home place",
+            "num": 1,
+            "den": 1
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "a",
+            "name": "child a",
+            "died": [
+              "2010-01-01",
+              "2010-01-01"
+            ],
+            "sex": "M"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "a",
+            "parent": "x"
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "s",
+            "name": "spouse of a",
+            "born": [
+              "2011-01-01",
+              "2011-01-01"
+            ],
+            "alive_on": "2012-01-01",
+            "sex": "F"
+          }
+        },
+        {
+          "call": "add_marriage",
+          "args": {
+            "a": "a",
+            "b": "s"
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "g",
+            "name": "grandchild g",
+            "alive_on": "2012-01-01"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "g",
+            "parent": "a"
+          }
+        }
+      ],
+      "settled": [
+        {
+          "person": "x",
+          "era": "ga-ocga-53-2-1",
+          "shares": {
+            "a": "1/1"
+          }
+        },
+        {
+          "person": "a",
+          "refused_codes": [
+            "spouse_born_after"
+          ]
+        }
+      ],
+      "owners": {
+        "2005-01-01": {
+          "a": "1/1"
+        }
+      },
+      "quotes": {
+        "x": {
+          "a": "children-first-degree"
+        }
+      },
+      "assumptions": {
+        "x": [
+          "child a's birth date is not recorded; treated as born before first holder died",
+          "child a is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ]
+      }
     }
   }
 }

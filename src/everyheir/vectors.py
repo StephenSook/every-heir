@@ -130,6 +130,10 @@ def family(rng: random.Random, book: RuleBook) -> dict[str, Any]:
                 grandchild["alive_on"] = ALIVE_ON
                 people.append(grandchild)
                 children.append({"child": grandchild["id"], "parent": child["id"]})
+    # Drawn last, so every earlier draw is unchanged: now and then a living spouse whose
+    # recorded birth comes after the death, which the settle refuses (spouse_born_after).
+    if married and spouse["alive_on"] and rng.random() < 0.06:
+        spouse["born"] = _exact(date.fromisoformat(root["died"][1]) + timedelta(days=1))
     return {
         "people": people,
         "children": children,

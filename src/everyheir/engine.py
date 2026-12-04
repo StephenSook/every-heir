@@ -173,6 +173,7 @@ class Kin:
     depth: int = 0
     sex: str | None = None
     birth_unrecorded: bool = False
+    born: tuple[date, date] | None = None
 
 
 @dataclass(frozen=True)
@@ -843,7 +844,13 @@ class Graph:
         era = era_or_reason
 
         spouses = [
-            Kin(r["id"], r["name"], r["status"], sex=r["sex"])
+            Kin(
+                r["id"],
+                r["name"],
+                r["status"],
+                sex=r["sex"],
+                born=(r["born_from"], r["born_to"]) if r["born_from"] else None,
+            )
             for r in self.query(query("spouses"), x=x)
         ]
         descendants = [
@@ -1412,7 +1419,13 @@ def check_family(
     """Every reason the record cannot be settled under this era. Empty means it can be."""
     reasons: list[Reason] = []
     for s in spouses:
-        if s.status == "unclear":
+        if s.status == "born_after":
+            first, last = s.born or (None, None)
+            when = f"on {first}" if first == last else f"between {first} and {last}"
+            reasons.append(
+                Reason("spouse_born_after", f"{s.name} was born {when}, after {name} died")
+            )
+        elif s.status == "unclear":
             reasons.append(_unclear(s.name, name))
     surviving = [s for s in spouses if s.status == "survives"]
     if len(surviving) > 1:

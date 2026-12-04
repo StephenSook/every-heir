@@ -109,6 +109,7 @@ def _entry(graph: Graph, call: str, a: dict[str, Any]) -> Callable[[], None]:
         return lambda: graph.add_person(
             a["id"],
             a["name"],
+            born=_span(a.get("born")),
             died=_span(a.get("died")),
             alive_on=date.fromisoformat(alive) if alive else None,
             sex=a.get("sex"),

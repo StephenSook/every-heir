@@ -39,12 +39,15 @@ def person(
     id: str,
     name: str,
     *,
+    born: str | None = None,
     died: str | None = None,
     alive: str | None = None,
     sex: str | None = None,
     election: str | None = None,
 ):
     args: dict[str, Any] = {"id": id, "name": name}
+    if born:
+        args["born"] = [born, born]
     if died:
         args["died"] = [died, died]
     if alive:
@@ -267,6 +270,22 @@ CASES: dict[str, dict[str, Any]] = {
         "entries": court_example(),
         "dates": ["1899-12-31", "1921-01-01"],
         "unclear_dates": ["1920-06-01"],
+    },
+    # The first holder's child takes the land, then dies. The child's spouse was born after that
+    # death, so they can't have been married then: the settle refuses the child's death
+    # (spouse_born_after) and the land stays with the child.
+    "spouse_born_after": {
+        "entries": [
+            person("x", "first holder", died="2001-03-01", sex="M"),
+            HOLDING,
+            person("a", "child a", died="2010-01-01", sex="M"),
+            child("a", "x"),
+            person("s", "spouse of a", born="2011-01-01", alive=ALIVE, sex="F"),
+            {"call": "add_marriage", "args": {"a": "a", "b": "s"}},
+            person("g", "grandchild g", alive=ALIVE),
+            child("g", "a"),
+        ],
+        "dates": ["2005-01-01"],
     },
 }
 

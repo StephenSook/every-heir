@@ -4574,3 +4574,35 @@ One entry per change: what changed, why, and how it was checked.
 - What: docs/refusals.md, through `scripts/write_refusals_md.py`, says a death is checked in steps. A missing death date, a rule-era problem or a family deeper than 30 generations is reported first and alone, and the reasons about the heirs show once that is fixed.
 - Why: item 8 of the rival audit. A death whose date range crosses eras and that also has an unclear heir showed only `era_span`. The orchestrator chose to say so rather than change all four engines.
 - Checked: a new refusals test failed first, then passed, and the page's `--check` passes (13 tests).
+
+### Refuse a spouse born after the death (spouse_born_after)
+
+- What:
+  - `cypher/spouses.cypher` labels a spouse whose earliest birth day falls after the decedent's last possible death day `born_after`, the rule `descendants.cypher` applies to children. It also returns the spouse's `born_from` and `born_to`.
+  - Settle refuses such a death with the new code `spouse_born_after`. The Python engine's message names the spouse and the birth date, for example "his widow was born on 1972-01-01, after the decedent ... died". `web/src/engine/settle.ts` gives the same code, in the same order.
+  - `docs/refusals.json` and `docs/refusals.md` carry the wording.
+  - `web/tests/fixtures/own-family-vectors.json` gains the case `spouse_born_after`.
+  - The random vector generator now and then gives a living spouse a birth the day after the death, drawn last so every earlier draw is unchanged. 12 of the 500 vectors in `vectors/random.json` now refuse this way (vector-004, -048, -079, -112, -183, -208, -215, -279, -284, -369, -426, -496).
+  - `fromempty.replay` passes a person's `born` through, so a vector can record one.
+  - A new e2e, `web/tests/e2e/spouse-born-after.e2e.ts`, moves Frady v. Irvin's widow's birth to 1972-01-01 in the Edit sheet and expects the refusal.
+  - A CHANGES-AFTER-SEAL row records the new engine digest, and the prior pending row is resolved to f863079. The full regen ran, and docs/mobile.md's random counts follow (544 settled, 423 refused, 11 codes).
+  - The model test leaves the new code out of the codes it offers (`LATER_CODES`), so the prompts registered in d897c19 stay byte for byte as they were sent.
+- Why: the spouse check ignored birth dates, so a spouse born after the holder died counted as any other spouse and could take a share. The web Edit sheet's "Birth" date, family files and the MCP entry tools can all record a spouse's birth, so a judge could reach it. Reed can't show it, because both spouses are recorded parents of J. C. Reed (born 1883), so `child_born_before_parent` refuses the move first.
+- Checked:
+  - New tests failed first, then passed: the label, the refusal naming the spouse and a date or a range, a spouse born before the death (or with no birth date) still taking, the MCP path, the vector case, the random vectors and the model test's code list.
+  - The regen changed only the engine digest in every court result and export, and every share, refusal and court figure is the same.
+  - Python refuses the Frady edit with `spouse_born_after`.
+  - The e2e and the web parity tests need Node (the parity tests run in CI).
+  - Phone store build 10 runs the earlier digest, and no phone screen can enter a spouse's birth. The Swift and Kotlin settle go to the mobile lane.
+
+### The spouse_born_after vector settles a death before the refusal
+
+- What: the case now starts with a death that settles. The first holder leaves the land to child a, then child a dies, and a's spouse was born after that death, so a's death is refused with `spouse_born_after`.
+- Why: CI's web job failed on the first shape. The page reads an own family's shares only after at least one death settles ("Settle a family before reading its shares."), and the case's only death was the refused one.
+- Checked: the vector test failed on the new shape first, then passed after the regen (`x` gives `a` 1/1, and `a` is refused). The own-family vector tests pass (5). The web test reruns in CI.
+
+### The seal log says the old spouse check ignored birth dates
+
+- What: the CHANGES-AFTER-SEAL row and the spouse_born_after CHANGELOG entry say the old spouse check ignored birth dates, so such a spouse counted as any other spouse. They used to say the spouse took a share.
+- Why: the Codex review on b9b2298 ran the 1950 dower case with the widow born in 1951, where the old engine gave the child 1/1 and the widow nothing. Five of the 12 changed random vectors had already refused that death under the old engine.
+- Checked: the CHANGES-AFTER-SEAL tests pass. Wording only.

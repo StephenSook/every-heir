@@ -157,7 +157,7 @@ after the SHA-256 check:
   tract's owners at the end of each settled death's date range (owner, fraction, path count,
   died unsettled). 11 deaths, 6 settled, owners at 6 dates.
 - The 500 test families in `vectors/random.json` (seed 20261204),
-  the same way: 967 deaths, 556 settled and 411 refused across 10 refusal codes, owners at 556
+  the same way: 967 deaths, 544 settled and 423 refused across 11 refusal codes, owners at 544
   dates.
 - A control: a changed share, a settled death shown as refused, a changed owner row, a missing
   date and a missing death are each reported as one difference.

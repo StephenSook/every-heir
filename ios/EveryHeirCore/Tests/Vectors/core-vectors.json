@@ -241,6 +241,8 @@
      ],
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "mary-h-davis-widow",
        "name": "the widow of J. W. Davis",
        "sex": "F",
@@ -370,6 +372,8 @@
      },
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "frady-widow",
        "name": "his widow",
        "sex": "F",
@@ -541,6 +545,8 @@
      },
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "gigger-husband",
        "name": "her husband (stepfather of her children)",
        "sex": "M",
@@ -971,6 +977,8 @@
      ],
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "nunnally-daughter-husband",
        "name": "the husband of that daughter (grantor to B. M. Jones)",
        "sex": "M",
@@ -1061,6 +1069,8 @@
      ],
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "rena-payton",
        "name": "Rena Payton",
        "sex": "F",
@@ -1166,6 +1176,8 @@
      },
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "rachel-norman-reed",
        "name": "Rachel Norman Reed",
        "sex": "F",
@@ -1453,6 +1465,8 @@
      },
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "jj-reed",
        "name": "J. J. Reed",
        "sex": "M",
@@ -1881,6 +1895,8 @@
      },
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "widow",
        "name": "Widow",
        "sex": "F",
@@ -2022,6 +2038,8 @@
      },
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "widow",
        "name": "Widow",
        "sex": "F",
@@ -2157,6 +2175,8 @@
      },
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "widow",
        "name": "Widow",
        "sex": "F",
@@ -2260,6 +2280,8 @@
      ],
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "widow",
        "name": "Widow",
        "sex": "F",
@@ -2478,6 +2500,8 @@
      },
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "widow",
        "name": "Widow",
        "sex": "F",
@@ -2717,6 +2741,8 @@
      },
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "widow",
        "name": "Widow",
        "sex": "F",
@@ -2926,6 +2952,8 @@
      },
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "widow",
        "name": "Widow",
        "sex": "F",
@@ -3071,6 +3099,8 @@
      ],
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "widow",
        "name": "Widow",
        "sex": "F",
@@ -3154,6 +3184,8 @@
      },
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "widow",
        "name": "Widow",
        "sex": "F",
@@ -3268,6 +3300,8 @@
      },
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "widow",
        "name": "Widow",
        "sex": "F",
@@ -3364,6 +3398,8 @@
      ],
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "widower",
        "name": "Widower",
        "sex": "M",
@@ -3509,6 +3545,8 @@
      },
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "widower",
        "name": "Widower",
        "sex": "M",
@@ -4027,12 +4065,16 @@
      ],
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "spouse-1",
        "name": "Spouse 1",
        "sex": "F",
        "status": "survives"
       },
       {
+       "born_from": null,
+       "born_to": null,
        "id": "spouse-2",
        "name": "Spouse 2",
        "sex": "F",
@@ -4548,6 +4590,8 @@
      ],
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "spouse",
        "name": "Spouse",
        "sex": "F",
@@ -5735,6 +5779,8 @@
      },
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "wife",
        "name": "Wife",
        "sex": "F",
@@ -5876,6 +5922,8 @@
      },
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "husband",
        "name": "Husband",
        "sex": "M",
@@ -6248,6 +6296,8 @@
      ],
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "wife",
        "name": "Wife",
        "sex": "F",
@@ -6325,6 +6375,8 @@
      ],
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "husband",
        "name": "Husband",
        "sex": "M",
@@ -19938,6 +19990,8 @@
      },
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "wife",
        "name": "Wife",
        "sex": "F",
@@ -20040,6 +20094,8 @@
      ],
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "wife",
        "name": "Wife",
        "sex": "F",
@@ -20137,6 +20193,8 @@
      ],
      "spouses": [
       {
+       "born_from": null,
+       "born_to": null,
        "id": "wife",
        "name": "Wife",
        "sex": "F",
@@ -20170,7 +20228,7 @@
    "family": "survivorship-unverified"
   }
  ],
- "engine_sha256": "cedbca133ce93507a514a984bbb6dbd4b1a2b56b855873edf5de95d766bf83f8",
+ "engine_sha256": "064b1be0c38a96e54f448fa9a1b007cf15f9717ef4a9f94fc3e93e2fb3e9ca82",
  "generator": "ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py",
  "int64_max": "9223372036854775807",
  "rationals": {

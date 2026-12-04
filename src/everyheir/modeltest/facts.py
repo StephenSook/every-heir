@@ -247,13 +247,20 @@ def shared_text(case: Case, book: RuleBook) -> str:
     )
 
 
+# Settle codes the engine gained after the model test was registered in d897c19. The registered
+# prompts list the codes an answer may refuse with, so a later code is left out and the prompts
+# stay as they were sent. No held-out case can need one: spouse_born_after needs a spouse's birth
+# date, and no court family records one.
+LATER_CODES = frozenset({"spouse_born_after"})
+
+
 def refusal_codes(book: RuleBook) -> list[tuple[str, str]]:
-    """The codes an answer may refuse with: every code the engine gives when it settles a
-    death, the court check's own, and the reason for each."""
+    """The codes an answer may refuse with: every code the engine gave when it settled a death
+    at registration, the court check's own, and the reason for each."""
     rows = [
         (r["code"], r["reason"])
         for r in refusals.table(book=book)
-        if {"settle", "court_check"} & set(r["when"])
+        if {"settle", "court_check"} & set(r["when"]) and r["code"] not in LATER_CODES
     ]
     return sorted([*rows, *CHECK_CODES.items()])
 
