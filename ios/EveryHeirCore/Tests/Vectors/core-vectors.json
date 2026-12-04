@@ -4359,7 +4359,7 @@
        "Child 1's birth date is not recorded; treated as born before Parent died",
        "Child 1 is treated as a birth child able to inherit from Parent: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
        "Child 2 is treated as a birth child able to inherit from Parent: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
-       "Child 2 was born after Parent died. The record shows the birth within ten months of the death and 120 hours of life after it, and conception before the death is assumed, which a family has no field to record. So under O.C.G.A. 53-2-1(b)(1) Child 2 is treated as a child in being at the death: \"Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;\" (https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html)"
+       "Child 2 was born after Parent died. The record shows the birth before the ten-month anniversary of the death and Child 2 alive at least seven days after the birth, so 120 hours of life with every date on one clock, and conception before the death is assumed, which a family has no field to record. So under O.C.G.A. 53-2-1(b)(1) Child 2 is treated as a child in being at the death: \"Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;\" (https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html)"
       ],
       "era_id": "ga-ocga-53-2-1",
       "person_checked": true,
@@ -20758,7 +20758,7 @@
    "family": "survivorship-unverified"
   }
  ],
- "engine_sha256": "db240a5be94bcf2ee3879d0042eef0e6e020cba2d4c44e906c4c2a19285d1011",
+ "engine_sha256": "c84545bc48929d125dbfaa0e90495aec60f560b6446094ffdadbb1f97c074eca",
  "generator": "ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py",
  "int64_max": "9223372036854775807",
  "rationals": {

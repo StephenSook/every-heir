@@ -5917,3 +5917,9 @@ One entry per change: what changed, why, and how it was checked.
 - Checked:
   - New tests in `tests/test_remote_heirs.py`, `tests/test_engine.py`, `tests/test_rules.py` and `tests/test_law.py`, each from a Codex reproduction. Each failed before its fix.
   - The depth guard was timed on 12, 20, 31 and 32 generations of shared parents.
+
+### Rebuild the outputs for the second round's engine digest
+
+- What: the engine digest moved to `c84545bc`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt. The three stores are unchanged.
+- Results: no court family's deaths changed. `core-vectors.json` changes only the after-born assumption line's wording, and every other file only its digests.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
