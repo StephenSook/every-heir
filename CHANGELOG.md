@@ -5172,3 +5172,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: a Playwright test runs the holdings preset on the judge page (8 rows), adds the late heir on the land (9 owners), and goes back to the judge page. It checks that no result from the old graph shows there, and that a new run gives 9 rows. Undo restoring the land was already checked by `edit.e2e.ts::undo_restores`.
 - Why: from the orchestrator, after the Evidence Atlas grade. Every answer on screen must recompute after an edit or be marked stale, never show the old one as current. By the code, the land, path, worksheet and signature list read the new snapshot, and an edit closes the path. The Ask box is the one place with its own result, so it gets the test.
 - Checked: Node is blocked on my machine. The orchestrator runs this test.
+
+### Exempt the MCP entry server's own codes from the catalog check by name
+
+- What: `tests/test_refusals.py` takes `mcp_server.ENTRY_CODES` and `mcp_server.SCREEN_CODES` out of the codes it expects in `docs/refusals.json`, and asserts they stay out of it.
+- Why: the full suite failed on `already_married`, which the test read as a shipped code missing from the catalog. The entry server's codes stay out of that catalog because both phones bundle it and neither runs the server. The screen codes were only missed by the test's scanner, since they're passed through a variable. Naming the exception makes it a decision the test checks, not something the scanner happens not to see.
+- Checked: `tests/test_refusals.py` and `tests/test_mcp_repeat_marriage.py` pass.
