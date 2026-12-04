@@ -396,9 +396,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   return <>
     {menu}
     <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={shownDate} beforeDeaths={atStart}
-      rows={rows} unclear={unclear} editStopped={notices.length > 0 && !replayMode} />
-    {/* The sealed court check's counts, one tap from the first screen. A private family has none. */}
-    {!privateFamily && <a class="court-chip" href="#/check">{courtChip}</a>}
+      rows={rows} unclear={unclear} editStopped={notices.length > 0 && !replayMode}
+      // The sealed court check's counts, one tap from the first screen. A private family has none.
+      chip={privateFamily ? undefined : <a class="court-chip" href="#/check">{courtChip}</a>} />
     {deaths.filter(({ settled }) => !settled).flatMap((death) => {
       const { person, codes } = death;
       // An own family's stopped death says who each reason is about.

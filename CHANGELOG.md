@@ -5422,6 +5422,12 @@ One entry per change: what changed, why, and how it was checked.
 - Why: CI's `test_page_matches_a_fresh_write_and_check` failed on this branch. I had written the guide while the exports and manifest from the digest regen were still uncommitted, so that one example recorded the dirty tree. `--check` passed locally because the tree was still dirty when it ran.
 - Checked: `scripts/data_unchanged.sh` passes, `write_commands_md.py --check` passes, and `tests/test_commands_doc.py` and `tests/test_commands_doc_stability.py` pass, all on the clean tree.
 
+### Put the court chip on the date line on a desktop
+
+- What: `web/src/ui/AnswerHeadline.tsx` takes the court chip and shows it on the date line on a desktop, at the date's size and at least 24 px tall. On a phone it stays on its own line under the answer at the 44 px tap height, after everything it followed before. CSS hides one copy at each width, so a screen reader meets one link. `web/src/ui/Land.tsx` passes the chip in place of drawing it under the headline.
+- Why: the chip's own line pushed the desktop path panel down. On all three desktop projects, `path.e2e.ts` "desktop path shows the arithmetic without moving the land bar" found the sum 908.69 px down a 900 px window, on main as well as on the path-steps branch. The orchestrator picked the date line, so the chip still sits on the first screen.
+- Checked: a new test in `web/tests/e2e/land.e2e.ts` finds one visible chip link. On a desktop the chip sits inside the date line and is at least 24 px tall. On a phone it sits under the answer and is at least 44 px tall. The path, land, check, phone and motion suites run in the orchestrator's session.
+
 ### Keep the worker running when a data error's ids read like a trap
 
 - What: `web/src/engine/trap.ts` adds `DataError`, for errors this app throws about the family's data or a store answer, and its own `isWasmTrap`, which rules a `DataError` out before it asks the bundle's helper. The worker, the replay, the own-family store, the rules store and the version read all use it. `query()` throws Relate's error text as a `DataError`, `ReplayRefusal` is one, and the path and replay checks whose messages name ids throw one.
