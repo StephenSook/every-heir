@@ -38,6 +38,16 @@ SCREEN_CODES: dict[str, tuple[str, str]] = {
         "Enter only the name, id or date the facts give.",
     ),
 }
+# Codes the entry server gives that neither the engine nor the model test's tools give. Like the
+# screen codes, they stay out of docs/refusals.json.
+ENTRY_CODES: dict[str, tuple[str, str]] = {
+    # The engine takes a marriage twice and later counts the one spouse twice (two_spouses). The
+    # model test's tools are frozen as registered, so this door refuses the repeat.
+    "already_married": (
+        "These two people are already entered as married.",
+        "Enter each marriage once.",
+    ),
+}
 # The longest name, id or tract in the committed families is 86 characters.
 TEXT_LIMIT = 200
 DATA_NOTICE = (
@@ -252,6 +262,12 @@ def _label_entered(
     return reply
 
 
+def _married_already(session: Session, arguments: dict[str, Any]) -> bool:
+    """Whether these two people were already entered as married, in either order."""
+    pair = {arguments["a"], arguments["b"]}
+    return any({m["a"], m["b"]} == pair for m in session.raw["marriages"])
+
+
 def _call_tool(session: Session, name: str, arguments: Any) -> dict[str, Any]:
     try:
         if (screened := _screen_call(name, arguments)) is not None:
@@ -261,6 +277,8 @@ def _call_tool(session: Session, name: str, arguments: Any) -> dict[str, Any]:
             return _refusal("bad_arguments", problem, "Use the tool schema from tools/list.")
         if isinstance(arguments, dict) and (screened := _screen(arguments)) is not None:
             return screened
+        if name == "add_marriage" and _married_already(session, arguments):
+            return _refusal("already_married", *ENTRY_CODES["already_married"])
         return _tool_result(_label_entered(session, name, arguments, session.call(name, arguments)))
     except Exception as error:
         return _refusal(

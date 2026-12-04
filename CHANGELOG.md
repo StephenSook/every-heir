@@ -5147,3 +5147,9 @@ One entry per change: what changed, why, and how it was checked.
   - an unknown era.
 
   The two tract cases failed before the change. Two older tests changed with it: `test_explain_passes_tract_and_date` now uses two real dates instead of an absent tract, and two what-if tests give their fake or real family the tract they name.
+
+### Refuse a marriage entered twice through the MCP entry server
+
+- What: `everyheir mcp` refuses `add_marriage` for two people already entered as married, in either order, with the code `already_married` ("These two people are already entered as married." / "Enter each marriage once."). The code lives in `ENTRY_CODES` beside the screen codes, outside `docs/refusals.json`.
+- Why: from the orchestrator, group C. The engine took the second marriage and counted the one widow twice, so the death refused `two_spouses`. It never doubled a share, but it refused a family that settles. The orchestrator chose client guards over an engine change, which would move the sealed engine digest. The MCP tool is the one door a person can reach this through: the web Edit family sheet has no marriage entry, its "Marry a parent" preset sends one fixed pair, and the own-family form refuses a repeated pair itself. A hand-written family file still reaches the engine as written.
+- Checked: `tests/test_mcp_repeat_marriage.py` enters a widow's marriage, then the same marriage again and reversed. Both are refused with `already_married`, the death still settles, and the widow and the child hold 1/2 each. Before the change the repeat was accepted. The MCP server tests, the replay of every registered arm B run included, still pass.
