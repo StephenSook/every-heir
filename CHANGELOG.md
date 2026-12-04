@@ -5668,6 +5668,17 @@ One entry per change: what changed, why, and how it was checked.
 - Why: the docs name code and tests as evidence, so they need checks that keep those names from rotting.
 - Checked: `tests/test_legal_docs.py` checks that every path the docs cite exists, that every test they name (in either list form) is in the file named, and that every refusal code they cite is in `docs/refusals.json`. It also checks the 53 codes and their split by stage, the sealed 3 of 7, 0 and 4 against `facts/FACTS.json`, that every Justia line says unofficial, and that the README links both. `claims_grep` passes all seven new rows.
 
+### Run the tests in parallel, and give the CI jobs 30 minutes
+
+- What:
+  - CI's tests step runs `uv run pytest -n auto`, with `pytest-xdist==3.8.0` added as a pinned dev dependency. `scripts/ci_local.sh` runs the same command, as `tests/test_ci_config.py` requires.
+  - The `checks` and `web` jobs' `timeout-minutes` go from 15 to 30.
+  - `requirements.txt`, the pip quick start's runtime list, doesn't change.
+- Why: main's last four CI runs took 11.5 to 14.5 minutes, and PR #88's checks job was cancelled at exactly 15 minutes with every test passing (run 47415462756). The suite keeps growing.
+- Checked:
+  - Locally the full suite passes with 4 workers (1769 passed in 212 s) and with 8 (1769 passed in 161 s), against about 440 s on one, and `scripts/data_unchanged.sh` passes after each.
+  - `tests/test_ci_config.py` checks both 30-minute caps, the parallel command and the pinned plugin.
+
 ### Copy the graph with relate pull and relate push, over loopback
 
 - What: `scripts/loopback_copy.py` runs a pull and push round trip on this machine, with no Neo4j server. `relate serve --http` speaks the HTTP Query API v2 that both commands use.
