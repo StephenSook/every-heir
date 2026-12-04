@@ -5009,3 +5009,13 @@ One entry per change: what changed, why, and how it was checked.
 - What: `web/src/engine/ask-guard.ts` finds a variable-length relationship with no upper bound (`[*]`, `[*2..]`, `[*..]`, `[:T*]`), a `{n,}` quantifier, or a `+` or `*` quantifier after a relationship or a path group. It skips comments, strings and backtick names. The worker's Ask handler refuses such a query with the new code `unbounded_path`: "This query follows relationships with no upper bound, so it could run until the engine stops. Add an upper bound, like [*..6]. The app's own path query stops at 30 generations."
 - Why: from the orchestrator's measurement of `ask-runaway.e2e.ts` on 4ecc2ac. `MATCH p = (a)-[*]-(b) RETURN count(p)` stopped the engine after 4.87 s in Chromium and 5.95 s in WebKit, and gave no answer in Firefox within 10 s. In all six projects the next query then failed.
 - Checked: `web/src/engine/ask-guard.test.ts` covers ten unbounded forms and sixteen bounded or path-free ones (strings, comments, backtick names, `{0,30}`, `[*3]`, and arithmetic such as `(a / b) * (c / d)`), and checks that every Ask preset passes. A Python transcription of the same patterns agreed on every case, and none of the 51 committed Cypher files is flagged. CI runs the vitest cases.
+
+### The worker client stops a runaway query and brings the graph back
+
+- What: `web/src/engine/client.ts` keeps a log of the requests that change what the worker holds: `init` with its own copy of the engine bytes, `load_family`, `replay`, `edit`, `undo`, the own-family steps, and `own_view` with commit. An Ask query that runs past 8 seconds, that the person stops (the new `ask_stop` request), or that stops the engine, ends the worker. A new worker gets the log again in order, and the query answers with a named `stopped` refusal:
+  - "That query took longer than 8 seconds, so I stopped it. The graph is ready again."
+  - "You stopped that query. The graph is ready again."
+  - "That query stopped the engine, so I started it again. The graph is ready again."
+  Only when the replay fails does the engine stay stopped, with "The engine stopped. Reload to start it again."
+- Why: from the orchestrator's measurement. A heavy query that stopped or hung the worker left the Ask box dead until a reload, in all six projects.
+- Checked: `web/src/engine/client.test.ts` drives a fake worker. It covers a timeout replaying only the state-changing requests with the engine bytes intact, a query that answers in time, a fatal reply, Stop during a query and with none running, and a replay that fails. CI runs the vitest cases.
