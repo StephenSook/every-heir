@@ -11,7 +11,7 @@ const dates = Object.keys(reed.expected).sort();
 const first = Number(dates[0].slice(0, 4));
 const last = Number(dates.at(-1)!.slice(0, 4));
 
-test('court_family_param_opens_each_export', async ({ page }, testInfo) => {
+test('court_family_param_opens_each_export', async ({ page }) => {
   test.slow();
   const dist = new URL('../../dist/', import.meta.url);
   const receipt = JSON.parse(readFileSync(new URL('build.json', dist), 'utf8')) as BuildReceipt;
@@ -73,7 +73,6 @@ test('court_family_param_opens_each_export', async ({ page }, testInfo) => {
         await expect(card.locator('code')).toHaveText([...new Set(codes)]);
         for (const code of new Set(codes)) await expect(card).toContainText(fixes.get(code)!);
       }
-      if (id === 'brittain-bros-v-davis') await expectAccessible(page, testInfo);
       expect(errors).toEqual([]);
     });
   }
@@ -91,6 +90,16 @@ test('court_family_and_asof_params_work_together', async ({ page }) => {
   await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', '1997-12-31');
   // The address names a date, so the land names it, though the replay's start is the same day.
   await expect(page.locator('.land-case time')).toHaveAttribute('datetime', '1997-12-31');
+});
+
+// Its own test: axe's injected stylesheet is a CSP error in WebKit's console, which the test above
+// counts as a failure.
+test('a_refused_court_family_shows_an_accessible_stop_card', async ({ page }, testInfo) => {
+  await page.goto('./#/?family=brittain-bros-v-davis');
+  await expectReady(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shares are not worked out.');
+  await expect(page.locator('[data-stopped-death]').first()).toBeVisible();
+  await expectAccessible(page, testInfo);
 });
 
 test('unknown_court_family_stops_before_loading_the_engine', async ({ page }) => {
