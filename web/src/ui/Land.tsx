@@ -51,6 +51,21 @@ function asofForYear(year: number, ticks: ReadonlyMap<number, DateTick>) {
   return ticks.get(year)?.asof ?? `${year}-12-31`;
 }
 
+// The slider's first year is the year before the first death. Its date is the day before any
+// recorded death could have happened, so it shows the first holding: December 31 of that year
+// can fall inside a death range (J. J. Reed died between 1898 and 1899), or before anything the
+// family file records (Frady's first death is April 28, 1971).
+function replayStart(firstYear: number, facts: Facts) {
+  const earliest = facts.people.map(({ died_from }) => died_from).filter((day): day is string => !!day).sort()[0];
+  const yearEnd = `${firstYear}-12-31`;
+  if (!earliest) return yearEnd;
+  // An ISO date string parses as UTC with its four-digit year, so the day before is exact.
+  const before = new Date(`${earliest}T00:00:00Z`);
+  before.setUTCDate(before.getUTCDate() - 1);
+  const dayBefore = before.toISOString().slice(0, 10);
+  return dayBefore < yearEnd ? dayBefore : yearEnd;
+}
+
 function peopleOnPaths(paths: Snapshot['paths'], owners: string[]) {
   const people = new Set(owners);
   for (const { owner, lines } of paths) {
@@ -118,10 +133,16 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const { dates, ticksByYear, ticks } = useMemo(() => deathTimeline(facts, deaths, !!privateFamily), [facts, deaths, privateFamily]);
   const unclear = snapshot.unclear.length > 0;
   const rows = unclear ? [] : snapshot.rows;
-  const year = Number(snapshot.asof.slice(0, 4));
   const firstYear = ticks.length ? ticks[0].year - 1 : undefined;
+  const startDate = useMemo(() => firstYear === undefined ? undefined : replayStart(firstYear, facts), [firstYear, facts]);
+  // The replay's first step: the first holding, before any recorded death.
+  const atStart = startDate !== undefined && snapshot.asof === startDate;
+  const year = atStart ? firstYear! : Number(snapshot.asof.slice(0, 4));
   const lastTick = ticks.at(-1);
-  const displayDate = firstYear === undefined ? undefined : snapshot.asof;
+  const shownDate = firstYear === undefined ? undefined : snapshot.asof;
+  // The start names no date: the CLI calls Frady's start before its record, and the shares are
+  // simply the first holding.
+  const displayDate = atStart ? undefined : shownDate;
   const landHref = familyRoute('/', routeFamilyId);
   const worksheetHref = familyRoute('/worksheet', routeFamilyId);
   const reedExamples = !privateFamily && !routeFamilyId;
@@ -214,7 +235,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     setCrossing(undefined);
     const activeDate = reading.current ? wanted.current : snapshot.asof;
     const nextYear = typeof year === 'number' ? year : year(Number(activeDate.slice(0, 4)));
-    const asof = linkedDate ?? asofForYear(nextYear, ticksByYear);
+    const asof = linkedDate ?? (nextYear === firstYear && startDate ? startDate : asofForYear(nextYear, ticksByYear));
     if (asof !== activeDate) setNotices([]);
     wanted.current = asof;
     if (reading.current) return;
@@ -363,7 +384,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
 
   return <>
     {menu}
-    <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={displayDate}
+    <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={shownDate} beforeDeaths={atStart}
       rows={rows} unclear={unclear} editStopped={notices.length > 0 && !replayMode} />
     {deaths.filter(({ settled }) => !settled).flatMap((death) => {
       const { person, codes } = death;
@@ -407,7 +428,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     <WorksheetHref.Provider value={worksheetHref}><LandBar rows={snapshot.rows} asof={displayDate} names={names} newHeir={comparison?.newHeir}
       selected={selected} select={selectOwner} crossing={crossing} childLinks={facts.child_of} lightLines={setJoining}
       finishCrossing={finishCrossing} refusal={unclear ? <AsOfRefusal snapshot={snapshot} people={people} /> : undefined}
-      signatures={<SignatureList snapshot={snapshot} people={people} />}
+      signatures={<SignatureList snapshot={snapshot} people={people} beforeDeaths={atStart} />}
       family={(patterns) => <FamilyCards facts={facts} asof={snapshot.asof} rows={rows} patterns={patterns} newHeir={comparison?.newHeir}
         selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} choose={unclear ? undefined : selectOwner} />}
       path={!unclear && selected && <PathView key={selected} owner={selected} snapshot={snapshot}
@@ -415,7 +436,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         childLinks={privateFamily ? facts.child_of : undefined}
         courtFamilyId={edited || privateFamily ? undefined : family.family_id}
         close={closePath} />}>
-      {displayDate && <DateSlider ticks={ticks} asof={displayDate} choose={(year) => {
+      {shownDate && <DateSlider ticks={ticks} asof={atStart ? `${firstYear}-12-31` : shownDate} choose={(year) => {
         setReplayMode(undefined);
         void choose(year);
       }} />}

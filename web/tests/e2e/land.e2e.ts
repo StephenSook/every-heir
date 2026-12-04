@@ -379,8 +379,8 @@ test('owners_read_in_one_order_everywhere', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(opener).toBeFocused();
 
-  await page.getByRole('slider', { name: 'Year' }).press('Home');
-  // The engine refuses an unclear date.
+  // December 31, 1898 is inside J. J. Reed's death range, and the engine refuses an unclear date.
+  await page.evaluate((date) => { location.hash = `#/?asof=${date}`; }, `${first - 1}-12-31`);
   const refusal = page.getByRole('alert').filter({ hasText: 'as_of_unclear' });
   await expect(refusal).toHaveAttribute('data-holdings-asof', `${first - 1}-12-31`);
   // No shares are known on that date, so the signature list gives no count.
@@ -437,5 +437,23 @@ test('signature_list_shows_its_limit_line', async ({ page, viewport }, testInfo)
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
     await expect(page.getByRole('button', { name: /^Whose signature \(\d+\)$/ })).toBeFocused();
+  }
+});
+
+test('the replay start is the original holding, before any recorded death, for every court family', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Frady's first death is April 28, 1971: December 31, 1970 is before anything its file records.
+  for (const [route, startYear] of [['./', 1898], ['./#/?family=frady-v-irvin', 1970]] as const) {
+    await page.goto(route);
+    await expectReady(page);
+    await page.getByRole('button', { name: `Replay from ${startYear}`, exact: true }).click();
+    await expect(page.locator('.land-case').getByText('Before any recorded death', { exact: true })).toBeVisible();
+    await expect(page.locator('.land-case time')).toHaveCount(0);
+    await expect(page.getByRole('slider', { name: 'Year' })).toHaveValue(String(startYear));
+    await expect(page.getByRole('list', { name: 'Original owners of the tract' })).toBeVisible();
+    await expect(page.locator('.signature-table caption')).toHaveText('Original owners');
+    // The next death still reads its own date.
+    await page.getByRole('button', { name: 'Next death', exact: true }).click();
+    await expect(page.locator('.land-case time')).toHaveCount(1);
   }
 });

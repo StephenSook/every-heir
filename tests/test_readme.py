@@ -183,7 +183,7 @@ def test_the_pitch_opens_the_readme_and_each_part_is_on_the_page() -> None:
     # whose signature it may need: the signature list, opened from the land bar
     signatures = (ui / "SignatureList.tsx").read_text(encoding="utf-8")
     assert "export function SignatureList" in signatures and ">Whose signature<" in signatures
-    assert "signatures={<SignatureList snapshot={snapshot} people={people} />}" in land
+    assert "signatures={<SignatureList snapshot={snapshot} people={people}" in land
 
 
 def test_the_raw_relate_line_says_it_skips_the_unclear_check() -> None:
