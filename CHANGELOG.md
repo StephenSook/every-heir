@@ -5098,3 +5098,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `docs/JUDGES.md` adds "Without uv, run `.venv-pip/bin/python scripts/verify.py` after step 2." to the verifier paragraph, and "Without uv, use `.venv-pip/bin/everyheir` in place of `uv run everyheir`." to step 3.
 - Why: from the Codex whole-repo pass on 50da4d5. Step 2 asks only for bash and Python 3.12, and `judge-demo.sh` builds `.venv-pip` when uv is missing, but steps 2 and 3 then went on with `uv run`.
 - Checked: a scratch venv with only what the fallback installs (`relate-db` 1.5.0 and the project, no uv) ran `scripts/verify.py` to "verify: PASS (0 failed)" and `everyheir holdings --family reed-v-norman --asof 1920-12-31` to J. C. Reed's rows. A new test in `tests/test_judges.py` requires both sentences. It failed first, then passed.
+
+### The MCP server tells any client what leaves and what the entry tools don't ask
+
+- What: `initialize` in `src/everyheir/mcp_server.py` now ends with `ENTRY_NOTICE`: "Every name, date and share an agent enters or reads here goes to its model provider, which may keep the conversation. The entry tools take each child link as the facts state it and don't ask whether the child can inherit." README.md adds "They also say that what an agent enters or reads goes to its model provider, and that the entry tools don't ask whether a child can inherit.", with a new `family-entry-notice` ledger row. The tool list stays the registered one.
+- Why: from the Codex whole-repo pass on 50da4d5. The README gave both warnings, but a generic MCP client only saw "Georgia only, not legal advice" and the data notice.
+- Checked: a new test in `tests/test_mcp_screen.py` failed first, then passed. The initialize test in `tests/test_mcp_server.py` expects the full instructions. `claims_grep.py` exits 0, and the MCP, ledger, fact-sheet and README tests pass (122).

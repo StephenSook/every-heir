@@ -227,7 +227,7 @@ def test_the_server_says_entered_text_is_data(session: Session) -> None:
         {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}, session
     )
     assert init
-    assert init["result"]["instructions"].endswith(mcp_server.DATA_NOTICE)
+    assert mcp_server.DATA_NOTICE in init["result"]["instructions"]
 
 
 def test_the_screen_runs_in_linear_time() -> None:
@@ -244,3 +244,17 @@ def test_the_screen_runs_in_linear_time() -> None:
         mcp_server.INSTRUCTION.search(padded)
         mcp_server.TOOL_NAME.search(padded)
         assert time.perf_counter() - start < 0.5, padded[:20]
+
+
+def test_the_server_says_what_leaves_and_what_it_doesnt_ask(session: Session) -> None:
+    """A generic MCP client gets the two warnings the README gives: the agent's model provider
+    receives what it enters and reads, and the entry tools don't ask whether a child can
+    inherit."""
+    init = mcp_server._handle_request(
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}, session
+    )
+    assert init
+    said = init["result"]["instructions"]
+    assert mcp_server.DATA_NOTICE in said and said.endswith(mcp_server.ENTRY_NOTICE)
+    assert "model provider" in mcp_server.ENTRY_NOTICE
+    assert "don't ask whether the child can inherit" in mcp_server.ENTRY_NOTICE
