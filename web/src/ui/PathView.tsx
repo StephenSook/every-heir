@@ -50,14 +50,15 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const holdings = rows.filter((row) => row.owner === owner);
-  const chains = paths.filter((path) => path.owner === owner).flatMap(({ tract, lines }) => {
+  // One path in the graph's own notation: the tract, its first holder, and each PASSED_TO share.
+  const chain = (tract: string, { start, initial, steps }: Snapshot['paths'][number]['lines'][number]) => {
     const tractName = tracts.find(({ id }) => id === tract)?.name ?? tract;
-    return lines.map(({ start, initial, steps }) => {
-      const origin = `(${tractName})<-[:HELD ${fraction(initial)}]-(${names.get(start) ?? start})`;
-      const transfers = steps.map(({ to, share }) => `-[:PASSED_TO ${fraction(share)}]->(${names.get(to) ?? to})`);
-      return [origin, ...transfers].join('');
-    });
-  });
+    const origin = `(${tractName})<-[:HELD ${fraction(initial)}]-(${names.get(start) ?? start})`;
+    const transfers = steps.map(({ to, share }) => `-[:PASSED_TO ${fraction(share)}]->(${names.get(to) ?? to})`);
+    return [origin, ...transfers].join('');
+  };
+  const chains = paths.filter((path) => path.owner === owner)
+    .flatMap(({ tract, lines }) => lines.map((line) => chain(tract, line)));
 
   useLayoutEffect(() => {
     const panel = dialog.current!;
@@ -95,6 +96,7 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
           const { transfers, factors, product } = formatPathLine(line, names);
           return <section class="path-line" key={i}>
             <h3>Line {i + 1}</h3>
+            <p class="path-chain"><code data-path-chain="">{chain(holding.tract, line)}</code></p>
             <p class="path-origin">{names.get(start) ?? start} <strong>{fraction(initial)}</strong></p>
             {steps.length === 0 ? <p class="path-original">{childLinks ? 'Original holding entered for this family.' : 'Original holding from the court record.'}</p>
               : <ol role="list" aria-label={`Line ${i + 1} transfers`}>

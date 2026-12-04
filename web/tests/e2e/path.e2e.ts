@@ -448,6 +448,10 @@ test('holdings_disclosure_leads_with_the_match_lines_and_the_path', async ({ pag
     }
     expectedChains.push(chain);
   }
+  // Each line also shows its own chain under its heading, outside the closed disclosure.
+  const lineChains = pathLines.locator('[data-path-chain]');
+  await expect(lineChains).toHaveText(expectedChains);
+  expect(await lineChains.evaluateAll((codes) => codes.some((code) => code.closest('details')))).toBe(false);
   const chains = disclosure.locator('pre code').nth(1);
   await expect(chains).toBeVisible();
   await expect(chains).toHaveAttribute('data-holdings-chains', '');

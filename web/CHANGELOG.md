@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- Each line of a share path shows its chain in the graph's notation under its heading, for example (the premises)<-[:HELD 1/1]-(J. J. Reed)-[:PASSED_TO 1/2]->(J. C. Reed), not only inside the closed "How the graph worked this out".
 - The browser tests take their first port from E2E_PORT (default 4173; the static servers use the next two), so two checkouts can run the suite at once.
 - The page links its manifest with crossorigin="use-credentials", so Chrome can fetch it from a preview behind a login and offer to install the app.
 - In a desktop window too short for the bar and the start of the path together, choosing an owner scrolls to the path instead of the bar.
