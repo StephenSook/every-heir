@@ -58,7 +58,7 @@ export function JudgePage({ revealHood, live, ask }: { revealHood: boolean; live
         <p>Press Try the 1899 court death, or enter a family.</p>
       </li>
     </ol>
-    {ask && <AskGraph scope={`${ask.family}|${ask.asof}`} send={ask.send} defaults={{
+    {ask && <AskGraph scope={`${ask.family}|${ask.asof}`} send={ask.send} people={ask.facts.people.map(({ id }) => id)} defaults={{
       tract: ask.facts.tracts.length === 1 ? ask.facts.tracts[0].id : undefined,
       as_of: ask.asof,
       x: ask.facts.people.some(({ id }) => id === reedDecedent) ? reedDecedent : undefined,

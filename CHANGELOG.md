@@ -5380,3 +5380,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `web/tests/e2e/ask.e2e.ts` gets back the `});` that closes "the Ask results keep each cell on one line and scroll sideways on a phone".
 - Why: merging main into this branch put two tests that ended with the same line on either side of one conflict, and the resolution kept that line once. The orchestrator's typecheck stopped at line 172 with `'}' expected`, and Playwright with a syntax error, before any test ran.
 - Checked: a bracket count of the whole file with strings, comments and regular expressions stripped gives braces 75 and 75, parentheses 255 and 255, and six top-level tests that end at depth 0. No e2e file holds a conflict marker.
+
+### Link each person id in an Ask result to that person's paths
+
+- What: on the Judge page, a result cell in Ask the graph that holds exactly one of the family's person ids is a link to `#/owner/<id>?asof=<date>`. That opens the land with that person's paths. The date is the `$as_of` the query ran with, or the graph's own date when the query has none. A value that isn't a date is left out of the link. `web/src/ui/JudgePage.tsx` passes the family's person ids, and names, shares and other cells stay plain text.
+- Why: from the orchestrator's group D, slimmed for the freeze. A query's answer names people by id, and the land is where their shares and paths are. Links on the judge page were picked over outlining people on the land, which would have changed what the film shows.
+- Checked: `web/src/ui/ask-graph.test.ts` checks `personLink` (the date, an id that needs encoding, a value that isn't a date). A new test in `web/tests/e2e/ask.e2e.ts` opens Reed at 1919 and runs the holdings question. It checks that only the owner column links, one per row, that `jc-reed` links to `#/owner/jc-reed?asof=1919-12-31`, and that the link opens J. C. Reed's paths.

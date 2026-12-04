@@ -25,19 +25,27 @@ export function queryParameters(statement: string): string[] {
   return [...names];
 }
 
+// A person's paths on the land, on the date the query read when it read one.
+export function personLink(id: string, asof: string | undefined): string {
+  const date = asof && /^\d{4}-\d{2}-\d{2}$/.test(asof) ? `?asof=${asof}` : '';
+  return `#/owner/${encodeURIComponent(id)}${date}`;
+}
+
 function cellText(value: unknown): string {
   if (value === null || value === undefined) return 'null';
   if (typeof value !== 'object') return String(value);
   return JSON.stringify(value, (_key, item: unknown) => typeof item === 'bigint' ? item.toString() : item);
 }
 
-export function AskGraph({ defaults, send, scope = '' }: {
+export function AskGraph({ defaults, send, scope = '', people = [] }: {
   defaults: Readonly<Record<string, string | undefined>>;
   send: (request: AskRequest) => Promise<WorkerResponse>;
   // The family and date the graph holds. A result shows only for the scope it was read in, so a
   // new family or date never shows rows from another graph, not even for one render, and a reply
   // still on its way for the old scope never shows. The question stays, so it can be run again.
   scope?: string;
+  // The family's person ids. A result cell holding exactly one links to that person's paths.
+  people?: readonly string[];
 }) {
   const id = useId();
   const [statement, setStatement] = useState('');
@@ -45,8 +53,9 @@ export function AskGraph({ defaults, send, scope = '' }: {
   const [preset, setPreset] = useState('');
   const note = preset ? presetNotes[preset] : undefined;
   const [overrides, setOverrides] = useState<Record<string, string>>({});
-  const [read, setRead] = useState<{ scope: string; reply: AskResponse }>();
+  const [read, setRead] = useState<{ scope: string; reply: AskResponse; asof?: string }>();
   const result = read?.scope === scope ? read.reply : undefined;
+  const persons = useMemo(() => new Set(people), [people]);
   const [running, setRunning] = useState(false);
   const names = useMemo(() => queryParameters(statement), [statement]);
   const fields = names.map((name) => ({
@@ -79,11 +88,13 @@ export function AskGraph({ defaults, send, scope = '' }: {
     setRead(undefined);
     setRunning(true);
     const asked = scope;
+    // The date a person link opens: the one the query read, or the graph's own.
+    const asof = fields.find(({ name }) => name === 'as_of')?.value ?? defaults.as_of;
     try {
       const reply = await send({
         kind: 'ask', statement, parameters: Object.fromEntries(fields.map(({ name, value }) => [name, value])),
       });
-      if (reply.kind === 'ask_result' || reply.kind === 'ask_error') setRead({ scope: asked, reply });
+      if (reply.kind === 'ask_result' || reply.kind === 'ask_error') setRead({ scope: asked, reply, asof });
       else throw new Error(reply.kind === 'fatal' ? reply.message : 'The query did not return a result.');
     } catch (error) {
       setRead({ scope: asked, reply: { kind: 'ask_error', code: 'query_error',
@@ -138,7 +149,11 @@ export function AskGraph({ defaults, send, scope = '' }: {
           <table class="record-table" aria-labelledby={`${id}-results`}>
             <thead><tr>{result.columns.map((column, index) => <th key={index} scope="col">{column}</th>)}</tr></thead>
             <tbody>{result.rows.map((row, index) => <tr key={index}>
-              {result.columns.map((column, cell) => <td key={cell}>{cellText(Object.hasOwn(row, column) ? row[column] : null)}</td>)}
+              {result.columns.map((column, cell) => {
+                const value = Object.hasOwn(row, column) ? row[column] : null;
+                return <td key={cell}>{typeof value === 'string' && persons.has(value)
+                  ? <a href={personLink(value, read?.asof)}>{value}</a> : cellText(value)}</td>;
+              })}
             </tr>)}</tbody>
           </table>
         </div>}
