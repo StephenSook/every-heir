@@ -6,7 +6,8 @@
         <key> prepare 8 [--replace-screenshots] [--dry-run] [--path A|B] [--plan-submit]
         [--cancel-submission <review submission id>] [--submit]
 
-`survey` reads the store version in ios/project.yml. `prepare` finds or creates its draft.
+`survey` reads the store version in ios/project.yml, from draft through App Review. `prepare`
+finds or creates its draft.
 It reads the en-US text from the checked listing, with What's New for updates. It sets manual
 release, the listing metadata, screenshots, review details, free pricing, availability and the
 build. It reads the writes back.
@@ -64,6 +65,17 @@ REJECTED = "DEVELOPER_REJECTED"
 IN_REVIEW = "WAITING_FOR_REVIEW"
 # A version in a draft review submission that was never sent.
 READY = "READY_FOR_REVIEW"
+# survey only reads, so it reports a version at any step from draft to App Review's answer.
+SURVEY_STATES = (
+    DRAFT,
+    READY,
+    IN_REVIEW,
+    "IN_REVIEW",
+    "PENDING_DEVELOPER_RELEASE",
+    "REJECTED",
+    "METADATA_REJECTED",
+    REJECTED,
+)
 # No list this script reads comes near this many pages: more means a broken next link.
 MAX_PAGES = 50
 # The cancel and the submit wait at most CANCEL_POLLS reads, CANCEL_WAIT seconds apart.
@@ -258,9 +270,11 @@ def create_version(number: str, *, dry_run: bool) -> Body | None:
     return read
 
 
-def app_info(*, locked_ok: bool = False) -> Body:
+def app_info(*, locked_ok: bool = False, read_only: bool = False) -> Body:
     """The one editable app info. A dry run with --path may plan against the one locked app
-    info, because releasing or developer-rejecting version 1.0 is a step a person takes first."""
+    info, because releasing or developer-rejecting version 1.0 is a step a person takes first.
+    A read-only caller also takes a version's locked app info while App Review has it: the one
+    app info that is not the live one."""
     infos = all_of(f"/v1/apps/{APP_ID}/appInfos", "app infos")
     editable = [
         # A developer-rejected version's app info is editable again, which is what path B uses.
@@ -268,6 +282,10 @@ def app_info(*, locked_ok: bool = False) -> Body:
         for i in infos
         if i["attributes"].get("state") in (None, "PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED")
     ]
+    if not editable and read_only:
+        pending = [i for i in infos if i["attributes"].get("state") != "READY_FOR_DISTRIBUTION"]
+        if len(pending) == 1:
+            return pending[0]
     if not editable and locked_ok and len(infos) == 1:
         say(
             f"plan: the app info is {infos[0]['attributes'].get('state')} now. This plan assumes "
@@ -299,7 +317,7 @@ def shown(value: object) -> str:
     return repr(value)
 
 
-def survey(version_string: str | None = None, *, states: tuple[str, ...] = (DRAFT,)) -> None:
+def survey(version_string: str | None = None, *, states: tuple[str, ...] = SURVEY_STATES) -> None:
     number = version_string or marketing_version()
     v = version(all_of(VERSIONS, "versions"), number, states=states)
     if v is None:
@@ -341,7 +359,7 @@ def survey(version_string: str | None = None, *, states: tuple[str, ...] = (DRAF
                 for s in shots
             ]
             say(f"  screenshot set {shot_set['attributes']['screenshotDisplayType']}: {states}")
-    info = app_info()
+    info = app_info(read_only=True)
     say(f"app info {info['id']}: state {info['attributes'].get('state')}")
     iloc = localization(f"/v1/appInfos/{info['id']}/appInfoLocalizations", "app text")
     if iloc is not None:
