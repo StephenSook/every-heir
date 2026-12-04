@@ -77,9 +77,12 @@ def test_readme_says_where_the_android_apk_stands() -> None:
     paragraph = next((text for text in paragraphs if text.startswith(start)), "")
     phone_apps = " ".join(paragraph.split())
     # Until the repository goes public it isn't published; the flip adds the release link.
-    assert re.search(r"\bAndroid app\b.*\bThe signed APK isn't published yet\.", phone_apps), (
-        "The phone apps paragraph must say where the signed Android APK stands."
+    assert re.search(r"\bAndroid app\b.*\bThe Android APK is not published yet\.", phone_apps), (
+        "The phone apps paragraph must say where the Android APK stands."
     )
+    # Only what has a record: the 1.0 approval, not a later version's review.
+    assert "Apple approved the iPhone app (version 1.0, build 6) on December 3, 2026." in phone_apps
+    assert "in review" not in phone_apps
 
 
 def test_scan_reports_planted_claims(tmp_path: Path) -> None:

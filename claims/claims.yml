@@ -476,11 +476,19 @@
   status: WIRED
 - id: phone-ios-build6-approved
   surface: "README.md"
-  says: "The iPhone app is in Apple review: Apple approved version 1.0 on December 3, 2026, and version 1.1 is in review now."
+  says: "Apple approved the iPhone app (version 1.0, build 6) on December 3, 2026."
   technology: "App Review"
   proof: "Apple approved build 6 on December 3, 2026."
   in: ["docs/mobile.md"]
   untested: "An App Store Connect state. docs/mobile.md holds what App Store Connect showed, and no offline test can read it."
+  status: WIRED
+- id: phone-ios-not-on-store
+  surface: "README.md"
+  says: "It is not on the App Store yet."
+  technology: "App Store release"
+  proof: "version 1.0 as `PENDING_DEVELOPER_RELEASE`, with manual release"
+  in: ["docs/mobile.md"]
+  untested: "An App Store Connect state. After the approval, docs/mobile.md records version 1.0 waiting for a manual release, and no offline test can read it."
   status: WIRED
 - id: phone-android-kotlin
   surface: "README.md"
@@ -506,13 +514,13 @@
   in: ["android/relate-android.lock"]
   test: "android/scripts/ci-local-android.sh::aar-fetch-ctl"
   status: WIRED
-- id: phone-android-signed
+- id: phone-android-unpublished
   surface: "README.md"
-  says: "The signed APK isn't published yet."
+  says: "The Android APK is not published yet."
   technology: "Android release"
   proof: "apksigner\" verify"
   in: ["android/scripts/release-android.sh"]
-  test: "android/scripts/release-android.sh::apk-signature"
+  untested: "A GitHub state: gh release list --repo StephenSook/every-heir printed nothing on 2026-12-04, so no APK is published. The release script that signs it is the proof file. No offline test can read the release list."
   status: WIRED
 - id: phone-ios-device
   surface: "README.md"

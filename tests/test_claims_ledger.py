@@ -294,4 +294,6 @@ def test_only_claims_no_test_can_check_go_untested() -> None:
         "phone-android-devices",
         "phone-apk-internet-fails",
         "ai-use-held-out-model",
+        "phone-android-unpublished",
+        "phone-ios-not-on-store",
     }

@@ -4838,3 +4838,11 @@ One entry per change: what changed, why, and how it was checked.
 - What: a new `ai-use-held-out-model` row in `claims/claims.yml` ties the README's held-out agent sentence to `"encoded_by": "held-out agent"` in `families/bell-v-carter.json`. Its untested reason says where the model comes from: the orchestrator session log, verified 2026-12-04, in which every reply of the held-out agent names claude-opus-5-5. The pinned untested set in `tests/test_claims_ledger.py` adds the row, and the fact sheet now counts 115 ledger rows.
 - Why: the orchestrator confirmed the model from that session log after the Codex review of PR #55 found the family files name no model. No session id or private path goes in the repo.
 - Checked: the ledger test failed with the id pinned and no row, then passed. `claims_grep.py`, `verify.py`, `make_facts.py --check` and `write_commands_md.py --check` exit 0, and the ledger and fact-sheet tests pass (37).
+
+### The phone section states only the release states on record
+
+- What: README.md's phone paragraph now says "Apple approved the iPhone app (version 1.0, build 6) on December 3, 2026. It is not on the App Store yet." and "The Android APK is not published yet." The "version 1.1 is in review now" line is gone. In `claims/claims.yml`:
+  - the iPhone row is split in two, the second citing docs/mobile.md's record of version 1.0 waiting for a manual release;
+  - the Android row becomes `phone-android-unpublished`, and its untested reason records that `gh release list --repo StephenSook/every-heir` printed nothing on 2026-12-04.
+- Why: approved by the orchestrator after the Codex review of PR #55. No record backed the 1.1 review, and `apksigner verify` passes on a published APK too. The flip step replaces both lines with the real links.
+- Checked: `tests/test_no_play_store_claims.py` requires the new lines and no "in review", and the pinned untested set adds the two rows. Both failed first, then passed. `claims_grep.py`, `verify.py` and `write_commands_md.py --check` exit 0, and the ledger, README and fact-sheet tests pass (59).
