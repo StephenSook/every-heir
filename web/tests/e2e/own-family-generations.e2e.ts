@@ -41,6 +41,16 @@ async function enterFamily(page: Page, entries: Entry[]) {
     await row.getByRole('combobox', { name: 'Survival evidence' }).selectOption(args.died ? 'died' : 'alive');
     await row.getByLabel('Evidence date').fill(args.died ? (args.died as string[])[0] : String(args.alive_on));
   }
+  // Each marriage: the person picked under "Married to", the spouse and the spouse's sex.
+  const sexes = new Map(people.map(({ args }) => [String(args.id), String(args.sex ?? '')]));
+  const marriages = entries.filter(({ call }) => call === 'add_marriage');
+  for (const [index, { args }] of marriages.entries()) {
+    await page.getByRole('button', { name: 'Add a marriage' }).click();
+    const row = page.getByRole('group', { name: `Marriage ${index + 1}`, exact: true });
+    await row.getByRole('combobox', { name: 'Married to' }).selectOption({ label: name.get(String(args.a))! });
+    await row.getByRole('combobox', { name: 'Surviving spouse' }).selectOption({ label: name.get(String(args.b))! });
+    await row.getByRole('combobox', { name: "Spouse's sex" }).selectOption(sexes.get(String(args.b))!);
+  }
   const links = entries.filter(({ call }) => call === 'add_child');
   for (const [index, { args }] of links.entries()) {
     await page.getByRole('button', { name: 'Add a child link' }).click();
@@ -163,4 +173,38 @@ test('the 1899 example names the 1920 death it cannot settle without claiming no
     { exact: true },
   )).toBeVisible();
   await expect(page.getByText(reasons.get('no_heirs_in_scope')!)).toHaveCount(0);
+});
+
+for (const name of ['holders_widow', 'heirs_widow', 'both_widows', 'heir_no_spouse_entered']) {
+  test(`${name}: each marriage counts only at the death of the person it was entered for`, async ({ page }) => {
+    const { entries, owners } = vectors.cases[name];
+    await page.goto('./');
+    await expectReady(page);
+    await enterFamily(page, entries);
+    await page.getByRole('button', { name: 'Work out shares', exact: true }).click();
+    const dates = Object.keys(owners).sort();
+    for (const [index, asof] of [...dates].reverse().entries()) {
+      if (index) await page.getByRole('button', { name: 'Previous death', exact: true }).click();
+      await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', asof);
+      expect(await ownersOnScreen(page)).toEqual(byName(entries, owners[asof]));
+    }
+  });
+}
+
+test("the worksheet says when an heir's death assumes no spouse survived", async ({ page }) => {
+  const line = 'No surviving spouse was entered for child b. This assumes none survived.';
+  for (const [name, count] of [['heir_no_spouse_entered', 1], ['heirs_widow', 0]] as const) {
+    await page.goto('./');
+    await expectReady(page);
+    await enterFamily(page, vectors.cases[name].entries);
+    await page.getByRole('button', { name: 'Work out shares', exact: true }).click();
+    await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', '2005-06-01');
+    await page.getByRole('button', { name: 'Open worksheet', exact: true }).click();
+    // The form gives each heir its own id, so the sections are found by the death they name.
+    const death = (who: string) => page.locator('[data-assumptions-for]')
+      .filter({ has: page.getByRole('heading', { name: `${who}'s death`, exact: true }) });
+    await expect(death('child b')).toBeVisible();
+    await expect(death('child b').locator('li').filter({ hasText: line })).toHaveCount(count);
+    await expect(death('first holder').locator('li').filter({ hasText: /^No surviving spouse/ })).toHaveCount(0);
+  }
 });

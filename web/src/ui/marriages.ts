@@ -1,0 +1,32 @@
+import type { OwnStep } from '../engine/own-family';
+
+export type MarriageRow = { id: string; partner: string; spouse: string; sex: '' | 'F' | 'M' };
+
+/** One add_marriage call per row, between the person picked under "Married to" and the spouse. */
+export function marriageCalls(rows: readonly MarriageRow[]): OwnStep[] {
+  return rows.map(({ partner, spouse }): OwnStep => ({ call: 'add_marriage', args: { a: partner, b: spouse } }));
+}
+
+/** The marriages the first holder's own death counts: the ones the first holder is part of. */
+export function holderMarriages(rows: readonly MarriageRow[], holder: string) {
+  return rows.filter(({ partner }) => partner === holder).map(({ spouse, sex }) => ({ spouse, sex }));
+}
+
+/** For each settled death of someone other than the first holder with no marriage entered, the
+ * line that says the shares assume no spouse survived. The engine settles such a death as if
+ * none did, so the worksheet names that assumption. */
+export function noSpouseLines(
+  deaths: readonly { person: string; settled: boolean }[],
+  facts: {
+    held: readonly { person: string }[];
+    people: readonly { id: string; name: string }[];
+    married: readonly { a: string; b: string }[];
+  },
+): Map<string, string> {
+  const holders = new Set(facts.held.map(({ person }) => person));
+  const married = new Set(facts.married.flatMap(({ a, b }) => [a, b]));
+  const names = new Map(facts.people.map(({ id, name }) => [id, name]));
+  return new Map(deaths
+    .filter(({ person, settled }) => settled && !holders.has(person) && !married.has(person))
+    .map(({ person }) => [person, `No surviving spouse was entered for ${names.get(person) ?? person}. This assumes none survived.`]));
+}

@@ -9,6 +9,7 @@ import { worksheetLimit } from './limits';
 import { AsOfRefusal } from './AsOfRefusal';
 import { orderLandRows } from './land-layout';
 import { lawyerQuestions } from './lawyer-questions';
+import { noSpouseLines } from './marriages';
 import { formatPathLine, fraction, pathDeathText } from './path-text';
 import { deathNotWorkedOut } from './refusal-text';
 import { ownerStatus, signatureLimit } from './SignatureList';
@@ -41,8 +42,11 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
   const names = new Map(Array.from(people, ([id, { name }]) => [id, name]));
   const pathsShown = (snapshot?.paths ?? []).filter(({ owner, tract }) => rows.some((row) => row.owner === owner && row.tract === tract));
   const deathsShown = new Set(pathsShown.flatMap(({ lines }) => lines.flatMap(({ steps }) => steps.map(({ from }) => from))));
+  // An own family's heir who died with no marriage entered settles as if no spouse survived.
+  const noSpouse = ownStore ? noSpouseLines(deaths, family.facts) : new Map<string, string>();
   // The engine's assumptions for each death these shares pass through, in death order.
-  const assumed = deaths.filter(({ person, settled, assumptions }) => settled && deathsShown.has(person) && assumptions?.length);
+  const assumed = deaths.filter(({ person, settled, assumptions }) => settled && deathsShown.has(person)
+    && (assumptions?.length || noSpouse.has(person)));
   // What an owner's section lists under "Facts still missing".
   function missingFacts(row: (typeof rows)[number]): string {
     const { missing: status } = ownerStatus(row, people.get(row.owner), snapshot!);
@@ -87,7 +91,8 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
           <h2>What these shares assume</h2>
           {assumed.map(({ person, assumptions }) => <div key={person} data-assumptions-for={person}>
             <h3>{people.get(person)?.name ?? person}'s death</h3>
-            <ul>{assumptions!.map((line) => <li key={line}>{line}</li>)}</ul>
+            <ul>{[...(noSpouse.has(person) ? [noSpouse.get(person)!] : []), ...(assumptions ?? [])]
+              .map((line) => <li key={line}>{line}</li>)}</ul>
           </div>)}
         </section>}
         {rows.map((row) => {

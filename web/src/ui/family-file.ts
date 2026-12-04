@@ -16,7 +16,9 @@ export type FamilyFileValues = {
   // death date is exact.
   heirs: (Pick<Heir, 'name' | 'evidence' | 'day'> & { died_to?: string })[];
   // Links use heir row numbers, starting at 1, within this file.
-  marriages: { spouse: number; sex: '' | 'F' | 'M' }[];
+  // partner is who the spouse married, when it isn't the first holder. A file without it is a
+  // marriage to the first holder, as every file before 2026-12-04 is.
+  marriages: { spouse: number; sex: '' | 'F' | 'M'; partner?: number }[];
   children: { child: number; parent: number | typeof firstHolder; eligible: '' | 'yes' | 'no' }[];
   electionAnswer: '' | 'child_part' | 'dower' | 'none';
 };
@@ -113,7 +115,10 @@ function readFamilyValues(values: Record<string, unknown>): FamilyFileValues {
     const row = readRow(value, label);
     const spouse = readHeirNumber(row.spouse, heirs.length, `${label} needs a spouse from the heir list.`);
     const sex = readChoice(row.sex, ['F', 'M'], `${label} needs the spouse's sex.`);
-    return checkedFields(row, { spouse, sex }, label);
+    if (row.partner === undefined) return checkedFields(row, { spouse, sex }, label);
+    const partner = readHeirNumber(row.partner, heirs.length, `${label} needs a partner from the heir list.`);
+    if (partner === spouse) throw new Error(`${label} needs two different people.`);
+    return checkedFields(row, { spouse, sex, partner }, label);
   });
   const children = readList(values.children, 'Child links').map((value, index) => {
     const label = `Child link ${index + 1}`;
