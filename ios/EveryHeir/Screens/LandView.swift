@@ -170,12 +170,15 @@ struct AsOfRefusalView: View {
 /// over the shared `holdings` statement, so a committed edit redraws them with no reload call.
 struct OwnersPanel: View {
     @LiveQuery private var owners: [OwnerRow]
+    @EnvironmentObject private var session: FamilySession
+    private let asOf: CivilDate?
     /// The land bar's width, which decides which owners fold into its tail.
     @State private var barWidth = 0.0
     /// Read so a Dynamic Type change re-measures the bar's labels.
     @Environment(\.dynamicTypeSize) private var typeSize
 
     init(tract: String, asOf: String) {
+        self.asOf = CivilDate(iso: asOf)
         _owners = LiveQuery(
             try BundledCypher.statement(named: "holdings", ["tract": .string(tract), "as_of": .string(asOf)]))
     }
@@ -265,14 +268,18 @@ struct OwnersPanel: View {
     private func list(patterns: [String: LandLayout.Pattern]) -> some View {
         VStack(spacing: 0) {
             ForEach(ordered, id: \.owner) { owner in
+                let aliveOn = session.snapshot?.people.first { $0.id == owner.owner }?.alive_on?.civil
+                let status = OwnerStatus(owner, aliveOn: aliveOn, asOf: asOf)
                 HStack(alignment: .firstTextBaseline) {
                     if let pattern = patterns[owner.owner] {
                         PatternSwatch(pattern: pattern).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
                     }
                     VStack(alignment: .leading, spacing: Space.s1) {
                         Text(owner.name).font(Typeface.body()).foregroundStyle(Palette.ink)
-                        if owner.died_unsettled {
-                            Text("estate not worked out").font(Typeface.body(13)).foregroundStyle(Palette.stop)
+                        Text(status.rawValue).font(Typeface.body(13))
+                            .foregroundStyle(status == .estateUnsettled ? Palette.stop : Palette.quiet)
+                        if let missing = status.missing {
+                            Text(missing).font(Typeface.body(13)).foregroundStyle(Palette.quiet)
                         }
                     }
                     Spacer(minLength: Space.s3)

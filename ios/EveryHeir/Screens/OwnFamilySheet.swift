@@ -11,6 +11,7 @@ struct OwnFamilySheet: View {
     @State private var entry = OwnFamilyEntry()
     @State private var card: StopCard?
     @State private var message = ""
+    @State private var privacyExpanded = false
     /// "Work out shares" pressed with a spouse in two marriages: the line under the fields shows
     /// the form's current duplicate until there is none, as the page's does.
     @State private var duplicateShown = false
@@ -26,9 +27,8 @@ struct OwnFamilySheet: View {
     /// The court family's export, read once and only when the manifest pins the bundled copy.
     private static let example = CourtExample.read()
 
-    static let privacy = "Your facts stay on this phone unless you print, save or share the worksheet."
     static let courtExample = "Try the 1899 court death"
-    /// The line that replaces `privacy` once the court example is loaded, in the web's words.
+    /// The line shown once the court example is loaded, in the web's words.
     static let courtExampleLine = "Filled from the 1899 court record. Answer the widow's election, then work out shares."
 
     var body: some View {
@@ -40,9 +40,12 @@ struct OwnFamilySheet: View {
                             .font(Typeface.display(TypeSize.d2, relativeTo: .title1))
                             .foregroundStyle(Palette.ink)
                             .accessibilityAddTraits(.isHeader)
-                        Text(exampleLoads > 0 ? Self.courtExampleLine : Self.privacy)
-                            .font(Typeface.body())
-                            .foregroundStyle(Palette.quiet)
+                        privacyNotice
+                        if exampleLoads > 0 {
+                            Text(Self.courtExampleLine)
+                                .font(Typeface.body())
+                                .foregroundStyle(Palette.quiet)
+                        }
                         Button(Self.courtExample) { loadExample() }
                             .buttonStyle(EdgeButtonStyle())
                             .disabled(session.busy || Self.example == nil)
@@ -55,6 +58,12 @@ struct OwnFamilySheet: View {
                             if electionShown { election }
                         }
                         .disabled(session.busy)
+                        if let notice = session.cleanupNotice {
+                            Text(notice)
+                                .font(Typeface.body())
+                                .foregroundStyle(Palette.stop)
+                                .accessibilityIdentifier("own-cleanup-notice")
+                        }
                         if let card {
                             StopCardView(card: card, heading: "Shares stopped", keptLine: false)
                                 .id(Self.feedback)
@@ -86,6 +95,9 @@ struct OwnFamilySheet: View {
                 .onChange(of: message) { now in
                     if !now.isEmpty { withAnimation { scroller.scrollTo(Self.feedback, anchor: .center) } }
                 }
+                .onChange(of: session.cleanupNotice) { notice in
+                    if let notice { UIAccessibility.post(notification: .announcement, argument: notice) }
+                }
                 .onChange(of: duplicateShown) { now in
                     if now { withAnimation { scroller.scrollTo(Self.feedback, anchor: .center) } }
                 }
@@ -113,6 +125,38 @@ struct OwnFamilySheet: View {
         }
         .task { await session.readElectionEras() }
         .interactiveDismissDisabled(session.busy)
+    }
+
+    private var privacyExpansionStatus: String { privacyExpanded ? "Expanded" : "Collapsed" }
+
+    private var privacyNotice: some View {
+        VStack(alignment: .leading, spacing: Space.s2) {
+            Text("Your family stays on this device")
+                .font(Typeface.display(TypeSize.d3, relativeTo: .title2))
+                .foregroundStyle(Palette.ink)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("own-privacy-title")
+            Text("Nothing you type is sent anywhere. Every Heir has no account and stores nothing on a server. " + AboutSheet.retention)
+                .font(Typeface.body())
+                .foregroundStyle(Palette.quiet)
+                .accessibilityIdentifier("own-privacy")
+            Button {
+                privacyExpanded.toggle()
+                UIAccessibility.post(notification: .announcement, argument: privacyExpansionStatus)
+            } label: {
+                Label("Why this matters", systemImage: privacyExpanded ? "chevron.up" : "chevron.down")
+            }
+            .buttonStyle(EdgeButtonStyle())
+            .accessibilityLabel("Why this matters")
+            .accessibilityValue(privacyExpansionStatus)
+            .accessibilityIdentifier("own-privacy-why")
+            if privacyExpanded {
+                Text("Some buyers look for heirs who don't know they own a share, buy it cheaply, and then ask a court to divide or sell the whole property. A list of your family's owners can help them. Keep your worksheet private, and share it only with your lawyer.")
+                    .font(Typeface.body())
+                    .foregroundStyle(Palette.quiet)
+                    .accessibilityIdentifier("own-privacy-details")
+            }
+        }
     }
 
     // MARK: - Sections, in the web's order
@@ -145,7 +189,7 @@ struct OwnFamilySheet: View {
                         [("", "Choose evidence"), ("alive", "Known alive on"), ("died", "Died on")])
                     text(
                         "Evidence date", "heir-\(index + 1)-day",
-                        Binding(get: { heir.day }, set: { value in update(heir.id) { $0.day = value } }),
+                        Binding(get: { heir.dateText }, set: { value in update(heir.id) { $0.day = value } }),
                         placeholder: "YYYY-MM-DD", keyboard: .numbersAndPunctuation)
                     Button("Remove heir") { entry.removeHeir(heir.id) }
                         .buttonStyle(EdgeButtonStyle())

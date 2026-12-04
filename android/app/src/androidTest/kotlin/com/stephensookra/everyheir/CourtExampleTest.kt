@@ -71,10 +71,12 @@ class CourtExampleTest {
             val heirs = (spouses + children).distinct().map { heir ->
                 val person = people.getValue(heir)
                 val died = person.text("died_from")
+                val diedTo = person.text("died_to")
                 OwnFamilyEntry.Heir(
                     heir, person.getString("name"),
                     if (died != null) OwnFamilyEntry.Evidence.Died else OwnFamilyEntry.Evidence.Alive,
                     died ?: person.getString("alive_on"),
+                    diedTo = if (died != null && diedTo != died) diedTo else null,
                 )
             }
 

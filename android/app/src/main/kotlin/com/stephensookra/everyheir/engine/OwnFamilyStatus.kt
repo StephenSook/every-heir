@@ -31,12 +31,11 @@ internal object OwnFamilyStatus {
         val (diedFrom, diedTo) = death
         fun classify(heir: OwnFamilyEntry.Heir): Status {
             val day = heir.day.takeIf { wholeDay.matches(it) }
-            val diedOn = day?.takeIf { heir.evidence == OwnFamilyEntry.Evidence.Died }
+            val heirDiedFrom = day?.takeIf { heir.evidence == OwnFamilyEntry.Evidence.Died }
             val aliveOn = day?.takeIf { heir.evidence == OwnFamilyEntry.Evidence.Alive }
-            // A single death date supplies both ends of the heir's death range.
             return when {
-                diedOn != null && diedOn < diedFrom -> Status.Predeceased
-                diedOn != null && diedOn > diedTo -> Status.Survives
+                heirDiedFrom != null && (heir.diedTo ?: heirDiedFrom) < diedFrom -> Status.Predeceased
+                heirDiedFrom != null && heirDiedFrom > diedTo -> Status.Survives
                 aliveOn != null && aliveOn > diedTo -> Status.Survives
                 else -> Status.Unclear
             }

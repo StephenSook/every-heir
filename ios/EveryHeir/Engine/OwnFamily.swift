@@ -12,9 +12,20 @@ struct OwnFamilyEntry: Equatable, Sendable {
     struct Heir: Equatable, Sendable, Identifiable {
         let id: String
         var name = ""
-        var evidence: Evidence?
-        /// The evidence date, YYYY-MM-DD.
-        var day = ""
+        var evidence: Evidence? {
+            didSet { if evidence != .died { diedTo = nil } }
+        }
+        /// The evidence date or the first day of the recorded death range.
+        var day = "" {
+            didSet { diedTo = nil }
+        }
+        /// The last day of a death range when it differs from the first.
+        var diedTo: String?
+
+        var dateText: String {
+            guard let diedTo, diedTo != day else { return day }
+            return "between \(day) and \(diedTo)"
+        }
     }
 
     struct Marriage: Equatable, Sendable, Identifiable {
@@ -205,7 +216,8 @@ struct OwnFamilyEntry: Equatable, Sendable {
             + " without proof, not the parent's killer?"
     }
 
-    static let ineligible = "inheritance_unconfirmed"
+    static let inheritanceUnconfirmed = "inheritance_unconfirmed"
+    static let childNotEligible = "child_not_eligible"
 
     /// The death date, or two dates joined with "to", as the first and last possible day.
     var deathSpan: (from: String, to: String)? {
@@ -299,7 +311,8 @@ struct OwnFamilyEntry: Equatable, Sendable {
         guard heirs.allSatisfy({ $0.day.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil }) else {
             return .message(Self.dayMessage)
         }
-        if children.contains(where: { $0.eligible != true }) { return .refused(Self.ineligible) }
+        if children.contains(where: { $0.eligible == false }) { return .refused(Self.childNotEligible) }
+        if children.contains(where: { $0.eligible == nil }) { return .refused(Self.inheritanceUnconfirmed) }
         guard let from = Self.day(span.from), let to = Self.day(span.to) else { return .refused("bad_value") }
 
         let needed = electionNeeded(eras: electionEras)
@@ -314,7 +327,7 @@ struct OwnFamilyEntry: Equatable, Sendable {
         ]
         var stop: String?
         for heir in heirs {
-            guard let day = Self.day(heir.day) else {
+            guard let day = Self.day(heir.day), let end = Self.day(heir.diedTo ?? heir.day) else {
                 stop = "bad_value"
                 break
             }
@@ -324,7 +337,7 @@ struct OwnFamilyEntry: Equatable, Sendable {
                     heir.evidence == .alive
                         ? Edit.Person(id: heir.id, name: trim(heir.name), aliveOn: day, sex: sex)
                         : Edit.Person(
-                            id: heir.id, name: trim(heir.name), died: Edit.DateRange(from: day, to: day), sex: sex)))
+                            id: heir.id, name: trim(heir.name), died: Edit.DateRange(from: day, to: end), sex: sex)))
         }
         if stop == nil {
             entries += marriages.map { .marriage(a: Self.holderID, b: $0.spouse) }

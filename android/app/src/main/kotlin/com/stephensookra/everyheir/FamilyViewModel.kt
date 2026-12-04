@@ -32,6 +32,8 @@ internal class FamilyViewModel(
     private var cleared = false
     private var editGeneration = 0L
     private var worksheetPending by mutableStateOf(false)
+    private var worksheetsClearedOnOpen = true
+    val worksheetShare = WorksheetShare(app)
 
     var snapshot by mutableStateOf<FamilySnapshot?>(null)
         private set
@@ -73,20 +75,8 @@ internal class FamilyViewModel(
 
     init {
         run({
-            val worksheetsCleared = clearWorksheets()
-            try {
-                store.open()
-            } finally {
-                val factsCleared = store.factsClearedOnOpen
-                val notice = when {
-                    !factsCleared && !worksheetsCleared ->
-                        "Facts entered last time and a worksheet PDF could not be cleared from this phone."
-                    !factsCleared -> "Facts entered last time could not be cleared from this phone."
-                    !worksheetsCleared -> "A worksheet PDF saved last time could not be cleared from this phone."
-                    else -> null
-                }
-                if (notice != null) main.post { if (!cleared) cleanupNotice = notice }
-            }
+            worksheetsClearedOnOpen = clearWorksheets()
+            store.open()
         }, ::show)
     }
 
@@ -208,12 +198,26 @@ internal class FamilyViewModel(
             } catch (error: Exception) {
                 Result.failure(error)
             }
-            main.post { if (!cleared) complete(result) }
+            val notice = when {
+                store.factsCleanupFailed -> "Facts entered last time could not be cleared from this phone."
+                !store.factsClearedOnOpen && !worksheetsClearedOnOpen ->
+                    "Facts entered last time and a worksheet PDF could not be cleared from this phone."
+                !store.factsClearedOnOpen -> "Facts entered last time could not be cleared from this phone."
+                !worksheetsClearedOnOpen -> "A worksheet PDF saved last time could not be cleared from this phone."
+                else -> null
+            }
+            main.post {
+                if (!cleared) {
+                    cleanupNotice = notice
+                    complete(result)
+                }
+            }
         }
     }
 
     override fun onCleared() {
         cleared = true
+        worksheetShare.finish()
         worker.execute(store::close)
         worker.shutdown()
     }

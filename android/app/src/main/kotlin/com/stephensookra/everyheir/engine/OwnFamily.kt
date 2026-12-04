@@ -1,6 +1,5 @@
 package com.stephensookra.everyheir.engine
 
-import com.stephensookra.everyheir.core.CivilDate
 import com.stephensookra.everyheir.core.Edit
 import com.stephensookra.everyheir.core.Settle
 import com.stephensookra.everyheir.core.civilDate
@@ -25,7 +24,16 @@ internal data class OwnFamilyEntry(
 ) {
     enum class Evidence(val wire: String) { Alive("alive"), Died("died") }
 
-    data class Heir(val id: String, val name: String = "", val evidence: Evidence? = null, val day: String = "")
+    data class Heir(
+        val id: String, val name: String = "", val evidence: Evidence? = null, val day: String = "",
+        /** The last day of a death range when it differs from the first. */
+        val diedTo: String? = null,
+    ) {
+        val dateText: String
+            get() = if (diedTo != null && diedTo != day) "between $day and $diedTo" else day
+
+        fun withDay(day: String) = copy(day = day, diedTo = null)
+    }
     /** [sex] is "F", "M", or empty until chosen. */
     data class Marriage(val id: String, val spouse: String = "", val sex: String = "")
     /** [eligible] is the answer to the inheritance question: null until chosen. */
@@ -222,7 +230,8 @@ internal data class OwnFamilyEntry(
         val (fromText, toText) = deathSpan ?: return Checked.Message(deathMessage)
         val parts = sharePattern.matchEntire(share.trim()) ?: return Checked.Message(shareMessage)
         if (heirs.any { !dayPattern.matches(it.day) }) return Checked.Message(dayMessage)
-        if (children.any { it.eligible != true }) return Checked.Refused(ineligible)
+        if (children.any { it.eligible == false }) return Checked.Refused(childNotEligible)
+        if (children.any { it.eligible == null }) return Checked.Refused(inheritanceUnconfirmed)
         val from = civilDate(fromText) ?: return Checked.Refused("bad_value")
         val to = civilDate(toText) ?: return Checked.Refused("bad_value")
 
@@ -240,15 +249,16 @@ internal data class OwnFamilyEntry(
         )
         var stop: String? = null
         for (heir in heirs) {
-            val day: CivilDate? = civilDate(heir.day)
-            if (day == null) {
+            val day = civilDate(heir.day)
+            val end = civilDate(heir.diedTo ?: heir.day)
+            if (day == null || end == null) {
                 stop = "bad_value"
                 break
             }
             val sex = marriages.firstOrNull { it.spouse == heir.id }?.sex
             entries += StoreRunner.Entry.Person(
                 if (heir.evidence == Evidence.Alive) Edit.Person(heir.id, heir.name.trim(), aliveOn = day, sex = sex)
-                else Edit.Person(heir.id, heir.name.trim(), died = Edit.DateRange(day, day), sex = sex),
+                else Edit.Person(heir.id, heir.name.trim(), died = Edit.DateRange(day, end), sex = sex),
             )
         }
         if (stop == null) {
@@ -262,7 +272,8 @@ internal data class OwnFamilyEntry(
         /** The person and tract ids the web uses. */
         const val holderId = "first-holder"
         const val tractId = "tract"
-        const val ineligible = "inheritance_unconfirmed"
+        const val inheritanceUnconfirmed = "inheritance_unconfirmed"
+        const val childNotEligible = "child_not_eligible"
 
         const val namesMessage = "Enter a name or role for each person and a name for the tract."
         const val deathMessage = "Enter the death date as YYYY-MM-DD, or join two dates with \"to\"."
@@ -270,9 +281,8 @@ internal data class OwnFamilyEntry(
         /** The phone's evidence date is typed, where the web's is a date input that only takes a date. */
         const val dayMessage = "Enter each evidence date as YYYY-MM-DD."
         const val failedMessage = "The family could not be worked out. Your entered facts are still here."
-        const val privacy = "Your facts stay on this phone unless you print, save or share the worksheet."
         const val courtExample = "Try the 1899 court death"
-        /** The line that replaces [privacy] once the court example is loaded, in the web's words. */
+        /** The line shown once the court example is loaded, in the web's words. */
         const val courtExampleLine = "Filled from the 1899 court record. Answer the widow's election, then work out shares."
 
         fun duplicateMarriageMessage(name: String) = "$name is in more than one marriage. Enter each marriage once."

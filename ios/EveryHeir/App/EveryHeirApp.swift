@@ -13,6 +13,7 @@ struct EveryHeirApp: App {
                 .relateDatabase(session.database)
                 .tint(Palette.ink)
                 .preferredColorScheme(.light)
+                .background(SnapshotPrivacyCover())
                 .task { await session.open() }
         }
     }

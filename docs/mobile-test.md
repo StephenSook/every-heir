@@ -1,15 +1,15 @@
 # Mobile test record
 
-`ios/project.yml` sets the iPhone app to 1.1 (8). `android/app/build.gradle.kts` sets the Android
+`ios/project.yml` sets the iPhone app to 1.1 (10). `android/app/build.gradle.kts` sets the Android
 app to 1.0.0 (1). The run records below apply to the builds and commits named in each record.
 
 ## Test functions in the source
 
 | Source directory | Test functions defined |
 |---|---:|
-| `ios/EveryHeirTests` | 88 |
-| `ios/EveryHeirUITests` | 12 |
-| `android/app/src/androidTest` | 87 |
+| `ios/EveryHeirTests` | 116 |
+| `ios/EveryHeirUITests` | 14 |
+| `android/app/src/androidTest` | 121 |
 | `android/core/src/test` | 27 |
 
 From the repo root, count Swift `func test...` declarations and Kotlin functions marked `@Test`.
@@ -19,7 +19,7 @@ Sum the file counts for each directory from these searches.
     rg --count-matches -g '*.kt' '^[[:space:]]*@Test\b' android/app/src/androidTest android/core/src/test
 
 These are source counts. XCTest can run inherited contract tests in both test classes.
-One of the 12 iPhone UI functions captures store screenshots and requires a capture path.
+One of the 14 iPhone UI functions captures store screenshots and requires a capture path.
 Each device record below lists the tests run on that build.
 
 ## iPhone submit gate (NG2)
@@ -127,6 +127,23 @@ was before the runs.
 - Result: 12 of 12 passed (`device-test-20261203-143329.xcresult`): the 8 ThreeScreensUITests and
   the 4 OwnFamilyUITests, in one run with no retry.
 - Left on the phone: the UI-test runner was uninstalled. The Debug app, read back as 1.1 (9),
+  stays installed.
+
+### Record: 2026-12-03, build 10's source on the phone by XCUITest
+
+- Device: Stephen's iPhone 17 Pro (iPhone18,1), iOS 27.2.1 (24B156), paired with this Mac and
+  listed as available. The result bundle names that phone, physical, not a Simulator.
+- Build tested: the Debug app and UI test runner from `919c6b7`, the source of build 10, signed
+  for development. The phone read the app back as 1.1 (10).
+- Command: `research/build/device-pass-2026-12-03/run-i47-build10.sh`, which checks the app source
+  equals `919c6b7` and runs `ios/scripts/device-test-ios.sh <key> <udid>
+  EveryHeirUITests/ThreeScreensUITests EveryHeirUITests/OwnFamilyUITests` once.
+- A first run (`device-test-20261203-183605.xcresult`) does not count: a video in picture in
+  picture from another app covered the top of the screen, and the 5 tests that tap there failed.
+  The rerun began after it was closed.
+- Result: 13 of 13 passed (`device-test-20261203-184640.xcresult`): the 8 ThreeScreensUITests and
+  the 5 OwnFamilyUITests. Its screenshots show no overlay.
+- Left on the phone: the UI-test runner was uninstalled. The Debug app, read back as 1.1 (10),
   stays installed.
 
 ## Item 3: the run on the iPhone 17 Pro

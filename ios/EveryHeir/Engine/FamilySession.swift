@@ -177,9 +177,9 @@ final class FamilySession: ObservableObject {
     @Published private(set) var report: EditReport?
     @Published private(set) var busy = false
     @Published private(set) var cleanupNotice: String?
-    /// The child links of a family the person entered, while it is the family shown; nil for the
-    /// court family. The worksheet words them under each share they pass through.
+    /// The child links of the entered family currently shown. Nil for the court family.
     @Published private(set) var ownLinks: [Settle.ChildLink]?
+    private static let courtAssumptions = CourtExample.read()?.assumptions ?? [:]
     /// The rule eras that need the widow's election, which the own-family form asks about, read
     /// with the shared election_eras statement from the rules-only store when the form opens. Nil
     /// until read: as on the web, shares are not worked out before.
@@ -229,13 +229,21 @@ final class FamilySession: ObservableObject {
 
     static let pdfPrefix = "Every Heir worksheet "
 
-    /// Writes a worksheet's PDF under `pdfRoot`, the one place the Worksheet screen writes it,
-    /// and returns its file.
+    /// Each export has its own folder, so a late callback cannot remove another export's PDF.
     func writePDF(_ sheet: Worksheet) throws -> URL {
-        try FileManager.default.createDirectory(at: pdfRoot, withIntermediateDirectories: true)
-        let url = pdfRoot.appendingPathComponent("\(Self.pdfPrefix)\(sheet.asOf).pdf")
-        try sheet.pdf().write(to: url, options: .atomic)
-        return url
+        let folder = try Self.newWorkingDirectory(in: pdfRoot)
+        let url = folder.appendingPathComponent("\(Self.pdfPrefix)\(sheet.asOf).pdf")
+        do {
+            try sheet.pdf().write(to: url, options: .atomic)
+            return url
+        } catch {
+            _ = removePDF(url)
+            throw error
+        }
+    }
+
+    func removePDF(_ url: URL) -> Bool {
+        clearAtLaunch(url.deletingLastPathComponent())
     }
 
     private func isMissing(_ error: Error) -> Bool {
@@ -424,14 +432,20 @@ final class FamilySession: ObservableObject {
         }
         busy = true
         generation += 1
-        defer { busy = false }
+        let candidate = workRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        var adopted = false
+        defer {
+            if !adopted { discardWorkingStore(candidate) }
+            busy = false
+        }
         do {
-            switch try await Self.openOwn(calls, workRoot: workRoot) {
+            switch try await Self.openOwn(calls, directory: candidate) {
             case .refused(let reasons):
                 let first = reasons[0]
                 return .refused(StopCard(code: first.code, detail: first.message, refusals: refusals, typedIn: true))
             case .ok(let opened):
                 adopt(opened)
+                adopted = true
                 ownLinks = calls.links
                 committed = []
                 report = nil
@@ -501,9 +515,10 @@ final class FamilySession: ObservableObject {
             await afterRead?()
         #endif
         guard !busy, generation == started else { throw Failure.settling }
+        let courtAssumptions = !isOwn && committed.isEmpty ? Self.courtAssumptions : [:]
         return try Worksheet.build(
             snapshot: snapshot, owners: owners, unclearRanges: ranges, asOf: asOf, made: made,
-            version: version, storeHash: storeHash, ownLinks: ownLinks, refusals: refusals)
+            version: version, storeHash: storeHash, own: isOwn, courtAssumptions: courtAssumptions, refusals: refusals)
     }
 
     private func adopt(_ opened: Opened) {
@@ -515,7 +530,13 @@ final class FamilySession: ObservableObject {
         storeHash = opened.storeHash
         selected = opened.snapshot.moments.lastIndex(where: \.settled) ?? 0
         stage = .ready(opened.verdict)
-        if let old, old != opened.directory { try? FileManager.default.removeItem(at: old) }
+        if let old, old != opened.directory { discardWorkingStore(old) }
+    }
+
+    private func discardWorkingStore(_ directory: URL) {
+        if !clearAtLaunch(directory) {
+            cleanupNotice = "Facts entered last time could not be cleared from this phone."
+        }
     }
 
     // MARK: - The work off the main actor
@@ -587,10 +608,9 @@ final class FamilySession: ObservableObject {
         case refused([Reason])
     }
 
-    nonisolated static func openOwn(_ calls: OwnFamilyEntry.Calls, workRoot: URL) async throws -> OwnRun {
+    private nonisolated static func openOwn(_ calls: OwnFamilyEntry.Calls, directory: URL) async throws -> OwnRun {
         let url = try BundledStore.verifiedURL(.rulesOnly)
         let storeHash = StoreCheck.sha256Hex([UInt8](try Data(contentsOf: url)))
-        let directory = workRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         do {
             let copy = directory.appendingPathComponent("own-family.rl")
@@ -599,17 +619,14 @@ final class FamilySession: ObservableObject {
             let version = try await EngineVersion.read(from: database)
             for call in calls.entries {
                 if let reason = try await StoreEntry.enter(call, on: database) {
-                    try? FileManager.default.removeItem(at: directory)
                     return .refused([reason])
                 }
             }
             if let code = calls.stop {
-                try? FileManager.default.removeItem(at: directory)
                 return .refused([Reason(code, "an heir's evidence date is not a real day")])
             }
             let (plans, stopped) = try await StoreSettle.settleAll(of: OwnFamilyEntry.tractID, on: database)
             if plans.isEmpty, let stopped {
-                try? FileManager.default.removeItem(at: directory)
                 return .refused(stopped.reasons)
             }
             let snapshot = try await Self.read(database, plans: plans, stopped: stopped)
@@ -627,11 +644,7 @@ final class FamilySession: ObservableObject {
                     database: database, directory: directory, version: version, storeHash: storeHash,
                     verdict: .verified, snapshot: snapshot))
         } catch StoreHoldings.Failure.outOfRange(let tract, let asOf) {
-            try? FileManager.default.removeItem(at: directory)
             return .refused([Reason(Settle.outOfRange, "a share of \(tract) on \(asOf) does not fit in 64 bits")])
-        } catch {
-            try? FileManager.default.removeItem(at: directory)
-            throw error
         }
     }
 
@@ -738,7 +751,8 @@ final class FamilySession: ObservableObject {
     /// Check the inheritance answer and dates before building the person and child link.
     nonisolated static func changes(for relative: Relative, id: String) -> Outcome<[Edit.Change]> {
         guard relative.eligibility == .yes else {
-            return .refused([Reason(OwnFamilyEntry.ineligible, "")])
+            let code = relative.eligibility == .no ? OwnFamilyEntry.childNotEligible : OwnFamilyEntry.inheritanceUnconfirmed
+            return .refused([Reason(code, "")])
         }
         let name = relative.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else {

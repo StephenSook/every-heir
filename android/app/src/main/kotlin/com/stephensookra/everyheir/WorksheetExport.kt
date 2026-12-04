@@ -1,5 +1,6 @@
 package com.stephensookra.everyheir
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -21,6 +22,9 @@ import android.text.Spanned
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.style.MetricAffectingSpan
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import com.stephensookra.everyheir.core.CivilDate
 import com.stephensookra.everyheir.core.PathArithmetic
@@ -36,11 +40,17 @@ import java.time.ZoneOffset
 
 /** An entered family's worksheet and land screen say what the app does not read. */
 internal const val deedsLine = "No sale or gift by an heir is recorded, and deeds are not read."
+internal const val worksheetPrivacyLine = "Private. This lists your family's owners. Share it only with your lawyer."
+private const val worksheetTitle = "EVERY HEIR WORKSHEET"
 
 internal fun worksheetDate(): String = CivilDate.now(ZoneOffset.UTC).toString()
 
 internal fun worksheetText(snapshot: FamilySnapshot, land: Land, made: String = worksheetDate()): String = buildString {
-    appendLine("EVERY HEIR WORKSHEET")
+    if (snapshot.own) {
+        appendLine(worksheetPrivacyLine)
+        appendLine()
+    }
+    appendLine(worksheetTitle)
     appendLine(snapshot.tract)
     appendLine("As of ${land.day}")
     appendLine()
@@ -65,7 +75,6 @@ private fun StringBuilder.appendOwnership(snapshot: FamilySnapshot, land: Land) 
     appendLine("OWNERS")
     for (holding in land.holdings) {
         appendLine("${holding.owner.name}: ${holding.share} (${holding.share.spoken()})")
-        if (holding.owner.diedUnsettled) appendLine("  $estateStatus")
         if (holding.paths.size > 1) appendLine("  ${PathArithmetic.sum(holding.paths.map { it.share }, holding.share)}")
         for ((index, path) in holding.paths.withIndex()) {
             val arithmetic = path.arithmetic.transfers()
@@ -76,15 +85,18 @@ private fun StringBuilder.appendOwnership(snapshot: FamilySnapshot, land: Land) 
                 appendLine("      ${transfer.deathText()}")
                 val quote = transfer.quote
                 appendLine("      \"${quote.readingText}\"")
-                appendLine("      ${quote.cite}")
+                val source = listOf(quote.cite, quote.url).filter { it.isNotEmpty() }.joinToString(", ")
+                if (source.isNotEmpty()) appendLine("      Source: $source")
                 for (line in snapshot.assumptions(transfer)) appendLine("      $line")
             }
             appendLine("    ${path.arithmetic.equation()}")
         }
+        val missing = holding.missing
+        if (missing.isNotEmpty()) {
+            appendLine("FACTS STILL MISSING")
+            for (line in missing) appendLine(line)
+        }
     }
-    appendLine()
-    appendLine("FACTS STILL MISSING")
-    for (line in land.missing.ifEmpty { listOf(nothingMissing) }) appendLine(line)
     appendLine()
     appendLine(limitLine)
 }
@@ -115,10 +127,11 @@ private class WorksheetPages(
         val phudu = WorksheetFace(context.resources.getFont(R.font.phudu_bold), 18f)
         val geist = WorksheetFace(context.resources.getFont(R.font.geist_mono_medium), 9f)
         var start = 0
-        for (line in text.lineSequence()) {
+        val titleIndex = if (text.startsWith(worksheetPrivacyLine)) 2 else 0
+        for ((index, line) in text.lineSequence().withIndex()) {
             val end = start + line.length
             val face = when {
-                start == 0 -> phudu
+                index == titleIndex -> phudu
                 line == "OWNERS" || line == "FACTS STILL MISSING" || line.trimStart().startsWith("Source:") ||
                     line.startsWith("Store SHA-256") -> geist
                 else -> null
@@ -201,23 +214,57 @@ internal fun clearCachedWorksheets(context: Context, remove: (File) -> Boolean =
     return cleared
 }
 
-internal fun shareWorksheet(context: Context, pdf: WorksheetPdf): Boolean = try {
-    val folder = worksheetCache(context).apply { mkdirs() }
-    val file = File.createTempFile("Every-Heir-", ".pdf", folder)
-    file.outputStream().use { pdf.writeTo(it) }
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.worksheets", file)
-    val share = Intent(Intent.ACTION_SEND).apply {
-        type = "application/pdf"
-        putExtra(Intent.EXTRA_STREAM, uri)
-        clipData = ClipData.newRawUri("Every Heir worksheet", uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+/**
+ * One share at a time. The chooser returns as soon as a target is picked, and its result does not
+ * say whether that app has read the file yet, so a shared PDF stays in the app's private cache
+ * until the next cold start, when launch cleanup clears cache/worksheets. Only a share that never
+ * opened removes its PDF at once.
+ */
+internal class WorksheetShare(private val context: Context) {
+    private var pending by mutableStateOf<File?>(null)
+    val active: Boolean get() = pending != null
+    var cleanupFailed by mutableStateOf(false)
+        private set
+
+    fun start(pdf: WorksheetPdf, launch: (Intent) -> Unit): Boolean {
+        if (active) return false
+        var launched = false
+        try {
+            val folder = worksheetCache(context).apply { mkdirs() }
+            val file = File.createTempFile("Every-Heir-", ".pdf", folder)
+            pending = file
+            file.outputStream().use { pdf.writeTo(it) }
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.worksheets", file)
+            val share = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                clipData = ClipData.newRawUri("Every Heir worksheet", uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            launch(Intent.createChooser(share, "Share worksheet"))
+            launched = true
+        } catch (_: IOException) {
+            return false
+        } catch (_: ActivityNotFoundException) {
+            return false
+        } catch (_: SecurityException) {
+            return false
+        } finally {
+            if (!launched) discard()
+        }
+        return true
     }
-    context.startActivity(Intent.createChooser(share, "Share worksheet"))
-    true
-} catch (_: IOException) {
-    false
-} catch (_: android.content.ActivityNotFoundException) {
-    false
+
+    /** The chooser returned: allow the next share and leave the file for launch cleanup. */
+    fun finish() {
+        pending = null
+    }
+
+    private fun discard() {
+        val file = pending ?: return
+        if (!clearLaunchItem(file, File::delete)) cleanupFailed = true
+        pending = null
+    }
 }
 
 internal fun printWorksheet(context: Context, pdf: WorksheetPdf): Boolean {
@@ -252,6 +299,7 @@ private class WorksheetPrintAdapter(private val pdf: WorksheetPdf) : PrintDocume
         cancellationSignal: CancellationSignal, callback: WriteResultCallback,
     ) {
         try {
+            // Write directly to the system print destination.
             val selected = ParcelFileDescriptor.AutoCloseOutputStream(destination).use { output ->
                 if (cancellationSignal.isCanceled) {
                     callback.onWriteCancelled()

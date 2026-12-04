@@ -14,10 +14,14 @@ rests on. `check_listing.py` fails if the privacy manifest stops matching the fi
   EveryHeirCore links BigInt 6.0.1 for exact fractions. BigInt does local arithmetic only.
   It collects no data and makes no network calls.
 - **Tracking: No.** Same manifest.
-- **What a person adds:** relatives typed into the app stay in its own cache folder, and the
-  worksheet PDF it writes goes to its own temporary folder. The app clears both each time it
-  opens (`FamilySession.open()` removes the working copy and the worksheets folder), and a
-  worksheet leaves the phone only when the person shares or prints it. The About sheet says so.
+- **What a person adds:** What you add stays only on this phone. It's cleared the next time the app starts after being closed.
+  `FamilySession.open()` clears the app's `Library/Caches/working` folder, its fallback
+  `tmp/every-heir-working` folder, and PDFs left in `tmp/worksheets`. The app writes a worksheet
+  PDF when you tap Share or Print and removes it when the share sheet or print dialog ends.
+  A third-party keyboard with Full Access on iPhone can see what you type, and the app cannot prevent that.
+  The Android app differs in two ways. On Android, a worksheet PDF you share stays in the app's
+  private storage until the app next starts. On Android 12L and earlier, the recent-apps card can
+  show the last screen.
 - **The one required-reason API:** file timestamps, reason `C617.1` (files inside the app's own
   container). Already declared in the manifest.
 

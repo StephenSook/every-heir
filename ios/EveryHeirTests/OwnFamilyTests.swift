@@ -1,5 +1,6 @@
 import EveryHeirCore
 import Foundation
+import PDFKit
 import XCTest
 
 @testable import EveryHeir
@@ -163,9 +164,9 @@ final class OwnFamilyTests: XCTestCase {
         // A link not answered yes stops it before any call, ahead of a date that is not a day.
         e = good
         e.answer(e.children[1].id, eligible: false)
-        XCTAssertEqual(e.check(electionEras: []), .refused("inheritance_unconfirmed"))
+        XCTAssertEqual(e.check(electionEras: []), .refused("child_not_eligible"))
         e.death = "2010-02-30"
-        XCTAssertEqual(e.check(electionEras: []), .refused("inheritance_unconfirmed"))
+        XCTAssertEqual(e.check(electionEras: []), .refused("child_not_eligible"))
         e = good
         e.answer(e.children[2].id, eligible: nil)
         XCTAssertEqual(e.check(electionEras: []), .refused("inheritance_unconfirmed"))
@@ -521,11 +522,13 @@ final class OwnFamilyTests: XCTestCase {
         session.selected = try XCTUnwrap(snapshot.moments.firstIndex { $0.id == "rachel-norman-reed" })
         let read = try await session.worksheet()
         let worksheet = try XCTUnwrap(read)
-        XCTAssertEqual(worksheet.asOf, "1920-01-01")
+        let heirDeathEnd = try XCTUnwrap(export.facts.people.first { $0.id == "rachel-norman-reed" }?.died_to)
+        XCTAssertEqual(worksheet.asOf, heirDeathEnd)
         XCTAssertEqual(worksheet.owners.first { $0.id == "rachel-norman-reed" }?.share, got["Rachel Norman Reed"])
-        XCTAssertEqual(worksheet.missing, [
+        XCTAssertEqual(worksheet.owners.first { $0.id == "rachel-norman-reed" }?.missing, [
             "Rachel Norman Reed's death is not worked out: No spouse or descendant of this person is entered here. "
-                + "Add them to work out this death."
+                + "Add them to work out this death.",
+            "Confirm the estate record and heirs.",
         ])
     }
 
@@ -545,8 +548,49 @@ final class OwnFamilyTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path), [])
     }
 
+    func testRefusedOwnStoreRetriesAndReportsIfItRemains() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("own-refused-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        var removals: [URL] = []
+        let session = FamilySession(workRoot: root) { url in
+            removals.append(url)
+            throw CocoaError(.fileWriteNoPermission)
+        }
+        var entry = fromEmpty()
+        entry.heirs = []
+        entry.marriages = []
+        entry.children = []
+
+        guard case .refused(let card)? = await session.startOwn(entry, eras: []) else { return XCTFail("not refused") }
+        XCTAssertEqual(card.code, "no_heirs_in_scope")
+        let directory = try XCTUnwrap(removals.first)
+        XCTAssertEqual(removals, [directory, directory])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appendingPathComponent("own-family.rl").path))
+        XCTAssertEqual(session.cleanupNotice, "Facts entered last time could not be cleared from this phone.")
+    }
+
+    func testReplacingAnOwnStoreRetriesAndReportsIfItRemains() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("own-replaced-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        var removals: [URL] = []
+        let session = FamilySession(workRoot: root) { url in
+            removals.append(url)
+            throw CocoaError(.fileWriteNoPermission)
+        }
+        let shown = await session.startOwn(fromEmpty(), eras: [])
+        XCTAssertEqual(shown, .shown)
+        let directory = try XCTUnwrap(FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil).first)
+
+        await session.backToCourt()
+        XCTAssertFalse(session.isOwn)
+        XCTAssertEqual(session.stage, .ready(.verified))
+        XCTAssertEqual(removals, [directory, directory])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appendingPathComponent("own-family.rl").path))
+        XCTAssertEqual(session.cleanupNotice, "Facts entered last time could not be cleared from this phone.")
+    }
+
     /// The from-empty family, worked out on the phone, gets the engine's era and owners, read by
-    /// name, and its worksheet words each child link on the line it passes through.
+    /// name, and its worksheet prints the engine's assumptions for each death.
     func testAnEnteredFamilyGetsTheEnginesShares() async throws {
         let v = try vector()
         var names: [String: String] = [:]
@@ -575,17 +619,17 @@ final class OwnFamilyTests: XCTestCase {
 
         let read = try await session.worksheet()
         let sheet = try XCTUnwrap(read)
+        let privacy = "Private. This lists your family's owners. Share it only with your lawyer."
         XCTAssertTrue(sheet.own)
+        XCTAssertEqual(sheet.text.components(separatedBy: "\n").first, privacy)
+        let ownPDF = try XCTUnwrap(PDFDocument(data: sheet.pdf()))
+        let firstPage = try XCTUnwrap(ownPDF.page(at: 0)?.string)
+        XCTAssertTrue(firstPage.split(whereSeparator: \.isWhitespace).joined(separator: " ").hasPrefix(privacy))
         XCTAssertTrue(sheet.text.contains(Worksheet.deeds))
-        let grandchild = try XCTUnwrap(sheet.owners.first { $0.name == "grandchild 1" })
-        XCTAssertEqual(
-            grandchild.lines.flatMap { $0.steps.flatMap(\.assumptions) },
-            [
-                Settle.linkAssumption(child: "child 2", parent: "decedent"),
-                Settle.linkAssumption(child: "grandchild 1", parent: "child 2"),
-            ])
-        let spouse = try XCTUnwrap(sheet.owners.first { $0.name == "spouse" })
-        XCTAssertEqual(spouse.lines.flatMap { $0.steps.flatMap(\.assumptions) }, [])
+        let plan = try XCTUnwrap(snapshot.plans.first)
+        for step in sheet.owners.flatMap(\.lines).flatMap(\.steps) {
+            XCTAssertEqual(step.assumptions, plan.assumptions)
+        }
         XCTAssertTrue(sheet.text.contains(Settle.linkAssumption(child: "child 1", parent: "decedent")))
 
         await session.backToCourt()
@@ -596,8 +640,10 @@ final class OwnFamilyTests: XCTestCase {
         let readCourt = try await session.worksheet()
         let court = try XCTUnwrap(readCourt)
         XCTAssertFalse(court.own)
+        XCTAssertFalse(court.text.contains(privacy))
+        let courtPDF = try XCTUnwrap(PDFDocument(data: court.pdf()))
+        XCTAssertFalse(try XCTUnwrap(courtPDF.string).contains(privacy))
         XCTAssertFalse(court.text.contains(Worksheet.deeds))
-        XCTAssertFalse(court.text.contains(" is treated as a birth child able to inherit from "))
     }
 
     /// The engine's own refusal stops it: the card carries the catalog's words, the family shown
@@ -707,7 +753,7 @@ final class OwnFamilyTests: XCTestCase {
         let (session, root) = session()
         defer { try? FileManager.default.removeItem(at: root) }
         var e = fromEmpty()
-        e.answer(e.children[0].id, eligible: false)
+        e.answer(e.children[0].id, eligible: nil)
         guard case .refused(let card)? = await session.startOwn(e, eras: []) else { return XCTFail("not refused") }
         XCTAssertEqual(card.code, "inheritance_unconfirmed")
         XCTAssertEqual(card.reason, "This person isn't confirmed as able to inherit from this parent.")
@@ -720,5 +766,20 @@ final class OwnFamilyTests: XCTestCase {
         e.share = "x"
         let message = await session.startOwn(e, eras: [])
         XCTAssertEqual(message, .message(OwnFamilyEntry.shareMessage))
+    }
+
+    func testAnsweringNoStopsTheOwnFamilyWithCatalogueCopy() async throws {
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let code = "child_not_eligible"
+        let copy = try XCTUnwrap(try Refusals.load().entry(code))
+        var e = fromEmpty()
+        e.answer(e.children[0].id, eligible: false)
+        guard case .refused(let card)? = await session.startOwn(e, eras: []) else { return XCTFail("not refused") }
+        XCTAssertEqual(card.code, code)
+        XCTAssertEqual(card.reason, copy.reason)
+        XCTAssertEqual(card.fix, copy.fix)
+        XCTAssertNil(session.snapshot)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.path), "nothing was copied")
     }
 }
