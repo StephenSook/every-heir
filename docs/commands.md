@@ -590,6 +590,31 @@ Stdout
 WIRED rows: <count> name their test, <count> say why no test can check them
 ```
 
+## `scripts/data_unchanged.sh`
+
+Check that nothing under `data/` differs from the commit.
+
+```bash
+bash scripts/data_unchanged.sh
+```
+
+Reads Git status for `data/`. CI runs it after the whole test suite.
+
+- Exit `0` means `data/` matches the commit.
+- Exit `1` means a file under `data/` changed, was deleted, or is new.
+
+Observed exit `0`.
+
+```bash
+bash scripts/data_unchanged.sh
+```
+
+Stdout
+
+```text
+PASS: data/ matches the commit
+```
+
 ## `scripts/fetch_sources.py`
 
 Fetch source documents and check the extracts against them.
@@ -1027,6 +1052,31 @@ Stdout
 
 ```text
 Commit messages passed
+```
+
+## `scripts/publish_guard.py`
+
+Check that a public repo carries the hackathon's topics.
+
+```bash
+uv run --frozen python -I -B scripts/publish_guard.py
+```
+
+Reads REPO_PRIVATE, GITHUB_REPOSITORY and GITHUB_TOKEN. Once the repo is public, it reads the repo's topics from the GitHub API.
+
+- Exit `0` means the repo is private, or public with every required topic.
+- Exit `1` means the repo is public without a required topic, or the topics couldn't be read.
+
+Observed exit `0`.
+
+```bash
+uv run --frozen python -I -B scripts/publish_guard.py
+```
+
+Stdout
+
+```text
+PASS: no REPO_PRIVATE given. CI passes it, and checks topics once public.
 ```
 
 ## `scripts/record_person_check.py`

@@ -156,3 +156,27 @@ def test_no_local_home_path_is_left() -> None:
     assert "/tmp/cc-socks/" not in text
     assert '"messaging_socket_path":"[local socket]"' in text
     assert "the session's messaging socket as `[local socket]`" in text
+
+
+EXCERPT = (
+    "| J. C. Reed | **5/8** | 1/2 | 1/8 |",
+    "The shares add up to 1.",
+    "J. C. Reed inherits twice because he is a child of both J. J. and Rachel.",
+)
+
+
+def test_the_readme_and_the_judge_guide_link_the_session_with_its_own_lines() -> None:
+    """Ask the store yourself and step 3 of the judge guide link this page and quote three lines
+    of the session's final message, unchanged."""
+    answer = fenced("markdown").splitlines()
+    for line in EXCERPT:
+        assert line in answer, line
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("### Ask the store yourself", 1)[1].split("\n### ", 1)[0]
+    judges = (REPO_ROOT / "docs" / "JUDGES.md").read_text(encoding="utf-8")
+    step = judges.split("## 3. Ask the store yourself", 1)[1].split("\n## ", 1)[0]
+    for text, link in ((section, "(docs/mcp-session-real.md)"), (step, "(mcp-session-real.md)")):
+        assert link in text
+        block = re.search(r"```text\n(.*?)\n```", text.split(link, 1)[1], flags=re.S)
+        assert block is not None
+        assert tuple(block.group(1).splitlines()) == EXCERPT

@@ -281,3 +281,19 @@ test('lists every refusal with its reason and fix', async ({ page }) => {
   await expect(row.locator('th[scope="row"] code')).toHaveText(sample.code);
   await expect(row.getByRole('cell')).toHaveText([sample.reason, sample.fix]);
 });
+
+test("the land's court chip gives the sealed check's counts and opens the court check", async ({ page }) => {
+  const evidence = JSON.parse(readFileSync(new URL('../../src/evidence/court.json', import.meta.url), 'utf8')) as {
+    sealed: { decided_total: number; decided_matched: number; decided_mismatched: number; decided_refused: number };
+  };
+  const { decided_total: total, decided_matched: matched, decided_mismatched: wrong, decided_refused: refused } = evidence.sealed;
+  await page.goto('./');
+  await expectReady(page);
+  const chip = page.getByRole('link', {
+    name: `Sealed court check: ${matched} of ${total} court figures matched, ${wrong} wrong, ${refused} refused`, exact: true,
+  });
+  await expect(chip).toBeVisible();
+  await expect(chip).toHaveAttribute('href', '#/check');
+  await chip.click();
+  await expect(page.getByRole('heading', { name: 'Sealed court check', exact: true })).toBeVisible();
+});
