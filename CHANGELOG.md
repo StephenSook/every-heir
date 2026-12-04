@@ -5499,3 +5499,10 @@ One entry per change: what changed, why, and how it was checked.
 - What: `scripts/verify.py` hashes `data/every-heir.rl` before it works anything out and again at the end. It prints `PASS store data/every-heir.rl stayed <sha256> from start to end`, or fails with both hashes when they differ, or says the store is missing. The README's judge step says so.
 - Why: rigor item 1. Verify reopens the store to work the facts out again, and the check proves that run wrote nothing to it.
 - Checked: `tests/test_verify.py` covers all three. A store that stays passes and prints its hash. A `collect` that rewrites the store mid-run fails with both hashes, which is the negative control. A missing store fails. Both new tests failed before the change. The full-repo run still ends `verify: PASS (0 failed)`.
+
+### Take --family as an id, never a path
+
+- What: `everyheir holdings` matches `--family` against the family files by name, as `what-if` already did, instead of joining it onto `families/`. Before, `holdings --family ./reed-v-norman` settled Reed's family, because pathlib reads `./x` as `x`. It never left `families/`, but it accepted a path as an id.
+- `tests/test_cli_family_paths.py` runs both commands with values that climb out of `families/` (`../facts/FACTS`), encode the climb (`..%2Ffacts%2FFACTS`), take a detour back in (`../families/reed-v-norman`, `./reed-v-norman`), give an absolute path, or name the sealed answers (`held-out-answers`). Each one is refused as an unknown family, exit 2, before any file is opened. The plain id still works.
+- Why: rigor item 3. The traversal and encoded-path cases had no test.
+- Checked: with the name match swapped back to a path join, 5 of the 14 cases fail. The encoded value names no file, so it is refused either way. With the match in place, all 14 pass, and so do the existing CLI, holdings and what-if tests.

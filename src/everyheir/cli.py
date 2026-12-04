@@ -425,14 +425,15 @@ HOLDINGS_EXITS = (
 
 
 def holdings(family: str, as_of: date, development: bool = False, root: Path = REPO_ROOT) -> int:
-    path = root / "families" / f"{family}.json"
+    # An id, matched against the family files by name, never joined onto a path: pathlib would
+    # read "./reed-v-norman" as reed-v-norman.
     try:
         paths = family_paths(root)
-        found = path in paths and path.is_file()
+        path = next((p for p in paths if p.stem == family and p.is_file()), None)
     except OSError as error:
         print(f"family file refused by the loader: {error}", file=sys.stderr)
         return EXIT_FAMILY_REFUSED
-    if not found:
+    if path is None:
         known = ", ".join(sorted(p.stem for p in paths))
         print(f"no family {family} in families/; the families are: {known}", file=sys.stderr)
         return EXIT_USAGE
