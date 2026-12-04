@@ -5615,3 +5615,44 @@ One entry per change: what changed, why, and how it was checked.
   - `web/src/evidence/store.json` and Android's `StoreParityTest` pin the rebuilt store's SHA-256.
 - Why: a Codex review of the change above. It found the wrapped phrase, a whole-file exemption that would also have hidden a refusal message, the web build's stale store pin and the Android test's stale hash.
 - Checked: `tests/test_check_wording.py` (with a wrapped-line case) and `tests/test_web_store_evidence.py` pass.
+
+### Check that verify leaves the store's bytes as it found them
+
+- What: `scripts/verify.py` hashes `data/every-heir.rl` before it works anything out and again at the end. It prints `PASS store data/every-heir.rl stayed <sha256> from start to end`, or fails with both hashes when they differ, or says the store is missing. The README's judge step says so.
+- Why: rigor item 1. Verify reopens the store to work the facts out again, and the check proves that run wrote nothing to it.
+- Checked: `tests/test_verify.py` covers all three. A store that stays passes and prints its hash. A `collect` that rewrites the store mid-run fails with both hashes, which is the negative control. A missing store fails. Both new tests failed before the change. The full-repo run still ends `verify: PASS (0 failed)`.
+
+### Take --family as an id, never a path
+
+- What: `everyheir holdings` matches `--family` against the family files by name, as `what-if` already did, instead of joining it onto `families/`. Before, `holdings --family ./reed-v-norman` settled Reed's family, because pathlib reads `./x` as `x`. It never left `families/`, but it accepted a path as an id.
+- `tests/test_cli_family_paths.py` runs both commands with values that climb out of `families/` (`../facts/FACTS`), encode the climb (`..%2Ffacts%2FFACTS`), take a detour back in (`../families/reed-v-norman`, `./reed-v-norman`), give an absolute path, or name the sealed answers (`held-out-answers`). Each one is refused as an unknown family, exit 2, before any file is opened. The plain id still works.
+- Why: rigor item 3. The traversal and encoded-path cases had no test.
+- Checked: with the name match swapped back to a path join, 5 of the 14 cases fail. The encoded value names no file, so it is refused either way. With the match in place, all 14 pass, and so do the existing CLI, holdings and what-if tests.
+
+### Put the judging criteria at a glance in the README
+
+- What: the README has a "Judging criteria at a glance" table before the use case. It lists the Official Rules' five criteria with their points, each pointing at the README section or repo file that answers it, the same map `docs/JUDGES.md` gives.
+- Why: rigor item 4. A judge reading only the README now meets the map near the top.
+- Checked: `tests/test_readme_criteria.py` checks the table comes before the use case, holds the five criteria in order with their points (the list `tests/test_judges.py` pins), and that every anchor is a README heading and every repo link a file. It failed before the table was added. Each pointer's claim is already on the page it points to.
+
+### Refuse an empty name or id at the MCP door, and say when families/ is empty
+
+- What: `everyheir mcp` refuses a person, tract, spouse, child, parent or death id, a name or a tract name that is empty or only whitespace, as `bad_value` naming the field (`id: is empty.`), before the graph sees it. Before, `add_person` took `""` or `"  "` as an id or name, and `set_first_owner` took an empty person and tract. The check lives in `src/everyheir/mcp_server.py`, since the engine and the model test's tools are frozen. The README's MCP section says so.
+- `everyheir holdings` on a `families/` folder with no family files says `which holds no family files`, instead of an empty list after "the families are:".
+- Why: rigor item 5. The missing-store cases were covered. These empty inputs weren't, and the MCP one got through.
+- Checked: `tests/test_mcp_blank_ids.py` covers 12 blank values across six tools, a refused person that is never entered, and an empty death list that still settles. 13 of its 14 tests failed before the change. `tests/test_mcp_server.py` still replays every recorded arm B run unchanged. A new case in `tests/test_cli_family_paths.py` covers the empty folder. The CLI already refused an empty, `null`, `[]` or `{}` family file with a named reason and no traceback.
+
+### Fail a skipped test under CI, and name every skip's reason
+
+- What: `tests/conftest.py` turns a skipped test into a failure when `CI` is set. The failure keeps the reason (`skipped under CI: relate CLI is not on PATH. ...`). CI installs every tool the suite uses, so a skip there is a test that never ran under a green check. Locally a skip stays a skip. The three `pytest.importorskip("anthropic")` calls now give a reason.
+- Why: rigor item 6, the optional-tool audit. The suite has 8 skips, each waiting on a tool: uv, the relate CLI, Docker or the anthropic package. CI's last green main run skipped none of them, and this keeps it that way.
+- Checked: `tests/test_ci_skips.py` walks every test file and requires a named reason on each `pytest.skip`, `importorskip`, `mark.skip` and `mark.skipif`. It also runs a skipping test in a scratch folder with this conftest: under `CI=true` it fails with the reason, without it it skips. Two of its four tests failed before the change. Every file with a skip passes under `CI=true` locally.
+
+### Offer the store, its SHA-256 and the holdings query on the court check
+
+- What: the page's court check (`#/check`) ends with "Ask the store yourself". It links `data/every-heir.rl` with the SHA-256 that `data/MANIFEST.sha256` pins beside it, links `cypher/holdings.cypher`, and shows the README's relate line that reads them.
+  - `web/plugins/build-json.ts` copies both files to `downloads/` beside the page, after its existing check that the store matches its pin. The dev server serves them too.
+  - One list, `web/src/ui/download-paths.ts`, feeds both the links and the copies.
+  - Workbox never precaches `downloads/`, and `web/scripts/size-check.mjs` counts it as on demand and fails if it is ever precached. The 156 KB store stays out of the offline budget.
+- Why: rigor item 6. A judge on the page can take the exact store to the relate CLI and check its hash without cloning.
+- Checked: `web/src/ui/store-downloads.test.ts` checks that the shown hash is the manifest's pin and the hash of the committed bytes, and that each download is a committed file. The e2e test in `web/tests/e2e/check.e2e.ts` fetches both downloads from the built page. The store's SHA-256, computed in the browser, must equal the hash shown and the manifest line, the query must be byte for byte `cypher/holdings.cypher`, and the section must pass axe. Node is blocked on this machine, so vitest, the build and the e2e suite run in CI and in the orchestrator's web checks.

@@ -5,6 +5,7 @@ import init from '@relate/relate-wasm';
 import type { Plugin } from 'vite';
 import { readRelateVersion } from '../src/engine/version.ts';
 import type { BuildReceipt } from '../src/engine/verify.ts';
+import { downloads } from '../src/ui/download-paths.ts';
 import store from '../src/evidence/store.json' with { type: 'json' };
 
 const repo = new URL('../../', import.meta.url);
@@ -69,6 +70,8 @@ export function buildJson(sha: string): Plugin {
       const exports = readExports();
       const data = await receipt(sha, engine.fileName, engine.source, exports);
       for (const { path, bytes } of exports) this.emitFile({ type: 'asset', fileName: path, source: bytes });
+      // The court check's downloads. readExports has already checked the store against its pin.
+      for (const { from, to } of downloads) this.emitFile({ type: 'asset', fileName: to, source: readFileSync(new URL(from, repo)) });
       this.emitFile({ type: 'asset', fileName: 'build.json', source: JSON.stringify(data, null, 2) + '\n' });
     },
     configureServer(server) {
@@ -79,6 +82,12 @@ export function buildJson(sha: string): Plugin {
         if (path === `/${wasmPath}`) {
           response.setHeader('Content-Type', 'application/wasm');
           response.end(wasm);
+          return;
+        }
+        const download = downloads.find(({ to }) => `/${to}` === path);
+        if (download) {
+          response.setHeader('Content-Type', 'application/octet-stream');
+          response.end(readFileSync(new URL(download.from, repo)));
           return;
         }
         if (path !== '/build.json' && !path?.startsWith('/exports/')) return next();
