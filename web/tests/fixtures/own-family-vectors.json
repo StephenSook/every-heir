@@ -1302,6 +1302,459 @@
           "child a is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
         ]
       }
+    },
+    "holders_widow": {
+      "entries": [
+        {
+          "call": "add_person",
+          "args": {
+            "id": "x",
+            "name": "first holder",
+            "died": [
+              "2001-03-01",
+              "2001-03-01"
+            ],
+            "sex": "M"
+          }
+        },
+        {
+          "call": "add_holding",
+          "args": {
+            "person": "x",
+            "tract": "tract",
+            "tract_name": "the home place",
+            "num": 1,
+            "den": 1
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "w",
+            "name": "widow",
+            "alive_on": "2012-01-01",
+            "sex": "F"
+          }
+        },
+        {
+          "call": "add_marriage",
+          "args": {
+            "a": "x",
+            "b": "w"
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "a",
+            "name": "child a",
+            "alive_on": "2012-01-01"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "a",
+            "parent": "x"
+          }
+        }
+      ],
+      "settled": [
+        {
+          "person": "x",
+          "era": "ga-ocga-53-2-1",
+          "shares": {
+            "a": "1/2",
+            "w": "1/2"
+          }
+        }
+      ],
+      "owners": {
+        "2001-03-01": {
+          "a": "1/2",
+          "w": "1/2"
+        }
+      },
+      "quotes": {
+        "x": {
+          "a": "children-first-degree",
+          "w": "spouse-and-descendants"
+        }
+      },
+      "assumptions": {
+        "x": [
+          "widow is treated as married to first holder at the death, as entered",
+          "child a's birth date is not recorded; treated as born before first holder died",
+          "child a is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ]
+      }
+    },
+    "heirs_widow": {
+      "entries": [
+        {
+          "call": "add_person",
+          "args": {
+            "id": "x",
+            "name": "first holder",
+            "died": [
+              "2001-03-01",
+              "2001-03-01"
+            ],
+            "sex": "M"
+          }
+        },
+        {
+          "call": "add_holding",
+          "args": {
+            "person": "x",
+            "tract": "tract",
+            "tract_name": "the home place",
+            "num": 1,
+            "den": 1
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "b",
+            "name": "child b",
+            "died": [
+              "2005-06-01",
+              "2005-06-01"
+            ],
+            "sex": "M"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "b",
+            "parent": "x"
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "bw",
+            "name": "widow of child b",
+            "alive_on": "2012-01-01",
+            "sex": "F"
+          }
+        },
+        {
+          "call": "add_marriage",
+          "args": {
+            "a": "b",
+            "b": "bw"
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "b1",
+            "name": "grandchild b1",
+            "alive_on": "2012-01-01"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "b1",
+            "parent": "b"
+          }
+        }
+      ],
+      "settled": [
+        {
+          "person": "x",
+          "era": "ga-ocga-53-2-1",
+          "shares": {
+            "b": "1/1"
+          }
+        },
+        {
+          "person": "b",
+          "era": "ga-ocga-53-2-1",
+          "shares": {
+            "b1": "1/2",
+            "bw": "1/2"
+          }
+        }
+      ],
+      "owners": {
+        "2001-03-01": {
+          "b": "1/1"
+        },
+        "2005-06-01": {
+          "b1": "1/2",
+          "bw": "1/2"
+        }
+      },
+      "quotes": {
+        "x": {
+          "b": "children-first-degree"
+        },
+        "b": {
+          "b1": "children-first-degree",
+          "bw": "spouse-and-descendants"
+        }
+      },
+      "assumptions": {
+        "x": [
+          "child b's birth date is not recorded; treated as born before first holder died",
+          "child b is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ],
+        "b": [
+          "widow of child b is treated as married to child b at the death, as entered",
+          "grandchild b1's birth date is not recorded; treated as born before child b died",
+          "grandchild b1 is treated as a birth child able to inherit from child b: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ]
+      }
+    },
+    "both_widows": {
+      "entries": [
+        {
+          "call": "add_person",
+          "args": {
+            "id": "x",
+            "name": "first holder",
+            "died": [
+              "2001-03-01",
+              "2001-03-01"
+            ],
+            "sex": "M"
+          }
+        },
+        {
+          "call": "add_holding",
+          "args": {
+            "person": "x",
+            "tract": "tract",
+            "tract_name": "the home place",
+            "num": 1,
+            "den": 1
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "w",
+            "name": "widow",
+            "alive_on": "2012-01-01",
+            "sex": "F"
+          }
+        },
+        {
+          "call": "add_marriage",
+          "args": {
+            "a": "x",
+            "b": "w"
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "b",
+            "name": "child b",
+            "died": [
+              "2005-06-01",
+              "2005-06-01"
+            ],
+            "sex": "M"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "b",
+            "parent": "x"
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "bw",
+            "name": "widow of child b",
+            "alive_on": "2012-01-01",
+            "sex": "F"
+          }
+        },
+        {
+          "call": "add_marriage",
+          "args": {
+            "a": "b",
+            "b": "bw"
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "b1",
+            "name": "grandchild b1",
+            "alive_on": "2012-01-01"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "b1",
+            "parent": "b"
+          }
+        }
+      ],
+      "settled": [
+        {
+          "person": "x",
+          "era": "ga-ocga-53-2-1",
+          "shares": {
+            "b": "1/2",
+            "w": "1/2"
+          }
+        },
+        {
+          "person": "b",
+          "era": "ga-ocga-53-2-1",
+          "shares": {
+            "b1": "1/2",
+            "bw": "1/2"
+          }
+        }
+      ],
+      "owners": {
+        "2001-03-01": {
+          "b": "1/2",
+          "w": "1/2"
+        },
+        "2005-06-01": {
+          "b1": "1/4",
+          "bw": "1/4",
+          "w": "1/2"
+        }
+      },
+      "quotes": {
+        "x": {
+          "b": "children-first-degree",
+          "w": "spouse-and-descendants"
+        },
+        "b": {
+          "b1": "children-first-degree",
+          "bw": "spouse-and-descendants"
+        }
+      },
+      "assumptions": {
+        "x": [
+          "widow is treated as married to first holder at the death, as entered",
+          "child b's birth date is not recorded; treated as born before first holder died",
+          "child b is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ],
+        "b": [
+          "widow of child b is treated as married to child b at the death, as entered",
+          "grandchild b1's birth date is not recorded; treated as born before child b died",
+          "grandchild b1 is treated as a birth child able to inherit from child b: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ]
+      }
+    },
+    "heir_no_spouse_entered": {
+      "entries": [
+        {
+          "call": "add_person",
+          "args": {
+            "id": "x",
+            "name": "first holder",
+            "died": [
+              "2001-03-01",
+              "2001-03-01"
+            ],
+            "sex": "M"
+          }
+        },
+        {
+          "call": "add_holding",
+          "args": {
+            "person": "x",
+            "tract": "tract",
+            "tract_name": "the home place",
+            "num": 1,
+            "den": 1
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "b",
+            "name": "child b",
+            "died": [
+              "2005-06-01",
+              "2005-06-01"
+            ],
+            "sex": "M"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "b",
+            "parent": "x"
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
+            "id": "b1",
+            "name": "grandchild b1",
+            "alive_on": "2012-01-01"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "b1",
+            "parent": "b"
+          }
+        }
+      ],
+      "settled": [
+        {
+          "person": "x",
+          "era": "ga-ocga-53-2-1",
+          "shares": {
+            "b": "1/1"
+          }
+        },
+        {
+          "person": "b",
+          "era": "ga-ocga-53-2-1",
+          "shares": {
+            "b1": "1/1"
+          }
+        }
+      ],
+      "owners": {
+        "2001-03-01": {
+          "b": "1/1"
+        },
+        "2005-06-01": {
+          "b1": "1/1"
+        }
+      },
+      "quotes": {
+        "x": {
+          "b": "children-first-degree"
+        },
+        "b": {
+          "b1": "children-first-degree"
+        }
+      },
+      "assumptions": {
+        "x": [
+          "child b's birth date is not recorded; treated as born before first holder died",
+          "child b is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ],
+        "b": [
+          "grandchild b1's birth date is not recorded; treated as born before child b died",
+          "grandchild b1 is treated as a birth child able to inherit from child b: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ]
+      }
     }
   }
 }

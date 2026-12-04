@@ -13,6 +13,9 @@ import {
   deathDateMessage, deathSpan, familyFieldLimits, firstHolder as holderId, openedHeir, parseFamilyFile,
   savedHeir, serializeFamilyFile, shareMessage, shareParts, type FamilyFileValues,
 } from './family-file';
+import {
+  holderMarriages, marriageCalls, openedMarriages, repeatedMarriage, savedMarriages, sexConflict, type MarriageRow,
+} from './marriages';
 import { ownFamilyStatus } from './own-family-status';
 import { PrivacyNotice, privateText } from './PrivacyNotice';
 import { openingAsOf, runOwnSteps } from './own-family-steps';
@@ -26,7 +29,7 @@ const tractId = 'tract';
 // differ), so it widens through unknown; the export itself is checked against Python in tests.
 const roachExample = courtExample(roachFacts as unknown as FamilyExport['facts']);
 const duplicateMarriage = Symbol('duplicate marriage');
-type Marriage = { id: string; spouse: string; sex: '' | 'F' | 'M' };
+type Marriage = MarriageRow;
 type ChildLink = { id: string; child: string; parent: string; eligible: '' | 'yes' | 'no' };
 type FormRefusal = Refusal & { call?: OwnStep['call'] };
 
@@ -59,14 +62,21 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
   const [fileError, setFileError] = useState('');
   const [pending, setPending] = useState<'file' | 'shares'>();
   const [electionEras, setElectionEras] = useState<ElectionEra[]>();
-  const [electionAnswer, setElectionAnswer] = useState<FamilyFileValues['electionAnswer']>('');
+  // A widow's election belongs to the widows it was given for, by id. It shows, saves and is sent
+  // only while those are still the first holder's qualifying widows, so an answer never passes to
+  // a widow nobody asked about, and a row that briefly adds a second widow doesn't erase it.
+  const [electionChoice, setElectionChoice] = useState<{ answer: FamilyFileValues['electionAnswer']; widows: string }>(
+    { answer: '', widows: '' });
+
   const [exampleLoads, setExampleLoads] = useState(0);
   const [exampleYear, setExampleYear] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const election = useRef<HTMLSelectElement>(null);
-  const lastWidowKey = useRef('');
   const focusedExample = useRef(0);
+  // Set when a file opens: its answer is checked against the opened family's widows the first time
+  // the first holder's status can be read, and dropped unless they are the widows it names.
+  const checkOpenedAnswer = useRef(false);
   const busy = pending !== undefined;
   useLayoutEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => {
@@ -80,20 +90,19 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
   }, [send]);
 
   const people = [{ id: holderId, name: holder.trim() }, ...heirs];
-  const seenSpouses = new Set<string>();
-  const repeatedMarriage = marriages.find(({ spouse }) => {
-    if (!spouse) return false;
-    if (seenSpouses.has(spouse)) return true;
-    seenSpouses.add(spouse);
-    return false;
-  });
-  const repeatedSpouse = heirs.find(({ id }) => id === repeatedMarriage?.spouse);
-  const duplicateMarriageError = repeatedSpouse
-    ? `${repeatedSpouse.name.trim()} is in more than one marriage. Enter each marriage once.` : '';
+  const personName = (id: string) => id === holderId ? holder.trim() || 'First holder'
+    : heirs.find((heir) => heir.id === id)?.name.trim() ?? '';
+  const repeated = repeatedMarriage(marriages);
+  const duplicateMarriageError = repeated
+    ? `${personName(repeated.partner)} and ${personName(repeated.spouse)} are in more than one marriage row. Enter each marriage once.` : '';
+  const conflictingSex = sexConflict(marriages);
   const submitError = error === duplicateMarriage ? duplicateMarriageError : error;
   const dates = deathSpan(death);
-  const status = dates && !duplicateMarriageError ? ownFamilyStatus({
-    decedent: holderId, death: dates, heirs, marriages, children,
+  // A marriage of the first holder's entered twice blocks her status. A duplicate among the heirs'
+  // marriages doesn't touch it, so it can't hide her widow or drop the widow's election.
+  const holderDuplicate = repeatedMarriage(marriages.filter(({ partner }) => partner === holderId));
+  const status = dates && !holderDuplicate ? ownFamilyStatus({
+    decedent: holderId, death: dates, heirs, marriages: holderMarriages(marriages, holderId), children,
     eraNeedsElection: electionEras?.some(({ start, end }) => start <= dates[0] && (!end || dates[1] < end)) ?? false,
   }) : undefined;
   const electionNeeded = status?.electionNeeded ?? false;
@@ -101,6 +110,8 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     .filter(({ sex, status }) => sex === 'F' && status === 'survives')
     .map(({ id }) => id).sort();
   const widowKey = qualifyingWidowIds.length ? JSON.stringify(qualifyingWidowIds) : '';
+  const electionAnswer = widowKey && electionChoice.widows === widowKey ? electionChoice.answer : '';
+  const statusKnown = status !== undefined;
 
   // The heirs a refusal block could mean, by the name the block shows. Two heirs can share a
   // name, so each case below picks among them.
@@ -118,10 +129,11 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
         return link ? `eligibility-${link.id}` : undefined;
       }
       case 'election_unknown':
-        return electionNeeded ? 'election' : undefined;
+        // The form asks the election only for the first holder's death.
+        return electionNeeded && (refusal?.detail?.death ?? holderId) === holderId ? 'election' : undefined;
       case 'spouse_not_covered': {
         const spouse = status?.spouses.find(({ status }) => status === 'survives');
-        const marriage = marriages.find(({ spouse: id }) => id === spouse?.id);
+        const marriage = marriages.find(({ spouse: id, partner }) => id === spouse?.id && partner === holderId);
         return marriage ? `spouse-sex-${marriage.id}` : undefined;
       }
       case 'survivorship_unclear': {
@@ -160,12 +172,14 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     if (error === duplicateMarriage && !duplicateMarriageError) setError('');
   }, [error, duplicateMarriageError]);
 
+
   useLayoutEffect(() => {
-    // An unfinished date can temporarily leave no qualifying widows.
-    if (!widowKey) return;
-    if (lastWidowKey.current && lastWidowKey.current !== widowKey) setElectionAnswer('');
-    lastWidowKey.current = widowKey;
-  }, [widowKey]);
+    // A file that names someone other than the opened family's widows keeps no answer, so the answer
+    // can't pass to that person if they become a widow later.
+    if (!checkOpenedAnswer.current || !statusKnown) return;
+    checkOpenedAnswer.current = false;
+    if (electionChoice.widows !== widowKey) setElectionChoice({ answer: '', widows: '' });
+  }, [statusKnown, widowKey, electionChoice]);
 
   useLayoutEffect(() => {
     if (focusedExample.current === exampleLoads || !election.current) return;
@@ -192,10 +206,19 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     try {
       const heirNumbers = new Map(heirs.map(({ id }, index) => [id, index + 1]));
       const heirNumber = (id: string) => heirNumbers.get(id) ?? 0;
+      // The answer and the widows it was given for, so it opens only for them. While the first
+      // holder's status can't be read (a date being typed, one of her marriages entered twice), the
+      // answer is kept with the widows it was chosen for, as long as each is still an heir.
+      const chosenWidows = electionChoice.widows ? JSON.parse(electionChoice.widows) as string[] : [];
+      const keepChosen = chosenWidows.length > 0 && chosenWidows.every((id) => heirNumbers.has(id));
+      const saved = statusKnown
+        ? { answer: electionAnswer, widows: qualifyingWidowIds }
+        : { answer: keepChosen ? electionChoice.answer : '', widows: chosenWidows };
       const text = serializeFamilyFile({
-        holder, tract, share, death, electionAnswer,
+        holder, tract, share, death, electionAnswer: saved.answer,
+        ...(saved.answer ? { electionFor: saved.widows.map(heirNumber) } : {}),
         heirs: heirs.map(savedHeir),
-        marriages: marriages.map(({ spouse, sex }) => ({ spouse: heirNumber(spouse), sex })),
+        marriages: savedMarriages(marriages, holderId, heirNumber),
         children: children.map(({ child, parent, eligible }) => ({
           child: heirNumber(child), parent: parent === holderId ? holderId : heirNumber(parent), eligible,
         })),
@@ -230,9 +253,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       const values = parseFamilyFile(text);
       const openedHeirs = values.heirs.map((heir) => openedHeir(heir, crypto.randomUUID()));
       const heirId = (number: number) => openedHeirs[number - 1].id;
-      const openedMarriages = values.marriages.map(({ spouse, sex }) => ({
-        id: crypto.randomUUID(), spouse: heirId(spouse), sex,
-      }));
+      const opened = openedMarriages(values.marriages, holderId, heirId, () => crypto.randomUUID());
       const openedChildren = values.children.map(({ child, parent, eligible }) => ({
         id: crypto.randomUUID(), child: heirId(child), parent: parent === holderId ? holderId : heirId(parent), eligible,
       }));
@@ -242,11 +263,12 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       setShare(values.share);
       setDeath(values.death);
       setHeirs(openedHeirs);
-      setMarriages(openedMarriages);
+      setMarriages(opened);
       setChildren(openedChildren);
-      // The saved answer belongs to the widow in this file.
-      lastWidowKey.current = '';
-      setElectionAnswer(values.electionAnswer);
+      // The saved answer belongs to the widows the file names. A file that names none opens with no answer.
+      const widows = values.electionFor?.map(heirId).sort();
+      setElectionChoice({ answer: widows ? values.electionAnswer : '', widows: widows ? JSON.stringify(widows) : '' });
+      checkOpenedAnswer.current = !!widows;
       focusedExample.current = 0;
       setExampleLoads(0);
       setExampleYear('');
@@ -267,10 +289,10 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     setShare(example.share);
     setDeath(example.death);
     setHeirs(example.heirs);
-    setMarriages(example.marriages.map(({ spouse, sex }, index) => ({ id: `marriage-${index}`, spouse, sex: sex ?? '' })));
+    setMarriages(example.marriages.map(({ spouse, sex }, index) => ({ id: `marriage-${index}`, partner: holderId, spouse, sex: sex ?? '' })));
     // These court records identify the linked children as heirs.
     setChildren(example.children.map(({ child }, index) => ({ id: `child-${index}`, child, parent: holderId, eligible: 'yes' })));
-    setElectionAnswer('');
+    setElectionChoice({ answer: '', widows: '' });
     setRefusal(undefined);
     setError('');
     setFileError('');
@@ -298,6 +320,10 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
         ? ['Choose the survival evidence and its date for each heir.'] : []),
       ...(marriages.some(({ spouse, sex }) => !spouse || !sex)
         ? ['Choose the surviving spouse and their sex for each marriage.'] : []),
+      ...(marriages.some(({ partner, spouse }) => spouse && partner === spouse)
+        ? ['A marriage needs two different people.'] : []),
+      ...(conflictingSex && !duplicateMarriageError
+        ? [`Choose the same sex for ${personName(conflictingSex)} in each marriage.`] : []),
       ...(children.some(({ child, parent }) => !child || !parent)
         ? ['Choose the child and the parent for each child link.'] : []),
     ];
@@ -333,7 +359,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
         ...heirs.map((heir): OwnStep => ({ call: 'add_person', args: { id: heir.id, name: heir.name.trim(),
           sex: marriages.find(({ spouse }) => spouse === heir.id)?.sex || null, ...heirLife(heir),
         } })),
-        ...marriages.map(({ spouse }): OwnStep => ({ call: 'add_marriage', args: { a: holderId, b: spouse } })),
+        ...marriageCalls(marriages),
         ...children.map(({ child, parent }): OwnStep => ({ call: 'add_child', args: { child, parent } })),
       ];
       const stepRefusal = await runOwnSteps(send, steps);
@@ -402,13 +428,13 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
         <legend>Land and first holder</legend>
         <div class="own-fields">
           <label>First holder <input value={holder} required maxLength={familyFieldLimits.name} {...privateText}
-            onInput={(event) => { setHolder(event.currentTarget.value); clearConsent(holderId); }} /></label>
+            onInput={(event) => { setHolder(event.currentTarget.value); clearConsent(holderId); setRefusal(undefined); }} /></label>
           <label>Tract name <input name="tract" value={tract} required maxLength={familyFieldLimits.name} {...privateText}
             onInput={(event) => setTract(event.currentTarget.value)} /></label>
           <label>First holder share <input name="share" value={share} required maxLength={familyFieldLimits.share} placeholder="1/1"
             onInput={(event) => setShare(event.currentTarget.value)} /></label>
           <label>Date of death or range <input name="death" value={death} required maxLength={familyFieldLimits.death} placeholder="YYYY-MM-DD or two dates"
-            onInput={(event) => setDeath(event.currentTarget.value)} /></label>
+            onInput={(event) => { setDeath(event.currentTarget.value); setRefusal(undefined); }} /></label>
         </div>
       </fieldset>
       <fieldset disabled={busy}>
@@ -419,14 +445,17 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
             <legend>Heir {index + 1}</legend>
             <div class="own-fields">
               <label>Name or role <input required maxLength={familyFieldLimits.name} value={heir.name} {...privateText}
-                onInput={(event) => { update({ name: event.currentTarget.value }); clearConsent(heir.id); }} /></label>
+                onInput={(event) => { update({ name: event.currentTarget.value }); clearConsent(heir.id); setRefusal(undefined); }} /></label>
               <label>Survival evidence <select required value={heir.evidence}
-                onChange={(event) => update({ evidence: event.currentTarget.value as Heir['evidence'], dayTo: undefined })}>
+                onChange={(event) => {
+                  update({ evidence: event.currentTarget.value as Heir['evidence'], dayTo: undefined });
+                  setRefusal(undefined);
+                }}>
                 <option value="">Choose evidence</option><option value="alive">Known alive on</option><option value="died">Died on</option>
               </select></label>
               <label>Evidence date <input name={`evidence-date-${heir.id}`} type="date" required value={heir.day}
                 min="0001-01-01" max="9999-12-31"
-                onInput={(event) => update({ day: event.currentTarget.value, dayTo: undefined })} /></label>
+                onInput={(event) => { update({ day: event.currentTarget.value, dayTo: undefined }); setRefusal(undefined); }} /></label>
             </div>
             {heir.evidence === 'died' && heir.dayTo && <p class="own-range" data-death-range>
               Died between {dateText(heir.day)} and {dateText(heir.dayTo)}, as the record gives it. Changing the date makes it exact.
@@ -434,7 +463,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
             <button type="button" onClick={() => {
               setHeirs(heirs.filter(({ id }) => id !== heir.id));
               setRefusal(undefined);
-              setMarriages(marriages.filter(({ spouse }) => spouse !== heir.id));
+              setMarriages(marriages.filter(({ partner, spouse }) => spouse !== heir.id && partner !== heir.id));
               setChildren(children.filter(({ child, parent }) => child !== heir.id && parent !== heir.id));
             }}>Remove heir</button>
           </fieldset>;
@@ -444,10 +473,20 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       <fieldset disabled={busy || !heirs.length}>
         <legend>Marriage links</legend>
         {marriages.map((entry, index) => {
-          const update = (change: Partial<Marriage>) => setMarriages(marriages.map((row) => row.id === entry.id ? { ...row, ...change } : row));
+          const update = (change: Partial<Marriage>) => {
+            setMarriages(marriages.map((row) => row.id === entry.id ? { ...row, ...change } : row));
+            // A card naming a spouse or a field from the old marriage would now be wrong.
+            if (change.partner !== undefined || change.spouse !== undefined || change.sex !== undefined) setRefusal(undefined);
+          };
           return <fieldset class="own-row" key={entry.id}>
             <legend>Marriage {index + 1}</legend>
             <div class="own-fields">
+              <label>Married to <select name={`married-to-${entry.id}`} required value={entry.partner}
+                onChange={(event) => update({ partner: event.currentTarget.value })}>
+                {/* The first holder is the default, so it shows before the name is typed. A holder
+                    and an heir with the same name are numbered, as in the parent picker. */}
+                {holder.trim() ? options(true) : <><option value={holderId}>First holder</option>{options(false)}</>}
+              </select></label>
               <label>Surviving spouse <select required value={entry.spouse}
                 onChange={(event) => update({ spouse: event.currentTarget.value, sex: '' })}>
                 <option value="">Choose a person</option>{options(false)}
@@ -457,11 +496,14 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
                 <option value="">Choose sex</option><option value="F">Female</option><option value="M">Male</option>
               </select></label>
             </div>
-            <button type="button" onClick={() => setMarriages(marriages.filter(({ id }) => id !== entry.id))}>Remove marriage</button>
+            <button type="button" onClick={() => {
+              setMarriages(marriages.filter(({ id }) => id !== entry.id));
+              setRefusal(undefined);
+            }}>Remove marriage</button>
           </fieldset>;
         })}
         {!fileError && duplicateMarriageError && <p role="alert">{duplicateMarriageError}</p>}
-        <button type="button" onClick={() => setMarriages([...marriages, { id: crypto.randomUUID(), spouse: '', sex: '' }])}>Add a marriage</button>
+        <button type="button" onClick={() => setMarriages([...marriages, { id: crypto.randomUUID(), partner: holderId, spouse: '', sex: '' }])}>Add a marriage</button>
       </fieldset>
       <fieldset disabled={busy || !heirs.length}>
         <legend>Child links</legend>
@@ -491,7 +533,8 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       {electionNeeded && <fieldset disabled={busy}>
         <legend>Election</legend>
         <label>Widow's election <select ref={election} name="election" value={electionAnswer}
-          onChange={(event) => setElectionAnswer(event.currentTarget.value as FamilyFileValues['electionAnswer'])}>
+          onChange={(event) => setElectionChoice({
+            answer: event.currentTarget.value as FamilyFileValues['electionAnswer'], widows: widowKey })}>
           <option value="">Unknown</option><option value="child_part">Child's part</option><option value="dower">Dower</option>
           <option value="none">No election of a child's part</option>
         </select></label>

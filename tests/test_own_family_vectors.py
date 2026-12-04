@@ -83,3 +83,33 @@ def test_a_spouse_born_after_the_death_is_refused_in_the_vectors() -> None:
     assert (first["person"], first["shares"]) == ("x", {"a": "1/1"})
     assert second == {"person": "a", "refused_codes": ["spouse_born_after"]}
     assert case["owners"] == {"2005-01-01": {"a": "1/1"}}
+
+
+SPOUSE_CASES = ("holders_widow", "heirs_widow", "both_widows", "heir_no_spouse_entered")
+
+
+def test_the_vectors_hold_a_marriage_to_an_heir_and_an_heir_with_no_spouse() -> None:
+    """The page marries each spouse to the person picked under "Married to", so the vectors
+    carry an heir's widow, the first holder's widow, both, and an heir with no spouse entered,
+    each in the same shape as every other case."""
+    import json
+
+    doc = json.loads((SCRIPT.parent / "own-family-vectors.json").read_text(encoding="utf-8"))
+    shape = set(doc["cases"]["three_generations"])
+    for name in SPOUSE_CASES:
+        case = doc["cases"][name]
+        assert {"entries", "settled", "owners", "quotes", "assumptions"} <= set(case) <= shape, name
+        assert {e["call"] for e in case["entries"]} <= {
+            "add_person",
+            "add_holding",
+            "add_child",
+            "add_marriage",
+        }
+    heirs = doc["cases"]["heirs_widow"]
+    assert {"call": "add_marriage", "args": {"a": "b", "b": "bw"}} in heirs["entries"]
+    assert heirs["owners"]["2005-06-01"] == {"b1": "1/2", "bw": "1/2"}
+    assert doc["cases"]["both_widows"]["owners"]["2005-06-01"] == {
+        "b1": "1/4",
+        "bw": "1/4",
+        "w": "1/2",
+    }

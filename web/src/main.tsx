@@ -81,7 +81,7 @@ async function start(load: FamilyLoad) {
       render(<><p>No court family named {load.id}.</p><p><a href="#/">Back to Reed</a></p></>, landRoot);
       return;
     }
-    const { family, source, wasm } = assets;
+    const { family, source, wasm, sha256: exportSha256 } = assets;
     offlineSetup ??= startOffline((apply) => { applyUpdate.value = apply; });
     // A runaway Ask query ends this worker, and the client starts another from the same file.
     const makeWorker = () => new Worker(new URL('./engine/relate.worker.ts', import.meta.url), { type: 'module' });
@@ -138,7 +138,7 @@ async function start(load: FamilyLoad) {
     };
     landRoot.removeAttribute('data-prerendered');
     landRoot.replaceChildren();
-    render(<FamilyEntry family={family} initial={latest} send={send}
+    render(<FamilyEntry family={family} exportSha256={exportSha256} initial={latest} send={send}
       onRead={showVerified} onError={() => {
         if (load === active) status.value = { state: 'did-not-verify' };
       }} />, landRoot);

@@ -34,7 +34,10 @@
         "eligible": "yes"
       }
     ],
-    "electionAnswer": "child_part"
+    "electionAnswer": "child_part",
+    "electionFor": [
+      1
+    ]
   },
   "refused": [
     {
@@ -71,7 +74,10 @@
             "eligible": "yes"
           }
         ],
-        "electionAnswer": "child_part"
+        "electionAnswer": "child_part",
+        "electionFor": [
+          1
+        ]
       },
       "message": "Heir 1's death range must start with the earlier date."
     }

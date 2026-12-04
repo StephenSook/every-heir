@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import type { WorkerRequest, WorkerResponse } from '../../src/engine/protocol';
 import { parseExport } from '../../src/engine/verify';
 import { expectAccessible, expectReady } from './privacy';
+import { visualLines } from './text-lines';
 
 test('each_row_literal_is_in_claims_block', async ({ page }, testInfo) => {
   const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8');
@@ -183,4 +184,44 @@ test('live_counts_match_the_private_graph', async ({ page }) => {
   await expect(live.locator('[data-hood-count="nodes"]')).toHaveText(String(rules.nodes.length + 4));
   // It adds one holding, one marriage, one child link, one settlement and two transfers.
   await expect(live.locator('[data-hood-count="relationships"]')).toHaveText(String(rules.relationships.length + 6));
+});
+
+test('hood_file_paths_break_only_after_a_slash', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const hood = page.getByRole('region', { name: 'Under the hood' });
+  await hood.getByText('Under the hood', { exact: true }).click();
+  const rows = hood.locator('[data-hood-row]');
+  await expect(rows).toHaveCount(4);
+  for (const row of await rows.all()) {
+    await row.locator('summary').click();
+    const code = row.locator('code');
+    await expect(code).toBeVisible();
+    const lines = await visualLines(code);
+    expect(lines.join('')).toBe(await code.textContent());
+    // A path that needs two lines breaks after a slash, never before its last letters.
+    for (const line of lines.slice(0, -1)) expect(line.endsWith('/'), lines.join(' | ')).toBe(true);
+  }
+});
+
+test('hood_query_plan_scrolls_sideways_on_a_phone', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 900, 'The plan fits a desktop column.');
+  await page.goto('./');
+  await expectReady(page);
+  const hood = page.getByRole('region', { name: 'Under the hood' });
+  await hood.getByText('Under the hood', { exact: true }).click();
+  const live = hood.locator('.hood-live').filter({ has: page.getByRole('heading', { name: 'Live in this tab', exact: true }) });
+  await live.getByText('Query plan from Relate', { exact: true }).click();
+  const plan = live.locator('pre');
+  await expect(plan).toBeVisible();
+  const box = await plan.evaluate((pre) => {
+    const wider = pre.scrollWidth > pre.clientWidth;
+    pre.scrollLeft = pre.scrollWidth;
+    return { wider, scrolled: pre.scrollLeft > 0, right: pre.getBoundingClientRect().right,
+      page: document.documentElement.clientWidth, focusable: pre.tabIndex === 0 };
+  });
+  // The plan's last column is reached by scrolling the plan, by touch or keyboard, inside the page.
+  expect(box).toEqual({ wider: true, scrolled: true, right: expect.any(Number), page: expect.any(Number), focusable: true });
+  expect(box.right).toBeLessThanOrEqual(box.page);
+  await expect(plan).toContainText('DB hits');
 });
