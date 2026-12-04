@@ -4961,3 +4961,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the home-path rule in `scripts/research_leak_guard.sh` now catches a user's folder however the name ends, so a home path with no trailing slash, followed by a backtick, a space or the end of the line, is reported. The selftest plants that case, now fifteen. One CHANGELOG sentence that named the home folder now says "the home-folder path".
 - Why: the orchestrator's pre-publish dry run found the home path in this file. The guard missed it because its rule needed a slash after the name.
 - Checked: the selftest failed first with "MISSED: Home path: bare-home.md", then passed with fifteen. `tests/test_guards.py` expects the fifteen. The guard on the repo flagged the CHANGELOG line before the rewording and passes after it.
+
+### The MCP server survives an array, then bad JSON, and still lists its tools
+
+- What: a new test in `tests/test_mcp_server.py` sends `[]`, a one-item batch array and a line that isn't JSON to one `everyheir mcp` session, then calls `tools/list`. Each bad line gets one error with a null id: invalid request for the arrays, parse error for the JSON. The same session then lists all seven tools.
+- Why: from the orchestrator's queue: check that a malformed request can't end the session, in that order. The existing test sent bad JSON before an array and then a ping.
+- Checked: the test passes on the server as it stands, so nothing needed a fix. The MCP server tests pass (9).

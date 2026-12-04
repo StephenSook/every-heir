@@ -195,6 +195,20 @@ def test_mcp_replays_all_arm_b_runs() -> None:
     assert labelled > 0
 
 
+def test_mcp_survives_an_array_then_bad_json_then_lists_the_tools() -> None:
+    """A JSON array (empty, then a one-item batch), then a line that isn't JSON, each gets one
+    error with a null id, and the same session still answers tools/list in full."""
+    with start_server() as client:
+        client.initialize()
+        batch = json.dumps([{"jsonrpc": "2.0", "id": 1, "method": "ping"}])
+        for line, code in (("[]", -32600), (batch, -32600), ("{not json", -32700)):
+            client.send(line)
+            reply = client.receive()
+            assert reply["id"] is None and reply["error"]["code"] == code, (line, reply)
+        names = [tool["name"] for tool in client.request("tools/list")["result"]["tools"]]
+        assert names == list(mcp_server.SCHEMAS)
+
+
 def test_mcp_handles_errors_and_notifications() -> None:
     with start_server() as client:
         client.initialize()
