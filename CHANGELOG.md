@@ -4864,3 +4864,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `check_counts` runs each proof with `bash -o pipefail`, so a failed `ls` before `wc -l` fails the proof. It runs a `uv run python` proof with the interpreter running the check, so a pip setup with no uv checks every count. The two ledger proofs use `uv run python`, not a bare `python3`, which can be older than 3.12. The timing rows name the warm and cold commits separately.
 - Why: from the Codex review round 2 of PR #55. The Cypher proof counted 0 with `cypher/` missing and passed. The check failed with exit 127 when uv was off PATH. macOS's `python3` 3.9 can't import `claims_grep.py`. And a cold record from another commit would have been shown under the warm one.
 - Checked: three new tests in `tests/test_fact_sheet.py` failed first, then passed. One runs a missing-folder pipe, one runs every proof with PATH set to /usr/bin:/bin, and one changes the cold commit. `docs/fact-sheet.md` is regenerated.
+
+### The model-test card says what Claude alone answered, not what it assumed
+
+- What: `web/src/ui/ModelTestTable.tsx` now says "Claude alone gave the court's own figure. The facts it was given don't say who died first, so the right answer was to stop.", the README's wording. It used to say Claude gave the figure "by assuming who died first". `web/tests/e2e/check.e2e.ts` checks the new sentence and that "by assuming" is gone.
+- Why: from the orchestrator's claims check of the film script. The run records hold each answer, not why the model gave it, so "by assuming" claimed a reason no record shows. A grep of the judge surfaces found no other wording about the model's reasoning. The engine's own "assumed" lines describe the engine, not the model.
+- Checked: a new test in `tests/test_web_copy.py` requires the same sentence on the page and in the README, with no "assum" on the page. It failed first, then passed. The e2e change runs in CI and in the orchestrator's build.
