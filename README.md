@@ -187,6 +187,8 @@ after rollback_transaction: 76 nodes, 79 relationships, no rollback-probe node
 data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
 ```
 
+`scripts/relate_footprint.py` finds 14 of Relate's 24 capability families on the judged path. The 10 it doesn't find are vector search, full-text search, hybrid retrieval, geospatial, pull and push, extensions, markdown vault, Arrow or pandas handoff, read-only follower and safe mode used on purpose. The engine follows exact family links instead of matching text, and a tract is a named record with no map position. Each copy of the store is one committed file with nothing to sync, and nothing on the judged path needs the other four.
+
 ## Setup and run
 
 You need bash and Python 3.12 or later. [uv](https://docs.astral.sh/uv/getting-started/installation/) is the fast path, but you don't need it. You don't need a key, an account or Docker.
@@ -603,7 +605,7 @@ A `.rl` file isn't byte-for-byte reproducible. Relate 1.5.0 names a store's node
 
 ### Phone apps
 
-The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0. Apple approved the iPhone app (version 1.0, build 6) on December 3, 2026. It is not on the App Store yet. The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108. The Android APK is not published yet.
+The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0. Apple approved version 1.1 on December 4, 2026. It's on the [App Store](https://apps.apple.com/us/app/id6841860270). The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108. The Android APK is not published yet.
 
 The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a Galaxy A16. Neither app makes a network call. A guard fails if either app's code names a networking API from its list (URLSession, URLRequest, NSURLConnection, NWConnection, NWListener, NWPathMonitor, NWBrowser, CFSocket, CFStream, getaddrinfo, WKWebView, SFSafariViewController, HttpURLConnection, HttpsURLConnection, OkHttp, Retrofit, HttpClient, WebView, `import Network`, `java.net`, `okhttp3`, `io.ktor` and `socket(`), and the Android release check fails on any APK that asks for the INTERNET permission. The full record is in [docs/mobile.md](docs/mobile.md) and [docs/mobile-test.md](docs/mobile-test.md).
 

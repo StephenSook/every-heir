@@ -31,8 +31,9 @@ export function ModelTestTable() {
       <ModelTestCard heading="Claude alone" score={alone} />
       <ModelTestCard heading="Claude with the graph" score={graph} />
     </div>
-    <p>On those {alone.stated_where_undecided}, Claude alone gave the court's own figure by assuming who
-      died first. The facts it was given don't say. The graph stopped and named the missing fact.</p>
+    <p>On those {alone.stated_where_undecided}, Claude alone gave the court's own figure. The facts it was
+      given don't say who died first, so the right answer was to stop. The graph stopped and named the
+      missing fact.</p>
     <p>Full run: {full.runs} runs, {full.runs_per_case} per case and arm, {'$'}{full.usd}. Pilot:
       {' '}{pilot.runs_per_case} per case and arm, alone stopped {stoppedOf(pilot.held_out.A)}, with the
       graph {stoppedOf(pilot.held_out.B)}. Reed v. Norman, kept apart: alone {matchedOf(full.development.A)},

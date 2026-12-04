@@ -474,21 +474,21 @@
   in: ["ios/project.yml"]
   test: "ios/EveryHeirTests/EngineShellTests.swift::testTheVersionComesFromTheBundledStatementAndIsThePinnedRelease"
   status: WIRED
-- id: phone-ios-build6-approved
+- id: phone-ios-approved
   surface: "README.md"
-  says: "Apple approved the iPhone app (version 1.0, build 6) on December 3, 2026."
+  says: "Apple approved version 1.1 on December 4, 2026."
   technology: "App Review"
-  proof: "Apple approved build 6 on December 3, 2026."
+  proof: "Apple approved build 10 on December 4, 2026"
   in: ["docs/mobile.md"]
-  untested: "An App Store Connect state. docs/mobile.md holds what App Store Connect showed, and no offline test can read it."
+  untested: "An App Store Connect state. docs/mobile.md holds what App Store Connect showed: build 10 approved, attached to version 1.1. No offline test can read it."
   status: WIRED
-- id: phone-ios-not-on-store
+- id: phone-ios-on-store
   surface: "README.md"
-  says: "It is not on the App Store yet."
+  says: "It's on the [App Store](https://apps.apple.com/us/app/id6841860270)."
   technology: "App Store release"
-  proof: "version 1.0 as `PENDING_DEVELOPER_RELEASE`, with manual release"
+  proof: "`appStoreState` `READY_FOR_SALE`"
   in: ["docs/mobile.md"]
-  untested: "An App Store Connect state. After the approval, docs/mobile.md records version 1.0 waiting for a manual release, and no offline test can read it."
+  untested: "An App Store state. docs/mobile.md holds the App Store Connect read-back from December 4, 2026, and the listing URL answered 200 with Every Heir on December 4, 2026. No offline test can read it."
   status: WIRED
 - id: phone-android-kotlin
   surface: "README.md"

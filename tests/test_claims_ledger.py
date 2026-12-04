@@ -289,11 +289,11 @@ def test_only_claims_no_test_can_check_go_untested() -> None:
     untested = {str(r["id"]) for r in rows if r["status"] == "WIRED" and not r.get("test")}
     assert untested == {
         "docker-compose-page",
-        "phone-ios-build6-approved",
+        "phone-ios-approved",
         "phone-ios-device",
         "phone-android-devices",
         "phone-apk-internet-fails",
         "ai-use-held-out-model",
         "phone-android-unpublished",
-        "phone-ios-not-on-store",
+        "phone-ios-on-store",
     }
