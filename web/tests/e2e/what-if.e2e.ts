@@ -1,18 +1,8 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { expectAccessible, expectReady } from './privacy';
+import { expect, test, type Page } from '@playwright/test';
+import { expectAccessibleFromTop, expectReady } from './privacy';
 
 function whatIf(page: Page) {
   return page.locator('details.what-if');
-}
-
-// axe reads any control that sits partly under the sticky header as too small. Check from the top of
-// the page, once it stays there, so the check reads the page's own layout.
-async function checkFromTop(page: Page, testInfo: TestInfo) {
-  await page.waitForFunction(() => new Promise((resolve) => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    setTimeout(() => resolve(window.scrollY === 0), 200);
-  }));
-  await expectAccessible(page, testInfo);
 }
 
 async function tryIt(page: Page, person: string, died?: [string, string?]) {
@@ -58,7 +48,7 @@ test('a what-if with no recorded death for Rachel Norman Reed keeps her half wit
   // The family graph has the same size after the what-if as before it.
   await expect(result.locator('[data-what-if-graph]')).toHaveText(
     /^Copy, with the rule book loaded: \d+ nodes, \d+ relationships\. Family graph before: (\d+) nodes, (\d+) relationships\. After: \1 nodes, \2 relationships\.$/);
-  await checkFromTop(page, testInfo);
+  await expectAccessibleFromTop(page, testInfo);
 
   await result.getByRole('button', { name: 'Hide what-if result' }).click();
   await expect(result).toHaveCount(0);
@@ -126,7 +116,7 @@ test('a what-if the law cannot work out is refused, with its reason', async ({ p
   await expect(refusal.locator('code').first()).toHaveText('spouse_not_covered');
   await expect(refusal.getByText('About J. J. Reed').first()).toBeVisible();
   await expect(whatIf(page).getByRole('region', { name: 'What-if result' })).toHaveCount(0);
-  await checkFromTop(page, testInfo);
+  await expectAccessibleFromTop(page, testInfo);
   await refusal.getByRole('button', { name: 'Dismiss' }).click();
   await expect(whatIf(page).getByRole('alert')).toHaveCount(0);
   await expect(whatIf(page).getByRole('heading', { level: 3 })).toHaveCount(0);
