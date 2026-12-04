@@ -5125,3 +5125,9 @@ One entry per change: what changed, why, and how it was checked.
   - Changing or removing a marriage clears a refusal card, so "Fix this" can't point at a field from the old marriage.
 - Why: Codex's review of 9af67cf, findings 1, 2, 4 and 6 (findings 3 and 7 were fixed in 5f68e02). Finding 5, a widow's election for an heir's death, stays a known limit.
 - Checked: vitests for `repeatedMarriage` and `sexConflict`. Playwright checks the same-name labels, that a saved file drops the election once the widow is married to the child, and that a refusal card leaves when a marriage changes. The duplicate-marriage test reads the new message.
+
+### Keep the Ask results on one line per cell and scroll them sideways
+
+- What: the Ask box's results table keeps each cell on one line and grows to its content, and its box (already focusable, with sideways overflow) scrolls instead. `web/tests/e2e/text-lines.ts` reads the lines the browser draws for an element, character by character.
+- Why: the orchestrator's capture stills of 50da4d5 at 390 by 844. The table squeezed into the phone's width and broke ids and headers mid-word ("owne/r", "d/e/n", "dj-/norm/an").
+- Checked: Playwright runs the holdings preset on Reed's judge page and finds every header and cell on one line, and at phone width the table box is wider inside than out and ends inside the page.

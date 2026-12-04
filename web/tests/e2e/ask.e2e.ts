@@ -1,5 +1,6 @@
 import { expect, test, type Request } from '@playwright/test';
 import { expectReady } from './privacy';
+import { visualLines } from './text-lines';
 
 test('the Judge box reads the land graph, recovers from an error and refuses a write', async ({ context, page }) => {
   const requests: Request[] = [];
@@ -124,4 +125,23 @@ test("the holdings question says it doesn't check a death's date range", async (
   await presets.nth(1).click();
   await expect(query).toHaveValue(/died_to/);
   await expect(ask.getByText(note, { exact: true })).toHaveCount(0);
+});
+
+test('the Ask results keep each cell on one line and scroll sideways on a phone', async ({ page }) => {
+  await page.goto('./#/judge');
+  await expectReady(page);
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  await ask.getByRole('button', { name: /^Who owns what share/ }).click();
+  await ask.getByRole('button', { name: 'Run', exact: true }).click();
+  const table = ask.getByRole('group', { name: 'Query result table' });
+  await expect(table.getByRole('row')).toHaveCount(9);
+  for (const cell of await table.locator('th, td').all()) {
+    expect((await visualLines(cell)).length, await cell.textContent() ?? '').toBeLessThanOrEqual(1);
+  }
+  if ((page.viewportSize()?.width ?? 0) < 900) {
+    const box = await table.evaluate((group) => ({ wider: group.scrollWidth > group.clientWidth,
+      right: group.getBoundingClientRect().right, page: document.documentElement.clientWidth }));
+    expect(box.wider).toBe(true);
+    expect(box.right).toBeLessThanOrEqual(box.page);
+  }
 });
