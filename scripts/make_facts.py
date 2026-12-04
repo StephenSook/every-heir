@@ -28,8 +28,8 @@ from collections import Counter
 from dataclasses import dataclass, replace
 from datetime import date
 from fractions import Fraction
-from statistics import median
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 from everyheir import court_check as cc

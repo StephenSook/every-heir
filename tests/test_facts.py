@@ -483,7 +483,8 @@ def test_a_median_that_is_not_its_runs_median_is_refused(mf: Any, tmp_path: Path
     path.parent.mkdir()
     record = json.loads((ROOT / MAC_TIMING).read_text(encoding="utf-8"))
     warm = record["cache"]["warm"]
-    warm["runs"] = [dict(run, first_answer_seconds=s) for run, s in zip(warm["runs"], (9, 10, 11))]
+    samples = zip(warm["runs"], (9, 10, 11), strict=True)
+    warm["runs"] = [dict(run, first_answer_seconds=s) for run, s in samples]
     path.write_text(json.dumps(record), encoding="utf-8")
     with pytest.raises(mf.FactsError, match="first_answer_seconds is not the median of its runs"):
         mf._timing(tmp_path)

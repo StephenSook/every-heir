@@ -4493,3 +4493,9 @@ One entry per change: what changed, why, and how it was checked.
   - The entry-tool session adds a surviving child, so `settle_all` settles and `read_holdings` returns that child as owner.
 - Why: the Codex review on 89f8405 showed `--both-orders jj-reed` stopping at `bad_value`, `--dies-tomorrow jc-reed` and the entry session stopping at `no_heirs_in_scope`, and `explain` passing with a crash forced in. The old test accepted exit 1 and never read the replies.
 - Checked: all six pass, and every path now reaches its read before the hash comparison. The control still shows one changed byte fails the check.
+
+### Lint: sort make_facts imports and make a test zip strict
+
+- What: `scripts/make_facts.py` imports `statistics` in sorted order, and the stale-median test's `zip` passes `strict=True`.
+- Why: `ruff check` (I001, B905) failed on the verify.py commit. Its per-file check ran on verify.py and its test only.
+- Checked: `uv run ruff check src tests scripts` and `ruff format --check` pass, and the stale-median test still passes.
