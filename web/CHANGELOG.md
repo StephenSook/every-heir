@@ -14,6 +14,7 @@
 - A click on a segment of the share bar opens that owner's path, the same as the owner list, which stays the keyboard and screen reader control. A second click closes it.
 - On a slow first load the loader shows from the start of the engine download, with the megabytes received out of the engine's size, which build.json now records. A repeat visit or reduced motion has no intro, so it shows the download only when it takes longer than a second.
 - A court family none of whose deaths can be worked out (Bell v. Carter, Brittain Bros. Co. v. Davis, Hughes v. Heard, Payton v. Johnson) no longer counts its first holders in the headline. It says "Shares are not worked out.", and each stopped death shows a stop card with its refusal code, the reason and the fix from docs/refusals.json.
+- A family tree file (GEDCOM 5.5.1 or 7.0) can be read into a draft family: `parseGedcom` keeps people, parent links, marriages and death dates, refuses by name what the family form can't hold (adoption, a will, overlapping marriages and 19 more), and asks only what the file doesn't say: the first holder, the land's name, the starting share, and the day each living person was last known alive. `completeGedcomFamily` fills in the answers and returns a family that passes the family file's own check. Not yet on the page.
 
 ## 2026-12-03
 
