@@ -393,7 +393,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
 
   const title = 'Start your own family';
   const menu = view === '/' && createPortal(<CommandMenu
-    family={{ label: title, run: () => heading.current?.focus() }}
+    families={[{ label: title, run: () => heading.current?.focus() }]}
     actions={[
       ...(!busy ? [{ label: 'Land', arrow: true, run: cancel }] : []),
       { label: 'Court check', arrow: true, run: () => goTo('#/check') },

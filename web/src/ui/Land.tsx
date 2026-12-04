@@ -7,6 +7,7 @@ import { ActionBlock } from './ActionBlock';
 import { AnswerHeadline } from './AnswerHeadline';
 import { AsOfRefusal } from './AsOfRefusal';
 import { CommandMenu } from './CommandMenu';
+import { courtFamilies, verdictWord } from './court-families';
 import { courtChip } from './court-chip';
 import { CourtCheckTable } from './CourtCheckTable';
 import { DateSlider, type DateTick } from './DateSlider';
@@ -334,12 +335,19 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
 
   if (hidden) return null;
 
-  const menu = createPortal(<CommandMenu family={{ label: family.title, arrow: true, run: () => {
-      goTo(landHref);
-      setSelected(undefined);
-      setReplayMode(undefined);
-      if (lastTick) void choose(lastTick.year, lastTick.asof);
-    } }} actions={[
+  const showFamily = () => {
+    goTo(landHref);
+    setSelected(undefined);
+    setReplayMode(undefined);
+    if (lastTick) void choose(lastTick.year, lastTick.asof);
+  };
+  // A court family's menu lists all nine court families with their court-check verdict; a typed-in
+  // family lists only itself.
+  const menuFamilies = privateFamily ? [{ label: family.title, arrow: true, run: showFamily }]
+    : courtFamilies.map(({ title, familyId, verdict, href }) => familyId === family.family_id
+      ? { label: title, arrow: true, detail: verdictWord(verdict), current: true, run: showFamily }
+      : { label: title, arrow: true, detail: verdictWord(verdict), run: () => goTo(href) });
+  const menu = createPortal(<CommandMenu families={menuFamilies} actions={[
       { label: 'Land', arrow: true, run: () => goTo(landHref) },
       ...(!privateFamily ? [{ label: 'Edit family', run: () => {
         goTo(landHref);

@@ -31,6 +31,7 @@
   border: var(--edge);
   background: var(--panel);
   color: var(--paper);
+  overflow-y: auto;
 }
 
 .command-menu[open] { animation: menu-reveal var(--t-curtain) var(--ease-curtain); }
@@ -65,6 +66,8 @@
   color: var(--ink);
 }
 .command-menu :focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.command-menu .menu-detail { display: block; font-size: var(--fs-micro); }
+.command-menu .action-block[aria-current] { box-shadow: inset 4px 0 0 var(--lime); }
 
 .action-block {
   display: inline-flex;

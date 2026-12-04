@@ -1,7 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import rawEvidence from '../evidence/court.json?raw';
-import { parseExactJson } from '../engine/rational';
+import { courtEvidence as evidence, courtFamilies as cases, verdictWord, type Counts } from './court-families';
 import { familyRoute } from './router';
 
 const verdictIcons = {
@@ -10,42 +9,6 @@ const verdictIcons = {
   'no decided figures': 'M3 8h10',
   mismatched: 'M4 4l8 8 M12 4l-8 8',
 };
-const setLabels = { development: 'Development', 'held-out': 'Held-out' };
-type Figure = { label: string; quote: string; court: string | null; graph: string | null;
-  verdict: string; codes: string[]; equal_split: string | null; equal_split_verdict: string };
-type Counts = { decided_total: bigint; decided_matched: bigint; decided_mismatched: bigint; decided_refused: bigint };
-type CourtEvidence = {
-  sealed: Counts;
-  development: Counts;
-  equal_split: { matched: bigint; total: bigint };
-  output: string;
-  cases: { cite: string; url: string; verdict: keyof typeof verdictIcons; figures: Figure[] }[];
-};
-const evidence = parseExactJson(rawEvidence) as CourtEvidence;
-// Vite needs literal glob patterns, so both reads repeat them.
-const exportSets = import.meta.glob<string>([
-  '../../../data/export/*.json',
-  '!../../../data/export/schema.json',
-  '!../../../data/export/rules-only.json',
-], { import: 'set', eager: true });
-const exportTitles = import.meta.glob<string>([
-  '../../../data/export/*.json',
-  '!../../../data/export/schema.json',
-  '!../../../data/export/rules-only.json',
-], { import: 'title', eager: true });
-// An export title is the case name and a parenthesis ("Reed v. Norman (Ga. 1924)"); a citation
-// is the case name and a reporter ("Reed v. Norman, 157 Ga. 183 (1924)").
-const exportByCase = new Map(Object.entries(exportTitles).map(([path, title]) => [
-  title.replace(/ \([^()]*\)$/, ''),
-  { set: exportSets[path], familyId: path.slice(path.lastIndexOf('/') + 1, -'.json'.length) },
-]));
-const cases = evidence.cases.map((courtCase) => {
-  const family = exportByCase.get(courtCase.cite.replace(/, \d.*$/, ''));
-  if (!family || (family.set !== 'development' && family.set !== 'held-out')) {
-    throw new Error(`Missing or invalid family export set for ${courtCase.cite}.`);
-  }
-  return { ...courtCase, familyId: family.familyId, setLabel: setLabels[family.set] };
-});
 
 function CourtScore({ heading, counts, children }: { heading: string; counts: Counts; children?: ComponentChildren }) {
   return <section data-court-block>
@@ -95,7 +58,7 @@ export function CourtCheckTable({ caseId }: { caseId: string | null }) {
               <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
                 <path d={verdictIcons[verdict]} />
               </svg>
-              {verdict === 'mismatched' ? 'differs' : verdict}
+              {verdictWord(verdict)}
             </span>
             <span class="court-set">{setLabel}</span>
             <a href={familyRoute('/', familyId)}>Open on the land</a>
