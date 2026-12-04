@@ -484,3 +484,34 @@ def test_the_mcp_screen_sentence_claims_shapes_not_every_instruction() -> None:
     assert "refuses text that reads like an instruction to a model" not in section
     assert "common shapes of an instruction to a model" in section
     assert "A list of shapes can't catch every instruction" in section
+
+
+def test_the_unused_relate_families_are_the_ones_the_footprint_finds_unused() -> None:
+    """The README names each Relate capability family the judged path doesn't use, and only
+    those, as scripts/relate_footprint.py finds them in the code."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "relate_footprint", REPO_ROOT / "scripts" / "relate_footprint.py"
+    )
+    assert spec and spec.loader
+    footprint = importlib.util.module_from_spec(spec)
+    sys.modules["relate_footprint"] = footprint
+    spec.loader.exec_module(footprint)
+    found, walked = footprint.footprint(REPO_ROOT)
+    assert walked > 100
+    unused = [f.name for f in footprint.FAMILIES if not found.get(f.number)]
+    used = [f.name for f in footprint.FAMILIES if found.get(f.number)]
+    (paragraph,) = [
+        p for p in text().split("\n\n") if p.startswith("`scripts/relate_footprint.py` finds ")
+    ]
+    flat = " ".join(paragraph.split())
+    total = len(footprint.FAMILIES)
+    assert flat.startswith(
+        f"`scripts/relate_footprint.py` finds {len(used)} of Relate's {total} capability families"
+    )
+    assert len(unused) == total - len(used) and unused
+    for name in unused:
+        assert name in flat, name
+    for name in used:
+        assert name not in flat, name

@@ -4308,7 +4308,7 @@ One entry per change: what changed, why, and how it was checked.
 ### The MCP session page shortens its temporary folder path
 
 - What: `docs/mcp-session-real.md` shows the `--mcp-config` file as `[temp folder]/mcp-relate-only.json`, not the local temporary path of the session that ran it. Its opening says local paths are the only change, and names this one.
-- Why: a local path from another session sat in a public page. A grep of every tracked file for `/private/tmp/claude-` and `/Users/stephensookra` found no other.
+- Why: a local path from another session sat in a public page. A grep of every tracked file for the session temp path and the home-folder path found no other.
 - Checked: the page's local-path test now also refuses `/private/tmp/` and `/tmp/claude-` and checks the note. It failed first, then passed.
 
 ### The MCP session page shortens its messaging socket path
@@ -4949,3 +4949,15 @@ One entry per change: what changed, why, and how it was checked.
 - What: three counted rows in `docs/fact-sheet.md`, each read from `docs/mobile.md` with a `sed` proof the check runs: the version on the App Store with its build (1.1, build 10), the date Apple approved that build, and the date App Store Connect read it back as ready for sale. A row fails unless its pattern matches exactly one line.
 - Why: from the orchestrator's claims check of film script v3, once #58 recorded the release.
 - Checked: a new test in `tests/test_fact_sheet.py` failed first, then passed. The command reference is current.
+
+### The README names the Relate capability families the judged path doesn't use
+
+- What: a paragraph at the end of README.md's "Relate primitives" section says `scripts/relate_footprint.py` finds 14 of Relate's 24 capability families on the judged path. It names the 10 it doesn't find and why none has a job here: the engine follows exact family links, a tract has no map position, and each store copy is one committed file.
+- Why: from the orchestrator, after the Klarbefund grade. A judge should see which Relate features are left out and why, worked out from the code, not guessed.
+- Checked: a new test in `tests/test_readme.py` runs `relate_footprint.footprint` on the repo. It requires the paragraph to give the used and total counts, to name every unused family by the script's own name, and to name no used one. It failed first, then passed. The README, ledger and AI-use tests pass (55), the fact sheet is current, and `verify.py` exits 0.
+
+### The leak guard catches a home path with no trailing slash
+
+- What: the home-path rule in `scripts/research_leak_guard.sh` now catches a user's folder however the name ends, so a home path with no trailing slash, followed by a backtick, a space or the end of the line, is reported. The selftest plants that case, now fifteen. One CHANGELOG sentence that named the home folder now says "the home-folder path".
+- Why: the orchestrator's pre-publish dry run found the home path in this file. The guard missed it because its rule needed a slash after the name.
+- Checked: the selftest failed first with "MISSED: Home path: bare-home.md", then passed with fifteen. `tests/test_guards.py` expects the fifteen. The guard on the repo flagged the CHANGELOG line before the rewording and passes after it.

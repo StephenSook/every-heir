@@ -34,6 +34,8 @@ if [[ ${1:-} == --selftest && $# == 1 ]]; then
     printf '%s\n' 'raw output' >agent.log
     printf '%s\n' '{"raw": 1}' >transcript.jsonl
     printf '%s\n' 'see /Users''/someone/dev/x' >paths.md
+    # A home path with no trailing slash, ended by a backtick.
+    printf '%s\n' 'grep for `/Users''/someone` found none' >bare-home.md
     printf '%s\n' 'write to person''@realmail.org' >mail.md
     printf '%s\n' 'call 404''-555-0134' >phone.md
     printf '%s\n' 'USE_''MOCK = True' >src/flag.py
@@ -54,7 +56,8 @@ if [[ ${1:-} == --selftest && $# == 1 ]]; then
     "$self" >"$scratch/bad.log" 2>&1 || status=$?
     [[ $status == 1 ]]
     for want in 'research/brief.md' 'notes.md (index)' 'Raw log: agent.log' \
-        'Raw log: transcript.jsonl' 'Home path: paths.md' 'Email address: mail.md' \
+        'Raw log: transcript.jsonl' 'Home path: paths.md' 'Home path: bare-home.md' \
+        'Email address: mail.md' \
         'Phone number: phone.md' 'Mock switch: src/flag.py' \
         'Phone number: sources/legis/deeper/x.txt' 'Phone number: sources/notes.txt' \
         'Phone number: sources/legis/contacts.txt' \
@@ -63,7 +66,7 @@ if [[ ${1:-} == --selftest && $# == 1 ]]; then
         'Phone number: sources/legis/summary-2098.txt (index)'; do
         grep -Fq "$want" "$scratch/bad.log" || { echo "MISSED: $want"; exit 1; }
     done
-    echo "PASS rejected all fourteen planted violations (exit $status)"
+    echo "PASS rejected all fifteen planted violations (exit $status)"
     exit 0
 fi
 
@@ -99,7 +102,8 @@ content_rules = [
         rb"(?:^|[\s`(])research/private/",
         re.IGNORECASE,
     ), None),
-    ("Home path", re.compile(rb"/(?:Users|home)/[A-Za-z0-9._-]+/"), None),
+    # A user's folder, with or without a trailing slash: the name ends at any other character.
+    ("Home path", re.compile(rb"/(?:Users|home)/[A-Za-z0-9._-]+(?![A-Za-z0-9._-])"), None),
     ("Email address", re.compile(
         rb"[A-Za-z0-9._%+-]+@(?!example\.(?:invalid|com|org)\b)"
         rb"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"
