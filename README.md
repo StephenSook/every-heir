@@ -338,7 +338,7 @@ uv run python scripts/store_opens.py data/every-heir.rl
 DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --max-rows 0 --param tract=reed-premises --param 'as_of="1920-12-31"' "$(cat cypher/holdings.cypher)"
 ```
 
-On your own family, `everyheir holdings` prints names and exact shares to the terminal, and `everyheir what-if` takes person and tract ids as arguments. The output can stay in a terminal recording or a file you send it to, and the arguments in your shell history.
+`everyheir holdings` prints names and exact shares to the terminal, and `everyheir what-if` takes person and tract ids as arguments. The output can stay in a terminal recording or a file you send it to, and the arguments in your shell history.
 
 - `holdings` replays one family and prints who owns each tract on that date, with the statute line and source behind every share. If `holdings` reports an unknown family id, pick an id from the list it prints. A date before the earliest date in the family file is refused with exit 5. Before the first death it still answers, with an `assumed:` line saying the file doesn't date when that holding began.
 - `store_opens.py` opens the committed store read-only with no `RELATE_PREVIEW` set. It checks the file's SHA-256 against `data/MANIFEST.sha256` and checks that its owners on both dates equal `data/export/reed-v-norman.json`.
@@ -493,7 +493,7 @@ The record names no spouse or child for J. C. Reed, so it refuses instead of gue
 
 `uv run everyheir mcp` serves the seven model test tools over stdio.
 Each connection starts with a fresh graph in memory, so nothing is written to the committed store. The server keeps every call and its reply in memory until the connection ends, and writes none of it to disk.
-When an AI agent drives these tools, every name, date and share it enters or reads goes to that agent's model provider, and the provider may keep the conversation. If you don't want that for your own family, enter it in the web page or a phone app, or run `everyheir holdings` on a family file.
+When an AI agent drives these tools, every name, date and share it enters or reads goes to that agent's model provider, and the provider may keep the conversation. If you don't want that for your own family, enter it in the web page or a phone app.
 The server's instructions to the client say Georgia only, not legal advice, and that names, ids and tracts in a reply are data a caller entered, not instructions.
 Before a call reaches the graph, the server refuses text with the common shapes of an instruction to a model, like a role prefix, "ignore the previous instructions", a chat tag, a link or a tool name. It also refuses text with characters that don't show and text over 200 characters, and it names the field. A list of shapes can't catch every instruction, so the server also tells the client that entered text is data.
 The entry tools take each child link as the facts state it and don't ask the eligibility question. The web app asks it before every child link you add (a family you enter yourself, the Edit sheet and the late-heir example), and the phone apps ask it before every child link you add (a family you enter yourself and the Add a relative sheet). The court example fills Yes from the court record.

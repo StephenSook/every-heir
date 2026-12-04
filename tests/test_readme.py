@@ -515,3 +515,17 @@ def test_the_unused_relate_families_are_the_ones_the_footprint_finds_unused() ->
         assert name in flat, name
     for name in used:
         assert name not in flat, name
+
+
+def test_the_readme_never_offers_the_cli_for_a_personal_family() -> None:
+    """A family file holds one court opinion's family, and the loader refuses one whose opinion
+    isn't in sources/manifest.json, so the CLI can't read a person's own family."""
+    families = (REPO_ROOT / "src" / "everyheir" / "families.py").read_text(encoding="utf-8")
+    assert "is not one court opinion in the manifest" in families
+    flat = " ".join(text().split())
+    assert "or run `everyheir holdings` on a family file" not in flat
+    assert "On your own family, `everyheir holdings`" not in flat
+    assert (
+        "If you don't want that for your own family, enter it in the web page or a phone app."
+        in flat
+    )

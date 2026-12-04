@@ -5086,3 +5086,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the generated model-test line now says "With the graph, Claude entered the facts and the graph stopped on all 20 and named the reason." The sentence on what breaks without the graph (README.md, built by `verify.relate_sentence`) says "When Claude entered the same facts into the Relate graph, the graph stopped 20 times out of 20 and named the reason." Both used to say "it stopped".
 - Why: from the Codex whole-repo pass on 50da4d5. In the graph arm Claude enters the facts and the scorer reads the graph's answer (`Session.answer`), so the refusal belongs to the graph.
 - Checked: a new test in `tests/test_readme_results.py` requires both new sentences and neither old phrase. It failed first, then passed. `verify.py` exits 0, and the results, verify, README and ledger tests pass (72).
+
+### The README sends a personal family to the page or a phone app, not the CLI
+
+- What: README.md's MCP privacy line now ends "If you don't want that for your own family, enter it in the web page or a phone app." It used to add "or run `everyheir holdings` on a family file". The CLI privacy note drops its opening "On your own family," for the same reason.
+- Why: from the Codex whole-repo pass on 50da4d5. A family file holds one court opinion's family (`docs/family-format.md`), and `families.py` refuses one whose opinion isn't in `sources/manifest.json`. So the CLI can't read a person's own family, and the web save format is a different file.
+- Checked: a new test in `tests/test_readme.py` requires the loader's refusal, rejects both phrases, and requires the new ending. It failed first, then passed. The README and ledger tests pass, and `claims_grep.py` exits 0.
