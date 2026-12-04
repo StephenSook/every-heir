@@ -377,6 +377,17 @@ main p.land-stopped-band {
 .path-line-query dd { margin: 0 0 var(--s-2); }
 .path-line-query pre { white-space: pre-wrap; }
 .path-sum { padding: var(--s-3); background: var(--lime); }
+/* The share diamond: the owner's lines as one graph, at most its own size, scaled down to fit. */
+.share-diamond { display: block; max-width: 100%; height: auto; margin-block: var(--s-3); }
+.share-diamond text { font: 500 12px / 1 var(--mono); fill: var(--ink); text-anchor: middle; }
+.share-diamond rect { fill: var(--paper); stroke: var(--ink); stroke-width: 1; }
+.share-diamond .diamond-tract rect { fill: var(--soft); stroke-dasharray: 3 2; }
+.share-diamond .diamond-owner rect { fill: var(--lime); stroke-width: 2; }
+.share-diamond .diamond-owner text { font-weight: 700; }
+.share-diamond polyline { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.share-diamond .diamond-held polyline { stroke-dasharray: 4 3; }
+.share-diamond polygon { fill: var(--ink); }
+.share-diamond .diamond-label-bg { stroke: none; }
 
 @media (min-width: 900px) {
   /* Choosing an owner scrolls the bar to just under the header (html's scroll padding). */
