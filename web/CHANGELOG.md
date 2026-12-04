@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- The page links its manifest with crossorigin="use-credentials", so Chrome can fetch it from a preview behind a login and offer to install the app.
 - In a desktop window too short for the bar and the start of the path together, choosing an owner scrolls to the path instead of the bar.
 - An owner link followed from a date whose shares are unclear brings the path into view when the clear date's holdings arrive.
 - The loader goes when the engine fails to start. On a repeat visit it goes when the engine has arrived, not when the family file has.
