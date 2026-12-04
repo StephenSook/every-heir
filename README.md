@@ -464,7 +464,7 @@ hypothetical: graph before 76 nodes 67 relationships, during 76 nodes 70 relatio
 hypothetical: the store was not changed.
 ```
 
-Under the 1969 rule the widow takes a child's part with no election, so Rachel Norman Reed and J. C. Reed would each take half. The counts show the rollback: 67 relationships before, 70 while the settlement was in, and 67 after.
+Under the 1969 rule the widow takes a child's part with no election, so Rachel Norman Reed and J. C. Reed would each take half. The counts show the rollback: 67 relationships before, 70 while the settlement was in, and 67 after. The question starts from the family with no death settled, so it counts 12 fewer relationships than the committed store's 79, which holds both settled deaths.
 
 `--dies-tomorrow` asks the same about a living owner who dies tomorrow.
 A death dated on or after 2027-01-01, where the newest rule era in `rules/georgia.json` ends, is refused with `no_era`.

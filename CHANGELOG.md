@@ -4717,3 +4717,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the shares_count_unsettled limit now reads "five child lines from 1863 to 1968 and from 1969 to 1985, four from 1985 to 1997", where it named only 1982 to 1997.
 - Why: from the claims pass. rules/georgia.json sets `unsettled_line_counts` [5] for ga-1863-widow-elects and ga-1969-widow-takes too, and a 1950 widow with five children who takes a child's part is refused this way.
 - Checked: a new README test failed first, then passed. It reads every era with an unsettled line count from the rules file and checks the bullet's year ranges cover it, so a new era can't be left out.
+
+### The README says why the what-if graph counts fewer relationships than the store
+
+- What: after the past-death what-if block, one sentence says the question starts from the family with no death settled, so it counts 12 fewer relationships than the committed store's 79, which holds both settled deaths.
+- Why: from the claims pass. The block prints 67 relationships, while the store section prints 79, and nothing said why.
+- Checked: the 12 are J. J. Reed's two shares and rule link, and Rachel Norman Reed's eight shares and rule link (79 - 67). The README tests pass.
