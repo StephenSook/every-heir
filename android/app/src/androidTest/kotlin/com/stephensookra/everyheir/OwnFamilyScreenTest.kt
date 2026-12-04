@@ -2,16 +2,25 @@ package com.stephensookra.everyheir
 
 import android.graphics.Bitmap
 import android.os.SystemClock
+import android.view.inputmethod.EditorInfo
+import androidx.activity.compose.setContent
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.InterceptPlatformTextInput
+import androidx.compose.ui.platform.PlatformTextInputInterceptor
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.stephensookra.everyheir.core.Rational
+import com.stephensookra.everyheir.engine.RefusalCopy
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.awaitCancellation
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -41,6 +50,71 @@ class OwnFamilyScreenTest {
     }
 
     @Test
+    fun ownFamilyPrivacyNoticeStartsCollapsedAndExplainsRisk() {
+        click("start-own-family")
+        waitForTag("own-form")
+        val title = tag("own-privacy-title").assertTextEquals("Your family stays on this device")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        tag("own-privacy").assertTextEquals(
+            "Nothing you type is sent anywhere. Every Heir has no account and stores nothing on a server. " +
+                "What you add stays only on this phone. It's cleared the next time the app starts after being closed.",
+        )
+        assertTrue(title.fetchSemanticsNode().boundsInRoot.top < tag("court-example").fetchSemanticsNode().boundsInRoot.top)
+
+        val why = tag("own-privacy-why").assertTextEquals("Why this matters").assertHasClickAction()
+        why.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
+        tag("own-privacy-details").assertDoesNotExist()
+        click("own-privacy-why")
+        why.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
+        tag("own-privacy-details").assertTextEquals(
+            "Some buyers look for heirs who don't know they own a share, buy it cheaply, and then ask a court to divide or sell the whole property. " +
+                "A list of your family's owners can help them. Keep your worksheet private, and share it only with your lawyer.",
+        )
+        click("own-privacy-why")
+        why.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
+        tag("own-privacy-details").assertDoesNotExist()
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun nameAndPlaceFieldsAskTheKeyboardNotToLearn() {
+        val flags = AtomicReference<Int?>()
+        val capture = PlatformTextInputInterceptor { request, _ ->
+            val info = EditorInfo()
+            val connection = request.createInputConnection(info)
+            flags.set(info.imeOptions)
+            try {
+                awaitCancellation()
+            } finally {
+                connection.closeConnection()
+            }
+        }
+        ui.runOnUiThread {
+            val model = ViewModelProvider(ui.activity)[FamilyViewModel::class.java]
+            ui.activity.setContent { EveryHeirTheme { InterceptPlatformTextInput(capture) { EveryHeir(model) } } }
+        }
+        fun check(field: String, privateInput: Boolean) {
+            flags.set(null)
+            aim(tag(field)).performTouchInput { click() }
+            tag(field).assertIsFocused()
+            ui.waitUntil(timeoutMillis = 5_000) { flags.get() != null }
+            val noLearning = (flags.get()!! and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0
+            assertEquals(field, privateInput, noLearning)
+        }
+
+        click("add-relative")
+        check("field-name", true)
+        click("close-sheet")
+        click("start-own-family")
+        waitForTag("own-form")
+        check("own-holder", true)
+        check("own-tract", true)
+        check("own-share", false)
+        click("add-heir")
+        check("heir-1-name", true)
+    }
+
+    @Test
     fun anEnteredFamilyGetsSharesAndTheWorksheetSaysWhatItAssumes() {
         val court = instrumentation.context.assets.open("export/reed-v-norman.json").bufferedReader()
             .use { JSONObject(it.readText()) }.getJSONObject("expected")
@@ -49,7 +123,6 @@ class OwnFamilyScreenTest {
         click("start-own-family")
         waitForTag("own-form")
         ui.onNode(hasText("Start your own family") and hasAnyAncestor(hasTestTag("own-form"))).assertExists()
-        tag("own-privacy").assertTextEquals("Your facts stay on this phone unless you print, save or share the worksheet.")
         reveal(tag("work-out-shares")).assertIsNotEnabled()
         type("own-holder", "a first holder")
         type("own-tract", "the home place")
@@ -68,20 +141,26 @@ class OwnFamilyScreenTest {
         ).assertExists()
         capture("own-form-filled")
 
+        click("work-out-shares")
+        assertEligibilityStop("inheritance_unconfirmed")
+
         // No: shares stop before anything is entered. Choosing from a menu closed the keyboard,
         // so the form fills the sheet and the card lands under the fold unless the form brings it
         // into view.
         choose("link-1-eligible", "no")
         click("work-out-shares")
-        waitForTag("stop-card")
+        assertEligibilityStop("child_not_eligible")
         // The card shows under the fields: the form scrolls all of it into view.
         ui.waitUntil(timeoutMillis = 5_000) { wholeInForm("stop-card") }
         capture("own-form-stopped")
         val inCard = hasAnyAncestor(hasTestTag("stop-card"))
-        ui.onNode(inCard and hasText("inheritance_unconfirmed"), useUnmergedTree = true).assertExists()
         ui.onNode(inCard and hasText("Shares stopped"), useUnmergedTree = true).assertExists()
         ui.onNode(inCard and hasText("Nothing was saved. The last good result stays."), useUnmergedTree = true)
             .assertDoesNotExist()
+
+        choose("link-1-eligible", "")
+        click("work-out-shares")
+        assertEligibilityStop("inheritance_unconfirmed")
 
         // Yes: the shares are worked out and the entered family is shown.
         choose("link-1-eligible", "yes")
@@ -100,10 +179,13 @@ class OwnFamilyScreenTest {
 
         click("open-worksheet")
         waitForTag("share-pdf")
-        reveal(tag("link-assumption")).assertTextEquals(
-            "a child is treated as a birth child able to inherit from a first holder: not adopted out, not born" +
-                " outside the marriage without proof, not the parent's killer, as entered.",
+        val privacy = tag("worksheet-privacy").assertTextEquals(
+            "Private. This lists your family's owners. Share it only with your lawyer.",
         )
+        assertTrue(privacy.fetchSemanticsNode().boundsInRoot.top < ui.onNodeWithText("the home place").fetchSemanticsNode().boundsInRoot.top)
+        val assumption = "a child is treated as a birth child able to inherit from a first holder: not adopted out, not born" +
+            " outside the marriage without proof, not the parent's killer, as entered."
+        reveal(ui.onNode(hasTestTag("link-assumption") and hasText(assumption))).assertTextEquals(assumption)
         reveal(tag("deeds-line")).assertExists()
         reveal(tag("legal-line")).assertExists()
         capture("own-worksheet")
@@ -229,14 +311,15 @@ class OwnFamilyScreenTest {
         waitForTag("own-form")
         type("own-share", "1/3")
         click("court-example")
-        tag("own-privacy").assertTextEquals("Filled from the 1899 court record. Answer the widow's election, then work out shares.")
+        tag("own-court-example-line").assertTextEquals("Filled from the 1899 court record. Answer the widow's election, then work out shares.")
         tag("own-holder").assert(hasText("J. J. Reed"))
         tag("own-tract").assert(hasText("the premises in dispute, Catoosa County"))
         tag("own-share").assert(hasText("1/1"))
         tag("own-death").assert(hasText("1898-01-01 to 1899-12-31"))
         reveal(tag("heir-1-name")).assert(hasText(name("rachel-norman-reed")))
         tag("heir-1-evidence").assertContentDescriptionEquals("Survival evidence, Died on")
-        tag("heir-1-day").assert(hasText("1920-01-01"))
+        val widow = people.getValue("rachel-norman-reed")
+        tag("heir-1-day").assert(hasText("between ${widow.getString("died_from")} and ${widow.getString("died_to")}"))
         reveal(tag("heir-2-name")).assert(hasText(name("jc-reed")))
         tag("heir-2-evidence").assertContentDescriptionEquals("Survival evidence, Known alive on")
         tag("heir-2-day").assert(hasText("1923-01-27"))
@@ -276,6 +359,7 @@ class OwnFamilyScreenTest {
                 .assertContentDescriptionContains("${name(row.getString("owner"))}, ${share.spoken()}", substring = true)
         }
         tag("as-of").assertTextEquals("As of $asOf, after J. J. Reed died (1898 to 1899)")
+        reveal(tag("owner-jc-reed")).assertContentDescriptionEquals("J. C. Reed, one half, Living on record")
         val stopped = "Rachel Norman Reed's death is not worked out: " +
             "No spouse or descendant of this person is entered here. Add them to work out this death."
         reveal(ui.onNodeWithText(stopped)).assertIsDisplayed()
@@ -315,12 +399,15 @@ class OwnFamilyScreenTest {
         tag("as-of").assertTextEquals("As of 2001-03-01, after first holder died (2001)")
         reveal(ui.onNodeWithText(note)).assertIsDisplayed()
         reveal(tag("next-death-year")).assertTextEquals("2005")
-        tag("owner-heir-1").assertContentDescriptionEquals("child, one")
+        tag("owner-heir-1").assertContentDescriptionEquals(
+            "child, one, Living status unknown, Confirm whether the owner is living. If deceased, find the death and estate records.",
+        )
         click("next-death")
         tag("as-of").assertTextEquals("As of 2005-06-01, after child died (2005)")
-        reveal(tag("owner-heir-1")).assertContentDescriptionEquals("child, one, estate not worked out")
+        val estate = "Confirm the estate record and heirs."
+        reveal(tag("owner-heir-1")).assertContentDescriptionEquals("child, one, Estate unsettled, $estate")
         val ownerRow = hasAnyAncestor(hasTestTag("owner-heir-1"))
-        reveal(ui.onNode(ownerRow and hasText("estate not worked out"), useUnmergedTree = true)).assertIsDisplayed()
+        reveal(ui.onNode(ownerRow and hasText("Estate unsettled"), useUnmergedTree = true)).assertIsDisplayed()
         tag("owner-heir-2").assertDoesNotExist()
         tag("next-death").assertIsNotEnabled()
 
@@ -328,6 +415,8 @@ class OwnFamilyScreenTest {
         waitForTag("share-pdf")
         reveal(ui.onNodeWithText("FACTS STILL MISSING")).assertIsDisplayed()
         reveal(ui.onNodeWithText(note)).assertIsDisplayed()
+        reveal(ui.onNodeWithText(estate)).assertIsDisplayed()
+        ui.onNodeWithText("Estate unsettled").assertDoesNotExist()
     }
 
     private fun wholeInForm(tag: String): Boolean {
@@ -406,6 +495,18 @@ class OwnFamilyScreenTest {
 
     private fun waitForTag(tag: String) = ui.waitUntil(timeoutMillis = 30_000) {
         ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun assertEligibilityStop(code: String) {
+        val copy = RefusalCopy.load(instrumentation.targetContext.assets).getValue(code)
+        val inCard = hasAnyAncestor(hasTestTag("stop-card"))
+        val codeInCard = inCard and hasText(code)
+        ui.waitUntil(timeoutMillis = 30_000) {
+            ui.onAllNodes(codeInCard, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        for (text in listOf(copy.reason, copy.fix)) {
+            ui.onNode(inCard and hasText(text), useUnmergedTree = true).assertExists()
+        }
     }
 
     private fun capture(name: String) {

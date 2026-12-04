@@ -8,12 +8,14 @@ struct AboutSheet: View {
     /// The public privacy policy, also the App Store's privacy policy URL. The system opens it;
     /// the app itself sends nothing.
     static let privacyPolicy = URL(string: "https://every-heir-privacy.vercel.app/privacy")!
+    static let retention = "What you add stays only on this phone. It's cleared the next time the app starts after being closed."
 
     /// The sheet's words, in order, each with its identifier.
     static let lines: [(id: String, text: String)] = [
         ("about-georgia", "Every Heir shows how Georgia law splits a family's land after each death. It covers Georgia law only."),
         ("about-court", "It opens on a real family from a 1924 Georgia court case. You can add a relative the record left out and see every share change."),
-        ("about-cleared", "What you add stays on this phone and is cleared the next time the app opens. It leaves the phone only if you share or print the worksheet."),
+        ("about-cleared", retention),
+        ("about-export", "It leaves the phone only if you share or print the worksheet."),
         ("about-no-data", "The app collects no data. It has no account and sends nothing anywhere."),
         ("about-legal", Worksheet.disclaimer),
     ]

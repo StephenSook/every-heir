@@ -47,8 +47,12 @@ final class CourtExampleTests: XCTestCase {
             var seen = Set<String>()
             let heirs = (spouses + children).filter { seen.insert($0).inserted }.map { id -> OwnFamilyEntry.Heir in
                 let person = people[id]!
-                return person.died_from.map { OwnFamilyEntry.Heir(id: id, name: person.name, evidence: .died, day: $0) }
-                    ?? OwnFamilyEntry.Heir(id: id, name: person.name, evidence: .alive, day: person.alive_on ?? "")
+                if let from = person.died_from {
+                    return OwnFamilyEntry.Heir(
+                        id: id, name: person.name, evidence: .died, day: from,
+                        diedTo: person.died_to == from ? nil : person.died_to)
+                }
+                return OwnFamilyEntry.Heir(id: id, name: person.name, evidence: .alive, day: person.alive_on ?? "")
             }
 
             let data = try exported("\(id).json")

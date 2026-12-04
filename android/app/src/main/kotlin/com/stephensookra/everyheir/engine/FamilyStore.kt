@@ -7,6 +7,7 @@ import com.stephensookra.everyheir.core.CivilDate
 import com.stephensookra.everyheir.core.Edit
 import com.stephensookra.everyheir.core.Outcome
 import com.stephensookra.everyheir.core.PathArithmetic
+import com.stephensookra.everyheir.core.Plan
 import com.stephensookra.everyheir.core.Rational
 import com.stephensookra.everyheir.core.Reason
 import com.stephensookra.everyheir.core.Settle
@@ -18,6 +19,25 @@ import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.deleteRecursively
 
 internal data class FamilyPerson(val id: String, val name: String, val aliveOn: CivilDate?)
+
+internal enum class OwnerStatus(val label: String, val missing: String?) {
+    EstateUnsettled("Estate unsettled", "Confirm the estate record and heirs."),
+    LivingOnRecord("Living on record", null),
+    LivingStatusUnknown(
+        "Living status unknown",
+        "Confirm whether the owner is living. If deceased, find the death and estate records.",
+    );
+
+    companion object {
+        private val originalHoldingsDate = CivilDate.of(1, 1, 1)
+
+        fun read(owner: StoreRunner.Owner, aliveOn: CivilDate?, asOf: CivilDate?): OwnerStatus = when {
+            owner.diedUnsettled -> EstateUnsettled
+            asOf != null && asOf != originalHoldingsDate && aliveOn != null && aliveOn >= asOf -> LivingOnRecord
+            else -> LivingStatusUnknown
+        }
+    }
+}
 
 internal data class DeathMoment(
     val id: String,
@@ -59,7 +79,15 @@ internal data class SharePath(val initial: Rational, val share: Rational, val tr
     /** The line written out step by step, as the page writes it. */
     val arithmetic: PathArithmetic get() = PathArithmetic(initial, transfers.map { it.fromName to it.share })
 }
-internal data class Holding(val owner: StoreRunner.Owner, val share: Rational, val paths: List<SharePath>)
+internal data class Holding(
+    val owner: StoreRunner.Owner,
+    val share: Rational,
+    val paths: List<SharePath>,
+    val status: OwnerStatus = OwnerStatus.read(owner, null, null),
+    val refusalLines: List<String> = emptyList(),
+) {
+    val missing: List<String> get() = refusalLines + listOfNotNull(status.missing)
+}
 internal sealed interface OwnerReadFailure {
     data class OutOfRange(val stop: FamilyStore.Stop) : OwnerReadFailure
     data class Other(val error: Exception) : OwnerReadFailure
@@ -70,7 +98,6 @@ internal data class AsOfRefusal(val ranges: List<String>, val stop: FamilyStore.
 internal data class Land(
     val moment: DeathMoment,
     val holdings: List<Holding> = emptyList(),
-    val missing: List<String> = emptyList(),
     val readFailure: OwnerReadFailure? = null,
     val asOfRefusal: AsOfRefusal? = null,
 ) {
@@ -85,27 +112,21 @@ internal data class FamilySnapshot(
     val people: List<FamilyPerson>,
     val verificationFailure: String?,
     val canUndo: Boolean,
-    /** A family the person entered: its child links as entered, for the link sentences. Null for the court family. */
-    val ownLinks: List<Settle.ChildLink>? = null,
+    val own: Boolean = false,
+    private val assumptionsByDeath: Map<String, List<String>> = emptyMap(),
 ) {
     val recordDate: CivilDate? get() = people.mapNotNull { it.aliveOn }.maxOrNull()
-    val own: Boolean get() = ownLinks != null
     val latestSettledIndex: Int get() = days.indexOfLast { it.moment.settled }
 
-    /**
-     * What an entered family assumes about each child link on this step's line, the engine's own
-     * sentences, top first. None for the court family.
-     */
-    fun assumptions(transfer: Transfer): List<String> {
-        val links = ownLinks ?: return emptyList()
-        return Settle.childLine(transfer.from, transfer.to, links, people.associate { it.id to it.name })
-    }
+    /** What the engine assumed for this death, in the engine's order. */
+    fun assumptions(transfer: Transfer): List<String> = assumptionsByDeath[transfer.from].orEmpty()
 }
 
 internal enum class ChildEligibility { Yes, No, Unknown }
 
 internal interface FamilySession : AutoCloseable {
     val factsClearedOnOpen: Boolean get() = true
+    val factsCleanupFailed: Boolean get() = false
     fun open(): FamilySnapshot
     fun addChild(
         name: String, parent: String, bornYear: String, aliveOn: String, eligibility: ChildEligibility?,
@@ -131,7 +152,7 @@ internal interface FamilySession : AutoCloseable {
 internal class FamilyStore(
     private val assets: AssetManager,
     private val cache: File,
-    private val removeStaleStore: (File) -> Boolean = { directory ->
+    private val removeWorkingStore: (File) -> Boolean = { directory ->
         directory.toPath().deleteRecursively()
         true
     },
@@ -139,10 +160,15 @@ internal class FamilyStore(
     private val runner = StoreRunner(assets)
     private val queries = StoreQueries(assets)
     private val catalog by lazy { RefusalCopy.load(assets) }
+    private val courtAssumptions by lazy {
+        runCatching { CourtExample.read(assets)?.assumptions }.getOrNull().orEmpty()
+    }
     private val edits = mutableListOf<List<Edit.Change>>()
     private var added = 0
     private var opened: Opened? = null
     override var factsClearedOnOpen = true
+        private set
+    override var factsCleanupFailed = false
         private set
 
     data class Stop(val code: String, val reason: String, val fix: String, val detail: String)
@@ -182,7 +208,7 @@ internal class FamilyStore(
         } ?: return false
         var cleared = true
         for (directory in directories) {
-            if (!clearLaunchItem(directory, removeStaleStore)) cleared = false
+            if (!clearLaunchItem(directory, removeWorkingStore)) cleared = false
         }
         return cleared
     }
@@ -191,7 +217,8 @@ internal class FamilyStore(
         name: String, parent: String, bornYear: String, aliveOn: String, eligibility: ChildEligibility?,
     ): Attempt {
         if (eligibility != ChildEligibility.Yes) {
-            val code = OwnFamilyEntry.ineligible
+            val code = if (eligibility == ChildEligibility.No) OwnFamilyEntry.childNotEligible
+                else OwnFamilyEntry.inheritanceUnconfirmed
             return refuse(Reason(code, catalog[code]?.reason ?: code))
         }
         val trimmedName = name.trim()
@@ -229,6 +256,7 @@ internal class FamilyStore(
             is OwnFamilyEntry.Checked.Ready -> checked.calls
         }
         val dir = Files.createTempDirectory(cache.toPath(), "every-heir-own-").toFile()
+        var adopted = false
         try {
             val working = dir.resolve("own-family.rl")
             val manifest = assets.open("data/MANIFEST.sha256").bufferedReader().use { it.readText() }
@@ -236,18 +264,15 @@ internal class FamilyStore(
             val attempt = BundledStore.openVerified(assets, working, store = BundledStore.Store.RulesOnly).use { db ->
                 enterOwn(db, calls, digest)
             }
-            if (attempt !is OwnAttempt.Shown) {
-                dir.deleteRecursively()
-                return attempt
-            }
+            if (attempt !is OwnAttempt.Shown) return attempt
             close()
             opened = Opened(dir, attempt.snapshot, working)
+            adopted = true
             edits.clear()
             added = 0
             return attempt
-        } catch (error: Exception) {
-            dir.deleteRecursively()
-            throw error
+        } finally {
+            if (!adopted) discardWorkingStore(dir)
         }
     }
 
@@ -267,7 +292,10 @@ internal class FamilyStore(
         val refused = if (refusal == null) emptyMap() else mapOf(last.person to stops)
         val snapshot = db.connect().use { conn ->
             val moments = deathMoments(conn, refused)
-            read(conn, EngineVersion.read(conn, assets), digest, canUndo = false, deaths = moments, ownLinks = calls.links)
+            read(
+                conn, EngineVersion.read(conn, assets), digest, canUndo = false, deaths = moments, own = true,
+                assumptionsByDeath = deaths.settledPlans().assumptionsByDeath(),
+            )
         }
         // Verify the opening date before replacing the family shown.
         val land = snapshot.days[snapshot.latestSettledIndex]
@@ -307,8 +335,13 @@ internal class FamilyStore(
     }
 
     override fun close() {
-        opened?.directory?.deleteRecursively()
+        val old = opened
         opened = null
+        old?.let { discardWorkingStore(it.directory) }
+    }
+
+    private fun discardWorkingStore(directory: File) {
+        if (!clearLaunchItem(directory, removeWorkingStore)) factsCleanupFailed = true
     }
 
     private fun apply(changes: List<Edit.Change>): Attempt {
@@ -338,7 +371,10 @@ internal class FamilyStore(
             added++
             // Read committed holdings from the store before publishing the new screen state.
             db.connect().use { conn ->
-                read(conn, previous.version, previous.storeHash, canUndo = true)
+                read(
+                    conn, previous.version, previous.storeHash, canUndo = true,
+                    assumptionsByDeath = outcome.settled.assumptionsByDeath(),
+                )
             }
         }
         opened = current.copy(snapshot = result)
@@ -387,17 +423,23 @@ internal class FamilyStore(
                     else -> null
                 }
                 check(!requireVerified || verdict == null) { "The fresh copy did not verify: $verdict" }
+                var plans = replay.settledPlans()
                 for (batch in history) {
                     val outcome = runner.edit(db, batch)
                     check(outcome.result.committed) { outcome.result.message }
+                    plans = outcome.settled
                 }
+                val assumptions = plans.assumptionsByDeath()
                 db.connect().use { conn ->
-                    read(conn, reference.version, digest, history.isNotEmpty(), verdict, reference.deaths)
+                    read(
+                        conn, reference.version, digest, history.isNotEmpty(), verdict, reference.deaths,
+                        assumptionsByDeath = if (history.isEmpty()) assumptions + courtAssumptions else assumptions,
+                    )
                 }
             }
             return Opened(dir, snapshot)
         } catch (error: Exception) {
-            dir.deleteRecursively()
+            discardWorkingStore(dir)
             throw error
         }
     }
@@ -453,7 +495,8 @@ internal class FamilyStore(
         canUndo: Boolean,
         verificationFailure: String? = null,
         deaths: List<DeathMoment> = deathMoments(conn),
-        ownLinks: List<Settle.ChildLink>? = null,
+        own: Boolean = false,
+        assumptionsByDeath: Map<String, List<String>> = emptyMap(),
     ): FamilySnapshot {
         val tract = tract(conn)
         val family = queries.run(conn, "family").single()
@@ -501,15 +544,13 @@ internal class FamilyStore(
                 check(lines.size.toLong() == owner.paths && lines.fold(Rational.zero) { sum, line -> sum + line.share } == share) {
                     "The paths and holding differ for ${owner.id} on $day."
                 }
-                Holding(owner, share, lines)
+                val status = OwnerStatus.read(owner, peopleById[owner.id]?.day("alive_on"), day)
+                val notes = if (owner.diedUnsettled) refusalLines[owner.id].orEmpty() else emptyList()
+                Holding(owner, share, lines, status, notes)
             }
-            val missing = holdings.filter { it.owner.diedUnsettled }.flatMap { (owner) ->
-                if (ownLinks != null) refusalLines[owner.id].orEmpty() + "Confirm the estate record and heirs."
-                else listOf("${owner.name} died. Their heirs are not entered.")
-            }
-            Land(moment, holdings, missing)
+            Land(moment, holdings)
         }
-        return FamilySnapshot(tract.name, version, digest, days, people, verificationFailure, canUndo, ownLinks)
+        return FamilySnapshot(tract.name, version, digest, days, people, verificationFailure, canUndo, own, assumptionsByDeath)
     }
 
     private fun readAsOfRefusal(
@@ -567,6 +608,10 @@ internal fun buildTransfers(rows: TransferRows): List<Transfer> {
 }
 
 private typealias OwnerReads = Map<CivilDate, Result<List<StoreRunner.Owner>>>
+
+private fun List<StoreRunner.Death>.settledPlans() = mapNotNull { (it.outcome as? Outcome.Ok)?.value }
+
+private fun List<Plan>.assumptionsByDeath() = associate { it.decedent to it.assumptions }
 
 @Suppress("UNCHECKED_CAST")
 private fun Row.map(key: String): Row = getValue(key) as Row

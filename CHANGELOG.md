@@ -4140,6 +4140,48 @@ One entry per change: what changed, why, and how it was checked.
 - Why: CI's web job failed on 89cc996 because Python now records each settled death's assumption lines and the page doesn't work them out yet. The web lane adds them and then compares them.
 - Checked: CI's web job is the check (node isn't available locally).
 
+### The mobile docs' counts are recomputed by a test
+
+- What: `docs/mobile.md` now gives the core vectors as 58 deaths in 52 families (28 settle, 30 refuse, 22 refusal codes) with 219 settled shares (209 with a line, 144 through two links or more), the exports as 11 deaths with 6 settled, and the random corpus as 967 deaths (556 settled, 411 refused). `docs/mobile-test.md` gives the iPhone as 1.1 (9) and the test-function counts as 103, 13, 103 and 27. A new test, `tests/test_mobile_doc_counts.py`, recomputes every one of these numbers from the vectors, exports, test sources and build files.
+- Why: the audit found these counts stale (M12, L12). The vectors moved with the floor citation and the replay fix, and new tests changed the function counts, but nothing checked the docs.
+- Checked: the test fails 5 of 5 on the old docs and passes on the new ones. ruff, ruff format and mypy pass on it.
+
+### The mobile docs list tied-line numbering and the one tract as known limits
+
+- What: `docs/mobile.md` "Known limits" adds two entries. Tied lines of descent can be numbered differently on the phones and the web: both phones keep their walk order for a tie, the web keeps the Cypher query's order, and the shares and arithmetic are the same. The phones show one tract, the one with the lowest id, and every shipped or entered family has one tract.
+- Why: the audit (L7, L8) found both. They are deferred as known limits.
+- Checked: the iPhone (`Worksheet.lines`) and Android (`FamilyStore` path walk) both sort by step count and keep walk order for ties, `cypher/owner_paths.cypher` orders by owner, length and node ids, both phones pick the tract with the smallest id, and every family in `data/export` has one tract.
+
+### The court-example preset keeps each heir's death range on both phones
+
+- What: "Try the 1899 court death" now carries each heir's recorded death range into the form. Rachel Norman Reed's row reads "between 1920-01-01 and 1920-12-31" and is entered as that range, where both phones used to collapse it to its first day. Typing a new date makes it a single day again.
+- Why: the audit (H1) found the preset readers (`CourtExample.swift`, `CourtExample.kt`) kept only `died_from` and the form writers wrote `[day, day]`, so a date inside her range settled as if she had died on 1920-01-01.
+- Checked: new tests on both phones build the preset from the bundled Reed export and match the shared vector `court_example_reed` (her range kept, the owners, and 1920-06-01 unclear for her). With the range dropped again, the iPhone test fails on four assertions. Both phones' apps and test targets compile on this commit.
+
+### A definite No to the inheritance question gets its own stop card on both phones
+
+- What: on both phones' own-family form and the court family's Add a relative sheet, a definite No now stops with `child_not_eligible`: "You answered No, so this child isn't counted in the shares." and its fix, read from `docs/refusals.json`. Unknown or no answer still stops with `inheritance_unconfirmed`. The own-family picker keeps the web's "Choose yes or no", "Yes" and "No". Step 6 of the review notes now says what No and an unanswered question each do.
+- Why: the audit (H4) asked that No and Unknown no longer share one card. Its meaning now matches the web's `eligibilityRefusal`.
+- Checked: new tests on both phones check the No card on both entry paths and that Unknown and unanswered still give `inheritance_unconfirmed`. Android's catalogue test expects 48 codes. With No mapped back to `inheritance_unconfirmed`, 3 Android tests and 2 iPhone tests fail. Android passes 62 of 62 device tests in the eligibility, preset and catalogue classes. The iPhone passes 47 unit tests and 12 UI tests. `check_listing.py` passes with 90 sentences.
+
+### The phone worksheets print the engine's assumption lines, including dower
+
+- What: each step on both phones' worksheets now lists the engine's assumptions for that death, in engine order, with Python's exact text. That includes the dower line ("<widow> took dower, so she has no share of the fee; the land is subject to her dower"). The court worksheet uses the assumptions in the bundled, SHA-checked Reed export.
+- Why: the audit (H2) found the phones printed only the child-line assumption, though both cores already compute dower.
+- Checked: new tests on both phones compare every shared own-family vector's `assumptions` (nine cases, including `widows_dower_1950`) and the court export's with the worksheet. With the assumptions emptied, 2 tests fail on each phone.
+
+### The phones give each owner the web's living status
+
+- What: both phones' land lists and worksheets now show the web's status for each owner: "Estate unsettled" with "Confirm the estate record and heirs.", "Living on record", or "Living status unknown" with "Confirm whether the owner is living. If deceased, find the death and estate records." Each follow-up sits under its owner.
+- Why: the audit (M6) found the phones showed only the estate case, where the web's `ownerStatus` covers all three.
+- Checked: new tests on both phones cover all three cases, and the iPhone UI test reads the widow's and the child's rows. With the living-status words changed, 2 Android screen tests and the iPhone follow-up test fail.
+
+### The Android worksheet PDF prints each step's source
+
+- What: the Android PDF now has a "Source: <citation>, <URL>" line under each step that has one, as the iPhone PDF does.
+- Why: the audit (M5) found the Android PDF left out the source URL.
+- Checked: a new test reads the PDF text for a step with a source. With the line removed, it fails. Android passes 110 of 110 device tests and the iPhone 127 of 127 unit and UI tests with H2, M6 and M5 together.
+
 ### AGENTS.md says what the entry tools return and where they stop
 
 - What: AGENTS.md now says that **read_holdings** gives no statute line or source, and points to the section of docs/law.md for each death's era. A new list, "What the entry tools don't do", names four limits and what to do instead:
@@ -4309,6 +4351,68 @@ One entry per change: what changed, why, and how it was checked.
   - a request line with a malformed HTTP version gets the standard library's reply without a status line.
 - Why: review round 3 on #45 (Astra), the last under the three-round cap. It found no high.
 - Checked: three changed or new tests (the pattern forms and their refusals, a folder path with no slash, a full-URL request) failed first, then passed. The preview and Docker tests pass (17).
+
+### Both phones test a death that waits for its share
+
+- What: a new test on each phone (`FromEmptyTests.testChildWhoseDeathRangeStartsFirstSettlesAfterInheriting`, `FromEmptyTest.childWhoseDeathRangeStartsFirstSettlesAfterInheriting`) enters the shared vector `child_range_starts_first` below the form and checks the settled deaths in order, their eras and shares, the owners on 2013-01-01, and that 2011-06-01 is unclear for the child.
+- Why: d3's fix to `StoreSettle.settleAll` and `StoreRunner.settleAll` lets a death of someone with no share yet wait and settle once a settlement gives them one. It came with no phone test, and the own-family form cannot enter a death range together with an alive date.
+- Checked: both tests pass with the fix. With the fix reverted, both fail, Android with "expected [x, c] but was [x]".
+
+### The form-driven vector tests name the case only the store can enter
+
+- What: both phones' every-vector worksheet tests now skip any shared case where one person has both a death range and an alive date, and assert that the skipped list is exactly `child_range_starts_first`.
+- Why: that case arrived with the waiting-death fix. The own-family form takes one date per heir, so it refused the case with `all_children_predeceased`, and both phones' ci-local failed on it. It is checked below the form in the FromEmpty tests instead. Naming it means a new case can't drop out unnoticed.
+- Checked: Android `OwnFamilyGenerationsTest` and `OwnFamilyScreenTest` pass 18 of 18, and iPhone `OwnFamilyGenerationTests` 12 of 12.
+
+### The phones say plainly that a family stays on the device, and guard what leaves it
+
+- What, from a heirs' property clinic director's warning about buyers who look for unaware heirs, and d3's privacy audit, on both phones:
+  - The "Start your own family" form opens with "Your family stays on this device": "Nothing you type is sent anywhere. Every Heir has no account and stores nothing on a server. What you add stays only on this phone. It's cleared the next time the app starts after being closed." A collapsed "Why this matters" explains the risk and ends "Keep your worksheet private, and share it only with your lawyer."
+  - An entered family's worksheet and PDF begin "Private. This lists your family's owners. Share it only with your lawyer." The court family's worksheet, a public 1924 court record, does not.
+  - Every phone sentence about clearing now says "It's cleared the next time the app starts after being closed": About, the store description, the review notes and the privacy answers. Cleanup runs only on a cold start.
+  - The app-switcher snapshot shows a plain cover, not names and shares: a window cover when the iPhone scene leaves active, and `setRecentsScreenshotEnabled(false)` on Android 13 and later. `FLAG_SECURE` is not used, so screenshots and screen recording still work.
+  - Android name and place fields ask the keyboard not to learn (`IME_FLAG_NO_PERSONALIZED_LEARNING`). The docs say an iPhone third-party keyboard with Full Access can see typing.
+  - The worksheet PDF is written only when Share or Print is tapped, and deleted when the share sheet finishes or is cancelled.
+  - Android's Add a relative sheet no longer restores an unsubmitted relative after process death.
+  - A refused or replaced own family's store that can't be deleted is retried once and reported with the launch-cleanup notice.
+  - The privacy answers and docs name the iPhone fallback working folder.
+- Checked: 15 new tests on the two phones, each written to fail first. Android passes 119 device tests, the iPhone 134 unit and UI tests in the privacy worktree. The preset's "Filled from the 1899 court record" line has its own test tag on Android, and its test reads it there. `check_listing.py` passes with 90 sentences.
+
+### Android keeps a shared worksheet PDF until the app next starts
+
+- What: on Android, the chooser's result no longer deletes the shared PDF. It stays in the app's private cache until the next cold start, which launch cleanup already clears. Only a share sheet that cannot open removes its PDF at once. The iPhone still removes it when the share sheet or print dialog ends. `docs/mobile.md` and the privacy answers say so: "On Android, a worksheet PDF you share stays in the app's private storage until the app next starts."
+- Why: the second-model review of build 10 (Codex) found that every chooser result deleted the file. The chooser returns as soon as a target is picked, and its result code does not say whether that app has read the attachment, so a target that reads it later got a missing file.
+- Checked: written test-first. `aPickedShareTargetCanStillReadThePdfAfterTheChooserReturns` and `aCancelledChooserLeavesThePdfForTheNextLaunchToClear` failed on the old code (expected 1 PDF, found 0) and pass now, reading the PDF again after the result. `aShareThatCannotOpenRemovesItsPdf` checks the failed-open path. `WorksheetCacheTest` and `FamilyScreensTest` pass 19 of 19.
+
+### A test shows the Android app's own Relate never writes a store anyone else reads
+
+- What: `FamilyStoreCacheTest.storesTheAppWritesStayInItsCacheAndCannotBeShared` opens the court family with the app's Relate (relate-android 1.5.1, unreleased) and, while the store is open, checks that every `.rl` file under the app's data, external files and external cache folders is inside its cache, and that the app's only FileProvider (`cache/worksheets`, for PDFs) refuses a store file.
+- Why: a self-audit after a rival's store turned out to be in a snapshot format no released Relate opens. The phones' stores are working copies, cleared at launch. The bundled stores are written by Relate 1.5.0 in the repo and only read by the app (checked against `data/MANIFEST.sha256`), and `allowBackup` is false.
+- Checked: the test passes, and it fails if opening writes no store (its non-empty check fired once while the check ran after the store was closed).
+
+### A test checks the switcher cover is wired into each phone app
+
+- What: `tests/test_mobile_privacy_hooks.py` reads the app sources and checks that `EveryHeirApp` attaches `SnapshotPrivacyCover`, that the Android activity calls `setRecentsScreenshotEnabled(false)`, and that no Android source sets `FLAG_SECURE`. A control shows a removed or commented-out hook is caught.
+- Why: the second-model review found the iPhone cover's unit test drives the cover on a window of its own, so it would stay green if the cover were taken out of the app.
+- Checked: 4 of 4 pass. ruff, ruff format and mypy pass.
+
+### The mobile docs list the Android 12L recents card as a known limit
+
+- What: `docs/mobile.md` "Known limits" and the privacy answers say that on Android 12L and earlier the recent-apps card can show the last screen. Android 13 and later get a blank card, and the iPhone a plain cover. The app does not set `FLAG_SECURE`.
+- Why: `setRecentsScreenshotEnabled` exists only from Android 13. `FLAG_SECURE` would also block the screenshots and screen recording the store and the film need, and covering the screen on pause is unreliable on older Android. Accepted by the orchestrator after the second-model review.
+- Checked: `check_listing.py` passes, and the doc-count test passes.
+
+### Build 10 is recorded on Stephen's iPhone and named in the review notes
+
+- What: `docs/mobile-test.md` records build 10's source (`919c6b7`) on the iPhone 17 Pro with iOS 27.2.1: 13 of 13 UI tests in one run, read back as 1.1 (10). The review notes' "Tested on an iPhone 17 Pro with iOS 27.2.1." now cites that record.
+- Why: build 10 replaces build 9 in App Review, and the notes' device line must name a run of the build being reviewed.
+- Checked: `check_listing.py` passes with 90 sentences. A first run doesn't count and is recorded as such: a picture-in-picture video from another app covered the top of the screen. The rerun's screenshots show no overlay.
+
+### The App Store screenshots are retaken from build 10
+
+- What: `1-land.png` now shows each owner's living status, and `4-worksheet.png` the engine's assumption lines under each step. `2-add-a-relative.png` and `3-stop-card.png` came out byte-identical.
+- Why: build 10's land list and worksheet changed (M6, H2), and the listing's screenshots must come from the build under review.
+- Checked: `make_screenshots.sh` on the lane's iPhone 17 Pro Max Simulator (1320 x 2868), then `check_listing.py` (90 sentences). The court family's worksheet has no "Private." line, as intended.
 
 ### The README opens with the live demo link
 

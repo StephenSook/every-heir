@@ -45,12 +45,12 @@ Its tests compare it with the Python engine's own output, never with a number ty
   what the engine's reads returned and what it decided for each death. It also writes rational
   cases from Python's `fractions.Fraction`.
 - `ios/EveryHeirCore/Tests/Vectors/core-vectors.json` is that output, committed. It records the
-  engine's SHA-256 and the rules' SHA-256 it came from. It holds 56 deaths in 50 families: 23
-  settle and 33 refuse, across 22 refusal codes. A line 30 generations deep settles. A line 31
+  engine's SHA-256 and the rules' SHA-256 it came from. It holds 58 deaths in 52 families: 28
+  settle and 30 refuse, across 22 refusal codes. A line 30 generations deep settles. A line 31
   generations deep is refused. Each settled share carries its line of child links from the
   person who died. The generator checks that the lines in share order give the same sentences
   as the engine. The core tests compare each phone line with the engine's.
-  There are 198 settled shares, 191 with a line and 144 through two links or more. A planted control
+  There are 219 settled shares, 209 with a line and 144 through two links or more. A planted control
   that gives the son's line to the daughter and hers to the son fails on both phones. Count them:
 
       python3 -c 'import json; d=json.load(open("ios/EveryHeirCore/Tests/Vectors/core-vectors.json")); x=[c for f in d["deaths"] for c in f["deaths"]]; print(len(x), sum("settled" in c for c in x), sum("refused" in c for c in x))'
@@ -155,9 +155,9 @@ after the SHA-256 check:
   the bundled `add_*` statements. The deaths are settled again in the export's order. Each
   death is compared (settled, era, person-checked, refusal codes, shares), and so are every
   tract's owners at the end of each settled death's date range (owner, fraction, path count,
-  died unsettled). 11 deaths, 5 settled, owners at 5 dates.
+  died unsettled). 11 deaths, 6 settled, owners at 6 dates.
 - The 500 test families in `vectors/random.json` (seed 20261204),
-  the same way: 959 deaths, 518 settled and 441 refused across 10 refusal codes, owners at 518
+  the same way: 967 deaths, 556 settled and 411 refused across 10 refusal codes, owners at 556
   dates.
 - A control: a changed share, a settled death shown as refused, a changed owner row, a missing
   date and a missing death are each reported as one difference.
@@ -216,8 +216,10 @@ list uses the same patterns. **Previous death** and **Next death** move through 
 A lawyer confirms who must sign."
 
 **About** says the app covers Georgia law, opens on a family from a 1924 Georgia court case,
-clears what you add at the next launch and collects no data. It shows "A worksheet to bring to
-a lawyer. Not legal advice." and a **Privacy policy** link. `check_listing.py` checks the URL.
+and collects no data. It says "What you add stays only on this phone. It's cleared the next time the app starts after being closed."
+It shows "A worksheet to bring to a lawyer. Not legal advice." and a **Privacy policy** link.
+`check_listing.py` checks the URL. A third-party keyboard with Full Access on iPhone can see
+what you type, and the app cannot prevent that.
 The headline, bar and list use `@LiveQuery` over `holdings` in `OwnersPanel`. A committed edit
 redraws them. The panel shows "Reading the store" while it loads another date or family. A share
 too large for the store shows the `share_arithmetic_out_of_range` stop card.
@@ -238,10 +240,14 @@ The lines follow settled deaths from the first holder, as `holdings` follows `PA
 A test compares their count with `paths` for every court owner and date. Removing the plans
 makes that check fail.
 
-**Share** opens the system share sheet for a US Letter PDF. **Print** opens the print controller
-with the same PDF. Launch clears the working copy and the `worksheets` folder in the app's
-temporary directory. It also clears `Every Heir worksheet *.pdf` files that builds 1 to 4 wrote
-directly in the temporary directory. Other files there stay in place.
+**Share** and **Print** each create a US Letter PDF when tapped. The iPhone removes it when the
+share sheet or print dialog ends, including on cancel. On Android, a worksheet PDF you share stays
+in the app's private storage until the app next starts: the chooser returns as soon as a target
+is picked, and its result does not say whether that app has read the file. Android removes the PDF
+at once only when the share sheet cannot open. Launch clears the app's
+`Library/Caches/working` folder, its fallback `tmp/every-heir-working` folder, and the
+`tmp/worksheets` folder. It also clears `Every Heir worksheet *.pdf` files that builds 1 to 4
+wrote directly in the temporary directory. Other files there stay in place.
 
 Each step quotes the law the way the engine's export does. `quotes_cited` reads, for every
 (era, quote id) a planned share cites, the store's `cite`, `text`, `reading_text` and `url`.
@@ -539,9 +545,19 @@ From `ios/scripts/scan-binary.sh` on the build 2 archive:
 - A failed read shows a message and no retry button. The iPhone's land screen shows "The owners
   could not be read" with the error, the own-family form shows "The family could not be worked
   out. Your entered facts are still here." when the rule eras can't be read, and the worksheet
-  shows "The worksheet could not be made" with the error, which also covers a PDF that can't be
-  written. Each reads the store bundled with the app and checked by its SHA-256 at launch, so a
-  retry would read the same bytes. Reopening the app opens the store again.
+  shows "The worksheet could not be made" with the error. A failed PDF export shows
+  "The worksheet could not be exported." These screens read the store bundled with the app,
+  whose SHA-256 the app checks at launch. Quit the app and open it again to retry the store.
 - A launch failure ("The store did not open" or "This copy did not verify") has no retry for the
   same reason: the bundled store either fails its SHA-256 check or will not open, and reading it
   again cannot change that.
+- When an owner has two lines of descent with the same number of steps, the phones may number
+  them in a different order from the web. Both phones list the shortest line first and keep the
+  order they walked the family in for a tie. The web keeps the order of the Cypher query, which
+  breaks a tie by the people's ids. The shares and the arithmetic on each line are the same.
+  Only the "Line 1 of 2" and "Line 2 of 2" labels of tied lines can swap.
+- The phones show one tract, the one with the lowest id. Every family the app ships, and every
+  family you enter on a phone, has one tract, so no shipped data has a second tract to miss.
+- On Android 12L and earlier, the recent-apps card can show the last screen. Android 13 and later
+  get a blank card (`setRecentsScreenshotEnabled(false)`), and the iPhone a plain cover. The app
+  does not set `FLAG_SECURE`, which would also block screenshots and screen recording.

@@ -31,8 +31,8 @@ class FromEmptyTest {
      * The vector, with every holding's parts quoted first: org.json reads a number past Long as a
      * double and rounds it, so the parts are read as the text the engine wrote.
      */
-    private fun vector(): JSONObject {
-        val raw = fixtures.open("vectors/from-empty.json").bufferedReader().use { it.readText() }
+    private fun vector(path: String = "vectors/from-empty.json"): JSONObject {
+        val raw = fixtures.open(path).bufferedReader().use { it.readText() }
         val quoted = Regex(""""(num|den)": (-?[0-9]+)""").replace(raw) { """"${it.groupValues[1]}": "${it.groupValues[2]}"""" }
         assertNotEquals("the vector has no holding parts to read as text", raw, quoted)
         return JSONObject(quoted)
@@ -147,6 +147,62 @@ class FromEmptyTest {
         assertEquals(day("2006-01-31"), last.day)
         assertNull(last.asOfRefusal)
         assertEquals(setOf("early-heir", "late-heir", "later-heir"), last.holdings.map { it.owner.id }.toSet())
+    }
+
+    @Test
+    fun childWhoseDeathRangeStartsFirstSettlesAfterInheriting() = withRulesOnlyCopy { db ->
+        val vector = vector("vectors/own-family-vectors.json")
+            .getJSONObject("cases").getJSONObject("child_range_starts_first")
+        val entries = vector.getJSONArray("entries").objects().map { requireNotNull(it.entry()) }
+        val tract = entries.filterIsInstance<StoreRunner.Entry.Holding>().single().holding.tract
+        for (entry in entries) {
+            val reason = runner.enter(db, entry)
+            assertNull("$entry: ${reason?.message}", reason)
+        }
+
+        // The child's death waits until the parent passes on a share. Skipping it leaves only the parent's plan.
+        val deaths = runner.settleAll(db, tract)
+        val settled = vector.getJSONArray("settled").objects()
+        assertEquals(settled.map { it.text("person") }, deaths.map { it.person })
+        for ((expected, death) in settled.zip(deaths)) {
+            val plan = (death.outcome as? Outcome.Ok)?.value
+                ?: throw AssertionError("${death.person}: ${death.outcome}")
+            assertEquals(death.person, expected.text("era"), plan.eraId)
+            assertEquals(
+                death.person, expected.getJSONObject("shares").fractions(),
+                plan.shares.associate { it.heir to it.share.toString() },
+            )
+        }
+
+        val owners = vector.getJSONObject("owners")
+        val unclear = vector.getJSONObject("unclear")
+        val people = entries.filterIsInstance<StoreRunner.Entry.Person>().associate { it.person.id to it.person }
+        FamilyStore(app.assets, app.cacheDir).use { store ->
+            db.connect().use { conn ->
+                for (date in owners.keys()) {
+                    val actual = runner.owners(conn, tract, requireNotNull(civilDate(date)))
+                    assertEquals(
+                        date, owners.getJSONObject(date).fractions(), actual.associate { it.id to "${it.num}/${it.den}" },
+                    )
+                }
+                for (date in unclear.keys()) {
+                    val moment = DeathMoment("as-of", "As of", null, requireNotNull(civilDate(date)))
+                    val land = store.read(
+                        conn, "1.5.0", "test fixture", canUndo = false, deaths = listOf(moment),
+                    ).days.single()
+                    val refusal = requireNotNull(land.asOfRefusal) { "$date: no as_of_unclear refusal" }
+                    val ids = unclear.getJSONArray(date)
+                    val ranges = List(ids.length()) { index ->
+                        val person = people.getValue(ids.getString(index))
+                        val range = requireNotNull(person.died)
+                        deathSentence(person.name, range.from, range.to)
+                    }
+                    assertEquals(date, "as_of_unclear", refusal.stop.code)
+                    assertEquals(date, ranges, refusal.ranges)
+                    assertTrue(date, land.holdings.isEmpty())
+                }
+            }
+        }
     }
 
     @Test

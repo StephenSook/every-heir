@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.stephensookra.everyheir.engine.CourtExample
@@ -105,10 +106,10 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Title("Start your own family", 30)
-            Text(
-                if (exampleLoads > 0) OwnFamilyEntry.courtExampleLine else OwnFamilyEntry.privacy,
-                Modifier.testTag("own-privacy"), color = Palette.quiet,
-            )
+            OwnFamilyPrivacyNotice()
+            if (exampleLoads > 0) {
+                Text(OwnFamilyEntry.courtExampleLine, Modifier.testTag("own-court-example-line"), color = Palette.quiet)
+            }
             Action(
                 OwnFamilyEntry.courtExample,
                 {
@@ -124,8 +125,9 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
 
             Section("Land and first holder") {
                 EditField(entry.holder, { v -> edit { it.rename(OwnFamilyEntry.holderId, v) } },
-                    "First holder", "", "own-holder", !busy)
-                EditField(entry.tract, { v -> edit { it.copy(tract = v) } }, "Tract name", "", "own-tract", !busy)
+                    "First holder", "", "own-holder", !busy, privateInput = true)
+                EditField(entry.tract, { v -> edit { it.copy(tract = v) } },
+                    "Tract name", "", "own-tract", !busy, privateInput = true)
                 EditField(entry.share, { v -> edit { it.copy(share = v) } }, "First holder share", "1/1", "own-share", !busy)
                 EditField(entry.death, { v -> edit { it.copy(death = v) } }, "Date of death or range",
                     "YYYY-MM-DD or two dates", "own-death", !busy)
@@ -136,14 +138,22 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                     val n = index + 1
                     Row("Heir $n") {
                         EditField(heir.name, { v -> edit { it.rename(heir.id, v) } }, "Name or role", "",
-                            "heir-$n-name", !busy)
+                            "heir-$n-name", !busy, privateInput = true)
                         Choice(
                             "Survival evidence", "heir-$n-evidence", heir.evidence?.wire.orEmpty(),
                             listOf("" to "Choose evidence", "alive" to "Known alive on", "died" to "Died on"), !busy,
                         ) { v ->
-                            edit { e -> e.heir(heir.id) { it.copy(evidence = OwnFamilyEntry.Evidence.entries.firstOrNull { it.wire == v }) } }
+                            val evidence = OwnFamilyEntry.Evidence.entries.firstOrNull { it.wire == v }
+                            edit { e ->
+                                e.heir(heir.id) {
+                                    it.copy(
+                                        evidence = evidence,
+                                        diedTo = it.diedTo.takeIf { evidence == OwnFamilyEntry.Evidence.Died },
+                                    )
+                                }
+                            }
                         }
-                        EditField(heir.day, { v -> edit { e -> e.heir(heir.id) { it.copy(day = v) } } }, "Evidence date",
+                        EditField(heir.dateText, { v -> edit { e -> e.heir(heir.id) { it.withDay(v) } } }, "Evidence date",
                             "YYYY-MM-DD", "heir-$n-day", !busy)
                         Action("Remove heir", { edit { it.removeHeir(heir.id) } },
                             Modifier.fillMaxWidth().testTag("heir-$n-remove"), enabled = !busy)
@@ -220,6 +230,10 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                 }
             }
 
+            model.cleanupNotice?.let { notice ->
+                Text(notice, Modifier.testTag("own-cleanup-notice").semantics { liveRegion = LiveRegionMode.Polite },
+                    color = Palette.stop)
+            }
             stop?.let {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     StopCard(it, Modifier.bringIntoViewRequester(feedback), heading = "Shares stopped", keptLine = false)
@@ -262,6 +276,29 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                     close()
                 },
                 Modifier.fillMaxWidth().testTag("own-back-to-court"), enabled = !busy, arrow = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OwnFamilyPrivacyNotice() {
+    var expanded by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Title("Your family stays on this device", 20, Modifier.testTag("own-privacy-title"))
+        Text(
+            "Nothing you type is sent anywhere. Every Heir has no account and stores nothing on a server. $retentionLine",
+            Modifier.testTag("own-privacy"), color = Palette.quiet,
+        )
+        Action(
+            "Why this matters", { expanded = !expanded },
+            Modifier.testTag("own-privacy-why").semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" },
+        )
+        if (expanded) {
+            Text(
+                "Some buyers look for heirs who don't know they own a share, buy it cheaply, and then ask a court to divide or sell the whole property. " +
+                    "A list of your family's owners can help them. Keep your worksheet private, and share it only with your lawyer.",
+                Modifier.testTag("own-privacy-details"), color = Palette.quiet,
             )
         }
     }

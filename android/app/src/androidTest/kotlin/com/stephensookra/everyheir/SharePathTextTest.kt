@@ -19,6 +19,18 @@ class SharePathTextTest {
     private val target = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
+    fun worksheetPdfTextPrintsTheStepsSourceUrl() {
+        FamilyStore(target.assets, target.cacheDir).use { store ->
+            val snapshot = store.open()
+            val land = snapshot.days.first()
+            val step = land.holdings.first().paths.single().transfers.single()
+            assertTrue(step.quote.url.startsWith("https://"))
+            val text = worksheetText(snapshot, land)
+            assertTrue(text.lines().contains("      Source: ${step.quote.cite}, ${step.quote.url}"))
+        }
+    }
+
+    @Test
     fun jcReedsLineThroughRachelNormanReedReadsAsTheWebDoes() {
         FamilyStore(target.assets, target.cacheDir).use { store ->
             val snapshot = store.open()

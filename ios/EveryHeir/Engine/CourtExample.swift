@@ -3,11 +3,10 @@ import Foundation
 
 /// "Try the 1899 court death": the court family's export read into the own-family form, as
 /// web/src/ui/court-example.ts reads it. The first holding's person is the first holder, with the
-/// tract's name, the share and the death range; their spouses and children are the heirs, each
-/// with the export's evidence ("Died on" the earliest recorded death date, so survival is never
-/// overstated, or "Known alive on" the export's alive_on date); each marriage carries the export's
-/// sex and each child is linked to the first holder. Nothing is typed in: every value is the
-/// export's, and the bundled copy is read only when its SHA-256 is the one data/MANIFEST.sha256 pins.
+/// tract's name, the share and the death range. Their spouses and children are the heirs, each
+/// with the export's death date or range, or the date they were known alive. Each marriage
+/// carries the export's sex, and each child links to the first holder. The app reads the bundled
+/// export only when its SHA-256 matches the one in data/MANIFEST.sha256.
 struct CourtExample: Equatable, Sendable {
     struct Spouse: Equatable, Sendable {
         let spouse: String
@@ -22,6 +21,7 @@ struct CourtExample: Equatable, Sendable {
     let marriages: [Spouse]
     /// Each child of the first holder, by id.
     let children: [String]
+    let assumptions: [String: [String]]
 
     /// The path the manifest names the export by. The app bundles it as reed-v-norman.json.
     static let path = "data/export/reed-v-norman.json"
@@ -75,14 +75,21 @@ struct CourtExample: Equatable, Sendable {
     }
 
     private struct File: Decodable {
+        struct Death: Decodable {
+            let person: String
+            let assumptions: [String]?
+        }
+
         let facts: Facts
+        let deaths: [Death]?
     }
 
     /// The example in an export's facts, or nil when the export holds no holding to start from.
     init?(json: Data) {
-        guard let facts = try? JSONDecoder().decode(File.self, from: json).facts,
-            let holding = facts.held.first
+        guard let export = try? JSONDecoder().decode(File.self, from: json),
+            let holding = export.facts.held.first
         else { return nil }
+        let facts = export.facts
         let people = Dictionary(facts.people.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         guard let holder = people[holding.person], let tract = facts.tracts.first(where: { $0.id == holding.tract })
         else { return nil }
@@ -93,7 +100,8 @@ struct CourtExample: Equatable, Sendable {
         for id in spouses + children where seen.insert(id).inserted {
             guard let person = people[id] else { return nil }
             if let died = person.died_from {
-                heirs.append(OwnFamilyEntry.Heir(id: id, name: person.name, evidence: .died, day: died))
+                let diedTo = person.died_to == died ? nil : person.died_to
+                heirs.append(OwnFamilyEntry.Heir(id: id, name: person.name, evidence: .died, day: died, diedTo: diedTo))
             } else {
                 heirs.append(
                     OwnFamilyEntry.Heir(
@@ -112,5 +120,8 @@ struct CourtExample: Equatable, Sendable {
         self.heirs = heirs
         marriages = spouses.map { Spouse(spouse: $0, sex: people[$0]?.sex ?? "") }
         self.children = children
+        assumptions = Dictionary(uniqueKeysWithValues: (export.deaths ?? []).compactMap { death in
+            death.assumptions.map { (death.person, $0) }
+        })
     }
 }

@@ -17,6 +17,37 @@ final class OwnFamilyUITests: XCTestCase {
         app.terminate()
     }
 
+    func testOwnFamilyPrivacyNoticeStartsCollapsedAndExplainsRisk() {
+        let engine = app.staticTexts["engine-cell"]
+        XCTAssertTrue(engine.waitForExistence(timeout: 30))
+        wait(for: engine, "label CONTAINS[c] %@", "verified on this phone")
+        let start = app.buttons["start-own-family"]
+        start.tap()
+
+        let title = app.staticTexts["own-privacy-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        XCTAssertEqual(title.label, "Your family stays on this device")
+        XCTAssertEqual(app.staticTexts["own-privacy"].label,
+            "Nothing you type is sent anywhere. Every Heir has no account and stores nothing on a server. "
+                + "What you add stays only on this phone. It's cleared the next time the app starts after being closed.")
+        XCTAssertLessThan(title.frame.minY, app.buttons["court-example"].frame.minY)
+
+        let why = app.buttons["own-privacy-why"]
+        let details = app.staticTexts["own-privacy-details"]
+        XCTAssertEqual(why.label, "Why this matters")
+        XCTAssertEqual(why.value as? String, "Collapsed")
+        XCTAssertFalse(details.exists)
+        why.tap()
+        XCTAssertTrue(details.waitForExistence(timeout: 10))
+        XCTAssertEqual(why.value as? String, "Expanded")
+        XCTAssertEqual(details.label,
+            "Some buyers look for heirs who don't know they own a share, buy it cheaply, and then ask a court to divide or sell the whole property. "
+                + "A list of your family's owners can help them. Keep your worksheet private, and share it only with your lawyer.")
+        why.tap()
+        XCTAssertEqual(why.value as? String, "Collapsed")
+        XCTAssertFalse(details.exists)
+    }
+
     func testAnEnteredFamilyGetsSharesAndTheWorksheetSaysWhatItAssumes() throws {
         let court = try ThreeScreensUITests.courtHeadline()
         let cell = app.staticTexts["engine-cell"]
@@ -25,8 +56,6 @@ final class OwnFamilyUITests: XCTestCase {
 
         app.buttons["start-own-family"].tap()
         XCTAssertTrue(app.staticTexts["Start your own family"].waitForExistence(timeout: 10))
-        XCTAssertTrue(
-            app.staticTexts["Your facts stay on this phone unless you print, save or share the worksheet."].exists)
         XCTAssertFalse(app.buttons["work-out-shares"].isEnabled, "an empty form can be sent")
         type("own-holder", "a first holder")
         type("own-tract", "the home place")
@@ -46,16 +75,28 @@ final class OwnFamilyUITests: XCTestCase {
 
         snap("own-form-filled")
 
+        let stop = element("stop-card")
+        app.buttons["work-out-shares"].tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 30))
+        XCTAssertTrue(stop.label.contains("inheritance_unconfirmed"), stop.label)
+
         // No: shares stop before anything is entered.
         choose("link-1-eligible", "No")
         app.buttons["work-out-shares"].tap()
-        let stop = element("stop-card")
         XCTAssertTrue(stop.waitForExistence(timeout: 30))
+        wait(for: stop, "label CONTAINS %@", "child_not_eligible")
         // The card shows under the fields: the form scrolls all of it into view.
         XCTAssertTrue(wholeOnScreen(stop), "the stop card is not wholly on screen: \(stop.frame)")
         snap("own-form-stopped")
-        XCTAssertTrue(stop.label.contains("inheritance_unconfirmed"), stop.label)
+        XCTAssertTrue(stop.label.contains("You answered No, so this child isn't counted in the shares."), stop.label)
+        let fix = "Remove this child's row to work out the shares without them, or answer Yes if they can inherit from this parent."
+        XCTAssertTrue(stop.label.contains(fix), stop.label)
         XCTAssertTrue(app.staticTexts["Shares stopped"].exists)
+
+        choose("link-1-eligible", "Choose yes or no")
+        app.buttons["work-out-shares"].tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 30))
+        wait(for: stop, "label CONTAINS %@", "inheritance_unconfirmed")
 
         // Yes: the shares are worked out and the entered family is shown.
         choose("link-1-eligible", "Yes")
@@ -69,12 +110,13 @@ final class OwnFamilyUITests: XCTestCase {
         snap("own-land")
 
         app.buttons["open-worksheet"].tap()
-        let link = element("link-assumption")
+        let assumption = "a child is treated as a birth child able to inherit from a first holder: not adopted out, not born"
+            + " outside the marriage without proof, not the parent's killer, as entered."
+        let link = app.staticTexts.matching(NSPredicate(format: "label == %@", assumption)).firstMatch
         XCTAssertTrue(link.waitForExistence(timeout: 30))
-        XCTAssertEqual(
-            link.label,
-            "a child is treated as a birth child able to inherit from a first holder: not adopted out, not born"
-                + " outside the marriage without proof, not the parent's killer, as entered.")
+        let privacy = app.staticTexts["worksheet-privacy"]
+        XCTAssertEqual(privacy.label, "Private. This lists your family's owners. Share it only with your lawyer.")
+        XCTAssertLessThan(privacy.frame.minY, app.staticTexts["the home place"].frame.minY)
         XCTAssertTrue(element("deeds-line").exists)
         XCTAssertTrue(app.staticTexts["legal-line"].exists)
         snap("own-worksheet")
@@ -211,9 +253,13 @@ final class OwnFamilyUITests: XCTestCase {
         XCTAssertTrue(near(fill("own-back-to-court"), 0xF4F3EB), "Back to court family is not plain")
         XCTAssertEqual(app.buttons["own-back-to-court"].label, "Back to court family")
 
+        let heir = try XCTUnwrap(reed.people.first { $0.id == "rachel-norman-reed" })
+        let heirFrom = try XCTUnwrap(heir.died_from)
+        let heirTo = try XCTUnwrap(heir.died_to)
         let expected: [String: String] = [
             "own-holder": "J. J. Reed", "own-tract": "the premises in dispute, Catoosa County", "own-share": "1/1",
-            "own-death": "1898-01-01 to 1899-12-31", "heir-1-name": "Rachel Norman Reed", "heir-1-day": "1920-01-01",
+            "own-death": "1898-01-01 to 1899-12-31", "heir-1-name": "Rachel Norman Reed",
+            "heir-1-day": "between \(heirFrom) and \(heirTo)",
             "heir-2-name": "J. C. Reed", "heir-2-day": "1923-01-27",
         ]
         for (id, value) in expected {
@@ -260,13 +306,20 @@ final class OwnFamilyUITests: XCTestCase {
         let reasonText = app.staticTexts.matching(NSPredicate(format: "label == %@", reason)).firstMatch
         XCTAssertTrue(reasonText.exists, "the stopped death is missing from the land")
         let widow = element("owner-rachel-norman-reed")
-        XCTAssertFalse(widow.label.contains("estate not worked out"), widow.label)
+        XCTAssertTrue(widow.label.contains("Living status unknown"), widow.label)
+        let unknown = "Confirm whether the owner is living. If deceased, find the death and estate records."
+        XCTAssertTrue(widow.label.contains(unknown), widow.label)
+        let child = element("owner-jc-reed")
+        XCTAssertTrue(child.label.contains("Living on record"), child.label)
+        XCTAssertFalse(child.label.contains(unknown), child.label)
         let next = app.buttons["next-death"]
         if !next.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(next.isEnabled)
         next.tap()
-        wait(for: asOf, "label CONTAINS %@", "1920-01-01")
-        wait(for: widow, "label CONTAINS %@", "estate not worked out")
+        wait(for: asOf, "label CONTAINS %@", heirTo)
+        wait(for: widow, "label CONTAINS %@", "Estate unsettled")
+        let estate = "Confirm the estate record and heirs."
+        XCTAssertTrue(widow.label.contains(estate), widow.label)
         XCTAssertFalse(next.isEnabled)
 
         app.buttons["open-worksheet"].tap()
@@ -274,7 +327,9 @@ final class OwnFamilyUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "label == %@", reason)).firstMatch.exists,
             "the worksheet omits the reason")
-        XCTAssertTrue(app.staticTexts["Estate unsettled"].exists)
+        XCTAssertTrue(app.staticTexts[estate].exists)
+        XCTAssertFalse(app.staticTexts["Estate unsettled"].exists)
+        XCTAssertFalse(app.staticTexts[unknown].exists)
     }
 
     // MARK: - Helpers

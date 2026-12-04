@@ -73,14 +73,21 @@ final class ThreeScreensUITests: XCTestCase {
             XCTAssertFalse(answer.isSelected, title)
         }
 
-        app.buttons["add-button"].tap()
         let stop = element("stop-card")
-        XCTAssertTrue(stop.waitForExistence(timeout: 30))
-        XCTAssertTrue(stop.label.contains("inheritance_unconfirmed"), stop.label)
-        XCTAssertTrue(stop.label.contains("Nothing was saved. The last good result stays."), stop.label)
-        XCTAssertFalse(app.buttons["undo-button"].exists)
-        // A refusal saves nothing, so the button is still Cancel.
-        XCTAssertEqual(app.buttons["close-sheet"].label, "Cancel")
+        let answers: [(button: String?, code: String)] = [
+            (nil, "inheritance_unconfirmed"), ("eligible-no", "child_not_eligible"),
+            ("eligible-unknown", "inheritance_unconfirmed"),
+        ]
+        for (button, code) in answers {
+            if let button { app.buttons[button].tap() }
+            app.buttons["add-button"].tap()
+            XCTAssertTrue(stop.waitForExistence(timeout: 30))
+            expectation(for: NSPredicate(format: "label CONTAINS %@", code), evaluatedWith: stop)
+            waitForExpectations(timeout: 30)
+            XCTAssertTrue(stop.label.contains("Nothing was saved. The last good result stays."), stop.label)
+            XCTAssertFalse(app.buttons["undo-button"].exists)
+            XCTAssertEqual(app.buttons["close-sheet"].label, "Cancel")
+        }
         app.buttons["close-sheet"].tap()
         XCTAssertEqual(try ownerCount(), before)
         XCTAssertFalse(element("owner-added-1").exists)
@@ -131,6 +138,7 @@ final class ThreeScreensUITests: XCTestCase {
         let legal = app.staticTexts["legal-line"]
         XCTAssertTrue(legal.waitForExistence(timeout: 30))
         XCTAssertEqual(legal.label, legalLine)
+        XCTAssertFalse(app.staticTexts["worksheet-privacy"].exists)
         XCTAssertTrue(app.buttons["print-pdf"].exists)
         // Each step's section is a link to its source, labelled with the cite.
         XCTAssertTrue(element("cite-link").waitForExistence(timeout: 10))
@@ -165,7 +173,8 @@ final class ThreeScreensUITests: XCTestCase {
         let georgia = element("about-georgia")
         XCTAssertTrue(georgia.waitForExistence(timeout: 10))
         XCTAssertTrue(georgia.label.contains("Georgia law only"), georgia.label)
-        XCTAssertTrue(element("about-cleared").label.contains("cleared the next time the app opens"))
+        XCTAssertEqual(element("about-cleared").label,
+            "What you add stays only on this phone. It's cleared the next time the app starts after being closed.")
         XCTAssertTrue(element("about-legal").label.contains("Not legal advice"))
         XCTAssertTrue(element("privacy-link").exists)
         app.buttons["close-about"].tap()
@@ -265,6 +274,7 @@ final class ThreeScreensUITests: XCTestCase {
         struct Person: Decodable {
             let id: String
             let name: String
+            let died_from: String?
             let died_to: String?
         }
         struct Row: Decodable {

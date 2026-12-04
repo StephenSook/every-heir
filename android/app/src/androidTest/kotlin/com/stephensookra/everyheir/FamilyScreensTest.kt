@@ -9,6 +9,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -89,7 +90,7 @@ class FamilyScreensTest {
             "It opens on a real family from a 1924 Georgia court case. You can add a relative the record left out and see every share change.",
         )
         tag("about-cleared").assertTextEquals(
-            "What you add stays on this phone and is cleared the next time the app opens. It leaves the phone only if you share or print the worksheet.",
+            "What you add stays only on this phone. It's cleared the next time the app starts after being closed.",
         )
         tag("about-no-data").assertTextEquals("The app collects no data. It has no account and sends nothing anywhere.")
         tag("about-legal").assertTextEquals("A worksheet to bring to a lawyer. Not legal advice.")
@@ -107,6 +108,24 @@ class FamilyScreensTest {
     }
 
     @Test
+    fun unsubmittedRelativeFieldsAreNotRestoredWhenTheActivityIsRecreated() {
+        click("add-relative")
+        fun valueOf(field: String) = tag(field).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+        val defaultAlive = valueOf("field-alive")
+        val draft = mapOf("field-name" to "Test draft name", "field-born" to "1910", "field-alive" to "1920-01-01")
+        for ((field, value) in draft) {
+            reveal(tag(field)).performTextReplacement(value)
+            assertEquals(value, valueOf(field))
+        }
+
+        ui.activityRule.scenario.recreate()
+        tag("close-sheet").assertExists()
+        for ((field, value) in mapOf("field-name" to "", "field-born" to "", "field-alive" to defaultAlive)) {
+            tag(field).assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(value)))
+        }
+    }
+
+    @Test
     fun presetChildNeedsAnAnswerBeforeItCanBeAdded() {
         val before = ownerRows()
         assertEquals(owners.size, before.size)
@@ -118,11 +137,18 @@ class FamilyScreensTest {
         tag("eligible-no").assertTextEquals("No").assertIsNotSelected()
         tag("eligible-unknown").assertTextEquals("Unknown").assertIsNotSelected()
 
-        submitRelative()
-        assertStop("inheritance_unconfirmed")
-        tag("change-list").assertDoesNotExist()
-        tag("headline").assertTextEquals("${owners.size} owners")
-        assertEquals(before, ownerRows())
+        for ((button, code) in listOf(
+            null to "inheritance_unconfirmed", "eligible-no" to "child_not_eligible",
+            "eligible-unknown" to "inheritance_unconfirmed",
+        )) {
+            button?.let { click(it) }
+            submitRelative()
+            assertStop(code)
+            tag("change-list").assertDoesNotExist()
+            tag("close-sheet").assertTextEquals("Cancel")
+            tag("headline").assertTextEquals("${owners.size} owners")
+            assertEquals(before, ownerRows())
+        }
 
         click("eligible-yes")
         submitRelative()
@@ -335,6 +361,7 @@ class FamilyScreensTest {
     @Test
     fun worksheetHoldsTheLegalLineAndEveryHoldingsPath() {
         openWorksheet()
+        tag("worksheet-privacy").assertDoesNotExist()
         waitForTag("legal-line")
         tag("legal-line").assertTextEquals(legalLine)
         tag("store-hash").assertExists()
@@ -374,8 +401,7 @@ class FamilyScreensTest {
                 })
                 val quote = childrenQuote()
                 assertTrue(text.contains(quote.getString("reading_text")))
-                assertTrue(text.contains(quote.getString("cite")))
-                assertTrue(quote.getString("url") !in text)
+                assertTrue("Source: ${quote.getString("cite")}, ${quote.getString("url")}" in lines)
                 val worksheet = WorksheetPdf(target, text)
                 file.outputStream().use { worksheet.writeTo(it) }
                 val allPages = (0 until worksheet.pageCount).toList()
@@ -402,7 +428,8 @@ class FamilyScreensTest {
 
     @Test
     fun fractionsAreSpokenAndInteractiveTargetsAreAtLeast48Dp() {
-        tag("owner-jc-reed").assertContentDescriptionContains("J. C. Reed, five eighths")
+        // The row reads its share in words and then its living status, as the web's list does.
+        tag("owner-jc-reed").assertContentDescriptionEquals("J. C. Reed, five eighths, Living on record")
         tag("land-bar").assertContentDescriptionContains("Land bar, ${owners.size} owners")
         assertTargets("previous-death", "next-death", "add-relative", "open-worksheet")
         click("add-relative")
@@ -470,9 +497,11 @@ class FamilyScreensTest {
     }
 
     private fun assertStop(code: String, detail: String? = null) {
-        waitForTag("stop-card")
         val copy = RefusalCopy.load(target.assets).getValue(code)
         val inCard = hasAnyAncestor(hasTestTag("stop-card"))
+        ui.waitUntil(timeoutMillis = 30_000) {
+            ui.onAllNodes(inCard and hasText(code), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
         for (text in listOfNotNull(code, copy.reason, copy.fix, detail, "Nothing was saved. The last good result stays.")) {
             ui.onNode(inCard and hasText(text, substring = text == detail), useUnmergedTree = true).assertExists()
         }

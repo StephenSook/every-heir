@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.stephensookra.everyheir.core.CivilDate
 import com.stephensookra.everyheir.core.Edit
+import com.stephensookra.everyheir.core.Outcome
 import com.stephensookra.everyheir.core.Settle
 import com.stephensookra.everyheir.core.civilDate
 import com.stephensookra.everyheir.engine.FamilyStore
@@ -143,8 +144,8 @@ class OwnFamilyTest {
 
         // A link not answered yes stops it before any call, ahead of a date that is not a day.
         val no = good.answer(good.children[1].id, false)
-        assertEquals(Checked.Refused("inheritance_unconfirmed"), no.check(emptyList()))
-        assertEquals(Checked.Refused("inheritance_unconfirmed"), no.copy(death = "2010-02-30").check(emptyList()))
+        assertEquals(Checked.Refused("child_not_eligible"), no.check(emptyList()))
+        assertEquals(Checked.Refused("child_not_eligible"), no.copy(death = "2010-02-30").check(emptyList()))
         assertEquals(Checked.Refused("inheritance_unconfirmed"), good.answer(good.children[2].id, null).check(emptyList()))
         assertEquals(Checked.Refused("bad_value"), good.copy(death = "2010-02-30").check(emptyList()))
         // An heir's date that is not a day stops at that heir's call, after the calls before it.
@@ -440,7 +441,7 @@ class OwnFamilyTest {
 
     /**
      * The from-empty family, worked out on the phone, gets the engine's era and owners, read by
-     * name, and its worksheet words each child link on the line it passes through.
+     * name, and its worksheet prints the engine's assumptions for each death.
      */
     @Test
     fun anEnteredFamilyGetsTheEnginesShares() {
@@ -451,8 +452,9 @@ class OwnFamilyTest {
         val owners = last.keys().asSequence().associate { names.getValue(it) to last.getString(it) }
 
         store.open()
-        val shown = store.startOwn(fromEmpty(), emptyList())
-        val snapshot = (shown as? FamilyStore.OwnAttempt.Shown)?.snapshot ?: return fail("not shown: $shown")
+        val attempt = store.startOwn(fromEmpty(), emptyList())
+        val shown = attempt as? FamilyStore.OwnAttempt.Shown ?: return fail("not shown: $attempt")
+        val snapshot = shown.snapshot
         assertTrue(snapshot.own)
         assertNull(snapshot.verificationFailure)
         assertFalse(snapshot.canUndo)
@@ -462,22 +464,21 @@ class OwnFamilyTest {
         assertEquals(owners, land.holdings.associate { it.owner.name to "${it.owner.num}/${it.owner.den}" })
 
         val text = worksheetText(snapshot, land, "2026-12-02")
+        val privacy = "Private. This lists your family's owners. Share it only with your lawyer."
+        assertEquals(privacy, text.lineSequence().first())
         assertTrue(text.contains(deedsLine))
-        val grandchild = land.holdings.single { it.owner.name == "grandchild 1" }
-        assertEquals(
-            listOf(Settle.linkAssumption("child 2", "decedent"), Settle.linkAssumption("grandchild 1", "child 2")),
-            grandchild.paths.flatMap { p -> p.transfers.flatMap(snapshot::assumptions) },
-        )
-        val spouse = land.holdings.single { it.owner.name == "spouse" }
-        assertEquals(emptyList<String>(), spouse.paths.flatMap { p -> p.transfers.flatMap(snapshot::assumptions) })
+        val plan = (shown.deaths.single().outcome as Outcome.Ok).value
+        for (transfer in land.holdings.flatMap { it.paths }.flatMap { it.transfers }) {
+            assertEquals(plan.assumptions, snapshot.assumptions(transfer))
+        }
         assertTrue(text.contains("      ${Settle.linkAssumption("child 1", "decedent")}"))
 
         val court = store.backToCourt()
         assertFalse(court.own)
         assertNull(court.verificationFailure)
         val courtText = worksheetText(court, court.days.last(), "2026-12-02")
+        assertFalse(courtText.contains(privacy))
         assertFalse(courtText.contains(deedsLine))
-        assertFalse(courtText.contains(" is treated as a birth child able to inherit from "))
     }
 
     /**
@@ -534,7 +535,7 @@ class OwnFamilyTest {
 
     @Test
     fun aLinkNotAnsweredYesStopsWithTheWebsWords() {
-        val e = fromEmpty().let { it.answer(it.children[0].id, false) }
+        val e = fromEmpty().let { it.answer(it.children[0].id, null) }
         val refused = store.startOwn(e, emptyList()) as? FamilyStore.OwnAttempt.Refused ?: return fail("not refused")
         assertEquals("inheritance_unconfirmed", refused.stop.code)
         assertEquals("This person isn't confirmed as able to inherit from this parent.", refused.stop.reason)
@@ -550,5 +551,17 @@ class OwnFamilyTest {
             store.startOwn(e.copy(share = "x"), emptyList()),
         )
         assertNull("an incomplete form is not sent", store.startOwn(OwnFamilyEntry(), emptyList()))
+    }
+
+    @Test
+    fun answeringNoStopsTheOwnFamilyWithCatalogueCopy() {
+        val code = "child_not_eligible"
+        val copy = RefusalCopy.load(app.assets).getValue(code)
+        val e = fromEmpty().let { it.answer(it.children[0].id, false) }
+        val refused = store.startOwn(e, emptyList()) as? FamilyStore.OwnAttempt.Refused ?: return fail("not refused")
+        assertEquals(code, refused.stop.code)
+        assertEquals(copy.reason, refused.stop.reason)
+        assertEquals(copy.fix, refused.stop.fix)
+        assertEquals("nothing was copied", 0, root.listFiles().orEmpty().size)
     }
 }
