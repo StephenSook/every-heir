@@ -4937,3 +4937,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `docs/fact-sheet.md` gains three rows the film shows: the model the model test calls (`model_test.full.model`), the commit that registered the model test (`model_test.registration`), and the `@relate/relate-wasm` version the web page loads. The last is read from `web/package-lock.json`, with a proof command that prints it and is run by the check.
 - Why: from the orchestrator's claims check of film script v3. Each value on screen needs a row with a proof.
 - Checked: a new test in `tests/test_fact_sheet.py` failed first, then passed. The fact-sheet tests pass (12), and the command reference is current.
+
+### The README links the iPhone app on the App Store
+
+- What: README.md's phone paragraph now says "Apple approved version 1.1 on December 4, 2026. It's on the [App Store](https://apps.apple.com/us/app/id6841860270)." It used to say "not on the App Store yet". In `claims/claims.yml`, `phone-ios-approved` proves the approval from "Apple approved build 10 on December 4, 2026" in `docs/mobile.md`. `phone-ios-on-store` proves the listing from the READY_FOR_SALE read-back there, and its untested reason records that the listing URL answered 200 with Every Heir on December 4, 2026.
+- Why: the orchestrator released version 1.1 on Stephen's yes, and the listing went live, so the old line was no longer true. The mobile lane's read-back came in with #58.
+- Checked: `tests/test_no_play_store_claims.py` requires the new lines and rejects "not on the App Store". The pinned untested set names the two new rows. Both failed first, then passed. `claims_grep.py` and `verify.py` exit 0.
