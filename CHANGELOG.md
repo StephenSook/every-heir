@@ -5251,3 +5251,9 @@ One entry per change: what changed, why, and how it was checked.
 
   This was the last review round under the cap.
 - Checked: Playwright opens the 1899 court family with `electionFor` edited to J. C. Reed. It shows "Unknown", and still "Unknown" after he's entered as the first holder's widow. It also saves a family whose earlier wife's marriage is entered twice: the file holds `dower` for heir 2, and the reopened family shows `dower` once the duplicate is removed.
+
+### Say what the open path shows at the replay start
+
+- What: on a desktop, the unclear-date test opens an owner's path, then presses Home. It now expects that path to stay open with "No recorded share on this date." and J. J. Reed holding 1/1, instead of expecting it closed.
+- Why: the orchestrator's full Playwright run on 51664f9 failed this one test on the three desktop projects. The old first year was an unclear date, which closes the path. The start isn't unclear, so the path stays, as it does on any date its owner held nothing.
+- Checked: the test's desktop branch only. The phone branch, where the path closes on its own, already passed.

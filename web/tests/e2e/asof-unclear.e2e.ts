@@ -68,7 +68,10 @@ test('an unclear date refuses shares on Land and the worksheet', async ({ page, 
     // The first year is the start, before any recorded death, with no unclear date to refuse.
     await expect(main.locator('.land-case').getByText('Before any recorded death', { exact: true })).toBeVisible();
     await expect(card).toHaveCount(0);
-    await expect(path).toHaveCount(0);
+    // The open path stays, as it does on any date its owner held nothing: before any death, the
+    // first holder held the whole tract.
+    await expect(path).toContainText('No recorded share on this date.');
+    await expect(main.locator('.land-owners [data-owner="jj-reed"]')).toContainText('1/1');
     await expect(slider).toBeFocused();
   }
 
