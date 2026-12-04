@@ -5166,3 +5166,9 @@ One entry per change: what changed, why, and how it was checked.
   The claims row for the CSV sentence follows its new wording.
 - Why: from the orchestrator, after the Exhibit Relay grade: every verification word should name what does the checking. The sweep found these five without one. The "How I used AI" sentence about checking each review finding stays as it is, since no file stands behind a review process.
 - Checked: `tests/test_readme.py::test_each_verification_line_names_its_check` finds each sentence and the file it names. `scripts/verify.py` and the claims ledger pass.
+
+### Check an Ask result from before an edit doesn't show after it
+
+- What: a Playwright test runs the holdings preset on the judge page (8 rows), adds the late heir on the land (9 owners), and goes back to the judge page. It checks that no result from the old graph shows there, and that a new run gives 9 rows. Undo restoring the land was already checked by `edit.e2e.ts::undo_restores`.
+- Why: from the orchestrator, after the Evidence Atlas grade. Every answer on screen must recompute after an edit or be marked stale, never show the old one as current. By the code, the land, path, worksheet and signature list read the new snapshot, and an edit closes the path. The Ask box is the one place with its own result, so it gets the test.
+- Checked: Node is blocked on my machine. The orchestrator runs this test.
