@@ -5068,3 +5068,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the "Relate and connected context" row of `docs/JUDGES.md` now says "every client runs its queries from the same cypher/ files". It used to say every client runs the same Cypher.
 - Why: from the final read of the judge-facing pages, approved by the orchestrator. The phones bundle 36 to 39 of the 51 files in `cypher/` (`docs/mobile.md`), so the old wording read wider than true. The fact sheet got the same change earlier tonight.
 - Checked: no ledger row or test pins that sentence. `claims_grep.py` exits 0, and the judges and freeze-wording tests pass.
+
+### The one-level lookup sentence says one settled death each
+
+- What: the generated README sentence now ends "The other four settled court families have one settled death each, so one level is enough there." It used to say one death each.
+- Why: from the Codex whole-repo pass on 50da4d5. Jones v. Alexander also holds a death the engine refused (`nunnally-daughter`, not settled). The count was always of settled deaths, and the sentence didn't say so.
+- Checked: `tests/test_flat_lookup.py` requires the new sentence, and checks that Jones carries an unsettled death. It failed first, then passed. `write_readme_results.py` rerendered the block, and `verify.py` exits 0.

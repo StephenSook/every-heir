@@ -150,7 +150,7 @@ def render_flat(facts: dict[str, Any]) -> str:
             f" Following every death finds all {owners} and gives him"
             f" {fact('flat.reed.multi_path_share')} by {WORDS[fact('flat.reed.multi_path_paths')]}"
             f" paths. The other {WORDS[fact('flat.other_settled_families')]} settled court families"
-            " have one death each, so one level is enough there.",
+            " have one settled death each, so one level is enough there.",
             FLAT_END,
         ]
     )
