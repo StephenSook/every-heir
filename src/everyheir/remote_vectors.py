@@ -184,7 +184,7 @@ def families() -> list[tuple[str, str, Family]]:
     f.people[-1]["died"] = ["2010-06-03", "2010-06-03"]
     add("sighting-before-birth", "a day alive before every possible birth, refused", f)
     f = Family().alive("mother").parent_of("a", "mother")
-    f.person("s", "mother", died=DIED, alive_on="1990-01-01", born=["1980-01-01", "2010-12-31"])
+    f.person("s", "mother", died=DIED, born=["1980-01-01", "1980-01-01"])
     f.together.append({"people": ["a", "s"]})
     add("died-together-same-either-way", "a sibling who died together, the same either way", f)
     f = _grandmother(Family()).alive("aunt", "grandmother").dead("u1", "grandmother")

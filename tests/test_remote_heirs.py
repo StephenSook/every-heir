@@ -424,11 +424,12 @@ def test_a_store_whose_quote_text_differs_from_the_rule_book_is_refused() -> Non
     ],
     ids=["cousin-died-first", "cousin-seen-alive-before-the-death"],
 )
-def test_facts_that_place_a_cousin_beat_a_birth_range_that_overlaps_the_death(
+def test_a_death_before_places_a_cousin_and_a_sighting_doesnt(
     died: tuple[date, date], alive_on: date | None, expected: dict[str, Fraction] | None
 ) -> None:
-    """The cousin's birth range runs past the death, but a death before it, or a day alive
-    before it, shows the cousin was born first."""
+    """The cousin's birth range runs past the death. A death before it shows the cousin was
+    born first. A day seen alive doesn't: a sighting can contradict the family in too many ways
+    to prove the birth order, so the death refuses."""
     g = graph()
     parents(g)
     dead(g, "grandmother")
@@ -443,8 +444,10 @@ def test_facts_that_place_a_cousin_beat_a_birth_range_that_overlaps_the_death(
         alive_on=alive_on,
     )
     link(g, "cousin", "uncle")
-    shares = {heir: f for heir, (f, _) in split(settled(g)).items()}
-    assert shares == (expected or {"aunt": Fraction(1, 2), "cousin": Fraction(1, 2)})
+    if expected is None:
+        assert refused(g) == {"birth_unclear"}
+    else:
+        assert {heir: f for heir, (f, _) in split(settled(g)).items()} == expected
 
 
 def test_two_lines_to_a_dead_relative_who_left_nobody_dont_block() -> None:
@@ -553,11 +556,7 @@ def test_a_death_together_that_cant_change_the_shares_needs_no_survivorship_rule
     alive(g, "mother")
     link(g, "x", "mother")
     g.add_person(
-        "s",
-        "sibling",
-        born=(date(1980, 1, 1), date(1997, 12, 31)),
-        alive_on=date(1990, 1, 1),
-        died=(date(1997, 6, 1), date(1997, 6, 1)),
+        "s", "sibling", born=(date(1980, 1, 1), date(1980, 1, 1)), died=(date(1997, 6, 1),) * 2
     )
     link(g, "s", "mother")
     g.add_simultaneous_death("x", "s")
@@ -579,3 +578,36 @@ def test_a_dead_uncles_grandchild_doesnt_count_as_a_second_line() -> None:
     dead(g, "u-child", "u")
     alive(g, "u-grandchild", "u-child")
     assert split(settled(g)) == {"aunt": (Fraction(1), UNCLES_AND_AUNTS)}
+
+
+def test_a_sighting_before_a_parents_birth_proves_nothing() -> None:
+    """c's birth range runs from 1960 to after the death in 2010, and c was seen in 1965, five
+    years before the parent who died was born. The sighting proves nothing, so it refuses."""
+    g = Graph.new()
+    g.add_person(
+        "x", "decedent", born=(date(1970, 1, 1), date(1970, 1, 1)), died=(date(2010, 6, 1),) * 2
+    )
+    alive(g, "c1", "x")
+    g.add_person(
+        "c",
+        "child",
+        born=(date(1960, 1, 1), date(2010, 6, 2)),
+        alive_on=date(1965, 1, 1),
+        died=(date(2010, 6, 3), date(2010, 6, 3)),
+    )
+    link(g, "c", "x")
+    assert refused(g) == {"birth_unclear"}
+
+
+def test_a_route_back_down_the_line_it_went_up_counts_toward_the_bound() -> None:
+    """x has 30 ancestors in one line. Up 30 to the oldest and back down 29 to the parent, a dead
+    sibling and the sibling's child is 31 links, sharing the line's links both ways."""
+    g = graph()
+    child = "x"
+    for n in range(1, 31):
+        dead(g, f"a{n}")
+        link(g, child, f"a{n}")
+        child = f"a{n}"
+    dead(g, "s", "a1")
+    alive(g, "n", "s")
+    assert refused(g) == {"descent_too_deep"}

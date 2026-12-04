@@ -6,13 +6,12 @@ MATCH (x)<-[:CHILD_OF]-{1,30}(d:Person)
 WITH DISTINCT x, d
 RETURN d.id AS id, d.name AS name,
   CASE
+    // A death before the decedent's places a person whatever the birth range says, since a
+    // birth comes before its own death. A day seen alive doesn't: it can contradict the family
+    // in too many ways to prove the birth came first.
     WHEN d.died_to IS NOT NULL AND d.died_to < x.died_from THEN 'predeceased'
     WHEN d.born_from IS NOT NULL AND d.born_from > x.died_to THEN 'born_after'
-    // A day alive before the death shows the birth came first, unless that day is before the
-    // earliest possible birth, which contradicts the birth range and shows nothing.
-    WHEN d.born_to IS NOT NULL AND d.born_to >= x.died_from
-         AND (d.alive_on IS NULL OR d.alive_on >= x.died_from
-              OR (d.born_from IS NOT NULL AND d.alive_on < d.born_from)) THEN 'birth_unclear'
+    WHEN d.born_to IS NOT NULL AND d.born_to >= x.died_from THEN 'birth_unclear'
     WHEN d.died_from IS NOT NULL AND d.died_from > x.died_to THEN 'survives'
     WHEN d.alive_on IS NOT NULL AND d.alive_on > x.died_to THEN 'survives'
     WHEN EXISTS { (d)-[:DIED_WITH]-(x) } THEN 'simultaneous'

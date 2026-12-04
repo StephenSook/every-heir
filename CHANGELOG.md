@@ -6018,3 +6018,12 @@ One entry per change: what changed, why, and how it was checked.
 - Checked:
   - `tests/test_relate_next_workflow.py` checks the triggers, the offset minute, the retire check on every later step, `continue-on-error`, the install order, the pinned CLI, the suite command, and the store opening.
   - The store-opening step, run as bash receives it, opened all three stores locally (156, 94 and 82 nodes).
+
+### Fix the remote heirs findings from the fourth Codex review
+
+- What:
+  - **Status order** (`cypher/descendants.cypher`, `cypher/baseline_descendants.cypher`, `cypher/remote_kin.cypher`): a day seen alive no longer proves a birth came before the death. It still could contradict the family: a child "seen" in 1965, five years before the parent who died was born, took half the estate. A death before the decedent's still places a person, since a birth comes before its own death. A relative whose birth range overlaps the death and who was only seen alive before it is refused (`birth_unclear`) again.
+  - **Depth guard:** `cypher/kin_over_bound.cypher` walks down in its own MATCH, as `remote_kin.cypher` does, so a 31-link route that comes back down links the walk up used counts toward the bound.
+  - **Vectors:** `vectors/remote-heirs.json`'s death-together family gives the sibling an exact birth, so it still exercises the same-either-way rule.
+- Why: Codex round 4, scoped to round three's two high fixes, found one high (a wrong share from a contradictory sighting) and one medium. This is the last review round: the fixes only refuse more.
+- Checked: new tests in `tests/test_remote_heirs.py` for the sighting before a parent's birth and the route back down the line, each failing before the fix. The round-two cousin test now expects the refusal for the sighting case.
