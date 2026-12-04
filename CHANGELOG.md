@@ -5190,3 +5190,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: a Playwright test for the Under the hood query plan at phone width. The plan's box is wider inside than out, scrolls to its last column, ends inside the page, takes keyboard focus, and holds the "DB hits" column. No page code changed: the plan's `<pre>` already scrolls (`overflow: auto`, `tabIndex={0}`).
 - Why: the orchestrator's capture stills of 50da4d5 at 390 by 844 show the plan cut at "DB hi". A still can't show a scroll box, and the box scrolls, so this pins the behaviour instead of changing it.
 - Checked: the test itself, at the phone project. It skips on desktop, where the plan fits its column.
+
+### Name the own-family marriage limits in the README
+
+- What: two README Limits lines. The page's own-family form asks the widow's election only for the first holder's death, so an heir's death before April 8, 1968 with a widow and a child line is refused as `election_unknown` and named, while the land still opens on the deaths before it. The iPhone and Android apps marry every spouse to the first holder, so only the first holder's spouse belongs there, while the page takes a spouse for any heir.
+- Why: the orchestrator approved the first line after the spouse fix (Codex's finding 5 on 9af67cf). The second says what the frozen store builds still do, now that the page differs.
+- Checked: `tests/test_readme.py` pins both lines in the Limits section. It also checks that `OwnFamilyForm.tsx` sends `spouse_election` only on the first holder's entry, and that `OwnFamily.swift` and `OwnFamily.kt` still enter each marriage with the first holder.

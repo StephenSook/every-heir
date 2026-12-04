@@ -542,6 +542,11 @@ LIMIT_LINES = (
     " who never held the land can stop it.",
     "On Windows, run the quick start in WSL. Its pip fallback looks for `.venv-pip/bin`, which"
     " Windows Python doesn't make.",
+    "The page's own-family form asks the widow's election only for the first holder's death. An"
+    " heir's death before April 8, 1968 that leaves a widow and a child line is refused as"
+    " `election_unknown` and named, and the land still opens on the deaths before it.",
+    "The iPhone and Android apps marry every spouse you enter to the first holder, so enter only"
+    " the first holder's spouse there. The page takes a spouse for any heir.",
 )
 
 
@@ -555,6 +560,15 @@ def test_the_limits_name_what_the_engine_and_the_page_dont_do_yet() -> None:
     assert ".venv-pip/bin/python" in (REPO_ROOT / "scripts" / "judge-demo.sh").read_text(
         encoding="utf-8"
     )
+    # The page sends an election only on the first holder; the phones marry to the first holder.
+    form = (REPO_ROOT / "web" / "src" / "ui" / "OwnFamilyForm.tsx").read_text(encoding="utf-8")
+    assert form.count("spouse_election") == 1 and "{ id: holderId, died: dates" in form
+    ios = REPO_ROOT / "ios" / "EveryHeir" / "Engine" / "OwnFamily.swift"
+    assert ".marriage(a: Self.holderID, b: $0.spouse)" in ios.read_text(encoding="utf-8")
+    android = (
+        REPO_ROOT / "android/app/src/main/kotlin/com/stephensookra/everyheir/engine/OwnFamily.kt"
+    )
+    assert "StoreRunner.Entry.Marriage(holderId, it.spouse)" in android.read_text(encoding="utf-8")
     limits = " ".join(text().split("### Limits", 1)[1].split("\n### ", 1)[0].split())
     for line in LIMIT_LINES:
         assert line in limits, line
