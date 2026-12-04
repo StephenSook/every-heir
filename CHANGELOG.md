@@ -4814,3 +4814,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the `scripts/write_fact_sheet.py` entry in `scripts/write_commands_md.py` gives `--check` as its example, and `docs/commands.md` is regenerated. It now shows exit 0 and "docs/fact-sheet.md is current".
 - Why: from the Codex review of PR #55. The example already held the Python command, which the generator adds, so the page showed the command twice and exit 2.
 - Checked: a new test in `tests/test_fact_sheet.py` checks that the section names the script twice (usage and example) and shows exit 0. It failed first, then passed.
+
+### The README limits line gives the exact death dates of each unsettled count
+
+- What: the `shares_count_unsettled` bullet in README.md now gives exact death dates: five child lines from January 1, 1863 through April 7, 1968 and from July 1, 1969 through June 30, 1985, and four from July 1, 1985 through December 31, 1997. The test builds that text from `rules/georgia.json`, joining eras that touch.
+- Why: from the Codex review of PR #55. The year ranges overlapped at the midyear changes on July 1, 1969 and July 1, 1985, where the engine's answer changes on the day.
+- Checked: the rewritten test failed on the year ranges, then passed. The README, claims-ledger and fact-sheet tests pass (55).

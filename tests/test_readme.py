@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -363,20 +364,36 @@ def test_the_without_relate_sentence_comes_from_the_facts() -> None:
 
 
 def test_the_limits_line_names_every_era_with_an_unsettled_line_count() -> None:
-    """Each era the rules give an unsettled line count must fall inside a year range the README's
-    shares_count_unsettled bullet names."""
+    """The README's shares_count_unsettled bullet gives the exact death dates and line counts the
+    rules hold, joining eras that touch, so a midyear rule change lands on the right day."""
+    from datetime import date, timedelta
+
     rules = json.loads((REPO_ROOT / "rules" / "georgia.json").read_text(encoding="utf-8"))
+    spans: list[list[Any]] = []
+    for era in rules["eras"]:
+        for count in (era.get("spouse") or {}).get("unsettled_line_counts") or []:
+            start, end = date.fromisoformat(era["from"]), date.fromisoformat(era["to"])
+            if spans and spans[-1][0] == count and spans[-1][2] == start:
+                spans[-1][2] = end
+            else:
+                spans.append([count, start, end])
+
+    def day(d: date) -> str:
+        return f"{d:%B} {d.day}, {d.year}"
+
+    words = {4: "four", 5: "five"}
+    parts: list[str] = []
+    for i, (count, start, end) in enumerate(spans):
+        span = f"from {day(start)} through {day(end - timedelta(days=1))}"
+        same = i > 0 and spans[i - 1][0] == count
+        parts.append(f"and {span}" if same else f"{words[count]} child lines for deaths {span}")
+    expected = "(" + ", ".join(parts).replace(", and ", " and ") + ")"
     (bullet,) = [
         line
         for line in text().splitlines()
         if "`shares_count_unsettled`" in line and line.startswith("- ")
     ]
-    ranges = [(int(a), int(b)) for a, b in re.findall(r"(\d{4}) to (\d{4})", bullet)]
-    for era in rules["eras"]:
-        if not (era.get("spouse") or {}).get("unsettled_line_counts"):
-            continue
-        first, last = int(era["from"][:4]), int(era["to"][:4]) - (era["to"][5:] == "01-01")
-        assert any(a <= first and last <= b for a, b in ranges), (era["id"], ranges)
+    assert expected in bullet, expected
 
 
 PROMISES = (
