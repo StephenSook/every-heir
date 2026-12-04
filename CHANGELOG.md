@@ -5679,6 +5679,20 @@ One entry per change: what changed, why, and how it was checked.
   - Locally the full suite passes with 4 workers (1769 passed in 212 s) and with 8 (1769 passed in 161 s), against about 440 s on one, and `scripts/data_unchanged.sh` passes after each.
   - `tests/test_ci_config.py` checks both 30-minute caps, the parallel command and the pinned plugin.
 
+### Add the Every Heir skill, and one real session with it
+
+- What:
+  - `skills/every-heir/SKILL.md` tells an agent how to say who owns a court family's land on a date. It runs `uv run everyheir holdings --family <id> --asof <date>` and reports every share with its statute line, the rule era and the assumptions it prints, or each refusal word for word. It says Georgia only and not legal advice, never works a share out itself, and never opens the sealed held-out answers.
+  - `.claude-plugin/plugin.json` makes the repo a Claude Code plugin, so `claude --plugin-dir .` loads the skill for one session.
+  - `docs/skill-session-real.md` is one real headless run with it, like `docs/mcp-session-real.md`:
+    - The run was Claude Code 2.1.337 with `claude-sonnet-5-5` on my plan (`apiKeySource: none`), with only the skill and Bash, Bash allowed only `uv run everyheir holdings`, and no MCP server.
+    - It asked about Roach v. Roach on 1998-09-13 and Bell v. Carter on 2026-12-04, and answered with Roach's six 1/6 shares and Bell's five `survivorship_unclear` refusals.
+    - One extra `ls` call was refused by the permission check and never ran. The page says so.
+    - Local paths are shortened, and nothing else changed.
+  - The README's agent section links both.
+- Why: queue item 8.
+- Checked: `tests/test_skill_session_real.py` checks the skill's name, command and held-out rule, and the plugin name. From the raw stream it checks the model, no API key, the tools, no MCP and only built-in plugins beside this one, that the skill came first, and that Bash ran only the two holdings commands. It also checks that the answer shown is the stream's last message, that Roach's shares equal the export's owners on 1998-09-13, that Bell's refusal codes equal the export's, and that no local path is left.
+
 ### Copy the graph with relate pull and relate push, over loopback
 
 - What: `scripts/loopback_copy.py` runs a pull and push round trip on this machine, with no Neo4j server. `relate serve --http` speaks the HTTP Query API v2 that both commands use.

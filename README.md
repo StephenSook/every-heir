@@ -454,6 +454,8 @@ J. C. Reed inherits twice because he is a child of both J. J. and Rachel.
 relate skill install --agent claude-code
 ```
 
+This repo is also a Claude Code plugin with one skill of its own, [skills/every-heir/SKILL.md](skills/every-heir/SKILL.md). The skill has the agent run `everyheir holdings` and report each share with its statute line, or each refusal word for word. Load it for one session from the repo root with `claude --plugin-dir .`. [docs/skill-session-real.md](docs/skill-session-real.md) is one real headless run with it, asking about Roach v. Roach and Bell v. Carter.
+
 Serve the store over Bolt for any Neo4j driver with read-only access on loopback only.
 
 ```bash
