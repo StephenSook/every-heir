@@ -15,6 +15,11 @@ export const presetNotes: Readonly<Record<string, string>> = {
   'election_eras.cypher': "This page holds only the rule eras this family's deaths were settled under. The full store in the repo holds every era.",
 };
 
+// Questions that read shares without checking for a death whose date range covers the date. On a
+// date the land refuses, they load but don't run themselves: the shares they would show are ones
+// the land won't show.
+export const skipsUnclearCheck: ReadonlySet<string> = new Set(['holdings.cypher']);
+
 export function queryParameters(statement: string): string[] {
   // Skip comments, strings and quoted identifiers before looking for a parameter.
   const tokens = /\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)|'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*"|`(?:``|[^`])*`|\$(?:([\p{ID_Start}_][\p{ID_Continue}]*)|`((?:``|[^`])+)`)/gu;
@@ -69,7 +74,7 @@ function cellText(value: unknown): string {
   return JSON.stringify(value, (_key, item: unknown) => typeof item === 'bigint' ? item.toString() : item);
 }
 
-export function AskGraph({ defaults, send, scope = '', people = [], family, years }: {
+export function AskGraph({ defaults, send, scope = '', people = [], family, years, unclearDate = false }: {
   defaults: Readonly<Record<string, string | undefined>>;
   send: (request: AskRequest) => Promise<WorkerResponse>;
   // The family and date the graph holds. A result shows only for the scope it was read in, so a
@@ -82,7 +87,12 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
   family?: string;
   // The years the land can show, so a link never names a date the land would ignore.
   years?: LinkYears;
+  // The land refuses this date: a death's date range covers it.
+  unclearDate?: boolean;
 }) {
+  // The values and scope as they are now, for a preset whose reply arrives after they changed.
+  const latest = useRef({ defaults, scope, unclearDate });
+  latest.current = { defaults, scope, unclearDate };
   const id = useId();
   const [statement, setStatement] = useState('');
   // The preset whose query is in the box, until the query is edited, and its comment lines.
@@ -122,22 +132,24 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
     setPreset('');
     setRead(undefined);
     setLoading(true);
-    const asked = scope;
     try {
       const reply = await send({ kind: 'ask_preset', file }).finally(() => setLoading(false));
       if (chosen.current !== file) return;
+      // The date or family may have changed while the question loaded: run it for the new one.
+      const { defaults: now, scope: asked, unclearDate: unclear } = latest.current;
       if (reply.kind !== 'ask_preset' || reply.file !== file) throw new Error('The question did not load.');
       const { about: comments, query } = splitQuery(reply.statement);
       setStatement(query);
       setAbout(comments);
       setPreset(file);
       setOverrides({});
-      const values = queryParameters(query).map((name) => [name, defaults[name] ?? ''] as const);
+      if (unclear && skipsUnclearCheck.has(file)) return;
+      const values = queryParameters(query).map((name) => [name, now[name] ?? ''] as const);
       if (values.some(([, value]) => !value)) { setAskFor((count) => count + 1); return; }
       await run(query, Object.fromEntries(values), asked, show);
     } catch (error) {
       if (chosen.current !== file) return;
-      setRead({ scope: asked, reply: { kind: 'ask_error', code: 'query_error',
+      setRead({ scope: latest.current.scope, reply: { kind: 'ask_error', code: 'query_error',
         message: error instanceof Error ? error.message : String(error) } });
     }
   }
@@ -179,8 +191,19 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
     [...inputs].find((input) => !input.value)?.focus();
   }, [askFor]);
 
+  // After the date or family changes, an unedited preset runs again for the new graph, once the
+  // box is free. A preset that skips the date-range check doesn't run on a date the land refuses.
   useEffect(() => {
-    const [first] = askPresets;
+    if (!preset || running || loading || read?.scope === scope) return;
+    if (unclearDate && skipsUnclearCheck.has(preset)) return;
+    if (fields.some(({ value }) => !value)) return;
+    void run(statement, Object.fromEntries(fields.map(({ name, value }) => [name, value])), scope);
+  }, [scope, running, loading]);
+
+  // The box opens with the first question run, or on a date the land refuses, the question that
+  // finds the death whose date range covers it.
+  useEffect(() => {
+    const first = askPresets.find(({ file }) => !(unclearDate && skipsUnclearCheck.has(file)));
     if (first) void select(first.file, false);
   }, []);
 
@@ -234,7 +257,7 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
       {result?.kind === 'ask_error' && <p class="ask-error" role="alert">{result.message}</p>}
       {result?.kind === 'ask_result' && result.columns.length > 0 &&
         <div class="ask-table" tabIndex={0} role="group" aria-label="Query result table">
-          <table class="record-table">
+          <table class="record-table" aria-label="Results">
             <thead><tr>{result.columns.map((column, index) => <th key={index} scope="col">{column}</th>)}</tr></thead>
             <tbody>{result.rows.map((row, index) => <tr key={index}>
               {result.columns.map((column, cell) => {

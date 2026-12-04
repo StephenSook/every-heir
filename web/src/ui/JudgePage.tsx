@@ -17,6 +17,8 @@ type AskContext = {
   // from another family or date stay on the page.
   family: string;
   asof: string;
+  // A death's date range covers asof, so the land shows no shares on it.
+  unclear: boolean;
   facts: Pick<FamilyExport['facts'], 'tracts' | 'people'>;
   years: LinkYears;
 };
@@ -61,7 +63,7 @@ export function JudgePage({ revealHood, live, ask }: { revealHood: boolean; live
       </li>
     </ol>
     {ask && <AskGraph scope={`${ask.family}|${ask.asof}`} send={ask.send} people={ask.facts.people.map(({ id }) => id)}
-      family={ask.family === reedFamilyId ? undefined : ask.family} years={ask.years} defaults={{
+      family={ask.family === reedFamilyId ? undefined : ask.family} years={ask.years} unclearDate={ask.unclear} defaults={{
       tract: ask.facts.tracts.length === 1 ? ask.facts.tracts[0].id : undefined,
       as_of: ask.asof,
       x: ask.facts.people.some(({ id }) => id === reedDecedent) ? reedDecedent : undefined,

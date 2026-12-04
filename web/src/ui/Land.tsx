@@ -366,6 +366,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // Ask the graph reads the court family's graph, so it is offered only while one is on screen.
   if (routePath === '/judge') return <>{menu}<JudgePage revealHood={params.get('section') === 'under-the-hood'} live={hood}
     ask={privateFamily ? undefined : { send, family: family.family_id ?? family.title, asof: snapshot.asof, facts,
+      // The land refuses this date, so Ask doesn't run a question that skips the date-range check.
+      unclear: snapshot.unclear.length > 0,
       // The years a link can open the land on: the slider's range. A family with no recorded death has none.
       years: firstYear !== undefined && lastTick ? { first: firstYear, last: lastTick.year + 1 } : null }} /></>;
   if (routePath === '/check') return <>{menu}<article class="record-page">

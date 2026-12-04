@@ -74,11 +74,12 @@ test('the Judge box drops its rows when the date or the family changes', async (
   await expect(rows.filter({ hasText: 'J. C. Reed' })).not.toHaveCount(0);
   const question = await query.inputValue();
 
-  // A new date: the rows read for the old date go, the question stays, and it reads the new date.
+  // A new date: the question stays and runs again for the new date, so no row read for the old
+  // date shows (the result is tied to the date it was read for).
   await page.evaluate(() => { location.hash = '#/judge?asof=1919-12-31'; });
-  await expect(rows).toHaveCount(0);
   await expect(query).toHaveValue(question);
   await expect(ask.getByLabel('$as_of', { exact: true })).toHaveValue('1919-12-31');
+  await expect(rows.filter({ hasText: 'J. C. Reed' })).not.toHaveCount(0);
   await run.click();
   await expect(rows.filter({ hasText: 'J. C. Reed' })).not.toHaveCount(0);
 
@@ -299,4 +300,45 @@ test('a question with a value the graph cannot give waits for it', async ({ page
   await person.fill('roach-decedent');
   await ask.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(status).not.toHaveText('');
+});
+
+test("on a date the land refuses, Ask doesn't run a question that skips the date-range check", async ({ page }) => {
+  await page.goto('./#/?asof=1920-06-01');
+  await expectReady(page);
+  await expect(page.locator('[data-holdings-asof="1920-06-01"]').getByText('as_of_unclear', { exact: true })).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/judge'; });
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  const query = ask.getByRole('textbox', { name: 'Cypher query', exact: true });
+  const results = ask.getByRole('region', { name: 'Results', exact: true });
+  const status = results.getByRole('status');
+  // It opens with the question that finds the death whose date range covers the date.
+  await expect(query).toHaveValue(/died_to/);
+  await expect(status).toHaveText(/rows? shown\.$/);
+  await expect(results.getByRole('table', { name: 'Results' })).toBeVisible();
+  // The holdings question loads with its note and waits for Run.
+  await ask.getByRole('button', { name: /^Who owns what share/ }).click();
+  await expect(query).toHaveValue(/PASSED_TO/);
+  await expect(query).toHaveAccessibleDescription("This query doesn't check for a death whose date range covers the date. The next question does.");
+  await expect(status).toHaveText('');
+});
+
+test('a date that changes while a question loads gets that question run for the new date', async ({ page }) => {
+  // Hold each preset load for a moment, so the date changes before it arrives.
+  await page.addInitScript(() => {
+    const BaseWorker = window.Worker;
+    window.Worker = class extends BaseWorker {
+      postMessage(message: { kind?: string }, transfer?: Transferable[] | StructuredSerializeOptions) {
+        const post = () => Array.isArray(transfer) ? super.postMessage(message, transfer) : super.postMessage(message, transfer);
+        if (message?.kind === 'ask_preset') setTimeout(post, 600);
+        else post();
+      }
+    };
+  });
+  await page.goto('./#/judge');
+  await expectReady(page);
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  const rows = ask.getByRole('region', { name: 'Results', exact: true }).getByRole('row');
+  await page.evaluate(() => { location.hash = '#/judge?asof=1919-12-31'; });
+  await expect(ask.getByLabel('$as_of', { exact: true })).toHaveValue('1919-12-31');
+  await expect(rows.filter({ hasText: 'J. C. Reed' })).not.toHaveCount(0);
 });
