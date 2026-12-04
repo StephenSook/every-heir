@@ -4791,3 +4791,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `store.missing` offers `git checkout -- <file>` only for a file the manifest pins. Any other path is named alone. `store.problems` names the path it was given.
 - Why: from the Codex review of PR #55. `store.problems` on an absent copy said `data/every-heir.rl` was missing and told you to check it out, which could throw away local changes to the wrong file.
 - Checked: a new test in `tests/test_missing_store.py` covers an uncommitted repo path, a path outside the repo and `store.problems`. It failed first, then passed, with the store tests.
+
+### mcp_session and the store rebuild name a missing store or relate CLI
+
+- What: `scripts/mcp_session.py` checks for the store first and gives the restore step, and it catches a missing relate CLI. Both exit 2 with one line. `scripts/build_store.py` catches the relate CLI refusal on a rebuild and exits 1 with `build_store: <reason>`.
+- Why: from the Codex review of PR #55. Without relate, `mcp_session.py --check` printed a traceback, and without the store it printed a raw `[Errno 2]`. A rebuild without relate ended in a traceback.
+- Checked: two new tests in `tests/test_missing_store.py`. They failed first, then passed.

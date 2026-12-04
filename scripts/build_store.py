@@ -105,11 +105,19 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="compare, write nothing")
     args = parser.parse_args()
+    try:
+        return run(args.check)
+    except store.StoreError as error:
+        print(f"build_store: {error}")
+        return 1
+
+
+def run(check: bool) -> int:
     with tempfile.TemporaryDirectory() as name:
         tmp = Path(name)
         (tmp / "export").mkdir()
         fresh = build_exports(tmp / "export")
-        if args.check:
+        if check:
             problems = check_exports(fresh)
             print("data/export is current" if not problems else "data/export is stale")
             found = store.problems(store.STORE, bundled_export(fresh), bundled(), load_rules())

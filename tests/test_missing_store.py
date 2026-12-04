@@ -113,3 +113,38 @@ def test_a_missing_file_that_isnt_committed_gets_no_restore_step(tmp_path: Path)
     assert store.missing(tmp_path / "missing.rl") == f"{tmp_path / 'missing.rl'} is missing"
     assert store.problems(tmp_path / "missing.rl", {}) == [f"{tmp_path / 'missing.rl'} is missing"]
 
+
+def test_mcp_session_names_a_missing_store_and_a_missing_relate_cli(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    session = load("mcp_session")
+    monkeypatch.setattr(session, "REPO", tmp_path)
+    assert session.main(["--check"]) == 2
+    err = capsys.readouterr().err
+    assert MESSAGE in err and "Errno" not in err
+    monkeypatch.undo()
+    monkeypatch.setattr("everyheir.store.shutil.which", lambda _name: None)
+    assert session.main(["--check"]) == 2
+    err = capsys.readouterr().err
+    assert "the relate CLI 1.5.0 is needed to serve the store over MCP" in err
+
+
+def test_a_rebuild_without_the_relate_cli_names_it_with_no_traceback(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    build = load("build_store")
+    monkeypatch.setattr(sys, "argv", ["build_store.py"])
+    monkeypatch.setattr(build, "build_exports", lambda _dir: [])
+    monkeypatch.setattr(build, "bundled_export", lambda _fresh: {})
+    monkeypatch.setattr(build, "bundled", lambda: {})
+
+    def no_cli(*_args: object) -> None:
+        raise store.StoreError(
+            "the relate CLI 1.5.0 is needed to write the .rl (relate clone):"
+            " run bash scripts/install-relate.sh"
+        )
+
+    monkeypatch.setattr(store, "stage_if_stale", no_cli)
+    assert build.main() == 1
+    out = capsys.readouterr().out
+    assert "build_store: the relate CLI 1.5.0 is needed" in out
