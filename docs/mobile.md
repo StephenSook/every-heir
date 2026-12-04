@@ -337,11 +337,18 @@ first holder who died in 1950, a widow and a child. "Unknown" is refused as `ele
 shares for this test fixture. A planted control that returns no eras fails both tests.
 
 `vectors/from-empty.json` replays the engine's own entry calls on a copy of the rules-only store
-on both phones: 16 steps, with three refused (`bad_value` for a denominator past 64 bits,
+on both phones: 26 steps, with three refused (`bad_value` for a denominator past 64 bits,
 `unknown_person` for a holding by a person not entered, and `married_in_line`), each leaving every
 node and relationship as it was. The tests read `num` and `den` as text, since one denominator is
 past what a 64-bit integer holds, and check it is read exactly. A planted control that parses the
 denominator as a number fails.
+
+The vector's last steps enter a second family on its own tract and run `settle_all`. Two of its
+children die on the same day. `cypher/deaths.cypher` orders same-day deaths by name, then id, so
+"child 3", who has no heirs, settles first and is refused `no_heirs_in_scope`, and the replay stops
+before "child 4". Each phone runs its `settleAll` for each tract entered and gets the engine's
+result: the second family's first death settled, then that stop. A death already settled is
+skipped, on Android as on the iPhone.
 
 See [the dated phone runs](mobile-test.md) for the features tested in each archived build.
 

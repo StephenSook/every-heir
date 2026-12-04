@@ -44,7 +44,7 @@ export function shareParts(value: string) {
   return /^(\d+)\s*\/\s*(\d+)$/.exec(value.trim());
 }
 
-function isDate(value: unknown): value is string {
+export function isDate(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000-')) return false;
   const date = new Date(value);
   return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value;
