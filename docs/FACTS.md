@@ -2,7 +2,7 @@
 
 Every test and store number comes from this sheet. It's built by `uv run python scripts/make_facts.py` from the repo's own run, and `--check` fails when it's stale.
 
-Last built on top of commit `1a0bedcf952e`, on 2026-12-04. MEASURED means the repo's own code computed it from committed files.
+Last built on top of commit `bef1cca43c74`, on 2026-12-04. MEASURED means the repo's own code computed it from committed files.
 
 | Key | Value | Tag | What it counts | Source |
 |---|---|---|---|---|
@@ -167,7 +167,7 @@ Last built on top of commit `1a0bedcf952e`, on 2026-12-04. MEASURED means the re
 | `reed.smallest_share` | 1/40 | MEASURED | the smallest share of the Reed land | data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27 |
 | `reed.two_line_paths` | 2 | MEASURED | lines of descent behind it | data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27 |
 | `reed.two_line_share` | 5/8 | MEASURED | the share of the one Reed owner whose share comes down two lines | data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27 |
-| `relate.capability_families` | 14 | MEASURED | of the 24 Relate capability families, the ones the judged path uses | uv run python scripts/relate_footprint.py |
+| `relate.capability_families` | 15 | MEASURED | of the 24 Relate capability families, the ones the judged path uses | uv run python scripts/relate_footprint.py |
 | `relate.capability_families_in_code` | 12 | MEASURED | of those, the ones code on the judged path uses; the rest are only in README commands | uv run python scripts/relate_footprint.py |
 | `rules.eras` | 8 | MEASURED | Georgia rule eras in the rules file | rules/georgia.json, read by everyheir.rules.load_rules |
 | `rules.eras_checked` | 6 | MEASURED | eras whose quotes match their source text and that carry a recorded check that still counts (a second-copy cross-check by a Claude session Stephen delegated the check to, or Stephen's own read) | rules/georgia.json, read by everyheir.rules.load_rules |

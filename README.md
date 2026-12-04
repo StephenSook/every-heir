@@ -204,7 +204,7 @@ after rollback_transaction: 76 nodes, 79 relationships, no rollback-probe node
 data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
 ```
 
-`scripts/relate_footprint.py` finds 14 of Relate's 24 capability families on the judged path: 12 in the code, and 2, agent skill and Bolt or HTTP, only in README commands a test runs. The 10 it doesn't find are vector search, full-text search, hybrid retrieval, geospatial, pull and push, extensions, markdown vault, Arrow or pandas handoff, read-only follower and safe mode used on purpose. The engine follows exact family links instead of matching text, and a tract is a named record with no map position. Each copy of the store is one committed file with nothing to sync, and nothing on the judged path needs the other four.
+`scripts/relate_footprint.py` finds 15 of Relate's 24 capability families on the judged path: 12 in the code, and 3 only in README commands a test runs (agent skill, Bolt or HTTP, and pull and push). The 9 it doesn't find are vector search, full-text search, hybrid retrieval, geospatial, extensions, markdown vault, Arrow or pandas handoff, read-only follower and safe mode used on purpose. The engine follows exact family links instead of matching text, and a tract is a named record with no map position. Each copy of the store is one committed file, so there's no follower to keep in step, and nothing on the judged path needs the other four.
 
 ## Setup and run
 
@@ -325,6 +325,7 @@ License: Apache 2.0 (binary)
 ## Where the data lives
 
 - The committed store is `data/every-heir.rl`, one Relate 1.5.0 file holding Reed v. Norman with every death that passes a share settled. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family.
+- `data/court-families.rl` holds all nine court families in one store, so one query can [ask across them](#ask-across-the-court-families).
 - Inspect it with `uv run python scripts/store_opens.py data/every-heir.rl`, or with the lines in [Ask the store yourself](#ask-the-store-yourself).
 - Rebuild it with `uv run python scripts/build_store.py`, as in [Rebuild the data](#rebuild-the-data).
 
@@ -453,6 +454,8 @@ J. C. Reed inherits twice because he is a child of both J. J. and Rachel.
 relate skill install --agent claude-code
 ```
 
+This repo is also a Claude Code plugin with one skill of its own, [skills/every-heir/SKILL.md](skills/every-heir/SKILL.md). The skill has the agent run `everyheir holdings` and report each share with its statute line, or each refusal word for word. Load it for one session from the repo root with `claude --plugin-dir .`. [docs/skill-session-real.md](docs/skill-session-real.md) is one real headless run with it, asking about Roach v. Roach and Bell v. Carter.
+
 Serve the store over Bolt for any Neo4j driver with read-only access on loopback only.
 
 ```bash
@@ -485,6 +488,25 @@ J. J. Reed -> Rachel Norman Reed -> J. C. Reed
 ```
 
 Writes fail because the store is loaded read-only, and Ctrl-C stops the server.
+
+### Ask across the court families
+
+`data/court-families.rl` holds all nine court families in one store, each settled the way its own export is. One read-only line asks which rule eras divided an estate across all of them, on how many tracts and how many deaths:
+
+```bash
+DO_NOT_TRACK=1 relate --database data/court-families.rl --read-only --mode jsonl --max-rows 0 "$(cat cypher/court/eras_across_families.cypher)"
+```
+
+It prints:
+
+```text
+{"era":"ga-1863-widow-elects","title":"Code of 1863 through the Code of 1933: the widow elects a child's part or dower","tracts":2,"deaths":3}
+{"era":"ga-1969-widow-takes","title":"1969 to 1982: the widow takes a child's part with no election","tracts":1,"deaths":1}
+{"era":"ga-1985-ocga-53-4-2","title":"1985 amendment. Either surviving spouse takes a child's part.","tracts":1,"deaths":1}
+{"era":"ga-ocga-53-2-1","title":"O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)","tracts":1,"deaths":1}
+```
+
+`tests/test_court_store.py` checks that every family in this store answers the same as its own export, and that this query returns what the nine exports add up to.
 
 ### Ask what one death would change
 
@@ -576,6 +598,26 @@ refused, exit 6
 - The first line passes J. C. Reed's id as `$id` and follows his `CHILD_OF` links to both parents. That's why his share comes down two paths.
 - The second line lists each death the store settled and the rule era it was settled under.
 - The third line tries to rename J. C. Reed. The same statement works on a copy opened for writing, but a read-only open refuses it with exit code 6 (`WriteOnReadOnlyAccessDatabase`), and the store file stays byte for byte the same.
+
+### Copy the graph with pull and push, over loopback
+
+`relate serve --http` speaks the HTTP Query API that `relate pull` and `relate push` use, so the round trip runs on your machine with no Neo4j server:
+
+```bash
+uv run python scripts/loopback_copy.py
+```
+
+It serves a copy of `data/every-heir.rl` read-only on 127.0.0.1 and pulls every share that passed at a death into a new store. Then it dry-runs a push into a second, empty local server (nothing is sent), pushes for real, and reads J. C. Reed's share back. Both servers use `--auth none`, which is safe only because they listen on 127.0.0.1, and both stop before it exits. It prints:
+
+```text
+pulled 10 nodes and 10 PASSED_TO relationships from the read-only copy
+dry run: nothing sent, the target still holds 0 nodes
+pushed 10 nodes and 10 PASSED_TO relationships into the target
+J. C. Reed got 1/2 from J. J. Reed in the target, as in the store
+loopback copy: PASS
+```
+
+It pushes the pulled copy, not the store. In Relate 1.5.0, `relate push` from `data/every-heir.rl` stops with `a SHOW CONSTRAINTS row is missing list column "properties"`, because the ontology's relationship endpoint constraints carry no properties. Pull skips them, so its copy pushes. `tests/test_loopback_copy.py` pins that failure, so the test fails once a Relate release fixes it.
 
 ### Relate's plan for the holdings query
 

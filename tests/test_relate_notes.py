@@ -18,6 +18,7 @@ import pytest
 from everyheir import store
 from everyheir.cypher import query
 from everyheir.rules import REPO_ROOT
+from test_readme import listed
 
 NOTES = REPO_ROOT / "docs" / "relate-notes.md"
 README = REPO_ROOT / "README.md"
@@ -158,9 +159,8 @@ def test_the_capability_table_is_what_the_footprint_finds() -> None:
     code = module.in_code(found)
     commands = [f.name for f in module.FAMILIES if f.number in found and f.number not in code]
     assert (
-        f"{used} of the 24 are used: {len(code)} in the code, and {len(commands)}, "
-        + " and ".join(commands)
-        + ", only in README commands a test runs."
+        f"{used} of the 24 are used: {len(code)} in the code, and {len(commands)} only in README"
+        f" commands a test runs ({listed(commands)})."
     ) in notes()
 
 

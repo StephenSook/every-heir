@@ -5678,3 +5678,103 @@ One entry per change: what changed, why, and how it was checked.
 - Checked:
   - Locally the full suite passes with 4 workers (1769 passed in 212 s) and with 8 (1769 passed in 161 s), against about 440 s on one, and `scripts/data_unchanged.sh` passes after each.
   - `tests/test_ci_config.py` checks both 30-minute caps, the parallel command and the pinned plugin.
+
+### Add the Every Heir skill, and one real session with it
+
+- What:
+  - `skills/every-heir/SKILL.md` tells an agent how to say who owns a court family's land on a date. It runs `uv run everyheir holdings --family <id> --asof <date>` and reports every share with its statute line, the rule era and the assumptions it prints, or each refusal word for word. It says Georgia only and not legal advice, never works a share out itself, and never opens the sealed held-out answers.
+  - `.claude-plugin/plugin.json` makes the repo a Claude Code plugin, so `claude --plugin-dir .` loads the skill for one session.
+  - `docs/skill-session-real.md` is one real headless run with it, like `docs/mcp-session-real.md`:
+    - The run was Claude Code 2.1.337 with `claude-sonnet-5-5` on my plan (`apiKeySource: none`), with only the skill and Bash, Bash allowed only `uv run everyheir holdings`, and no MCP server.
+    - It asked about Roach v. Roach on 1998-09-13 and Bell v. Carter on 2026-12-04, and answered with Roach's six 1/6 shares and Bell's five `survivorship_unclear` refusals.
+    - One extra `ls` call was refused by the permission check and never ran. The page says so.
+    - Local paths are shortened, and nothing else changed.
+  - The README's agent section links both.
+- Why: queue item 8.
+- Checked: `tests/test_skill_session_real.py` checks the skill's name, command and held-out rule, and the plugin name. From the raw stream it checks the model, no API key, the tools, no MCP and only built-in plugins beside this one, that the skill came first, and that Bash ran only the two holdings commands. It also checks that the answer shown is the stream's last message, that Roach's shares equal the export's owners on 1998-09-13, that Bell's refusal codes equal the export's, and that no local path is left.
+
+### Copy the graph with relate pull and relate push, over loopback
+
+- What: `scripts/loopback_copy.py` runs a pull and push round trip on this machine, with no Neo4j server. `relate serve --http` speaks the HTTP Query API v2 that both commands use.
+  - It serves a copy of `data/every-heir.rl` read-only on 127.0.0.1, and `relate pull` copies its passed-to subgraph into a new store.
+  - It serves an empty store writable on 127.0.0.1. `relate push --dry-run` sends nothing, so the target still holds 0 nodes.
+  - `relate push` copies the pulled store in, and J. C. Reed's 1/2 from J. J. Reed is read back and compared with the export.
+  - Both servers use `--auth none` on 127.0.0.1 only, and both stop before it exits. The committed store is only copied.
+- Found on the way: in Relate 1.5.0, `relate push` from `data/every-heir.rl` stops with `a SHOW CONSTRAINTS row is missing list column "properties"`. The ontology's 16 relationship endpoint constraints carry no properties. Pull skips that kind of constraint, so the script pushes the pulled copy. A test pins the failure, so it flips when Relate fixes it.
+- The README has a section for it, and `docs/commands.md` an entry.
+- `scripts/relate_footprint.py` now finds pull and push in the README's commands, so the README and `docs/relate-notes.md` say 15 of Relate's 24 capability families are used: 12 in the code, and 3 only in README commands a test runs. The fact `relate.capability_families` moves from 14 to 15, and the README no longer gives "nothing to sync" as the reason pull and push go unused.
+- Why: queue item 7.
+- Checked: `tests/test_loopback_copy.py` runs the round trip. It checks every step's line against the README's block, that the committed store's bytes are unchanged, and that a push from a copy of the store fails with Relate's message. No `relate serve` process is left after the tests.
+
+### Put all nine court families in one store, and ask across them
+
+- What: `data/court-families.rl` holds all nine court families in one Relate store.
+  - Built by `src/everyheir/court_store.py`: every family's people, links and holdings go into one graph, then each family's deaths settle in its file's order, as its own export settles them. No person or tract id is shared between two families.
+  - `cypher/court/eras_across_families.cypher` asks which rule eras divided an estate across all of them, on how many tracts and how many deaths. The README's new "Ask across the court families" section gives the read-only relate line and what it prints.
+  - `scripts/build_store.py` builds and checks the store like the other two: each family's owners at every as-of date against its export, and what it holds against a rebuild. `data/MANIFEST.sha256` pins it as built.
+  - `data/every-heir.rl` and `data/rules-only.rl` are untouched.
+- The engine digest doesn't move. `court_store.py` and `cypher/court/` sit outside it, since no settlement reads them, so the phones' bundles stay current. `tests/test_ontology.py` now also checks the labels and properties in `cypher/court/`.
+- Why: queue item 6. A store holding every family lets one query answer across the court cases.
+- Checked: `tests/test_court_store.py` passes.
+  - `court_store.enter` makes exactly the graph `families.build_graph` makes, for each of the nine families.
+  - The committed store holds all 65 people and every tract, and each family answers the same as its export at every date.
+  - The cross-family query returns what the nine exports add up to: per era, the tracts and deaths reached down each family's chain of settled shares. Its rows come in era start order.
+  - The README's relate line prints the README's block.
+  - `build_store.py --check` reports the new store current.
+
+### Refuse a shared id, and check every family's refusals in the court store
+
+- What:
+  - `court_store.build_folder` refuses to start when two families share a person or tract id, naming the id and both families. In one graph a shared tract would merge, and a shared person is refused as `duplicate_person`.
+  - The court store's check now compares each family's replayed deaths, refusal codes included, with its export, as well as its owners at every as-of date. A refusal leaves the graph as it was, and four families have no as-of dates, so owners alone couldn't show a skipped refusal.
+  - `tests/test_changes_after_seal.py` counts a commit as an engine change by the files the engine digest covers (`cypher/*.cypher`, not folders under `cypher/`). Before, it counted `cypher/court/` too.
+- Why: a Codex review of the court store found both gaps by planting a shared tract id and by dropping Brittain's `election_unknown` death from the replay. Both passed the old check. The full gate found the digest mismatch.
+- Checked: new tests in `tests/test_court_store.py`.
+  - The combined graph settles all nine families exactly as their exports do, refusals included.
+  - A rebuild that settles a family differently is named.
+  - A shared tract or person id is refused before any store is written.
+  - Over the history before this branch, the glob finds the same 17 engine commits as the folder pathspec did.
+
+### Require one export per family, and write no court store that settles a family differently
+
+- What:
+  - The court store's check names a family with no export, an export with no family, and an export given twice, as well as a family whose deaths differ. Before, leaving a family's export out skipped its comparison.
+  - `court_store.build` compares the build's replayed deaths with the exports before `relate clone`, and writes nothing when they differ. A detected mismatch could still be staged before.
+  - `shared_ids` refuses a family id used twice, which would have merged two families' tracts and kept one death list.
+- Why: round 2 of the Codex review found all three, each with a planted input.
+- Checked: new tests in `tests/test_court_store.py` cover a family whose export is left out (named), a build whose replay differs from an export (refused, with no store written), and a family id used twice (refused before any store is written).
+
+### Refuse an empty court store
+
+- What: `court_store.replay_problems` reports "holds no court family" when it is given no family, so `court_store.build` writes nothing for an empty list instead of a store holding only the rules.
+- Why: round 3 of the Codex review found that `replay_problems({}, [], [])` returned no problem.
+- Checked: a new test in `tests/test_court_store.py` covers it, and `build` with no families raises before any store is written.
+
+### Watch the judge's links every day through judging
+
+- What: `.github/workflows/judge-monitor.yml` runs `scripts/judge_monitor.py` daily. The live page must open with its title. Every README link to this project's own page, repo, raw files or app listing must answer without a temporary redirect, a 401 or a 403, which is what a login wall or a private repo looks like. A permanent redirect is followed. Other sites' links are reported, never failed, since some refuse CI runners and archive.org answers a 302 to its mirrors. The monitor retires after 2026-12-18.
+  - It checks nothing while the repo is private, unless it's started by hand with a `page_url`. A wrong URL must fail, which proves it can.
+- Why: the CI-for-public item. A login wall or a private link would otherwise sit unnoticed through judging.
+- Checked: `tests/test_judge_monitor.py` covers link extraction, which links are ours, a 301 followed, 302, 401, 403, 404 and a redirect loop, the page title, a wrong URL failing the run, another site's 403 only noted, and retirement. All without the network. One run by hand today failed exactly as expected while the repo is private: the page's 302 to Vercel's login, and 404s on the repo and both raw links.
+
+### Run the browser suite and the judge's path once the repo is public
+
+- What: `.github/workflows/public.yml` has three jobs that run on every push once the repo is public, where Actions minutes are free. Started by hand with `run_public_jobs`, they also run on the private repo, at billed minutes.
+  - **e2e** builds the page and runs the Playwright suite in chromium, webkit and firefox.
+  - **judge path (no uv)** runs the README's steps in a clean `python:3.13-bookworm` container: the quick start with Python alone, then `verify.py` from `.venv-pip`, with the relate CLI installed for step 3. `scripts/judge_path_check.py` checks that the output holds the README's expected line and ends with its "The last lines it prints" block.
+  - **judge path (Windows, uv)** runs the quick start and `verify.py` with uv on `windows-2025`. Line-ending conversion is off, so the pinned hashes see the committed bytes, and output is UTF-8.
+- `tests/test_ci_config.py` now allows `windows-2025` in this workflow only, and never a `-latest` image.
+- Why: the CI-for-public item. A judge's own clone is the path that has to work.
+- Checked: `tests/test_public_workflows.py` checks the three jobs, their gate, the by-hand input, every browser `playwright.config.ts` names, the judge path's order on its clean image, and the Windows settings. `tests/test_judge_path_check.py` covers the checker, and it passed on a real quick start run here. Both workflows parse as YAML. The jobs haven't run on GitHub yet: they wait for the repo to go public.
+
+### Say how to report a security problem
+
+- What: `SECURITY.md` asks for private reports through the repo's Report a vulnerability button, not a public issue. It names what counts (the page, the `everyheir` package and its MCP server, the phone apps) and says a wrong share is a rules bug for an issue. It holds no email address.
+- Why: the CI-for-public item. A public repo needs a private way in.
+- Checked: `tests/test_public_workflows.py` checks the button's name and that the file holds no address.
+
+### Document the judge scripts in the command guide
+
+- What: `docs/commands.md` has a section for `scripts/judge_monitor.py` and one for `scripts/judge_path_check.py`. Each gives its exit codes and why the guide doesn't run it: one fetches the network, the other reads a file. `tests/test_env_parity.py` names `PAGE_URL` as a variable only the monitor's workflow sets, not one the product reads.
+- Why: the full gate found both scripts missing from the guide and `PAGE_URL` missing from `.env.example`.
+- Checked: `tests/test_commands_doc.py` and `tests/test_env_parity.py` pass.
