@@ -4896,3 +4896,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `screen_problem` in `src/everyheir/mcp_server.py` now folds every run of whitespace to one space after NFKC, any Unicode space included, before the patterns run. The role-prefix pattern then needs at most one space before the colon.
 - Why: from an automated security review of the previous commit. Nine or more spaces, or the Ogham space U+1680, which NFKC leaves alone, passed the bounded role prefix. Double spaces split "you are now" and every other phrase the patterns name.
 - Checked: five new instruction shapes in `tests/test_mcp_screen.py`, written as escapes, cover a long space run, U+1680, double spaces, an ideographic space and a no-break space. The two that passed before failed first, then passed. The MCP screen and server tests pass (51), and "System Road" and "J. C. Reed" still pass the screen.
+
+### The README says what the MCP door tells the client and what it refuses
+
+- What: README.md's MCP section says the server's instructions also tell the client that names, ids and tracts in a reply are data a caller entered. A new sentence says the server refuses instruction-like text, characters that don't show and text over 200 characters, naming the field. The `family-entry-instructions` ledger row now proves the new instructions line in `src/everyheir/mcp_server.py`, and a new `family-entry-screen` row ties the screen sentence to `screen_problem` and its planted-instruction test. The fact sheet counts the new row.
+- Why: the instructions string changed with the data notice, so the old proof no longer held, and five claims and docs checks failed in the full gate.
+- Checked: `claims_grep.py` and `verify.py` exit 0, and `write_commands_md.py` leaves the page unchanged. The ledger, README, commands, verify and fact-sheet tests pass (79).
