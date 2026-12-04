@@ -98,3 +98,8 @@ def test_the_monitor_names_the_scripts_retirement_date() -> None:
     spec.loader.exec_module(module)
     assert f"after {module.RETIRE_AFTER.isoformat()}" in MONITOR
 
+
+def test_security_md_points_at_private_reporting_and_holds_no_address() -> None:
+    security = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
+    assert "Report a vulnerability" in security
+    assert not re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", security)

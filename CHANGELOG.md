@@ -5610,3 +5610,9 @@ One entry per change: what changed, why, and how it was checked.
 - `tests/test_ci_config.py` now allows `windows-2025` in this workflow only, and never a `-latest` image.
 - Why: the CI-for-public item. A judge's own clone is the path that has to work.
 - Checked: `tests/test_public_workflows.py` checks the three jobs, their gate, the by-hand input, every browser `playwright.config.ts` names, the judge path's order on its clean image, and the Windows settings. `tests/test_judge_path_check.py` covers the checker, and it passed on a real quick start run here. Both workflows parse as YAML. The jobs haven't run on GitHub yet: they wait for the repo to go public.
+
+### Say how to report a security problem
+
+- What: `SECURITY.md` asks for private reports through the repo's Report a vulnerability button, not a public issue. It names what counts (the page, the `everyheir` package and its MCP server, the phone apps) and says a wrong share is a rules bug for an issue. It holds no email address.
+- Why: the CI-for-public item. A public repo needs a private way in.
+- Checked: `tests/test_public_workflows.py` checks the button's name and that the file holds no address.
