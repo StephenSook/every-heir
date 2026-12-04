@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -56,6 +57,22 @@ def relate_sentence(facts: dict[str, dict[str, Any]]) -> str:
     )
 
 
+def _same(a: Any, b: Any) -> bool:
+    """Equal as JSON, so a boolean never stands in for the number Python counts it as."""
+    return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+
+
+def sheet_problems(root: Path, doc: dict[str, Any]) -> list[str]:
+    """What's wrong with the sheet's build commit and date, as make_facts.py --check reads them."""
+    make_facts = _script("make_facts")
+    problems: list[str] = make_facts.commit_problems(root, str(doc.get("built_at_commit", "")))
+    try:
+        make_facts.date.fromisoformat(str(doc.get("built_on")))
+    except ValueError:
+        problems.append(f"built_on {doc.get('built_on')!r} is not a date")
+    return problems
+
+
 def fact_lines(
     root: Path, collect: Callable[[Path], dict[str, Any]], committed: dict[str, dict[str, Any]]
 ) -> Lines:
@@ -73,10 +90,10 @@ def fact_lines(
         value = row["value"]
         if key not in committed:
             out.append((False, f"fact {key} = {value} is not in {FACTS_JSON}"))
-        elif committed[key]["value"] != value:
+        elif not _same(committed[key]["value"], value):
             published = committed[key]["value"]
             out.append((False, f"fact {key} = {value}, but {FACTS_JSON} says {published}"))
-        elif committed[key] != row:
+        elif not _same(committed[key], row):
             fields = ", ".join(
                 k
                 for k in sorted(set(row) | set(committed[key]))
@@ -103,7 +120,8 @@ def page_lines(root: Path, facts: dict[str, dict[str, Any]], readme: str | None 
     except Exception as error:  # a block that can't be built is a failed claim
         out.append((False, f"README results block could not be built: {error}"))
     sentence = relate_sentence(facts)
-    flat = " ".join(text.split())
+    # Only text a reader sees counts: an HTML comment could hide a second copy.
+    flat = " ".join(re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL).split())
     out.append(
         _matches(flat.count(sentence) == 1, "README sentence on what breaks without the graph")
     )
@@ -112,6 +130,11 @@ def page_lines(root: Path, facts: dict[str, dict[str, Any]], readme: str | None 
     page = root / make_facts.FACTS_MD
     same = page.is_file() and page.read_text(encoding="utf-8") == make_facts.render_md(doc)
     out.append(_matches(same, str(make_facts.FACTS_MD)))
+    problems = sheet_problems(root, doc)
+    built = f"{FACTS_JSON} build commit and date"
+    out.append(
+        (not problems, f"{built} are real" if not problems else f"{built}: {'; '.join(problems)}")
+    )
     return out
 
 

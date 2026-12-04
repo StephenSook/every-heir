@@ -82,6 +82,11 @@ class FactsError(RuntimeError):
     pass
 
 
+def same_value(a: Any, b: Any) -> bool:
+    """Equal as JSON, so a boolean never stands in for the number Python counts it as."""
+    return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+
+
 @dataclass(frozen=True)
 class Fact:
     key: str
@@ -485,7 +490,13 @@ def _timing_record(root: Path, record: Path) -> list[Fact]:
         for mode, entry in modes.items():
             key = f"{machine_key}.{mode}"
             for field, event in events.items():
-                if entry["median"][field] != median(run[field] for run in entry["runs"]):
+                samples = [run[field] for run in entry["runs"]]
+                if any(
+                    isinstance(v, bool) or not isinstance(v, int | float)
+                    for v in [*samples, entry["median"][field]]
+                ):
+                    raise ValueError(f"the {mode} {field} holds a value that is not a number")
+                if entry["median"][field] != median(samples):
                     raise ValueError(f"the {mode} {field} is not the median of its runs")
                 facts.append(
                     Fact(
@@ -610,7 +621,7 @@ def check(
             problems.append(f"{key} is in {FACTS_JSON} but no run produces it")
         elif key not in stored:
             problems.append(f"{key} is missing from {FACTS_JSON}")
-        elif stored[key] != fresh[key]:
+        elif not same_value(stored[key], fresh[key]):
             problems.append(
                 f"{key} is stale: the sheet has {stored[key]}, a run gives {fresh[key]}"
             )

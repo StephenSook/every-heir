@@ -106,3 +106,40 @@ def test_the_pages_fail_when_a_published_number_drifts() -> None:
 def test_verify_imports_this_checkouts_engine() -> None:
     load()
     assert sys.path[0] == str(ROOT / "src")
+
+
+def test_a_boolean_never_passes_for_a_number(capsys: pytest.CaptureFixture[str]) -> None:
+    verify = load()
+
+    class Fact:
+        def row(self) -> dict[str, object]:
+            return {"value": 0, "tag": "MEASURED", "what": "w", "source": "s"}
+
+    committed = {"z": {"value": False, "tag": "MEASURED", "what": "w", "source": "s"}}
+    lines = verify.fact_lines(ROOT, lambda _root: {"z": Fact()}, committed)
+    assert lines == [(False, "fact z = 0, but facts/FACTS.json says False")]
+
+
+def test_a_sentence_in_an_html_comment_does_not_count() -> None:
+    verify = load()
+    facts = json.loads((ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))["facts"]
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    sentence = verify.relate_sentence(facts)
+    hidden = (
+        readme.replace(sentence, sentence.replace(" 15 times", " 99 times"))
+        + f"\n<!-- {sentence} -->\n"
+    )
+    failed = [text for ok, text in verify.page_lines(ROOT, facts, readme=hidden) if not ok]
+    assert failed == [
+        "README sentence on what breaks without the graph does not match facts/FACTS.json"
+    ]
+
+
+def test_the_sheets_build_commit_and_date_are_checked(tmp_path: Path) -> None:
+    verify = load()
+    doc = json.loads((ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))
+    assert verify.sheet_problems(ROOT, doc) == []
+    bad = dict(doc, built_on="2026-02-31", built_at_commit="0" * 40)
+    problems = verify.sheet_problems(ROOT, bad)
+    assert any("built_on '2026-02-31' is not a date" in p for p in problems)
+    assert any("0000000" in p for p in problems)

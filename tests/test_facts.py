@@ -488,3 +488,23 @@ def test_a_median_that_is_not_its_runs_median_is_refused(mf: Any, tmp_path: Path
     path.write_text(json.dumps(record), encoding="utf-8")
     with pytest.raises(mf.FactsError, match="first_answer_seconds is not the median of its runs"):
         mf._timing(tmp_path)
+
+
+def test_a_timing_sample_that_is_not_a_number_is_refused(mf: Any, tmp_path: Path) -> None:
+    path = tmp_path / MAC_TIMING
+    path.parent.mkdir()
+    record = json.loads((ROOT / MAC_TIMING).read_text(encoding="utf-8"))
+    warm = record["cache"]["warm"]
+    warm["runs"] = [dict(run, first_answer_seconds=True) for run in warm["runs"]]
+    warm["median"]["first_answer_seconds"] = 1.0
+    path.write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(
+        mf.FactsError, match="first_answer_seconds holds a value that is not a number"
+    ):
+        mf._timing(tmp_path)
+
+
+def test_the_sheet_check_tells_a_boolean_from_a_number(mf: Any) -> None:
+    assert not mf.same_value(False, 0)
+    assert not mf.same_value(True, 1.0)
+    assert mf.same_value({"value": 1}, {"value": 1})

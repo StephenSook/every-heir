@@ -4499,3 +4499,13 @@ One entry per change: what changed, why, and how it was checked.
 - What: `scripts/make_facts.py` imports `statistics` in sorted order, and the stale-median test's `zip` passes `strict=True`.
 - Why: `ruff check` (I001, B905) failed on the verify.py commit. Its per-file check ran on verify.py and its test only.
 - Checked: `uv run ruff check src tests scripts` and `ruff format --check` pass, and the stale-median test still passes.
+
+### verify.py and make_facts.py: close the second review round's gaps
+
+- What: four changes.
+  - Fact values and rows compare as JSON in `scripts/verify.py` and in `make_facts.py --check` (`same_value`), so `false` no longer passes for `0`.
+  - `make_facts.py` refuses a timing sample or median that isn't a number.
+  - verify ignores HTML comments when it looks for the README's Relate sentence.
+  - verify checks the sheet's `built_at_commit` (a real commit in this history, as `make_facts.py --check` does) and `built_on` (a real date), and prints one line for them.
+- Why: Codex round 2 on 7844d2b passed verify with `B.stated_where_undecided` set to `false`, with three `true` timing samples under a 1.0 median, with the correct sentence kept in a comment beside a wrong visible one, and with `built_on` 2026-02-31 and a commit of forty zeros.
+- Checked: five new tests (a boolean fact, a boolean timing sample, `same_value`, a hidden sentence, the build fields) failed first, then passed. The verify and facts tests pass (44), and verify on the repo ends `verify: PASS (0 failed)`.
