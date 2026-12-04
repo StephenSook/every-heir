@@ -15,6 +15,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import shlex
 import subprocess
 import sys
 from collections.abc import Callable
@@ -27,9 +28,10 @@ sys.path.insert(0, str(ROOT / "src"))
 OUTPUT = Path("docs") / "fact-sheet.md"
 VERIFY = "`uv run python scripts/verify.py`"
 PROOF_TIMEOUT = 300
+UV_PYTHON = "uv run python"
 # Counts the ledger rows claims_grep.py parses, so a row whose keys come in another order counts.
 LEDGER = (
-    'python3 -I -c \'import sys; sys.path[:0] = ["scripts"]; import claims_grep;'
+    'uv run python -I -c \'import sys; sys.path[:0] = ["scripts"]; import claims_grep;'
     ' rows = claims_grep.parse_ledger(open("claims/claims.yml").read());'
     " print(sum({}))'"
 )
@@ -129,14 +131,15 @@ FACT_ROWS: list[tuple[str, list[tuple[str, str]]]] = [
         " saved runs; the check reads the saved record and doesn't time it again)",
         [
             (
-                "Mac ({quickstart.mac.machine}) at commit {quickstart.mac.warm.commit},"
-                " cache warm and cold, seconds",
+                "Mac ({quickstart.mac.machine}), cache warm (commit {quickstart.mac.warm.commit})"
+                " and cold (commit {quickstart.mac.cold.commit}), seconds",
                 "{quickstart.mac.warm.first_answer_seconds} and"
                 " {quickstart.mac.cold.first_answer_seconds}",
             ),
             (
-                "GitHub runner ({quickstart.github-ubuntu-24.04.machine}) at commit"
-                " {quickstart.github-ubuntu-24.04.warm.commit}, warm and cold, seconds",
+                "GitHub runner ({quickstart.github-ubuntu-24.04.machine}), warm (commit"
+                " {quickstart.github-ubuntu-24.04.warm.commit}) and cold (commit"
+                " {quickstart.github-ubuntu-24.04.cold.commit}), seconds",
                 "{quickstart.github-ubuntu-24.04.warm.first_answer_seconds} and"
                 " {quickstart.github-ubuntu-24.04.cold.first_answer_seconds}",
             ),
@@ -279,12 +282,15 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
 
 
 def check_counts(root: Path, rows: list[tuple[str, str, str]]) -> None:
-    """Run each count's proof command in the repo: it must print the stated value and nothing
-    else."""
+    """Run each count's proof command in the repo: it must exit 0, with every step of a pipe
+    succeeding, and print the stated value and nothing else. A `uv run python` proof runs with
+    the interpreter running this check, so a pip setup with no uv still checks it."""
     for name, value, proof in rows:
         command = proof.strip("`").replace("\\|", "|")
+        if command.startswith(UV_PYTHON):
+            command = shlex.quote(sys.executable) + command[len(UV_PYTHON) :]
         run = subprocess.run(
-            ["bash", "-c", command],
+            ["bash", "-o", "pipefail", "-c", command],
             cwd=root,
             capture_output=True,
             text=True,

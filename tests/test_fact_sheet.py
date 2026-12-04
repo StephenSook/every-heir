@@ -4,6 +4,7 @@ the code, and each count's proof command gives the same number."""
 from __future__ import annotations
 
 import importlib.util
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -94,3 +95,29 @@ def test_the_command_reference_example_runs_the_script_once() -> None:
     section = reference.split("## `scripts/write_fact_sheet.py`", 1)[1].split("\n## ", 1)[0]
     assert section.count("scripts/write_fact_sheet.py") == 2, section
     assert "Observed exit `0`" in section, section
+
+
+def test_a_failed_lookup_in_a_pipe_fails_the_proof(tmp_path: Path) -> None:
+    sheet = load()
+    with pytest.raises(ValueError, match="gives"):
+        sheet.check_counts(tmp_path, [("Cypher files", "0", "`ls cypher/*.cypher \\| wc -l`")])
+
+
+def test_the_proofs_check_without_uv_on_the_path(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The check runs a uv run python proof with the interpreter running it, so a pip setup
+    with no uv still checks every count. Published proofs that import repo code use uv run
+    python, never a bare python3 that may be older than 3.12."""
+    sheet = load()
+    rows = sheet.code_counts(ROOT)
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    sheet.check_counts(ROOT, rows)
+    for name, _, proof in rows:
+        if "import claims_grep" in proof or "from everyheir" in proof:
+            assert proof.startswith("`uv run python "), name
+
+
+def test_each_timing_row_names_both_commits() -> None:
+    sheet = load()
+    facts = json.loads((ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))["facts"]
+    facts["quickstart.mac.cold.commit"] = dict(facts["quickstart.mac.cold.commit"], value="c01d000")
+    assert "c01d000" in "\n".join(sheet.fact_tables(facts))

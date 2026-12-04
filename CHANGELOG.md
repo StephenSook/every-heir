@@ -4858,3 +4858,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: when J. C. Reed's row differs, `scripts/mcp_ask.py` says it must match the committed export, not the engine's read.
 - Why: from the Codex review round 2 of PR #55. The expected row comes from `data/export/reed-v-norman.json`, so naming the engine sent anyone chasing a mismatch to the wrong source.
 - Checked: a new test in `tests/test_mcp_ask.py` failed first, then passed.
+
+### Fact-sheet proofs fail on a broken pipe, check without uv, and name both timing commits
+
+- What: `check_counts` runs each proof with `bash -o pipefail`, so a failed `ls` before `wc -l` fails the proof. It runs a `uv run python` proof with the interpreter running the check, so a pip setup with no uv checks every count. The two ledger proofs use `uv run python`, not a bare `python3`, which can be older than 3.12. The timing rows name the warm and cold commits separately.
+- Why: from the Codex review round 2 of PR #55. The Cypher proof counted 0 with `cypher/` missing and passed. The check failed with exit 127 when uv was off PATH. macOS's `python3` 3.9 can't import `claims_grep.py`. And a cold record from another commit would have been shown under the warm one.
+- Checked: three new tests in `tests/test_fact_sheet.py` failed first, then passed. One runs a missing-folder pipe, one runs every proof with PATH set to /usr/bin:/bin, and one changes the cold commit. `docs/fact-sheet.md` is regenerated.
