@@ -329,3 +329,39 @@ test packages were removed.
 emulator `everyheir_16k` (page size 16384 by `getconf PAGE_SIZE`) ran the 31 instrumented tests,
 all passing, and the release APK opened to "VERIFIED ON THIS PHONE" and made the same edit
 ("8 owners got smaller. 1 new."). No real phone with 16 KB pages was used.
+
+## Build 11 (1.2): pre-submission audit
+
+Build 1.2 (11) was archived from `a17ccb1` on 2026-12-04 with Xcode 27.2 (27B52) and the iOS 27.2
+SDK. Deployment target iOS 16.0, iPhone only (`TARGETED_DEVICE_FAMILY` 1), bundle
+`com.stephensookra.everyheir`, team Y8XVCMLQCZ. Archive and IPA executable UUID `A9828938`, IPA
+SHA-256 `c1e6f70f4ba02d39ccf9c212bb107f3de6635a226d9dd1d02363ba1d168eb450`. Uploaded at 16:08:34
+EST, then read back from App Store Connect as `processingState` VALID. Each item below comes from
+the pre-submission checklist, with its evidence. N/A items give their reason.
+
+| Item | Result | Evidence |
+|---|---|---|
+| The binary that is sent | PASS | `archive-ios.sh`: check-ipa passed on the export. `upload-ios.sh`: the IPA's UUID is the archive's, and check-ipa passed on the file it sent. `scan-binary.sh`: no crypto, TLS or hash library, no CryptoKit, no network import, one Mach-O |
+| The exact binary through TestFlight | N/A | Public TestFlight is not open to this team's builds. The same source, built Release and development-signed, ran on the iPhone below |
+| The spouse flow on a real iPhone | PASS | `testAWidowMarriedToAChildTakesFromThatChildsDeath` on Stephen's iPhone 17 Pro, iOS 27.2.1, against the 1.2 (11) Release app built from `a17ccb1`. It passed in 171.4 s |
+| First minute: clean install, no account | PASS | No sign-in exists. The UI tests start from a fresh install on each Simulator |
+| First minute: the smallest supported iPhone | PASS | `ThreeScreensUITests` and `OwnFamilyUITests` on the iPhone SE (3rd generation) Simulator, iOS 26.5: 14 of 14 passed |
+| iPad (an iPhone-only app runs there in a phone-sized window) | PASS by hand. The UI tests failed | On the iPad mini (A20 Pro) Simulator, iPadOS 27.2: the 8 `ThreeScreensUITests` passed and the 6 `OwnFamilyUITests` failed. By hand, the app opened to 8 owners, the family form opened, "Try the 1899 court death" filled it with "Married to: J. J. Reed", and "Work out shares" ran the engine to its `election_unknown` stop card. Coordinate taps could not open the election menu there, so the Child's part result was not reached on the iPad. Each failed test first taps a button below the window's fold, so a test-runner limit is the likely cause. That is not proven |
+| Slow or no network | PASS | The app has no network code (`guard-network`, `scan-binary.sh`). The review notes say the main flow works in Airplane Mode |
+| Review notes | PASS | `review-notes.txt`: the tap path to every feature in 8 steps, "No account, no purchases", no backend. The review contact comes from the TestFlight review details, masked in the output. `asc_version.py` stops if any part is missing |
+| Privacy declaration matches the running app | PASS | Listing "Data Not Collected". `PrivacyInfo.xcprivacy`: no tracking, no collected data types, the file timestamp API with reason C617.1. `check_listing.py` checks the label against the manifest |
+| Privacy policy reachable in the app and from the listing | PASS | About, then "Privacy policy" (`AboutSheet.swift`). The listing's privacy and support URLs answer 200 signed out |
+| Export compliance | PASS | `ITSAppUsesNonExemptEncryption` is false, `docs/adr/0001-ios-export-compliance.md`, and the binary scan above |
+| Permission strings | N/A | The app asks for no permission (no `UsageDescription` key) |
+| Listing matches the build | PASS | `make_screenshots.sh` took all four screens from the 1.2 (11) source. Only the stop card changed (the same words, a few points lower). What's New describes 1.2. `check_listing.py`: 87 sentences, each with its evidence, 0 problems, and every planted control fails |
+| Name, keywords, other platforms | PASS | Name "Every Heir" (10 characters), keywords 99 of 100 characters, no mention of Android in the listing |
+| Nothing hidden behind a remote flag | PASS | No network code, so nothing remote can switch a feature on |
+| Accounts, deletion, Sign in with Apple | N/A | The app creates no account |
+| AI features | N/A | The app sends nothing to an AI |
+| Purchases | N/A | The app is free with no purchases |
+| Age rating and content rights | PASS | 4+ with every answer None, and the content rights answer for statute and court text (`ios/app-store/privacy-and-review-answers.md`) |
+| App Store Connect, read only | PASS | `asc_version.py survey`: 1.1 is READY_FOR_DISTRIBUTION, so this build is a new version, 1.2. `asc_version.py <key> prepare 11 --path A --replace-screenshots --plan-submit --dry-run` completed with no writes and lists every write the real run makes |
+
+No item is FAIL. Two are left for the person who runs `prepare` and submits. First, check the
+review contact's phone is in international form when App Store Connect shows it. Second, after
+Submit for Review, confirm the submission status.
