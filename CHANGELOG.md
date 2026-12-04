@@ -5616,3 +5616,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `SECURITY.md` asks for private reports through the repo's Report a vulnerability button, not a public issue. It names what counts (the page, the `everyheir` package and its MCP server, the phone apps) and says a wrong share is a rules bug for an issue. It holds no email address.
 - Why: the CI-for-public item. A public repo needs a private way in.
 - Checked: `tests/test_public_workflows.py` checks the button's name and that the file holds no address.
+
+### Document the judge scripts in the command guide
+
+- What: `docs/commands.md` has a section for `scripts/judge_monitor.py` and one for `scripts/judge_path_check.py`. Each gives its exit codes and why the guide doesn't run it: one fetches the network, the other reads a file. `tests/test_env_parity.py` names `PAGE_URL` as a variable only the monitor's workflow sets, not one the product reads.
+- Why: the full gate found both scripts missing from the guide and `PAGE_URL` missing from `.env.example`.
+- Checked: `tests/test_commands_doc.py` and `tests/test_env_parity.py` pass.
