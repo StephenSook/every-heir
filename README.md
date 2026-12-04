@@ -204,7 +204,7 @@ after rollback_transaction: 76 nodes, 79 relationships, no rollback-probe node
 data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
 ```
 
-`scripts/relate_footprint.py` finds 14 of Relate's 24 capability families on the judged path: 12 in the code, and 2, agent skill and Bolt or HTTP, only in README commands a test runs. The 10 it doesn't find are vector search, full-text search, hybrid retrieval, geospatial, pull and push, extensions, markdown vault, Arrow or pandas handoff, read-only follower and safe mode used on purpose. The engine follows exact family links instead of matching text, and a tract is a named record with no map position. Each copy of the store is one committed file with nothing to sync, and nothing on the judged path needs the other four.
+`scripts/relate_footprint.py` finds 15 of Relate's 24 capability families on the judged path: 12 in the code, and 3 only in README commands a test runs (agent skill, Bolt or HTTP, and pull and push). The 9 it doesn't find are vector search, full-text search, hybrid retrieval, geospatial, extensions, markdown vault, Arrow or pandas handoff, read-only follower and safe mode used on purpose. The engine follows exact family links instead of matching text, and a tract is a named record with no map position. Each copy of the store is one committed file, so there's no follower to keep in step, and nothing on the judged path needs the other four.
 
 ## Setup and run
 
@@ -596,6 +596,26 @@ refused, exit 6
 - The first line passes J. C. Reed's id as `$id` and follows his `CHILD_OF` links to both parents. That's why his share comes down two paths.
 - The second line lists each death the store settled and the rule era it was settled under.
 - The third line tries to rename J. C. Reed. The same statement works on a copy opened for writing, but a read-only open refuses it with exit code 6 (`WriteOnReadOnlyAccessDatabase`), and the store file stays byte for byte the same.
+
+### Copy the graph with pull and push, over loopback
+
+`relate serve --http` speaks the HTTP Query API that `relate pull` and `relate push` use, so the round trip runs on your machine with no Neo4j server:
+
+```bash
+uv run python scripts/loopback_copy.py
+```
+
+It serves a copy of `data/every-heir.rl` read-only on 127.0.0.1 and pulls every share that passed at a death into a new store. Then it dry-runs a push into a second, empty local server (nothing is sent), pushes for real, and reads J. C. Reed's share back. Both servers use `--auth none`, which is safe only because they listen on 127.0.0.1, and both stop before it exits. It prints:
+
+```text
+pulled 10 nodes and 10 PASSED_TO relationships from the read-only copy
+dry run: nothing sent, the target still holds 0 nodes
+pushed 10 nodes and 10 PASSED_TO relationships into the target
+J. C. Reed got 1/2 from J. J. Reed in the target, as in the store
+loopback copy: PASS
+```
+
+It pushes the pulled copy, not the store. In Relate 1.5.0, `relate push` from `data/every-heir.rl` stops with `a SHOW CONSTRAINTS row is missing list column "properties"`, because the ontology's relationship endpoint constraints carry no properties. Pull skips them, so its copy pushes. `tests/test_loopback_copy.py` pins that failure, so the test fails once a Relate release fixes it.
 
 ### Relate's plan for the holdings query
 
