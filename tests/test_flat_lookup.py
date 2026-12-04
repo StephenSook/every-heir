@@ -60,6 +60,12 @@ def test_the_facts_are_a_fresh_count_from_the_exports() -> None:
     assert value("flat.reed.multi_path_share") == f"{multi['num']}/{multi['den']}"
     assert value("flat.reed.multi_path_paths") == multi["paths"]
     assert found and all(f["settled"] == 1 for f in found.values())
+    # A family can also hold a death the engine refused (Jones v. Alexander does), so the
+    # sentence counts settled deaths, not every death.
+    jones = json.loads(
+        (ROOT / "data" / "export" / "jones-v-alexander.json").read_text(encoding="utf-8")
+    )
+    assert [d["settled"] for d in jones["deaths"]].count(False) >= 1
     assert value("flat.other_settled_families") == len(found)
 
 
@@ -75,8 +81,8 @@ def test_the_readme_sentence_is_rendered_from_the_facts() -> None:
     assert (
         "In Reed v. Norman, a one-level lookup of the first holder's heirs finds 1 of the 8 owners"
         " and gives J. C. Reed 1/2. Following every death finds all 8 and gives him 5/8 by two"
-        " paths. The other four settled court families have one death each, so one level is"
-        " enough there."
+        " paths. The other four settled court families have one settled death each, so one level"
+        " is enough there."
     ) in " ".join(readme.split())
     section = readme.split("### What Relate decides, what Python decides", 1)[1].split("\n### ")[0]
     assert writer.FLAT_START in section and writer.FLAT_END in section

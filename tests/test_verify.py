@@ -165,3 +165,14 @@ def test_a_moving_reference_is_not_a_build_commit() -> None:
     doc = json.loads((ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))
     problems = verify.sheet_problems(ROOT, dict(doc, built_at_commit="HEAD"))
     assert problems == ["built_at_commit 'HEAD' is not a full commit SHA"]
+
+
+def test_a_wrong_fraction_in_the_one_level_lookup_sentence_fails() -> None:
+    """verify.py checks the generated one-level lookup block as well as the results block."""
+    verify = load()
+    facts = json.loads((ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))["facts"]
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    planted = readme.replace("gives him 5/8 by two paths", "gives him 7/8 by two paths", 1)
+    assert planted != readme
+    failed = [text for ok, text in verify.page_lines(ROOT, facts, readme=planted) if not ok]
+    assert failed == ["README one-level lookup block does not match facts/FACTS.json"]

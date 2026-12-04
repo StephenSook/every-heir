@@ -5069,6 +5069,53 @@ One entry per change: what changed, why, and how it was checked.
 - Why: from the final read of the judge-facing pages, approved by the orchestrator. The phones bundle 36 to 39 of the 51 files in `cypher/` (`docs/mobile.md`), so the old wording read wider than true. The fact sheet got the same change earlier tonight.
 - Checked: no ledger row or test pins that sentence. `claims_grep.py` exits 0, and the judges and freeze-wording tests pass.
 
+### The one-level lookup sentence says one settled death each
+
+- What: the generated README sentence now ends "The other four settled court families have one settled death each, so one level is enough there." It used to say one death each.
+- Why: from the Codex whole-repo pass on 50da4d5. Jones v. Alexander also holds a death the engine refused (`nunnally-daughter`, not settled). The count was always of settled deaths, and the sentence didn't say so.
+- Checked: `tests/test_flat_lookup.py` requires the new sentence, and checks that Jones carries an unsettled death. It failed first, then passed. `write_readme_results.py` rerendered the block, and `verify.py` exits 0.
+
+### verify.py checks the one-level lookup sentence too
+
+- What: `page_lines` in `scripts/verify.py` renders the README's one-level lookup block from facts/FACTS.json, as well as the results block, and prints a PASS or FAIL line for it.
+- Why: from the Codex whole-repo pass on 50da4d5. A README edit that changed "gives him 5/8 by two paths" to 7/8 passed `verify.py`, because the block that sentence sits in was added after the verifier was written. `write_readme_results.py --check` caught it, and `verify.py`, the judge's one-command check, didn't.
+- Checked: a new test in `tests/test_verify.py` plants 7/8 and expects exactly "README one-level lookup block does not match facts/FACTS.json". It failed first, then passed. `verify.py` on the repo prints the new PASS line and ends "verify: PASS (0 failed)", and the command reference is current.
+
+### The README credits the graph with the model test's refusals
+
+- What: the generated model-test line now says "With the graph, Claude entered the facts and the graph stopped on all 20 and named the reason." The sentence on what breaks without the graph (README.md, built by `verify.relate_sentence`) says "When Claude entered the same facts into the Relate graph, the graph stopped 20 times out of 20 and named the reason." Both used to say "it stopped".
+- Why: from the Codex whole-repo pass on 50da4d5. In the graph arm Claude enters the facts and the scorer reads the graph's answer (`Session.answer`), so the refusal belongs to the graph.
+- Checked: a new test in `tests/test_readme_results.py` requires both new sentences and neither old phrase. It failed first, then passed. `verify.py` exits 0, and the results, verify, README and ledger tests pass (72).
+
+### The README sends a personal family to the page or a phone app, not the CLI
+
+- What: README.md's MCP privacy line now ends "If you don't want that for your own family, enter it in the web page or a phone app." It used to add "or run `everyheir holdings` on a family file". The CLI privacy note drops its opening "On your own family," for the same reason.
+- Why: from the Codex whole-repo pass on 50da4d5. A family file holds one court opinion's family (`docs/family-format.md`), and `families.py` refuses one whose opinion isn't in `sources/manifest.json`. So the CLI can't read a person's own family, and the web save format is a different file.
+- Checked: a new test in `tests/test_readme.py` requires the loader's refusal, rejects both phrases, and requires the new ending. It failed first, then passed. The README and ledger tests pass, and `claims_grep.py` exits 0.
+
+### The judge itinerary gives the no-uv forms of its later steps
+
+- What: `docs/JUDGES.md` adds "Without uv, run `.venv-pip/bin/python scripts/verify.py` after step 2." to the verifier paragraph, and "Without uv, use `.venv-pip/bin/everyheir` in place of `uv run everyheir`." to step 3.
+- Why: from the Codex whole-repo pass on 50da4d5. Step 2 asks only for bash and Python 3.12, and `judge-demo.sh` builds `.venv-pip` when uv is missing, but steps 2 and 3 then went on with `uv run`.
+- Checked: a scratch venv with only what the fallback installs (`relate-db` 1.5.0 and the project, no uv) ran `scripts/verify.py` to "verify: PASS (0 failed)" and `everyheir holdings --family reed-v-norman --asof 1920-12-31` to J. C. Reed's rows. A new test in `tests/test_judges.py` requires both sentences. It failed first, then passed.
+
+### The MCP server tells any client what leaves and what the entry tools don't ask
+
+- What: `initialize` in `src/everyheir/mcp_server.py` now ends with `ENTRY_NOTICE`: "Every name, date and share an agent enters or reads here goes to its model provider, which may keep the conversation. The entry tools take each child link as the facts state it and don't ask whether the child can inherit." README.md adds "They also say that what an agent enters or reads goes to its model provider, and that the entry tools don't ask whether a child can inherit.", with a new `family-entry-notice` ledger row. The tool list stays the registered one.
+- Why: from the Codex whole-repo pass on 50da4d5. The README gave both warnings, but a generic MCP client only saw "Georgia only, not legal advice" and the data notice.
+- Checked: a new test in `tests/test_mcp_screen.py` failed first, then passed. The initialize test in `tests/test_mcp_server.py` expects the full instructions. `claims_grep.py` exits 0, and the MCP, ledger, fact-sheet and README tests pass (122).
+
+### The README limits name five things the engine and the page don't do yet
+
+- What: five lines added to README.md's Limits:
+  - the page keeps an owner whose own death was refused, as an unsettled estate, where `everyheir holdings` refuses the date;
+  - a grandchild's share through a child who died first cites the descendants clause, and the representation clause isn't quoted on its own yet;
+  - death order is checked against each death's earliest date, not a known-alive day, so the engine can refuse an order the record proves;
+  - a what-if settles every earlier recorded death first, so a non-holder's death can stop it;
+  - on Windows the quick start needs WSL, because the pip fallback looks for `.venv-pip/bin`.
+- Why: from the Codex whole-repo pass on 50da4d5, items 11 and 15 to 18. The orchestrator chose limits lines over engine changes for these, so the engine digest stays the same.
+- Checked: a new test in `tests/test_readme.py` checks the code each line rests on (the `DESCENDANTS` tag in `engine.py`, `x.died_from` in `descendants.cypher`, `.venv-pip/bin/python` in `judge-demo.sh`) and requires all five lines. It failed first, then passed. `verify.py` exits 0.
+
 ### Own-family vectors with a marriage to an heir, and an heir with no spouse entered
 
 - What: `web/tests/fixtures/own-family-vectors.py` adds four cases, each with the Python engine's own results:

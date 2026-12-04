@@ -121,8 +121,8 @@ def render_block(facts: dict[str, Any], runs: list[dict[str, Any]], scoring: dic
         *(f"| {label} {both(show)}" for label, show in rows),
         "",
         f"On those {stated}, Claude alone gave the court's own figure. The facts it was given don't"
-        " say who died first, so the right answer was to stop. With the graph it stopped on all"
-        f" {arm('B', 'open_total')} and named the reason.",
+        " say who died first, so the right answer was to stop. With the graph, Claude entered the"
+        f" facts and the graph stopped on all {arm('B', 'open_total')} and named the reason.",
         "",
         "Every number here is written from [facts/FACTS.json](facts/FACTS.json) by"
         " `scripts/write_readme_results.py`, and its `--check` fails when they drift. The model"
@@ -150,7 +150,7 @@ def render_flat(facts: dict[str, Any]) -> str:
             f" Following every death finds all {owners} and gives him"
             f" {fact('flat.reed.multi_path_share')} by {WORDS[fact('flat.reed.multi_path_paths')]}"
             f" paths. The other {WORDS[fact('flat.other_settled_families')]} settled court families"
-            " have one death each, so one level is enough there.",
+            " have one settled death each, so one level is enough there.",
             FLAT_END,
         ]
     )

@@ -51,9 +51,9 @@ def relate_sentence(facts: dict[str, dict[str, Any]]) -> str:
     return (
         f"Without the graph, the model test above shows what breaks. On the {value('A.open_total')}"
         f" held-out answers the recorded facts don't decide, Claude alone gave a figure"
-        f" {value('A.stated_where_undecided')} times. Entering the same facts into the Relate"
-        f" graph, it stopped {value('B.open_refused')} times out of {value('B.open_total')} and"
-        " named the reason."
+        f" {value('A.stated_where_undecided')} times. When Claude entered the same facts into the"
+        f" Relate graph, the graph stopped {value('B.open_refused')} times out of"
+        f" {value('B.open_total')} and named the reason."
     )
 
 
@@ -115,10 +115,13 @@ def page_lines(root: Path, facts: dict[str, dict[str, Any]], readme: str | None 
     out: Lines = []
     try:
         results = _script("write_readme_results")
-        fresh = results.render(text, results.render_block(*results.load(root)))
+        loaded = results.load(root)
+        fresh = results.render(text, results.render_block(*loaded))
         out.append(_matches(fresh == text, "README results block"))
+        lookup = results.render_flat_into(text, loaded[0])
+        out.append(_matches(lookup == text, "README one-level lookup block"))
     except Exception as error:  # a block that can't be built is a failed claim
-        out.append((False, f"README results block could not be built: {error}"))
+        out.append((False, f"README results blocks could not be built: {error}"))
     sentence = relate_sentence(facts)
     # Only text a reader sees counts: an HTML comment could hide a second copy.
     flat = " ".join(re.sub(r"<!--.*?(?:-->|\Z)", "", text, flags=re.DOTALL).split())
