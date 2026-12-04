@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { holderMarriages, marriageCalls, noSpouseLines } from './marriages';
+import { parseFamilyFile, serializeFamilyFile } from './family-file';
+import { holderMarriages, marriageCalls, noSpouseLines, openedMarriages, savedMarriages } from './marriages';
 
 const holder = 'holder';
 const rows = [
@@ -34,4 +35,24 @@ test('a settled heir death with no marriage entered says no spouse was assumed t
   expect(noSpouseLines(deaths, facts)).toEqual(new Map([
     ['b', 'No surviving spouse was entered for Child B. This assumes none survived.'],
   ]));
+});
+
+test("a saved file keeps the first holder's marriage and an heir's marriage, and opens them the same", () => {
+  // Heirs in row order: the holder's widow, a son, the son's widow.
+  const heirIds = ['w', 'b', 'bw'];
+  const marriages = [
+    { id: 'm1', partner: holder, spouse: 'w', sex: 'F' as const },
+    { id: 'm2', partner: 'b', spouse: 'bw', sex: 'F' as const },
+  ];
+  const saved = savedMarriages(marriages, holder, (id) => heirIds.indexOf(id) + 1);
+  expect(saved).toEqual([{ spouse: 1, sex: 'F' }, { spouse: 3, sex: 'F', partner: 2 }]);
+  const text = serializeFamilyFile({
+    holder: 'First holder', tract: 'Home tract', share: '1/1', death: '2001-03-01', electionAnswer: '',
+    heirs: heirIds.map((name) => ({ name, evidence: 'alive', day: '2012-01-01' })), marriages: saved, children: [],
+  });
+  let next = 0;
+  const opened = openedMarriages(parseFamilyFile(text).marriages, holder, (n) => heirIds[n - 1], () => `m${++next}`);
+  expect(opened).toEqual(marriages);
+  // The first holder's own death still sees only the first holder's widow.
+  expect(holderMarriages(opened, holder)).toEqual([{ spouse: 'w', sex: 'F' }]);
 });

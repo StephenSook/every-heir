@@ -13,7 +13,7 @@ import {
   deathDateMessage, deathSpan, familyFieldLimits, firstHolder as holderId, openedHeir, parseFamilyFile,
   savedHeir, serializeFamilyFile, shareMessage, shareParts, type FamilyFileValues,
 } from './family-file';
-import { holderMarriages, marriageCalls, type MarriageRow } from './marriages';
+import { holderMarriages, marriageCalls, openedMarriages, savedMarriages, type MarriageRow } from './marriages';
 import { ownFamilyStatus } from './own-family-status';
 import { PrivacyNotice, privateText } from './PrivacyNotice';
 import { openingAsOf, runOwnSteps } from './own-family-steps';
@@ -197,9 +197,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       const text = serializeFamilyFile({
         holder, tract, share, death, electionAnswer,
         heirs: heirs.map(savedHeir),
-        marriages: marriages.map(({ partner, spouse, sex }) => ({
-          spouse: heirNumber(spouse), sex, ...(partner === holderId ? {} : { partner: heirNumber(partner) }),
-        })),
+        marriages: savedMarriages(marriages, holderId, heirNumber),
         children: children.map(({ child, parent, eligible }) => ({
           child: heirNumber(child), parent: parent === holderId ? holderId : heirNumber(parent), eligible,
         })),
@@ -234,10 +232,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       const values = parseFamilyFile(text);
       const openedHeirs = values.heirs.map((heir) => openedHeir(heir, crypto.randomUUID()));
       const heirId = (number: number) => openedHeirs[number - 1].id;
-      const openedMarriages = values.marriages.map(({ partner, spouse, sex }) => ({
-        id: crypto.randomUUID(), partner: partner === undefined || partner === holderId ? holderId : heirId(partner),
-        spouse: heirId(spouse), sex,
-      }));
+      const opened = openedMarriages(values.marriages, holderId, heirId, () => crypto.randomUUID());
       const openedChildren = values.children.map(({ child, parent, eligible }) => ({
         id: crypto.randomUUID(), child: heirId(child), parent: parent === holderId ? holderId : heirId(parent), eligible,
       }));
@@ -247,7 +242,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       setShare(values.share);
       setDeath(values.death);
       setHeirs(openedHeirs);
-      setMarriages(openedMarriages);
+      setMarriages(opened);
       setChildren(openedChildren);
       // The saved answer belongs to the widow in this file.
       lastWidowKey.current = '';

@@ -1,4 +1,5 @@
 import type { OwnStep } from '../engine/own-family';
+import type { FamilyFileValues } from './family-file';
 
 export type MarriageRow = { id: string; partner: string; spouse: string; sex: '' | 'F' | 'M' };
 
@@ -29,4 +30,20 @@ export function noSpouseLines(
   return new Map(deaths
     .filter(({ person, settled }) => settled && !holders.has(person) && !married.has(person))
     .map(({ person }) => [person, `No surviving spouse was entered for ${names.get(person) ?? person}. This assumes none survived.`]));
+}
+
+/** The saved file's marriage rows, by heir row number. A marriage to the first holder has no partner. */
+export function savedMarriages(rows: readonly MarriageRow[], holder: string, heirNumber: (id: string) => number):
+  FamilyFileValues['marriages'] {
+  return rows.map(({ partner, spouse, sex }) => ({
+    spouse: heirNumber(spouse), sex, ...(partner === holder ? {} : { partner: heirNumber(partner) }),
+  }));
+}
+
+/** Marriage rows opened from a saved file. A row without a partner is a marriage to the first holder. */
+export function openedMarriages(rows: FamilyFileValues['marriages'], holder: string, heirId: (number: number) => string,
+  newId: () => string): MarriageRow[] {
+  return rows.map(({ partner, spouse, sex }) => ({
+    id: newId(), partner: partner === undefined ? holder : heirId(partner), spouse: heirId(spouse), sex,
+  }));
 }

@@ -5103,3 +5103,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the preset "Who owns what share of a tract on a date, and by how many paths?" now shows a note with its query: "This query doesn't check for a death whose date range covers the date. The next question does." The next preset is the date-range check, `holdings_unclear.cypher`.
 - Why: Codex's whole-repo pass on 50da4d5, item 12 of my report. The land runs `holdings_unclear` beside `holdings` and shows no shares on a date inside a death range. The Ask box runs the raw query, so on such a date it lists shares the land would hold back, with nothing saying so. The README already says the same of its `relate` line.
 - Checked: Playwright loads the preset on Reed's judge page and finds the note as the query box's description, checks the next preset is the date-range question, and sees the note leave when that one loads.
+
+### Fix the family file's partner type check and the reopen test
+
+- What: opening a saved family compared the file's `partner` row number with the first holder's id string, which TypeScript refuses (TS2367). It never matched, so it changed nothing at runtime, but the typecheck failed. Saving and opening marriages now go through `savedMarriages` and `openedMarriages` in `web/src/ui/marriages.ts`, where a row without `partner` is the first holder's. The Playwright helper `expectForm` checks the widow's election only where the form asks it, and the new reopen test says its 2001 family asks none.
+- Why: the orchestrator's run on 9af67cf. The typecheck exited 2 on `OwnFamilyForm.tsx:238`, and the new reopen test failed on all six projects looking for an election field the form doesn't show when the first holder has no widow.
+- Checked: a vitest saves a first holder's marriage and an heir's marriage, round-trips them through the file, opens them back to the same rows, and checks that the first holder's own death still sees only the first holder's widow.

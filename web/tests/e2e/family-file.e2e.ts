@@ -13,7 +13,7 @@ async function startFamily(page: Page) {
   return page.locator('.own-family form');
 }
 
-async function expectForm(form: Locator, saved: FamilyFileValues) {
+async function expectForm(form: Locator, saved: FamilyFileValues, { election = true } = {}) {
   const values = [saved.holder, saved.tract, saved.share, saved.death];
   for (const [index, label] of familyFields.entries()) {
     await expect(form.getByLabel(label, { exact: true })).toHaveValue(values[index]);
@@ -42,7 +42,9 @@ async function expectForm(form: Locator, saved: FamilyFileValues) {
     await expect(row.getByRole('combobox', { name: 'Parent', exact: true }).locator('option:checked')).toHaveText(parent);
     await expect(row.getByRole('combobox', { name: /^Is / })).toHaveValue(link.eligible);
   }
-  await expect(form.getByLabel("Widow's election")).toHaveValue(saved.electionAnswer);
+  // The form asks the widow's election only when the first holder's death needs it.
+  if (election) await expect(form.getByLabel("Widow's election")).toHaveValue(saved.electionAnswer);
+  else await expect(form.getByLabel("Widow's election")).toHaveCount(0);
 }
 
 async function ownerShares(page: Page, death: string) {
@@ -188,5 +190,6 @@ test("a saved and reopened family keeps the heir a spouse married", async ({ pag
   await page.reload();
   await startFamily(page);
   await form.getByLabel('Open family file').setInputFiles({ name: 'every-heir-family.json', mimeType: 'application/json', buffer: contents });
-  await expectForm(form, saved);
+  // A 2001 death with no widow of the first holder asks no election.
+  await expectForm(form, saved, { election: false });
 });
