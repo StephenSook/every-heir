@@ -10,7 +10,9 @@ export function openingAsOf(
   heirs: readonly Pick<Heir, 'id' | 'day' | 'dayTo'>[],
 ): string {
   return settled.reduce((latest, { person }) => {
-    const day = person === holder.id ? holder.died[1] : heirs.find(({ id }) => id === person)?.day ?? latest;
+    // An heir's death the record gives as a range opens on its last day, as the phones do.
+    const heir = heirs.find(({ id }) => id === person);
+    const day = person === holder.id ? holder.died[1] : heir ? heir.dayTo ?? heir.day : latest;
     return day > latest ? day : latest;
   }, holder.died[1]);
 }

@@ -4923,3 +4923,9 @@ One entry per change: what changed, why, and how it was checked.
   - an e2e in `web/tests/e2e/own-family.e2e.ts`: the 1899 court death with J. C. Reed linked to Rachel Norman Reed settles her death and opens on December 31, 1920 with J. C. Reed's row, not the unclear notice.
 - Why: from the orchestrator, after a Gemini whole-repo pass on main e2a7088. Both phones open on an heir's died_to and call an heir predeceased only when the range ends before the death begins. The page used the range's first day for both.
 - Checked: Node is blocked here, so CI's unit-test step runs the vitest cases, and the orchestrator's build runs the e2e. This commit is pushed alone to show them fail.
+
+### The page opens on the last day of a settled heir death given as a range
+
+- What: `openingAsOf` in `web/src/ui/own-family-steps.ts` takes a settled heir's `dayTo` when the record gives the death as a range, and the exact day otherwise, as both phones do.
+- Why: from the orchestrator, after a Gemini pass. With J. C. Reed linked to Rachel Norman Reed in the 1899 court example, the page opened on January 1, 1920, inside her death range, and showed "Shares are not known on this date" instead of the settled owners.
+- Checked: the vitest case added in the previous commit failed in CI with "expected '1920-01-01' to be '1920-12-31'" (run 47299103293). It passes with this change. The orchestrator's build runs the matching e2e.
