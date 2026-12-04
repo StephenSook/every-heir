@@ -5513,3 +5513,9 @@ One entry per change: what changed, why, and how it was checked.
   - The README and `docs/relate-notes.md` give the split and name the two.
 - Why: the plan audit found the 14 counted two families that only README command lines show.
 - Checked: `tests/test_readme.py` and `tests/test_relate_notes.py` build their expected sentence from the footprint's own split. `make_facts.py`, the fact sheet and `verify.py` agree.
+
+### Build the facts on the commit they sit on
+
+- What: `facts/FACTS.json` and `docs/FACTS.md` are built again on the commit before this one, and `docs/commands.md` is written after them.
+- Why: the facts were built while the first commit of this change was still being amended, so they named a commit that no longer exists, and `make_facts.py --check` failed. A commit the facts were built on must not be amended afterwards.
+- Checked: `make_facts.py --check` and `write_commands_md.py --check` pass.
