@@ -109,7 +109,8 @@ def counted_checks(raw: dict[str, Any], root: Path = REPO_ROOT) -> list[dict[str
     return [
         c
         for c in raw.get("person_checks") or []
-        if all(c.get(f) for f in PERSON_CHECK_FIELDS)
+        if not c.get("superseded")
+        and all(c.get(f) for f in PERSON_CHECK_FIELDS)
         and (c.get("words") or c.get("delegation_words"))
         and set(c["quotes"]) <= known
         and quotes_digest(quotes, c["quotes"]) == c["quotes_sha256"]
@@ -142,7 +143,28 @@ def checked_words(raw: dict[str, Any], root: Path = REPO_ROOT) -> str:
     if not said:
         return UNCHECKED
     first = said[0]
-    return " ".join([f"Verified, and {first}", *said[1:]])
+    return " ".join([f"Verified, and {first}", *said[1:], *earlier_words(raw)])
+
+
+def earlier_words(raw: dict[str, Any]) -> list[str]:
+    """Who read or cross-checked this era's quotes before its quotes changed: the checks marked
+    superseded, which no longer count."""
+    quotes: list[dict[str, Any]] = raw.get("quotes") or []
+    earlier = [c for c in raw.get("person_checks") or [] if c.get("superseded")]
+    out = []
+    for when in sorted({c["superseded"] for c in earlier}):
+        parts = []
+        for check in (c for c in earlier if c["superseded"] == when):
+            named = list(dict.fromkeys(q["cite"] for q in quotes if q["id"] in check["quotes"]))
+            which = "the " + ", ".join(named) + " quotes"
+            if check.get("delegation_words"):
+                parts.append(
+                    f"{which} were cross-checked by {DELEGATED_BY}, on {check['checked_at']}"
+                )
+            else:
+                parts.append(f"{check['checked_by']} read {which}, on {check['checked_at']}")
+        out.append(f"Before the era's quotes changed on {when}, " + ", and ".join(parts) + ".")
+    return out
 
 
 def _status_line(era: RuleEra) -> str:

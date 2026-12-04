@@ -213,6 +213,38 @@ def test_a_quote_no_check_covers_leaves_the_era_unchecked() -> None:
     assert any("effective-date" in p for p in problems)
 
 
+def test_a_superseded_check_neither_counts_nor_blocks() -> None:
+    """The checks made before the nearest-degree quotes were added are kept as records, marked
+    superseded: removing them changes nothing, and one alone covers nothing."""
+    raw = current_era_raw()
+    earlier = [c for c in raw["person_checks"] if c.get("superseded")]
+    assert earlier and all(c["superseded"] == "2026-12-04" for c in earlier)
+    assert check_people(raw)[0]
+    without = copy.deepcopy(raw)
+    without["person_checks"] = [c for c in raw["person_checks"] if not c.get("superseded")]
+    assert check_people(without) == check_people(raw)
+    alone = copy.deepcopy(raw)
+    alone["person_checks"] = earlier
+    checked, problems = check_people(alone)
+    assert not checked
+    assert problems == [f"no recorded check covers quotes {sorted(q['id'] for q in raw['quotes'])}"]
+
+
+def test_the_law_page_names_who_read_what_before_the_quotes_changed() -> None:
+    from everyheir import law
+
+    words = law.checked_words(current_era_raw())
+    assert "Stephen Sookra also read the O.C.G.A. 53-2-1(b)(2)" in words
+    assert (
+        "Before the era's quotes changed on 2026-12-04, the O.C.G.A. 53-2-1(c)(1), O.C.G.A."
+        " 53-2-1(c)(3), O.C.G.A. 53-2-1(b)(1), O.C.G.A. 53-1-1(b) quotes were cross-checked"
+    ) in words
+    assert (
+        "Stephen Sookra read the O.C.G.A. 53-2-1(c)(1), O.C.G.A. 53-2-1(c)(3), O.C.G.A."
+        " 53-2-1(b)(1) quotes, on 2026-12-02."
+    ) in words
+
+
 def test_a_check_recorded_against_other_quote_text_does_not_count() -> None:
     raw = current_era_raw()
     for check in raw["person_checks"]:

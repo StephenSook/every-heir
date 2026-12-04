@@ -1,8 +1,8 @@
 {
   "file": "rules/georgia.json",
-  "sha256": "4f3742f35b5d3492bdb598117c3aa3aa356353b52f6dfe7e107b3c1a4c0ee7e6",
+  "sha256": "71a5502524f1b10e157c6bf154673cba1ba580e21695c95a77198505054181f9",
   "frozen_on": "2026-12-04",
-  "reason": "Record Stephen's check (\"checked\") of the nine nearest-degree quotes and the orchestrator's delegated check of every quote in ga-ocga-53-2-1 (14) and ga-ocga-53-2-1-2022 (19), bound to the new rule digests; the checks those digests made stale are replaced.",
+  "reason": "Keep the checks the nearest-degree quotes made stale as superseded records, so the law page still says who read what before, and correct the time of Stephen's check to the orchestrator's log stamp.",
   "note": "This hash identifies the current rules. The held-out seal uses rules/frozen.json.",
   "history": [
     {
@@ -119,6 +119,11 @@
       "sha256": "d9469b59cdf197b312a9880d2bcca60cb73b923d884ef5d34f0061f9473f530a",
       "frozen_on": "2026-12-04",
       "reason": "Quote the nearest-degree rule for remote heirs: O.C.G.A. 53-2-1(b)(2), (c)(2) and (c)(4) to (c)(8), nine quotes added to ga-ocga-53-2-1 and ga-ocga-53-2-1-2022."
+    },
+    {
+      "sha256": "4f3742f35b5d3492bdb598117c3aa3aa356353b52f6dfe7e107b3c1a4c0ee7e6",
+      "frozen_on": "2026-12-04",
+      "reason": "Record Stephen's check (\"checked\") of the nine nearest-degree quotes and the orchestrator's delegated check of every quote in ga-ocga-53-2-1 (14) and ga-ocga-53-2-1-2022 (19), bound to the new rule digests; the checks those digests made stale are replaced."
     }
   ]
 }

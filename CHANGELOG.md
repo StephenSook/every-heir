@@ -5694,3 +5694,13 @@ One entry per change: what changed, why, and how it was checked.
   - The earlier checks named the old digests, so they no longer counted and are replaced. Git history and `rules/current.json` keep them.
 - Why: an era settles in release mode only when a recorded check covers every quote, and adding quotes changed both digests.
 - Checked: `load_rules()` reads both eras as verified and checked with no problems. Replayed in release mode, Roach v. Roach, Gigger v. White and Frady v. Irvin settle exactly as their committed exports do.
+
+### Keep the earlier checks as superseded records
+
+- What:
+  - The checks the nearest-degree quotes made stale go back into `person_checks`, unchanged except for `"superseded": "2026-12-04"`: the 1998 era's delegated check and Stephen's own read of the 53-2-1(c)(1), (c)(3) and (b)(1) quotes, both of 2026-12-02, and the 2022 era's delegated check of 2026-12-03.
+  - `rules.check_people` skips a superseded check, so it neither counts nor blocks, and the rule digest doesn't bind `person_checks`, so the new checks still hold.
+  - `docs/law.md`'s status line adds a sentence saying who read or cross-checked which quotes before the quotes changed. The page stays true about Stephen's own reads: four 53-2-1 quotes on 2026-12-02, and the nine nearest-degree quotes on 2026-12-04.
+  - Stephen's new check gives the time from the orchestrator's log stamp, about 16:15 EST, with the relay at 16:20 and the record at 16:21.
+- Why: the previous commit dropped those checks, and the law page builds its line from checks, so it would have lost his first read.
+- Checked: `tests/test_rules.py` shows that a superseded check neither counts nor blocks (dropping them changes nothing, and alone they cover nothing). It also checks that the law page names the earlier reads with their dates. Both eras still read as verified and checked.

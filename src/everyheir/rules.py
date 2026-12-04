@@ -419,6 +419,9 @@ def check_people(raw: dict[str, Any], root: Path = REPO_ROOT) -> tuple[bool, lis
     the digest of the whole executable era (rule_digest) at the time. A check whose digests no
     longer match does not count, so editing a quote or a rule value after it was checked takes
     the era off the release path until it is checked again.
+
+    A check marked "superseded" (the date its era changed under it) is kept as a record of who
+    read what before, and neither counts nor blocks.
     """
     quotes: list[dict[str, Any]] = raw.get("quotes") or []
     if not quotes:
@@ -428,6 +431,8 @@ def check_people(raw: dict[str, Any], root: Path = REPO_ROOT) -> tuple[bool, lis
     problems: list[str] = []
     covered: set[str] = set()
     for number, check in enumerate(raw.get("person_checks") or [], start=1):
+        if check.get("superseded"):
+            continue
         who = check.get("checked_by", f"check {number}")
         missing = [f for f in PERSON_CHECK_FIELDS if not check.get(f)]
         if not (check.get("words") or check.get("delegation_words")):
