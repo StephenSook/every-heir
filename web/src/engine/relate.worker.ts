@@ -242,6 +242,10 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     return result;
   }
   if (data.kind === 'holdings') return snapshot(current, data.asof);
+  if (data.kind === 'one_hop') {
+    const before = performance.now();
+    return { kind: 'one_hop', asof: data.asof, ...current.oneHop(data.asof), queryMs: performance.now() - before };
+  }
   throw new Error('Unknown worker request.');
 }
 

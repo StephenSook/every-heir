@@ -30,6 +30,7 @@ export type WorkerRequest =
   | { kind: 'own_view'; asof: string; commit?: true }
   | { kind: 'hood'; asof: string; privateFamily: boolean }
   | { kind: 'holdings'; asof: string }
+  | { kind: 'one_hop'; asof: string }
   | AskRequest;
 
 export type Snapshot = { kind: 'holdings'; asof: string; rows: Holding[]; unclear: string[]; paths: HoldingPaths[]; queryMs: number };
@@ -74,4 +75,5 @@ export type WorkerResponse =
   | Refusal
   | AskResponse
   | { kind: 'edited' | 'undone'; facts: FamilyExport['facts']; deaths: FamilyExport['deaths']; unsettled: string[]; snapshot: Snapshot }
+  | { kind: 'one_hop'; asof: string; rows: Holding[]; queryMs: number }
   | { kind: 'fatal'; message: string };
