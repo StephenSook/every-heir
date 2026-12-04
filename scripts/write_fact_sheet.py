@@ -244,6 +244,14 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
         groups = found[0] if isinstance(found[0], tuple) else (found[0],)
         return shape.format(*groups)
 
+    def hood() -> str:
+        """The nodes and relationships web/src/engine/hood.test.ts pins for Reed in the tab."""
+        text = (root / "web" / "src" / "engine" / "hood.test.ts").read_text(encoding="utf-8")
+        found = re.findall(r"kind: 'hood', asof, nodes: ([0-9]+), relationships: ([0-9]+),", text)
+        if len(found) != 1:
+            raise ValueError(f"web/src/engine/hood.test.ts pins {len(found)} Reed counts, not 1")
+        return "{} and {}".format(*found[0])
+
     pin = re.search(
         r'"relate-db==([0-9.]+)"', (root / "pyproject.toml").read_text(encoding="utf-8")
     )
@@ -339,6 +347,16 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
             code(
                 "python3 -c 'import json; print(len(json.load(open("
                 '"web/tests/fixtures/own-family-vectors.json"))["cases"]))\''
+            ),
+        ),
+        _count(
+            "Nodes and relationships the page's Under the hood panel counts for Reed in the tab"
+            " (the family and the one rule era its deaths used), pinned by"
+            " web/src/engine/hood.test.ts",
+            hood,
+            code(
+                "sed -n \"s/.*kind: 'hood', asof, nodes: \\([0-9]*\\), relationships:"
+                ' \\([0-9]*\\),.*/\\1 and \\2/p" web/src/engine/hood.test.ts'
             ),
         ),
         _count("Claims ledger rows", lambda: len(ledger), code(LEDGER.format("1 for r in rows"))),
