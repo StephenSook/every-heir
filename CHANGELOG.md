@@ -4723,3 +4723,11 @@ One entry per change: what changed, why, and how it was checked.
 - What: after the past-death what-if block, one sentence says the question starts from the family with no death settled, so it counts 12 fewer relationships than the committed store's 79, which holds both settled deaths.
 - Why: from the claims pass. The block prints 67 relationships, while the store section prints 79, and nothing said why.
 - Checked: the 12 are J. J. Reed's two shares and rule link, and Rachel Norman Reed's eight shares and rule link (79 - 67). The README tests pass.
+
+### The README's phone section says what is true today about the releases
+
+- What: README.md's phone section now reads "The iPhone app is in Apple review: Apple approved version 1.0 on December 3, 2026, and version 1.1 is in review now." and "The signed APK isn't published yet." It used to say "The App Store link goes here when the app is live." and "Its signed APK goes on the repo's v1.0.0 release, with its SHA-256 sidecar, when the repository goes public."
+  - The claims ledger follows: the iPhone row and the signed-APK row carry the new sentences, and the planned-release and sidecar rows, whose claims are gone, are removed.
+  - A new README test fails on a promise about later ("goes here when", "when the repository goes public", "when the app is live", "will be published") in the README, AGENTS.md, docs/JUDGES.md, the store text or the Judge page.
+- Why: from a rival grade's check. No GitHub release exists today (`gh release list` is empty). The flip step that adds the release and store links is in the orchestrator's finish plan.
+- Checked: the new test failed first on three phrases, then passed. The README, claims ledger, verify and fact-sheet tests pass, and the fact sheet now counts 114 ledger rows. The 1.1 review state has no record in docs/mobile.md yet, so the iPhone row cites the 1.0 approval record. The mobile lane can add the 1.1 submission record.

@@ -602,7 +602,7 @@ A `.rl` file isn't byte-for-byte reproducible. Relate 1.5.0 names a store's node
 
 ### Phone apps
 
-The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0. Apple approved iPhone build 6 (1.0) on December 3, 2026. The App Store link goes here when the app is live. The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108. Its signed APK goes on the repo's v1.0.0 release, with its SHA-256 sidecar, when the repository goes public.
+The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0. The iPhone app is in Apple review: Apple approved version 1.0 on December 3, 2026, and version 1.1 is in review now. The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108. The signed APK isn't published yet.
 
 The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a Galaxy A16. Neither app makes a network call. A guard fails if either app's code names a networking API from its list (URLSession, URLRequest, NSURLConnection, NWConnection, NWListener, NWPathMonitor, NWBrowser, CFSocket, CFStream, getaddrinfo, WKWebView, SFSafariViewController, HttpURLConnection, HttpsURLConnection, OkHttp, Retrofit, HttpClient, WebView, `import Network`, `java.net`, `okhttp3`, `io.ktor` and `socket(`), and the Android release check fails on any APK that asks for the INTERNET permission. The full record is in [docs/mobile.md](docs/mobile.md) and [docs/mobile-test.md](docs/mobile-test.md).
 

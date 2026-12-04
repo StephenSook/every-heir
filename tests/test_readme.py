@@ -377,3 +377,30 @@ def test_the_limits_line_names_every_era_with_an_unsettled_line_count() -> None:
             continue
         first, last = int(era["from"][:4]), int(era["to"][:4]) - (era["to"][5:] == "01-01")
         assert any(a <= first and last <= b for a, b in ranges), (era["id"], ranges)
+
+
+PROMISES = (
+    "goes here when",
+    "when the repository goes public",
+    "when the app is live",
+    "will be published",
+)
+
+
+def test_judge_facing_text_makes_no_promise_about_later() -> None:
+    """Judge-facing text says what is true today. A link or release that doesn't exist yet is
+    added at the flip, not promised."""
+    pages = [
+        "README.md",
+        "AGENTS.md",
+        "docs/JUDGES.md",
+        "ios/app-store/STORE-TEXT.md",
+        "web/src/ui/JudgePage.tsx",
+    ]
+    found = [
+        (page, phrase)
+        for page in pages
+        for phrase in PROMISES
+        if phrase in (REPO_ROOT / page).read_text(encoding="utf-8").lower()
+    ]
+    assert not found

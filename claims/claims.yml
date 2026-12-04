@@ -476,7 +476,7 @@
   status: WIRED
 - id: phone-ios-build6-approved
   surface: "README.md"
-  says: "Apple approved iPhone build 6 (1.0) on December 3, 2026."
+  says: "The iPhone app is in Apple review: Apple approved version 1.0 on December 3, 2026, and version 1.1 is in review now."
   technology: "App Review"
   proof: "Apple approved build 6 on December 3, 2026."
   in: ["docs/mobile.md"]
@@ -506,25 +506,9 @@
   in: ["android/relate-android.lock"]
   test: "android/scripts/ci-local-android.sh::aar-fetch-ctl"
   status: WIRED
-- id: phone-android-version
-  surface: "README.md"
-  says: "Its signed APK goes on the repo's v1.0.0 release, with its SHA-256 sidecar, when the repository goes public."
-  technology: "Android release"
-  proof: "versionName = \"1.0.0\""
-  in: ["android/app/build.gradle.kts"]
-  untested: "A planned release, cut when the repository goes public. android/scripts/release-android.sh checks the signed APK when it is built."
-  status: WIRED
-- id: phone-android-sidecar
-  surface: "README.md"
-  says: "Its signed APK goes on the repo's v1.0.0 release, with its SHA-256 sidecar, when the repository goes public."
-  technology: "Android release"
-  proof: "check sha256-sidecars"
-  in: ["android/scripts/release-android.sh"]
-  test: "android/scripts/release-android.sh::sha256-sidecars"
-  status: WIRED
 - id: phone-android-signed
   surface: "README.md"
-  says: "Its signed APK goes on the repo's v1.0.0 release, with its SHA-256 sidecar, when the repository goes public."
+  says: "The signed APK isn't published yet."
   technology: "Android release"
   proof: "apksigner\" verify"
   in: ["android/scripts/release-android.sh"]

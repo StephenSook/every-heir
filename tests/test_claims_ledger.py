@@ -263,7 +263,7 @@ def test_the_repos_own_ledger_passes_and_covers_the_readme() -> None:
 
 def test_every_phone_apps_sentence_is_a_wired_readme_claim() -> None:
     """The README's phone section states only ledger facts, apart from the line naming where
-    the full record is and the line saying where the App Store link will go."""
+    the full record is."""
     cg = load_claims_grep()
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     section = readme.split("\n### Phone apps\n", 1)[1].split("\n### ", 1)[0]
@@ -271,14 +271,14 @@ def test_every_phone_apps_sentence_is_a_wired_readme_claim() -> None:
     says = {r["says"] for r in rows if r["status"] == "WIRED" and r["surface"] == "README.md"}
     sentences = [s for s in re.split(r"(?<=\.)\s+", " ".join(section.split())) if s]
     assert len(sentences) >= 6
-    places = ("The full record is in ", "The App Store link goes here when the app is live.")
+    places = ("The full record is in ",)
     loose = [s for s in sentences if s not in says and not s.startswith(places)]
     assert not loose
 
 
 def test_only_claims_no_test_can_check_go_untested() -> None:
     """Every literal in the README's CLAIMS block names a test. The rows with none are store
-    records, runs on real phones, a planned release, the Docker page and one guard branch with
+    records, runs on real phones, the Docker page and one guard branch with
     no planted control: adding another needs this list changed on purpose."""
     cg = load_claims_grep()
     rows = cg.parse_ledger((ROOT / "claims" / "claims.yml").read_text(encoding="utf-8"))
@@ -289,7 +289,6 @@ def test_only_claims_no_test_can_check_go_untested() -> None:
     assert untested == {
         "docker-compose-page",
         "phone-ios-build6-approved",
-        "phone-android-version",
         "phone-ios-device",
         "phone-android-devices",
         "phone-apk-internet-fails",
