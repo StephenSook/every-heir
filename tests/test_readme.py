@@ -560,8 +560,8 @@ def test_the_limits_name_what_the_engine_and_the_page_dont_do_yet() -> None:
     assert ".venv-pip/bin/python" in (REPO_ROOT / "scripts" / "judge-demo.sh").read_text(
         encoding="utf-8"
     )
-    # The page sends an election only on the first holder. The iPhone code marries each spouse to
-    # the person picked under "Married to", and the Android code to the first holder.
+    # The page sends an election only on the first holder. The phone code marries each spouse to
+    # the person picked under "Married to", as the page does.
     form = (REPO_ROOT / "web" / "src" / "ui" / "OwnFamilyForm.tsx").read_text(encoding="utf-8")
     assert form.count("spouse_election") == 1 and "{ id: holderId, died: dates" in form
     ios = REPO_ROOT / "ios" / "EveryHeir" / "Engine" / "OwnFamily.swift"
@@ -569,7 +569,9 @@ def test_the_limits_name_what_the_engine_and_the_page_dont_do_yet() -> None:
     android = (
         REPO_ROOT / "android/app/src/main/kotlin/com/stephensookra/everyheir/engine/OwnFamily.kt"
     )
-    assert "StoreRunner.Entry.Marriage(holderId, it.spouse)" in android.read_text(encoding="utf-8")
+    assert "StoreRunner.Entry.Marriage(it.partner, it.spouse)" in android.read_text(
+        encoding="utf-8"
+    )
     limits = " ".join(text().split("### Limits", 1)[1].split("\n### ", 1)[0].split())
     for line in LIMIT_LINES:
         assert line in limits, line

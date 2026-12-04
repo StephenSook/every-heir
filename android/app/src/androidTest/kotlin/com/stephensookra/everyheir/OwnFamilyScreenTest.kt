@@ -243,12 +243,12 @@ class OwnFamilyScreenTest {
     }
 
     /**
-     * The same spouse in two marriages is an entry error, as on the page (cbe14c6 on lane/web): the
+     * A marriage entered twice is an entry error, as on the page (cbe14c6, then 7ca398b's words): the
      * line shows beside the marriage rows, the widow's election is not asked, "Work out shares"
      * shows the same line and the form stays open, and fixing the rows clears both lines.
      */
     @Test
-    fun theSameSpouseInTwoMarriagesIsAnEntryError() {
+    fun aMarriageEnteredTwiceIsAnEntryError() {
         click("start-own-family")
         waitForTag("own-form")
         type("own-holder", "Parent")
@@ -272,7 +272,7 @@ class OwnFamilyScreenTest {
         choose("marriage-2-spouse", "heir-2")
         choose("marriage-2-sex", "F")
 
-        val message = "Wife is in more than one marriage. Enter each marriage once."
+        val message = "Parent and Wife are in more than one marriage row. Enter each marriage once."
         reveal(tag("marriage-duplicate")).assertTextEquals(message)
         tag("own-election").assertDoesNotExist()
         click("work-out-shares")
@@ -286,6 +286,55 @@ class OwnFamilyScreenTest {
         tag("marriage-duplicate").assertDoesNotExist()
         tag("own-message").assertDoesNotExist()
         waitForTag("own-election")
+    }
+
+    /**
+     * "Married to", as on the page since 9af67cf: a widow married to a child takes from that child's
+     * death, not the first holder's, and the worksheet says when a child's death had no marriage
+     * entered.
+     */
+    @Test
+    fun aWidowMarriedToAChildTakesFromThatChildsDeath() {
+        click("start-own-family")
+        waitForTag("own-form")
+        type("own-holder", "a first holder")
+        type("own-tract", "the home place")
+        type("own-share", "1/1")
+        type("own-death", "2001-03-01")
+        for ((n, row) in listOf(
+            Triple("child b", "died", "2005-06-01"), Triple("widow of child b", "alive", "2012-01-01"),
+            Triple("grandchild b1", "alive", "2012-01-01"), Triple("child c", "died", "2003-01-01"),
+            Triple("grandchild c1", "alive", "2012-01-01"),
+        ).withIndex()) {
+            click("add-heir")
+            type("heir-${n + 1}-name", row.first)
+            choose("heir-${n + 1}-evidence", row.second)
+            type("heir-${n + 1}-day", row.third)
+        }
+        click("add-marriage")
+        choose("marriage-1-partner", "heir-1")
+        choose("marriage-1-spouse", "heir-2")
+        choose("marriage-1-sex", "F")
+        for ((n, link) in listOf("heir-1" to "first-holder", "heir-3" to "heir-1", "heir-4" to "first-holder", "heir-5" to "heir-4")
+            .withIndex()) {
+            click("add-link")
+            choose("link-${n + 1}-child", link.first)
+            choose("link-${n + 1}-parent", link.second)
+            choose("link-${n + 1}-eligible", "yes")
+        }
+        capture("own-married-to-child")
+
+        click("work-out-shares")
+        waitForTag("owner-heir-2")
+        tag("headline").assertTextEquals("3 owners")
+
+        click("open-worksheet")
+        waitForTag("share-pdf")
+        val line = "No surviving spouse was entered for child c. This assumes none survived."
+        reveal(ui.onNode(hasTestTag("link-no-spouse") and hasText(line))).assertTextEquals(line)
+        ui.onNode(hasTestTag("link-no-spouse") and hasText("No surviving spouse was entered for child b.", substring = true))
+            .assertDoesNotExist()
+        ui.onNodeWithText("Back").performClick()
     }
 
     /**

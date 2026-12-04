@@ -60,7 +60,7 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
     val busy = model.busy
     var stop by remember { mutableStateOf<FamilyStore.Stop?>(null) }
     var message by remember { mutableStateOf("") }
-    // "Work out shares" pressed with a spouse in two marriages: the line under the fields shows the
+    // "Work out shares" pressed with a marriage entered twice: the line under the fields shows the
     // form's current duplicate until there is none, as the page's does.
     var duplicateShown by remember { mutableStateOf(false) }
     val feedback = remember { BringIntoViewRequester() }
@@ -89,7 +89,7 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
         }
     }
     fun edit(change: (OwnFamilyEntry) -> OwnFamilyEntry) {
-        model.ownDraft = model.ownDraft.edited(change)
+        model.ownDraft = change(model.ownDraft)
         if (model.ownDraft.duplicateMarriage == null) duplicateShown = false
     }
 
@@ -168,6 +168,9 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                     val n = index + 1
                     Row("Marriage $n") {
                         Choice(
+                            "Married to", "marriage-$n-partner", marriage.partner, partners(entry), linked,
+                        ) { v -> edit { it.partner(marriage.id, v) } }
+                        Choice(
                             "Surviving spouse", "marriage-$n-spouse", marriage.spouse,
                             listOf("" to "Choose a person") + people(entry, includeHolder = false), linked,
                         ) { v -> edit { it.marry(marriage.id, v) } }
@@ -226,7 +229,7 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                         ),
                         // A clickable takes focus only from a keyboard; focusable() lets the example focus it on touch too.
                         !busy, modifier = Modifier.focusRequester(election).focusable(),
-                    ) { v -> edit { it.copy(election = v) } }
+                    ) { v -> edit { it.elect(v) } }
                 }
             }
 
@@ -254,7 +257,7 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                     focus.clearFocus()
                     stop = null
                     message = ""
-                    // A spouse in two marriages stops here, before anything reaches the engine.
+                    // A marriage entered twice stops here, before anything reaches the engine.
                     if (model.ownDraft.duplicateMarriage != null) {
                         duplicateShown = true
                     } else {
@@ -306,6 +309,15 @@ private fun OwnFamilyPrivacyNotice() {
 
 private fun people(entry: OwnFamilyEntry, includeHolder: Boolean) =
     entry.options(includeHolder).map { it.id to it.label }
+
+/**
+ * "Married to": the first holder, the default, then every heir. Before the first holder's name is
+ * typed the page offers "First holder"; a holder and an heir who share a name are numbered, as in
+ * the parent picker.
+ */
+private fun partners(entry: OwnFamilyEntry) =
+    if (entry.holder.isBlank()) listOf(OwnFamilyEntry.holderId to "First holder") + people(entry, includeHolder = false)
+    else people(entry, includeHolder = true)
 
 @Composable
 private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {

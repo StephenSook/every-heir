@@ -20,6 +20,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,7 +50,7 @@ class OwnFamilyGenerationsTest {
         val span = people.getValue(heirId).getJSONArray("died")
         val dates = List(span.length()) { span.getString(it) }
         val election = people.getValue("jj-reed").getString("spouse_election")
-        val form = OwnFamilyEntry().filled(checkNotNull(CourtExample.read(app.assets))).copy(election = election)
+        val form = OwnFamilyEntry().filled(checkNotNull(CourtExample.read(app.assets))).elect(election)
         val eras = store.electionEras()
         fun deathRange(entry: OwnFamilyEntry): Edit.DateRange {
             val checked = entry.check(eras) as? OwnFamilyEntry.Checked.Ready
@@ -147,6 +149,43 @@ class OwnFamilyGenerationsTest {
     }
 
     @Test
+    fun aFirstHoldersWidowTakesTheSpousesShare() {
+        val shown = assertVector("holders_widow")
+        val plan = (shown.deaths.single().outcome as Outcome.Ok).value
+        assertEquals("spouse-and-descendants", plan.shares.single { it.heir == "w" }.quote)
+    }
+
+    /** The heir's widow is married to the heir, so she takes from the heir's death, not the first holder's. */
+    @Test
+    fun anHeirsWidowTakesFromThatHeir() {
+        val shown = assertVector("heirs_widow")
+        val (holder, heir) = shown.deaths.map { (it.outcome as Outcome.Ok).value }
+        assertFalse(holder.shares.any { it.heir == "bw" })
+        assertEquals("1/2", heir.shares.single { it.heir == "bw" }.share.toString())
+    }
+
+    @Test
+    fun bothWidowsTakeFromTheirOwnHusbands() {
+        val shown = assertVector("both_widows")
+        assertEquals("2005-06-01", shown.snapshot.days[shown.snapshot.latestSettledIndex].day.toString())
+    }
+
+    /**
+     * An heir's death with no marriage entered settles as if no spouse survived, and the worksheet
+     * says so on that death, in the page's words, before the engine's assumptions.
+     */
+    @Test
+    fun anHeirWithNoSpouseEnteredSaysSoOnTheWorksheet() {
+        val snapshot = assertVector("heir_no_spouse_entered").snapshot
+        val transfers = snapshot.days[snapshot.latestSettledIndex].holdings.flatMap { it.paths }.flatMap { it.transfers }
+        assertEquals(
+            "No surviving spouse was entered for child b. This assumes none survived.",
+            snapshot.noSpouse(transfers.first { it.from == "b" }),
+        )
+        assertNull("never on the first holder's death", snapshot.noSpouse(transfers.first { it.from == OwnFamilyEntry.holderId }))
+    }
+
+    @Test
     fun worksheetAssumptionsMatchEverySharedVector() {
         val cases = vectors.getJSONObject("cases")
         assertTrue(cases.has("widows_dower_1950"))
@@ -168,7 +207,20 @@ class OwnFamilyGenerationsTest {
                 .getJSONObject("args").getString("person")
             val assumptions = vector.getJSONObject("assumptions")
             val expected = assumptions.keys().asSequence().associateWith { assumptions.getJSONArray(it).strings() }
-            assertAssumptions(shown.snapshot, expected, name) { id -> if (id == OwnFamilyEntry.holderId) holder else id }
+            // The page's line for a settled death of anyone but the first holder who is in no
+            // marriage row (web/src/ui/marriages.ts, noSpouseLines).
+            val entries = vector.getJSONArray("entries").objects()
+            val married = entries.filter { it.getString("call") == "add_marriage" }
+                .flatMap { it.getJSONObject("args").let { a -> listOf(a.getString("a"), a.getString("b")) } }.toSet()
+            val names = entries.filter { it.getString("call") == "add_person" }.map { it.getJSONObject("args") }
+                .associate { it.getString("id") to it.getString("name") }
+            val noSpouse = vector.getJSONArray("settled").objects()
+                .filter { it.has("shares") && it.getString("person") != holder && it.getString("person") !in married }
+                .associate {
+                    val id = it.getString("person")
+                    id to "No surviving spouse was entered for ${names.getValue(id)}. This assumes none survived."
+                }
+            assertAssumptions(shown.snapshot, expected, noSpouse, name) { id -> if (id == OwnFamilyEntry.holderId) holder else id }
         }
     }
 
@@ -179,7 +231,8 @@ class OwnFamilyGenerationsTest {
             death.optJSONArray("assumptions")?.let { death.getString("person") to it.strings() }
         }.toMap()
         assertTrue(expected.isNotEmpty())
-        assertAssumptions(store.open(), expected, "court family") { it }
+        // The court family is not one the person entered, so no death there gets the no-spouse line.
+        assertAssumptions(store.open(), expected, emptyMap(), "court family") { it }
     }
 
     @Test
@@ -195,8 +248,13 @@ class OwnFamilyGenerationsTest {
         assertTrue(after.contains("Rachel Norman Reed's death is not worked out:"))
     }
 
+    /**
+     * Each transfer's engine assumptions are the expected ones, and its no-spouse line is the one
+     * [noSpouse] names for that death (none when it names none), shown first in the text.
+     */
     private fun assertAssumptions(
-        snapshot: FamilySnapshot, expected: Map<String, List<String>>, label: String, fixtureId: (String) -> String,
+        snapshot: FamilySnapshot, expected: Map<String, List<String>>, noSpouse: Map<String, String>, label: String,
+        fixtureId: (String) -> String,
     ) {
         val seen = mutableSetOf<String>()
         for (land in snapshot.days) {
@@ -206,8 +264,10 @@ class OwnFamilyGenerationsTest {
                 val lines = expected.getValue(id)
                 seen += id
                 assertEquals("$label: $id", lines, snapshot.assumptions(transfer))
-                if (lines.isNotEmpty()) {
-                    val block = lines.joinToString("\n", prefix = "\n", postfix = "\n") { "      $it" }
+                assertEquals("$label: $id no-spouse line", noSpouse[id], snapshot.noSpouse(transfer))
+                val shown = listOfNotNull(noSpouse[id]) + lines
+                if (shown.isNotEmpty()) {
+                    val block = shown.joinToString("\n", prefix = "\n", postfix = "\n") { "      $it" }
                     assertTrue("$label: $id in the text", text.contains(block))
                 }
             }
@@ -302,20 +362,22 @@ class OwnFamilyGenerationsTest {
             val link = step.getJSONObject("args")
             OwnFamilyEntry.ChildLink("link-$index", formId(link.getString("child")), formId(link.getString("parent")), true)
         }
-        // The form records a marriage to the first holder by its spouse alone.
+        // "Married to" is the first holder or an heir; "Surviving spouse" is always an heir.
         val marriages = entries.filter { it.getString("call") == "add_marriage" }.mapIndexed { index, step ->
-            val pair = step.getJSONObject("args").let { listOf(it.getString("a"), it.getString("b")) }
-            assertTrue(holder in pair)
-            val spouse = pair.single { it != holder }
-            OwnFamilyEntry.Marriage("marriage-$index", spouse, people.getValue(spouse).optString("sex"))
+            val args = step.getJSONObject("args")
+            val spouse = args.getString("b")
+            assertTrue("the form's spouse picker offers heirs only", spouse != holder)
+            OwnFamilyEntry.Marriage(
+                "marriage-$index", spouse, people.getValue(spouse).optString("sex"), partner = formId(args.getString("a")),
+            )
         }
         assertEquals(entries.size, people.size + links.size + marriages.size + 1)
         return OwnFamilyEntry(
             holder = first.getString("name"), tract = holding.getString("tract_name"),
             share = "${holding.getString("num")}/${holding.getString("den")}",
             death = listOf(span.getString(0), span.getString(1)).distinct().joinToString(" to "),
-            heirs = heirs, marriages = marriages, children = links, election = first.optString("spouse_election"),
-        )
+            heirs = heirs, marriages = marriages, children = links,
+        ).elect(first.optString("spouse_election")) // answered last, once the widow is entered
     }
 
     private fun JSONArray.objects() = List(length()) { getJSONObject(it) }
