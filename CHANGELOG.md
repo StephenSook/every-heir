@@ -4870,3 +4870,14 @@ One entry per change: what changed, why, and how it was checked.
 - What: `web/src/ui/ModelTestTable.tsx` now says "Claude alone gave the court's own figure. The facts it was given don't say who died first, so the right answer was to stop.", the README's wording. It used to say Claude gave the figure "by assuming who died first". `web/tests/e2e/check.e2e.ts` checks the new sentence and that "by assuming" is gone.
 - Why: from the orchestrator's claims check of the film script. The run records hold each answer, not why the model gave it, so "by assuming" claimed a reason no record shows. A grep of the judge surfaces found no other wording about the model's reasoning. The engine's own "assumed" lines describe the engine, not the model.
 - Checked: a new test in `tests/test_web_copy.py` requires the same sentence on the page and in the README, with no "assum" on the page. It failed first, then passed. The e2e change runs in CI and in the orchestrator's build.
+
+### A whole-store test that every provenance field agrees with what it vouches for
+
+- What: `tests/test_store_provenance.py` reads both committed stores read-only and checks every Quote node:
+  - its file is in `sources/manifest.json`;
+  - its URL and SHA-256 are that file's;
+  - `quotes.check_quote` finds its text verbatim in the file;
+  - its text, URL, hash, file, cite and reading text equal the rules file's quote it was built from, with no extra and no missing quote.
+  It also checks that every PASSED_TO share names a quote its own rule era holds, and that every export's `rules_sha256`, `engine_sha256` and Relate version match the inputs today, with every file its rebuild note names present. A control test shows the checks fail on a planted change.
+- Why: from the orchestrator, after the Klarbefund grade: check the provenance over the whole store, and fix only what fails.
+- Checked: all seven tests pass on the committed stores and exports, so nothing needed a fix.
