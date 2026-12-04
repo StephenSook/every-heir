@@ -5074,3 +5074,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the generated README sentence now ends "The other four settled court families have one settled death each, so one level is enough there." It used to say one death each.
 - Why: from the Codex whole-repo pass on 50da4d5. Jones v. Alexander also holds a death the engine refused (`nunnally-daughter`, not settled). The count was always of settled deaths, and the sentence didn't say so.
 - Checked: `tests/test_flat_lookup.py` requires the new sentence, and checks that Jones carries an unsettled death. It failed first, then passed. `write_readme_results.py` rerendered the block, and `verify.py` exits 0.
+
+### verify.py checks the one-level lookup sentence too
+
+- What: `page_lines` in `scripts/verify.py` renders the README's one-level lookup block from facts/FACTS.json, as well as the results block, and prints a PASS or FAIL line for it.
+- Why: from the Codex whole-repo pass on 50da4d5. A README edit that changed "gives him 5/8 by two paths" to 7/8 passed `verify.py`, because the block that sentence sits in was added after the verifier was written. `write_readme_results.py --check` caught it, and `verify.py`, the judge's one-command check, didn't.
+- Checked: a new test in `tests/test_verify.py` plants 7/8 and expects exactly "README one-level lookup block does not match facts/FACTS.json". It failed first, then passed. `verify.py` on the repo prints the new PASS line and ends "verify: PASS (0 failed)", and the command reference is current.

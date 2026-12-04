@@ -115,10 +115,13 @@ def page_lines(root: Path, facts: dict[str, dict[str, Any]], readme: str | None 
     out: Lines = []
     try:
         results = _script("write_readme_results")
-        fresh = results.render(text, results.render_block(*results.load(root)))
+        loaded = results.load(root)
+        fresh = results.render(text, results.render_block(*loaded))
         out.append(_matches(fresh == text, "README results block"))
+        lookup = results.render_flat_into(text, loaded[0])
+        out.append(_matches(lookup == text, "README one-level lookup block"))
     except Exception as error:  # a block that can't be built is a failed claim
-        out.append((False, f"README results block could not be built: {error}"))
+        out.append((False, f"README results blocks could not be built: {error}"))
     sentence = relate_sentence(facts)
     # Only text a reader sees counts: an HTML comment could hide a second copy.
     flat = " ".join(re.sub(r"<!--.*?(?:-->|\Z)", "", text, flags=re.DOTALL).split())
