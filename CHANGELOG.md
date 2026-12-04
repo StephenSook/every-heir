@@ -4846,3 +4846,9 @@ One entry per change: what changed, why, and how it was checked.
   - the Android row becomes `phone-android-unpublished`, and its untested reason records that `gh release list --repo StephenSook/every-heir` printed nothing on 2026-12-04.
 - Why: approved by the orchestrator after the Codex review of PR #55. No record backed the 1.1 review, and `apksigner verify` passes on a published APK too. The flip step replaces both lines with the real links.
 - Checked: `tests/test_no_play_store_claims.py` requires the new lines and no "in review", and the pinned untested set adds the two rows. Both failed first, then passed. `claims_grep.py`, `verify.py` and `write_commands_md.py --check` exit 0, and the ledger, README and fact-sheet tests pass (59).
+
+### Every store check names the store it was given
+
+- What: `store.shown` gives a path as a message names it. `store.problems`, `rules_only_problems` and `rules_only_export_problems` report a stale store under its own path, and a missing rules-only store goes through `store.missing`. Before, each message named `data/every-heir.rl` or `data/rules-only.rl` whatever path was checked.
+- Why: from the Codex review round 2 of PR #55. Checking `data/rules-only.rl` against the Reed export reported `data/every-heir.rl holds other owners`, while the committed store itself matched.
+- Checked: a new test in `tests/test_missing_store.py` failed first, then passed. The store and rules-only tests now expect the built store's own path, and the store, rules-only and export tests pass (62).

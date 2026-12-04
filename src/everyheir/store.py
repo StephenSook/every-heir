@@ -45,6 +45,11 @@ class StoreError(RuntimeError):
     """The store could not be built."""
 
 
+def shown(path: Path, root: Path = REPO_ROOT) -> str:
+    """A path as a message names it: relative to the repo when it's inside, else in full."""
+    return path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path)
+
+
 def missing(path: Path, root: Path = REPO_ROOT) -> str:
     """The message for a file that isn't there. A committed file (one the manifest pins) gets the
     step that brings it back. Any other path is named alone."""
@@ -228,14 +233,14 @@ def problems(
     if not path.is_file():
         return [missing(path)]
     found = [
-        f"data/every-heir.rl holds other owners on {asof} than the export"
+        f"{shown(path)} holds other owners on {asof} than the export"
         for asof, rows in holdings(path, doc).items()
         if rows != doc["expected"][asof]
     ]
     if raw is not None and book is not None:
         with tempfile.TemporaryDirectory() as tmp:
             build_folder(raw, book, Path(tmp) / "store")
-            found += _differences(Path(tmp) / "store", path, "data/every-heir.rl")
+            found += _differences(Path(tmp) / "store", path, shown(path))
     return found
 
 
@@ -255,24 +260,24 @@ def rules_only_problems(path: Path, book: RuleBook) -> list[str]:
     """Why the rules-only store is not current: it holds other nodes, relationships,
     constraints or ontology than a rebuild from the rules and ontology/every-heir.yaml."""
     if not path.is_file():
-        return ["data/rules-only.rl is missing"]
+        return [missing(path)]
     with tempfile.TemporaryDirectory() as tmp:
         build_rules_folder(book, Path(tmp) / "store")
-        return _differences(Path(tmp) / "store", path, "data/rules-only.rl")
+        return _differences(Path(tmp) / "store", path, shown(path))
 
 
 def rules_only_export_problems(path: Path, doc: dict[str, Any]) -> list[str]:
     """Why data/rules-only.rl and data/export/rules-only.json disagree: the store holds other
     content than the export says."""
     if not path.is_file():
-        return ["data/rules-only.rl is missing"]
+        return [missing(path)]
     graph = Graph.open(path)
     try:
         held = export.graph_content(graph)
     finally:
         graph.close()
     if held != doc["store"]:
-        return ["data/rules-only.rl holds other content than data/export/rules-only.json"]
+        return [f"{shown(path)} holds other content than data/export/rules-only.json"]
     return []
 
 

@@ -4,6 +4,7 @@ instead of a traceback or a bare file error."""
 from __future__ import annotations
 
 import importlib.util
+import json
 import shutil
 import sys
 from datetime import date
@@ -14,8 +15,9 @@ import pytest
 
 from everyheir import store
 from everyheir.explain import explain
-from everyheir.rules import REPO_ROOT
+from everyheir.rules import REPO_ROOT, load_rules
 
+EXPORT = REPO_ROOT / "data" / "export" / "reed-v-norman.json"
 MESSAGE = "data/every-heir.rl is missing: restore it with `git checkout -- data/every-heir.rl`"
 
 
@@ -148,3 +150,16 @@ def test_a_rebuild_without_the_relate_cli_names_it_with_no_traceback(
     assert build.main() == 1
     out = capsys.readouterr().out
     assert "build_store: the relate CLI 1.5.0 is needed" in out
+
+
+def test_store_checks_name_the_store_they_were_given(tmp_path: Path) -> None:
+    """A stale or missing store is reported under its own path, never the committed store's."""
+    other = REPO_ROOT / "data" / "rules-only.rl"
+    found = store.problems(other, json.loads(EXPORT.read_text(encoding="utf-8")))
+    assert found and all(line.startswith("data/rules-only.rl ") for line in found), found
+    assert store.rules_only_problems(tmp_path / "gone.rl", load_rules()) == [
+        f"{tmp_path / 'gone.rl'} is missing"
+    ]
+    assert store.rules_only_problems(store.RULES_ONLY.with_name("gone.rl"), load_rules()) == [
+        "data/gone.rl is missing"
+    ]
