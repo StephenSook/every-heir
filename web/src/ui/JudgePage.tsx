@@ -12,6 +12,9 @@ const reedDecedent = 'jj-reed';
 
 type AskContext = {
   send: ComponentProps<typeof AskGraph>['send'];
+  // The family and date the graph holds. A change remounts the box, so no result read from
+  // another family or date stays on the page.
+  family: string;
   asof: string;
   facts: Pick<FamilyExport['facts'], 'tracts' | 'people'>;
 };
@@ -55,7 +58,7 @@ export function JudgePage({ revealHood, live, ask }: { revealHood: boolean; live
         <p>Use the 1899 court death button, or enter a family.</p>
       </li>
     </ol>
-    {ask && <AskGraph send={ask.send} defaults={{
+    {ask && <AskGraph key={`${ask.family}|${ask.asof}`} send={ask.send} defaults={{
       tract: ask.facts.tracts.length === 1 ? ask.facts.tracts[0].id : undefined,
       as_of: ask.asof,
       x: ask.facts.people.some(({ id }) => id === reedDecedent) ? reedDecedent : undefined,

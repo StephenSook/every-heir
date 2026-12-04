@@ -4612,3 +4612,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `record_election` takes no source quote, so its reply now carries `entered_by_caller`: "the widow's election at <name>'s death, <election>, is taken as entered, with no source quote". The `settle_all` entry for that death and every `read_holdings` on or after that death carry the same label. MCP gets it too, since the server serves these tools. AGENTS.md tells an agent to pass it on.
 - Why: from a rival grade's check. A settled share that rested on an entered election read the same as one resting on the record.
 - Checked: a new test failed first, then passed. It covers the reply, the settle entry and a later read, plus a control where a read before the death or a family with no election has no label. The MCP replay of every recorded arm B run still matches the recorded replies once the labels are taken out, and the labels land on exactly the deaths whose runs entered an election. The tool definitions the model test registered are unchanged.
+
+### The Judge page's Ask the graph box clears when the date changes
+
+- What: JudgePage keys `AskGraph` on the family and the date the graph holds (a new `family` field in its ask context), so a change remounts the box and its last result goes.
+- Why: from a rival grade's check. On `#/judge`, an `?asof=` change moves the land's date while the page stays open, and the box kept rows read for the old date. A family change already re-rendered the whole tree.
+- Checked: a new e2e in `web/tests/e2e/ask.e2e.ts` runs the owners question, moves the date to 1919-12-31 and expects the rows gone, then expects the next question to read the new date. It then switches to Roach v. Roach and expects no Reed row left. It runs with Node after a build, which is blocked in this workspace. CI runs typecheck and lint.
