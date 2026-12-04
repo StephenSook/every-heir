@@ -5493,3 +5493,15 @@ One entry per change: what changed, why, and how it was checked.
   - `docs/fact-sheet.md` gains a row for the nodes and relationships the page's Under the hood panel counts for Reed in the tab: 21 and 32, read from the line in `web/src/engine/hood.test.ts` that pins them. That's beside the 76 and 79 in `data/every-heir.rl`, so the film can cite whichever it shows.
 - Why: the final read of the judge-facing docs after today's merges. `docs/refusals.md` said it listed all 49 codes while the entry server gave four more. `docs/family-format.md` predated the same-day order. The fact-sheet row is from the orchestrator.
 - Checked: `tests/test_refusals.py`, `tests/test_fact_sheet.py`, `tests/test_mcp_repeat_marriage.py` and `tests/test_readme.py` pass. The fact sheet's `sed` command prints `21 and 32`. `write_refusals.py`, `write_refusals_md.py` and `write_fact_sheet.py` have each been run again.
+
+### Say an era has a recorded check, not that a person checked it
+
+- What: public text and output no longer say a person checked the rule eras. Stephen read the five 53-2-1 quotes himself, and the other eras' quotes were cross-checked by a Claude session he delegated the check to, as `docs/law.md` says. So:
+  - `everyheir`'s mode line reads "release (only eras with a recorded check)", and a settlement's mark reads "no recorded check yet".
+  - Each export's note says "only rule eras with a recorded check are used".
+  - The `not_person_checked` code's wording reads "This rule's quotes have no recorded check yet". The code itself keeps its name.
+  - The README's rule row and `docs/mobile.md` say the same.
+  - `tests/test_check_wording.py` fails on "a person has checked" or "person-checked" in any tracked file outside a named allowlist, and on an allowlisted file that no longer holds the phrase.
+  - The allowlist holds the ontology, the engine's reason text and the phones' copies of it, which sit inside the engine digest and the committed stores and change in the next engine change. It also holds records kept as they were: the recorded MCP session, the vector family names, the rules hash logs and this changelog.
+- Why: the plan audit found the phrase claimed more than the evidence shows.
+- Checked: `tests/test_check_wording.py`, plus the CLI tests that pin the mode line and the mark. The exports changed only in their note, the store files didn't change, and the refusal catalog was regenerated.

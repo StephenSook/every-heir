@@ -52,7 +52,7 @@ def unmarked(node: Any) -> Any:
 
 def test_the_committed_results_predict_what_was_recorded() -> None:
     """The person check of the 1982 and 1985 eras came after the prediction. It changes the
-    person-checked mark on gigger-v-white's death and nothing else the prediction recorded."""
+    recorded-check mark on gigger-v-white's death and nothing else the prediction recorded."""
     record = json.loads((REPO_ROOT / PREDICTION).read_text(encoding="utf-8"))
     assert record["mode"] == "development" and record["written_before_any_comparison"] is True
     assert set(record["prediction"]) == set(cc.PREDICTION_KEYS)

@@ -162,8 +162,8 @@ WORDING: dict[str, tuple[str, str]] = {
         ALIVE_FIX,
     ),
     "not_person_checked": (
-        "A person has not checked this rule's quotes yet, so results do not use it.",
-        NO_FAMILY_FIX + " A person has to check the rule first.",
+        "This rule's quotes have no recorded check yet, so results do not use it.",
+        NO_FAMILY_FIX + " The rule's quotes have to be checked first.",
     ),
     "owner_estate_unsettled": (
         "An owner had died by the date you asked about. The shares from that death are still"

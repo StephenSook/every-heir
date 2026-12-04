@@ -153,7 +153,7 @@ after the SHA-256 check:
 - The nine committed families in `data/export`. The family already in the store has its shares
   cleared with `clear_derived`, as at launch. The test enters every other family's facts with
   the bundled `add_*` statements. The deaths are settled again in the export's order. Each
-  death is compared (settled, era, person-checked, refusal codes, shares), and so are every
+  death is compared (settled, era, whether its rule has a recorded check, refusal codes, shares), and so are every
   tract's owners at the end of each settled death's date range (owner, fraction, path count,
   died unsettled). 11 deaths, 6 settled, owners at 6 dates.
 - The 500 test families in `vectors/random.json` (seed 20261204),
