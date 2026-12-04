@@ -35,6 +35,19 @@ test.each([
 });
 
 test.each([
+  ['1949-01-01', '1949-12-31', 'predeceased'],
+  ['1949-06-01', '1950-06-01', 'unclear'],
+  ['1950-06-01', '1951-06-01', 'unclear'],
+  ['1951-01-01', '1951-06-01', 'survives'],
+])('classifies a child who died between %s and %s as %s, as the phones do', (day, dayTo, status) => {
+  // OwnFamilyStatus.swift and OwnFamilyStatus.kt call an heir predeceased only when the last day
+  // of the death range falls before the decedent's death begins.
+  const ranged = { ...child, day, dayTo };
+  const result = ownFamilyStatus({ ...family, heirs: [wife, ranged] });
+  expect(result.descendants).toEqual([{ id: 'child', parent: 'holder', depth: 1, status }]);
+});
+
+test.each([
   ['1960-01-01', 'survives', true],
   ['1950-06-01', 'unclear', false],
 ])('classifies a spouse known alive on %s as %s', (day, status, electionNeeded) => {

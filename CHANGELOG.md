@@ -4961,3 +4961,24 @@ One entry per change: what changed, why, and how it was checked.
 - What: the home-path rule in `scripts/research_leak_guard.sh` now catches a user's folder however the name ends, so a home path with no trailing slash, followed by a backtick, a space or the end of the line, is reported. The selftest plants that case, now fifteen. One CHANGELOG sentence that named the home folder now says "the home-folder path".
 - Why: the orchestrator's pre-publish dry run found the home path in this file. The guard missed it because its rule needed a slash after the name.
 - Checked: the selftest failed first with "MISSED: Home path: bare-home.md", then passed with fifteen. `tests/test_guards.py` expects the fifteen. The guard on the repo flagged the CHANGELOG line before the rewording and passes after it.
+
+### Red tests for heir deaths given as a range on the web page
+
+- What: `openingAsOf` in `web/src/ui/own-family-steps.ts` holds the opening-date choice that sat inline in `OwnFamilyForm.tsx`, with no change in behaviour. New tests, which fail before the fixes that follow:
+  - a vitest case in `own-family-steps.test.ts`: a settled heir whose death the record gives as a range opens on the range's last day;
+  - vitest cases in `own-family-status.test.ts`: a child whose death range straddles the decedent's death is unclear, not predeceased;
+  - an e2e in `web/tests/e2e/own-family.e2e.ts`: the 1899 court death with J. C. Reed linked to Rachel Norman Reed settles her death and opens on December 31, 1920 with J. C. Reed's row, not the unclear notice.
+- Why: from the orchestrator, after a Gemini whole-repo pass on main e2a7088. Both phones open on an heir's died_to and call an heir predeceased only when the range ends before the death begins. The page used the range's first day for both.
+- Checked: Node is blocked here, so CI's unit-test step runs the vitest cases, and the orchestrator's build runs the e2e. This commit is pushed alone to show them fail.
+
+### The page opens on the last day of a settled heir death given as a range
+
+- What: `openingAsOf` in `web/src/ui/own-family-steps.ts` takes a settled heir's `dayTo` when the record gives the death as a range, and the exact day otherwise, as both phones do.
+- Why: from the orchestrator, after a Gemini pass. With J. C. Reed linked to Rachel Norman Reed in the 1899 court example, the page opened on January 1, 1920, inside her death range, and showed "Shares are not known on this date" instead of the settled owners.
+- Checked: the vitest case added in the previous commit failed in CI with "expected '1920-01-01' to be '1920-12-31'" (run 47299103293). It passes with this change. The orchestrator's build runs the matching e2e.
+
+### The page calls an heir predeceased only when the whole death range comes first
+
+- What: `classify` in `web/src/ui/own-family-status.ts` reads the heir's `dayTo`. An heir counts as predeceased only when the last day of the death range is before the decedent's death begins, and as surviving only when the first day is after it ends. Anything between is unclear. That's `OwnFamilyStatus.swift` and `OwnFamilyStatus.kt`'s rule.
+- Why: from the orchestrator, after a Gemini pass. A range that began before the death and ended after it counted as predeceased on the page, so it could ask the widow's election question where the phones don't.
+- Checked: the straddling-range vitest case added two commits back failed in CI (run 47299103293). It passes with this change, and the three other range cases hold.

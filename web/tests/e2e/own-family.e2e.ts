@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import copy from '../../../docs/refusals.json' with { type: 'json' };
 import type { WorkerRequest } from '../../src/engine/protocol';
 import { parseExport } from '../../src/engine/verify';
+import { unclearAnswer } from '../../src/ui/answer';
 import { fillOwnFamily } from './own-family-fixture';
 import { expectAccessible, expectReady } from './privacy';
 
@@ -89,6 +90,29 @@ test('fills the 1899 court death from the export', async ({ page }) => {
     await expect(row.locator('.land-owner-name')).toHaveText(person(owner).name);
     await expect(row.locator('strong')).toHaveText(`${num}/${den}`);
   }
+});
+
+test("settles the widow's ranged death and opens on its last day, as the phones do", async ({ page }) => {
+  const person = (id: string) => reed.facts.people.find((entry) => entry.id === id)!;
+  const rachel = person('rachel-norman-reed');
+  const jc = person('jc-reed');
+  await page.goto('./');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  await page.getByRole('button', { name: 'Try the 1899 court death' }).click();
+  await page.getByRole('combobox', { name: "Widow's election" }).selectOption({ label: "Child's part" });
+  // Rachel Norman Reed died some time in 1920 and leaves her share to J. C. Reed.
+  await page.getByRole('button', { name: 'Add a child link' }).click();
+  const link = page.getByRole('group', { name: /^Child link \d+$/ }).last();
+  await link.getByRole('combobox', { name: 'Child', exact: true }).selectOption({ label: jc.name });
+  await link.getByRole('combobox', { name: 'Parent', exact: true }).selectOption({ label: rachel.name });
+  await link.getByRole('combobox', { name: /^Is / }).selectOption('yes');
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+
+  const owners = page.getByRole('list', { name: /^Owners of the tract on / });
+  await expect(owners).toHaveAttribute('data-holdings-asof', rachel.died_to!);
+  await expect(owners.locator(`[data-owner="${jc.id}"] .land-owner-name`)).toHaveText(jc.name);
+  await expect(page.getByText(unclearAnswer)).toHaveCount(0);
 });
 
 test('loads and works out the Roach court example without requests', async ({ context, page }) => {

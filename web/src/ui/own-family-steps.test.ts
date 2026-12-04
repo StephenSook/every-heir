@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { ownFamilySteps } from '../../tests/fixtures/own-family-steps';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
-import { runOwnSteps } from './own-family-steps';
+import { openingAsOf, runOwnSteps } from './own-family-steps';
 
 test('returns the engine refusal for overflowing entered owner shares', async () => {
   await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
@@ -15,3 +15,13 @@ test('returns the engine refusal for overflowing entered owner shares', async ()
     });
   });
 }, 20000);
+
+test('opens on the last day of a settled heir death the record gives as a range', () => {
+  // The phones open on the heir's died_to too (FamilySession.swift, FamilyStore.kt).
+  const holder = { id: 'holder', died: ['1899-01-01', '1899-12-31'] as const };
+  const rachel = { id: 'rachel', day: '1920-01-01', dayTo: '1920-12-31' };
+  expect(openingAsOf([{ person: 'holder' }, { person: 'rachel' }], holder, [rachel])).toBe('1920-12-31');
+  expect(openingAsOf([{ person: 'holder' }, { person: 'rachel' }], holder, [{ id: 'rachel', day: '1920-03-05' }]))
+    .toBe('1920-03-05');
+  expect(openingAsOf([{ person: 'holder' }], holder, [rachel])).toBe('1899-12-31');
+});
