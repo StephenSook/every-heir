@@ -5536,3 +5536,9 @@ One entry per change: what changed, why, and how it was checked.
   - How the page moves between a family you started and a court family is the web builder's family-menu work, so this change leaves it alone.
   - A saved link to another court family still closes a family you started, as any link that changes the court family does today.
 - Checked: `web/src/ui/ask-graph.test.ts` adds the calendar case. `web/tests/e2e/ask.e2e.ts` pins Reed's link to `1921-12-31`, the line's exact words, the land's date and the slider's top year. A new test follows a Bell v. Carter link, which names the family and no date, to Mary A. Carter's paths. The private-family test is gone with the change it covered.
+
+### Count only the read-only refusal, and probe a copy of the store
+
+- What: `scripts/mcp_ask.py` accepts an `INSERT` as refused only when the answer is the read-only refusal ("Only MATCH queries are allowed", `WriteOnReadOnlyAccessDatabase` or "read-only"). A timeout or another error now fails the check. `tests/test_gql_insert_refused.py` sends each probe to a fresh copy of the committed store and checks the copy's SHA-256, so a door that stopped refusing writes could never change the real file.
+- Why: the second Codex review found the check counted any error as a refusal, and the probes ran on `data/every-heir.rl` itself.
+- Checked: `tests/test_gql_insert_refused.py` and `tests/test_mcp_ask.py` pass.

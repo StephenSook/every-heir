@@ -1,7 +1,8 @@
 """GQL's INSERT is a write too. Relate 1.5.0 runs it on a store opened for writing, so each
 read-only door has to refuse it the way it refuses CREATE: the Python open, the relate CLI, the
-MCP server (scripts/mcp_ask.py) and the page's Ask box (web/src/engine/ask.test.ts). The store's
-SHA-256 stays the same."""
+MCP server (scripts/mcp_ask.py) and the page's Ask box (web/src/engine/ask.test.ts). Each probe
+runs on a fresh copy of the committed store, so a door that stopped refusing writes could never
+change the real file, and the copy's SHA-256 is what has to stay the same."""
 
 from __future__ import annotations
 
@@ -43,24 +44,37 @@ def test_insert_writes_on_a_store_opened_for_writing(statement: str, tmp_path: P
         db.close()
 
 
+def copy_of_store(tmp_path: Path) -> Path:
+    copy = tmp_path / "every-heir.rl"
+    shutil.copy(STORE, copy)
+    assert sha256(copy) == sha256(STORE)
+    return copy
+
+
 @pytest.mark.parametrize("statement", INSERTS)
-def test_a_read_only_open_refuses_insert_and_keeps_the_store(statement: str) -> None:
-    before = sha256(STORE)
-    db = relate.Database(str(STORE), read_only=True)
+def test_a_read_only_open_refuses_insert_and_keeps_the_store(
+    statement: str, tmp_path: Path
+) -> None:
+    copy = copy_of_store(tmp_path)
+    before = sha256(copy)
+    db = relate.Database(str(copy), read_only=True)
     try:
         with pytest.raises(relate.RelateNativeError, match="WriteOnReadOnlyAccessDatabase"):
             db.execute(statement)
     finally:
         db.close()
-    assert sha256(STORE) == before
+    assert sha256(copy) == before
 
 
 @pytest.mark.parametrize("statement", INSERTS)
-def test_the_relate_cli_read_only_refuses_insert_and_keeps_the_store(statement: str) -> None:
-    before = sha256(STORE)
+def test_the_relate_cli_read_only_refuses_insert_and_keeps_the_store(
+    statement: str, tmp_path: Path
+) -> None:
+    copy = copy_of_store(tmp_path)
+    before = sha256(copy)
     env = {k: v for k, v in os.environ.items() if k != "RELATE_PREVIEW"} | {"DO_NOT_TRACK": "1"}
     run = subprocess.run(
-        [store.relate_cli("try a write"), "--database", str(STORE), "--read-only", statement],
+        [store.relate_cli("try a write"), "--database", str(copy), "--read-only", statement],
         capture_output=True,
         text=True,
         env=env,
@@ -68,4 +82,4 @@ def test_the_relate_cli_read_only_refuses_insert_and_keeps_the_store(statement: 
         check=False,
     )
     assert run.returncode == 6 and "WriteOnReadOnlyAccessDatabase" in run.stderr, run.stderr
-    assert sha256(STORE) == before
+    assert sha256(copy) == before

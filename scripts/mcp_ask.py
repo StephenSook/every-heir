@@ -11,6 +11,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -25,6 +26,7 @@ EXPORT = store.STORE.parent / "export" / "reed-v-norman.json"
 PROTOCOL = "2025-06-18"
 WRITE = "CREATE (:Person {id: 'mcp-ask-probe'}) RETURN 1 AS one"
 # GQL's INSERT writes too. Each one must be refused like WRITE, and the SHA-256 check covers them.
+READ_ONLY = re.compile(r"Only MATCH queries are allowed|WriteOnReadOnlyAccessDatabase|read-only")
 INSERTS = (
     "INSERT (:Person {id: 'mcp-ask-probe', name: 'Probe'})",
     "MATCH (a:Person {id: 'jc-reed'}), (b:Person {id: 'jj-reed'}) INSERT (a)-[:CHILD_OF]->(b)",
@@ -113,8 +115,13 @@ def check() -> list[str]:
         if not refusal:
             raise Failed("the write refusal has no text on its first line")
         for statement in INSERTS:
-            if session.read(statement).get("isError") is not True:
-                raise Failed(f"read_cypher did not refuse the GQL write {statement!r}")
+            reply = session.read(statement)
+            said = reply.get("content", [{}])[0].get("text", "") if reply.get("content") else ""
+            # A timeout or any other error isn't a refusal: only the read-only answer counts.
+            if reply.get("isError") is not True or not READ_ONLY.search(said):
+                raise Failed(
+                    f"read_cypher did not refuse the GQL write {statement!r}: {said[:120]!r}"
+                )
     finally:
         try:
             log: str = session.close()
