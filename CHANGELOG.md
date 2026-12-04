@@ -4659,3 +4659,12 @@ One entry per change: what changed, why, and how it was checked.
 - What: the own family's stopped death now carries `about`, the names beside its codes. The land prints each refusal line once, as before, and under it "About <names>" for the people that code is about.
 - Why: the Codex review on 12f21ad ran a family where Alex dies, Blair inherits and dies, and Blair's two children were last known alive before that death. The page showed one generic line and neither child's name.
 - Checked: a new vitest case drives that family and expects `refused_about` on the reply and `about: ['Casey', 'Devon']` on the stopped death in the family's view. The own-family e2e still matches the refusal line exactly, since the names are on their own line. CI runs it.
+
+### The family form checks every field at once and focuses the person a card names
+
+- What: three changes to the own-family form.
+  - It skips the browser's own required-field check (`noValidate`), which stopped at the first empty field. It checks every field itself and lists every problem in one message, now also covering an heir's evidence and date, a marriage's spouse and sex, and a link's child and parent. A link not answered yes gets its card at the same time, not after a second submit.
+  - "Fix this" finds the field by the name the card shows: the heir's evidence date for `survivorship_unclear`, and that child's question for an eligibility card. Before, it used the first unclear-looking heir, which picked the wrong one for a death range.
+  - Changing a link's child or parent clears the card, which named the old child.
+- Why: the Codex review on 12f21ad found each of these: problems hidden until a second submit, focus on the wrong person, and a stale name.
+- Checked: the first e2e in `own-family-all-reasons.e2e.ts` now clears the first holder too, and expects the name, date and share messages in one alert beside the unanswered child's card. It runs with Node after a build, and CI runs typecheck and lint.

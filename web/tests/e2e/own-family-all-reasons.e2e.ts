@@ -16,13 +16,19 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the form shows every problem with what was typed at once', async ({ page }) => {
-  await fillOwnFamily(page, ' A');
+  const { name } = await fillOwnFamily(page, ' A');
+  await page.getByLabel('First holder', { exact: true }).fill('');
   await page.getByLabel('First holder share').fill('half');
   await page.getByLabel('Date of death or range').fill('last spring');
   await page.getByRole('button', { name: 'Work out shares' }).click();
+  // One submit shows the empty name, the bad date and the bad share, and beside them the child
+  // link that hasn't been answered.
   const alert = page.getByRole('alert').filter({ hasText: shareMessage });
+  await expect(alert).toContainText('Enter a name or role for each person and a name for the tract.');
   await expect(alert).toContainText(deathDateMessage);
   await expect(alert).toContainText(shareMessage);
+  const stop = page.getByRole('alert').filter({ hasText: 'inheritance_unconfirmed' });
+  await expect(stop).toContainText(`About ${name('Child')}`);
 });
 
 test('every child link not answered yes is listed by name', async ({ page }) => {

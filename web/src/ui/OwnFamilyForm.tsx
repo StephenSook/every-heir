@@ -102,11 +102,18 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     .map(({ id }) => id).sort();
   const widowKey = qualifyingWidowIds.length ? JSON.stringify(qualifyingWidowIds) : '';
 
-  function refusalField(code: string) {
+  // The heir a refusal block names, by the name the block shows.
+  function named(about?: string) {
+    return about ? heirs.find(({ name }) => name.trim() === about) : undefined;
+  }
+
+  function refusalField(code: string, about?: string) {
     switch (code) {
       case 'inheritance_unconfirmed':
       case 'child_not_eligible': {
-        const link = children.find(({ child, parent, eligible }) => child && parent && eligibilityRefusal(eligible) === code);
+        const heir = named(about);
+        const link = children.find(({ child, parent, eligible }) => child && parent && eligibilityRefusal(eligible) === code
+          && (!heir || child === heir.id));
         return link ? `eligibility-${link.id}` : undefined;
       }
       case 'election_unknown':
@@ -117,7 +124,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
         return marriage ? `spouse-sex-${marriage.id}` : undefined;
       }
       case 'survivorship_unclear': {
-        const heir = status && [...status.spouses, ...status.descendants].find(({ status }) => status === 'unclear');
+        const heir = named(about) ?? (status && [...status.spouses, ...status.descendants].find(({ status }) => status === 'unclear'));
         return heir ? `evidence-date-${heir.id}` : 'death';
       }
       case 'no_death_date':
@@ -132,7 +139,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     }
   }
 
-  const fieldName = refusal?.reasons.map(({ code }) => refusalField(code)).find(Boolean);
+  const fieldName = refusal?.reasons.map(({ code, about }) => refusalField(code, about)).find(Boolean);
 
   function focusField(name: string) {
     const field = formRef.current?.elements.namedItem(name);
@@ -165,6 +172,8 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
 
   function changeLink(id: string, change: Partial<ChildLink>) {
     setChildren(children.map((link) => link.id === id ? { ...link, eligible: '', ...change } : link));
+    // A card naming the child a link used to point at would now be wrong.
+    if (change.child !== undefined || change.parent !== undefined) setRefusal(undefined);
   }
 
   function clearConsent(person: string) {
@@ -272,17 +281,23 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     const form = new FormData(event.currentTarget);
     const tract = String(form.get('tract') ?? '').trim();
     const share = shareParts(String(form.get('share') ?? ''));
-    // Every problem with what was typed, at once, so the person fixes them in one pass.
+    // Every problem with what was typed, at once, so the person fixes them in one pass. The
+    // form skips the browser's own check, which would stop at the first empty field.
     const problems = [
       ...(!holder.trim() || !tract || heirs.some(({ name }) => !name.trim())
         ? ['Enter a name or role for each person and a name for the tract.'] : []),
       ...(dates ? [] : [deathDateMessage]),
       ...(share ? [] : [shareMessage]),
+      ...(heirs.some(({ evidence, day }) => !evidence || !day)
+        ? ['Choose the survival evidence and its date for each heir.'] : []),
+      ...(marriages.some(({ spouse, sex }) => !spouse || !sex)
+        ? ['Choose the surviving spouse and their sex for each marriage.'] : []),
+      ...(children.some(({ child, parent }) => !child || !parent)
+        ? ['Choose the child and the parent for each child link.'] : []),
     ];
-    if (problems.length || !dates || !share) { setError(problems.join(' ')); return; }
-    // One block for each child link not answered yes, naming the child.
-    const unconfirmed = children.flatMap(({ child, eligible }) => {
-      const code = eligibilityRefusal(eligible);
+    // One block for each child link not answered yes, naming the child, shown beside them.
+    const unconfirmed = children.flatMap(({ child, parent, eligible }) => {
+      const code = child && parent ? eligibilityRefusal(eligible) : undefined;
       if (!code) return [];
       const { reason, fix } = refusalCopy(code) ?? { reason: '', fix: '' };
       const who = heirs.find(({ id }) => id === child)?.name.trim();
@@ -292,8 +307,9 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       const [first] = unconfirmed;
       setRefusal({ kind: 'refused', code: first.code, reason: first.reason, fix: first.fix, reasons: unconfirmed,
         detail: { message: first.reason, death: null, codes: unconfirmed.map(({ code }) => code) } });
-      return;
     }
+    if (problems.length || !dates || !share) { setError(problems.join(' ')); return; }
+    if (unconfirmed.length) return;
 
     setPending('shares');
     try {
@@ -358,7 +374,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     {exampleYear && <p>{`Filled from the ${exampleYear} court record. ${
       electionNeeded ? "Answer the widow's election, then work out shares." : 'Work out shares.'
     }`}</p>}
-    <form ref={formRef} autoComplete="off" noValidate={!!duplicateMarriageError}
+    <form ref={formRef} autoComplete="off" noValidate
       onInput={() => { setFileError(''); onDraftInput?.(); }} onSubmit={(event) => { void submit(event); }}>
       <div class="own-actions">
         {courtFacts && <button type="button" disabled={busy} onClick={() => loadCourtExample(courtExample(courtFacts))}>
