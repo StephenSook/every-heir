@@ -7,6 +7,7 @@ import { ActionBlock } from './ActionBlock';
 import { AnswerHeadline } from './AnswerHeadline';
 import { AsOfRefusal } from './AsOfRefusal';
 import { CommandMenu } from './CommandMenu';
+import { courtChip } from './court-chip';
 import { CourtCheckTable } from './CourtCheckTable';
 import { DateSlider, type DateTick } from './DateSlider';
 import { EditSheet } from './EditSheet';
@@ -363,6 +364,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     {menu}
     <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={displayDate}
       rows={rows} unclear={unclear} editStopped={notices.length > 0 && !replayMode} />
+    {/* The sealed court check's counts, one tap from the first screen. A private family has none. */}
+    {!privateFamily && <a class="court-chip" href="#/check">{courtChip}</a>}
     {deaths.filter(({ settled }) => !settled).flatMap((death) => {
       const { person, codes } = death;
       // An own family's stopped death says who each reason is about.
