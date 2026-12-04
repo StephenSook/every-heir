@@ -668,7 +668,7 @@
   status: WIRED
 - id: csv-every-family-vs-engine
   surface: "README.md"
-  says: "A test imports every court family this way and checks its owners against the engine's on the day before each death, the last day each death could have happened, and each date the export records."
+  says: "`tests/test_csv_import.py` imports every court family this way and checks its owners against the engine's on the day before each death, the last day each death could have happened, and each date the export records."
   technology: "relate import"
   proof: "def test_an_imported_family_owns_what_the_engine_says"
   in: ["tests/test_csv_import.py"]
@@ -961,4 +961,20 @@
   proof: "if (eligibility != ChildEligibility.Yes) {"
   in: ["android/app/src/main/kotlin/com/stephensookra/everyheir/engine/FamilyStore.kt"]
   test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/FamilyStoreEligibilityTest.kt::onlyYesAddsAChildToTheCourtFamily"
+  status: WIRED
+- id: real-mcp-session-readme
+  surface: "README.md"
+  says: "is one unedited Claude Code session, run headless with no tools except Relate's two MCP tools on this file"
+  technology: "Relate MCP server (relate serve --mcp stdio --read-only)"
+  proof: "\"tools\":[\"mcp__every-heir__get_schema\",\"mcp__every-heir__read_cypher\"]"
+  in: ["docs/mcp-session-real.md"]
+  test: "tests/test_mcp_session_real.py::test_the_header_shows_the_model_no_api_key_and_only_relates_tools"
+  status: WIRED
+- id: real-mcp-session-judges
+  surface: "docs/JUDGES.md"
+  says: "It had only Relate's two MCP tools on the committed store."
+  technology: "Relate MCP server (relate serve --mcp stdio --read-only)"
+  proof: "\"tools\":[\"mcp__every-heir__get_schema\",\"mcp__every-heir__read_cypher\"]"
+  in: ["docs/mcp-session-real.md"]
+  test: "tests/test_mcp_session_real.py::test_the_header_shows_the_model_no_api_key_and_only_relates_tools"
   status: WIRED

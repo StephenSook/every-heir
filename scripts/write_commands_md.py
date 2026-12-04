@@ -121,7 +121,7 @@ COMMANDS = (
         (
             (0, "The plan was printed."),
             (1, "Relate failed or timed out, or its plan could not be read."),
-            (2, "The relate CLI is not on PATH, or the arguments are invalid."),
+            (2, "The relate CLI isn't on PATH, there's no such tract, or the arguments are bad."),
         ),
         skip="its per-operator timings change on every run, so its output can't be pasted exactly.",
         help_command=f"{CLI} explain --help",
@@ -212,6 +212,17 @@ COMMANDS = (
         "a scratch Git repo and check planted claims.",
         ((0, "The claims check or self-test passed."), (1, "A check failed."), BAD_ARGS),
         example="",
+    ),
+    Command(
+        "scripts/data_unchanged.sh",
+        "bash scripts/data_unchanged.sh",
+        "Check that nothing under `data/` differs from the commit.",
+        "Reads Git status for `data/`. CI runs it after the whole test suite.",
+        (
+            (0, "`data/` matches the commit."),
+            (1, "A file under `data/` changed, was deleted, or is new."),
+        ),
+        example="bash scripts/data_unchanged.sh",
     ),
     python_script(
         "scripts/fetch_sources.py",
@@ -338,6 +349,18 @@ COMMANDS = (
             (2, "The arguments are invalid. This can also be a grep error."),
         ),
         example="bash scripts/no_ai_trailers.sh",
+    ),
+    python_script(
+        "scripts/publish_guard.py",
+        "",
+        "Check that a public repo carries the hackathon's topics.",
+        "Reads REPO_PRIVATE, GITHUB_REPOSITORY and GITHUB_TOKEN. Once the repo is public, it "
+        "reads the repo's topics from the GitHub API.",
+        (
+            (0, "The repo is private, or public with every required topic."),
+            (1, "The repo is public without a required topic, or the topics couldn't be read."),
+        ),
+        example="",
     ),
     python_script(
         "scripts/record_person_check.py",

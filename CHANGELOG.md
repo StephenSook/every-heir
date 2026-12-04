@@ -5258,6 +5258,129 @@ One entry per change: what changed, why, and how it was checked.
 - Why: the orchestrator's full Playwright run on 51664f9 failed this one test on the three desktop projects. The old first year was an unclear date, which closes the path. The start isn't unclear, so the path stays, as it does on any date its owner held nothing.
 - Checked: the test's desktop branch only. The phone branch, where the path closes on its own, already passed.
 
+### Link the real agent session from the README and the judge guide
+
+- What: README "Ask the store yourself" and step 3 of `docs/JUDGES.md` link `docs/mcp-session-real.md`, the one unedited Claude Code session that had only Relate's two MCP tools on the committed store. Each quotes three lines of its final message unchanged: J. C. Reed's 5/8 row, "The shares add up to 1.", and why J. C. Reed inherits twice. Two claims rows cover the new sentences.
+- Why: from the orchestrator, after the Lockout Drill grade. Nothing a judge reads linked the real session, only the scripted one.
+- Checked: `tests/test_mcp_session_real.py` checks that both surfaces link the page and that their quoted lines are, in order, lines of the session's final message. `scripts/claims_grep.py` passes on the two new rows.
+
+### Commit a project .mcp.json with both MCP servers
+
+- What: a root `.mcp.json` names Relate's own read-only server on `data/every-heir.rl` (`relate serve --mcp stdio --read-only`, the README's config) and the family-entry server (`uv run everyheir mcp`), both with paths relative to the repo root, no secrets and `DO_NOT_TRACK=1`. The README says Claude Code finds them there. `scripts/mcp_config.py` stays for clients that start elsewhere.
+- Why: from the orchestrator, group B. A judge who opens the repo in Claude Code gets the store with no setup.
+- Checked: `tests/test_mcp_project_config.py` checks the file names exactly those two servers, that the Relate one equals the README's, that no home path or secret is in it, and that the README line is there. It also starts each server from the repo root as an MCP client does, initializes it and lists its tools: `get_schema` and `read_cypher`, and the seven entry tools. Without the file the three tests fail. From a fresh clone of this commit, both servers started and listed the same tools.
+
+### Say in one table what leaves each surface, and to whom
+
+- What: a README table under Where the data lives, "What leaves this device, and to whom", with a row each for the web page, the iPhone app, the Android app, the MCP servers, the model test and the Docker preview. Each row names the file that checks it:
+  - `network.e2e.ts` and the `connect-src 'self'` policy;
+  - the phones' network guard;
+  - the APK release check;
+  - the MCP server's entry notice;
+  - the model test's API call;
+  - `compose.yaml`'s loopback port.
+- Why: from the orchestrator, after the Sottobanco grade. The facts were spread over three README sections.
+- Checked: `tests/test_privacy_docs.py` reads the table, checks its six surfaces in order, and checks that each row's file exists and holds the line behind it. The web row was reworded before commit: opening the worksheet fetches the page's own `source-pages.json`, so "nothing after the page is ready" would be false. The row says nothing you enter is sent, which `network.e2e.ts` checks.
+
+### Regenerate the fact sheet for the two real-session claims rows
+
+- What: `docs/fact-sheet.md` counts 122 claims rows, 114 with a named test, after the two rows eded3f4 added.
+- Why: eded3f4 added the rows without regenerating the fact sheet, and the full suite caught it (`tests/test_fact_sheet.py`).
+- Checked: `scripts/write_fact_sheet.py --check` reports the page current.
+
+### Fail CI when the tests leave data/ changed
+
+- What: `scripts/data_unchanged.sh` fails when anything under `data/` differs from the commit: a changed or deleted tracked file, or a new file git doesn't ignore. CI runs it right after the whole test suite, as "The tests left data/ as committed", and `scripts/ci_local.sh` runs the same step in the same place. `docs/commands.md` documents it.
+- Why: from the orchestrator, group B. No test may leave the committed store, the exports or the manifest changed. Before this, nothing would notice one that did.
+- Checked: `tests/test_ci_config.py` checks the step comes right after the tests, and runs the script on a scratch repo: it passes clean, fails on a changed file and fails on a new file. On this branch I planted a test that appends a newline to `data/export/schema.json` (not committed). The planted test passed, the script exited 1 naming the file, and after removing the plant it exited 0. The full suite left `data/` as committed.
+
+### Say what no rows from the raw relate line means
+
+- What: the README says an unknown tract id prints nothing from the `relate` holdings line and exits 0, so no rows means no tract has that id. It gives the one line that lists the tract ids.
+- Why: from the orchestrator, after the Exhibit Relay grade. A reader who mistypes the tract gets silence and could read it as "nobody owns it".
+- Checked: `tests/test_readme.py` pins the sentence and the command. It runs the holdings query with `tract=no-such-tract` through the relate CLI and gets exit 0 with nothing printed, and runs the listing line and gets `reed-premises`.
+
+### Fail CI when the repo is public without the hackathon's topics
+
+- What: `scripts/publish_guard.py` reads the repo's visibility from the CI event (`github.event.repository.private`). While the repo is private, it passes. Once it's public, it reads the repo's topics through the GitHub API with the job's token and fails unless they include `relate` and `relate-neo4j-hackathon`. An empty visibility fails. With no visibility given at all (outside that CI step) it passes and says so. CI runs it after the private-research guard, as does `scripts/ci_local.sh`, and `docs/commands.md` documents it.
+- Why: from the orchestrator, after the OpsMem grade. Flipping the repo public is one click, and the required topic is easy to forget at that moment.
+- Checked: `tests/test_publish_guard.py` covers a private repo (no API call), every mix of the two topics on a public repo, an unreadable topic list, and an empty visibility. It checks the CI step passes the event's flag and token. Run locally with `REPO_PRIVATE=false` against this repo (no topics yet), it exited 1: "the repo is public without the topics relate, relate-neo4j-hackathon". With `REPO_PRIVATE=true` it exited 0.
+
+### Put the sealed court check's counts one tap from the land
+
+- What: under each court family's answer, the land shows one linked line, "Sealed court check: 3 of 7 court figures matched, 0 wrong, 4 refused", which opens `#/check`. The counts come from `web/src/evidence/court.json`, which `web/scripts/court-evidence.py` writes from the committed results, so the line says nothing the court check page doesn't. A private family shows no chip.
+- Why: from the orchestrator, after the Shelter Desk grade. The court check is the project's strongest evidence, and the first screen didn't point to it.
+- Checked: a vitest builds the expected line from `court.json` and checks the counts add up. Playwright finds the link on the Reed land with that exact name, follows it to the "Sealed court check" heading, and the chip keeps the phone's 44 px target.
+
+### Check each committed store against the ontology it carries, and its dates against each share
+
+- What: `tests/test_store_conformance.py` reads the ontology each committed store carries (`db.ontology.get()`) with a small reader that refuses any YAML form it doesn't know. It checks every node and relationship of `data/every-heir.rl` and `data/rules-only.rl` against it:
+  - one label the ontology names;
+  - a relationship type it names, joining the labels it gives;
+  - only declared properties, each of its declared type;
+  - every required property present;
+  - unique keys.
+
+  A second check reads every PASSED_TO in the committed store. Each must name a rule its decedent was settled under and a quote that rule holds, record its decedent's own death window, and pass to someone whose death didn't start by that window's last day, so every path of shares runs forward in time.
+- Why: from the orchestrator, group C, after the Causeway grade.
+- Checked: both stores pass, with the 10 shares of the committed store read. A copy of the store with five planted breaks of the kinds Relate's own constraints let through got every one named:
+  - an undeclared property;
+  - an extra label (which also breaks the two relationships at that person);
+  - a relationship type the ontology doesn't have;
+  - a share citing a quote its rule doesn't hold;
+  - a share to someone who died first.
+
+  Relate itself refused a wrong property type, a missing required property, a repeated key and a wrong endpoint label.
+
+### Name an unknown tract in what-if and explain
+
+- What: `everyheir what-if --tract` with a tract the family doesn't hold now exits 2 with "no tract X in FAMILY. Its tracts are: ...". Before, the engine answered "jc-reed must be a living owner of X", which read as if the tract existed. `everyheir explain --tract` with a tract the store doesn't hold now exits 2 with "no tract X in data/every-heir.rl. Its tracts are: reed-premises". Before, it exited 0 with a plan for zero rows. `docs/commands.md` lists the new reason for exit 2.
+- Why: from the orchestrator, group C: every CLI command that takes an id must name an unknown one and exit non-zero, never with a traceback. A sweep of every id-taking command found these two short.
+- Checked: `tests/test_cli_unknown_ids.py` runs every case and checks its exit code and named message, with no traceback:
+  - an unknown family in `holdings` and `what-if`;
+  - an unknown person in `--dies-tomorrow` and `--death`;
+  - an unknown tract in `what-if` and `explain`;
+  - an unknown era.
+
+  The two tract cases failed before the change. Two older tests changed with it: `test_explain_passes_tract_and_date` now uses two real dates instead of an absent tract, and two what-if tests give their fake or real family the tract they name.
+
+### Refuse a marriage entered twice through the MCP entry server
+
+- What: `everyheir mcp` refuses `add_marriage` for two people already entered as married, in either order, with the code `already_married` ("These two people are already entered as married." / "Enter each marriage once."). The code lives in `ENTRY_CODES` beside the screen codes, outside `docs/refusals.json`.
+- Why: from the orchestrator, group C. The engine took the second marriage and counted the one widow twice, so the death refused `two_spouses`. It never doubled a share, but it refused a family that settles. The orchestrator chose client guards over an engine change, which would move the sealed engine digest. The MCP tool is the one door a person can reach this through: the web Edit family sheet has no marriage entry, its "Marry a parent" preset sends one fixed pair, and the own-family form refuses a repeated pair itself. A hand-written family file still reaches the engine as written.
+- Checked: `tests/test_mcp_repeat_marriage.py` enters a widow's marriage, then the same marriage again and reversed. Both are refused with `already_married`, the death still settles, and the widow and the child hold 1/2 each. Before the change the repeat was accepted. The MCP server tests, the replay of every registered arm B run included, still pass.
+
+### Name the check behind each README verification line
+
+- What: five README lines that said something is checked, pinned or sealed now name the file or command that does it:
+  - `everyheir check-opinions`, which `bash scripts/judge-demo.sh` runs;
+  - `scripts/relate_version_assert.py`, which fails CI unless the package and the CLI are 1.5.0;
+  - `tests/test_readme_questions.py`;
+  - `tests/test_csv_import.py`;
+  - `results/held-out-sealed.json`.
+
+  The claims row for the CSV sentence follows its new wording.
+- Why: from the orchestrator, after the Exhibit Relay grade: every verification word should name what does the checking. The sweep found these five without one. The "How I used AI" sentence about checking each review finding stays as it is, since no file stands behind a review process.
+- Checked: `tests/test_readme.py::test_each_verification_line_names_its_check` finds each sentence and the file it names. `scripts/verify.py` and the claims ledger pass.
+
+### Check an Ask result from before an edit doesn't show after it
+
+- What: a Playwright test runs the holdings preset on the judge page (8 rows), adds the late heir on the land (9 owners), and goes back to the judge page. It checks that no result from the old graph shows there, and that a new run gives 9 rows. Undo restoring the land was already checked by `edit.e2e.ts::undo_restores`.
+- Why: from the orchestrator, after the Evidence Atlas grade. Every answer on screen must recompute after an edit or be marked stale, never show the old one as current. By the code, the land, path, worksheet and signature list read the new snapshot, and an edit closes the path. The Ask box is the one place with its own result, so it gets the test.
+- Checked: Node is blocked on my machine. The orchestrator runs this test.
+
+### Exempt the MCP entry server's own codes from the catalog check by name
+
+- What: `tests/test_refusals.py` takes `mcp_server.ENTRY_CODES` and `mcp_server.SCREEN_CODES` out of the codes it expects in `docs/refusals.json`, and asserts they stay out of it.
+- Why: the full suite failed on `already_married`, which the test read as a shipped code missing from the catalog. The entry server's codes stay out of that catalog because both phones bundle it and neither runs the server. The screen codes were only missed by the test's scanner, since they're passed through a variable. Naming the exception makes it a decision the test checks, not something the scanner happens not to see.
+- Checked: `tests/test_refusals.py` and `tests/test_mcp_repeat_marriage.py` pass.
+
+### Close the phone-width Ask test the merge left open
+
+- What: `web/tests/e2e/ask.e2e.ts` gets back the `});` that closes "the Ask results keep each cell on one line and scroll sideways on a phone".
+- Why: merging main into this branch put two tests that ended with the same line on either side of one conflict, and the resolution kept that line once. The orchestrator's typecheck stopped at line 172 with `'}' expected`, and Playwright with a syntax error, before any test ran.
+- Checked: a bracket count of the whole file with strings, comments and regular expressions stripped gives braces 75 and 75, parentheses 255 and 255, and six top-level tests that end at depth 0. No e2e file holds a conflict marker.
+
 ### Read each path step from Relate along typed links
 
 - What: two new reads replace the page's TypeScript walk of the share graph.

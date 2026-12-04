@@ -54,3 +54,30 @@ def test_the_network_guard_sentence_names_every_api_the_guard_scans() -> None:
     sentence = sentence.split("INTERNET permission.", 1)[0]
     missing = sorted(n for n in names if n not in sentence)
     assert not missing, missing
+
+
+# Each surface in the README's "What leaves this device" table, the file its row names as the
+# check, and a line that file holds.
+LEAVES = {
+    "Web page": ("web/tests/e2e/network.e2e.ts", "only_get_only_same_origin"),
+    "iPhone app": ("ios/scripts/guards.py", "NETWORK = re.compile("),
+    "Android app": ("android/scripts/check-apk.sh", "android.permission.INTERNET"),
+    "MCP servers": ("src/everyheir/mcp_server.py", "ENTRY_NOTICE = ("),
+    "Model test": ("src/everyheir/modeltest/runner.py", "self.client.messages.create("),
+    "Docker preview": ("compose.yaml", '"127.0.0.1:8080:8080"'),
+}
+
+
+def test_the_readme_says_what_leaves_each_surface_and_names_the_check() -> None:
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("### What leaves this device, and to whom", 1)[1].split("\n### ", 1)[0]
+    rows = [line for line in section.splitlines() if line.startswith("| ") and "---" not in line]
+    header, *body = rows
+    assert header == "| Surface | What leaves | To whom | Where it's checked |"
+    surfaces = [row.split(" | ")[0].removeprefix("| ") for row in body]
+    assert surfaces == list(LEAVES)
+    for row, (surface, (path, literal)) in zip(body, LEAVES.items(), strict=True):
+        assert f"`{path}`" in row.split(" | ")[3], surface
+        assert literal in (ROOT / path).read_text(encoding="utf-8"), (surface, literal)
+    # The web page's own policy keeps every request on its origin.
+    assert "connect-src 'self'" in (ROOT / "vercel.json").read_text(encoding="utf-8")

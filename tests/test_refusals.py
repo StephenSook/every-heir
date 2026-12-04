@@ -11,7 +11,7 @@ import sys
 
 import pytest
 
-from everyheir import refusals
+from everyheir import mcp_server, refusals
 from everyheir.modeltest.facts import CHECK_CODES
 from everyheir.modeltest.tools import TOOL_CODES
 from everyheir.rules import REPO_ROOT, load_rules
@@ -94,6 +94,11 @@ def test_the_list_holds_every_shipped_refusal_code() -> None:
     )
     assert len(want) >= 38 and "share_arithmetic_out_of_range" in want and gaps
     listed = {row["code"] for row in refusals.table()}
+    # The MCP entry server's own codes stay out of the list on purpose: both phones bundle it
+    # (mcp_server.py, beside SCREEN_CODES), and neither runs that server.
+    entry_only = set(mcp_server.ENTRY_CODES) | set(mcp_server.SCREEN_CODES)
+    assert "already_married" in entry_only and not entry_only & listed
+    want -= entry_only
     missing = want - listed
     assert not missing, sorted(missing)
     assert not listed - want, sorted(listed - want)
