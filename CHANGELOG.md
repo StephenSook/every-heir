@@ -4594,3 +4594,9 @@ One entry per change: what changed, why, and how it was checked.
   - Python refuses the Frady edit with `spouse_born_after`.
   - The e2e and the web parity tests need Node (the parity tests run in CI).
   - Phone store build 10 runs the earlier digest, and no phone screen can enter a spouse's birth. The Swift and Kotlin settle go to the mobile lane.
+
+### The spouse_born_after vector settles a death before the refusal
+
+- What: the case now starts with a death that settles. The first holder leaves the land to child a, then child a dies, and a's spouse was born after that death, so a's death is refused with `spouse_born_after`.
+- Why: CI's web job failed on the first shape. The page reads an own family's shares only after at least one death settles ("Settle a family before reading its shares."), and the case's only death was the refused one.
+- Checked: the vector test failed on the new shape first, then passed after the regen (`x` gives `a` 1/1, and `a` is refused). The own-family vector tests pass (5). The web test reruns in CI.

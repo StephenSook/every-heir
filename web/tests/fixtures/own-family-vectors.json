@@ -1200,8 +1200,8 @@
             "id": "x",
             "name": "first holder",
             "died": [
-              "2010-01-01",
-              "2010-01-01"
+              "2001-03-01",
+              "2001-03-01"
             ],
             "sex": "M"
           }
@@ -1219,8 +1219,27 @@
         {
           "call": "add_person",
           "args": {
+            "id": "a",
+            "name": "child a",
+            "died": [
+              "2010-01-01",
+              "2010-01-01"
+            ],
+            "sex": "M"
+          }
+        },
+        {
+          "call": "add_child",
+          "args": {
+            "child": "a",
+            "parent": "x"
+          }
+        },
+        {
+          "call": "add_person",
+          "args": {
             "id": "s",
-            "name": "spouse",
+            "name": "spouse of a",
             "born": [
               "2011-01-01",
               "2011-01-01"
@@ -1232,41 +1251,57 @@
         {
           "call": "add_marriage",
           "args": {
-            "a": "x",
+            "a": "a",
             "b": "s"
           }
         },
         {
           "call": "add_person",
           "args": {
-            "id": "c",
-            "name": "child c",
+            "id": "g",
+            "name": "grandchild g",
             "alive_on": "2012-01-01"
           }
         },
         {
           "call": "add_child",
           "args": {
-            "child": "c",
-            "parent": "x"
+            "child": "g",
+            "parent": "a"
           }
         }
       ],
       "settled": [
         {
           "person": "x",
+          "era": "ga-ocga-53-2-1",
+          "shares": {
+            "a": "1/1"
+          }
+        },
+        {
+          "person": "a",
           "refused_codes": [
             "spouse_born_after"
           ]
         }
       ],
       "owners": {
-        "2011-01-01": {
-          "x": "1/1"
+        "2005-01-01": {
+          "a": "1/1"
         }
       },
-      "quotes": {},
-      "assumptions": {}
+      "quotes": {
+        "x": {
+          "a": "children-first-degree"
+        }
+      },
+      "assumptions": {
+        "x": [
+          "child a's birth date is not recorded; treated as born before first holder died",
+          "child a is treated as a birth child able to inherit from first holder: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+        ]
+      }
     }
   }
 }

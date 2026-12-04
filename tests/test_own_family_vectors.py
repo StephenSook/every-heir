@@ -79,4 +79,7 @@ def test_a_spouse_born_after_the_death_is_refused_in_the_vectors() -> None:
     case = doc["cases"]["spouse_born_after"]
     spouse = next(e["args"] for e in case["entries"] if e["args"].get("id") == "s")
     assert spouse["born"] == ["2011-01-01", "2011-01-01"]
-    assert case["settled"] == [{"person": "x", "refused_codes": ["spouse_born_after"]}]
+    first, second = case["settled"]
+    assert (first["person"], first["shares"]) == ("x", {"a": "1/1"})
+    assert second == {"person": "a", "refused_codes": ["spouse_born_after"]}
+    assert case["owners"] == {"2005-01-01": {"a": "1/1"}}

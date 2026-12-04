@@ -271,18 +271,21 @@ CASES: dict[str, dict[str, Any]] = {
         "dates": ["1899-12-31", "1921-01-01"],
         "unclear_dates": ["1920-06-01"],
     },
-    # A spouse born after the first holder died can't have been married at the death, so the
-    # settle refuses it (spouse_born_after) and the land stays with the first holder.
+    # The first holder's child takes the land, then dies. The child's spouse was born after that
+    # death, so they can't have been married then: the settle refuses the child's death
+    # (spouse_born_after) and the land stays with the child.
     "spouse_born_after": {
         "entries": [
-            person("x", "first holder", died="2010-01-01", sex="M"),
+            person("x", "first holder", died="2001-03-01", sex="M"),
             HOLDING,
-            person("s", "spouse", born="2011-01-01", alive=ALIVE, sex="F"),
-            {"call": "add_marriage", "args": {"a": "x", "b": "s"}},
-            person("c", "child c", alive=ALIVE),
-            child("c", "x"),
+            person("a", "child a", died="2010-01-01", sex="M"),
+            child("a", "x"),
+            person("s", "spouse of a", born="2011-01-01", alive=ALIVE, sex="F"),
+            {"call": "add_marriage", "args": {"a": "a", "b": "s"}},
+            person("g", "grandchild g", alive=ALIVE),
+            child("g", "a"),
         ],
-        "dates": ["2011-01-01"],
+        "dates": ["2005-01-01"],
     },
 }
 
