@@ -517,6 +517,7 @@ Stdout
 data/export is current
 store is current
 rules-only store is current
+court families store is current
 manifest is current
 ```
 
@@ -833,6 +834,37 @@ Rerun with the current engine (not blind): 8 families; figures a court decided: 
 J. C. Reed's row from the relate CLI, read-only on data/every-heir.rl:
 {"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
 ```
+
+## `scripts/judge_monitor.py`
+
+Check the live page and the README's links the way a judge would open them.
+
+```bash
+uv run --frozen python -I -B scripts/judge_monitor.py
+```
+
+Reads PAGE_URL, or the README's live demo line, and fetches the page and every README link. The project's own links fail on a temporary redirect, a 401 or a 403. Other sites' links are only noted. After 2026-12-18 it checks nothing.
+
+- Exit `0` means every check passed, or the monitor has retired.
+- Exit `1` means the page or one of the project's own links failed.
+
+Not run for this page: it fetches the live page and the README's links.
+
+## `scripts/judge_path_check.py`
+
+Check what the quick start printed against the README.
+
+```bash
+uv run --frozen python -I -B scripts/judge_path_check.py OUTPUT_FILE
+```
+
+Reads the README and the file holding `bash scripts/judge-demo.sh`'s output. With the relate CLI on PATH, the output must end with the README's last lines.
+
+- Exit `0` means the output holds the README's lines.
+- Exit `1` means a README line is missing from the output.
+- Exit `2` means the arguments are invalid.
+
+Not run for this page: it reads a quick start's output from a file.
 
 ## `scripts/loopback_copy.py`
 
@@ -1159,7 +1191,7 @@ Stdout
 ```text
  1 yes embedded open: src/everyheir/engine.py
  2 yes CLI with JSON output: README.md
- 3 yes committed single-file store: scripts/judge-demo.sh
+ 3 yes committed single-file store: cypher/court/eras_across_families.cypher
  4 yes constraints and indexes: cypher/store_constraints.cypher
  5 yes graph types (the ontology, applied): cypher/ontology_apply.cypher
  6 yes multi-hop and quantified paths: cypher/baseline_descendants.cypher
