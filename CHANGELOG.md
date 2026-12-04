@@ -4522,3 +4522,14 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: three new loader tests failed first, then passed. The holdings, store, AGENTS, refusals, commands and README tests pass (99).
 - Not fixed here, reported to the orchestrator: a spouse born after the holder died can still take a share, because `cypher/spouses.cypher` has no birth check. It's older than this branch and touches the engine digest and all four clients.
 - Left as is, with reasons: a refusal before any output prints no footer, the same as exits 2 and 5. When an entry refusal stops the command, it leaves an in-memory graph open, but the process ends right away.
+
+### Close the third review round's edge cases
+
+- What: five changes.
+  - verify drops everything after an unclosed `<!--` when it looks for the README's Relate sentence, as a reader would see it.
+  - `make_facts.py` refuses a timing sample or median that is NaN or infinite.
+  - `built_at_commit` must be a full 40-character SHA, so a moving name such as `HEAD` can't stand for a build. This applies in `make_facts.py --check` and in verify.
+  - `everyheir holdings` exits 4 when it can't list or read the families folder.
+  - The exit table says 4 covers a share along a path to an owner that doesn't fit in 64 bits, which can happen partway through adding up the paths even when the final share fits.
+- Why: Codex round 3 on 7086dd2, the last round, found each case.
+- Checked: five new tests (an unclosed comment, NaN and infinite samples, `HEAD` as the build commit, an unreadable families folder) failed first, then passed. The verify, facts, holdings, AGENTS, refusals and commands tests pass (127). No further review round: three is the cap.

@@ -92,5 +92,5 @@ Each verdict has its own exit code, so a script can tell them apart.
 | 1 | A death on or before the date was refused: the record can't settle it. A refused death counts from the first day it could have happened, so this wins over 3. |
 | 2 | The family id is unknown, or the arguments are invalid. |
 | 3 | A death's date range includes the date (as_of_unclear), so no owners print. |
-| 4 | The family file can't be used: it can't be read or doesn't parse, the loader refused it, a fact in it can't be entered, or an owner's share on the date doesn't fit in 64 bits. A share too small to write when a death settles refuses that death, so it is 1. |
+| 4 | The family file can't be used: it can't be read or doesn't parse, the loader refused it, a fact in it can't be entered, or a share along a path to an owner on the date doesn't fit in 64 bits. A share too small to write when a death settles refuses that death, so it is 1. |
 | 5 | The date is before the family file's earliest record. |

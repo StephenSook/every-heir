@@ -143,3 +143,25 @@ def test_the_sheets_build_commit_and_date_are_checked(tmp_path: Path) -> None:
     problems = verify.sheet_problems(ROOT, bad)
     assert any("built_on '2026-02-31' is not a date" in p for p in problems)
     assert any("0000000" in p for p in problems)
+
+
+def test_a_sentence_after_an_unclosed_comment_does_not_count() -> None:
+    verify = load()
+    facts = json.loads((ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))["facts"]
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    sentence = verify.relate_sentence(facts)
+    hidden = (
+        readme.replace(sentence, sentence.replace(" 15 times", " 99 times"))
+        + f"\n<!-- {sentence}\n"
+    )
+    failed = [text for ok, text in verify.page_lines(ROOT, facts, readme=hidden) if not ok]
+    assert failed == [
+        "README sentence on what breaks without the graph does not match facts/FACTS.json"
+    ]
+
+
+def test_a_moving_reference_is_not_a_build_commit() -> None:
+    verify = load()
+    doc = json.loads((ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))
+    problems = verify.sheet_problems(ROOT, dict(doc, built_at_commit="HEAD"))
+    assert problems == ["built_at_commit 'HEAD' is not a full commit SHA"]

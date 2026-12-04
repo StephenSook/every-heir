@@ -416,7 +416,8 @@ HOLDINGS_EXITS = (
     (
         EXIT_FAMILY_REFUSED,
         "The family file can't be used: it can't be read or doesn't parse, the loader refused it,"
-        " a fact in it can't be entered, or an owner's share on the date doesn't fit in 64 bits."
+        " a fact in it can't be entered, or a share along a path to an owner on the date doesn't"
+        " fit in 64 bits."
         " A share too small to write when a death settles refuses that death, so it is 1.",
     ),
     (EXIT_BEFORE_RECORD, "The date is before the family file's earliest record."),
@@ -424,9 +425,14 @@ HOLDINGS_EXITS = (
 
 
 def holdings(family: str, as_of: date, development: bool = False, root: Path = REPO_ROOT) -> int:
-    paths = family_paths(root)
     path = root / "families" / f"{family}.json"
-    if path not in paths or not path.is_file():
+    try:
+        paths = family_paths(root)
+        found = path in paths and path.is_file()
+    except OSError as error:
+        print(f"family file refused by the loader: {error}", file=sys.stderr)
+        return EXIT_FAMILY_REFUSED
+    if not found:
         known = ", ".join(sorted(p.stem for p in paths))
         print(f"no family {family} in families/; the families are: {known}", file=sys.stderr)
         return EXIT_USAGE

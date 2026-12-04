@@ -121,7 +121,7 @@ def page_lines(root: Path, facts: dict[str, dict[str, Any]], readme: str | None 
         out.append((False, f"README results block could not be built: {error}"))
     sentence = relate_sentence(facts)
     # Only text a reader sees counts: an HTML comment could hide a second copy.
-    flat = " ".join(re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL).split())
+    flat = " ".join(re.sub(r"<!--.*?(?:-->|\Z)", "", text, flags=re.DOTALL).split())
     out.append(
         _matches(flat.count(sentence) == 1, "README sentence on what breaks without the graph")
     )

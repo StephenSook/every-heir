@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import math
 import subprocess
 import sys
 from collections import Counter
@@ -492,7 +493,7 @@ def _timing_record(root: Path, record: Path) -> list[Fact]:
             for field, event in events.items():
                 samples = [run[field] for run in entry["runs"]]
                 if any(
-                    isinstance(v, bool) or not isinstance(v, int | float)
+                    isinstance(v, bool) or not isinstance(v, int | float) or not math.isfinite(v)
                     for v in [*samples, entry["median"][field]]
                 ):
                     raise ValueError(f"the {mode} {field} holds a value that is not a number")
@@ -592,7 +593,10 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 def commit_problems(root: Path, commit: str) -> list[str]:
-    """Why `commit` can't be the one the sheet was built on: it must be HEAD or before it."""
+    """Why `commit` can't be the one the sheet was built on: it must be HEAD or before it,
+    named by its full SHA, so the record still names the same commit after the next one."""
+    if not (len(commit) == 40 and all(c in "0123456789abcdef" for c in commit)):
+        return [f"built_at_commit {commit[:12]!r} is not a full commit SHA"]
     if _git(root, "cat-file", "-e", f"{commit}^{{commit}}").returncode != 0:
         return [f"built_at_commit {commit[:12]!r} is not a commit in this repo"]
     if _git(root, "merge-base", "--is-ancestor", commit, "HEAD").returncode != 0:

@@ -508,3 +508,17 @@ def test_the_sheet_check_tells_a_boolean_from_a_number(mf: Any) -> None:
     assert not mf.same_value(False, 0)
     assert not mf.same_value(True, 1.0)
     assert mf.same_value({"value": 1}, {"value": 1})
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf")], ids=["nan", "inf"])
+def test_a_timing_sample_that_is_not_finite_is_refused(mf: Any, tmp_path: Path, bad: float) -> None:
+    path = tmp_path / MAC_TIMING
+    path.parent.mkdir()
+    record = json.loads((ROOT / MAC_TIMING).read_text(encoding="utf-8"))
+    warm = record["cache"]["warm"]
+    warm["runs"][0]["first_answer_seconds"] = bad
+    path.write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(
+        mf.FactsError, match="first_answer_seconds holds a value that is not a number"
+    ):
+        mf._timing(tmp_path)

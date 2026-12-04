@@ -175,7 +175,7 @@ Reads the family and rules. It builds the graph in memory.
 - Exit `1` means a death on or before the date was refused: the record can't settle it. A refused death counts from the first day it could have happened, so this wins over 3.
 - Exit `2` means the family id is unknown, or the arguments are invalid.
 - Exit `3` means a death's date range includes the date (as_of_unclear), so no owners print.
-- Exit `4` means the family file can't be used: it can't be read or doesn't parse, the loader refused it, a fact in it can't be entered, or an owner's share on the date doesn't fit in 64 bits. A share too small to write when a death settles refuses that death, so it is 1.
+- Exit `4` means the family file can't be used: it can't be read or doesn't parse, the loader refused it, a fact in it can't be entered, or a share along a path to an owner on the date doesn't fit in 64 bits. A share too small to write when a death settles refuses that death, so it is 1.
 - Exit `5` means the date is before the family file's earliest record.
 
 Observed exit `0`.

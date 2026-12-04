@@ -402,3 +402,16 @@ def test_a_family_file_the_loader_cannot_read_exits_4(
     assert code == cli.EXIT_FAMILY_REFUSED
     assert out == ""
     assert err.startswith("family file refused by the loader: ")
+
+
+def test_a_family_folder_that_cannot_be_read_exits_4(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def denied(*_: object) -> None:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(cli, "family_paths", denied)
+    code, out, err = run(capsys, "--family", REED, "--asof", "1920-12-31")
+    assert code == cli.EXIT_FAMILY_REFUSED
+    assert out == ""
+    assert err.startswith("family file refused by the loader: ")
