@@ -4731,3 +4731,9 @@ One entry per change: what changed, why, and how it was checked.
   - A new README test fails on a promise about later ("goes here when", "when the repository goes public", "when the app is live", "will be published") in the README, AGENTS.md, docs/JUDGES.md, the store text or the Judge page.
 - Why: from a rival grade's check. No GitHub release exists today (`gh release list` is empty). The flip step that adds the release and store links is in the orchestrator's finish plan.
 - Checked: the new test failed first on three phrases, then passed. The README, claims ledger, verify and fact-sheet tests pass, and the fact sheet now counts 114 ledger rows. The 1.1 review state has no record in docs/mobile.md yet, so the iPhone row cites the 1.0 approval record. The mobile lane can add the 1.1 submission record.
+
+### How I used AI says who encoded the held-out families
+
+- What: README.md's "How I used AI" adds: "A separate Claude Code agent on Claude Opus 5.5 found the eight held-out Georgia court cases and encoded their facts from the opinions. It kept the court's answers out of the repo until the engine's predictions were committed in `2da54fc`."
+- Why: from a rival grade's check. Their family files say `"encoded_by": "held-out agent"`, and the README didn't say what that agent was.
+- Checked: a new README test failed first, then passed. It counts the families encoded by the held-out agent (8) and checks the sentence names that count and the sealing commit.

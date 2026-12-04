@@ -404,3 +404,20 @@ def test_judge_facing_text_makes_no_promise_about_later() -> None:
         if phrase in (REPO_ROOT / page).read_text(encoding="utf-8").lower()
     ]
     assert not found
+
+
+def test_how_i_used_ai_says_who_encoded_the_held_out_families() -> None:
+    """The held-out families' files say a separate agent encoded them, and the README says so."""
+    section = text().split("### How I used AI", 1)[1].split("\n### ", 1)[0]
+    encoded = [
+        p.stem
+        for p in sorted((REPO_ROOT / "families").glob("*.json"))
+        if p.stem != "held-out-answers"
+        and json.loads(p.read_text(encoding="utf-8")).get("encoded_by") == "held-out agent"
+    ]
+    words = {8: "eight"}
+    assert len(encoded) == 8
+    assert f"found the {words[len(encoded)]} held-out Georgia court cases" in " ".join(
+        section.split()
+    )
+    assert "`2da54fc`" in section
