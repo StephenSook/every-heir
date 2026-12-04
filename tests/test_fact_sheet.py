@@ -52,3 +52,39 @@ def test_a_fact_key_that_is_not_in_the_sheet_stops_the_build() -> None:
     sheet = load()
     with pytest.raises(ValueError, match=r"is not in facts/FACTS\.json"):
         sheet._fill("{court.no_such_fact}", {})
+
+
+def test_every_count_proof_runs_and_prints_its_value() -> None:
+    """Each count's proof command is run, and a wrong value fails it: no proof is exempt."""
+    sheet = load()
+    rows = sheet.code_counts(ROOT)
+    sheet.check_counts(ROOT, rows)
+    for name, _, proof in rows:
+        with pytest.raises(ValueError, match="gives"):
+            sheet.check_counts(ROOT, [(name, "WRONG", proof)])
+
+
+def test_the_ledger_counts_come_from_the_parsed_rows() -> None:
+    sheet = load()
+    ledger = sheet._script("claims_grep").parse_ledger(
+        (ROOT / "claims" / "claims.yml").read_text(encoding="utf-8")
+    )
+    counts = {name: value for name, value, _ in sheet.code_counts(ROOT)}
+    assert counts["Claims ledger rows"] == str(len(ledger))
+    assert counts[
+        "Of those, rows a named test checks (each other row says why it has none)"
+    ] == str(sum(1 for row in ledger if row.get("test")))
+
+
+def test_the_labels_say_only_what_the_proofs_show() -> None:
+    page = (ROOT / "docs" / "fact-sheet.md").read_text(encoding="utf-8")
+    for overclaim in ("person's check", "every client runs", "all runs", "re-run by"):
+        assert overclaim not in page, overclaim
+    for key in (
+        "model_test.held_out.families",
+        "model_test.held_out.targets",
+        "model_test.full.runs_per_case",
+        "quickstart.mac.warm.commit",
+    ):
+        assert f"`{key}`" in page, key
+

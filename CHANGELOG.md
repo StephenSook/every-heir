@@ -4782,7 +4782,7 @@ One entry per change: what changed, why, and how it was checked.
 
 ### mcp_ask checks J. C. Reed's row against the committed export
 
-- What: `expected_row` in `scripts/mcp_ask.py` now reads J. C. Reed's row on the README's date from `data/export/reed-v-norman.json`. The day before, it ran the same holdings query as the server.
+- What: `expected_row` in `scripts/mcp_ask.py` now reads J. C. Reed's row on the README's date from `data/export/reed-v-norman.json`. Before, it ran the same holdings query as the server.
 - Why: from the Codex review of PR #55. Both sides ran `holdings.cypher`, so a query that changed the path count to 1 changed both and passed. `build_store.py --check` ties the committed export to the store, so it's an independent reading.
 - Checked: a new test fails `Graph.open` and still gets 5/8 by 2 paths, then gets nothing for 1890. It failed first, then passed. The MCP-ask tests pass (4).
 
@@ -4797,3 +4797,14 @@ One entry per change: what changed, why, and how it was checked.
 - What: `scripts/mcp_session.py` checks for the store first and gives the restore step, and it catches a missing relate CLI. Both exit 2 with one line. `scripts/build_store.py` catches the relate CLI refusal on a rebuild and exits 1 with `build_store: <reason>`.
 - Why: from the Codex review of PR #55. Without relate, `mcp_session.py --check` printed a traceback, and without the store it printed a raw `[Errno 2]`. A rebuild without relate ended in a traceback.
 - Checked: two new tests in `tests/test_missing_store.py`. They failed first, then passed.
+
+### Every fact-sheet count proof is run, and the labels say only what the proofs show
+
+- What: `check_counts` runs each count's proof command in the repo and requires it to print the stated value, so no proof is exempt. Proofs that printed source lines now print the number: the relate-db pin, the exit codes and the random families. The ledger counts come from the rows `claims_grep.py` parses, with a second row for the rows a named test checks. Labels changed:
+  - the rule-era check names who checked;
+  - the Cypher row doesn't claim every client runs each file;
+  - the model-test table names the full run, with its families, court figures and runs per case;
+  - the timing rows name their commit and say the check reads the saved record;
+  - the proof column says "checked by", not "re-run by".
+- Why: from the Codex review of PR #55. Five of nine proofs accepted a wrong value. Six eras were called a "person's check" when five carry a delegated Claude check. The ledger row said each row has a test when five are marked untested, and a reordered row undercounted.
+- Checked: three new tests in `tests/test_fact_sheet.py` failed first, then passed. One sets each count to WRONG and expects a failure, one checks the ledger counts against the parsed rows, and one checks the labels. `docs/fact-sheet.md` is regenerated.

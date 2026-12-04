@@ -15,6 +15,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -25,6 +26,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 OUTPUT = Path("docs") / "fact-sheet.md"
 VERIFY = "`uv run python scripts/verify.py`"
+PROOF_TIMEOUT = 300
+# Counts the ledger rows claims_grep.py parses, so a row whose keys come in another order counts.
+LEDGER = (
+    'python3 -I -c \'import sys; sys.path[:0] = ["scripts"]; import claims_grep;'
+    ' rows = claims_grep.parse_ledger(open("claims/claims.yml").read());'
+    " print(sum({}))'"
+)
 HELD_OUT = "model_test.full.held_out"
 
 # Each row: the plain fact, the value (FACTS keys in braces), and the FACTS keys that prove it.
@@ -52,8 +60,11 @@ FACT_ROWS: list[tuple[str, list[tuple[str, str]]]] = [
         ],
     ),
     (
-        "Model test (Claude Opus 5.5, held-out families, all runs)",
+        "Model test (Claude Opus 5.5, held-out families, the full run)",
         [
+            ("Held-out families in the model test", "{model_test.held_out.families}"),
+            ("Court figures in those families", "{model_test.held_out.targets}"),
+            ("Runs per case and arm", "{model_test.full.runs_per_case}"),
             (
                 "Alone: matched the court where the recorded facts decide",
                 "{HO.A.decided_right} of {HO.A.decided_total}",
@@ -103,7 +114,8 @@ FACT_ROWS: list[tuple[str, list[tuple[str, str]]]] = [
             ),
             ("Georgia rule eras in rules/georgia.json", "{rules.eras}"),
             (
-                "Of those, eras whose quotes match their source and that carry a person's check",
+                "Of those, eras whose quotes match their source and that carry a recorded check"
+                " (by a Claude session Stephen delegated the check to, or Stephen's own read)",
                 "{rules.eras_checked}",
             ),
             (
@@ -113,15 +125,18 @@ FACT_ROWS: list[tuple[str, list[tuple[str, str]]]] = [
         ],
     ),
     (
-        "Time to the first answer (bash scripts/judge-demo.sh in a fresh clone, median)",
+        "Time to the first answer (bash scripts/judge-demo.sh in a fresh clone, median of the"
+        " saved runs; the check reads the saved record and doesn't time it again)",
         [
             (
-                "Mac ({quickstart.mac.machine}), cache warm and cold, seconds",
+                "Mac ({quickstart.mac.machine}) at commit {quickstart.mac.warm.commit},"
+                " cache warm and cold, seconds",
                 "{quickstart.mac.warm.first_answer_seconds} and"
                 " {quickstart.mac.cold.first_answer_seconds}",
             ),
             (
-                "GitHub runner ({quickstart.github-ubuntu-24.04.machine}), warm and cold, seconds",
+                "GitHub runner ({quickstart.github-ubuntu-24.04.machine}) at commit"
+                " {quickstart.github-ubuntu-24.04.warm.commit}, warm and cold, seconds",
                 "{quickstart.github-ubuntu-24.04.warm.first_answer_seconds} and"
                 " {quickstart.github-ubuntu-24.04.cold.first_answer_seconds}",
             ),
@@ -172,7 +187,7 @@ def fact_tables(facts: dict[str, Any]) -> list[str]:
             keys = _keys(label) + _keys(template)
             proof = (
                 ", ".join(code(k) for k in dict.fromkeys(keys))
-                + f" in facts/FACTS.json, re-run by {VERIFY}"
+                + f" in facts/FACTS.json, checked by {VERIFY}"
             )
             out.append(
                 f"| {cell(_fill(label, facts))} | {cell(_fill(template, facts))} | {proof} |"
@@ -199,6 +214,9 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
     )
     if not pin:
         raise ValueError("pyproject.toml pins no relate-db version")
+    ledger = _script("claims_grep").parse_ledger(
+        (root / "claims" / "claims.yml").read_text(encoding="utf-8")
+    )
     vectors = read("vectors/random.json")
     if len(vectors["vectors"]) != vectors["count"]:
         raise ValueError("vectors/random.json holds a different count than it says")
@@ -206,7 +224,7 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
         _count(
             "Relate version pinned for the engine",
             lambda: pin[1],
-            code("grep -n 'relate-db==' pyproject.toml"),
+            code("sed -n 's/.*\"relate-db==\\([0-9.]*\\)\".*/\\1/p' pyproject.toml"),
         ),
         _count(
             "Engine digest (engine code, ontology and every Cypher file)",
@@ -217,7 +235,7 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
             ),
         ),
         _count(
-            "Cypher files in cypher/, the queries every client runs",
+            "Cypher files in cypher/, each one inside the engine digest",
             lambda: len(list((root / "cypher").glob("*.cypher"))),
             code("ls cypher/*.cypher | wc -l"),
         ),
@@ -229,7 +247,7 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
         _count(
             "Exit codes of everyheir holdings, one per verdict",
             lambda: len(HOLDINGS_EXITS),
-            code("grep -n '^EXIT_' src/everyheir/cli.py"),
+            code("grep -c '^EXIT_' src/everyheir/cli.py"),
         ),
         _count(
             "Entry tools served over MCP",
@@ -239,7 +257,9 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
         _count(
             "Made-up test families every client replays the same way",
             lambda: vectors["count"],
-            code("grep -n '\"count\"' vectors/random.json"),
+            code(
+                'python3 -c \'import json; print(json.load(open("vectors/random.json"))["count"])\''
+            ),
         ),
         _count(
             "Own-family test cases the page and both phones replay",
@@ -249,43 +269,33 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
                 '"web/tests/fixtures/own-family-vectors.json"))["cases"]))\''
             ),
         ),
+        _count("Claims ledger rows", lambda: len(ledger), code(LEDGER.format("1 for r in rows"))),
         _count(
-            "Claims ledger rows, each tied to a proof in code and a test",
-            lambda: len(
-                re.findall(
-                    r"(?m)^- id: ", (root / "claims" / "claims.yml").read_text(encoding="utf-8")
-                )
-            ),
-            code("grep -c '^- id: ' claims/claims.yml"),
+            "Of those, rows a named test checks (each other row says why it has none)",
+            lambda: sum(1 for row in ledger if row.get("test")),
+            code(LEDGER.format('1 for r in rows if r.get("test")')),
         ),
     ]
 
 
 def check_counts(root: Path, rows: list[tuple[str, str, str]]) -> None:
-    """Each count's proof command must print the same number: checked here without a shell."""
-    expect = {
-        "grep -c '\"code\":' docs/refusals.json": (root / "docs" / "refusals.json")
-        .read_text(encoding="utf-8")
-        .count('"code":'),
-        "grep -c '^- id: ' claims/claims.yml": len(
-            re.findall(r"(?m)^- id: ", (root / "claims" / "claims.yml").read_text(encoding="utf-8"))
-        ),
-        "grep -n '^EXIT_' src/everyheir/cli.py": len(
-            re.findall(
-                r"(?m)^EXIT_", (root / "src" / "everyheir" / "cli.py").read_text(encoding="utf-8")
-            )
-        ),
-        'grep -c \'"name": "\' src/everyheir/modeltest/tools.py': len(
-            re.findall(
-                r'"name": "',
-                (root / "src" / "everyheir" / "modeltest" / "tools.py").read_text(encoding="utf-8"),
-            )
-        ),
-    }
+    """Run each count's proof command in the repo: it must print the stated value and nothing
+    else."""
     for name, value, proof in rows:
-        command = proof.strip("`")
-        if command in expect and str(expect[command]) != value:
-            raise ValueError(f"{name}: {command} gives {expect[command]}, not {value}")
+        command = proof.strip("`").replace("\\|", "|")
+        run = subprocess.run(
+            ["bash", "-c", command],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=PROOF_TIMEOUT,
+        )
+        got = run.stdout.strip()
+        if run.returncode != 0 or got != value:
+            detail = got or run.stderr.strip()
+            raise ValueError(
+                f"{name}: {command} gives {detail!r} (exit {run.returncode}), not {value}"
+            )
 
 
 def primitives(root: Path) -> list[tuple[str, str, str, str]]:
