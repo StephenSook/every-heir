@@ -555,7 +555,11 @@ class OwnFamilyTest {
         val steps = vector().getJSONArray("steps").let { a -> List(a.length()) { a.getJSONObject(it) } }
         val names = steps.filter { it.getString("call") == "add_person" }
             .associate { it.getJSONObject("args").let { a -> a.getString("id") to a.getString("name") } }
-        val last = steps.last { it.getString("call") == "holdings" }.getJSONObject("expect").getJSONObject("owners")
+        // The holdings step right after the settle: the home tract once x has settled. The vector's
+        // later steps enter a second family on another tract.
+        val settleAt = steps.indexOfFirst { it.getString("call") == "settle" }
+        val last = steps.drop(settleAt + 1).first { it.getString("call") == "holdings" }
+            .getJSONObject("expect").getJSONObject("owners")
         val owners = last.keys().asSequence().associate { names.getValue(it) to last.getString(it) }
 
         store.open()
