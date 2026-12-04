@@ -108,7 +108,8 @@ def cypher_names() -> tuple[set[str], set[str], set[tuple[str, str]]]:
     labels: set[str] = set()
     types: set[str] = set()
     props: set[tuple[str, str]] = set()
-    for path in sorted((REPO_ROOT / "cypher").glob("*.cypher")):
+    # cypher/court/ too: its query runs on the court families' store, under the same ontology.
+    for path in sorted((REPO_ROOT / "cypher").rglob("*.cypher")):
         text = "\n".join(line.split("//", 1)[0] for line in path.read_text().splitlines())
         found_labels = re.findall(r"\(\s*\w*\s*:\s*([A-Z]\w*)", text)
         found_types = re.findall(r"\[\s*\w*\s*:\s*([A-Z][A-Z_]*)", text)

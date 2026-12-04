@@ -517,6 +517,7 @@ Stdout
 data/export is current
 store is current
 rules-only store is current
+court families store is current
 manifest is current
 ```
 
@@ -865,6 +866,22 @@ Reads the README and the file holding `bash scripts/judge-demo.sh`'s output. Wit
 
 Not run for this page: it reads a quick start's output from a file.
 
+## `scripts/loopback_copy.py`
+
+Copy the graph with relate pull and relate push over loopback HTTP, with no Neo4j.
+
+```bash
+uv run --frozen python -I -B scripts/loopback_copy.py
+```
+
+Serves a copy of `data/every-heir.rl` read-only on 127.0.0.1, pulls its passed-to subgraph, dry-runs a push into a second local server, pushes, and reads J. C. Reed's share back. Both servers stop before it exits. Needs the relate CLI 1.5.0.
+
+- Exit `0` means every step passed.
+- Exit `1` means a step failed, or the relate CLI is missing.
+- Exit `2` means the arguments are invalid.
+
+Not run for this page: it starts two local relate servers.
+
 ## `scripts/main_green.py`
 
 Ask GitHub whether the required checks passed for a commit.
@@ -1174,7 +1191,7 @@ Stdout
 ```text
  1 yes embedded open: src/everyheir/engine.py
  2 yes CLI with JSON output: README.md
- 3 yes committed single-file store: scripts/judge-demo.sh
+ 3 yes committed single-file store: cypher/court/eras_across_families.cypher
  4 yes constraints and indexes: cypher/store_constraints.cypher
  5 yes graph types (the ontology, applied): cypher/ontology_apply.cypher
  6 yes multi-hop and quantified paths: cypher/baseline_descendants.cypher
@@ -1189,14 +1206,14 @@ Stdout
 15 yes MCP driven by an agent host: web/src/ui/JudgePage.tsx
 16 yes agent skill: README.md
 17 yes Bolt or HTTP: README.md
-18 no  pull and push: -
+18 yes pull and push: README.md
 19 yes WASM in a page: web/src/engine/edit-facts.ts
 20 no  extensions: -
 21 no  markdown vault: -
 22 no  Arrow or pandas handoff: -
 23 no  read-only follower: -
 24 no  safe mode used on purpose: -
-14 of 24 capability families on the judged path: 12 in code, 2 only in the README's command lines
+15 of 24 capability families on the judged path: 12 in code, 3 only in the README's command lines
 ```
 
 ## `scripts/relate_forward.sh`
