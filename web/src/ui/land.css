@@ -310,8 +310,18 @@ main p.land-stopped-band {
 .family-chart > div:nth-of-type(2) button[data-replay-line]::after { animation-delay: 60ms; }
 @keyframes replay-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .family button[aria-expanded="true"] { border-color: var(--ink); background: var(--lime); }
-/* A card on the loop a refused edit would close: a dashed frame, and Loop in words. */
-.family button[data-loop] { outline: 3px dashed var(--ink); outline-offset: -6px; }
+/* A card on the loop a refused edit would close: a dashed frame, and Loop in words. The frame is
+   drawn inside the card, so the focus outline stays free to show focus. */
+.family button[data-loop]::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 3px dashed var(--ink);
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  .family button[data-loop]::before { border-color: CanvasText; }
+}
 .family-card-value { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); }
 .family small,
 .family strong { font: 500 var(--fs-micro) / 1.25 var(--mono); }
