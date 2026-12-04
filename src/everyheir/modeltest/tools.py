@@ -181,6 +181,8 @@ class Session:
     def __init__(self, book: RuleBook) -> None:
         self.book = book
         self.fixes = {r["code"]: r["fix"] for r in refusals.table(book=book)}
+        # The tools reply with the fixes the model test was registered with.
+        self.fixes |= {code: fix for code, (_, fix) in refusals.REGISTERED_WORDING.items()}
         self.fixes |= {code: fix for code, (_, fix) in TOOL_CODES.items()}
         self.entry = Graph.new(book=book)
         self.raw: dict[str, Any] = {

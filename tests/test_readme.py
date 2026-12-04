@@ -502,6 +502,8 @@ def test_the_unused_relate_families_are_the_ones_the_footprint_finds_unused() ->
     assert walked > 100
     unused = [f.name for f in footprint.FAMILIES if not found.get(f.number)]
     used = [f.name for f in footprint.FAMILIES if found.get(f.number)]
+    code = footprint.in_code(found)
+    commands = [f.name for f in footprint.FAMILIES if found.get(f.number) and f.number not in code]
     (paragraph,) = [
         p for p in text().split("\n\n") if p.startswith("`scripts/relate_footprint.py` finds ")
     ]
@@ -509,12 +511,15 @@ def test_the_unused_relate_families_are_the_ones_the_footprint_finds_unused() ->
     total = len(footprint.FAMILIES)
     assert flat.startswith(
         f"`scripts/relate_footprint.py` finds {len(used)} of Relate's {total} capability families"
+        f" on the judged path: {len(code)} in the code, and {len(commands)}, "
+        + " and ".join(commands)
+        + ", only in README commands a test runs."
     )
     assert len(unused) == total - len(used) and unused
     for name in unused:
         assert name in flat, name
     for name in used:
-        assert name not in flat, name
+        assert (name in flat) == (name in commands), name
 
 
 def test_the_readme_never_offers_the_cli_for_a_personal_family() -> None:

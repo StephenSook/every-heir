@@ -107,9 +107,9 @@ was before the runs.
   physical, not a Simulator.
 - Build tested: the Debug app and UI test runner from `d0786f2`, the source of uploaded build 8,
   signed for development. The phone read the app back as 1.1 (8).
-- Command: `research/build/device-pass-2026-12-03/run-i47-build8.sh`, which checks the app source
-  equals `d0786f2` and runs `ios/scripts/device-test-ios.sh <key> <udid>
-  EveryHeirUITests/ThreeScreensUITests EveryHeirUITests/OwnFamilyUITests` once.
+- Command: once the app source was checked equal to `d0786f2`,
+  `ios/scripts/device-test-ios.sh <key> <udid> EveryHeirUITests/ThreeScreensUITests
+  EveryHeirUITests/OwnFamilyUITests`, run once.
 - Result: 11 of 11 passed (`device-test-20261203-124414.xcresult`): the 7 ThreeScreensUITests and
   the 4 OwnFamilyUITests, in one run with no retry.
 - Left on the phone: the UI-test runner was uninstalled. The Debug app, read back as 1.1 (8),
@@ -121,9 +121,9 @@ was before the runs.
   listed as available. The result bundle names that phone, physical, not a Simulator.
 - Build tested: the Debug app and UI test runner from `cf6a898`, the source of build 9, signed
   for development. The phone read the app back as 1.1 (9).
-- Command: `research/build/device-pass-2026-12-03/run-i47-build9.sh`, which checks the app source
-  equals `cf6a898` and runs `ios/scripts/device-test-ios.sh <key> <udid>
-  EveryHeirUITests/ThreeScreensUITests EveryHeirUITests/OwnFamilyUITests` once.
+- Command: once the app source was checked equal to `cf6a898`,
+  `ios/scripts/device-test-ios.sh <key> <udid> EveryHeirUITests/ThreeScreensUITests
+  EveryHeirUITests/OwnFamilyUITests`, run once.
 - Result: 12 of 12 passed (`device-test-20261203-143329.xcresult`): the 8 ThreeScreensUITests and
   the 4 OwnFamilyUITests, in one run with no retry.
 - Left on the phone: the UI-test runner was uninstalled. The Debug app, read back as 1.1 (9),
@@ -135,9 +135,9 @@ was before the runs.
   listed as available. The result bundle names that phone, physical, not a Simulator.
 - Build tested: the Debug app and UI test runner from `919c6b7`, the source of build 10, signed
   for development. The phone read the app back as 1.1 (10).
-- Command: `research/build/device-pass-2026-12-03/run-i47-build10.sh`, which checks the app source
-  equals `919c6b7` and runs `ios/scripts/device-test-ios.sh <key> <udid>
-  EveryHeirUITests/ThreeScreensUITests EveryHeirUITests/OwnFamilyUITests` once.
+- Command: once the app source was checked equal to `919c6b7`,
+  `ios/scripts/device-test-ios.sh <key> <udid> EveryHeirUITests/ThreeScreensUITests
+  EveryHeirUITests/OwnFamilyUITests`, run once.
 - A first run (`device-test-20261203-183605.xcresult`) does not count: a video in picture in
   picture from another app covered the top of the screen, and the 5 tests that tap there failed.
   The rerun began after it was closed.

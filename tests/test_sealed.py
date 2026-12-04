@@ -57,8 +57,8 @@ def test_the_pin_is_the_record_at_the_seal_commit() -> None:
 
 
 # gigger-v-white's 1989 death refused at the reveal because no one had read the 1985 era. The
-# 1982 and 1985 eras were read and person-checked on 2026-12-03, so it settles now: its graph
-# figures, verdicts and codes move, and its court figures don't.
+# 1982 and 1985 eras were read and given a recorded check on 2026-12-03, so it settles now: its
+# graph figures, verdicts and codes move, and its court figures don't.
 SETTLED_SINCE_REVEAL = {"gigger-v-white"}
 
 

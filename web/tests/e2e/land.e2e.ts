@@ -341,6 +341,9 @@ finally:
   // from this origin (source-pages.e2e covers it). Nothing else may be requested after ready.
   const sourcePages = await page.evaluate(() => new URL('source-pages.json', document.baseURI).href);
   expect(requests.slice(before).filter((url) => url !== sourcePages)).toEqual([]);
+  // Opening the path scrolls the bar under the sticky header, smoothly. The axe check reads a
+  // control the header half covers mid-scroll as too small, so it runs from the top of the page.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await expectAccessible(page, testInfo);
 });
 

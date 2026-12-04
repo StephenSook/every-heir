@@ -394,8 +394,8 @@ class Graph:
         # The row db.ontology.apply() returned when this graph was made; None for a store
         # opened read-only, which carries its ontology in-band.
         self.applied: dict[str, Any] | None = None
-        # Release (the default) settles only under eras a person has checked. Development also
-        # runs machine-verified eras, and every settlement says it was not person-checked.
+        # Release (the default) settles only under eras with a recorded check. Development also
+        # runs machine-verified eras, and every settlement says when its era has no such check.
         self.development = development
 
     @classmethod
@@ -999,7 +999,7 @@ class Graph:
                 "unverified_survivorship_rule", f"rule {rule.id} is not verified: {problems}"
             )
         if not rule.person_checked and not self.development:
-            problems = "; ".join(rule.person_problems) or "not person-checked"
+            problems = "; ".join(rule.person_problems) or "no recorded check"
             return Reason(
                 "not_person_checked",
                 f"rule {rule.id} has no recorded check that still counts: {problems}",
@@ -1110,7 +1110,7 @@ class Graph:
             problems = "; ".join(era.problems) or "not verified"
             return Reason("unverified_era", f"rule era {era.id} is not verified: {problems}")
         if not (era.person_checked and found["person_checked"]) and not self.development:
-            problems = "; ".join(era.person_problems) or "not person-checked"
+            problems = "; ".join(era.person_problems) or "no recorded check"
             return Reason(
                 "not_person_checked",
                 f"rule era {era.id} has no recorded check that still counts: {problems}",

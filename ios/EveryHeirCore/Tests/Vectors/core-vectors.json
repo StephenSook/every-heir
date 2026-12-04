@@ -5292,7 +5292,7 @@
        "id": "ga-1968-gap",
        "person_checked": false,
        "person_problems": [
-        "no person has checked quotes ['act-approved', 'seymour-date']"
+        "no recorded check covers quotes ['act-approved', 'seymour-date']"
        ],
        "problems": [],
        "quote_ids": [
@@ -5873,7 +5873,7 @@
        "id": "ga-1968-gap",
        "person_checked": false,
        "person_problems": [
-        "no person has checked quotes ['act-approved', 'seymour-date']"
+        "no recorded check covers quotes ['act-approved', 'seymour-date']"
        ],
        "problems": [],
        "quote_ids": [
@@ -20454,7 +20454,7 @@
    "family": "survivorship-unverified"
   }
  ],
- "engine_sha256": "e3dfa05ddd70c2865ed5bdc381356f9b011a1db66a1ba1579b810202847ed900",
+ "engine_sha256": "3f1d0210abd952ddbfed7aa2aa3b421c13565bb0fcfd65f755385421014197b6",
  "generator": "ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py",
  "int64_max": "9223372036854775807",
  "rationals": {

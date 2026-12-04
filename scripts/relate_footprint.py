@@ -102,6 +102,16 @@ def footprint(root: Path) -> tuple[dict[int, list[str]], int]:
     return dict(sorted(found.items())), len(names)
 
 
+def in_code(found: dict[int, list[str]]) -> set[int]:
+    """The families with a hit outside the README: code a judge runs, not a command line they
+    read. The rest are only in the README's command lines."""
+    return {
+        number
+        for number, hits in found.items()
+        if any(not h.startswith("README.md:") for h in hits)
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("root", nargs="?", default=str(Path(__file__).resolve().parents[1]))
@@ -118,7 +128,11 @@ def main(argv: list[str] | None = None) -> int:
         if hits:
             where = "\n    ".join(hits) if args.list else f"{hits[0]} (+{len(hits) - 1} more)"
         print(f"{family.number:2} {'yes' if hits else 'no ':3} {family.name}: {where}")
-    print(f"{len(found)} of 24 capability families on the judged path (walked {walked} files)")
+    code = in_code(found)
+    print(
+        f"{len(found)} of 24 capability families on the judged path (walked {walked} files):"
+        f" {len(code)} in code, {len(found) - len(code)} only in the README's command lines"
+    )
     if len(found) < args.min:
         print(f"FAIL fewer than {args.min} families")
         return 1
