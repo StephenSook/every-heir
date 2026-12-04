@@ -206,6 +206,50 @@ class FromEmptyTest {
     }
 
     @Test
+    fun spouseBornAfterTheDeathIsRefusedByNameAndDate() = withRulesOnlyCopy { db ->
+        // No phone screen takes a spouse's birth date, so the vector's calls are entered below the form.
+        val vector = vector("vectors/own-family-vectors.json").getJSONObject("cases").getJSONObject("spouse_born_after")
+        val entries = vector.getJSONArray("entries").objects().map { requireNotNull(it.entry()) }
+        val tract = entries.filterIsInstance<StoreRunner.Entry.Holding>().single().holding.tract
+        for (entry in entries) {
+            val reason = runner.enter(db, entry)
+            assertNull("$entry: ${reason?.message}", reason)
+        }
+
+        val deaths = runner.settleAll(db, tract)
+        val expected = vector.getJSONArray("settled").objects()
+        assertEquals(expected.map { it.text("person") }, deaths.map { it.person })
+        for ((want, death) in expected.zip(deaths)) {
+            if (want.has("refused_codes")) {
+                val refused = death.outcome as? Outcome.Refused ?: throw AssertionError("${death.person}: ${death.outcome}")
+                val codes = want.getJSONArray("refused_codes")
+                assertEquals(death.person, List(codes.length()) { codes.getString(it) }, refused.reasons.map { it.code })
+                // The engine's sentence for this vector (Graph.settle on the same calls). The date comes
+                // from the spouses read's born_from, so a row that drops it would say "on None".
+                assertEquals(
+                    listOf("spouse of a was born on 2011-01-01, after child a died"), refused.reasons.map { it.message },
+                )
+            } else {
+                val plan = (death.outcome as? Outcome.Ok)?.value ?: throw AssertionError("${death.person}: ${death.outcome}")
+                assertEquals(death.person, want.text("era"), plan.eraId)
+                assertEquals(
+                    death.person, want.getJSONObject("shares").fractions(),
+                    plan.shares.associate { it.heir to it.share.toString() },
+                )
+            }
+        }
+        assertTrue("the refused death is compared", expected.any { it.has("refused_codes") })
+
+        val owners = vector.getJSONObject("owners")
+        db.connect().use { conn ->
+            for (date in owners.keys()) {
+                val actual = runner.owners(conn, tract, requireNotNull(civilDate(date)))
+                assertEquals(date, owners.getJSONObject(date).fractions(), actual.associate { it.id to "${it.num}/${it.den}" })
+            }
+        }
+    }
+
+    @Test
     fun everyFromEmptyStepMatchesTheEngine() {
         val vector = vector()
         assertEquals("test fixture, not evidence", vector.text("label"))

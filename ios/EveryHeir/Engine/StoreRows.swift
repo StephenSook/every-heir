@@ -109,14 +109,18 @@ struct CitedQuoteRow: Decodable, Equatable, Sendable {
     let url: String
 }
 
-/// A `spouses` row.
+/// A `spouses` row. The birth range names a spouse born after the death in its refusal.
 struct SpouseRow: Decodable, Sendable {
     let id: String
     let name: String
     let sex: String?
+    let born_from: StoreDate?
+    let born_to: StoreDate?
     let status: String
 
-    var kin: Kin { Kin(id: id, name: name, status: status, sex: sex) }
+    var kin: Kin {
+        Kin(id: id, name: name, status: status, sex: sex, bornFrom: born_from?.civil, bornTo: born_to?.civil)
+    }
 }
 
 /// A `descendants` row.

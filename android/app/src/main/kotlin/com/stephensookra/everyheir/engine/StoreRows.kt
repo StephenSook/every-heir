@@ -49,7 +49,11 @@ private fun Row.era() = Era(
     },
 )
 
-internal fun Row.spouse() = Kin(text("id"), text("name"), text("status"), sex = optionalText("sex"))
+// The birth range names a spouse born after the death in its refusal.
+internal fun Row.spouse() = Kin(
+    text("id"), text("name"), text("status"), sex = optionalText("sex"), bornFrom = day("born_from"),
+    bornTo = day("born_to"),
+)
 
 internal fun Row.descendant() = Kin(
     text("id"), text("name"), text("status"), optionalText("parent"), Math.toIntExact(integer("depth")),

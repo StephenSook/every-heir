@@ -8,10 +8,15 @@ public struct Kin: Equatable, Sendable {
     public let depth: Int
     public let sex: String?
     public let birthUnrecorded: Bool
+    /// A spouse's recorded birth range, as the `spouses` read returns it (`born_from`,
+    /// `born_to`): the refusal for a spouse born after the death names it. Nil for descendants.
+    public let bornFrom: CivilDate?
+    public let bornTo: CivilDate?
 
     public init(
         id: String, name: String, status: String, parent: String? = nil, depth: Int = 0,
-        sex: String? = nil, birthUnrecorded: Bool = false
+        sex: String? = nil, birthUnrecorded: Bool = false, bornFrom: CivilDate? = nil,
+        bornTo: CivilDate? = nil
     ) {
         self.id = id
         self.name = name
@@ -20,11 +25,13 @@ public struct Kin: Equatable, Sendable {
         self.depth = depth
         self.sex = sex
         self.birthUnrecorded = birthUnrecorded
+        self.bornFrom = bornFrom
+        self.bornTo = bornTo
     }
 
     func with(status: String) -> Kin {
         Kin(id: id, name: name, status: status, parent: parent, depth: depth, sex: sex,
-            birthUnrecorded: birthUnrecorded)
+            birthUnrecorded: birthUnrecorded, bornFrom: bornFrom, bornTo: bornTo)
     }
 }
 

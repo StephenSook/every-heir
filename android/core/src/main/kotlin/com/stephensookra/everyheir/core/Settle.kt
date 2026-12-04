@@ -200,7 +200,15 @@ object Settle {
         descendants: List<Kin>,
         decedent: String,
     ): Pair<Kin?, List<Reason>> {
-        val reasons = spouses.filter { it.status == "unclear" }.map { unclear(it.name, name) }.toMutableList()
+        // Spouse by spouse, as the engine checks them: one born after the death, then one whose
+        // survival the record cannot show.
+        val reasons = spouses.mapNotNull {
+            when (it.status) {
+                "born_after" -> spouseBornAfter(it, name)
+                "unclear" -> unclear(it.name, name)
+                else -> null
+            }
+        }.toMutableList()
         val surviving = spouses.filter { it.status == "survives" }
         if (surviving.size > 1) {
             val who = surviving.joinToString(", ") { it.name }
@@ -325,6 +333,16 @@ object Settle {
     fun notOne(name: String) = Reason("shares_do_not_sum", "the shares for $name's death do not add up to exactly 1")
 
     private fun noDeathDate(name: String) = refuse("no_death_date", "$name has no recorded date of death")
+
+    // The engine's spouse_born_after sentence: "on" one birth day, or "between" the range's ends.
+    // Python reads the range only when born_from is set and prints a missing end as None; the read
+    // sets born_after only when born_from is set.
+    private fun spouseBornAfter(spouse: Kin, decedent: String): Reason {
+        val first = spouse.bornFrom?.toString() ?: "None"
+        val last = if (spouse.bornFrom == null) "None" else spouse.bornTo?.toString() ?: "None"
+        val whenBorn = if (first == last) "on $first" else "between $first and $last"
+        return Reason("spouse_born_after", "${spouse.name} was born $whenBorn, after $decedent died")
+    }
 
     private fun unclear(who: String, decedent: String) = Reason(
         "survivorship_unclear",

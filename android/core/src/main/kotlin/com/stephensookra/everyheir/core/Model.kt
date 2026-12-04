@@ -24,6 +24,10 @@ data class Kin(
     val depth: Int = 0,
     val sex: String? = null,
     val birthUnrecorded: Boolean = false,
+    // A spouse's recorded birth range, as the spouses read returns it (born_from, born_to): the
+    // refusal for a spouse born after the death names it. Null for descendants.
+    val bornFrom: CivilDate? = null,
+    val bornTo: CivilDate? = null,
 )
 
 data class SpouseRule(

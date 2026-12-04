@@ -42,6 +42,7 @@ final class OwnFamilyGenerationTests: XCTestCase {
         struct Args: Decodable {
             let id: String?
             let name: String?
+            let born: [String]?
             let died: [String]?
             let spouse_election: String?
             let alive_on: String?
@@ -179,14 +180,16 @@ final class OwnFamilyGenerationTests: XCTestCase {
         let vectors = try load()
         let labels = vectors.cases.keys.sorted()
         XCTAssertTrue(labels.contains("widows_dower_1950"))
-        // The form takes one date per heir. A case where one person has both a death range and
-        // an alive date is checked below the form instead, in FromEmptyTests. Name the skipped
-        // cases, so a new one cannot drop out of this test unnoticed.
+        // The form takes one date per heir and no birth date. A case where one person has both a
+        // death range and an alive date, or a birth date (a spouse born after the death), is
+        // checked below the form instead, in FromEmptyTests. Name the skipped cases, so a new one
+        // cannot drop out of this test unnoticed.
         let belowForm = labels.filter { label in
-            vectors.cases[label]?.entries.contains { $0.call == .person && $0.args.died != nil && $0.args.alive_on != nil }
-                ?? false
+            vectors.cases[label]?.entries.contains {
+                $0.call == .person && ($0.args.born != nil || ($0.args.died != nil && $0.args.alive_on != nil))
+            } ?? false
         }
-        XCTAssertEqual(belowForm, ["child_range_starts_first"])
+        XCTAssertEqual(belowForm, ["child_range_starts_first", "spouse_born_after"])
         for label in labels where !belowForm.contains(label) {
             let (session, vector) = try await verify(label)
             let names = try vector.entries.filter { $0.call == .person }.map {

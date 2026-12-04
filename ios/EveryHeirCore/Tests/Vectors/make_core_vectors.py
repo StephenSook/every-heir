@@ -551,6 +551,45 @@ def test_families(book: RuleBook) -> list[tuple[str, Recording, list[str]]]:
         ),
         ["parent"],
     )
+    # A spouse born after the death is refused, on one birth day or across a range. The second
+    # family also has a spouse with no dates and two who survived, so the order of the reasons
+    # (spouse by spouse, then the two-spouses check) is checked too.
+    add(
+        "1998-spouse-born-after",
+        family(
+            book,
+            [
+                dead("parent", "2005-07-07", sex="M"),
+                alive("spouse", sex="F", born="2006-01-01"),
+                alive("child-1"),
+            ],
+            kids("parent", "child-1"),
+            [("parent", "spouse")],
+        ),
+        ["parent"],
+    )
+    add(
+        "1998-spouse-born-after-range-and-others",
+        family(
+            book,
+            [
+                dead("parent", "2005-07-07", sex="M"),
+                alive("spouse-1", sex="F", born=("2005-07-08", "2006-03-31")),
+                {"id": "spouse-2", "sex": "F"},
+                alive("spouse-3", sex="F"),
+                alive("spouse-4", sex="F"),
+                alive("child-1"),
+            ],
+            kids("parent", "child-1"),
+            [
+                ("parent", "spouse-1"),
+                ("parent", "spouse-2"),
+                ("parent", "spouse-3"),
+                ("parent", "spouse-4"),
+            ],
+        ),
+        ["parent"],
+    )
     add(
         "1998-birth-unrecorded-assumption",
         family(
