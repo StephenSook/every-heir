@@ -164,3 +164,31 @@ def test_two_families_sharing_an_id_are_refused_before_anything_is_built(
     with pytest.raises(store.StoreError, match=f"{kind} '{shared}' is in both {first['id']} and"):
         court_store.build_folder([first, second, *rest], load_rules(), tmp_path / "store")
     assert not (tmp_path / "store").exists()
+
+
+def test_a_family_with_no_export_is_named() -> None:
+    without = [doc for doc in docs() if doc["family_id"] != "brittain-bros-v-davis"]
+    found = court_store.problems(STORE, without, families(), load_rules())
+    assert "data/court-families.rl brittain-bros-v-davis has no export" in found
+
+
+def test_a_build_that_settles_a_family_differently_writes_nothing(tmp_path: Path) -> None:
+    if shutil.which("relate") is None:
+        pytest.skip("The relate CLI is not on PATH. CI installs it.")
+    changed = docs()
+    refused = next(doc for doc in changed if any(d["codes"] for d in doc["deaths"]))
+    refused["deaths"] = []
+    dest = tmp_path / "court.rl"
+    with pytest.raises(store.StoreError, match=f"settles {refused['family_id']} differently"):
+        court_store.build(families(), load_rules(), dest, changed)
+    assert not dest.exists()
+
+
+def test_a_family_id_used_twice_is_refused(tmp_path: Path) -> None:
+    first, second, *rest = families()
+    renamed = json.loads(json.dumps(second))
+    renamed["id"] = first["id"]
+    assert f"family id {first['id']!r} is used twice" in court_store.shared_ids([first, renamed])
+    with pytest.raises(store.StoreError, match="is used twice"):
+        court_store.build_folder([first, renamed, *rest], load_rules(), tmp_path / "store")
+    assert not (tmp_path / "store").exists()

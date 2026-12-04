@@ -3,7 +3,8 @@ them (cypher/court/eras_across_families.cypher).
 
 Every family file's people, links and holdings go into one graph, and then each family's deaths
 are settled in its file's order, as its own export settles them. Two families sharing a person or
-tract id would merge, so the build refuses that before it starts. Each family's land and people
+tract id can't share one graph (a tract would merge, a person is refused), so the build refuses
+that before it starts, and a family id used twice too. Each family's land and people
 form their own part of the graph, so the store answers each family exactly as that family's
 export does. The check proves it: each family's deaths, refusal codes included, match its export,
 and so do its owners at every as-of date.
@@ -53,12 +54,17 @@ def enter(graph: Graph, raw: dict[str, Any]) -> None:
 
 
 def shared_ids(families: list[dict[str, Any]]) -> list[str]:
-    """Each person or tract id that two families both use. One graph would merge them."""
+    """Each family id used twice, and each person or tract id two families both use. In one graph
+    a repeated tract merges and a repeated person is refused as duplicate_person."""
     found: list[str] = []
     people: dict[str, str] = {}
     tracts: dict[str, str] = {}
+    seen: set[str] = set()
     for raw in families:
         family = str(raw["id"])
+        if family in seen:
+            found.append(f"family id {family!r} is used twice")
+        seen.add(family)
         ids = [("person", str(p["id"]), people) for p in raw["people"]]
         ids += [("tract", t, tracts) for t in sorted({str(h["tract"]) for h in raw["holdings"]})]
         for kind, id, first in ids:
@@ -86,12 +92,38 @@ def build_folder(
     return settled
 
 
-def build(families: list[dict[str, Any]], book: RuleBook, dest: Path) -> None:
-    """Write the court families' store to dest, one .rl file."""
+def replay_problems(
+    settled: dict[str, list[dict[str, Any]]],
+    docs: list[dict[str, Any]],
+    families: list[dict[str, Any]],
+) -> list[str]:
+    """How a build's replayed deaths differ from the exports: a family with no export or an
+    export with no family, or a family whose deaths, refusal codes included, differ."""
+    ids = sorted(str(raw["id"]) for raw in families)
+    exported = sorted(str(doc["family_id"]) for doc in docs)
+    found = [f"{id} has no export" for id in sorted(set(ids) - set(exported))]
+    found += [f"the export {id} has no family" for id in sorted(set(exported) - set(ids))]
+    if len(exported) != len(set(exported)):
+        found.append("an export is given twice")
+    found += [
+        f"settles {doc['family_id']} differently from its export"
+        for doc in docs
+        if settled.get(str(doc["family_id"])) != doc["deaths"]
+    ]
+    return found
+
+
+def build(
+    families: list[dict[str, Any]], book: RuleBook, dest: Path, docs: list[dict[str, Any]]
+) -> None:
+    """Write the court families' store to dest, one .rl file. Nothing is written when the build
+    settles some family differently from its export."""
     cli = store._new_rl(dest)
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp) / "store"
-        build_folder(families, book, folder)
+        settled = build_folder(families, book, folder)
+        if found := replay_problems(settled, docs, families):
+            raise store.StoreError("the court families' store " + "; ".join(found))
         store._clone(folder, dest, cli)
 
 
@@ -117,9 +149,7 @@ def problems(
         with tempfile.TemporaryDirectory() as tmp:
             settled = build_folder(families, book, Path(tmp) / "store")
             found += [
-                f"{store.shown(path)} settles {doc['family_id']} differently from its export"
-                for doc in docs
-                if settled.get(doc["family_id"]) != doc["deaths"]
+                f"{store.shown(path)} {line}" for line in replay_problems(settled, docs, families)
             ]
             found += store._differences(Path(tmp) / "store", path, store.shown(path))
     return found
@@ -136,5 +166,5 @@ def stage_if_stale(
     if not problems(path, docs, families, book):
         return None
     built = stage / path.name
-    build(families, book, built)
+    build(families, book, built, docs)
     return built
