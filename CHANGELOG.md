@@ -4997,3 +4997,9 @@ One entry per change: what changed, why, and how it was checked.
   - The fact sheet gains a section for it.
 - Why: from the orchestrator's queue (Klarbefund), with the wording it approved. It leads with the family where the graph matters, because a total over five families blurs the point when four have one death each.
 - Checked: `tests/test_flat_lookup.py` recounts everything from the exports, independently of `make_facts.py`, and checks the FACTS keys, the rendered block and the exact sentence. It failed first, then passed. `verify.py` exits 0, and the results-block, facts, fact-sheet and README tests pass (86).
+
+### An e2e that measures a heavy query in the Ask box
+
+- What: `web/tests/e2e/ask-runaway.e2e.ts` types two heavy read-only queries into the Judge page's Ask box: an unbounded variable-length path count and a four-way cartesian count over every node. Each must show a result or an alert within 10 s, and a simple person count must then work in the same page. Each run records its time and what the page said.
+- Why: from the orchestrator's queue. The worker client runs one request at a time, so a query that never ends would leave the Ask box stuck. This commit only measures. A timeout, a Stop control and a restarted worker follow only if a query hangs.
+- Checked: Node is blocked here, so the orchestrator runs this e2e after a build and records the times.
