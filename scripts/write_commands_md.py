@@ -703,7 +703,7 @@ def section(command: Command) -> str:
             )
         elif stdout and result.returncode == 0 and command.name == "scripts/relate_footprint.py":
             stdout = re.sub(r"(?m):\d+ \(\+\d+ more\)$", "", stdout)
-            stdout = re.sub(r"(?m) \(walked \d+ files\)$", "", stdout)
+            stdout = re.sub(r"(?m) \(walked \d+ files\)(?=:|$)", "", stdout)
             parts.append(
                 "The output shows the first path for each feature in use. "
                 "It omits line numbers, extra match counts and the file count. "

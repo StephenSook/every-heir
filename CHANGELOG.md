@@ -5525,3 +5525,11 @@ One entry per change: what changed, why, and how it was checked.
 - What: the README's "What leaves this device" table says the web page's check, `web/tests/e2e/network.e2e.ts`, is in the browser suite, which runs before each merge, and that CI doesn't run it yet.
 - Why: the plan audit found the row read as if CI ran it, and no CI job runs the browser suite.
 - Checked: `tests/test_readme.py` passes, so the paths the table names still exist.
+
+### Keep the model test's registered wording, and the command guide's file count out
+
+- What:
+  - `src/everyheir/refusals.py` keeps, in `REGISTERED_WORDING`, the `not_person_checked` reason and fix the model test was registered with. Its prompts (`src/everyheir/modeltest/facts.py`) and tool replies (`tools.py`) use them, so they stay as they were sent, and the catalog uses the new wording.
+  - `scripts/write_commands_md.py` drops the footprint's file count where the line now goes on past it.
+- Why: changing the code's wording changed the prompts the model test sends, and the registration checks caught it. The footprint's new line ran on past the file count, so the command guide kept a count that changes with the checkout.
+- Checked: `tests/test_modeltest_offline.py`, `tests/test_run_inputs.py`, `tests/test_record_schedule.py`, `tests/test_what_if.py`, `tests/test_commands_doc_stability.py`, `tests/test_check_wording.py` and `tests/test_refusals.py` pass.

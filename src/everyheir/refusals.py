@@ -22,6 +22,16 @@ OUTPUT = "docs/refusals.json"
 NO_FAMILY_FIX = "Nothing you can add changes this."
 ALIVE_FIX = "Add a date when they were known to be alive, if the record shows one."
 
+# The wording the model test was registered with (d897c19), where a code's wording changed since.
+# Its prompts and tool replies were sent with these words, so they keep them. Everything else,
+# the catalog included, uses WORDING.
+REGISTERED_WORDING: dict[str, tuple[str, str]] = {
+    "not_person_checked": (
+        "A person has not checked this rule's quotes yet, so results do not use it.",
+        NO_FAMILY_FIX + " A person has to check the rule first.",
+    ),
+}
+
 # code -> (reason, fix)
 WORDING: dict[str, tuple[str, str]] = {
     "all_children_predeceased": (
