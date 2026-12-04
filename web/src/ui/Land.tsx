@@ -410,10 +410,12 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     asof={worksheetToday ? today : displayDate} edited={edited}
     snapshot={worksheetToday ? todayResult?.snapshot : snapshot} failed={!!todayResult && !todayResult.snapshot} /></>;
 
+  // People on any loop a refused edit on screen would close, framed on the family cards.
+  const looped = new Set(notices.flatMap(({ refusal }) => refusal.detail.loop?.ids ?? []));
   const feedback = <>
     {editFailed && <p role="alert">The edit did not replay. Shares stayed the same.</p>}
     {notices.map(({ id, refusal, name }) => <RefusalToast key={id} refusal={refusal}
-      name={name} dismiss={() => dismissNotice(id)} />)}
+      name={name} names={names} dismiss={() => dismissNotice(id)} />)}
   </>;
   const hasLateHeir = names.has(lateHeirId);
   function answerLateHeir(eligible: Eligibility) {
@@ -488,7 +490,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       finishCrossing={finishCrossing} refusal={unclear ? <AsOfRefusal snapshot={snapshot} people={people} /> : undefined}
       signatures={<SignatureList snapshot={snapshot} people={people} beforeDeaths={atStart} />}
       family={(patterns) => <FamilyCards facts={facts} asof={snapshot.asof} rows={rows} patterns={patterns} newHeir={comparison?.newHeir}
-        selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} choose={unclear ? undefined : selectOwner} />}
+        selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} looped={looped}
+        choose={unclear ? undefined : selectOwner} />}
       path={!unclear && selected && <PathView key={selected} owner={selected} snapshot={snapshot}
         tracts={facts.tracts} names={names} person={people.get(selected)}
         childLinks={privateFamily ? facts.child_of : undefined}
