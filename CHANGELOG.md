@@ -4785,3 +4785,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `expected_row` in `scripts/mcp_ask.py` now reads J. C. Reed's row on the README's date from `data/export/reed-v-norman.json`. The day before, it ran the same holdings query as the server.
 - Why: from the Codex review of PR #55. Both sides ran `holdings.cypher`, so a query that changed the path count to 1 changed both and passed. `build_store.py --check` ties the committed export to the store, so it's an independent reading.
 - Checked: a new test fails `Graph.open` and still gets 5/8 by 2 paths, then gets nothing for 1890. It failed first, then passed. The MCP-ask tests pass (4).
+
+### A missing file that isn't committed gets no restore step
+
+- What: `store.missing` offers `git checkout -- <file>` only for a file the manifest pins. Any other path is named alone. `store.problems` names the path it was given.
+- Why: from the Codex review of PR #55. `store.problems` on an absent copy said `data/every-heir.rl` was missing and told you to check it out, which could throw away local changes to the wrong file.
+- Checked: a new test in `tests/test_missing_store.py` covers an uncommitted repo path, a path outside the repo and `store.problems`. It failed first, then passed, with the store tests.

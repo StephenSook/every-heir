@@ -46,10 +46,14 @@ class StoreError(RuntimeError):
 
 
 def missing(path: Path, root: Path = REPO_ROOT) -> str:
-    """The message for a committed file that isn't there, with the step that brings it back."""
+    """The message for a file that isn't there. A committed file (one the manifest pins) gets the
+    step that brings it back. Any other path is named alone."""
     if not path.is_relative_to(root):
         return f"{path} is missing"
     name = path.relative_to(root).as_posix()
+    committed = {p.relative_to(root).as_posix() for p in manifest_paths(root)}
+    if name not in committed:
+        return f"{name} is missing"
     return f"{name} is missing: restore it with `git checkout -- {name}`"
 
 
@@ -222,7 +226,7 @@ def problems(
     given the family and the rules, it holds other nodes, relationships, constraints or
     ontology than a rebuild from ontology/every-heir.yaml."""
     if not path.is_file():
-        return [missing(STORE)]
+        return [missing(path)]
     found = [
         f"data/every-heir.rl holds other owners on {asof} than the export"
         for asof, rows in holdings(path, doc).items()

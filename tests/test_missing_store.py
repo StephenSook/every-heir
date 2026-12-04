@@ -103,3 +103,13 @@ def test_mcp_ask_names_a_missing_relate_cli_and_the_fix(
     assert "the relate CLI 1.5.0 is needed to serve the store over MCP" in out
     assert "bash scripts/install-relate.sh" in out
     assert "to write the .rl" not in out
+
+
+def test_a_missing_file_that_isnt_committed_gets_no_restore_step(tmp_path: Path) -> None:
+    """Only a committed file is restored with git checkout. Any other path is named alone, so the
+    message never points at the committed store when a different file is missing."""
+    copy = REPO_ROOT / "data" / "review-missing-copy.rl"
+    assert store.missing(copy) == "data/review-missing-copy.rl is missing"
+    assert store.missing(tmp_path / "missing.rl") == f"{tmp_path / 'missing.rl'} is missing"
+    assert store.problems(tmp_path / "missing.rl", {}) == [f"{tmp_path / 'missing.rl'} is missing"]
+

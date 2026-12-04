@@ -157,7 +157,9 @@ def test_a_store_with_the_same_counts_but_other_shares_is_stale(tmp_path: Path) 
     assert store.counts(stale) == store.counts(STORE)
     found = store.problems(stale, reed_export())
     assert found and all("holds" in line for line in found), found
-    assert store.problems(tmp_path / "missing.rl", reed_export()) == [store.missing(STORE)]
+    assert store.problems(tmp_path / "missing.rl", reed_export()) == [
+        f"{tmp_path / 'missing.rl'} is missing"
+    ]
 
 
 def test_a_build_keeps_a_current_store_and_its_hash(tmp_path: Path) -> None:
