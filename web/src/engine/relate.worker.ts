@@ -1,6 +1,6 @@
 import init, { type RelateDb } from '@relate/relate-wasm';
 import wasmUrl from '@relate/relate-wasm/relate_bg.wasm?url';
-import { isWasmTrap } from '@relate/relate-wasm/trap.js';
+import { isWasmTrap } from './trap';
 import type { FamilyExport } from './export-types';
 import {
   originalHoldingsDate, type AskRequest, type AskResponse, type Snapshot, type WorkerRequest, type WorkerResponse,

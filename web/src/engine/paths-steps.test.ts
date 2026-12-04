@@ -51,6 +51,13 @@ const refusals: [string, (family: RawExport) => string][] = [
     share.quote_id = 'missing-quote';
     return 'Missing rule or quote ga-1863-widow-elects/missing-quote.';
   }],
+  ['cites a quote whose id reads like a trap', (family) => {
+    const share = family.deaths.find(({ person }) => person === 'rachel-norman-reed')
+      ?.shares.find(({ heir }) => heir === 'dj-norman');
+    if (!share) throw new Error('No share from Rachel Norman Reed to dj-norman.');
+    share.quote_id = 'unreachable';
+    return 'Missing rule or quote ga-1863-widow-elects/unreachable.';
+  }],
   ['records a death with no start to its range', (family) => {
     const person = family.facts.people.find(({ id }) => id === 'rachel-norman-reed');
     if (!person) throw new Error('No Rachel Norman Reed in the facts.');
