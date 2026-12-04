@@ -435,7 +435,8 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
         return EXIT_FAMILY_REFUSED
     if path is None:
         known = ", ".join(sorted(p.stem for p in paths))
-        print(f"no family {family} in families/; the families are: {known}", file=sys.stderr)
+        listed = f"; the families are: {known}" if known else ", which holds no family files"
+        print(f"no family {family} in families/{listed}", file=sys.stderr)
         return EXIT_USAGE
     try:
         raw = load_family(path, root)

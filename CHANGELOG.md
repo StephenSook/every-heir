@@ -5512,3 +5512,10 @@ One entry per change: what changed, why, and how it was checked.
 - What: the README has a "Judging criteria at a glance" table before the use case. It lists the Official Rules' five criteria with their points, each pointing at the README section or repo file that answers it, the same map `docs/JUDGES.md` gives.
 - Why: rigor item 4. A judge reading only the README now meets the map near the top.
 - Checked: `tests/test_readme_criteria.py` checks the table comes before the use case, holds the five criteria in order with their points (the list `tests/test_judges.py` pins), and that every anchor is a README heading and every repo link a file. It failed before the table was added. Each pointer's claim is already on the page it points to.
+
+### Refuse an empty name or id at the MCP door, and say when families/ is empty
+
+- What: `everyheir mcp` refuses a person, tract, spouse, child, parent or death id, a name or a tract name that is empty or only whitespace, as `bad_value` naming the field (`id: is empty.`), before the graph sees it. Before, `add_person` took `""` or `"  "` as an id or name, and `set_first_owner` took an empty person and tract. The check lives in `src/everyheir/mcp_server.py`, since the engine and the model test's tools are frozen. The README's MCP section says so.
+- `everyheir holdings` on a `families/` folder with no family files says `which holds no family files`, instead of an empty list after "the families are:".
+- Why: rigor item 5. The missing-store cases were covered. These empty inputs weren't, and the MCP one got through.
+- Checked: `tests/test_mcp_blank_ids.py` covers 12 blank values across six tools, a refused person that is never entered, and an empty death list that still settles. 13 of its 14 tests failed before the change. `tests/test_mcp_server.py` still replays every recorded arm B run unchanged. A new case in `tests/test_cli_family_paths.py` covers the empty folder. The CLI already refused an empty, `null`, `[]` or `{}` family file with a named reason and no traceback.

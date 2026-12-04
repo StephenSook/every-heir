@@ -8,6 +8,8 @@ the refusal; facts/FACTS.json would then fail as a family, with a different exit
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from everyheir import cli
@@ -53,3 +55,11 @@ def test_what_if_refuses_a_value_that_is_not_a_family_id(
 def test_the_plain_id_still_works(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["holdings", "--family", "reed-v-norman", "--asof", "1920-12-31"]) == 0
     assert "jc-reed" in capsys.readouterr().out
+
+
+def test_an_empty_families_folder_says_it_holds_no_family_files(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "families").mkdir()
+    assert cli.main(["holdings", "--family", "x", "--asof", "1920-12-31"], root=tmp_path) == 2
+    assert capsys.readouterr().err == "no family x in families/, which holds no family files\n"
