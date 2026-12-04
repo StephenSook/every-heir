@@ -4653,3 +4653,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `AskGraph` takes a `scope` (the family and date) instead of a remount key. A new scope clears only the last result and drops a reply still on its way for the old one. The typed question and its parameters stay, and an untouched `$as_of` shows the new date. The e2e now switches families the way a person can, by opening Roach v. Roach from the land and coming back to `#/judge`.
 - Why: the Codex review on 12f21ad found two problems. The remount erased a hand-written query on a date change. And the family-switch step couldn't pass, because `#/judge` doesn't read `?family=`.
 - Checked: the e2e expects the rows gone, the question kept, `$as_of` at the new date, and no Reed row after the family change. It runs with Node after a build, and CI runs typecheck and lint.
+
+### A refusal after a settled death keeps who it is about on the land
+
+- What: the own family's stopped death now carries `about`, the names beside its codes. The land prints each refusal line once, as before, and under it "About <names>" for the people that code is about.
+- Why: the Codex review on 12f21ad ran a family where Alex dies, Blair inherits and dies, and Blair's two children were last known alive before that death. The page showed one generic line and neither child's name.
+- Checked: a new vitest case drives that family and expects `refused_about` on the reply and `about: ['Casey', 'Devon']` on the stopped death in the family's view. The own-family e2e still matches the refusal line exactly, since the names are on their own line. CI runs it.

@@ -48,8 +48,9 @@ export class OwnFamily {
   private entries: EntryStep[] = [];
   readonly facts: FamilyExport['facts'] = { people: [], child_of: [], married: [], died_with: [], tracts: [], held: [] };
   readonly deaths: Death[] = [];
-  // The death settle_all stopped at, with the engine's codes. It holds no shares and is never written.
-  readonly stopped: Death[] = [];
+  // The death settle_all stopped at, with the engine's codes and who each one is about. It holds
+  // no shares and is never written.
+  readonly stopped: (Death & { about?: (string | null)[] })[] = [];
 
   electionEras() {
     return query<ElectionEra>(this.db, 'election_eras');
@@ -133,8 +134,10 @@ export class OwnFamily {
     const settleOne = (id: string): OwnOutcome | undefined => {
       const outcome = this.settleDeath(id);
       if ('refused_codes' in outcome) {
-        this.stopped.splice(0, this.stopped.length,
-          { person: id, settled: false, era: null, person_checked: false, codes: outcome.refused_codes, shares: [] });
+        this.stopped.splice(0, this.stopped.length, {
+          person: id, settled: false, era: null, person_checked: false, codes: outcome.refused_codes, shares: [],
+          ...(outcome.refused_about ? { about: outcome.refused_about } : {}),
+        });
         return { refused_codes: outcome.refused_codes, ...(outcome.refused_about ? { refused_about: outcome.refused_about } : {}),
           death: id, settled };
       }
