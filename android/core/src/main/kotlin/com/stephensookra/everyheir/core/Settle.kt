@@ -31,7 +31,7 @@ object Settle {
             return refuse("unverified_era", "rule era ${found.id} is not verified: $problems")
         }
         if (!found.personChecked && !development) {
-            val problems = joinedOr(found.personProblems, "not person-checked")
+            val problems = joinedOr(found.personProblems, "no recorded check")
             return refuse(
                 "not_person_checked",
                 "rule era ${found.id} has no recorded check that still counts: $problems",
@@ -183,7 +183,7 @@ object Settle {
             )
         }
         if (!rule.personChecked && !development) {
-            val problems = joinedOr(rule.personProblems, "not person-checked")
+            val problems = joinedOr(rule.personProblems, "no recorded check")
             return refuse(
                 "not_person_checked",
                 "rule ${rule.id} has no recorded check that still counts: $problems",
