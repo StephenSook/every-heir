@@ -26,7 +26,7 @@ EXPORT = store.STORE.parent / "export" / "reed-v-norman.json"
 PROTOCOL = "2025-06-18"
 WRITE = "CREATE (:Person {id: 'mcp-ask-probe'}) RETURN 1 AS one"
 # GQL's INSERT writes too. Each one must be refused like WRITE, and the SHA-256 check covers them.
-READ_ONLY = re.compile(r"Only MATCH queries are allowed|WriteOnReadOnlyAccessDatabase|read-only")
+READ_ONLY = re.compile(r"Only MATCH queries are allowed")
 INSERTS = (
     "INSERT (:Person {id: 'mcp-ask-probe', name: 'Probe'})",
     "MATCH (a:Person {id: 'jc-reed'}), (b:Person {id: 'jj-reed'}) INSERT (a)-[:CHILD_OF]->(b)",

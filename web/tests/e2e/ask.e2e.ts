@@ -215,7 +215,7 @@ test("a person link for a date after the land's last year opens that year's end 
   // Reed's slider runs to 1921, the year after the last settled death.
   const link = ask.getByRole('group', { name: 'Query result table' }).getByRole('link', { name: 'jc-reed', exact: true });
   await expect(link).toHaveAttribute('href', '#/owner/jc-reed?asof=1921-12-31');
-  await expect(ask.getByText('The person links open the land on December 31, 1921, its last date.', { exact: true })).toBeVisible();
+  await expect(ask.getByText('The person links ask for December 31, 1921, the land\'s last date.', { exact: true })).toBeVisible();
   await link.click();
   await expect(page.locator('.land-case time')).toHaveAttribute('datetime', '1921-12-31');
   await expect(page.getByRole('slider', { name: 'Year' })).toHaveAttribute('max', '1921');

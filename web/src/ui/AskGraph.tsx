@@ -187,9 +187,8 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
             </tr>)}</tbody>
           </table>
         </div>}
-      {movedTo && <p class="ask-note">The person links open the land on {dateText(movedTo)}, its last date.</p>}
-      {beforeLand && years && <p class="ask-note">The land starts in {years.first}, so the person links open it on the date it
-        shows now.</p>}
+      {movedTo && <p class="ask-note">The person links ask for {dateText(movedTo)}, the land's last date.</p>}
+      {beforeLand && years && <p class="ask-note">The land starts in {years.first}, so the person links carry no date.</p>}
     </section>
   </section>;
 }

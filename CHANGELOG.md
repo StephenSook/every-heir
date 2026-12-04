@@ -5542,3 +5542,14 @@ One entry per change: what changed, why, and how it was checked.
 - What: `scripts/mcp_ask.py` accepts an `INSERT` as refused only when the answer is the read-only refusal ("Only MATCH queries are allowed", `WriteOnReadOnlyAccessDatabase` or "read-only"). A timeout or another error now fails the check. `tests/test_gql_insert_refused.py` sends each probe to a fresh copy of the committed store and checks the copy's SHA-256, so a door that stopped refusing writes could never change the real file.
 - Why: the second Codex review found the check counted any error as a refusal, and the probes ran on `data/every-heir.rl` itself.
 - Checked: `tests/test_gql_insert_refused.py` and `tests/test_mcp_ask.py` pass.
+
+### Say what an Ask link asks for, and count only Relate's own refusal
+
+- What:
+  - The lines under Ask's results now say what the person links carry, not where the page lands: "The person links ask for December 31, 1921, the land's last date", or "The land starts in 1898, so the person links carry no date".
+  - `scripts/mcp_ask.py` counts an `INSERT` as refused only on the MCP server's own refusal, "Only MATCH queries are allowed", which Relate 1.5.0 gives for both forms.
+- Why: the third Codex review.
+  - With a family you started open, or in a new tab, the page can land somewhere other than the line promised.
+  - A date error whose text held the word "read-only" had passed as a refusal.
+  - That review also found that a saved link to another court family closes an unsaved family you started. Any link that changes the court family does that today, and Ask only links within the family it reads, so it stays as it is.
+- Checked: `tests/test_mcp_ask.py` checks the pattern against the refusal, a date error holding the word read-only, and a timeout. `web/tests/e2e/ask.e2e.ts` pins the new line's words.

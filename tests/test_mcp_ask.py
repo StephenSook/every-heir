@@ -94,3 +94,14 @@ def test_the_mcp_check_tries_gql_insert_too() -> None:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert len(module.INSERTS) == 2 and all(" INSERT " in f" {q} " for q in module.INSERTS)
+
+
+def test_only_the_servers_refusal_counts_as_one() -> None:
+    """Another error, even one whose text holds the word read-only, is not a refusal."""
+    spec = importlib.util.spec_from_file_location("mcp_ask_refusal", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.READ_ONLY.search("Only MATCH queries are allowed for read-query")
+    assert not module.READ_ONLY.search("Error: syntax error: cannot parse date 'read-only'")
+    assert not module.READ_ONLY.search("Query timed out")
