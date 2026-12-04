@@ -97,7 +97,8 @@ def test_the_pages_fail_when_a_published_number_drifts() -> None:
     assert failed == [
         "README sentence on what breaks without the graph does not match facts/FACTS.json"
     ]
-    block = readme.replace("| 15 of 15 | 15 of 15 |", "| 14 of 15 | 15 of 15 |", 1)
+    cell = "| 15 of 15 (80% to 100%) | 15 of 15 (80% to 100%) |"
+    block = readme.replace(cell, cell.replace("| 15 of 15 (", "| 14 of 15 (", 1), 1)
     assert block != readme
     failed = [text for ok, text in verify.page_lines(ROOT, facts, readme=block) if not ok]
     assert failed == ["README results block does not match facts/FACTS.json"]

@@ -13,19 +13,21 @@ Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era 
 
 | Court check | Result |
 | --- | --- |
-| Sealed blind test: 8 held-out Georgia court cases, the engine's predictions committed in `2da54fc` before the court's answer file was added | 3 of 7 court-decided figures matched, 0 mismatched, 4 refused |
-| An equal split among the descendants, on the same 7 figures | 1 of 7 matched |
+| Sealed blind test: 8 held-out Georgia court cases, the engine's predictions committed in `2da54fc` before the court's answer file was added | 3 of 7 court-decided figures matched, 0 mismatched, 4 refused. 95% intervals: matched 16% to 75%, mismatched 0% to 35% |
+| An equal split among the descendants, on the same 7 figures | 1 of 7 matched (3% to 51%) |
 | Reed v. Norman, the development case | 9 of 9 court-decided figures matched |
 
 Claude Opus 5.5 (`claude-opus-5-5`) on 5 of those held-out families (7 court figures), 5 runs per case and arm, alone and entering the facts into the graph:
 
 | Held-out answers | Alone | With the graph |
 | --- | --- | --- |
-| Matched the court where the recorded facts decide | 15 of 15 | 15 of 15 |
-| Stopped where the recorded facts don't decide | 5 of 20 | 20 of 20 |
+| Matched the court where the recorded facts decide | 15 of 15 (80% to 100%) | 15 of 15 (80% to 100%) |
+| Stopped where the recorded facts don't decide | 5 of 20 (11% to 47%) | 20 of 20 (84% to 100%) |
 | Gave a figure the recorded facts don't support | 15 | 0 |
 | Cost of the held-out runs | $0.51 | $1.82 |
 | Median seconds per run | 4.2 | 21.9 |
+
+Ranges are 95% Wilson intervals. They treat every figure and run as independent. Figures from one family aren't, and neither are the runs of one case, so the true ranges are wider. The development case has none, since the engine was built against it.
 
 On those 15, Claude alone gave the court's own figure. The facts it was given don't say who died first, so the right answer was to stop. With the graph, Claude entered the facts and the graph stopped on all 20 and named the reason.
 

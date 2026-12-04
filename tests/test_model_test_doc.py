@@ -242,7 +242,12 @@ def test_the_table_agrees_with_facts_and_the_readme(inputs: Any) -> None:
     }
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     block = readme.split("<!-- RESULTS:START -->", 1)[1].split("<!-- RESULTS:END -->", 1)[0]
-    assert table(page()) == table(block)
+    # The README gives each share its 95% interval. This page shows the counts alone.
+    without_ranges = {
+        label: tuple(re.sub(r" \(\d+% to \d+%\)$", "", cell) for cell in cells)
+        for label, cells in table(block).items()
+    }
+    assert table(page()) == without_ranges
 
 
 def test_the_prose_uses_plain_punctuation() -> None:
