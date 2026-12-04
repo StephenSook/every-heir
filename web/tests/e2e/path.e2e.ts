@@ -550,3 +550,30 @@ test('path_shows_the_readme_cli_line_for_the_date', async ({ page }) => {
   await expect(page.getByRole('dialog').getByText('Owner in the result:', { exact: false })).toBeVisible();
   await expect(page.locator('[data-holdings-command]')).toHaveCount(0);
 });
+
+test('the share diamond draws J. C. Reed\'s two lines meeting at him', async ({ page }, testInfo) => {
+  await page.goto('./#/owner/jc-reed?asof=1920-12-31');
+  await expectReady(page);
+  const panel = page.locator('[data-share-path]');
+  const diamond = panel.locator('svg[data-share-diamond]');
+  await expect(diamond).toBeVisible();
+  // Decorative: the lines and the sum below are what a screen reader reads.
+  await expect(diamond).toHaveAttribute('aria-hidden', 'true');
+  const holding = holdings.find(({ owner }) => owner === 'jc-reed')!;
+  await expect(diamond.locator('[data-diamond-node="jc-reed"]')).toHaveText(`${names.get('jc-reed')} ${holding.num}/${holding.den}`);
+  expect(await diamond.locator('[data-diamond-node]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-diamond-node')).sort()))
+    .toEqual(['jc-reed', 'jj-reed', 'rachel-norman-reed', 'tract']);
+  const edges = diamond.locator('[data-diamond-edge]');
+  expect(await edges.evaluateAll((list) => list.map((edge) => `${edge.getAttribute('data-diamond-edge')} ${edge.textContent}`).sort()))
+    .toEqual(['held jj-reed HELD 1/1', 'jj-reed jc-reed 1/2', 'jj-reed rachel-norman-reed 1/2', 'rachel-norman-reed jc-reed 1/4']);
+  // Two lines meet at him, and the drawing sits above the lines and fits the panel.
+  await expect(diamond.locator('[data-diamond-edge$=" jc-reed"]')).toHaveCount(2);
+  const [drawing, firstLine, box] = await Promise.all([diamond.boundingBox(), panel.locator('.path-line').first().boundingBox(),
+    panel.boundingBox()]);
+  expect(drawing!.y + drawing!.height).toBeLessThanOrEqual(firstLine!.y);
+  expect(drawing!.x + drawing!.width).toBeLessThanOrEqual(box!.x + box!.width);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  await settleScroll(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expectAccessible(page, testInfo);
+});

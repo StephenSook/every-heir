@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- An owner's path opens with the share diamond: the tract, the holders and each PASSED_TO share drawn as one graph (laid out by dagre), so J. C. Reed's two lines, 1/2 straight from J. J. Reed and 1/4 of Rachel Norman Reed's 1/2, meet at his node, which reads 5/8. The drawing is aria-hidden and static; the lines and the sum below it are unchanged and stay the accessible form.
 - A refused "Own grandfather" or "Marry a parent" (and any child link or marriage refused as cycle or married_in_line) prints the loop Relate found, read with cypher/loop_path.cypher or cypher/married_link_path.cypher inside the trial graph before it is thrown away: "Loop Relate found, new link dashed: (J. C. Reed)-[:CHILD_OF]->(J. J. Reed)-[:CHILD_OF]->(J. C. Reed)", with the link the edit tried to add in a dashed box. The cards on the loop get a dashed frame and the word Loop until the refusal is dismissed. The shared refusal wording is unchanged; the loop is one added line. A unit test checks the loops for the graphs in tests/test_engine.py's loop-line tests, in the same order.
 - Test: the one-hop page test takes J. C. Reed's one-level share and the owner count from facts/FACTS.json and the Reed export, not typed literals.
 - Test: the statute-line path check runs axe from the top of the page. Show query scrolls the page part-way, and on CI's Firefox fonts that left Previous death under the header's engine button when axe ran (15.2px of 44px showing), which axe read as too small.
