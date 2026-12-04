@@ -669,7 +669,9 @@ def prepare(
     if renamed is not None and cancel_submission:
         cancel_review(cancel_submission, str(renamed["id"]), version_string, dry_run=dry_run)
     # Before any write: a locked app info stops a real run here, not after the version text.
-    info = app_info(locked_ok=dry_run and release_path is not None)
+    # A run that creates the version reads the app info after creating it instead: App Store
+    # Connect makes a new version's editable app info only once the version exists.
+    info = None if v is None else app_info(locked_ok=dry_run and release_path is not None)
     editable = (REJECTED, DRAFT, READY) if submit else (REJECTED, DRAFT)
     if renamed is not None and not dry_run:
         require_state(str(renamed["id"]), version_string, editable)
@@ -697,6 +699,11 @@ def prepare(
         if dry_run and release_path == "A":
             say(f"plan: create iOS version {version_string}")
         v = create_version(version_string, dry_run=dry_run)
+    if info is None:
+        # The version exists now (or, in a dry run, is planned): read its editable app info. A
+        # dry run plans against the one locked app info, as App Store Connect makes the new
+        # one only after the version is created.
+        info = app_info(locked_ok=dry_run)
     version_id = str(v["id"]) if v else None
     if version_id is not None:
         if not replace_screenshots:

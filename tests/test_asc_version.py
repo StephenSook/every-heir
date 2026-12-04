@@ -53,6 +53,8 @@ def item(kind: str, item_id: str, **attributes: Any) -> Body:
 class StoreFixture:
     def __init__(self, listing: Body) -> None:
         self.listing = listing
+        # An app info App Store Connect adds when a version is created, when a test models that.
+        self.app_info_on_new_version: Body | None = None
         # The builds query the script must send: build 8 of version 1.1 unless a test says other.
         self.builds_query = (
             "filter[app]=test-app&filter[version]=8&filter[preReleaseVersion.version]=1.1"
@@ -336,6 +338,10 @@ class StoreFixture:
             version = self.add_version(
                 sent["attributes"]["versionString"], "PREPARE_FOR_SUBMISSION"
             )
+            if self.app_info_on_new_version is not None:
+                infos = self.reads[f"{APP}/appInfos"]
+                assert infos is not None
+                infos["data"].append(deepcopy(self.app_info_on_new_version))
             return 201, {"data": deepcopy(version)}
         if method == "POST" and route == "/v1/appStoreReviewDetails":
             if self.review_error:
@@ -698,6 +704,23 @@ def test_path_a_prepares_the_update_after_the_latest_released_version(
     )
     assert created is not None and created["data"]["attributes"]["versionString"] == "1.2"
     assert "plan: create iOS version 1.2" in capsys.readouterr().out.splitlines()
+
+
+def test_path_a_reads_the_app_info_after_creating_the_version(
+    release: tuple[ModuleType, StoreFixture],
+) -> None:
+    """App Store Connect makes a new version's editable app info only once the version exists,
+    so path A creates the version first and then reads the app info."""
+    script, store = release
+    store.add_version("1.0", "READY_FOR_DISTRIBUTION")
+    store.reads[f"{APP}/appInfos"] = {
+        "data": [item("appInfos", "released-info", state="READY_FOR_DISTRIBUTION")]
+    }
+    store.app_info_on_new_version = item("appInfos", "test-info", state="PREPARE_FOR_SUBMISSION")
+
+    assert script.main(["asc_version.py", "test-key", "prepare", "8", "--path", "A"]) == 0
+    assert store.writes[0][:2] == ("POST", "/v1/appStoreVersions")
+    assert not any("released-info" in path for _, path, _ in store.calls)
 
 
 def test_path_a_refuses_until_current_version_is_released(
