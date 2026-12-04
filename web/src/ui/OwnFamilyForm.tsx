@@ -15,7 +15,7 @@ import {
 } from './family-file';
 import { ownFamilyStatus } from './own-family-status';
 import { PrivacyNotice, privateText } from './PrivacyNotice';
-import { runOwnSteps } from './own-family-steps';
+import { openingAsOf, runOwnSteps } from './own-family-steps';
 import { refusalCopy } from './refusal-text';
 import { RefusalToast } from './RefusalToast';
 import { goTo, useRoute } from './router';
@@ -351,10 +351,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
         return;
       }
       // Open on the owners after the last settled death, as a court family opens on its latest date.
-      const asof = settledReply.outcome.settled.reduce((latest, { person }) => {
-        const day = person === holderId ? dates[1] : heirs.find(({ id }) => id === person)?.day ?? latest;
-        return day > latest ? day : latest;
-      }, dates[1]);
+      const asof = openingAsOf(settledReply.outcome.settled, { id: holderId, died: dates }, heirs);
       const readRefusal = await runOwnSteps(send, [{ call: 'holdings', args: { tract: tractId, as_of: asof } }]);
       if (readRefusal) { setRefusal(readRefusal); return; }
       const result = await send({ kind: 'own_view', asof, commit: true });
