@@ -5139,3 +5139,9 @@ One entry per change: what changed, why, and how it was checked.
   - `compose.yaml`'s loopback port.
 - Why: from the orchestrator, after the Sottobanco grade. The facts were spread over three README sections.
 - Checked: `tests/test_privacy_docs.py` reads the table, checks its six surfaces in order, and checks that each row's file exists and holds the line behind it. The web row was reworded before commit: opening the worksheet fetches the page's own `source-pages.json`, so "nothing after the page is ready" would be false. The row says nothing you enter is sent, which `network.e2e.ts` checks.
+
+### Regenerate the fact sheet for the two real-session claims rows
+
+- What: `docs/fact-sheet.md` counts 122 claims rows, 114 with a named test, after the two rows eded3f4 added.
+- Why: eded3f4 added the rows without regenerating the fact sheet, and the full suite caught it (`tests/test_fact_sheet.py`).
+- Checked: `scripts/write_fact_sheet.py --check` reports the page current.
