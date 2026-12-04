@@ -5667,3 +5667,17 @@ One entry per change: what changed, why, and how it was checked.
 - Seven rows in `claims/claims.yml` tie the docs' strongest code claims to their code and tests. Those claims are the CLI and MCP disclaimers, the lawyer-question prefix, the privacy notice, `connect-src 'self'`, the open-law refusal and the worksheet's owners line. The fact sheet's ledger count moves from 122 to 129.
 - Why: the docs name code and tests as evidence, so they need checks that keep those names from rotting.
 - Checked: `tests/test_legal_docs.py` checks that every path the docs cite exists, that every test they name (in either list form) is in the file named, and that every refusal code they cite is in `docs/refusals.json`. It also checks the 53 codes and their split by stage, the sealed 3 of 7, 0 and 4 against `facts/FACTS.json`, that every Justia line says unofficial, and that the README links both. `claims_grep` passes all seven new rows.
+
+### Add the Every Heir skill, and one real session with it
+
+- What:
+  - `skills/every-heir/SKILL.md` tells an agent how to say who owns a court family's land on a date. It runs `uv run everyheir holdings --family <id> --asof <date>` and reports every share with its statute line, the rule era and the assumptions it prints, or each refusal word for word. It says Georgia only and not legal advice, never works a share out itself, and never opens the sealed held-out answers.
+  - `.claude-plugin/plugin.json` makes the repo a Claude Code plugin, so `claude --plugin-dir .` loads the skill for one session.
+  - `docs/skill-session-real.md` is one real headless run with it, like `docs/mcp-session-real.md`:
+    - The run was Claude Code 2.1.337 with `claude-sonnet-5-5` on my plan (`apiKeySource: none`), with only the skill and Bash, Bash allowed only `uv run everyheir holdings`, and no MCP server.
+    - It asked about Roach v. Roach on 1998-09-13 and Bell v. Carter on 2026-12-04, and answered with Roach's six 1/6 shares and Bell's five `survivorship_unclear` refusals.
+    - One extra `ls` call was refused by the permission check and never ran. The page says so.
+    - Local paths are shortened, and nothing else changed.
+  - The README's agent section links both.
+- Why: queue item 8.
+- Checked: `tests/test_skill_session_real.py` checks the skill's name, command and held-out rule, and the plugin name. From the raw stream it checks the model, no API key, the tools, no MCP and only built-in plugins beside this one, that the skill came first, and that Bash ran only the two holdings commands. It also checks that the answer shown is the stream's last message, that Roach's shares equal the export's owners on 1998-09-13, that Bell's refusal codes equal the export's, and that no local path is left.
