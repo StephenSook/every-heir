@@ -5131,3 +5131,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the Ask box's results table keeps each cell on one line and grows to its content, and its box (already focusable, with sideways overflow) scrolls instead. `web/tests/e2e/text-lines.ts` reads the lines the browser draws for an element, character by character.
 - Why: the orchestrator's capture stills of 50da4d5 at 390 by 844. The table squeezed into the phone's width and broke ids and headers mid-word ("owne/r", "d/e/n", "dj-/norm/an").
 - Checked: Playwright runs the holdings preset on Reed's judge page and finds every header and cell on one line, and at phone width the table box is wider inside than out and ends inside the page.
+
+### Break Under the hood's file paths only after a slash
+
+- What: each file path in Under the hood (`cypher/store_constraints.cypher` and the rest) gets a break chance after each slash, so a path too long for a phone line breaks there first.
+- Why: the orchestrator's capture stills of 50da4d5 at 390 by 844. `cypher/store_constraints.cypher` put its last letter on a line of its own.
+- Checked: Playwright opens each Under the hood row and reads the lines the browser draws for its path. The text is unchanged, and every line but the last ends with a slash.
