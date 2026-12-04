@@ -5928,3 +5928,20 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: `facts/FACTS.json`, `docs/FACTS.md` and `docs/fact-sheet.md` are rebuilt on 40dcdd9, and `docs/commands.md` is written fresh on that tree.
 - Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Search the law by its own words with a Relate full-text index
+
+- What:
+  - **The index:** every store holds the full-text index `quote_text` over each Quote node's text, from the statutes and the court opinions the rules quote. Relate's English analyzer stems words, so "widow" finds Seymour v. Presley's "widows". `Graph.new` creates it (`cypher/quote_text_index.cypher`).
+  - **The query:** `cypher/search_quotes.cypher` takes `$q` and returns `quote`, `era`, `cite` and `source` for each era or survivorship rule that quotes a match, best match first.
+  - **Input rule:** `src/everyheir/search.py` cuts a person's text to runs of letters and digits two or more long before it's sent, since Relate's parser refuses an empty query, parentheses and an escaped hyphen, and a lone "s" matches nearly every quote.
+  - **Stale check:** `store.indexes` (`cypher/store_indexes.cypher`) makes `scripts/build_store.py --check` find a store without the index stale.
+  - **README:** a "Search the law" section with a relate CLI line and its output, a Relate primitives row, and the footprint line at 16 of 24 families (13 in the code).
+  - **Claims:** three rows in `claims/claims.yml`.
+- Why: full-text search was a Relate primitive this project listed as unused, and the law is the one place a person looks things up by words, not by family links. The web page can add a search box on this query.
+- Checked: `tests/test_search_quotes.py`. It failed before the index existed.
+  - The index is in every committed store, with the English analyzer.
+  - "half-blood" finds O.C.G.A. 53-2-1(b)(2) in the 1998 and 2022 eras, and "widow" finds the Seymour quote in the 1968 and 1969 eras.
+  - A word no quote holds finds nothing, and text with parentheses and apostrophes still searches cleanly.
+  - A store copy with the index dropped is stale.
+  - The README line prints what the README shows.

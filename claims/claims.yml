@@ -66,6 +66,30 @@
   in: ["cypher/guard_add_child.cypher"]
   test: "tests/test_engine.py::test_a_person_cannot_be_their_own_ancestor"
   status: WIRED
+- id: primitive-create-fulltext-index
+  surface: "README.md"
+  says: "`CREATE FULLTEXT INDEX`"
+  technology: "Relate full-text index"
+  proof: "CREATE FULLTEXT INDEX"
+  in: ["cypher/quote_text_index.cypher"]
+  test: "tests/test_search_quotes.py::test_every_committed_store_holds_the_index"
+  status: WIRED
+- id: primitive-db-index-fulltext-querynodes
+  surface: "README.md"
+  says: "`db.index.fulltext.queryNodes`"
+  technology: "Relate full-text search"
+  proof: "db.index.fulltext.queryNodes"
+  in: ["cypher/search_quotes.cypher"]
+  test: "tests/test_search_quotes.py::test_half_blood_finds_the_half_blood_quote_in_both_eras_that_quote_it"
+  status: WIRED
+- id: search-the-law-plural
+  surface: "README.md"
+  says: "The index uses Relate's English analyzer, so a word also finds its plural."
+  technology: "Relate full-text search, English analyzer"
+  proof: "`fulltext.analyzer`: 'english'"
+  in: ["cypher/quote_text_index.cypher"]
+  test: "tests/test_search_quotes.py::test_widow_finds_the_quote_that_says_widows"
+  status: WIRED
 - id: primitive-exists-match-any-shortest-a-child-of-1-3
   surface: "README.md"
   says: "`EXISTS { MATCH ANY SHORTEST (a)-[:CHILD_OF]->{1,30}(b) }`"

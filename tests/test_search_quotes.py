@@ -1,0 +1,158 @@
+"""Search the law: the full-text index quote_text over every Quote node's text, with Relate's
+English analyzer so a word also finds its plural, and cypher/search_quotes.cypher, which returns
+each matching quote with the era or survivorship rule that quotes it, its cite and its source.
+Every committed store holds the index, a store without it is stale, and the README's "Search the
+law" line prints what the README shows."""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from everyheir import search as search_law
+from everyheir import store
+from everyheir.cypher import query
+from everyheir.engine import Graph
+from everyheir.rules import REPO_ROOT, load_rules
+from test_store import REED, reed_export
+
+STORES = [
+    store.STORE,
+    REPO_ROOT / "data" / "rules-only.rl",
+    REPO_ROOT / "data" / "court-families.rl",
+]
+INDEX = {
+    "name": "quote_text",
+    "entityType": "NODE",
+    "labelsOrTypes": ["Quote"],
+    "properties": ["text"],
+    "options": {
+        "indexConfig": {"fulltext.analyzer": "english", "fulltext.eventually_consistent": False}
+    },
+}
+README = REPO_ROOT / "README.md"
+HEADING = "### Search the law"
+
+
+def search(path: Path, words: str) -> list[dict[str, Any]]:
+    graph = Graph.open(path)
+    try:
+        return graph.query(query("search_quotes"), q=words)
+    finally:
+        graph.close()
+
+
+def quoted(quote_id: str) -> list[dict[str, str]]:
+    """Each era that quotes `quote_id`, as the search returns it, from the rule book."""
+    book = load_rules()
+    return sorted(
+        (
+            {"quote": q.id, "era": era.id, "cite": q.cite, "source": q.url}
+            for era in book.eras
+            for q in era.quotes
+            if q.id == quote_id
+        ),
+        key=lambda row: row["era"],
+    )
+
+
+@pytest.mark.parametrize("path", STORES, ids=lambda p: p.name)
+def test_every_committed_store_holds_the_index(path: Path) -> None:
+    graph = Graph.open(path)
+    try:
+        rows = graph.query(query("store_indexes"))
+    finally:
+        graph.close()
+    assert rows == [INDEX]
+
+
+def test_half_blood_finds_the_half_blood_quote_in_both_eras_that_quote_it() -> None:
+    rows = search(store.STORE, "half-blood")
+    assert rows == quoted("half-blood")
+    assert [r["era"] for r in rows] == ["ga-ocga-53-2-1", "ga-ocga-53-2-1-2022"]
+    assert {r["cite"] for r in rows} == {"O.C.G.A. 53-2-1(b)(2)"}
+
+
+def test_widow_finds_the_quote_that_says_widows() -> None:
+    """No quote says "widow"; one says "widows", and the English analyzer finds it."""
+    rows = search(store.STORE, "widow")
+    assert rows == quoted("seymour-date")
+    book = load_rules()
+    texts = {q.text for era in book.eras for q in era.quotes if q.id == "seymour-date"}
+    assert texts and all("widows" in t and not re.search(r"\bwidow\b", t) for t in texts)
+
+
+def test_a_word_no_quote_holds_finds_nothing() -> None:
+    assert search(store.STORE, "telephone") == []
+
+
+def test_the_search_reads_the_same_on_every_committed_store() -> None:
+    assert {search(path, "half-blood") == quoted("half-blood") for path in STORES} == {True}
+
+
+def test_a_store_without_the_index_is_stale(tmp_path: Path) -> None:
+    copy = tmp_path / "every-heir.rl"
+    shutil.copyfile(store.STORE, copy)
+    graph = Graph.open(copy, writable=True)
+    try:
+        graph.query("DROP INDEX quote_text")
+    finally:
+        graph.close()
+    assert store.content(copy) == store.content(store.STORE)
+    found = store.problems(copy, reed_export(), REED, load_rules())
+    assert found == [f"{copy} holds other full-text indexes than a rebuild"]
+
+
+def section() -> str:
+    text = README.read_text(encoding="utf-8")
+    return text.split(f"\n{HEADING}\n", 1)[1].split("\n### ", 1)[0]
+
+
+def test_the_readme_line_prints_what_the_readme_shows() -> None:
+    (command,) = re.findall(r"(?ms)^```bash\n(.*?)^```$", section())
+    (shown,) = re.findall(r"(?ms)^```text\n(.*?)^```$", section())
+    assert "--read-only" in command and "cypher/search_quotes.cypher" in command
+    env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG") if k in os.environ}
+    result = subprocess.run(
+        ["bash", "-euo", "pipefail", "-c", command.strip()],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == shown
+
+
+@pytest.mark.parametrize(
+    ("text", "sent"),
+    [
+        ("widow", "widow"),
+        ("half-blood", "half blood"),
+        ("widow's share (1969)", "widow share 1969"),
+        ("  ( ) - ' ", None),
+        ("a", None),
+    ],
+)
+def test_a_persons_text_is_cut_to_words_the_parser_reads(text: str, sent: str | None) -> None:
+    assert search_law.terms(text) == sent
+
+
+def test_text_with_marks_the_parser_refuses_still_searches() -> None:
+    """Sent raw, "(" and an escaped hyphen are refused by Relate's parser and "s" matches nearly
+    every quote. Cut to words they search cleanly, and text with no words searches nothing."""
+    graph = Graph.open(store.STORE)
+    try:
+        found = {r["quote"] for r in search_law.search(graph, "(widow's)")}
+        assert found == {"seymour-date"}
+        assert search_law.search(graph, "( - )") == []
+        assert search_law.search(graph, "half-blood") == quoted("half-blood")
+    finally:
+        graph.close()

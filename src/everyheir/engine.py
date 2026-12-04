@@ -789,6 +789,7 @@ class Graph:
             graph._load_era(era)
         for rule in graph.book.survivorship:
             graph._load_survivorship(rule)
+        graph.query(query("quote_text_index"))
         return graph
 
     @classmethod
