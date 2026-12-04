@@ -29,6 +29,9 @@ CLIENT_ONLY = {
     "engine_version",
     "load_store_nodes",
     "load_store_relationships",
+    # The page's path steps and their citations, checked in tests/test_owner_path_steps.py.
+    "owner_path_steps",
+    "path_citations",
     "survivorship_rule",
 }
 
