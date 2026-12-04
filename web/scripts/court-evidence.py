@@ -33,6 +33,8 @@ def main() -> None:
     urls = {source["id"]: source["url"] for source in manifest["sources"]}
     cases = []
     for check, snapshot in zip(report.families, release["families"], strict=True):
+        # Each figure names the heirs it is about, as the land names them.
+        names = {person["id"]: person["name"] for person in families[check.id]["people"]}
         cases.append(
             {
                 "cite": check.cite,
@@ -41,6 +43,7 @@ def main() -> None:
                 "figures": [
                     {
                         "label": cc.KIND_LABELS[figure.figure_kind],
+                        "owners": [names[owner] for owner in row["owners"]],
                         "quote": figure.quote,
                         **{
                             key: row[key]

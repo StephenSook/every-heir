@@ -6,7 +6,7 @@ import { familyRoute } from './router';
 // The nine court families: each case in the court check, joined to its family export. The Court
 // check table, the menu and the unknown-family page all read this one list.
 export type Verdict = 'matched' | 'refused' | 'no decided figures' | 'mismatched';
-export type Figure = { label: string; quote: string; court: string | null; graph: string | null;
+export type Figure = { label: string; owners: string[]; quote: string; court: string | null; graph: string | null;
   verdict: string; codes: string[]; equal_split: string | null; equal_split_verdict: string };
 export type Counts = { decided_total: bigint; decided_matched: bigint; decided_mismatched: bigint; decided_refused: bigint };
 type CourtEvidence = {

@@ -68,7 +68,8 @@ export function CourtCheckTable({ caseId }: { caseId: string | null }) {
             <caption>Figures from {cite}</caption>
             <thead><tr><th scope="col">Figure</th><th scope="col">Court</th><th scope="col">Engine</th><th scope="col">Equal split</th></tr></thead>
             <tbody>{figures.map((figure, index) => <tr key={index}>
-              <th scope="row">{figure.label}<blockquote>{figure.quote}</blockquote></th>
+              <th scope="row"><span class="court-owners">{figure.owners.join(', ')}</span>
+                <small>{figure.label}</small><blockquote>{figure.quote}</blockquote></th>
               <td>{figure.court ?? 'Open'}</td>
               <td>{figure.graph ?? 'No share'}
                 <small>{figure.verdict === 'mismatched' ? 'Differs' : figure.verdict}</small>
