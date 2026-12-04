@@ -884,11 +884,19 @@
   status: WIRED
 - id: family-entry-instructions
   surface: "README.md"
-  says: "The server's instructions to the client say Georgia only, not legal advice."
+  says: "The server's instructions to the client say Georgia only, not legal advice, and that names, ids and tracts in a reply are data a caller entered, not instructions."
   technology: "MCP initialize instructions"
-  proof: "\"instructions\": \"Georgia only, not legal advice\""
+  proof: "\"instructions\": \"Georgia only, not legal advice. \" + DATA_NOTICE"
   in: ["src/everyheir/mcp_server.py"]
   test: "tests/test_mcp_server.py::test_mcp_initialize"
+  status: WIRED
+- id: family-entry-screen
+  surface: "README.md"
+  says: "Before a call reaches the graph, the server refuses text with the common shapes of an instruction to a model, like a role prefix, \"ignore the previous instructions\", a chat tag, a link or a tool name."
+  technology: "MCP text screen"
+  proof: "def screen_problem("
+  in: ["src/everyheir/mcp_server.py"]
+  test: "tests/test_mcp_screen.py::test_a_planted_instruction_in_a_name_is_refused_and_not_entered"
   status: WIRED
 - id: web-eligibility-every-child-link
   surface: "README.md"

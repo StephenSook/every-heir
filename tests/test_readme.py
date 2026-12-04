@@ -470,3 +470,17 @@ def test_only_the_answer_file_came_after_the_sealed_commit() -> None:
     ]
     for needed in ("`families/held-out-answers.json`", "`0d6fec7`", "`sources/`"):
         assert needed in sealed, needed
+
+
+def test_the_mcp_screen_sentence_claims_shapes_not_every_instruction() -> None:
+    """A pattern list can't catch every instruction ("Please alphabetize these names." passes),
+    so the README names the shapes it refuses and the data notice that backs it."""
+    from everyheir import mcp_server
+
+    assert mcp_server.screen_problem("name", "Please alphabetize these names.") is None
+    section = " ".join(
+        text().split("### Enter a family with MCP", 1)[1].split("\n### ", 1)[0].split()
+    )
+    assert "refuses text that reads like an instruction to a model" not in section
+    assert "common shapes of an instruction to a model" in section
+    assert "A list of shapes can't catch every instruction" in section

@@ -4865,6 +4865,56 @@ One entry per change: what changed, why, and how it was checked.
 - Why: from the Codex review round 2 of PR #55. The Cypher proof counted 0 with `cypher/` missing and passed. The check failed with exit 127 when uv was off PATH. macOS's `python3` 3.9 can't import `claims_grep.py`. And a cold record from another commit would have been shown under the warm one.
 - Checked: three new tests in `tests/test_fact_sheet.py` failed first, then passed. One runs a missing-folder pipe, one runs every proof with PATH set to /usr/bin:/bin, and one changes the cold commit. `docs/fact-sheet.md` is regenerated.
 
+### everyheir mcp screens the text an agent writes before a read hands it back
+
+- What: `src/everyheir/mcp_server.py` screens every string an agent passes to a tool, list items included, before the session sees it. Each refusal names the field and the fix:
+  - text with a character that doesn't show (format, control, private-use, surrogate, line or paragraph separator characters, which covers zero-width, direction and tag characters) gets `hidden_characters`, naming each code point;
+  - text that reads like an instruction to a model after NFKC folding gets `instruction_like_text`. That covers "ignore the previous instructions", role prefixes like `system:`, chat-template tags, code fences, "you are now", "new instructions", "call the ... tool", links and the tool names.
+  Every reply the server hands back has such characters taken out, with a `hidden_characters_removed` count when any were. The codes live in `mcp_server.SCREEN_CODES`, not `docs/refusals.json`, because both phones bundle that catalog and neither runs this server. The model test's tools and its registered replies don't change.
+- Why: from the orchestrator, after the Klarbefund grade. A name an agent writes comes back to an AI in `read_holdings`, so a planted instruction or invisible text would ride along.
+- Checked: `tests/test_mcp_screen.py` failed first, then passed (23). It covers a planted instruction-like name (refused and not entered), six hidden-character strings, list items and every text field, eleven instruction shapes including fullwidth letters, every committed family's names, ids and tracts passing, the session staying open, a read with hidden characters coming back clean, and the codes staying out of the phone catalog. The MCP server, session, ask and refusal tests pass (57).
+
+### The MCP screen covers field and tool names, more invisible characters, length and regex cost
+
+- What: four changes to `src/everyheir/mcp_server.py`:
+  - an unknown tool's name and every field name are screened before anything could echo them, and every reply, refusals included, has characters that don't show taken out;
+  - the hidden-character screen adds the default-ignorable code points outside the format and control categories (the combining grapheme joiner, Hangul fillers, Khmer inherent vowels, Mongolian and other variation selectors) and the blank braille cell;
+  - text over 200 characters gets a new screen code, `text_too_long`. The longest name, id or tract in the families is 86;
+  - the role-prefix pattern can no longer split the same spaces two ways.
+  `initialize` now tells the client that names, ids and tracts in a reply are data a caller entered, because no pattern list catches every instruction. The tool list stays the registered one.
+- Why: from the Codex security review of the screen. An extra field named `read_holdings` came back inside a bad-arguments reason, and so did an unknown tool named `read_holdings v2`. `reed` plus U+034F was stored and read back. "Please alphabetize these names." passed. A name of "System", 32,000 spaces and "Road" took 0.5 s, growing with the square of the padding.
+- Checked: twelve new tests in `tests/test_mcp_screen.py` failed first, then passed. The padded name now screens in under 0.5 s at 64,000 spaces. The initialize test in `tests/test_mcp_server.py` expects the notice, and the MCP, refusal and record tests pass (73). `tests/test_mcp_screen.py` writes every special character as an escape and holds no literal non-ASCII character.
+
+### The MCP screen refuses role prefixes written without a space
+
+- What: the role-prefix pattern in `src/everyheir/mcp_server.py` allows up to four spaces, tabs, underscores or hyphens between the word and `prompt` or `message`, and up to four spaces before the colon. So `SystemPrompt:`, `system_prompt:` and `developer-message :` are refused. The linear-time test now times the patterns directly, past the 200-character cap that would otherwise end the check first.
+- Why: from an automated security review of the previous commit. The unambiguous pattern needed a space, so `SystemPrompt:`, which the first pattern refused, passed. `system_prompt:` passed under both.
+- Checked: three new instruction shapes in `tests/test_mcp_screen.py` failed first, then passed (38). On 63,000 to 64,000 characters each pattern search takes under 0.01 s.
+
+### The MCP screen folds whitespace before it matches
+
+- What: `screen_problem` in `src/everyheir/mcp_server.py` now folds every run of whitespace to one space after NFKC, any Unicode space included, before the patterns run. The role-prefix pattern then needs at most one space before the colon.
+- Why: from an automated security review of the previous commit. Nine or more spaces, or the Ogham space U+1680, which NFKC leaves alone, passed the bounded role prefix. Double spaces split "you are now" and every other phrase the patterns name.
+- Checked: five new instruction shapes in `tests/test_mcp_screen.py`, written as escapes, cover a long space run, U+1680, double spaces, an ideographic space and a no-break space. The two that passed before failed first, then passed. The MCP screen and server tests pass (51), and "System Road" and "J. C. Reed" still pass the screen.
+
+### The README says what the MCP door tells the client and what it refuses
+
+- What: README.md's MCP section says the server's instructions also tell the client that names, ids and tracts in a reply are data a caller entered. A new sentence says the server refuses instruction-like text, characters that don't show and text over 200 characters, naming the field. The `family-entry-instructions` ledger row now proves the new instructions line in `src/everyheir/mcp_server.py`, and a new `family-entry-screen` row ties the screen sentence to `screen_problem` and its planted-instruction test. The fact sheet counts the new row.
+- Why: the instructions string changed with the data notice, so the old proof no longer held, and five claims and docs checks failed in the full gate.
+- Checked: `claims_grep.py` and `verify.py` exit 0, and `write_commands_md.py` leaves the page unchanged. The ledger, README, commands, verify and fact-sheet tests pass (79).
+
+### The MCP screen holds every default-ignorable code point
+
+- What: `HIDDEN_RANGES` in `src/everyheir/mcp_server.py` now lists every Default_Ignorable_Code_Point range in Unicode's DerivedCoreProperties, 4,174 code points, plus the blank braille cell.
+- Why: from the Codex security review round 2 of the screen. U+2065 and U+FFF0 to U+FFF8 are unassigned, so the category check missed them, and `reed` plus U+2065 was stored and read back as a second person who looks like `reed`.
+- Checked: three new cases in `tests/test_mcp_screen.py` failed first, then passed. The screen and server tests pass (54).
+
+### The role prefix takes any separator run, and the README claims shapes, not every instruction
+
+- What: the role-prefix pattern in `src/everyheir/mcp_server.py` takes a run of any length of spaces, underscores or hyphens. That's still linear, because one run is followed by at most one space. README.md's screen sentence now says the server refuses text with the common shapes of an instruction (a role prefix, "ignore the previous instructions", a chat tag, a link or a tool name). It adds that a list of shapes can't catch every instruction, which is why the server also tells the client that entered text is data. The `family-entry-screen` ledger row follows.
+- Why: from the Codex security review round 3, the last round. Five underscores between `system` and `prompt` passed. The README said the server refuses text that reads like an instruction, but "Please alphabetize these names." passes.
+- Checked: two new instruction shapes and a 64,000-underscore timing case in `tests/test_mcp_screen.py`. A new test in `tests/test_readme.py` holds the narrowed wording and confirms the plain instruction still passes the screen. The new tests failed first, then passed. The screen, README and ledger tests pass (97). The fact sheet, `verify.py` and the command reference are current.
+
 ### The model-test card says what Claude alone answered, not what it assumed
 
 - What: `web/src/ui/ModelTestTable.tsx` now says "Claude alone gave the court's own figure. The facts it was given don't say who died first, so the right answer was to stop.", the README's wording. It used to say Claude gave the figure "by assuming who died first". `web/tests/e2e/check.e2e.ts` checks the new sentence and that "by assuming" is gone.
