@@ -415,8 +415,9 @@ HOLDINGS_EXITS = (
     ),
     (
         EXIT_FAMILY_REFUSED,
-        "The family file can't be used: it doesn't parse, the loader refused it, a fact in it"
-        " can't be entered, or a share it gives doesn't fit in 64 bits.",
+        "The family file can't be used: it can't be read or doesn't parse, the loader refused it,"
+        " a fact in it can't be entered, or an owner's share on the date doesn't fit in 64 bits."
+        " A share too small to write when a death settles refuses that death, so it is 1.",
     ),
     (EXIT_BEFORE_RECORD, "The date is before the family file's earliest record."),
 )
@@ -431,7 +432,9 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
         return EXIT_USAGE
     try:
         raw = load_family(path, root)
-    except ValueError as error:  # FamilyError, or JSON that doesn't parse
+    # FamilyError, JSON that doesn't parse, a file that can't be read, or a field of the wrong
+    # shape that the loader's own checks don't reach.
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
         print(f"family file refused by the loader: {error}", file=sys.stderr)
         return EXIT_FAMILY_REFUSED
     too_early = _before_the_record(raw, as_of)

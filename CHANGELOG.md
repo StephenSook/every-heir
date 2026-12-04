@@ -4509,3 +4509,16 @@ One entry per change: what changed, why, and how it was checked.
   - verify checks the sheet's `built_at_commit` (a real commit in this history, as `make_facts.py --check` does) and `built_on` (a real date), and prints one line for them.
 - Why: Codex round 2 on 7844d2b passed verify with `B.stated_where_undecided` set to `false`, with three `true` timing samples under a 1.0 median, with the correct sentence kept in a comment beside a wrong visible one, and with `built_on` 2026-02-31 and a commit of forty zeros.
 - Checked: five new tests (a boolean fact, a boolean timing sample, `same_value`, a hidden sentence, the build fields) failed first, then passed. The verify and facts tests pass (44), and verify on the repo ends `verify: PASS (0 failed)`.
+
+### Holdings: the last loader crashes exit 4, and the docs say where an overflow lands
+
+- What: five changes.
+  - `everyheir holdings` catches a family file it can't read (`OSError`) and a field of the wrong shape the loader's checks don't reach (`TypeError`, `KeyError`, `AttributeError`), and exits 4 with a message.
+  - The exit table says 4 covers an owner's share that overflows on the date, while a share too small to write when a death settles refuses that death (1).
+  - AGENTS.md's row for 0 says no owners print when the file records no holding.
+  - The README table says a child born after the death is refused, since the birth check covers descendants only.
+  - The store-untouched test matches J. C. Reed's 5/8 owner row, not an earlier estate row.
+- Why: Codex round 2 on 7844d2b ran Reed with `set` as a list (`TypeError`, exit 1), an unreadable file (`PermissionError`, exit 1), and an overflow during settlement (exit 1) beside one at the owner read (exit 4). It also kept the old store test green with the owner read skipped.
+- Checked: three new loader tests failed first, then passed. The holdings, store, AGENTS, refusals, commands and README tests pass (99).
+- Not fixed here, reported to the orchestrator: a spouse born after the holder died can still take a share, because `cypher/spouses.cypher` has no birth check. It's older than this branch and touches the engine digest and all four clients.
+- Left as is, with reasons: a refusal before any output prints no footer, the same as exits 2 and 5. When an entry refusal stops the command, it leaves an in-memory graph open, but the process ends right away.

@@ -28,7 +28,7 @@ STORES = ("every-heir.rl", "rules-only.rl")
 REED = ["--family", "reed-v-norman"]
 # Each command, and a line its output holds only when it reached the read.
 COMMANDS = [
-    (["holdings", *REED, "--asof", "1920-12-31"], "jc-reed  "),
+    (["holdings", *REED, "--asof", "1920-12-31"], "  jc-reed       5/8    J. C. Reed\n"),
     (["explain"], "Relate's own PROFILE plan for cypher/holdings.cypher"),
     (
         ["what-if", *REED, "--death", "jj-reed", "--era", "ga-1969-widow-takes"],

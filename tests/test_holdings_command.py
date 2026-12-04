@@ -380,3 +380,25 @@ def test_a_refused_death_wins_over_a_date_inside_its_range(
     code, out, _ = run(capsys, "--family", "bell-v-carter", "--development", "--asof", "1909-07-02")
     assert code == cli.EXIT_DEATH_UNSETTLED
     assert "the death of mary-a-carter is not settled" in out
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        TypeError("unhashable type: 'list'"),
+        PermissionError(13, "Permission denied"),
+        KeyError("people"),
+    ],
+    ids=["malformed-field", "unreadable", "missing-key"],
+)
+def test_a_family_file_the_loader_cannot_read_exits_4(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], error: Exception
+) -> None:
+    def broken(*_: object) -> None:
+        raise error
+
+    monkeypatch.setattr(cli, "load_family", broken)
+    code, out, err = run(capsys, "--family", REED, "--asof", "1920-12-31")
+    assert code == cli.EXIT_FAMILY_REFUSED
+    assert out == ""
+    assert err.startswith("family file refused by the loader: ")
