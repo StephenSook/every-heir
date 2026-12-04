@@ -6006,3 +6006,15 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: FACTS, the fact sheet and the command guide are rebuilt on f5fe85e.
 - Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Try the newest relate-db daily, without gating anything
+
+- What: `.github/workflows/relate-next.yml` runs daily (08:23 UTC) and by hand.
+  - It installs the newest relate-db from PyPI over the lock, prints its version, and opens every committed store: `scripts/store_opens.py` on `data/every-heir.rl`, and a read-only node count on each `data/*.rl`.
+  - It runs the suite through `.venv/bin/python`, so uv doesn't sync it back to the lock.
+  - The job has `continue-on-error`, so it never fails a run. It keeps the pinned relate CLI 1.5.0 (`relate-forward.yml` already tries the newest CLI), and it retires after 2026-12-17 by checking the date itself.
+  - The judge path and `scripts/relate_version_assert.py` stay pinned to 1.5.0.
+- Why: the organizers said judges use the stable version at judging time unless the README pins one. The README pins 1.5.0, and this shows early whether a newer release, such as one with our upstream fixes, still opens the stores and passes the suite.
+- Checked:
+  - `tests/test_relate_next_workflow.py` checks the triggers, the offset minute, the retire check on every later step, `continue-on-error`, the install order, the pinned CLI, the suite command, and the store opening.
+  - The store-opening step, run as bash receives it, opened all three stores locally (156, 94 and 82 nodes).
