@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'preact/compat';
 import type { FamilyExport } from '../engine/export-types';
 import type { LeftOut } from '../engine/left-out';
+import { parseShare, reducedShare } from '../engine/rational';
 import type { Refusal, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { reedFamilyId, type Holding } from '../engine/verify';
 import type { LandCrossing } from '../motion/land-motion';
@@ -220,14 +221,32 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     const died = people.get(death)?.died_to;
     return !!born && !!died && born > died;
   };
-  // A read for another step, or from before an edit, is not shown.
-  const tookNothing = leftOutRead?.facts === facts && leftOutRead.deaths === deaths && leftOutRead.key === stepKey
-    ? stepKey.split(' ').map((person) => ({ person, name: names.get(person) ?? person,
-      rows: (leftOutRead.persons[person] ?? []).filter((row) => !bornAfter(row.person, person)) }))
-      .filter(({ rows: left }) => left.length > 0) : [];
+  // What each death on the step wrote to the graph: its SETTLED_UNDER rule and each PASSED_TO
+  // share. A court family's replay reads them back from the store (store_relationships.cypher); a
+  // typed-in family's are the settlement its own graph just wrote (own-family.ts writeDeath).
+  // The tab writes every death once, when it replays the family, so this is a record of that
+  // write, not of the slider moving. The sum is the shares' own, so a write that did not add up
+  // would show it.
+  const written = (person: string) => {
+    const death = deaths.find((entry) => entry.person === person && entry.settled && entry.era);
+    if (!death) return undefined;
+    const name = (id: string) => names.get(id) ?? id;
+    const sum = death.shares.reduce((total, share) => {
+      const { num, den } = parseShare(share);
+      return reducedShare(total.num * den + num * total.den, total.den * den);
+    }, { num: 0n, den: 1n });
+    return { passed: death.shares.length, sum, lines: [`(${name(person)})-[:SETTLED_UNDER]->(${death.era})`,
+      ...death.shares.map(({ heir, num, den }) => `(${name(person)})-[:PASSED_TO ${num}/${den}]->(${name(heir)})`)] };
+  };
+  // A left-out read for another step, or from before an edit, is not shown.
+  const leftOutFresh = leftOutRead?.facts === facts && leftOutRead.deaths === deaths && leftOutRead.key === stepKey;
+  const stepDeaths = stepKey ? stepKey.split(' ').map((person) => ({ person, name: names.get(person) ?? person,
+    written: written(person),
+    rows: leftOutFresh ? (leftOutRead.persons[person] ?? []).filter((row) => !bornAfter(row.person, person)) : [] }))
+    .filter(({ written: writes, rows: left }) => writes !== undefined || left.length > 0) : [];
   // A card is marked only on a step with one death, so the mark names no other death, and never
   // next to a share: a widow who took dower took something, and so does an owner.
-  const tookNothingMarks = new Set(stepKey && !stepKey.includes(' ') ? tookNothing.flatMap(({ rows: left }) => left
+  const tookNothingMarks = new Set(stepKey && !stepKey.includes(' ') ? stepDeaths.flatMap(({ rows: left }) => left
     .filter(({ reason, person }) => reason !== 'took_dower' && !rows.some(({ owner }) => owner === person))
     .map(({ person }) => person)) : []);
   const oneHopShown = oneHopRead?.facts === facts ? oneHopRead : undefined;
@@ -571,7 +590,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       signatures={<SignatureList snapshot={snapshot} people={people} beforeDeaths={atStart} />}
       family={(patterns) => <FamilyCards facts={facts} asof={snapshot.asof} rows={rows} patterns={patterns} newHeir={comparison?.newHeir}
         selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} looped={looped}
-        passed={selected ? passedSteps(snapshot.paths, selected) : undefined} tookNothing={tookNothing}
+        passed={selected ? passedSteps(snapshot.paths, selected) : undefined} stepDeaths={stepDeaths}
         tookNothingMarks={tookNothingMarks}
         choose={unclear ? undefined : selectOwner} />}
       path={!unclear && selected && <PathView key={selected} owner={selected} snapshot={snapshot}
