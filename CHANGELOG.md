@@ -6299,3 +6299,9 @@ One entry per change: what changed, why, and how it was checked.
   - `docs/mobile.md` lines 599 and 601 use "draft" for an App Store version state.
   - The README and `docs/try-it.md` hold `XXXXXX`, a `mktemp` template.
   None is a TODO, a FIXME or agent-to-user wording.
+
+### Say the App Store has version 1.2, from the record the fact sheet reads
+
+- What: the README's phone apps line said "Apple approved version 1.1 on December 4, 2026." Version 1.2 (build 11) has been on the App Store since December 5, 2026. App Store Connect's read-back in `docs/mobile.md` and the public listing's version history both say so: 1.2 on Sat Dec 05 2026 05:22:52 UTC, after 1.1 on Dec 04. The line now reads "Apple approved version 1.2 on December 5, 2026." The Limits bullet saying the store version marries every spouse to the first holder is gone, because 1.2's release notes add the "Married to" choice.
+- How it can't drift: `scripts/write_fact_sheet.py` now has one `app_store_release()`, which gives the version, build, ready-for-sale date and approval date from the newest App Store read-back in `docs/mobile.md`. The fact sheet's three App Store rows use it, with output unchanged. `tests/test_no_play_store_claims.py` builds the README sentence from it, so when the mobile lane records 1.3's read-back the README test fails until the line moves too. A planted later read-back becomes the release in the test. The claims row `phone-ios-approved` names build 11.
+- Not claimed: 1.3 being in App Review. That's an App Store Connect state with no public record.
