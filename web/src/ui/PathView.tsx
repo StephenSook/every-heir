@@ -130,6 +130,8 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
         name people who are alive. */}
     {sentences.length > 0 && <div class="path-opinion" data-path-opinion>
       <h3>From the opinion</h3>
+      {/* Verbatim from the scan, so its errors stay ("J. 0. Reed"), as the statute quotes keep theirs. */}
+      <p class="record-label" data-opinion-scan>Quoted as scanned, with the scan's own errors.</p>
       {sentences.map((sentence) => <blockquote key={sentence}>{sentence}</blockquote>)}
       {person?.cite && <p class="record-label"><cite>{person.cite}</cite></p>}
     </div>}
