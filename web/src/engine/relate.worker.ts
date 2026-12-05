@@ -3,7 +3,8 @@ import wasmUrl from '@relate/relate-wasm/relate_bg.wasm?url';
 import { isWasmTrap } from './trap';
 import type { FamilyExport } from './export-types';
 import {
-  originalHoldingsDate, type AskRequest, type AskResponse, type Snapshot, type WorkerRequest, type WorkerResponse,
+  originalHoldingsDate, type AskRequest, type AskResponse, type GraphSize, type Snapshot, type WorkerRequest,
+  type WorkerResponse,
 } from './protocol';
 import { unboundedPath, unboundedPathMessage } from './ask-guard';
 import { parseExactJson } from './rational';
@@ -71,6 +72,12 @@ function readCourtConstraints(): number {
   } finally {
     rules?.free();
   }
+}
+
+// The size of a replay's graph, from the same store reads Under the hood counts.
+function graphSize(replay: Replay): GraphSize {
+  const db = replay['db'];
+  return { nodes: query(db, 'store_nodes').length, relationships: query(db, 'store_relationships').length };
 }
 
 function snapshot(graph: Pick<Replay, 'holdings'>, asof: string): Snapshot {
@@ -242,6 +249,26 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     return result;
   }
   if (data.kind === 'holdings') return snapshot(current, data.asof);
+  if (data.kind === 'what_if') {
+    // A copy of the graph takes the change and is freed after it is read; current stays live.
+    const before = graphSize(current);
+    const was = snapshot(current, data.asof);
+    const next = current.whatIf({ kind: 'move_dates', id: data.person, died: data.died,
+      ...(data.alive_on ? { alive_on: data.alive_on } : {}) });
+    try {
+      return {
+        kind: 'what_if', person: data.person, before: was, after: snapshot(next, data.asof),
+        death: next.deaths.find(({ person }) => person === data.person),
+        graph: { before, during: graphSize(next), after: graphSize(current) },
+      };
+    } finally {
+      next.close();
+    }
+  }
+  if (data.kind === 'one_hop') {
+    const before = performance.now();
+    return { kind: 'one_hop', asof: data.asof, ...current.oneHop(data.asof), queryMs: performance.now() - before };
+  }
   throw new Error('Unknown worker request.');
 }
 

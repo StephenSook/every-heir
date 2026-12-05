@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { expectedHoldings, parseExport } from '../../src/engine/verify';
-import { expectAccessible, expectReady } from './privacy';
+import { expectAccessible, expectAccessibleFromTop, expectReady } from './privacy';
 
 const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
 const asof = Object.keys(reed.expected).sort().at(-1)!;
@@ -374,7 +374,8 @@ test('every_step_shows_a_statute_line', async ({ page }, testInfo) => {
       await line.getByRole('button', { name: 'Show query' }).click();
       await expect(line).toContainText(sourceNodes[key].sha256.slice(0, 12));
       await expect(line).toContainText('write_shares.cypher');
-      await expectAccessible(page, testInfo);
+      // Show query scrolls the page part-way, which can leave a control under the sticky header.
+      await expectAccessibleFromTop(page, testInfo);
     }
     await panel.getByRole('button', { name: 'Close path' }).click();
     await expect(panel).toHaveCount(0);

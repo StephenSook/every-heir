@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import type { WorkerRequest, WorkerResponse } from '../../src/engine/protocol';
 import { parseExport } from '../../src/engine/verify';
-import { expectAccessible, expectReady } from './privacy';
+import { expectAccessibleFromTop, expectReady } from './privacy';
 import { visualLines } from './text-lines';
 
 test('each_row_literal_is_in_claims_block', async ({ page }, testInfo) => {
@@ -41,7 +41,8 @@ test('each_row_literal_is_in_claims_block', async ({ page }, testInfo) => {
     await row.locator('summary').click();
     await expect(row.locator('p')).toBeVisible();
   }
-  await expectAccessible(page, testInfo);
+  // Opening the rows scrolls the page; the check reads it from the top.
+  await expectAccessibleFromTop(page, testInfo);
 
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Under the hood' }).click();
