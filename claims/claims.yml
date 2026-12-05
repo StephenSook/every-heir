@@ -548,11 +548,11 @@
   status: WIRED
 - id: phone-ios-approved
   surface: "README.md"
-  says: "Apple approved version 1.2 on December 5, 2026."
+  says: "Apple approved version 1.3 on December 5, 2026."
   technology: "App Review"
-  proof: "Apple approved build 11 on December 5, 2026"
+  proof: "Apple approved build 12 on December 5, 2026"
   in: ["docs/mobile.md"]
-  untested: "An App Store Connect state. docs/mobile.md holds what App Store Connect showed: build 11 approved, attached to version 1.2, ready for sale. tests/test_no_play_store_claims.py checks the README line against that record. No offline test can read App Store Connect itself."
+  untested: "An App Store Connect state. docs/mobile.md holds what App Store Connect showed: build 12 approved, attached to version 1.3, ready for sale. tests/test_no_play_store_claims.py checks the README line against that record. No offline test can read App Store Connect itself."
   status: WIRED
 - id: phone-ios-on-store
   surface: "README.md"
@@ -560,7 +560,7 @@
   technology: "App Store release"
   proof: "`appStoreState` `READY_FOR_SALE`"
   in: ["docs/mobile.md"]
-  untested: "An App Store state. docs/mobile.md holds the App Store Connect read-back from December 4, 2026, and the listing URL answered 200 with Every Heir on December 4, 2026. No offline test can read it."
+  untested: "An App Store state. docs/mobile.md holds the App Store Connect read-back of version 1.3 from December 5, 2026, and the listing URL answered 200 with Every Heir, showing version 1.3, at 13:52 EST on December 5, 2026. No offline test can read it."
   status: WIRED
 - id: phone-android-kotlin
   surface: "README.md"

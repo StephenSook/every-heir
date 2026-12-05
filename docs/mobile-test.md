@@ -330,6 +330,40 @@ emulator `everyheir_16k` (page size 16384 by `getconf PAGE_SIZE`) ran the 31 ins
 all passing, and the release APK opened to "VERIFIED ON THIS PHONE" and made the same edit
 ("8 owners got smaller. 1 new."). No real phone with 16 KB pages was used.
 
+## Build 13 (1.4): pre-submission audit
+
+Apple approved 1.3 (12) and it was released on December 5, 2026, so build 13 is 1.4 (13). It was
+archived from `528ac7cc` (main with #132: the nine court families, Search the law and the will
+notice, and #126's lowercase search words) on 2026-12-05. Archive and IPA executable UUID
+`E2ABFE4F`, IPA SHA-256 `dc7fadab3e06832a0d730dd677dfd01e8483a8773995c8a77671c901c23701b7`.
+Uploaded at 13:13:19 EST, then read back from App Store Connect as `processingState` VALID at
+13:15:36 EST. The Android release APK from the same commit is 1.4.0 (versionCode 2), SHA-256
+`3285cb06396e60f7baa2b594014cbe26e36fddbb079c5c80502271c02b9c359b`. Every tap on a real phone
+below was made by instrumentation, not by a person.
+
+| Item | Result | Evidence |
+|---|---|---|
+| The binary that is sent | PASS | `archive-ios.sh`: check-ipa passed on the export (1.4, build 13, export compliance false, both privacy manifests, 58 Cypher files byte for byte, Apple Distribution signature, get-task-allow false). `upload-ios.sh` matched the archive UUID before sending |
+| The new features on a real iPhone | PENDING | Stephen's iPhone 17 Pro read "unavailable" to `devicectl` at 13:17 EST. The run is LawSearchTests, CourtFamiliesTests, ExportParityTests, CourtFamiliesUITests and LawSearchUITests from the archived source, when the phone is connected |
+| The new features on real Android phones | PASS | Pixel 10 (Android 17) and Galaxy A16 (SM-A166U, Android 16), from `528ac7cc`: `StoreParityTest`, `CourtVerdictTest` and `LawSearchTest` passed 17 of 17 on each (the 9 exports, 500 seeded and 35 remote-heirs families, every court family's verdict with its planted controls, and all 18 search vectors in order). On each, the 1.4.0 release APK installed over 1.0.0 in place, opened to "RELATE 1.5.1 / VERIFIED ON THIS PHONE" and Reed's 8 owners, showed "Shares are not worked out." with a card naming `survivorship_unclear` for Bell v. Carter, and found "2 matches for widow." Each phone was left with the 1.4.0 release app only |
+| First minute: the smallest supported iPhone | PASS | `ThreeScreensUITests`, `OwnFamilyUITests`, `CourtFamiliesUITests` and `LawSearchUITests` on the iPhone SE Simulator, iOS 26.5: 17 of 18 passed on the first run. The search test's source-link query asked for a link, and iOS 26 does not expose a SwiftUI `Link` as one. The query now matches its identifier whatever the element type, and the test passes on iOS 26.5 and 27.2 |
+| iPad (an iPhone-only app runs there in a phone-sized window) | PASS | On the iPad mini (A20 Pro) Simulator, iPadOS 27.2, `CourtFamiliesUITests` and `LawSearchUITests` passed, 3 of 3 |
+| Slow or no network | PASS | No network code (`guard-network` in `ci-local-ios.sh`). The law search runs on the bundled store. Build 13 adds no network code |
+| Review notes | PASS | Step 6 now returns to Reed through Court families, and steps 8 (search "widow") and 9 (Bell v. Carter, then back to Reed) are new. `check_listing.py`: 97 sentences, 0 problems |
+| Privacy declaration matches the running app | PASS | Unchanged: "Data Not Collected", and `PrivacyInfo.xcprivacy` declares no tracking and no collected data. Build 13 adds no SDK and no read of personal data |
+| Privacy policy reachable in the app and from the listing | PASS | About, then "Privacy policy", unchanged |
+| Export compliance | PASS | `ITSAppUsesNonExemptEncryption` false, unchanged, and the binary check passed |
+| Permission strings | N/A | The app asks for no permission |
+| Listing matches the build | PASS | `make_screenshots.sh` from build 13's source: the land screen now names the court family above the tract. The other three screens are byte for byte the same |
+| What's New | PASS | Three paragraphs for 1.4, each sentence with its evidence (`check_listing.py`): the nine court families under "Court families" with a card for each death a court record leaves unclear, Search the law, and the will notice on the own-family form |
+| Name, keywords, other platforms | PASS | Name "Every Heir" (10 characters), keywords 99 of 100, no mention of Android |
+| Nothing hidden behind a remote flag | PASS | No network code |
+| Accounts, deletion, Sign in with Apple | N/A | The app creates no account |
+| AI features | N/A | The app sends nothing to an AI |
+| Purchases | N/A | The app is free with no purchases |
+| Age rating and content rights | PASS | Unchanged, `ios/app-store/privacy-and-review-answers.md`. The eight added court families come from published Georgia court opinions, as Reed's does |
+| App Store Connect | PASS | 1.3 is READY_FOR_DISTRIBUTION, so 1.4 is a new version. `prepare 13 --path A --replace-screenshots --dry-run` completed with no writes at 13:18:54 EST. 1.4 was then submitted at 18:20:04 UTC (review submission 0204ff28), manual release |
+
 ## Build 12 (1.3): pre-submission audit
 
 Apple approved 1.2 (11) and it was released on December 5, 2026, so build 12 is 1.3 (12). It was

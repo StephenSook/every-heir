@@ -552,6 +552,7 @@ These are the builds recorded on December 2, 2026.
 | 1.1 | 10 | 2026-12-03. Source `919c6b7`. A death that waited for its share settles once it gets one, a definite No gets its own stop card, the worksheet shows assumption lines and owner living status, and the app says what you add stays only on the phone. `upload-ios.sh` matched the archive UUID `10FF703E` and checked the IPA it sent, SHA-256 `66125347ce51667e2b252d8609fa405bb12c7b9fd5f4af45075ee3103ade0c1b`. The binary check passed. | `processingState` VALID |
 | 1.2 | 11 | 2026-12-04. Source `a17ccb1` (main `54d3d0b` with the 1.2 (11) bump, What's New and the retaken stop-card screenshot). "Married to" on each marriage row, an heir's widow taking from that heir's death, the worksheet's no-spouse line, the stop card clearing on a change, and same-day deaths in name order. `upload-ios.sh` matched the archive UUID `A9828938` and checked the IPA it sent, SHA-256 `c1e6f70f4ba02d39ccf9c212bb107f3de6635a226d9dd1d02363ba1d168eb450`. The binary check passed. See [the build 11 audit](mobile-test.md#build-11-12-pre-submission-audit). | `processingState` VALID |
 | 1.3 | 12 | 2026-12-05. Source `82acbf03` (main `c140c43d` with the 1.3 (12) bump, What's New and the retaken screenshots). Remote heirs and after-born children for a death from 1998 on, the worksheet's questions for a lawyer, and a tap on an owner or the land bar opening the worksheet at that owner. `upload-ios.sh` matched the archive UUID `51BFE7D2` and checked the IPA it sent, SHA-256 `8af8c9a5390d0bb3da6c11f3bbadec964d0cfc07ee77bec6f8379501ddee9e50`. The binary check passed. See [the build 12 audit](mobile-test.md#build-12-13-pre-submission-audit). | `processingState` VALID |
+| 1.4 | 13 | 2026-12-05. Source `528ac7cc` (main with #132). The nine court families, Search the law and the will notice. `upload-ios.sh` matched the archive UUID `E2ABFE4F` and checked the IPA it sent, SHA-256 `dc7fadab3e06832a0d730dd677dfd01e8483a8773995c8a77671c901c23701b7`. The binary check passed. See [the build 13 audit](mobile-test.md#build-13-14-pre-submission-audit). | `processingState` VALID |
 
 Build 6, the build Apple approved, came from `85fd9cc` with engine `7b49e1c`.
 The archive was created at 08:52:40 EST. The next commit, `bafa4b4`, was at 08:54:36 EST.
@@ -578,6 +579,14 @@ The build 11 attachment was read from App Store Connect at 01:59 EST the same ni
 Build 12 was submitted to App Review on December 5, 2026 at 2:04 AM ET (review submission 2fd0bb26), set for manual release.
 `asc_version.py prepare 12 --path A --replace-screenshots --submit` created version 1.3 from `143b4c7b`. App Store Connect
 read the submission back as `WAITING_FOR_REVIEW`, submitted at 07:04:50 UTC.
+Apple approved build 12 on December 5, 2026, and the manual release was requested that afternoon.
+App Store Connect read back on December 5, 2026 at 13:18 EST: App Store version 1.3, with build 12 attached,
+`appVersionState` `READY_FOR_DISTRIBUTION`, `appStoreState` `READY_FOR_SALE`, release type `MANUAL`.
+The build 12 attachment was read from App Store Connect at 13:30 EST, and review submission 2fd0bb26 reads `COMPLETE`.
+
+Build 13 was submitted to App Review on December 5, 2026 at 1:20 PM ET (review submission 0204ff28), set for manual release.
+`asc_version.py prepare 13 --path A --replace-screenshots --submit` created version 1.4 from `528ac7cc`. App Store Connect
+read the submission back as `WAITING_FOR_REVIEW`, submitted at 18:20:04 UTC.
 
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
 Uploading delivers a build for processing. Review submission is a separate App Store Connect
