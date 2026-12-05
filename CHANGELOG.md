@@ -6118,3 +6118,15 @@ One entry per change: what changed, why, and how it was checked.
 - What: `docs/UPL-NOTE.md`'s "Ask your lawyer" row now says the web worksheet and the phone worksheets end with the same questions for a lawyer, and that the App Store builds up to 1.2 (11) predate them, matching the README line build 12 shipped. It used to say the phone worksheets have no questions.
 - Why: build 12 (#102) put the web worksheet's questions on both phone worksheets, and `tests/test_web_copy.py` checks them byte for byte across the three.
 - Checked: `tests/test_legal_docs.py` passes, with every path the note names present.
+
+### Guard the facts freeze
+
+- What: `scripts/facts_freeze.py`.
+  - `--record` writes `facts/FREEZE.json` from the committed `facts/FACTS.json`: the commit it froze, the key count, every fact's value, and a SHA-256 over those values. It refuses when the working copy differs from HEAD.
+  - `--check` fails, naming each key, on a removed, added or changed value. It also fails on fewer keys than recorded or none at all, on a freeze file whose hash or count doesn't match its values, and when the named commit's own `facts/FACTS.json` holds other values or can't be read.
+  - Provenance (`built_at_commit`, `built_on`, `note`) and each fact's tag, wording and source never count, so a rebuild that moves only those passes.
+  - Before 2026-12-08T15:00Z (10:00 AM ET) a missing freeze file prints "not frozen yet" and passes. From then on it fails.
+  - The record step becomes its own "Freeze facts" commit at T7, so the file names its parent.
+- Why: after the T7 freeze, any number the README, the film or the Devpost page quotes can't drift without a deliberate re-record that shows up in review.
+- How: Codex CLI built it to a written spec, on its own branch, and I reviewed the diff. On top of its 18 tests I added a record and check on a copy of the real 165-value fact sheet, switched bad arguments to exit 2 like the other scripts, and listed the script in `docs/commands.md`. `tests/test_freeze_wording.py` now accepts a freeze sentence that names `facts/FREEZE.json` or the script, since that's the facts freeze and not a rules hash.
+- Checked: `tests/test_facts_freeze.py` (19 tests) covers each failure above, the deadline to the second, the record's refusals, and the real repository (not frozen yet before T7).
