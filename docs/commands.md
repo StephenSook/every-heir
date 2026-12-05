@@ -36,9 +36,9 @@ rules 71a5502524f1  engine 7cba63f676c4  mode: release (only eras with a recorde
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     mary-a-carter  refused: survivorship_unclear x5
-  answers revealed; rerun, not blind
-    not blind: the rules changed since sealing
-    not blind: the engine changed since sealing
+  answers revealed; rerun after the seal
+    after the seal: the rules changed since sealing
+    after the seal: the engine changed since sealing
   figure                                    court   graph   verdict     equal split
     1911-09-07 laura-e-carter                    1/6       -   refused         - refused   [the court's own figure] (survivorship_unclear)
     1911-09-07 james-t-carter                    1/6       -   refused         - refused   [the court's own figure] (survivorship_unclear)
@@ -47,9 +47,9 @@ Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's a
 Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     jw-davis  refused: election_unknown
-  answers revealed; rerun, not blind
-    not blind: the rules changed since sealing
-    not blind: the engine changed since sealing
+  answers revealed; rerun after the seal
+    after the seal: the rules changed since sealing
+    after the seal: the engine changed since sealing
   figure                                    court   graph   verdict     equal split
     1927-03-18 mary-h-davis-widow                1/7       -   refused         0 mismatched   [claimed, not decided] (election_unknown)
     1927-03-18 jc-davis                          1/7       -   refused       1/6 mismatched   [claimed, not decided] (election_unknown)
@@ -63,9 +63,9 @@ Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931), held-out set, predicted before th
 Frady v. Irvin, 245 Ga. 307 (1980), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     frady-decedent  settled under ga-1969-widow-takes
-  answers revealed; rerun, not blind
-    not blind: the rules changed since sealing
-    not blind: the engine changed since sealing
+  answers revealed; rerun after the seal
+    after the seal: the rules changed since sealing
+    after the seal: the engine changed since sealing
   figure                                    court   graph   verdict     equal split
     1972-01-01 frady-son                         1/6     1/6   matched       1/4 mismatched   [the court's own figure]
     1972-01-01 frady-widow                       2/3     2/3   matched       1/2 mismatched   [stated in the facts, not decided]
@@ -74,13 +74,13 @@ Frady v. Irvin, 245 Ga. 307 (1980), held-out set, predicted before the court's a
 Gigger v. White, 277 Ga. 68 (2003), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     gigger-decedent  settled under ga-1985-ocga-53-4-2
-  answers revealed; rerun, not blind
-    not blind: the rules changed since sealing
-    not blind: the engine changed since sealing
-    not blind: the sealed prediction deaths differs from the replay
-    not blind: the sealed prediction holdings_provisional differs from the replay
-    not blind: the sealed prediction holdings_after_last_death differs from the replay
-    not blind: the sealed prediction holdings_after_each_death differs from the replay
+  answers revealed; rerun after the seal
+    after the seal: the rules changed since sealing
+    after the seal: the engine changed since sealing
+    after the seal: the sealed prediction deaths differs from the replay
+    after the seal: the sealed prediction holdings_provisional differs from the replay
+    after the seal: the sealed prediction holdings_after_last_death differs from the replay
+    after the seal: the sealed prediction holdings_after_each_death differs from the replay
   figure                                    court   graph   verdict     equal split
     1990-12-11 gigger-husband                    1/4     1/4   matched         0 mismatched   [stated in the facts, not decided]
     1990-12-11 gigger-son                        1/4     1/4   matched       1/3 mismatched   [stated in the facts, not decided]
@@ -91,9 +91,9 @@ Gigger v. White, 277 Ga. 68 (2003), held-out set, predicted before the court's a
 Hughes v. Heard, 215 Ga. 156 (1959), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     tiskie-lindsey  refused: survivorship_unclear x3
-  answers revealed; rerun, not blind
-    not blind: the rules changed since sealing
-    not blind: the engine changed since sealing
+  answers revealed; rerun after the seal
+    after the seal: the rules changed since sealing
+    after the seal: the engine changed since sealing
   figure                                    court   graph   verdict     equal split
     1955-02-01 hughes-plaintiff-1                1/9       -   refused         - refused   [claimed, not decided] (survivorship_unclear)
     1955-02-01 hughes-plaintiff-2                1/9       -   refused         - refused   [claimed, not decided] (survivorship_unclear)
@@ -106,9 +106,9 @@ Jones v. Alexander, 163 Ga. App. 278 (1982), held-out set, predicted before the 
   deaths, under the rule eras:
     mollie-nunnally    settled under ga-1863-widow-elects
     nunnally-daughter  refused: spouse_not_covered, election_unknown
-  answers revealed; rerun, not blind
-    not blind: the rules changed since sealing
-    not blind: the engine changed since sealing
+  answers revealed; rerun after the seal
+    after the seal: the rules changed since sealing
+    after the seal: the engine changed since sealing
   figure                                    court   graph   verdict     equal split
     1949-12-31 nunnally-daughter                 1/3     1/3   matched       1/7 mismatched   [the court's own figure]
     1952-02-18 nunnally-daughter-husband        1/15       -   refused         0 mismatched   [the court's own figure] (spouse_not_covered, election_unknown)
@@ -117,9 +117,9 @@ Jones v. Alexander, 163 Ga. App. 278 (1982), held-out set, predicted before the 
 Payton v. Johnson, 228 Ga. 810 (1972), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     james-payton-sr  refused: survivorship_unclear
-  answers revealed; rerun, not blind
-    not blind: the rules changed since sealing
-    not blind: the engine changed since sealing
+  answers revealed; rerun after the seal
+    after the seal: the rules changed since sealing
+    after the seal: the engine changed since sealing
   figure                                    court   graph   verdict     equal split
     1949-12-31 rena-payton                       1/3       -   refused         - refused   [the court's own figure] (survivorship_unclear)
   family: refused
@@ -143,22 +143,22 @@ Reed v. Norman, 157 Ga. 183 (1924), development set, seen before the held-out fr
 Roach v. Roach, 285 Ga. 389 (2009), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     roach-decedent  settled under ga-ocga-53-2-1
-  answers revealed; rerun, not blind
-    not blind: the rules changed since sealing
-    not blind: the engine changed since sealing
+  answers revealed; rerun after the seal
+    after the seal: the rules changed since sealing
+    after the seal: the engine changed since sealing
   figure                                    court   graph   verdict     equal split
     1998-09-19 roach-child-1                     1/6     1/6   matched       1/6 matched   [the court's own figure]
   family: matched
 
 development set: 1 family; figures a court decided: 9 of 9 matched, 0 mismatched, 0 refused; the equal split matched 0 of 9
   families matched 1, mismatched 0, refused 0, with no decided figure 0; other figures 0; left open by the court 0
-Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused
+Held-out test (engine 552ba1d7, sealed in 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused
   refused figures by reason: survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1
   families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
   recomputed from results/held-out-sealed.json and families/held-out-answers.json; the record is byte for byte the file committed at 2da54fc (git blob edb0e8639bc4)
-Rerun with the current engine (not blind): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7
+Rerun with the current engine (after the seal): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7
   families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
-  not blind: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay; the sealed prediction holdings_after_each_death differs from the replay; the sealed prediction holdings_after_last_death differs from the replay; the sealed prediction holdings_provisional differs from the replay
+  after the seal: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay; the sealed prediction holdings_after_each_death differs from the replay; the sealed prediction holdings_after_last_death differs from the replay; the sealed prediction holdings_provisional differs from the replay
 ```
 
 ## `everyheir holdings`
@@ -760,9 +760,9 @@ rules 71a5502524f1  engine 7cba63f676c4  mode: release (only eras with a recorde
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     mary-a-carter  refused: survivorship_unclear x5
-  answers revealed; rerun, not blind
-    not blind: the rules changed since sealing
-    not blind: the engine changed since sealing
+  answers revealed; rerun after the seal
+    after the seal: the rules changed since sealing
+    after the seal: the engine changed since sealing
   figure                                    court   graph   verdict     equal split
     1911-09-07 laura-e-carter                    1/6       -   refused         - refused   [the court's own figure] (survivorship_unclear)
     1911-09-07 james-t-carter                    1/6       -   refused         - refused   [the court's own figure] (survivorship_unclear)
@@ -771,9 +771,9 @@ Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's a
 Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     jw-davis  refused: election_unknown
-  answers revealed; rerun, not blind
-    not blind: the rules changed since sealing
-    not blind: the engine changed since sealing
+  answers revealed; rerun after the seal
+    after the seal: the rules changed since sealing
+    after the seal: the engine changed since sealing
   figure                                    court   graph   verdict     equal split
     1927-03-18 mary-h-davis-widow                1/7       -   refused         0 mismatched   [claimed, not decided] (election_unknown)
     1927-03-18 jc-davis                          1/7       -   refused       1/6 mismatched   [claimed, not decided] (election_unknown)
@@ -787,9 +787,9 @@ Brittain Bros. Co. v. Davis, 174 Ga. 1 (1931), held-out set, predicted before th
 Frady v. Irvin, 245 Ga. 307 (1980), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     frady-decedent  settled under ga-1969-widow-takes
-  answers revealed; rerun, not blind
-    not blind: the rules changed since sealing
-    not blind: the engine changed since sealing
+  answers revealed; rerun after the seal
+    after the seal: the rules changed since sealing
+    after the seal: the engine changed since sealing
   figure                                    court   graph   verdict     equal split
     1972-01-01 frady-son                         1/6     1/6   matched       1/4 mismatched   [the court's own figure]
     1972-01-01 frady-widow                       2/3     2/3   matched       1/2 mismatched   [stated in the facts, not decided]
@@ -798,13 +798,13 @@ Frady v. Irvin, 245 Ga. 307 (1980), held-out set, predicted before the court's a
 Gigger v. White, 277 Ga. 68 (2003), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     gigger-decedent  settled under ga-1985-ocga-53-4-2
-  answers revealed; rerun, not blind
-    not blind: the rules changed since sealing
-    not blind: the engine changed since sealing
-    not blind: the sealed prediction deaths differs from the replay
-    not blind: the sealed prediction holdings_provisional differs from the replay
-    not blind: the sealed prediction holdings_after_last_death differs from the replay
-    not blind: the sealed prediction holdings_after_each_death differs from the replay
+  answers revealed; rerun after the seal
+    after the seal: the rules changed since sealing
+    after the seal: the engine changed since sealing
+    after the seal: the sealed prediction deaths differs from the replay
+    after the seal: the sealed prediction holdings_provisional differs from the replay
+    after the seal: the sealed prediction holdings_after_last_death differs from the replay
+    after the seal: the sealed prediction holdings_after_each_death differs from the replay
   figure                                    court   graph   verdict     equal split
     1990-12-11 gigger-husband                    1/4     1/4   matched         0 mismatched   [stated in the facts, not decided]
     1990-12-11 gigger-son                        1/4     1/4   matched       1/3 mismatched   [stated in the facts, not decided]
@@ -815,9 +815,9 @@ Gigger v. White, 277 Ga. 68 (2003), held-out set, predicted before the court's a
 Hughes v. Heard, 215 Ga. 156 (1959), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     tiskie-lindsey  refused: survivorship_unclear x3
-  answers revealed; rerun, not blind
-    not blind: the rules changed since sealing
-    not blind: the engine changed since sealing
+  answers revealed; rerun after the seal
+    after the seal: the rules changed since sealing
+    after the seal: the engine changed since sealing
   figure                                    court   graph   verdict     equal split
     1955-02-01 hughes-plaintiff-1                1/9       -   refused         - refused   [claimed, not decided] (survivorship_unclear)
     1955-02-01 hughes-plaintiff-2                1/9       -   refused         - refused   [claimed, not decided] (survivorship_unclear)
@@ -830,9 +830,9 @@ Jones v. Alexander, 163 Ga. App. 278 (1982), held-out set, predicted before the 
   deaths, under the rule eras:
     mollie-nunnally    settled under ga-1863-widow-elects
     nunnally-daughter  refused: spouse_not_covered, election_unknown
-  answers revealed; rerun, not blind
-    not blind: the rules changed since sealing
-    not blind: the engine changed since sealing
+  answers revealed; rerun after the seal
+    after the seal: the rules changed since sealing
+    after the seal: the engine changed since sealing
   figure                                    court   graph   verdict     equal split
     1949-12-31 nunnally-daughter                 1/3     1/3   matched       1/7 mismatched   [the court's own figure]
     1952-02-18 nunnally-daughter-husband        1/15       -   refused         0 mismatched   [the court's own figure] (spouse_not_covered, election_unknown)
@@ -841,9 +841,9 @@ Jones v. Alexander, 163 Ga. App. 278 (1982), held-out set, predicted before the 
 Payton v. Johnson, 228 Ga. 810 (1972), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     james-payton-sr  refused: survivorship_unclear
-  answers revealed; rerun, not blind
-    not blind: the rules changed since sealing
-    not blind: the engine changed since sealing
+  answers revealed; rerun after the seal
+    after the seal: the rules changed since sealing
+    after the seal: the engine changed since sealing
   figure                                    court   graph   verdict     equal split
     1949-12-31 rena-payton                       1/3       -   refused         - refused   [the court's own figure] (survivorship_unclear)
   family: refused
@@ -867,22 +867,22 @@ Reed v. Norman, 157 Ga. 183 (1924), development set, seen before the held-out fr
 Roach v. Roach, 285 Ga. 389 (2009), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
     roach-decedent  settled under ga-ocga-53-2-1
-  answers revealed; rerun, not blind
-    not blind: the rules changed since sealing
-    not blind: the engine changed since sealing
+  answers revealed; rerun after the seal
+    after the seal: the rules changed since sealing
+    after the seal: the engine changed since sealing
   figure                                    court   graph   verdict     equal split
     1998-09-19 roach-child-1                     1/6     1/6   matched       1/6 matched   [the court's own figure]
   family: matched
 
 development set: 1 family; figures a court decided: 9 of 9 matched, 0 mismatched, 0 refused; the equal split matched 0 of 9
   families matched 1, mismatched 0, refused 0, with no decided figure 0; other figures 0; left open by the court 0
-Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused
+Held-out test (engine 552ba1d7, sealed in 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused
   refused figures by reason: survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1
   families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
   recomputed from results/held-out-sealed.json and families/held-out-answers.json; the record is byte for byte the file committed at 2da54fc (git blob edb0e8639bc4)
-Rerun with the current engine (not blind): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7
+Rerun with the current engine (after the seal): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7
   families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
-  not blind: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay; the sealed prediction holdings_after_each_death differs from the replay; the sealed prediction holdings_after_last_death differs from the replay; the sealed prediction holdings_provisional differs from the replay
+  after the seal: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay; the sealed prediction holdings_after_each_death differs from the replay; the sealed prediction holdings_after_last_death differs from the replay; the sealed prediction holdings_provisional differs from the replay
 
 J. C. Reed's row from the relate CLI, read-only on data/every-heir.rl:
 {"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
@@ -1977,7 +1977,7 @@ Stdout
     "not_blind": 0,
     "refused_codes": {}
   },
-  "output": "development set: 1 family; figures a court decided: 9 of 9 matched, 0 mismatched, 0 refused; the equal split matched 0 of 9\n  families matched 1, mismatched 0, refused 0, with no decided figure 0; other figures 0; left open by the court 0\nSealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused\n  refused figures by reason: survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1\n  families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0\n  recomputed from results/held-out-sealed.json and families/held-out-answers.json; the record is byte for byte the file committed at 2da54fc (git blob edb0e8639bc4)\nRerun with the current engine (not blind): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7\n  families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0\n  not blind: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay; the sealed prediction holdings_after_each_death differs from the replay; the sealed prediction holdings_after_last_death differs from the replay; the sealed prediction holdings_provisional differs from the replay\n",
+  "output": "development set: 1 family; figures a court decided: 9 of 9 matched, 0 mismatched, 0 refused; the equal split matched 0 of 9\n  families matched 1, mismatched 0, refused 0, with no decided figure 0; other figures 0; left open by the court 0\nHeld-out test (engine 552ba1d7, sealed in 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused\n  refused figures by reason: survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1\n  families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0\n  recomputed from results/held-out-sealed.json and families/held-out-answers.json; the record is byte for byte the file committed at 2da54fc (git blob edb0e8639bc4)\nRerun with the current engine (after the seal): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7\n  families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0\n  after the seal: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay; the sealed prediction holdings_after_each_death differs from the replay; the sealed prediction holdings_after_last_death differs from the replay; the sealed prediction holdings_provisional differs from the replay\n",
   "cases": [
     {
       "cite": "Bell v. Carter, 138 Ga. 530 (1912)",
