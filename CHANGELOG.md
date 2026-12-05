@@ -6132,3 +6132,8 @@ One entry per change: what changed, why, and how it was checked.
 - What: the engine digest moved to `7cba63f6`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt.
 - Results: no share, refusal or holding changed. `core-vectors.json` gains the `remote-equal-chains` family, and lists `remote_kin` rows in the new order for `remote-two-lines` and `remote-cousins-two-lines-below`: the same rows, sorted. Every other file moved only in its digests.
 - Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
+
+### Rebuild FACTS and the command guide on 31cc4dc3
+
+- What: FACTS, the fact sheet and the command guide are rebuilt on 31cc4dc3.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
