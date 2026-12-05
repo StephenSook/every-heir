@@ -247,12 +247,13 @@ def render_model_block(
         " from one family aren't, and neither are the runs of one case, so the true ranges are"
         " wider.",
         "",
-        f"In {stated} of the {arm('A', 'open_total')} runs where the recorded facts don't decide"
-        " the share, Claude alone still printed a number. Each time the number matched the"
+        f"In {stated} of the {arm('A', 'open_total')} answers where the recorded facts don't"
+        " decide the share, Claude alone still printed a number. Each time the number matched the"
         " court's, but the facts Claude was given don't say who died first, so they don't support"
-        " any number and the right answer was to stop. With the graph, Claude entered the same"
-        f" facts, and the graph stopped on all {arm('B', 'open_total')} and named what was"
-        " missing.",
+        " any number and the right answer was to stop. The court decided from the whole case, and"
+        " Claude saw only those recorded facts, never the opinion. With the graph, Claude entered"
+        " the same facts, and the engine refused all"
+        f" {arm('B', 'open_total')} and named the missing fact.",
         "",
         "Every number here is written from [facts/FACTS.json](facts/FACTS.json) by"
         " `scripts/write_readme_results.py`, and its `--check` fails when they drift. The model"

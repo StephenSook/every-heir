@@ -91,7 +91,7 @@ A table with recursive SQL could list who might inherit too. What the graph adds
 In Reed v. Norman, a one-level lookup of the first holder's heirs finds 1 of the 8 owners and gives J. C. Reed 1/2. Following every death finds all 8 and gives him 5/8 by two paths. The other four settled court families have one settled death each, so one level is enough there.
 <!-- FLAT-LOOKUP:END -->
 
-Without the graph, the model test below shows what breaks. On the 20 held-out answers the recorded facts don't decide, Claude alone gave a figure 15 times. When Claude entered the same facts into the Relate graph, the graph stopped 20 times out of 20 and named the reason.
+Without the graph, the model test below shows what breaks. On the 20 held-out answers the recorded facts don't decide, Claude alone gave a figure 15 times. When Claude entered the same facts into the Relate graph, the engine refused all 20 times and named the missing fact.
 
 ### Where Relate runs
 
@@ -136,7 +136,7 @@ Claude Opus 5.5 (`claude-opus-5-5`) on 5 of the 8 held-out families (7 court fig
 
 Ranges are 95% Wilson intervals. They treat every figure and run as independent. Figures from one family aren't, and neither are the runs of one case, so the true ranges are wider.
 
-In 15 of the 20 runs where the recorded facts don't decide the share, Claude alone still printed a number. Each time the number matched the court's, but the facts Claude was given don't say who died first, so they don't support any number and the right answer was to stop. With the graph, Claude entered the same facts, and the graph stopped on all 20 and named what was missing.
+In 15 of the 20 answers where the recorded facts don't decide the share, Claude alone still printed a number. Each time the number matched the court's, but the facts Claude was given don't say who died first, so they don't support any number and the right answer was to stop. The court decided from the whole case, and Claude saw only those recorded facts, never the opinion. With the graph, Claude entered the same facts, and the engine refused all 20 and named the missing fact.
 
 Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scripts/write_readme_results.py`, and its `--check` fails when they drift. The model test was registered in `d897c19` before any held-out call ([eval/PREREG.md](eval/PREREG.md)), and `uv run everyheir model-test --check` checks the committed records.
 <!-- MODEL-RESULTS:END -->

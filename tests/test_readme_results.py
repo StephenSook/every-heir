@@ -164,23 +164,31 @@ def test_a_missing_fact_names_the_builder(writer: Any, inputs: Any) -> None:
         writer.render_blocks(partial, runs, scoring)
 
 
-def test_the_graph_gets_the_credit_for_the_refusals() -> None:
-    """In the graph arm Claude enters the facts and the graph gives the answer the scorer reads
-    (Session.answer), so the README says the graph stopped, not Claude."""
+def test_the_engine_gets_the_credit_for_the_refusals() -> None:
+    """In the graph arm Claude enters the facts and the engine gives the answer the scorer reads
+    (Session.answer): Relate walks the family and Python's settle code refuses. So the README
+    says the engine refused, not Claude and not the graph alone, and says why Claude's numbers
+    matched the court's: the court had the whole case."""
     text = " ".join(readme().split())
     assert (
-        "In 15 of the 20 runs where the recorded facts don't decide the share, Claude alone still"
-        " printed a number. Each time the number matched the court's, but the facts Claude was"
-        " given don't say who died first, so they don't support any number and the right answer"
-        " was to stop. With the graph, Claude entered the same facts, and the graph stopped on"
-        " all 20 and named what was missing."
+        "In 15 of the 20 answers where the recorded facts don't decide the share, Claude alone"
+        " still printed a number. Each time the number matched the court's, but the facts Claude"
+        " was given don't say who died first, so they don't support any number and the right"
+        " answer was to stop. The court decided from the whole case, and Claude saw only those"
+        " recorded facts, never the opinion. With the graph, Claude entered the same facts, and"
+        " the engine refused all 20 and named the missing fact."
     ) in text
     assert (
-        "When Claude entered the same facts into the Relate graph, the graph stopped 20 times"
-        in text
+        "When Claude entered the same facts into the Relate graph, the engine refused all 20"
+        " times and named the missing fact." in text
     )
-    for credit_to_claude in ("With the graph it stopped", "Relate graph, it stopped"):
-        assert credit_to_claude not in text, credit_to_claude
+    for credit_elsewhere in (
+        "With the graph it stopped",
+        "Relate graph, it stopped",
+        "the graph stopped",
+        "the graph refused",
+    ):
+        assert credit_elsewhere not in text, credit_elsewhere
 
 
 @pytest.mark.parametrize(

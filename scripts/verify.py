@@ -52,12 +52,15 @@ def relate_sentence(facts: dict[str, dict[str, Any]]) -> str:
     def value(key: str) -> object:
         return facts[f"model_test.full.held_out.{key}"]["value"]
 
+    # The engine refuses: Relate walks the family, and Python's settle code turns a missing fact
+    # into a refusal. So the sentence credits the engine, not the graph alone and not Claude.
+    refused, total = value("B.open_refused"), value("B.open_total")
+    times = f"all {total} times" if refused == total else f"{refused} times out of {total}"
     return (
         f"Without the graph, the model test below shows what breaks. On the {value('A.open_total')}"
         f" held-out answers the recorded facts don't decide, Claude alone gave a figure"
         f" {value('A.stated_where_undecided')} times. When Claude entered the same facts into the"
-        f" Relate graph, the graph stopped {value('B.open_refused')} times out of"
-        f" {value('B.open_total')} and named the reason."
+        f" Relate graph, the engine refused {times} and named the missing fact."
     )
 
 
