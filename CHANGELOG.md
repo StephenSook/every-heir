@@ -6103,3 +6103,9 @@ One entry per change: what changed, why, and how it was checked.
   - The every-path line now covers the relative reads too.
 - Why: the Codex reviews of remote heirs left these as limits (each a refusal, never a wrong share), and the README didn't say so.
 - Checked: `tests/test_readme.py` checks each line against the code. `descendants.cypher` and `remote_kin.cypher` test a death before the decedent's and no sighting for `birth_unclear`, `_blocked` refuses `born_after`, and `AFTER_BIRTH_DAYS` is 7.
+
+### Say in the UPL note that the phone worksheets ask the same questions
+
+- What: `docs/UPL-NOTE.md`'s "Ask your lawyer" row now says the web worksheet and the phone worksheets end with the same questions for a lawyer, and that the App Store builds up to 1.2 (11) predate them, matching the README line build 12 shipped. It used to say the phone worksheets have no questions.
+- Why: build 12 (#102) put the web worksheet's questions on both phone worksheets, and `tests/test_web_copy.py` checks them byte for byte across the three.
+- Checked: `tests/test_legal_docs.py` passes, with every path the note names present.
