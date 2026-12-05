@@ -23,5 +23,13 @@ test('a_spouse_born_after_the_death_stops_the_replay_with_its_reason', async ({ 
   const stop = page.getByRole('alert').filter({ hasText: 'spouse_born_after' });
   await expect(stop).toContainText(refusal.reason);
   await expect(stop).toContainText(refusal.fix);
+  // The stop stays on Land once the sheet closes, and axe checks the page there. With the sheet
+  // still open after Save and replay, axe's select-name rule on the sheet's selects crashes
+  // Firefox's content process (SIGSEGV, every run, CI and local), while the same full-page check
+  // passes on the sheet before any edit. A browser crash, not a page fault, so the check runs on
+  // the state a person reads next, the same way on every browser.
+  await page.getByRole('dialog', { name: 'Edit family' }).getByRole('button', { name: 'Close edit' }).click();
+  await expect(page.getByRole('dialog', { name: 'Edit family' })).toBeHidden();
+  await expect(stop).toContainText(refusal.reason);
   await expectAccessibleFromTop(page, testInfo);
 });
