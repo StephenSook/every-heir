@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { LawMatch, WorkerRequest, WorkerResponse } from '../engine/protocol';
-import { lawYears } from './law-years';
+import { lawCovers } from './law-years';
 import { StatuteQuote } from './StatuteQuote';
 import './law-search.css';
 
@@ -18,7 +18,6 @@ function statusLine({ sent, found }: Found) {
 export function LawSearch({ send }: { send: (request: WorkerRequest) => Promise<WorkerResponse> }) {
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<Found | 'failed'>();
-  const today = new Date().toISOString().slice(0, 10);
 
   async function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
     event.preventDefault();
@@ -47,7 +46,7 @@ export function LawSearch({ send }: { send: (request: WorkerRequest) => Promise<
     {result === 'failed' && <p role="alert">The search did not run.</p>}
     {found && found.found.length > 0 && <ol class="law-matches">
       {found.found.map(({ statute, from, to, unused }) => <li key={statute.key} data-law-match={statute.key}>
-        <p class="law-covers">For deaths {lawYears(from, to, today).replace(/^Before/, 'before')}
+        <p class="law-covers">{lawCovers(from, to)}
           {unused && <>. Not used to settle: <code>{unused}</code></>}</p>
         {/* The path view's rule box: its links and buttons are full targets and its quote clamps. */}
         <div class="path-rule"><StatuteQuote statute={statute} newTab clamp fetchSourcePages /></div>

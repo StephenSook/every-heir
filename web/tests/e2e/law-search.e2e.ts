@@ -24,8 +24,8 @@ test('the law can be searched by its own words, each match with its statute line
   const matches = section.locator('[data-law-match]');
   await expect(matches).toHaveCount(2);
   await expect(matches.nth(0)).toHaveAttribute('data-law-match', 'ga-ocga-53-2-1/half-blood');
-  await expect(matches.nth(0).locator('.law-covers')).toHaveText('For deaths 1998 to 2022');
-  await expect(matches.nth(1).locator('.law-covers')).toHaveText('For deaths 2022 to today');
+  await expect(matches.nth(0).locator('.law-covers')).toHaveText('For deaths on or after January 1, 1998 and before July 1, 2022');
+  await expect(matches.nth(1).locator('.law-covers')).toHaveText('For deaths on or after July 1, 2022 and before January 1, 2027');
   const first = matches.nth(0);
   await expect(first.getByRole('link', { name: 'O.C.G.A. 53-2-1(b)(2)' })).toHaveAttribute('href', /^https:\/\//);
   await expect(first.locator('blockquote[data-quote-key]')).toContainText('The half-blood, whether on the maternal or paternal side');
@@ -40,8 +40,8 @@ test('the law can be searched by its own words, each match with its statute line
   // A quote under a rule the engine never settles under says so.
   await search(page, "widow's");
   await expect(status).toHaveText('2 matches for widow.');
-  await expect(matches.nth(0).locator('.law-covers')).toHaveText('For deaths 1968 to 1969. Not used to settle: rule_date_disputed');
-  await expect(matches.nth(1).locator('.law-covers')).toHaveText('For deaths 1969 to 1982');
+  await expect(matches.nth(0).locator('.law-covers')).toHaveText('For deaths on or after April 8, 1968 and before July 1, 1969. Not used to settle: rule_date_disputed');
+  await expect(matches.nth(1).locator('.law-covers')).toHaveText('For deaths on or after July 1, 1969 and before November 1, 1982');
   await expect(matches.nth(0).getByRole('link', { name: 'Seymour v. Presley, 239 Ga. 572 (1977)' }))
     .toHaveAttribute('href', /^https:\/\/static\.case\.law\//);
 
@@ -52,4 +52,15 @@ test('the law can be searched by its own words, each match with its statute line
   await search(page, 'telephone');
   await expect(status).toHaveText('No match for telephone.');
   await expect(matches).toHaveCount(0);
+});
+
+test('a long search word wraps and the page keeps its width', async ({ page }) => {
+  await page.goto('./#/check');
+  await expectReady(page);
+  const word = 'w'.repeat(300);
+  await search(page, word);
+  const status = page.locator('section.law-search [role="status"]');
+  await expect(status).toHaveText(`No match for ${word}.`);
+  expect(await status.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

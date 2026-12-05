@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- The law search states each rule's deaths to the day ("For deaths on or after July 1, 1969 and before November 1, 1982"), since a death early in 1969 falls in the disputed 1968 gap, and a long search word now wraps instead of widening the page.
 - Engine: when a what-if works out a death the record refused, each later death the replay had stopped at (earlier_death_refused) is worked out in turn, as Python's replay would; one that refuses for its own reason keeps that reason and stops the deaths after it.
 - Engine: every Rule node the page loads carries the problem sentences engine.py writes beside its flags (the 1968 gap: "no recorded check covers quotes [...]"; the era before 1863: "no quote from a primary source"), so an Ask query on Rule nodes answers as the engine's store does. web/scripts/generate-rule-checks.py now writes problems and person_problems into rule-checks.json.
 - The Check page has a law search: type words, see each matching quote with its statute line, its source link, the deaths its rule covers, and "Not used to settle" with the code when the engine refuses before settling under that rule. The search runs on the page's own rules store with Relate's full-text index.

@@ -12,7 +12,8 @@
   cursor: pointer;
 }
 .law-search button[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
-.law-status { font-weight: 700; }
+/* The status repeats the words searched, so a long one wraps rather than widening the page. */
+.law-status { font-weight: 700; overflow-wrap: anywhere; }
 .law-status:empty { margin: 0; }
 .law-matches { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
 .law-matches > li { border-block-start: 1px solid var(--rule); padding-block-start: var(--s-3); }
