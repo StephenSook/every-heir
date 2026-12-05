@@ -163,10 +163,29 @@ test("the family chart sweeps the owner's PASSED_TO steps in the order the death
   await expect.poll(() => passed.evaluateAll((lines) => lines.map((line) => getComputedStyle(line).strokeDashoffset)))
     .toEqual(['0px', '0px']);
 
-  await page.getByRole('button', { name: 'Close path' }).click();
-  await expect(passed).toHaveCount(0);
+  // His widow's step runs along the marriage line, from his card to hers.
+  const ends = (key: string) => family.locator(`[data-passed="${key}"]`).evaluate((line) => {
+    const points = line.getAttribute('points')!.split(' ').map((pair) => pair.split(',').map(Number));
+    return { first: points[0], last: points.at(-1)! };
+  });
+  const toWidow = await ends('jj-reed>rachel-norman-reed');
+  expect(toWidow.first[0]).toBeLessThan(toWidow.last[0]);
+  expect(toWidow.first[1]).toBe(toWidow.last[1]);
+
+  // Chosen straight after, J. C. Reed gets a sweep of his own, drawn again from the start, and each
+  // parent's step to him starts at that parent's own card, not between them.
+  await passed.first().evaluate((line) => line.setAttribute('data-earlier-sweep', ''));
   await family.getByRole('button', { name: /J\. C\. Reed/ }).click();
   await expect(passed).toHaveCount(3);
+  await expect(family.locator('[data-earlier-sweep]')).toHaveCount(0);
+  const fromFather = await ends('jj-reed>jc-reed');
+  const fromMother = await ends('rachel-norman-reed>jc-reed');
+  expect(fromFather.first).toEqual(toWidow.first);
+  expect(fromMother.first).toEqual(toWidow.last);
+  expect(fromFather.last).toEqual(fromMother.last);
+
+  await page.getByRole('button', { name: 'Close path' }).click();
+  await expect(passed).toHaveCount(0);
 });
 
 test('the PASSED_TO sweep is drawn still for a reader who asks for less motion', async ({ page, viewport }) => {

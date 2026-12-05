@@ -459,6 +459,8 @@ main p.land-stopped-band {
   .family-edges polyline { stroke: CanvasText; }
   .family-edges .line-active { stroke: Highlight; }
   .family-passed polyline { stroke: Highlight; }
+  /* Over the sweep, the chart's own lines draw in text color, so a dashed line still shows its gaps. */
+  .family-passed ~ polyline.line-active { stroke: CanvasText; }
 }
 
 /* One line under the answer: the sealed court check's counts, linked to the check. */

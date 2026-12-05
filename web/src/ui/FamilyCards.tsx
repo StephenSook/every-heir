@@ -11,37 +11,50 @@ const minChartScale = 0.75;
 // place on its line, so the chart draws the steps in the order the deaths happened.
 export type PassedStep = { from: string; to: string; order: number };
 
-// The chart's own lines, walked from the person who died to the heir. A step between people the
-// chart does not join directly (a sister to a brother, a grandmother to a grandchild) follows the
-// shortest run of drawn lines between them, through the cards in between.
-function routeSteps(edges: ReturnType<typeof layoutFamily>['edges'], steps: readonly PassedStep[]) {
-  const links = new Map<string, { other: string; points: Point[] }[]>();
-  function link(a: string, b: string, points: Point[]) {
-    links.set(a, [...links.get(a) ?? [], { other: b, points }]);
-    links.set(b, [...links.get(b) ?? [], { other: a, points: [...points].reverse() }]);
+// The chart's own lines, walked from the person who died to the heir. A spouse's share follows
+// their marriage line. Any other step keeps to the lines of descent, the way inheritance runs, and
+// takes a marriage line only when there is no other way: a step between people the chart doesn't
+// join directly (a sister to a brother, a grandmother to a grandchild) follows the shortest run of
+// those lines, through the cards in between.
+function routeSteps({ edges, generations }: ReturnType<typeof layoutFamily>, steps: readonly PassedStep[]) {
+  const centers = new Map(generations.flat().map(({ id, x, y }) => [id, { x, y }]));
+  type Link = { other: string; points: Point[]; marriage: boolean };
+  const links = new Map<string, Link[]>();
+  function link(a: string, b: string, points: Point[], marriage: boolean) {
+    links.set(a, [...links.get(a) ?? [], { other: b, points, marriage }]);
+    links.set(b, [...links.get(b) ?? [], { other: a, points: [...points].reverse(), marriage }]);
   }
   for (const { from, to, kind, points } of edges) {
-    if (kind === 'marriage') link(from[0], to, points);
-    else for (const parent of from) link(parent, to, points);
+    if (kind === 'marriage') link(from[0], to, points, true);
+    // A shared line starts between the parents. Each parent's run starts at that parent's own card
+    // and follows the marriage line to the branch, so the sweep shows which parent passed the share.
+    else if (kind === 'shared') for (const parent of from) link(parent, to, [centers.get(parent)!, ...points], false);
+    else link(from[0], to, points, false);
   }
-  return steps.flatMap(({ from, to, order }) => {
+  function route(from: string, to: string, marriages: boolean) {
     const previous = new Map<string, { id: string; points: Point[] }>();
     const queue = [from];
     for (let i = 0; i < queue.length && !previous.has(to); i++) {
-      for (const { other, points } of links.get(queue[i]) ?? []) {
-        if (other === from || previous.has(other)) continue;
+      for (const { other, points, marriage } of links.get(queue[i]) ?? []) {
+        if (other === from || previous.has(other) || marriage && !marriages) continue;
         previous.set(other, { id: queue[i], points });
         queue.push(other);
       }
     }
-    if (from === to || !previous.has(to)) return [];
+    if (!previous.has(to)) return undefined;
     const runs: Point[][] = [];
     for (let id = to; id !== from;) {
       const { id: back, points } = previous.get(id)!;
       runs.unshift(points);
       id = back;
     }
-    const points = runs.flat();
+    return runs.flat();
+  }
+  return steps.flatMap(({ from, to, order }) => {
+    if (from === to) return [];
+    const marriage = links.get(from)?.find(({ other, marriage }) => marriage && other === to);
+    const points = marriage?.points ?? route(from, to, false) ?? route(from, to, true);
+    if (!points) return [];
     const length = points.slice(1).reduce((sum, point, i) => sum + Math.hypot(point.x - points[i].x, point.y - points[i].y), 0);
     return [{ key: `${from}>${to}`, order, length: Math.ceil(length), points }];
   });
@@ -70,7 +83,7 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
   const people = useMemo(() => new Map(facts.people.map((person) => [person.id, person])), [facts]);
   const passedKey = passed?.map(({ from, to, order }) => `${from}>${to}@${order}`).join(' ') ?? '';
   // passedKey stands for passed, which Land rebuilds on every render.
-  const routes = useMemo(() => routeSteps(chart.edges, passed ?? []), [chart, passedKey]);
+  const routes = useMemo(() => routeSteps(chart, passed ?? []), [chart, passedKey]);
   const shares = new Map(rows.map((holding) => [holding.owner, holding]));
   const folded = facts.people.length > 300;
   const diagram = desktop && !folded;
