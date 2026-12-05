@@ -128,7 +128,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const [refusedLog, setRefusedLog] = useState<Notice[]>([]);
   const [replayMode, setReplayMode] = useState<'starting' | 'playing'>();
   const { hash: route, path: routePath, params, view } = useRoute(!hidden);
-  const [todayRead, setTodayRead] = useState<{ facts: FamilyExport['facts']; snapshot?: Snapshot }>();
+  // The today worksheet's read, kept for the facts and the date it was read for.
+  const [todayRead, setTodayRead] = useState<{ facts: FamilyExport['facts']; asof: string; snapshot?: Snapshot }>();
+  // Bumped at local midnight while the today worksheet is open, so the page renders the new date.
+  const [, setDayRolled] = useState(0);
   const opener = useRef<HTMLButtonElement>(null);
   const restorePathFocus = useRef(false);
   const editOpener = useRef<HTMLButtonElement>(null);
@@ -145,7 +148,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const names = new Map(facts.people.map(({ id, name }) => [id, name]));
   const worksheetToday = routePath === '/worksheet' && params.get('date') === 'today';
   const today = new Date().toLocaleDateString('sv-SE');
-  const todayResult = todayRead?.facts === facts ? todayRead : undefined;
+  const todayResult = todayRead?.facts === facts && todayRead.asof === today ? todayRead : undefined;
   const { dates, ticksByYear, ticks } = useMemo(() => deathTimeline(facts, deaths, !!privateFamily), [facts, deaths, privateFamily]);
   const unclear = snapshot.unclear.length > 0;
   const rows = unclear ? [] : snapshot.rows;
@@ -347,13 +350,33 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   }, [route]);
 
   useEffect(() => {
-    if (hidden || !worksheetToday || todayRead?.facts === facts) return;
+    if (hidden || !worksheetToday || todayResult) return;
     let stale = false;
     void send({ kind: 'holdings', asof: today }).then((result) => {
-      if (!stale) setTodayRead({ facts, snapshot: result.kind === 'holdings' ? result : undefined });
-    }, () => { if (!stale) setTodayRead({ facts }); });
+      if (!stale) setTodayRead({ facts, asof: today, snapshot: result.kind === 'holdings' ? result : undefined });
+    }, () => { if (!stale) setTodayRead({ facts, asof: today }); });
     return () => { stale = true; };
-  }, [hidden, worksheetToday, facts, today, send, todayRead]);
+  }, [hidden, worksheetToday, facts, today, send, todayResult]);
+
+  // A tab left open on the today worksheet moves to the new date a second after local midnight,
+  // and the read above runs again for it. The date is checked when this runs (a render just before
+  // midnight can run its effects just after) and again at the next midnight, at most 15 minutes
+  // apart, so a timer that fires early or late after a time zone change still moves the page.
+  useEffect(() => {
+    if (hidden || !worksheetToday) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = () => {
+      const now = new Date();
+      if (now.toLocaleDateString('sv-SE') !== today) {
+        setDayRolled((rolls) => rolls + 1);
+        return;
+      }
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+      timer = setTimeout(check, Math.min(midnight - now.getTime() + 1000, 15 * 60_000));
+    };
+    check();
+    return () => clearTimeout(timer);
+  }, [hidden, worksheetToday, today]);
 
   useLayoutEffect(() => {
     const media = matchMedia(phoneLayout);
