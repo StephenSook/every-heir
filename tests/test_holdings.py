@@ -130,3 +130,23 @@ def test_reed_owner_paths_match_each_holding_on_the_court_date() -> None:
         assert graph.owner_paths(tract, date(1897, 12, 31)) == {"jj-reed": [["J. J. Reed"]]}
     finally:
         graph.close()
+
+
+def test_relate_works_out_j_c_reeds_five_eighths_from_two_lines() -> None:
+    """The README's top lines: the Georgia rule gives each death's split (1/2 to J. C. Reed from
+    J. J. Reed, 1/4 from Rachel Norman Reed's half), and holdings.cypher, run by Relate,
+    multiplies along each PASSED_TO line and adds the lines: 1/2 + 1/8 = 5/8."""
+    statement = (REPO_ROOT / "cypher" / "holdings.cypher").read_text(encoding="utf-8")
+    assert "MATCH p = (g)-[:PASSED_TO]->{0,30}(o:Person)" in statement
+    assert "(z[0] / g1) * (e.num / g2)" in statement
+    raw = load_family(REPO_ROOT / "families" / "reed-v-norman.json")
+    graph = build_graph(raw, load_rules())
+    try:
+        export.settle_in_order(graph, raw)
+        held = {h.owner: h for h in graph.holdings("reed-premises", date(1920, 12, 31)).owners}
+        assert (Fraction(held["jc-reed"].num, held["jc-reed"].den), held["jc-reed"].paths) == (
+            Fraction(5, 8),
+            2,
+        )
+    finally:
+        graph.close()

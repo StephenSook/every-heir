@@ -6245,3 +6245,13 @@ One entry per change: what changed, why, and how it was checked.
 
 - What, from a Gemini review of #115 (round 2), confirmed in the code: `git ls-tree --name-only` split on whitespace and C-quoted non-ASCII names. So `deploy ci.yml` broke into tokens, and `café.yml` came back as `"caf\303\251.yml"` and failed the suffix check. Either way a required workflow dropped out and the verdict could read GREEN. The listing is now `git ls-tree -z`, split on NUL, with each entry's mode and type. A `.yml` or `.yaml` entry that isn't a regular file, an entry it can't read, or a file `git show` can't read stops the verdict. Git output is decoded as strict UTF-8.
 - Checked: a repo with `deploy ci.yml` and `café.yml` beside ci.yml requires all three. A failing job in either reads NOT GREEN, and so does a missing run of either. A directory named `nested.yml` stops the verdict by name. 70 main_green tests, then the full gate.
+
+### Give the README's first lines one thing to do and say Relate does the sum
+
+- What: right under the live demo link, before the pitch and the results block, the README gives one action, "Open the page and tap J. C. Reed: two lines, 1/2 + 1/8 = 5/8, each with the statute line behind it." Next it says Relate works out that 5/8 itself: the Georgia rule at each death gives that death's split, and `cypher/holdings.cypher` multiplies the fractions along each `PASSED_TO` line and adds the lines up. A cold read of a rival's README showed it reaches one action within five lines. Ours opened with statistics.
+- How it's checked:
+  - The page's own e2e tests already pin every string in the action. `path.e2e.ts` taps J. C. Reed on the default page and expects line products `1/2` and `1/8` and the sum `1/2 + 1/8 = 5/8`, and `land.e2e.ts` expects two `§ 2452(4)` citation links in that view. A README test checks those assertions are still there.
+  - `tests/test_holdings.py` runs holdings.cypher through the engine on Reed v. Norman and gets 5/8 over 2 lines.
+  - The pitch test now expects the live demo, the action, the Relate line, then the pitch.
+  - Two claims rows join the ledger.
+- New guard: `tests/test_export_quotes.py`. Every share in the committed exports (26 across 10 families) cites a clause of the era that settled its death, and the clause fits the share: the spouse line exactly for a spouse, the children line for a descendant. It failed on a planted wrong quote id.

@@ -122,6 +122,22 @@
   in: ["cypher/descendants.cypher"]
   test: "tests/test_engine.py::test_a_simultaneous_death_from_1998_treats_the_other_as_dying_first"
   status: WIRED
+- id: top-action-jc-reed-two-lines
+  surface: "README.md"
+  says: "Open the page and tap J. C. Reed: two lines, 1/2 + 1/8 = 5/8, each with the statute line behind it."
+  technology: "the page's path view"
+  proof: "toHaveText('1/2 + 1/8 = 5/8')"
+  in: ["web/tests/e2e/path.e2e.ts"]
+  test: "web/tests/e2e/path.e2e.ts::jc_reed_has_two_lines_summing_to_five_eighths"
+  status: WIRED
+- id: top-relate-sums-the-lines
+  surface: "README.md"
+  says: "Relate works out that 5/8 itself."
+  technology: "Relate holdings query"
+  proof: "MATCH p = (g)-[:PASSED_TO]->{0,30}(o:Person)"
+  in: ["cypher/holdings.cypher"]
+  test: "tests/test_holdings.py::test_relate_works_out_j_c_reeds_five_eighths_from_two_lines"
+  status: WIRED
 - id: primitive-g-passed-to-0-30-o-person
   surface: "README.md"
   says: "`(g)-[:PASSED_TO]->{0,30}(o:Person)`"
