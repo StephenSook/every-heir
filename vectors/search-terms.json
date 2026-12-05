@@ -32,7 +32,7 @@
   },
   {
    "text": "Half Blood",
-   "sent": "Half Blood",
+   "sent": "half blood",
    "found": [
     {
      "quote": "half-blood",
@@ -141,6 +141,62 @@
   },
   {
    "text": "naïve widow",
+   "sent": "naïve widow",
+   "found": [
+    {
+     "quote": "seymour-date",
+     "era": "ga-1968-gap"
+    },
+    {
+     "quote": "seymour-date",
+     "era": "ga-1969-widow-takes"
+    }
+   ]
+  },
+  {
+   "text": "WIDOW AND",
+   "sent": "widow and",
+   "found": [
+    {
+     "quote": "seymour-date",
+     "era": "ga-1968-gap"
+    },
+    {
+     "quote": "seymour-date",
+     "era": "ga-1969-widow-takes"
+    }
+   ]
+  },
+  {
+   "text": "NOT widow",
+   "sent": "not widow",
+   "found": [
+    {
+     "quote": "seymour-date",
+     "era": "ga-1968-gap"
+    },
+    {
+     "quote": "seymour-date",
+     "era": "ga-1969-widow-takes"
+    }
+   ]
+  },
+  {
+   "text": "widow OR telephone",
+   "sent": "widow or telephone",
+   "found": [
+    {
+     "quote": "seymour-date",
+     "era": "ga-1968-gap"
+    },
+    {
+     "quote": "seymour-date",
+     "era": "ga-1969-widow-takes"
+    }
+   ]
+  },
+  {
+   "text": "NAÏVE WIDOW",
    "sent": "naïve widow",
    "found": [
     {
