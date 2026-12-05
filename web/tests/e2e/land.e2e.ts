@@ -253,9 +253,10 @@ test('timeline_names_each_death_under_its_year', async ({ page }) => {
     expect(outlineOffset).toBeGreaterThanOrEqual(2);
     expect(overlaps(outline, readoutBox)).toBe(false);
     for (const [index, label] of labels.entries()) {
-      expect(label.top).toBeGreaterThanOrEqual(inputBox.bottom);
-      expect(label.left).toBeGreaterThanOrEqual(inputBox.left);
-      expect(label.right).toBeLessThanOrEqual(inputBox.right);
+      // Within 1 px: layout rounds edges to subpixels, and a label over the track is off by many.
+      expect(label.top).toBeGreaterThanOrEqual(inputBox.bottom - 1);
+      expect(label.left).toBeGreaterThanOrEqual(inputBox.left - 1);
+      expect(label.right).toBeLessThanOrEqual(inputBox.right + 1);
       expect(overlaps(outline, label)).toBe(false);
       for (const other of labels.slice(index + 1)) expect(overlaps(label, other)).toBe(false);
     }
@@ -506,11 +507,12 @@ test('the court chip sits on the date line on a desktop and on its own line unde
   const dateLine = (await page.locator('.land-case').boundingBox())!;
   const answer = (await page.locator('h1.land-answer').boundingBox())!;
   if ((viewport?.width ?? 0) >= 900) {
-    expect(box.y).toBeGreaterThanOrEqual(dateLine.y);
-    expect(box.y + box.height).toBeLessThanOrEqual(dateLine.y + dateLine.height + 0.5);
+    // Within 1 px: layout rounds edges to subpixels, and a chip off its line is off by many.
+    expect(box.y).toBeGreaterThanOrEqual(dateLine.y - 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(dateLine.y + dateLine.height + 1);
     expect(box.height).toBeGreaterThanOrEqual(24);
   } else {
-    expect(box.y).toBeGreaterThanOrEqual(answer.y + answer.height);
+    expect(box.y).toBeGreaterThanOrEqual(answer.y + answer.height - 1);
     expect(box.height).toBeGreaterThanOrEqual(44);
   }
 });

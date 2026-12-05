@@ -204,10 +204,11 @@ test('tree_stays_after_an_edit_on_desktop', async ({ page }) => {
       await expect(lateHeir).toBeInViewport({ ratio: 0.99 });
       const panelBox = (await family.boundingBox())!;
       const heirBox = (await lateHeir.boundingBox())!;
-      expect(heirBox.x).toBeGreaterThanOrEqual(panelBox.x);
-      expect(heirBox.x + heirBox.width).toBeLessThanOrEqual(panelBox.x + panelBox.width);
-      expect(heirBox.y).toBeGreaterThanOrEqual(panelBox.y);
-      expect(heirBox.y + heirBox.height).toBeLessThanOrEqual(panelBox.y + panelBox.height);
+      // Within 1 px: layout rounds edges to subpixels, and a heir outside the panel is off by many.
+      expect(heirBox.x).toBeGreaterThanOrEqual(panelBox.x - 1);
+      expect(heirBox.x + heirBox.width).toBeLessThanOrEqual(panelBox.x + panelBox.width + 1);
+      expect(heirBox.y).toBeGreaterThanOrEqual(panelBox.y - 1);
+      expect(heirBox.y + heirBox.height).toBeLessThanOrEqual(panelBox.y + panelBox.height + 1);
 
       const heights = await chart.locator('button[data-person]').evaluateAll((buttons) =>
         buttons.map((button) => button.getBoundingClientRect().height));

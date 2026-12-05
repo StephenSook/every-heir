@@ -570,8 +570,9 @@ test('the share diamond draws J. C. Reed\'s two lines meeting at him', async ({ 
   await expect(diamond.locator('[data-diamond-edge$=" jc-reed"]')).toHaveCount(2);
   const [drawing, firstLine, box] = await Promise.all([diamond.boundingBox(), panel.locator('.path-line').first().boundingBox(),
     panel.boundingBox()]);
-  expect(drawing!.y + drawing!.height).toBeLessThanOrEqual(firstLine!.y);
-  expect(drawing!.x + drawing!.width).toBeLessThanOrEqual(box!.x + box!.width);
+  // Within 1 px: layout rounds edges to subpixels (0.25 px seen in Firefox), and a real overlap is many.
+  expect(drawing!.y + drawing!.height).toBeLessThanOrEqual(firstLine!.y + 1);
+  expect(drawing!.x + drawing!.width).toBeLessThanOrEqual(box!.x + box!.width + 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   // Each name and share fits inside its box as rendered.
   expect(await diamond.evaluate((svg) => [...svg.querySelectorAll('g')].flatMap((group) => {
