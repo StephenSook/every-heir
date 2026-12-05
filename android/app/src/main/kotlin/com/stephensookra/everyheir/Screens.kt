@@ -312,7 +312,7 @@ private fun OwnersPanel(land: Land, sharePaths: (String) -> Unit) {
             Label("$smallest", color = Palette.ink, size = 24)
         }
     }
-    LandBar(plan, owners.size, measurer) { barWidth = it }
+    LandBar(plan, owners.size, measurer, open = sharePaths) { barWidth = it }
     Text(landLegal, Modifier.testTag("land-legal-line"), fontWeight = FontWeight.Bold)
     Column(Modifier.testTag("owner-list")) {
         for (holding in owners) OwnerRow(holding, plan.patterns[holding.owner.id]) { sharePaths(holding.owner.id) }

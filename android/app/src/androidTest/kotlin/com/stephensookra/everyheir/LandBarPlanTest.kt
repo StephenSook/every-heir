@@ -49,6 +49,41 @@ class LandBarPlanTest {
         assertEquals(LandLayout.Pattern.Stripes, plan.patterns["jb-norman"])
     }
 
+    /**
+     * A tap at the middle of each segment opens that segment's owner; the folded block of small
+     * shares and a tap off the bar open none (web #82's clickable bar).
+     */
+    @Test
+    fun aTapOpensTheOwnerUnderItAndTheFoldedBlockOpensNone() {
+        val width = 371.0
+        val plan = LandBarPlan.of(reed, width, measure)
+        val bar = requireNotNull(plan.bar)
+        val opened = mutableListOf<String>()
+        for ((segment, span) in bar.segments.zip(LandLayout.spans(bar, width))) {
+            val found = plan.owner((span.start + span.endInclusive) / 2, width)
+            if (segment is LandLayout.Segment.Owner) {
+                assertEquals(segment.slice.row.owner, found)
+                opened += requireNotNull(found)
+            } else {
+                assertNull(found)
+            }
+        }
+        // Each 1/40 is about 9 dp wide at this width, so every owner draws alone.
+        assertEquals(reed.map { it.owner.id }.toSet(), opened.toSet())
+        assertEquals("jc-reed", opened.first())
+        assertNull(plan.owner(-1.0, width))
+        assertNull(plan.owner(width + 1, width))
+
+        // Owners under 3 dp fold into one block, which opens none.
+        val tiny = listOf(holding("a", "A", 998, 1000), holding("b", "B", 1, 1000), holding("c", "C", 1, 1000))
+        val small = LandBarPlan.of(tiny, width, measure)
+        val smallBar = requireNotNull(small.bar)
+        val spans = LandLayout.spans(smallBar, width)
+        val tail = smallBar.segments.zip(spans).single { it.first is LandLayout.Segment.Tail }.second
+        assertNull(small.owner((tail.start + tail.endInclusive) / 2, width))
+        assertEquals("a", small.owner(spans[0].start + 1, width))
+    }
+
     @Test
     fun holdingsOverTheWholeTractDrawNoBar() {
         val over = reed + Holding(

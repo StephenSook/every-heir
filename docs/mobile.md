@@ -245,7 +245,8 @@ the web's patterns and labels, and folds small shares together when space runs o
 list uses the same patterns. Tapping an owner's segment of the bar, or the owner's row, opens the
 worksheet scrolled to that owner's lines, as the web's clickable bar opens an owner's path. The
 folded block of small shares opens nothing: its owners are in the list. VoiceOver reaches the
-owners through the list, so the bar stays one element. **Previous death** and **Next death** move through the dates.
+owners through the list, so the bar stays one element. On Android a tap on an owner's segment
+opens that owner's path screen, which its owner rows already open. **Previous death** and **Next death** move through the dates.
 **Next death** is the green action. The limit line reads "Owners under the facts entered here.
 A lawyer confirms who must sign."
 
