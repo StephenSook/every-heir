@@ -98,7 +98,8 @@ struct Worksheet: Equatable, Sendable {
         return formatter.monthSymbols
     }()
 
-    private static func dateText(_ date: CivilDate) -> String {
+    /// A date as the worksheet and the law search write it: "April 8, 1968".
+    static func dateText(_ date: CivilDate) -> String {
         "\(monthNames[date.month - 1]) \(date.day), \(date.year)"
     }
 
