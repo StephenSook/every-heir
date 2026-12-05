@@ -275,8 +275,8 @@ Both codes' reasons and fixes are in `docs/refusals.json` (when: entry). The eng
 either code. It can't see these facts, so the question is the only check.
 
 The eligibility question also refuses a child born outside the marriage who's linked to the
-mother, though Georgia lets that child inherit from the mother. That rule's text isn't
-encoded yet.
+mother, though Georgia lets that child inherit from the mother. That rule is quoted for deaths
+from July 1, 2022 (HB 327) but isn't applied, and its text for earlier deaths isn't encoded.
 
 A settled death then says what it assumed: one line for each child link a share passes
 through, "<child> is treated as a birth child able to inherit from <parent>: not adopted out,
