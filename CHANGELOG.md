@@ -6197,3 +6197,13 @@ One entry per change: what changed, why, and how it was checked.
   - The phone rows in "What leaves this device" now say why nothing leaves. Relate runs inside each app, from the official Relate Swift package 1.5.0 (`ios/project.yml`) or the official relate-android library (`android/app/build.gradle.kts`). A test reads both build files.
   - Trimmed for skimming. The footprint paragraph becomes one sentence and a link. Its list of the 8 unused families and why moves, unchanged, under the table in `docs/relate-notes.md`. The `ci_local` paragraph moves below the keyless quick start.
 - Checked: the touched tests and the claims ledger first, then the full gate. Each new test failed before its change.
+
+### Give the README's first lines one thing to do and say Relate does the sum
+
+- What: right under the live demo link, before the pitch and the results block, the README gives one action, "Open the page and tap J. C. Reed: two lines, 1/2 + 1/8 = 5/8, each with the statute line behind it." Next it says Relate works out that 5/8 itself: the Georgia rule at each death gives that death's split, and `cypher/holdings.cypher` multiplies the fractions along each `PASSED_TO` line and adds the lines up. A cold read of a rival's README showed it reaches one action within five lines. Ours opened with statistics.
+- How it's checked:
+  - The page's own e2e tests already pin every string in the action. `path.e2e.ts` taps J. C. Reed on the default page and expects line products `1/2` and `1/8` and the sum `1/2 + 1/8 = 5/8`, and `land.e2e.ts` expects two `§ 2452(4)` citation links in that view. A README test checks those assertions are still there.
+  - `tests/test_holdings.py` runs holdings.cypher through the engine on Reed v. Norman and gets 5/8 over 2 lines.
+  - The pitch test now expects the live demo, the action, the Relate line, then the pitch.
+  - Two claims rows join the ledger.
+- New guard: `tests/test_export_quotes.py`. Every share in the committed exports (26 across 10 families) cites a clause of the era that settled its death, and the clause fits the share: the spouse line exactly for a spouse, the children line for a descendant. It failed on a planted wrong quote id.
