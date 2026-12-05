@@ -12,6 +12,7 @@ import { CommandMenu } from './CommandMenu';
 import { courtFamilies, verdictWord } from './court-families';
 import { courtChip } from './court-chip';
 import { CourtCheckTable } from './CourtCheckTable';
+import { LawSearch } from './LawSearch';
 import { DateSlider, type DateTick } from './DateSlider';
 import { EditSheet } from './EditSheet';
 import { FamilyCards } from './FamilyCards';
@@ -401,6 +402,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   if (routePath === '/check') return <>{menu}<article class="record-page">
     <h1 tabIndex={-1}>Court check</h1>
     <CourtCheckTable caseId={params.get('case')} />
+    <LawSearch send={send} />
     <ModelTestTable />
     <RefusalCatalog />
     <StoreDownloads />
