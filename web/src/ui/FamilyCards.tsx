@@ -67,7 +67,7 @@ function routeSteps({ edges, generations }: ReturnType<typeof layoutFamily>, ste
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted, replayHighlighted, passed, choose, newHeir, looped,
-  stepDeaths = [], tookNothingMarks = new Set() }: {
+  stepDeaths = [], tookNothingMarks = new Set(), addHeir }: {
   facts: FamilyExport['facts'];
   asof: string;
   rows: Holding[];
@@ -86,6 +86,8 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
     written?: { passed: number; sum: Share; lines: readonly string[] } }[];
   tookNothingMarks?: ReadonlySet<string>;
   choose?: (owner: string, button: HTMLButtonElement) => void;
+  // The dead people whose card offers a late heir, and what pressing it does.
+  addHeir?: { parents: ReadonlySet<string>; busy: boolean; add: (parent: string) => void };
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [desktop, setDesktop] = useState(false);
@@ -117,9 +119,12 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
 
   return <section class="family" aria-label="Family">
     <h2 class="panel-heading">Family</h2>
-    <div ref={container} class={diagram ? 'family-chart-scroll' : undefined}>
+    {/* A + under a card in the last generation needs room below the chart. */}
+    <div ref={container} class={diagram ? 'family-chart-scroll' : undefined}
+      style={diagram && chart.generations.at(-1)?.some(({ id }) => addHeir?.parents.has(id)) ? { paddingBlockEnd: '28px' } : undefined}>
       <div class={diagram ? 'family-chart' : 'family-list'}
-        style={diagram ? { width: chart.width, height: chart.height, zoom: scale } : undefined}>
+        // The late-heir + divides its size by the zoom, so it stays a 24 px target in a zoomed-out chart.
+        style={diagram ? { width: chart.width, height: chart.height, zoom: scale, '--chart-zoom': String(scale) } : undefined}>
         {diagram && <svg class="family-edges" viewBox={`0 0 ${chart.width} ${chart.height}`} aria-hidden="true">
           {/* Under the chart's own lines, so a dashed line stays dashed where a share passed along it. */}
           {routes.length > 0 && <g key={selected} class="family-passed">
@@ -164,6 +169,12 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
                       {tookNothingMarks.has(id) && <small data-took-nothing-mark>Took nothing</small>}
                     </div>}
                   </button>
+                  {addHeir?.parents.has(id) && <button type="button" class="family-add-heir" data-add-heir={id}
+                    aria-label={`Add a late heir to ${person.name}`} title="Add a late heir"
+                    aria-disabled={addHeir.busy || undefined}
+                    onClick={() => { if (!addHeir.busy) addHeir.add(id); }}>
+                    <span aria-hidden="true">+</span>
+                  </button>}
                 </li>;
               })}
           </ul>;

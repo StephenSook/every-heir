@@ -157,7 +157,7 @@ test('action_row_has_one_primary_and_no_lime_button', async ({ page }) => {
 
 test('add_child_shrinks_later_shares', async ({ page }, testInfo) => {
   await expect(landRows(page).locator('[data-owner="jc-reed"]')).toHaveAttribute('data-num', '5');
-  await page.getByRole('button', { name: 'Add a late heir' }).click();
+  await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
   await page.getByRole('dialog', { name: 'Add a late heir' }).getByRole('button', { name: 'Yes', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('9 owners. Smallest share 1/50.');
   const change = page.getByRole('region', { name: 'Shares after replay' });
@@ -234,7 +234,7 @@ test('tree_stays_after_an_edit_on_desktop', async ({ page }) => {
 
 test('undo_restores', async ({ page }) => {
   const before = await landRows(page).innerText();
-  await page.getByRole('button', { name: 'Add a late heir' }).click();
+  await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
   await page.getByRole('dialog', { name: 'Add a late heir' }).getByRole('button', { name: 'Yes', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('9 owners');
   await page.getByRole('button', { name: 'Undo edit' }).click();
