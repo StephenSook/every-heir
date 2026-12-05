@@ -41,8 +41,9 @@ def search(graph: Graph, text: str) -> list[dict[str, Any]]:
 
 OUT = REPO_ROOT / "vectors" / "search-terms.json"
 # What a person might type: plain words, a hyphenated term, a possessive, marks the parser
-# refuses, a field-looking term, operators alone, a single letter, nothing, and a word no
-# quote holds.
+# refuses, a field-looking term, operators alone, a single letter, nothing, a word no quote
+# holds, an underscore, and accented letters. The last three catch a port whose word rule is
+# ASCII \w, which keeps the underscore and drops or splits accented letters.
 TEXTS = (
     "widow",
     "half-blood",
@@ -55,6 +56,9 @@ TEXTS = (
     "a",
     "",
     "telephone",
+    "half_blood",
+    "née",
+    "naïve widow",
 )
 NOTE = (
     "The words sent to cypher/search_quotes.cypher for what a person types, and the quotes it"
