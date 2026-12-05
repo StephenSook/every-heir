@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { parseExport } from '../../src/engine/verify';
 import { landRows } from './edit-fixture';
 import { fillOwnFamily } from './own-family-fixture';
-import { expectReady } from './privacy';
+import { expectAccessibleFromTop, expectReady } from './privacy';
 
 const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
 const roach = parseExport(readFileSync(new URL('../../../data/export/roach-v-roach.json', import.meta.url), 'utf8'));
@@ -24,7 +24,7 @@ async function expectNoOpinion(page: Page, ownerCount: number) {
   }
 }
 
-test('shows the opinion sentences only for the Reed court record', async ({ page }) => {
+test('shows the opinion sentences only for the Reed court record', async ({ page }, testInfo) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const owners = landRows(page);
   const panel = page.locator('[data-share-path]');
@@ -52,6 +52,7 @@ test('shows the opinion sentences only for the Reed court record', async ({ page
       await expect(citation).toBeVisible();
       expect(await citation.textContent()).toBe(cite);
       await expect(opinion.getByRole('link')).toHaveCount(0);
+      if (owner === 'jc-reed') await expectAccessibleFromTop(page, testInfo);
       await panel.getByRole('button', { name: 'Close path' }).click();
       await expect(panel).toHaveCount(0);
     }

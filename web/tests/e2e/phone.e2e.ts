@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectReady } from './privacy';
+import { expectAccessibleFromTop, expectReady } from './privacy';
 
 test.skip(({ viewport }) => (viewport?.width ?? 0) > 899, 'The phone projects cover all three browsers.');
 
@@ -76,7 +76,7 @@ test('targets_are_44px', async ({ page }) => {
   }
 });
 
-test('bar_sticks_under_header', async ({ page }) => {
+test('bar_sticks_under_header', async ({ page }, testInfo) => {
   await page.goto('./');
   await expectReady(page);
   for (const width of [390, 899]) {
@@ -91,4 +91,5 @@ test('bar_sticks_under_header', async ({ page }) => {
     }));
     expect(bounds.bar).toBeCloseTo(bounds.header, 0);
   }
+  await expectAccessibleFromTop(page, testInfo);
 });

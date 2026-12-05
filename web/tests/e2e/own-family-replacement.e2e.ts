@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { fillOwnFamily } from './own-family-fixture';
-import { expectReady } from './privacy';
+import { expectAccessibleFromTop, expectReady } from './privacy';
 
-test('start another family clears the family on screen and keeps one header menu', async ({ page }) => {
+test('start another family clears the family on screen and keeps one header menu', async ({ page }, testInfo) => {
   await page.goto('./');
   await expectReady(page);
   const { eligibility } = await fillOwnFamily(page, ' A');
@@ -18,6 +18,7 @@ test('start another family clears the family on screen and keeps one header menu
 
   const menu = page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true });
   await expect(menu).toHaveCount(1);
+  await expectAccessibleFromTop(page, testInfo);
   await menu.click();
   await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
   await expect(page.locator('#command-search')).toHaveCount(1);

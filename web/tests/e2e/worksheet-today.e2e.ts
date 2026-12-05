@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { parseExport } from '../../src/engine/verify';
-import { expectReady } from './privacy';
+import { expectAccessible, expectReady } from './privacy';
 
 const family = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
 const rachel = family.facts.people.find(({ id }) => id === 'rachel-norman-reed')!;
@@ -43,10 +43,11 @@ async function expectTheNewDate(page: Page, sheet: ReturnType<Page['locator']>) 
   expect(await page.evaluate(() => (window as unknown as { staleShares: boolean }).staleShares)).toBe(false);
 }
 
-test('the today worksheet moves to the new date at midnight and reads its shares again', async ({ page }) => {
+test('the today worksheet moves to the new date at midnight and reads its shares again', async ({ page }, testInfo) => {
   const sheet = await openOnTheEvening(page);
   await page.clock.fastForward('02:00');
   await expectTheNewDate(page, sheet);
+  await expectAccessible(page, testInfo);
 });
 
 // A clock set back after the page arms its midnight timer (as a move west does) makes the timer

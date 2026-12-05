@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectReady } from './privacy';
+import { expectAccessibleFromTop, expectReady } from './privacy';
 
 // The controls these checks walk: every one on screen that a person can press or type in.
 const controlSelector = 'a[href], button, summary, select, textarea, input:not([type="hidden"]), [role="tab"]';
@@ -132,7 +132,7 @@ for (const { label, route, ready, required } of pages) {
 
 // The Judge page as the Ask test leaves it: About this query opened, which scrolls the page. Each
 // control scrolled to from there still lands clear of the sticky header.
-test('the judge page with About this query open keeps every control clear of the header', async ({ page }) => {
+test('the judge page with About this query open keeps every control clear of the header', async ({ page }, testInfo) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./#/judge');
   await pages[1].ready(page);
@@ -145,4 +145,5 @@ test('the judge page with About this query open keeps every control clear of the
   for (const part of [...pages[1].required, 'tabindex="0"', 'About this query']) {
     expect(reached.some((html) => html.includes(part)), part).toBe(true);
   }
+  await expectAccessibleFromTop(page, testInfo);
 });
