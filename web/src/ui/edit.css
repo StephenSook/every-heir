@@ -202,21 +202,7 @@ button[aria-disabled="true"] {
 }
 
 @media (max-width: 899px) {
-  .edit-form label:has(select) { position: relative; }
-  .edit-form label:has(select)::after {
-    content: '';
-    position: absolute;
-    inset-inline-end: var(--s-3);
-    inset-block-end: calc((var(--tap) - 5px) / 2);
-    border-inline: 5px solid transparent;
-    border-block-start: 5px solid currentColor;
-    pointer-events: none;
-  }
-  .edit-form select {
-    appearance: none;
-    block-size: var(--tap);
-    padding-inline-end: var(--s-6);
-  }
+  .edit-form select { block-size: var(--tap); }
 }
 
 /* The question takes focus so a screen reader reads it first; it is not a control, so like a
