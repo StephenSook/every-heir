@@ -5779,6 +5779,20 @@ One entry per change: what changed, why, and how it was checked.
 - Why: the full gate found both scripts missing from the guide and `PAGE_URL` missing from `.env.example`.
 - Checked: `tests/test_commands_doc.py` and `tests/test_env_parity.py` pass.
 
+### Let the container judge path read its checkout, and call a git failure what it is
+
+- What: two changes.
+  - The `judge path (no uv)` job runs in `python:3.13-bookworm` as root, but the checkout belongs to the runner's user. Once `actions/checkout`'s own setting was gone, git refused it ("dubious ownership"). A new step marks `$GITHUB_WORKSPACE` safe before the README's steps run. A judge's own clone is theirs, so this is container setup, not a README step.
+  - `scripts/claims_grep.py` `_in_repo` now raises when `git check-ignore` exits with anything other than 0 or 1. Before, git's failure read as "not ignored = no", so every claim printed "surface README.md is not in the repo".
+- Why: the first public run of `public.yml` on main (run 47433717560, 38c086c) failed "Verify with Python alone" with 131 such lines. The Windows judge path passed.
+- Checked: `tests/test_claims_ledger.py` gains a test that a folder git can't read raises "git check-ignore failed for 'README.md'". It failed before the fix (`DID NOT RAISE`). `tests/test_public_workflows.py` and `tests/test_verify.py` pass.
+
+### Install pdftotext for the public e2e job
+
+- What: `public.yml`'s e2e job installs `poppler-utils` before the browser suite, checks `pdftotext` is on PATH and prints its version. `web/tests/e2e/worksheet.e2e.ts` reads the worksheet PDF's text with it.
+- Why: main's first public push run (47434058218) failed the e2e job with 2 failures, both `Error: spawnSync pdftotext ENOENT`. The runner image has no poppler-utils, and the job never ran while the repo was private. The test keeps failing, not skipping, when the tool is missing.
+- Checked: `tests/test_public_workflows.py` and `tests/test_ci_config.py` pass. This PR's own public run shows the e2e job.
+
 ### Quote the nearest-degree rule in the 1998 and 2022 eras
 
 - What: nine quotes from O.C.G.A. 53-2-1 go into `ga-ocga-53-2-1` (from Code release 85) and `ga-ocga-53-2-1-2022` (from release 86): half-blood (b)(2), nearest-degree (c)(2), parents-second-degree (c)(4), siblings-third-degree and nieces-and-nephews (c)(5), grandparents-fourth-degree (c)(6), uncles-and-aunts-fifth-degree and first-cousins (c)(7), and remote-degrees (c)(8). Each text appears exactly once in its file, and every old quote object is unchanged. `rules/current.json` records the new rules hash.

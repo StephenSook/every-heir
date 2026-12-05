@@ -61,7 +61,7 @@ export function CourtCheckTable({ caseId }: { caseId: string | null }) {
               {verdictWord(verdict)}
             </span>
             <span class="court-set">{setLabel}</span>
-            <a href={familyRoute('/', familyId)}>Open on the land</a>
+            <a class="text-target" href={familyRoute('/', familyId)}>Open on the land</a>
             {verdict === 'no decided figures' && <span>No court figure to check</span>}
           </p>
           {figures.length > 0 && <table class="record-table court-figures">
