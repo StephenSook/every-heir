@@ -33,8 +33,9 @@ Safe mode refuses the holdings query. With `--safe`, the CLI exits 6 with `SafeM
 | [#1194](https://github.com/relatedb/relate/issues/1194) | `CALL db.labels()` on its own, on an empty store, returns no column names. | Merged upstream in [PR #1225](https://github.com/relatedb/relate/pull/1225), 2026-12-03 |
 | [#1195](https://github.com/relatedb/relate/issues/1195) | `relate skill list --force` rejects `--force`, then suggests `--force`. | Merged upstream in [PR #1231](https://github.com/relatedb/relate/pull/1231), 2026-12-03 |
 | [#1196](https://github.com/relatedb/relate/issues/1196) | MCP `read_cypher` syntax errors quote `EXPLAIN <statement>` instead of the statement sent. | Merged upstream in [PR #1224](https://github.com/relatedb/relate/pull/1224), 2026-12-03 |
+| [#1329](https://github.com/relatedb/relate/issues/1329) | The hosted Neo4j Browser can't reach `relate serve` over Bolt. Serve has no TLS, but its help lists browser.neo4j.io as a default origin. | Open |
 
-States as of 2026-12-03. Five of the seven are merged upstream. All five merged after Relate's latest release, v1.5.0, so none is in a release yet. The builds Every Heir uses came before all five: Relate 1.5.0, and the Android library built from relatedb/relate at 567c793.
+States as of 2026-12-05, checked by `scripts/relate_issues.py` against the list `gh issue list` printed, saved in [relate-issues.json](relate-issues.json). Five of the eight are merged upstream. All five merged after Relate's latest release, v1.5.0, so none is in a release yet. The builds Every Heir uses came before all five: Relate 1.5.0, and the Android library built from relatedb/relate at 567c793.
 
 ## What Every Heir uses
 
