@@ -1,5 +1,9 @@
 # Web changes
 
+## 2026-12-05
+
+- Text typed in the Ask box before its opening question loads stays in the box and is what Run sends; the opening question no longer replaces it and runs instead.
+
 ## 2026-12-04
 
 - The what-if panel also drops its result when another law or another date is picked.

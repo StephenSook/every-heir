@@ -91,3 +91,25 @@ test('Stop ends a running query and the graph is ready again', async ({ page }) 
   await expect(box.stop).toHaveCount(0);
   await simpleQueryRuns(box);
 });
+
+test('a query typed before the opening question loads is the one that runs', async ({ page }) => {
+  // The box opens by loading its first question. Text put in the box as soon as it appears, before
+  // that question starts loading, must stay and be what Run sends. A MutationObserver types it the
+  // moment the box is drawn, ahead of anything the page schedules after that.
+  const typed = 'MATCH p = (a)-[*]-(b) RETURN count(p) AS paths';
+  await page.addInitScript((text) => {
+    const observer = new MutationObserver(() => {
+      const box = document.querySelector<HTMLTextAreaElement>('.ask-graph textarea');
+      if (!box) return;
+      observer.disconnect();
+      box.value = text;
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  }, typed);
+  const box = await openAsk(page);
+  await expect(box.query).toHaveValue(typed);
+  await box.run.click();
+  await expect(box.results.getByRole('alert')).toContainText('Add an upper bound, like [*..6].', { timeout: 5_000 });
+  await expect(box.query).toHaveValue(typed);
+});
