@@ -37,6 +37,28 @@ test('each_preset_refuses_with_the_catalog_wording', async ({ page }, testInfo) 
   await expectAccessible(page, testInfo);
 });
 
+test('a refusal card\'s Details opens from the keyboard inside the Edit sheet', async ({ page, browserName }) => {
+  // WebKit's Tab skips buttons and summaries by default, so only the other engines walk it.
+  test.skip(browserName === 'webkit', 'WebKit Tab skips buttons and summaries by default');
+  await page.getByRole('button', { name: 'Edit family' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Edit family' });
+  await sheet.getByRole('tab', { name: 'Try to break it' }).click();
+  await sheet.getByRole('button', { name: 'Same person twice', exact: true }).click();
+  const codes = sheet.getByRole('alert').first().locator('[data-refusal-codes]');
+  const close = sheet.getByRole('button', { name: 'Close edit' });
+  await expect(codes.locator('summary')).toBeVisible();
+  // With no Fix button, the card's Details is the sheet's last control: the focus loop reaches it
+  // backward from Close, and forward from it lands on Close.
+  await close.focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(codes.locator('summary')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(codes).toHaveAttribute('open', '');
+  await expect(codes.locator('code')).toHaveText('duplicate_person');
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+});
+
 test('a loop refusal prints the loop Relate found and frames its cards', async ({ page }, testInfo) => {
   await page.getByRole('button', { name: 'Edit family' }).click();
   const sheet = page.getByRole('dialog', { name: 'Edit family' });
