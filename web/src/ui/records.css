@@ -500,6 +500,7 @@ body:has(.worksheet) > footer {
 }
 
 .worksheet-papers li p,
+.worksheet-heirs li p,
 .worksheet-help li p {
   margin-block-end: var(--s-1);
 }

@@ -110,14 +110,15 @@ test('the worksheet lists the no-other-heirs lines to confirm and where to get f
   await expectReady(page);
   const main = page.getByRole('main');
   await expect(main.getByText(/^As of /)).toHaveText('As of December 31, 1920');
-  // One line per decedent on the owner paths, from the court record's child links, for the family
-  // to confirm in the petition form's words.
+  // One line per decedent on the owner paths: who the record holds, and the petition form's
+  // statement left unchecked for the family to confirm.
   const heirs = main.locator('[data-worksheet-heirs]');
   await expect(heirs.getByRole('heading', { level: 2 })).toHaveText('No other heirs');
-  await expect(heirs.locator('[data-heir-statement]')).toHaveText([
-    '☐ J. J. Reed had no children born, adopted, living, or deceased, other than J. C. Reed.',
-    '☐ Rachel Norman Reed had no children born, adopted, living, or deceased, other than a son of Rachel Norman Reed by her first marriage, Elizabeth Norman Reed, J. B. Norman and J. C. Reed.',
+  await expect(heirs.locator('[data-heir-record]')).toHaveText([
+    'Children of J. J. Reed on record: J. C. Reed.',
+    'Children of Rachel Norman Reed on record: a son of Rachel Norman Reed by her first marriage, Elizabeth Norman Reed, J. B. Norman and J. C. Reed.',
   ]);
+  await expect(heirs.locator('[data-heir-confirm]')).toHaveText(Array(2).fill('☐ No other children, born, adopted, living, or deceased.'));
   const source = heirs.locator('details');
   await expect(source).not.toHaveAttribute('open');
   await source.locator('summary').click();
@@ -136,12 +137,12 @@ test('the worksheet lists the no-other-heirs lines to confirm and where to get f
   expect(await links.evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute('href')))).toEqual([
     'https://www.gaheirsproperty.org/apply-for-assistance',
     'https://www.glsp.org/who-we-are/',
-    'https://atlantalegalaid.org/home/',
+    'https://atlantalegalaid.org/get-help-2/',
   ]);
   await expect(help.locator('[data-legal-help] p:not(:has(a))')).toHaveText([
     'Heirs property. Free, but it cannot take every case.',
-    'Outside metro Atlanta, for low incomes.',
-    'Metro Atlanta, for people who cannot afford a lawyer.',
+    "Low incomes, in 154 of Georgia's 159 counties, outside metro Atlanta.",
+    'Low incomes, mainly in Clayton, Cobb, DeKalb, Fulton and Gwinnett counties.',
   ]);
   await expect(help.locator('[data-legal-help-source]')).toHaveCount(3);
   await expectAccessible(page, testInfo);

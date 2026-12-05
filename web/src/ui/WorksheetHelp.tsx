@@ -7,9 +7,10 @@ export function NoOtherHeirs({ statements }: { statements: readonly HeirStatemen
   const { publisher, quotes, url } = heirStatementSource;
   return <section class="worksheet-heirs" data-worksheet-heirs>
     <h2>No other heirs</h2>
-    <p>Confirm or correct each line before a petition. Not legal advice.</p>
-    <ul>{statements.map(({ person, kind, text }) => <li key={`${person}/${kind}`} data-heir-statement={`${person}/${kind}`}>
-      <span class="worksheet-check" aria-hidden="true">☐</span> {text}
+    <p>The record holds only who was entered. Check each box once the family confirms it. Not legal advice.</p>
+    <ul>{statements.map(({ person, kind, record, confirm }) => <li key={`${person}/${kind}`} data-heir-statement={`${person}/${kind}`}>
+      <p data-heir-record>{record}</p>
+      <p data-heir-confirm><span class="worksheet-check" aria-hidden="true">☐</span> {confirm}</p>
     </li>)}</ul>
     <details class="worksheet-sources">
       <summary>Source</summary>
@@ -30,8 +31,8 @@ export function LegalHelp() {
     </li>)}</ul>
     <details class="worksheet-sources">
       <summary>Sources</summary>
-      <ul>{legalHelp.map(({ key, name, quote, url }) => <li key={key} data-legal-help-source={key}>
-        <a href={url} target="_blank" rel="noopener noreferrer">{name}</a>: "{quote}"
+      <ul>{legalHelp.map(({ key, name, quotes, url }) => <li key={key} data-legal-help-source={key}>
+        <a href={url} target="_blank" rel="noopener noreferrer">{name}</a>: {quotes.map((quote) => `"${quote}"`).join(' ')}
       </li>)}</ul>
       <p>Read December 5, 2026.</p>
     </details>
