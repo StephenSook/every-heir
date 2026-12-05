@@ -28,8 +28,13 @@ async function measure(page: Page) {
   }, controlSelector);
 }
 
+// The overlap and header checks also walk anything the keyboard can reach, such as the results
+// table's scroll box.
+const reachSelector = `${controlSelector}, [tabindex]:not([tabindex="-1"])`;
+
 // With the page at the top, pairs of controls whose boxes overlap (a control inside another, like
-// a link in a summary, does not count).
+// a link in a summary, does not count). A link that wraps is its line boxes, not the rectangle
+// around them, so the empty corner beside a wrapped line is not counted as part of it.
 async function overlaps(page: Page) {
   return page.evaluate((selector) => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -40,44 +45,50 @@ async function overlaps(page: Page) {
       return box.width && box.height && control.checkVisibility({ visibilityProperty: true })
         && !control.closest('[aria-hidden="true"], [hidden], dialog:not([open])');
     });
-    const boxes = controls.map((control) => control.getBoundingClientRect());
+    const fragments = controls.map((control) => [...control.getClientRects()].filter((box) => box.width && box.height));
     const found: string[] = [];
     controls.forEach((a, i) => controls.slice(i + 1).forEach((b, k) => {
       if (a.contains(b) || b.contains(a)) return;
-      const [x, y] = [boxes[i], boxes[i + 1 + k]];
-      const wide = Math.min(x.right, y.right) - Math.max(x.left, y.left);
-      const tall = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top);
-      if (wide > 0.5 && tall > 0.5) found.push(`${a.outerHTML.slice(0, 60)} | ${b.outerHTML.slice(0, 60)}`);
+      const hit = fragments[i].some((x) => fragments[i + 1 + k].some((y) =>
+        Math.min(x.right, y.right) - Math.max(x.left, y.left) > 0.5 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 0.5));
+      if (hit) found.push(`${a.outerHTML.slice(0, 60)} | ${b.outerHTML.slice(0, 60)}`);
     }));
     return found;
-  }, controlSelector);
+  }, reachSelector);
 }
 
 // Each control in turn scrolled to the top of the view, the worst place a link to it, find in page
-// or the keyboard can bring it (the page's scroll-padding keeps it below the sticky header). At its
-// centre and 2px in from each corner, nothing (the header included) may sit on top of it. Returns
-// how many it scrolled to and each one something covered.
+// or the keyboard can bring it (the page's scroll-padding keeps it below the sticky header). On
+// each of its line boxes, at the centre and 2px in from each corner (kept inside the view), the
+// topmost element must be the control or inside it: nothing, the header included, may sit on top,
+// and a point that hits nothing means the control never came into view. Returns each control it
+// reached clear, each one something covered, and each one it could not reach.
 async function coveredAtTop(page: Page) {
   return page.evaluate((selector) => {
-    let reached = 0;
+    const reached: string[] = [];
     const covered: string[] = [];
     for (const control of document.querySelectorAll<HTMLElement>(selector)) {
       const before = control.getBoundingClientRect();
       if (!before.width || !before.height || !control.checkVisibility({ visibilityProperty: true })
         || control.closest('[aria-hidden="true"], [hidden], dialog:not([open])')) continue;
       control.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
-      reached += 1;
-      const box = control.getBoundingClientRect();
-      const inset = Math.min(2, box.width / 2, box.height / 2);
-      const points = [[box.left + box.width / 2, box.top + box.height / 2], [box.left + inset, box.top + inset],
-        [box.right - inset, box.top + inset], [box.left + inset, box.bottom - inset], [box.right - inset, box.bottom - inset]];
-      const over = points.map(([x, y]) => document.elementFromPoint(x, y))
-        .find((top) => top && !control.contains(top));
-      if (over) covered.push(`${control.outerHTML.slice(0, 70)} under ${over.outerHTML.slice(0, 50)}`);
+      const html = control.outerHTML;
+      const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max - 1);
+      const points = [...control.getClientRects()].filter((box) => box.width && box.height).flatMap((box) => {
+        const inset = Math.min(2, box.width / 2, box.height / 2);
+        return [[box.left + box.width / 2, box.top + box.height / 2], [box.left + inset, box.top + inset],
+          [box.right - inset, box.top + inset], [box.left + inset, box.bottom - inset], [box.right - inset, box.bottom - inset]]
+          .map(([x, y]) => [clamp(x, innerWidth), clamp(y, innerHeight)]);
+      });
+      const hits = points.map(([x, y]) => document.elementFromPoint(x, y));
+      const over = hits.find((top) => top && !control.contains(top));
+      if (!points.length || hits.some((top) => !top)) covered.push(`${html.slice(0, 70)} never in view`);
+      else if (over) covered.push(`${html.slice(0, 70)} under ${over.outerHTML.slice(0, 50)}`);
+      else reached.push(html);
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
     return { reached, covered };
-  }, controlSelector);
+  }, reachSelector);
 }
 
 // Each page waits for the controls this test must reach, and names the links it must measure.
@@ -114,8 +125,8 @@ for (const { label, route, ready, required } of pages) {
     await ready(page);
     expect(await overlaps(page)).toEqual([]);
     const { reached, covered } = await coveredAtTop(page);
-    expect(reached).toBeGreaterThan(required.length);
     expect(covered).toEqual([]);
+    for (const part of required) expect(reached.some((html) => html.includes(part)), part).toBe(true);
   });
 }
 
@@ -129,6 +140,9 @@ test('the judge page with About this query open keeps every control clear of the
   await expect(page.locator('details.ask-about')).toHaveAttribute('open', '');
   expect(await overlaps(page)).toEqual([]);
   const { reached, covered } = await coveredAtTop(page);
-  expect(reached).toBeGreaterThan(10);
   expect(covered).toEqual([]);
+  // The Judge page's own links, the results table's scroll box and About itself were each reached.
+  for (const part of [...pages[1].required, 'tabindex="0"', 'About this query']) {
+    expect(reached.some((html) => html.includes(part)), part).toBe(true);
+  }
 });
