@@ -339,7 +339,7 @@
   test: "tests/test_vectors.py::test_the_committed_file_equals_a_fresh_build"
   status: WIRED
 - id: scale-121-deaths
-  surface: "README.md"
+  surface: "docs/limits.md"
   says: "a test settles all 121 deaths of a six-generation family in under 5 seconds"
   technology: "scale test"
   proof: "assert len(deaths) == 121"
@@ -347,7 +347,7 @@
   test: "tests/test_scale.py::test_a_six_generation_family_settles_every_death_within_the_stated_time"
   status: WIRED
 - id: scale-5-seconds
-  surface: "README.md"
+  surface: "docs/limits.md"
   says: "in under 5 seconds"
   technology: "scale test"
   proof: "SECONDS = 5.0"

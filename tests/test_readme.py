@@ -22,10 +22,17 @@ README = REPO_ROOT / "README.md"
 COMMAND = "bash scripts/judge-demo.sh"
 ENGINE = REPO_ROOT / "docs/engine.md"
 TRY_IT = REPO_ROOT / "docs/try-it.md"
+LIMITS = REPO_ROOT / "docs/limits.md"
 
 
 def text() -> str:
     return README.read_text(encoding="utf-8")
+
+
+def all_limits() -> str:
+    """The README's Limits section and docs/limits.md, which holds the rest, as one flat text."""
+    section = text().split("### Limits", 1)[1].split("\n### ", 1)[0]
+    return " ".join((section + "\n" + LIMITS.read_text(encoding="utf-8")).split())
 
 
 def field(readme: str, name: str, language: str) -> str:
@@ -408,7 +415,7 @@ def test_the_limits_line_names_every_era_with_an_unsettled_line_count() -> None:
     expected = "(" + ", ".join(parts).replace(", and ", " and ") + ")"
     (bullet,) = [
         line
-        for line in text().splitlines()
+        for line in LIMITS.read_text(encoding="utf-8").splitlines()
         if "`shares_count_unsettled`" in line and line.startswith("- ")
     ]
     assert expected in bullet, expected
@@ -592,9 +599,6 @@ LIMIT_LINES = (
     " first holder's death. An heir's death before April 8, 1968 that leaves a widow and a child"
     " line is refused as `election_unknown` and named, and the land still opens on the deaths"
     " before it.",
-    "iPhone version 1.1 on the App Store marries every spouse to the first holder, so enter only"
-    ' the first holder\'s spouse there. The phone code in this repository has the "Married to"'
-    " picker.",
 )
 
 
@@ -629,9 +633,22 @@ def test_the_limits_name_what_the_engine_and_the_page_dont_do_yet() -> None:
     assert android.count("spouseElection =") == 1
     assert re.search(holder_android + r"\s+spouseElection =", android)
     assert "StoreRunner.Entry.Marriage(it.partner, it.spouse)" in android
-    limits = " ".join(text().split("### Limits", 1)[1].split("\n### ", 1)[0].split())
+    limits = all_limits()
     for line in LIMIT_LINES:
         assert line in limits, line
+    # Version 1.2, on the App Store since December 5, 2026, has the "Married to" picker
+    # (docs/mobile.md), so the old line about 1.1 is gone.
+    assert "iPhone version 1.1 on the App Store" not in limits
+
+
+def test_the_readme_keeps_five_limits_and_links_the_rest() -> None:
+    section = text().split("### Limits", 1)[1].split("\n### ", 1)[0]
+    bullets = [line for line in section.splitlines() if line.startswith("- ")]
+    assert len(bullets) == 5
+    assert "[docs/limits.md](docs/limits.md)" in section
+    page = LIMITS.read_text(encoding="utf-8")
+    moved = [line for line in page.splitlines() if line.startswith("- ")]
+    assert moved and not set(moved) & set(bullets)
 
 
 REMOTE_HEIRS_LIMITS = (
@@ -660,7 +677,7 @@ def test_the_remote_heirs_limits_rest_on_the_code() -> None:
         assert any("THEN 'predeceased'" in line for line in lines), name
     assert '"born_after"' in inspect.getsource(engine._blocked)
     assert engine.AFTER_BIRTH_DAYS == 7
-    limits = " ".join(text().split("### Limits", 1)[1].split("\n### ", 1)[0].split())
+    limits = all_limits()
     for line in REMOTE_HEIRS_LIMITS:
         assert line in limits, line
     assert "The descendant, relative and holdings reads follow every path" in limits
@@ -752,7 +769,7 @@ def test_the_raw_relate_line_says_an_unknown_tract_prints_nothing() -> None:
             "tests/test_csv_import.py",
         ),
         (
-            README,
+            LIMITS,
             "The court check and the sealed digests in `results/held-out-sealed.json` catch edits.",
             "results/held-out-sealed.json",
         ),
