@@ -59,6 +59,14 @@ function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], 
   // refusal and marks each later death earlier_death_refused; once nothing before such a death is
   // still refused, it is worked out like any other.
   let stopped = false;
+  // Who holds a share so far: each first holder, then each heir a death in this replay passed one
+  // to (court_check.py settle_listed). A stopped death of someone who holds nothing is left out.
+  const holders = new Set(family.facts.held.map(({ person }) => person));
+  function written(death: Death) {
+    writeDeath(db, death);
+    for (const { heir } of death.shares) holders.add(heir);
+    return death;
+  }
   const deaths = after.map(({ id }): Death => {
     const previous = before.get(id);
     const waiting = previous !== undefined && !previous.settled && previous.codes.length === 1
@@ -71,19 +79,20 @@ function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], 
       return previous ?? { person: id, settled: false, era: null, person_checked: false, codes: [], shares: [] };
     }
     if (waiting && assumed?.person !== id) {
+      if (!holders.has(id)) return { person: id, settled: false, era: null, person_checked: false, codes: [], shares: [] };
+      let death: Death;
       try {
-        const death = settle(db, id);
-        writeDeath(db, death);
-        return death;
+        death = settle(db, id);
       } catch (error) {
         if (!(error instanceof ReplayRefusal)) throw error;
         stopped = true;
         return { person: id, settled: false, era: null, person_checked: false, codes: error.codes, shares: [] };
       }
+      // A refusal found once the shares are written stops the whole replay, as for any death worked
+      // out again: the graph has no transaction to take the written shares back.
+      return written(death);
     }
-    const death = settle(db, id, assumed?.person === id ? assumed.era : undefined);
-    writeDeath(db, death);
-    return death;
+    return written(settle(db, id, assumed?.person === id ? assumed.era : undefined));
   });
   const dated = new Set(after.map(({ id }) => id));
   const removed = [...before.values()].filter(({ settled, person }) => settled && !dated.has(person));
