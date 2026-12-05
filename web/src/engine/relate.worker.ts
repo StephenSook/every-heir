@@ -275,6 +275,7 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
       return {
         kind: 'what_if', person: data.person, before: was, after: snapshot(next, data.asof),
         death: next.deaths.find(({ person }) => person === data.person),
+        stopped: next.deaths.filter(({ settled }) => !settled).map(({ person, codes }) => ({ person, codes })),
         graph: { before, during: graphSize(next), after: graphSize(current) },
       };
     } finally {

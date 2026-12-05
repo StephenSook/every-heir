@@ -51,6 +51,7 @@
   text-transform: uppercase;
 }
 .what-if-note { margin: 0; color: var(--quiet); font-size: var(--fs-micro); }
+.what-if-open { display: grid; gap: var(--s-1); margin: 0; padding-inline-start: 1.2em; font-size: var(--fs-body); }
 .what-if-details summary { cursor: pointer; padding-block: var(--s-2); }
 .what-if-details ul { margin: 0; padding-inline-start: var(--s-4); }
 .what-if-details p { margin-block: var(--s-1); }

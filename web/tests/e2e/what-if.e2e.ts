@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import copy from '../../../docs/refusals.json' with { type: 'json' };
 import { expectAccessibleFromTop, expectReady } from './privacy';
 
 function whatIf(page: Page) {
@@ -135,6 +136,29 @@ test('a what-if that leaves land with someone whose estate the record does not w
   await expect(elizabeth.locator('td').nth(0)).toHaveText('None');
   await expect(elizabeth.locator('td').nth(1)).toHaveText('1/8 Estate not worked out');
   await expect(result.locator('.what-if-tag', { hasText: 'Estate not worked out' })).toHaveCount(1);
+  // Her death is not in the court record, so there is no code to give: it says so.
+  await expect(result.getByRole('list', { name: 'Why estates are not worked out' }).getByRole('listitem'))
+    .toHaveText(["The court record does not work out Elizabeth Norman Reed's estate."]);
+});
+
+test("a what-if says why a later death it could not work out was refused, in the refusal catalogue's words", async ({ page }, testInfo) => {
+  await page.goto('./#/?family=jones-v-alexander');
+  await expectReady(page);
+  await whatIf(page).locator('summary').click();
+  // Mollie Nunnally's death moved within its own 1924 range: her daughter's 1950 death is still
+  // refused, for the record's own two reasons.
+  await tryIt(page, 'Mollie Nunnally (1924)', ['1924-01-01', '1924-12-31']);
+  const result = whatIf(page).getByRole('region', { name: 'What-if result' });
+  await expect(result.locator('[data-what-if-owner="nunnally-daughter"] td')).toHaveText(['1/3 Estate not worked out', '1/3 Estate not worked out']);
+  const reason = (code: string) => copy.refusals.find((refusal) => refusal.code === code)!.reason;
+  const daughter = 'a daughter of Mollie Nunnally (the wife who died in 1950)';
+  await expect(result.getByRole('list', { name: 'Why estates are not worked out' }).getByRole('listitem')).toHaveText([
+    `${daughter}'s death is not worked out: ${reason('spouse_not_covered')}`,
+    `${daughter}'s death is not worked out: ${reason('election_unknown')}`,
+  ]);
+  // The codes themselves stay off the main result.
+  await expect(result.locator('ul.what-if-open code')).toHaveCount(0);
+  await expectAccessibleFromTop(page, testInfo);
 });
 
 test('an estate already open before the what-if is marked in the Before share', async ({ page }) => {

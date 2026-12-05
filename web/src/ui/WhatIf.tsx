@@ -7,6 +7,7 @@ import { dateText } from './answer';
 import { AsOfRefusal } from './AsOfRefusal';
 import { lawYears } from './law-years';
 import { RefusalToast } from './RefusalToast';
+import { deathNotWorkedOut } from './refusal-text';
 import './what-if.css';
 
 type Facts = FamilyExport['facts'];
@@ -20,7 +21,8 @@ type Change = 'remove' | 'move' | 'era';
 const lawCodes = new Set(['spouse_not_covered', 'election_unknown', 'shares_count_unsettled', 'era_span', 'no_era',
   'unverified_era', 'not_person_checked', 'rule_date_disputed']);
 type Outcome =
-  | { asked: Asked; before: Snapshot; after: Snapshot; graph: Record<'before' | 'during' | 'after', GraphSize> }
+  | { asked: Asked; before: Snapshot; after: Snapshot; stopped: Array<{ person: string; codes: string[] }>;
+      graph: Record<'before' | 'during' | 'after', GraphSize> }
   | { asked: Asked; refusal: Refusal }
   | { asked: Asked; failed: true };
 
@@ -136,7 +138,7 @@ export function WhatIf({ facts, deaths, names, send }: {
         : { kind: 'what_if', person: person.id, died, asof: asked.asof, ...(alive ? { alive_on: alive } : {}) });
       if (ticket !== question.current) return;
       if (reply.kind === 'what_if' && reply.person === person.id && reply.after.asof === asked.asof) {
-        setOutcome({ asked, before: reply.before, after: reply.after, graph: reply.graph });
+        setOutcome({ asked, before: reply.before, after: reply.after, stopped: reply.stopped, graph: reply.graph });
       } else if (reply.kind === 'refused') {
         setOutcome({ asked, refusal: reply });
       } else {
@@ -206,7 +208,7 @@ function WhatIfOutcome({ outcome, people, names, dismiss }: {
         name={outcome.refusal.detail.death ? names.get(outcome.refusal.detail.death) ?? outcome.refusal.detail.death : undefined} />
     </div>;
   }
-  const { before, after, graph } = outcome;
+  const { before, after, stopped, graph } = outcome;
   // A date a death range covers has no shares to compare: show the land's own refusal, with the
   // moved death's range where it is the one.
   const unclear = after.unclear.length ? after : before.unclear.length ? before : undefined;
@@ -222,7 +224,16 @@ function WhatIfOutcome({ outcome, people, names, dismiss }: {
   const changed = rows.filter((row) => row.changed).length;
   // An owner who died with an estate this family's record does not work out, as on the land bar.
   // The summary counts the what-if's open estates; each share cell marks its own.
-  const unsettled = rows.filter(({ b }) => b?.died_unsettled).length;
+  const open = rows.filter(({ b }) => b?.died_unsettled);
+  const unsettled = open.length;
+  // Why each is open: the codes the what-if's replay stopped on, or, for a death the court record
+  // never listed (no codes), that the record does not work it out.
+  const reasons = open.flatMap(({ owner }) => {
+    const name = names.get(owner) ?? owner;
+    const codes = stopped.find(({ person }) => person === owner)?.codes ?? [];
+    return codes.length ? [...new Set(codes)].map((code) => ({ key: `${owner}/${code}`, text: deathNotWorkedOut(name, code, false) }))
+      : [{ key: owner, text: `The court record does not work out ${name}'s estate.` }];
+  });
   // The worked-out estate's steps, with the statute line and source each one cites.
   const seen = new Set<string>();
   const steps = after.paths.flatMap(({ lines }) => lines.flatMap(({ steps }) => steps))
@@ -245,6 +256,8 @@ function WhatIfOutcome({ outcome, people, names, dismiss }: {
           {row?.died_unsettled && <> <span class="what-if-tag">Estate not worked out</span></>}</td>)}
       </tr>)}</tbody>
     </table>
+    {reasons.length > 0 && <ul class="what-if-open" role="list" aria-label="Why estates are not worked out">
+      {reasons.map(({ key, text }) => <li key={key} data-what-if-open={key}>{text}</li>)}</ul>}
     <p class="what-if-note">Tried on a copy. The family's land is unchanged.</p>
     <details class="what-if-details">
       <summary>Details</summary>

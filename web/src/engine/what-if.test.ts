@@ -24,6 +24,8 @@ test('a what-if tries one death change on a copy and leaves the family graph as 
     expect(removed.before.rows).toEqual(expectedHoldings(reed, '1920-12-31'));
     expect(removed.after.rows).toEqual(expectedHoldings(reed, '1899-12-31'));
     expect(removed.death).toBeUndefined();
+    // Elizabeth Norman Reed's 1902 death is not in the court record, so it stops on no code.
+    expect(removed.stopped).toEqual([{ person: 'elizabeth-norman-reed', codes: [] }]);
     // The copy loads every rule era; the family's graph is the same size before and after.
     expect(removed.graph.after).toEqual(removed.graph.before);
     expect(removed.graph.during.nodes).toBeGreaterThan(removed.graph.before.nodes);
@@ -149,6 +151,14 @@ test('a what-if under another law can work out a death the record refused for it
     expect(before).toMatchObject({ num: 1n, den: 3n, died_unsettled: true });
     expect(reply.after.rows.some(({ owner }) => owner === 'nunnally-daughter')).toBe(false);
     expect(reply.graph.after).toEqual(reply.graph.before);
+    expect(reply.stopped).toEqual([]);
+    // Moving her mother's death within its own range leaves the daughter's later death refused, and
+    // the reply carries why, the codes the record's own replay stops on.
+    const mollie = parseExport(jonesSource).facts.people.find(({ id }) => id === 'mollie-nunnally')!;
+    const moved = await send({ kind: 'what_if', person: mollie.id, died: [mollie.died_from!, mollie.died_to!], asof });
+    if (moved.kind !== 'what_if') throw new Error(JSON.stringify(moved));
+    expect(moved.stopped).toEqual([{ person: 'nunnally-daughter', codes: ['spouse_not_covered', 'election_unknown'] }]);
+    expect(moved.after.rows.find(({ owner }) => owner === 'nunnally-daughter')).toMatchObject({ died_unsettled: true });
     // The law in the record still refuses it, for its own reasons.
     expect(await send({ kind: 'what_if_era', person: 'nunnally-daughter', era: 'ga-1863-widow-elects', asof }))
       .toMatchObject({ kind: 'refused', code: 'spouse_not_covered' });
