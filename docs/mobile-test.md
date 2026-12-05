@@ -330,6 +330,35 @@ emulator `everyheir_16k` (page size 16384 by `getconf PAGE_SIZE`) ran the 31 ins
 all passing, and the release APK opened to "VERIFIED ON THIS PHONE" and made the same edit
 ("8 owners got smaller. 1 new."). No real phone with 16 KB pages was used.
 
+## Build 12 (1.3): pre-submission audit, prepared
+
+Build 12 waits for 1.2 (11) to clear App Review. If 1.2 (11) is released, build 12 ships as 1.3
+(12), which `ios/project.yml` now sets. If it is rejected, the fix ships as 1.2 (12) instead. The
+items that need the archive are marked pending: they run on the archive that is sent, the day it
+is made. The rest were checked on the source on 2026-12-05, after build 12 merged (#102).
+
+| Item | Result | Evidence |
+|---|---|---|
+| The binary that is sent | Pending | Archive, check-ipa, `scan-binary.sh`, upload with a matching UUID, then `processingState` VALID |
+| The new features on a real iPhone | Pending | The remote-heirs, lawyer-question and bar-tap flows on Stephen's iPhone against the archived build |
+| First minute: the smallest supported iPhone | PASS | `ThreeScreensUITests` and `OwnFamilyUITests` on the iPhone SE Simulator, iOS 26.5: 15 of 15 passed, the bar tap test among them |
+| iPad (an iPhone-only app runs there in a phone-sized window) | PASS | On the iPad mini (A20 Pro) Simulator, iPadOS 27.2, the element-tap XCUITest ran the court example to "2 owners", and the bar tap opened the worksheet at Norman Reed's lines |
+| Slow or no network | PASS | No network code (`guard-network` in `ci-local-ios.sh`). Build 12 adds none |
+| Review notes | PASS | `review-notes.txt` is unchanged and every step still matches the app (`check_listing.py`: 89 sentences, 0 problems) |
+| Privacy declaration matches the running app | PASS | Unchanged: "Data Not Collected", and `PrivacyInfo.xcprivacy` declares no tracking and no collected data. Build 12 adds no SDK and no read of personal data |
+| Privacy policy reachable in the app and from the listing | PASS | About, then "Privacy policy", unchanged |
+| Export compliance | PASS | `ITSAppUsesNonExemptEncryption` false, unchanged. The binary scan is part of the pending archive item |
+| Permission strings | N/A | The app asks for no permission |
+| Listing matches the build | PASS | `make_screenshots.sh` on main after #102: the stop card moved a few points, and the worksheet now shows the "What these shares assume" heading. The other two screens are byte for byte the same |
+| What's New | PASS | Six sentences for 1.3, each with its evidence in the code (`check_listing.py`). They describe remote heirs from 1998 on, half-blood, after-born children, the lawyer questions and the bar tap |
+| Name, keywords, other platforms | PASS | Name "Every Heir" (10 characters), keywords 99 of 100, no mention of Android |
+| Nothing hidden behind a remote flag | PASS | No network code |
+| Accounts, deletion, Sign in with Apple | N/A | The app creates no account |
+| AI features | N/A | The app sends nothing to an AI |
+| Purchases | N/A | The app is free with no purchases |
+| Age rating and content rights | PASS | Unchanged, `ios/app-store/privacy-and-review-answers.md` |
+| App Store Connect | Pending | `asc_version.py survey`, then `prepare 12 --path A --dry-run` once 1.2 (11) is released |
+
 ## Build 11 (1.2): pre-submission audit
 
 Build 1.2 (11) was archived from `a17ccb1` on 2026-12-04 with Xcode 27.2 (27B52) and the iOS 27.2
