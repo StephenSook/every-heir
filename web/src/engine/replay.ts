@@ -55,13 +55,32 @@ function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], 
   for (const rule of rules.survivorship) query(db, 'load_survivorship', rule);
   const before = new Map(family.deaths.map((death) => [death.person, death]));
   const after = query<{ id: string }>(db, 'deaths');
-  const deaths = after.map(({ id }) => {
+  // Whether a death earlier in this replay is not worked out. Python's replay stops at the first
+  // refusal and marks each later death earlier_death_refused; once nothing before such a death is
+  // still refused, it is worked out like any other.
+  let stopped = false;
+  const deaths = after.map(({ id }): Death => {
     const previous = before.get(id);
-    // A death the record refused is worked out only when a what-if names a rule era for it, since
-    // that era may answer the refusal (a husband the old law didn't cover).
-    if (!previous?.settled && assumed?.person !== id) return previous ?? {
-      person: id, settled: false, era: null, person_checked: false, codes: [], shares: [],
-    };
+    const waiting = previous !== undefined && !previous.settled && previous.codes.length === 1
+      && previous.codes[0] === 'earlier_death_refused';
+    // A death the record refused for its own reasons is worked out only when a what-if names a rule
+    // era for it, since that era may answer the refusal (a husband the old law didn't cover).
+    if (!previous?.settled && assumed?.person !== id && (!waiting || stopped)) {
+      // A death the record never listed (someone who held nothing when they died) refused nothing.
+      if (previous) stopped = true;
+      return previous ?? { person: id, settled: false, era: null, person_checked: false, codes: [], shares: [] };
+    }
+    if (waiting && assumed?.person !== id) {
+      try {
+        const death = settle(db, id);
+        writeDeath(db, death);
+        return death;
+      } catch (error) {
+        if (!(error instanceof ReplayRefusal)) throw error;
+        stopped = true;
+        return { person: id, settled: false, era: null, person_checked: false, codes: error.codes, shares: [] };
+      }
+    }
     const death = settle(db, id, assumed?.person === id ? assumed.era : undefined);
     writeDeath(db, death);
     return death;
