@@ -20,6 +20,8 @@ from everyheir.rules import REPO_ROOT
 
 README = REPO_ROOT / "README.md"
 COMMAND = "bash scripts/judge-demo.sh"
+ENGINE = REPO_ROOT / "docs/engine.md"
+TRY_IT = REPO_ROOT / "docs/try-it.md"
 
 
 def text() -> str:
@@ -204,7 +206,8 @@ def test_the_readme_says_the_mcp_entry_tools_skip_the_eligibility_question() -> 
     (tool,) = [t for t in TOOLS if t["name"] == "add_child_link"]
     assert set(tool["input_schema"]["properties"]) == {"child", "parent"}
     text = " ".join((REPO_ROOT / "README.md").read_text(encoding="utf-8").split())
-    section = text.split("### Enter a family with MCP", 1)[1].split(" ### ", 1)[0]
+    example = " ".join(TRY_IT.read_text(encoding="utf-8").split())
+    section = example.split("### Enter a family with MCP", 1)[1].split(" ### ", 1)[0]
     assert (
         "The entry tools take each child link as the facts state it and don't ask the eligibility"
         " question. The web app asks it before every child link you add (a family you enter"
@@ -230,7 +233,7 @@ def test_the_what_if_blocks_are_what_the_commands_print(
 
     from everyheir.rules import load_rules
 
-    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    readme = TRY_IT.read_text(encoding="utf-8")
     section = readme.split("\n### Ask what one death would change\n", 1)[1].split("\n### ", 1)[0]
     blocks = re.findall(r"```(\w+)\n(.*?)```", section, flags=re.DOTALL)
     assert [kind for kind, _ in blocks] == ["bash", "text", "bash", "text"]
@@ -276,8 +279,8 @@ HERE = Path(__file__).resolve().parents[1]
 def run_zero_clone(query_url: str) -> subprocess.CompletedProcess[str]:
     """The README's zero-clone line with the store URL swapped for this checkout's store and
     the query URL for query_url. curl still fetches the query, so its failures still count."""
-    readme = (HERE / "README.md").read_text(encoding="utf-8")
-    section = readme.split("\n### Ask the store yourself\n", 1)[1].split("\n### ", 1)[0]
+    examples = (HERE / "docs/try-it.md").read_text(encoding="utf-8")
+    section = examples.split("\nYou don't need a clone for this one.", 1)[1].split("\n### ", 1)[0]
     blocks = re.findall(r"```(\w+)\n(.*?)```", section, flags=re.DOTALL)
     (command,) = [body.strip() for kind, body in blocks if kind == "bash" and RAW in body]
     store_url = f"{RAW}/data/every-heir.rl"
@@ -294,8 +297,8 @@ def test_the_zero_clone_line_prints_the_readme_block_from_a_local_copy() -> None
     """With the two raw URLs swapped for this checkout's files, the zero-clone line prints the
     README's block byte for byte and leaves the store as it was. The raw URLs are checked live
     once the repo is public."""
-    readme = (HERE / "README.md").read_text(encoding="utf-8")
-    section = readme.split("\n### Ask the store yourself\n", 1)[1].split("\n### ", 1)[0]
+    examples = (HERE / "docs/try-it.md").read_text(encoding="utf-8")
+    section = examples.split("\nYou don't need a clone for this one.", 1)[1].split("\n### ", 1)[0]
     blocks = re.findall(r"```(\w+)\n(.*?)```", section, flags=re.DOTALL)
     at = next(i for i, (kind, body) in enumerate(blocks) if kind == "bash" and RAW in body)
     assert blocks[at + 1][0] == "text"
@@ -318,13 +321,13 @@ def test_the_zero_clone_line_fails_when_the_query_cant_be_fetched() -> None:
     assert run.stdout == ""
 
 
-DECIDES = "### What Relate decides, what Python decides"
+DECIDES = "## What Relate decides, what Python decides"
 
 
 def decides_section() -> str:
-    readme = text()
-    assert readme.count(DECIDES) == 1
-    return readme.split(DECIDES, 1)[1].split("\n### ", 1)[0]
+    engine = ENGINE.read_text(encoding="utf-8")
+    assert engine.count(DECIDES) == 1
+    return engine.split(DECIDES, 1)[1].split("\n## ", 1)[0]
 
 
 def test_the_decides_table_names_real_queries_and_functions() -> None:
@@ -339,7 +342,7 @@ def test_the_decides_table_names_real_queries_and_functions() -> None:
     for row in rows[2:]:
         question, relate_cell, python_cell = row.removeprefix("| ").removesuffix(" |").split(" | ")
         assert question.endswith("?"), row
-        files = re.findall(r"\]\((cypher/[a-z_]+\.cypher)\)", relate_cell)
+        files = re.findall(r"\]\(\.\./(cypher/[a-z_]+\.cypher)\)", relate_cell)
         assert files, row
         for name in files:
             assert (REPO_ROOT / name).is_file(), name
@@ -359,7 +362,8 @@ def test_the_without_relate_sentence_comes_from_the_facts() -> None:
     facts = json.loads((REPO_ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))["facts"]
     held_out = "model_test.full.held_out"
     assert facts[f"{held_out}.A.open_total"]["value"] == facts[f"{held_out}.B.open_total"]["value"]
-    assert " ".join(decides_section().split()).count(verify.relate_sentence(facts)) == 1
+    section = text().split("<!-- FLAT-LOOKUP:END -->", 1)[1].split("\n### ", 1)[0]
+    assert " ".join(section.split()).count(verify.relate_sentence(facts)) == 1
 
 
 def test_the_limits_line_names_every_era_with_an_unsettled_line_count() -> None:
@@ -478,7 +482,10 @@ def test_the_mcp_screen_sentence_claims_shapes_not_every_instruction() -> None:
 
     assert mcp_server.screen_problem("name", "Please alphabetize these names.") is None
     section = " ".join(
-        text().split("### Enter a family with MCP", 1)[1].split("\n### ", 1)[0].split()
+        TRY_IT.read_text(encoding="utf-8")
+        .split("### Enter a family with MCP", 1)[1]
+        .split("\n### ", 1)[0]
+        .split()
     )
     assert "refuses text that reads like an instruction to a model" not in section
     assert "common shapes of an instruction to a model" in section
@@ -519,8 +526,8 @@ def test_the_unused_relate_families_are_the_ones_the_footprint_finds_unused() ->
     total = len(footprint.FAMILIES)
     assert flat.startswith(
         f"`scripts/relate_footprint.py` finds {len(used)} of Relate's {total} capability families"
-        f" on the judged path: {len(code)} in the code, and {len(commands)} only in README"
-        f" commands a test runs ({listed(commands)})."
+        f" on the judged path: {len(code)} in the code, and {len(commands)} only in commands a test"
+        f" runs, in the README or docs/try-it.md ({listed(commands)})."
     )
     assert len(unused) == total - len(used) and unused
     for name in unused:
@@ -534,7 +541,7 @@ def test_the_readme_never_offers_the_cli_for_a_personal_family() -> None:
     isn't in sources/manifest.json, so the CLI can't read a person's own family."""
     families = (REPO_ROOT / "src" / "everyheir" / "families.py").read_text(encoding="utf-8")
     assert "is not one court opinion in the manifest" in families
-    flat = " ".join(text().split())
+    flat = " ".join((text() + "\n" + TRY_IT.read_text(encoding="utf-8")).split())
     assert "or run `everyheir holdings` on a family file" not in flat
     assert "On your own family, `everyheir holdings`" not in flat
     assert (
@@ -641,12 +648,12 @@ TRACT_IDS = (
 def test_the_raw_relate_line_says_an_unknown_tract_prints_nothing() -> None:
     """The raw holdings query takes any tract id. An unknown one gives no rows and exit 0, so the
     README says what no rows means and gives the line that lists the ids."""
-    text = " ".join((REPO_ROOT / "README.md").read_text(encoding="utf-8").split())
+    text = " ".join(TRY_IT.read_text(encoding="utf-8").split())
     assert (
         "An unknown tract id prints nothing and exits 0, so no rows means no tract has that id."
         " This line lists the tract ids:" in text
     )
-    assert TRACT_IDS in (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert TRACT_IDS in TRY_IT.read_text(encoding="utf-8")
     env = {k: v for k, v in os.environ.items() if k != "RELATE_PREVIEW"} | {"DO_NOT_TRACK": "1"}
     holdings = (REPO_ROOT / "cypher" / "holdings.cypher").read_text(encoding="utf-8")
     unknown = subprocess.run(
@@ -693,33 +700,38 @@ def test_the_raw_relate_line_says_an_unknown_tract_prints_nothing() -> None:
 
 
 @pytest.mark.parametrize(
-    ("sentence", "named"),
+    ("surface", "sentence", "named"),
     [
         (
+            README,
             "`everyheir check-opinions` (which `bash scripts/judge-demo.sh` runs) checks the result"
             " against court cases",
             "scripts/judge-demo.sh",
         ),
         (
+            README,
             "In CI, `scripts/relate_version_assert.py` fails unless both are 1.5.0.",
             "scripts/relate_version_assert.py",
         ),
         (
+            ENGINE,
             "`tests/test_readme_questions.py` runs each one read-only on `data/every-heir.rl` and"
             " checks its answer for Reed v. Norman.",
             "tests/test_readme_questions.py",
         ),
         (
+            TRY_IT,
             "`tests/test_csv_import.py` imports every court family this way",
             "tests/test_csv_import.py",
         ),
         (
+            README,
             "The court check and the sealed digests in `results/held-out-sealed.json` catch edits.",
             "results/held-out-sealed.json",
         ),
     ],
 )
-def test_each_verification_line_names_its_check(sentence: str, named: str) -> None:
-    text = " ".join((REPO_ROOT / "README.md").read_text(encoding="utf-8").split())
+def test_each_verification_line_names_its_check(surface: Path, sentence: str, named: str) -> None:
+    text = " ".join(surface.read_text(encoding="utf-8").split())
     assert sentence in text
     assert (REPO_ROOT / named).is_file()

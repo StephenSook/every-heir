@@ -35,7 +35,7 @@ def fetcher(answers: dict[str, tuple[int, str, str]]) -> Any:
 
 def test_the_readme_links_include_the_page_and_the_raw_store() -> None:
     monitor = load()
-    links = monitor.readme_links((REPO_ROOT / "README.md").read_text(encoding="utf-8"))
+    links = monitor.readme_links(monitor.judge_docs(REPO_ROOT))
     assert "https://every-heir.vercel.app" in links
     assert (
         "https://raw.githubusercontent.com/StephenSook/every-heir/main/data/every-heir.rl" in links

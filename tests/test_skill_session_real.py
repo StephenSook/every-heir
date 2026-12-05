@@ -138,7 +138,7 @@ def test_no_local_home_path_is_left() -> None:
 
 
 def test_the_readme_links_the_skill_and_the_session() -> None:
-    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "](skills/every-heir/SKILL.md)" in readme
-    assert "](docs/skill-session-real.md)" in readme
+    readme = (REPO_ROOT / "docs/try-it.md").read_text(encoding="utf-8")
+    assert "](../skills/every-heir/SKILL.md)" in readme
+    assert "](skill-session-real.md)" in readme
     assert "claude --plugin-dir ." in readme

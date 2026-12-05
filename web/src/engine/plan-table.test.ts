@@ -3,14 +3,14 @@ import { expect, test } from 'vitest';
 import { planTable } from './plan-table';
 import type { HoodOperator } from './protocol';
 
-const readme = readFileSync(new URL('../../../README.md', import.meta.url), 'utf8');
+const tryIt = readFileSync(new URL('../../../docs/try-it.md', import.meta.url), 'utf8');
 
 function step(operator: string, rows: number, hits: number, time: number, details: string, children: HoodOperator[] = []): HoodOperator {
   return { operator, details, fused_into: null, actual: { rows, db_hits: hits, time_ms: time }, children };
 }
 
 test('prints a plan in the same table as the README block for everyheir explain', () => {
-  const section = readme.split("### Relate's plan for the holdings query")[1];
+  const section = tryIt.split("### Relate's plan for the holdings query")[1];
   const block = section.split('```text\n')[1].split('\n```')[0].split('\n');
   const expected = block.slice(block.findIndex((line) => line.startsWith('Operator ')));
   // The README run's figures, in the shape Relate WASM returns.

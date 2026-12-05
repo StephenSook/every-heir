@@ -71,9 +71,9 @@ def test_the_readme_command_serves_bolt_read_only() -> None:
             pytest.fail("uv is required to test the README's Bolt driver block in CI")
         pytest.skip("uv is required to run the README's Bolt driver block")
 
-    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    section = readme.partition("\n### Ask the store yourself\n")[2]
-    section = section.partition("\n### Rebuild the data\n")[0]
+    readme = (REPO_ROOT / "docs/try-it.md").read_text(encoding="utf-8")
+    section = readme.partition("\nAn unknown tract id prints nothing")[2]
+    section = section.partition("\n### ")[0]
     fences = re.findall(r"^```([^\n]*)\n(.*?)^```$", section, re.MULTILINE | re.DOTALL)
     bash_blocks = [body for language, body in fences if language == "bash"]
     bolt_commands = [

@@ -20,7 +20,7 @@ def flat(path: str) -> str:
 
 
 def test_the_mcp_docs_warn_that_an_agent_sends_the_family_to_its_provider() -> None:
-    readme = flat("README.md").split("### Enter a family with MCP", 1)[1].split(" ### ", 1)[0]
+    readme = flat("docs/try-it.md").split("### Enter a family with MCP", 1)[1].split(" ### ", 1)[0]
     assert (
         "When an AI agent drives these tools, every name, date and share it enters or reads goes"
         " to that agent's model provider, and the provider may keep the conversation." in readme

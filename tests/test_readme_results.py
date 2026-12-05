@@ -1,11 +1,13 @@
-"""The README's results block is what scripts/write_readme_results.py writes from facts/FACTS.json
-today, it sits above the judge itinerary, and each sentence about what Claude did is written only
-while the facts and the committed records show it."""
+"""The README's two results blocks are what scripts/write_readme_results.py writes from
+facts/FACTS.json today. The court block sits above the judge itinerary with a plain gloss of the
+refusals, the model block sits in "The model test" below it, and each sentence about what Claude
+did is written only while the facts and the committed records show it."""
 
 from __future__ import annotations
 
 import copy
 import importlib.util
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -42,7 +44,8 @@ def readme() -> str:
 
 
 def test_the_committed_block_is_what_the_facts_give(writer: Any, inputs: Any) -> None:
-    assert writer.render(readme(), writer.render_block(*inputs)) == readme()
+    court, model = writer.render_blocks(*inputs)
+    assert writer.render_model(writer.render(readme(), court), model) == readme()
     run = subprocess.run(
         [sys.executable, "-I", str(SCRIPT), "--check"], capture_output=True, text=True, timeout=60
     )
@@ -73,13 +76,46 @@ def test_the_block_heads_the_page_above_the_judge_itinerary() -> None:
     assert text.index("not legal advice") < text.index("<!-- RESULTS:START -->")
 
 
+def test_the_model_table_sits_in_the_model_test_below_the_itinerary() -> None:
+    """A judge reading the top shouldn't take the Claude table for the app, so the model test's
+    numbers sit in their own section, below the itinerary, and the top block has none of them."""
+    text = readme()
+    top = text.split("<!-- RESULTS:START -->", 1)[1].split("<!-- RESULTS:END -->", 1)[0]
+    assert "claude-opus-5-5" not in top and "| Held-out answers |" not in top
+    section = text.split("\n### The model test\n", 1)[1].split("\n### ", 1)[0]
+    assert section.lstrip().startswith("<!-- MODEL-RESULTS:START -->")
+    assert "| Held-out answers | Alone | With the graph |" in section
+    assert text.index("**Judge itinerary**") < text.index("<!-- MODEL-RESULTS:START -->")
+
+
+def test_the_top_says_no_model_works_out_a_share() -> None:
+    """The line above the results holds only while no client calls a model. The engine, scripts
+    and web page are checked by test_readme_ai_use.py::test_core_paths_do_not_use_anthropic, and
+    this checks the two phone apps it doesn't walk."""
+    text = readme()
+    line = (
+        "No AI model works out a share. The graph and the Georgia rules do. Claude runs only in"
+        " the optional [model test](#the-model-test), with your own API key."
+    )
+    assert line in text and text.index(line) < text.index("<!-- RESULTS:START -->")
+    walked, found = 0, []
+    for top in ("ios", "android"):
+        for path in (ROOT / top).rglob("*"):
+            if path.is_file() and path.suffix in {".swift", ".kt", ".kts", ".plist", ".json"}:
+                walked += 1
+                if b"anthropic" in path.read_bytes().lower():
+                    found.append(path.relative_to(ROOT).as_posix())
+    assert walked > 50, walked
+    assert not found, found
+
+
 def test_each_number_follows_its_fact(writer: Any, inputs: Any) -> None:
     facts, runs, scoring = inputs
     changed = copy.deepcopy(facts)
     changed["court.sealed.matched"]["value"] = 2
     changed["model_test.full.held_out.A.cost_usd"]["value"] = "0.99"
     changed["model_test.full.held_out.B.p50_seconds"]["value"] = "30.0"
-    block = writer.render_block(changed, runs, scoring)
+    block = "\n".join(writer.render_blocks(changed, runs, scoring))
     assert "| 2 of 7 court-decided figures matched," in block
     assert "| Cost of the held-out runs | $0.99 | $1.82 |" in block
     assert "| Median seconds per run | 4.2 | 30.0 |" in block
@@ -109,7 +145,7 @@ def test_a_sentence_the_facts_stop_showing_is_refused(
     for key, value in changes.items():
         changed[key]["value"] = value
     with pytest.raises(ValueError, match=reason):
-        writer.render_block(changed, runs, scoring)
+        writer.render_blocks(changed, runs, scoring)
 
 
 def test_who_died_first_is_checked_against_the_records(writer: Any, inputs: Any) -> None:
@@ -118,14 +154,14 @@ def test_who_died_first_is_checked_against_the_records(writer: Any, inputs: Any)
     other = copy.deepcopy(scoring)
     other["held_out"][0]["targets"][0]["truth"] = {"cannot_determine": ["election_unknown"]}
     with pytest.raises(ValueError, match="besides who died first"):
-        writer.render_block(facts, runs, other)
+        writer.render_blocks(facts, runs, other)
 
 
 def test_a_missing_fact_names_the_builder(writer: Any, inputs: Any) -> None:
     facts, runs, scoring = inputs
     partial = {k: v for k, v in facts.items() if k != "court.development.matched"}
     with pytest.raises(ValueError, match=r"run scripts/make_facts\.py"):
-        writer.render_block(partial, runs, scoring)
+        writer.render_blocks(partial, runs, scoring)
 
 
 def test_the_graph_gets_the_credit_for_the_refusals() -> None:
@@ -159,7 +195,7 @@ def test_the_wilson_interval_refuses_a_count_outside_its_total(writer: Any, k: i
 
 
 def test_each_held_out_share_carries_its_interval_and_the_caveat(writer: Any, inputs: Any) -> None:
-    block = writer.render_block(*inputs)
+    block = "\n".join(writer.render_blocks(*inputs))
     assert "| 15 of 15 (80% to 100%) | 15 of 15 (80% to 100%) |" in block
     assert "| 5 of 20 (11% to 47%) | 20 of 20 (84% to 100%) |" in block
     assert "| 1 of 7 matched (3% to 51%) |" in block
@@ -167,3 +203,46 @@ def test_each_held_out_share_carries_its_interval_and_the_caveat(writer: Any, in
     # The engine was built against the development case, so it gets no interval.
     assert "| 9 of 9 court-decided figures matched |" in block
     assert "Ranges are 95% Wilson intervals." in block and "so the true ranges are wider" in block
+
+
+def test_the_gloss_says_the_blind_test_in_plain_words(writer: Any, inputs: Any) -> None:
+    gloss = writer.refused_gloss(inputs[0])
+    assert gloss == (
+        "In plain words: on the blind test the engine answered 3 of the 7 figures a court"
+        " decided, and none of its answers was wrong. It refused the other 4 and named why: the"
+        " record doesn't show whether an heir outlived the person who died (3 figures), it"
+        " doesn't say whether the widow took dower or a child's part (1), and that era's rule"
+        " covers only widows and the spouse isn't recorded as one (1). One figure has two of"
+        " these reasons. Refusing is the right answer when the record doesn't decide a share."
+    )
+    assert gloss in readme()
+
+
+def test_the_gloss_follows_the_facts(writer: Any, inputs: Any) -> None:
+    facts = copy.deepcopy(inputs[0])
+    facts["court.sealed.mismatched"]["value"] = 1
+    facts["court.sealed.refused"]["value"] = 3
+    gloss = writer.refused_gloss(facts)
+    assert "answered 4 of the 7 figures a court decided, and 1 were wrong." in gloss
+    assert "Two figures have two of these reasons." in gloss
+
+
+def test_the_gloss_refuses_a_reason_without_plain_words(writer: Any, inputs: Any) -> None:
+    facts = copy.deepcopy(inputs[0])
+    facts["court.sealed.refused.new_code"] = {"value": 1}
+    with pytest.raises(ValueError, match="no plain words for the refusal reason new_code"):
+        writer.refused_gloss(facts)
+
+
+def test_the_gloss_refuses_fewer_reasons_than_refusals(writer: Any, inputs: Any) -> None:
+    facts = copy.deepcopy(inputs[0])
+    facts["court.sealed.refused"]["value"] = 6
+    with pytest.raises(ValueError, match="count fewer figures than were refused"):
+        writer.refused_gloss(facts)
+
+
+def test_every_plain_reason_is_a_code_the_refusals_page_explains(writer: Any) -> None:
+    doc = json.loads((ROOT / "docs" / "refusals.json").read_text(encoding="utf-8"))
+    items = doc if isinstance(doc, list) else doc.get("refusals", doc)
+    codes = {item["code"] for item in (items if isinstance(items, list) else items.values())}
+    assert set(writer.PLAIN) <= codes

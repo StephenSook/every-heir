@@ -51,7 +51,7 @@ def test_the_round_trip_pulls_dry_runs_and_pushes(capsys: pytest.CaptureFixture[
     assert "J. C. Reed got 1/2 from J. J. Reed in the target, as in the store" in lines
     assert lines[-1] == "loopback copy: PASS"
     assert hashlib.sha256(STORE.read_bytes()).hexdigest() == before
-    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    readme = (REPO_ROOT / "docs/try-it.md").read_text(encoding="utf-8")
     section = readme.split("### Copy the graph with pull and push, over loopback", 1)[1]
     assert fence_after(section, "It prints:").splitlines() == lines
     assert (

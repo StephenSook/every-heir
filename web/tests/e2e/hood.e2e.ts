@@ -140,7 +140,7 @@ test('live_counts_match_the_graph', async ({ page }) => {
   await expect(live.getByText(`PROFILE of the bundled holdings query for ${tract} on ${initial.replies[0].asof} (all owners): ${rows} rows`)).toBeVisible();
   await expect(live.getByText('Times change from run to run.', { exact: true })).toBeVisible();
   // The same table as the README block for everyheir explain.
-  const readmeBlock = read('README.md').split("### Relate's plan for the holdings query")[1].split('```text\n')[1];
+  const readmeBlock = read('docs/try-it.md').split("### Relate's plan for the holdings query")[1].split('```text\n')[1];
   const readmeHeader = readmeBlock.split('\n').find((line) => line.startsWith('Operator '));
   const lines = (await planText.innerText()).split('\n');
   expect(lines[0]).toBe(readmeHeader);

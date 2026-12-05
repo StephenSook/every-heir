@@ -291,7 +291,7 @@
   test: "tests/test_store.py::test_the_build_check_passes_on_the_committed_data"
   status: WIRED
 - id: from-empty-vector
-  surface: "README.md"
+  surface: "docs/engine.md"
   says: "`uv run python -m everyheir.fromempty` writes `vectors/from-empty.json`"
   technology: "entry vector"
   proof: "OUT = REPO_ROOT / \"vectors\" / \"from-empty.json\""
@@ -299,7 +299,7 @@
   test: "tests/test_rules_only.py::test_the_committed_vector_equals_a_fresh_build"
   status: WIRED
 - id: random-vectors
-  surface: "README.md"
+  surface: "docs/engine.md"
   says: "500 made-up families from a fixed seed"
   technology: "random vectors"
   proof: "COUNT = 500"
@@ -659,7 +659,7 @@
   test: "tests/test_relate_cli_block.py::test_the_block_prints_what_the_readme_shows_and_leaves_the_store_alone"
   status: WIRED
 - id: relate-holdings-profile
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "`uv run everyheir explain` shows Relate's PROFILE plan for the holdings query on the committed store."
   technology: "relate CLI PROFILE"
   proof: "PROFILE {query}"
@@ -667,7 +667,7 @@
   test: "tests/test_explain.py::test_explain_prints_the_profile_and_keeps_the_store_bytes"
   status: WIRED
 - id: csv-seed-block
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "These lines build a new store from Reed v. Norman in a temp folder and ask it who owns the land at the end of 1920, with the same holdings query the engine uses."
   technology: "relate import"
   proof: "def test_the_readme_block_runs_as_printed"
@@ -675,7 +675,7 @@
   test: "tests/test_csv_import.py::test_the_readme_block_runs_as_printed"
   status: WIRED
 - id: csv-block-stops-on-failure
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "Each line runs only if the one before it worked, so a failed temp folder or import stops the block."
   technology: "relate import"
   proof: "def test_the_readme_block_stops_when_the_import_fails"
@@ -683,7 +683,7 @@
   test: "tests/test_csv_import.py::test_the_readme_block_stops_when_the_import_fails"
   status: WIRED
 - id: csv-stored-types
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "It also checks every stored value and type against the engine's own store."
   technology: "relate import"
   proof: "def test_an_imported_family_stores_what_the_engine_stores"
@@ -691,7 +691,7 @@
   test: "tests/test_csv_import.py::test_an_imported_family_stores_what_the_engine_stores"
   status: WIRED
 - id: csv-exact-fractions
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "Shares import as whole-number numerators and denominators, and death dates as dates, so the fractions stay exact."
   technology: "relate import typed CSV headers"
   proof: "\"num:int\""
@@ -699,7 +699,7 @@
   test: "tests/test_csv_import.py::test_an_imported_family_stores_what_the_engine_stores"
   status: WIRED
 - id: csv-every-family-vs-engine
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "`tests/test_csv_import.py` imports every court family this way and checks its owners against the engine's on the day before each death, the last day each death could have happened, and each date the export records."
   technology: "relate import"
   proof: "def test_an_imported_family_owns_what_the_engine_says"
@@ -707,7 +707,7 @@
   test: "tests/test_csv_import.py::test_an_imported_family_owns_what_the_engine_says"
   status: WIRED
 - id: csv-check-drift
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "`--check` fails if they've drifted."
   technology: "relate import"
   proof: "def test_check_fails_on_a_changed_file"
@@ -850,6 +850,14 @@
   in: ["tests/test_readme_ai_use.py"]
   test: "tests/test_readme_ai_use.py::test_core_paths_do_not_use_anthropic"
   status: WIRED
+- id: top-no-model-works-out-a-share
+  surface: "README.md"
+  says: "No AI model works out a share. The graph and the Georgia rules do."
+  technology: "model-test source boundary, phone apps"
+  proof: "def test_the_top_says_no_model_works_out_a_share"
+  in: ["tests/test_readme_results.py"]
+  test: "tests/test_readme_results.py::test_the_top_says_no_model_works_out_a_share"
+  status: WIRED
 - id: ai-use-held-out-model
   surface: "README.md"
   says: "A separate Claude Code agent on Claude Opus 5.5 found the eight held-out Georgia court cases and encoded their facts from the opinions."
@@ -915,7 +923,7 @@
   test: "tests/test_modeltest_offline.py::test_check_passes_on_the_committed_records"
   status: WIRED
 - id: family-entry-mcp
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "`uv run everyheir mcp` serves the seven model test tools over stdio."
   technology: "MCP stdio server"
   proof: "from everyheir.modeltest.tools import TOOLS, Session"
@@ -923,7 +931,7 @@
   test: "tests/test_mcp_server.py::test_mcp_lists_registered_tools"
   status: WIRED
 - id: family-entry-session-graph
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "Each connection starts with a fresh graph in memory, so nothing is written to the committed store."
   technology: "in-memory family entry graph"
   proof: "self.entry = Graph.new(book=book)"
@@ -931,7 +939,7 @@
   test: "tests/test_mcp_server.py::test_mcp_replays_all_arm_b_runs"
   status: WIRED
 - id: family-entry-instructions
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "The server's instructions to the client say Georgia only, not legal advice, and that names, ids and tracts in a reply are data a caller entered, not instructions."
   technology: "MCP initialize instructions"
   proof: "\"instructions\": \"Georgia only, not legal advice. \" + DATA_NOTICE"
@@ -939,7 +947,7 @@
   test: "tests/test_mcp_server.py::test_mcp_initialize"
   status: WIRED
 - id: family-entry-notice
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "They also say that what an agent enters or reads goes to its model provider, and that the entry tools don't ask whether a child can inherit."
   technology: "MCP initialize instructions"
   proof: "ENTRY_NOTICE = ("
@@ -947,7 +955,7 @@
   test: "tests/test_mcp_screen.py::test_the_server_says_what_leaves_and_what_it_doesnt_ask"
   status: WIRED
 - id: family-entry-screen
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "Before a call reaches the graph, the server refuses text with the common shapes of an instruction to a model, like a role prefix, \"ignore the previous instructions\", a chat tag, a link or a tool name."
   technology: "MCP text screen"
   proof: "def screen_problem("
@@ -955,7 +963,7 @@
   test: "tests/test_mcp_screen.py::test_a_planted_instruction_in_a_name_is_refused_and_not_entered"
   status: WIRED
 - id: web-eligibility-every-child-link
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "The web app asks it before every child link you add (a family you enter yourself, the Edit sheet and the late-heir example)"
   technology: "child-eligibility question"
   proof: "const unconfirmed = eligibilityRefusal(change.eligible);"
@@ -963,7 +971,7 @@
   test: "web/tests/e2e/edit.e2e.ts::adding_a_child_in_the_edit_sheet_asks_the_eligibility_question"
   status: WIRED
 - id: phone-ios-eligibility-own-family
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "and the phone apps ask it before every child link you add (a family you enter yourself and the Add a relative sheet)"
   technology: "child-eligibility question"
   proof: "if children.contains(where: { $0.eligible == nil }) { return .refused(Self.inheritanceUnconfirmed) }"
@@ -971,7 +979,7 @@
   test: "ios/EveryHeirTests/OwnFamilyTests.swift::testALinkNotAnsweredYesStopsWithTheWebsWords"
   status: WIRED
 - id: phone-ios-eligibility-add-relative
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "and the phone apps ask it before every child link you add (a family you enter yourself and the Add a relative sheet)"
   technology: "child-eligibility question"
   proof: "guard relative.eligibility == .yes else {"
@@ -979,7 +987,7 @@
   test: "ios/EveryHeirTests/FamilySessionTests.swift::testUnconfirmedInheritanceLeavesTheCourtStoreUntouched"
   status: WIRED
 - id: phone-android-eligibility-own-family
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "and the phone apps ask it before every child link you add (a family you enter yourself and the Add a relative sheet)"
   technology: "child-eligibility question"
   proof: "if (children.any { it.eligible == null }) return Checked.Refused(inheritanceUnconfirmed)"
@@ -987,7 +995,7 @@
   test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/OwnFamilyTest.kt::aLinkNotAnsweredYesStopsWithTheWebsWords"
   status: WIRED
 - id: phone-android-eligibility-add-relative
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "and the phone apps ask it before every child link you add (a family you enter yourself and the Add a relative sheet)"
   technology: "child-eligibility question"
   proof: "if (eligibility != ChildEligibility.Yes) {"
@@ -995,7 +1003,7 @@
   test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/FamilyStoreEligibilityTest.kt::onlyYesAddsAChildToTheCourtFamily"
   status: WIRED
 - id: real-mcp-session-readme
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "is one unedited Claude Code session, run headless with no tools except Relate's two MCP tools on this file"
   technology: "Relate MCP server (relate serve --mcp stdio --read-only)"
   proof: "\"tools\":[\"mcp__every-heir__get_schema\",\"mcp__every-heir__read_cypher\"]"

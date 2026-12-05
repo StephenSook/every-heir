@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 
 from everyheir import cli, sealed, store
+from everyheir import court_check as cc
 from everyheir.modeltest import cases, records, scoring
 from everyheir.rules import load_rules
 
@@ -48,6 +49,32 @@ def test_every_fact_is_tagged_sourced_and_described(mf: Any, fresh: dict[str, An
         assert fact.source.strip(), key
         assert fact.what.strip(), key
         assert isinstance(fact.value, int | str), key
+
+
+def test_the_refusal_reasons_count_each_reason_a_figure_carries(fresh: dict[str, Any]) -> None:
+    """A refused figure counts once under each reason it carries, so the reasons add up to the
+    refused figures plus one for every extra reason. Each reason's text says so, so a reader
+    adding them up isn't left with 5 reasons against 4 refusals and no word why."""
+    found = sealed.recompute(ROOT)
+    refused = [
+        f
+        for c in found.families
+        for f in c.figures
+        if f.figure_kind in cc.DECIDED and f.verdict == "refused"
+    ]
+    extra = sum(
+        max(len([c for c in dict.fromkeys(f.codes) if c != "earlier_death_refused"]), 1) - 1
+        for f in refused
+    )
+    reasons = {k: f for k, f in fresh.items() if k.startswith("court.sealed.refused.")}
+    assert extra >= 1 and reasons
+    assert sum(f.value for f in reasons.values()) == fresh["court.sealed.refused"].value + extra
+    for key, fact in reasons.items():
+        code = key.removeprefix("court.sealed.refused.")
+        assert (
+            fact.what == f"figures refused with {code} among their reasons (a figure can carry"
+            " more than one)"
+        ), key
 
 
 def test_the_smoke_run_stays_out(fresh: dict[str, Any]) -> None:

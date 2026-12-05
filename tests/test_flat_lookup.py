@@ -84,5 +84,7 @@ def test_the_readme_sentence_is_rendered_from_the_facts() -> None:
         " paths. The other four settled court families have one settled death each, so one level"
         " is enough there."
     ) in " ".join(readme.split())
-    section = readme.split("### What Relate decides, what Python decides", 1)[1].split("\n### ")[0]
+    section = readme.split("(docs/engine.md#what-relate-decides-what-python-decides)", 1)[1].split(
+        "\n### ", 1
+    )[0]
     assert writer.FLAT_START in section and writer.FLAT_END in section
