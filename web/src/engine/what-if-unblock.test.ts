@@ -143,3 +143,46 @@ test('a share passed one step past the 30 the holdings reads follow stops the wh
     recorded.close();
   }
 });
+
+test('a stopped death that holds nothing when it is read waits for the death that gives it a share', () => {
+  // Made up: Ann dies in 1975 leaving a husband and a son, Pat; the law for her death covers widows
+  // only. Pat dies on June 1, 2000. His son Ben died sometime from 2000 to 2002 and was seen alive in
+  // 2001, so Ben's death is read before Pat's, when Ben holds nothing yet. Python's replay waits and
+  // works Ben's death out once Pat's gives him a share (court_check.py settle_listed), so his child
+  // Cara takes it.
+  const person = (id: string, sex: 'F' | 'M', died: [string, string] | null, alive: string | null) => ({ id, name: id, sex,
+    spouse_election: null, born_from: null, born_to: null, died_from: died?.[0] ?? null, died_to: died?.[1] ?? null,
+    alive_on: alive });
+  const base = family('vector-015');
+  const facts: FamilyExport['facts'] = {
+    people: [person('ann', 'F', ['1975-01-01', '1975-01-01'], null), person('hal', 'M', null, '2030-01-01'),
+      person('pat', 'M', ['2000-06-01', '2000-06-01'], null), person('ben', 'M', ['2000-01-01', '2002-12-31'], '2001-01-01'),
+      person('cara', 'F', null, '2030-01-01')],
+    child_of: [{ child: 'pat', parent: 'ann' }, { child: 'ben', parent: 'pat' }, { child: 'cara', parent: 'ben' }],
+    married: [{ a: 'ann', b: 'hal' }],
+    died_with: [],
+    tracts: [{ id: 'land', name: 'the land' }],
+    held: [{ person: 'ann', tract: 'land', num: '1', den: '1' }],
+  };
+  const stopped = (id: string) => ({ person: id, settled: false, era: null, person_checked: false,
+    codes: ['earlier_death_refused'], shares: [] });
+  const deaths: FamilyExport['deaths'] = [
+    { person: 'ann', settled: false, era: null, person_checked: false, codes: ['spouse_not_covered'], shares: [] },
+    stopped('ben'), stopped('pat'),
+  ];
+  const recorded = new Replay({ ...base, family_id: 'waits', facts, deaths, expected: {} });
+  try {
+    const assumed = recorded.whatIfEra('ann', era);
+    try {
+      expect(outcome(assumed)).toEqual([
+        ['ann', era, ['hal 1/2', 'pat 1/2']],
+        ['ben', 'ga-ocga-53-2-1', ['cara 1/1']],
+        ['pat', 'ga-ocga-53-2-1', ['ben 1/1']],
+      ]);
+    } finally {
+      assumed.close();
+    }
+  } finally {
+    recorded.close();
+  }
+});
